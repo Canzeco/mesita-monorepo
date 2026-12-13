@@ -1,14 +1,12 @@
-import { router, type Href } from "expo-router";
-
-import { rememberTarget } from "@/features/auth";
+import { openOtherApp } from "@/lib/other-app";
 
 /** "Is this your business?" (the place's three dots, Upgrade's owner box)
- *  opens Claim on the app's own Business side (docs/mobile-app/business-side.md). Signed out, sign-in
- *  comes back to it. */
+ *  opens Claim in the Mesita Business app when it is installed, else on
+ *  business.mesita.ai (docs/mobile-app/two-apps.md). */
 export function openBusinessClaim(placeId: string, flowId?: string | null): void {
   // MESITA-6467: Upgrade's claim carries its flow, so a verified claim
   // continues to the tier.
-  const href = `/business/claim/${encodeURIComponent(placeId)}${flowId ? `?flow=${encodeURIComponent(flowId)}` : ""}`;
-  rememberTarget(href);
-  router.push(href as Href);
+  const id = encodeURIComponent(placeId);
+  const flow = flowId ? `?flow=${encodeURIComponent(flowId)}` : "";
+  void openOtherApp(`/business/claim/${id}${flow}`, `https://business.mesita.ai/claim/${id}${flow}`);
 }

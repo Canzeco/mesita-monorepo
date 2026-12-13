@@ -21,6 +21,8 @@ The development client has its own id so it installs beside the real app. The EA
 
 `development` and `simulator` set `EXPO_PUBLIC_PAIR_STATES=1`; `preview` and `production` never do.
 
+Mesita Business is a second app from the same package ([Two apps](two-apps.md)): `APP=business` gives it its own name, ids (`com.mesita.business`, `.dev`), schemes and EAS project, and each profile above has a `business-` twin (`business-development`, `business-simulator`, `business-preview`, `business-production`) that sets it. The Expo Workflows build and update Mesita only until the business EAS project exists.
+
 ## Configuration
 
 Only public config is in the bundle; no secret ever is. `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` live in each profile's `env` block in `eas.json`, which local runs, CI, builds and updates all read; when a profile and the shell disagree, `scripts/with-env.mjs` lets the profile win. The Google Maps key (`EXPO_PUBLIC_GMP_KEY`, restricted to the app's ids), the Sentry DSN (`EXPO_PUBLIC_SENTRY_DSN`) and Apple Pay's merchant id (`EXPO_PUBLIC_APPLE_MERCHANT_ID`) live in each profile's EAS environment. Stripe's publishable key arrives with each money answer.

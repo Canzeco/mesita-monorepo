@@ -16,8 +16,6 @@ import ts from "typescript";
 /** A route file under src/app → the file under src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 export const OWN_TOP_BAND = {
-  // The Business kit's sample page (MESITA-6350).
-  "kit.tsx": "features/business/screens/kit-screen.tsx",
   // The tabs' first pages: each draws Home's band.
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
@@ -52,8 +50,20 @@ export const OWN_TOP_BAND = {
   "reservations/index.tsx": null,
   "reservations/[id]/index.tsx": "components/task-header.tsx",
   "reservations/[id]/reschedule.tsx": "components/task-header.tsx",
-  // THE BUSINESS SIDE (docs/mobile-app/business-side.md): the frame draws the top bar over every page
-  // but the Google step, which pads its own.
+};
+
+/** The same, for Mesita Business's tree, src/app-business (docs/mobile-app/two-apps.md). */
+export const BUSINESS_OWN_TOP_BAND = {
+  // The Business kit's sample page (MESITA-6350).
+  "kit.tsx": "features/business/screens/kit-screen.tsx",
+  // Sign in: the wine band pads the status bar.
+  "sign-in.tsx": "features/business/screens/sign-in-screen.tsx",
+  // A redirect, and the centred pages: nothing at the top.
+  "index.tsx": null,
+  "update.tsx": null,
+  "suspended.tsx": null,
+  // The frame draws the top bar over every page but the Google step, which
+  // pads its own.
   "business/google.tsx": "features/business/screens/google-screen.tsx",
   "business/index.tsx": "components/top-bar.tsx",
   "business/places.tsx": "components/top-bar.tsx",
@@ -159,8 +169,8 @@ function hiddenScreens(file) {
 }
 
 /** What is wrong under `src`, held to `list`. */
-export function topBandProblems(src, list) {
-  const appDir = join(src, "app");
+export function topBandProblems(src, list, routes = "app") {
+  const appDir = join(src, routes);
   const problems = [];
   const hidden = new Set();
   for (const layout of layouts(appDir)) {
@@ -180,19 +190,19 @@ export function topBandProblems(src, list) {
   for (const route of hidden) {
     if (route in list) continue;
     problems.push(
-      `app/${route}: its layout hides the stack header, so this screen draws its own top band. Pad it with useSafeAreaInsets().top and add the route to OWN_TOP_BAND in lint/check-top-band.mjs, or keep the stack header.`,
+      `${routes}/${route}: its layout hides the stack header, so this screen draws its own top band. Pad it with useSafeAreaInsets().top and add the route to OWN_TOP_BAND in lint/check-top-band.mjs, or keep the stack header.`,
     );
   }
   for (const [route, band] of Object.entries(list)) {
     if (!hidden.has(route)) {
-      problems.push(`OWN_TOP_BAND lists app/${route}, but no layout hides its header: remove the entry.`);
+      problems.push(`OWN_TOP_BAND lists ${routes}/${route}, but no layout hides its header: remove the entry.`);
       continue;
     }
     for (const file of [band ?? []].flat()) {
       const path = join(src, file);
       const text = existsSync(path) ? readFileSync(path, "utf8") : "";
       if (/useSafeAreaInsets\(\)/.test(text) && /\binsets\.top\b/.test(text)) continue;
-      problems.push(`${file}: the top band of app/${route} must pad the status bar: read useSafeAreaInsets() and pad insets.top.`);
+      problems.push(`${file}: the top band of ${routes}/${route} must pad the status bar: read useSafeAreaInsets() and pad insets.top.`);
     }
   }
   return problems;
@@ -218,11 +228,12 @@ for (const want of WRONG) {
 if (refused.length !== WRONG.length) failures.push(`fixture: expected ${WRONG.length} refusals, got ${refused.length}:\n  ${refused.join("\n  ")}`);
 
 failures.push(...topBandProblems(join(app, "src"), OWN_TOP_BAND));
+failures.push(...topBandProblems(join(app, "src"), BUSINESS_OWN_TOP_BAND, "app-business"));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log(
-  `top band: ${Object.keys(OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
+  `top band: ${Object.keys(OWN_TOP_BAND).length + Object.keys(BUSINESS_OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
 );

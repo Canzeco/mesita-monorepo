@@ -80,6 +80,48 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "business-development": {
+      "extends": "development",
+      "env": {
+        "APP_VARIANT": "development",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yjalywfzdelacdzccpgb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bQPhz9pZSTnVAW1aOZ6Q6g_imiiwTJd",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_PAIR_STATES": "1",
+        "APP": "business"
+      }
+    },
+    "business-simulator": {
+      "extends": "simulator",
+      "env": {
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yjalywfzdelacdzccpgb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bQPhz9pZSTnVAW1aOZ6Q6g_imiiwTJd",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_PAIR_STATES": "1",
+        "APP": "business"
+      }
+    },
+    "business-preview": {
+      "extends": "preview",
+      "env": {
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yjalywfzdelacdzccpgb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bQPhz9pZSTnVAW1aOZ6Q6g_imiiwTJd",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "APP": "business"
+      }
+    },
+    "business-production": {
+      "extends": "production",
+      "env": {
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yjalywfzdelacdzccpgb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bQPhz9pZSTnVAW1aOZ6Q6g_imiiwTJd",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "APP": "business"
+      }
     }
   },
   "submit": {
@@ -88,6 +130,13 @@
       "ios": {
         "ascAppId": "6839916909"
       },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    },
+    "business-preview": {},
+    "business-production": {
       "android": {
         "track": "internal",
         "releaseStatus": "draft"

@@ -14,6 +14,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
 import { colors, radius, space } from "@/theme";
 
+import { businessWebUrl, openOtherApp } from "@/lib/other-app";
 import { openWebFlow } from "@/lib/open-web-flow";
 import { listNotices, type Notice } from "../api";
 import { noticeSentence } from "../copy";
@@ -60,7 +61,11 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else if ("profileId" in view) router.push({ pathname: "/place/[id]", params: { id: view.profileId } });
   // A Premier year renewing in seven days (MESITA-6471): the renewal toggle.
   else if ("plan" in view) router.push("/me/plan");
-  else if ("premierPlaceId" in view) router.push({ pathname: "/business/place/[placeId]/premier", params: { placeId: view.premierPlaceId } });
+  // A place's Premier (Business): in the Mesita Business app, else its web.
+  else if ("premierPlaceId" in view) {
+    const path = `/business/place/${encodeURIComponent(view.premierPlaceId)}/premier`;
+    void openOtherApp(path, businessWebUrl(path));
+  }
   // A guest's Premier ended with no take-over (MESITA-6479): Business ›
   // Premier on the web, the normal subscription Checkout, in the sheet.
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.

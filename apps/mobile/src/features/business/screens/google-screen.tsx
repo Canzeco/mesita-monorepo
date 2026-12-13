@@ -13,7 +13,7 @@ import { linkGoogle } from "../access/google";
  *  in with Apple or a phone links Google here, and stays one account. If
  *  that Google account is already another Mesita user's, it can sign in
  *  with that one instead. */
-export function GoogleScreen({ onSignInInstead, onBack }: { onSignInInstead: () => void; onBack: () => void }) {
+export function GoogleScreen({ onSignInInstead, onSignOut }: { onSignInInstead: () => void; onSignOut: () => void }) {
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<"taken" | "failed" | null>(null);
@@ -35,7 +35,7 @@ export function GoogleScreen({ onSignInInstead, onBack }: { onSignInInstead: () 
         Business needs a Google account
       </Text>
       <Text role="body" tone="muted">
-        Mesita for places signs in with Google. Link the Google account you run your place with to this account: you keep one account for both sides.
+        Mesita for places signs in with Google. Link the Google account you run your place with to this account: you keep one account for Mesita and Mesita Business.
       </Text>
       {said === "taken" ? (
         <View style={styles.note}>
@@ -49,7 +49,7 @@ export function GoogleScreen({ onSignInInstead, onBack }: { onSignInInstead: () 
         </Text>
       ) : null}
       <Button testID="link-google" label="Continue with Google" busy={busy} disabled={busy} onPress={() => void link()} />
-      <Button label="Switch to Mesita" kind="quiet" icon="arrow-left-right" onPress={onBack} />
+      <Button label="Sign out" kind="quiet" icon="log-out" onPress={onSignOut} />
     </ScrollView>
   );
 }

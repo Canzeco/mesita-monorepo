@@ -25,11 +25,13 @@ function linkScheme(): string {
 }
 
 /** The https address that bounces back into the app at `appPath` (the page
- *  redirects to mesita://<path>; a development build's mesita-dev:// with
- *  `app=dev`). */
+ *  redirects to mesita://<path>; any other build's scheme, mesita-<x>, is
+ *  `app=<x>`: dev, business, business-dev; apps/web-landing
+ *  src/lib/app-return.ts, docs/mobile-app/two-apps.md). */
 export function webReturnUrl(appPath: string): string {
-  const dev = linkScheme() === "mesita-dev" ? "&app=dev" : "";
-  return `https://${WEB_RETURN_HOST}/app/return?to=${encodeURIComponent(appPath)}${dev}`;
+  const scheme = linkScheme();
+  const app = scheme.startsWith("mesita-") ? scheme.slice("mesita-".length) : null;
+  return `https://${WEB_RETURN_HOST}/app/return?to=${encodeURIComponent(appPath)}${app ? `&app=${app}` : ""}`;
 }
 
 /** An app link's path without its query, as the router reads it:

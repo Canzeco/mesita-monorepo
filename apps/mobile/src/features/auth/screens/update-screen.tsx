@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { STORE_RELEASED, variant } from "@/lib/build";
 import { plain } from "@/lib/storage";
 import { openExternal } from "@/lib/open-external";
+import { thisApp } from "@/lib/other-app";
 
 export type UpdateState = "downloading" | "failed" | "store";
 
@@ -19,9 +20,11 @@ const TRIED = "mesita.update.tried";
 // of its Expo project. Each page has an https twin for a phone that cannot
 // open the app link (no TestFlight, no Play Store). The App Store id is
 // eas.json's submit.production.ios.ascAppId.
-const EXPO_BUILDS = "https://expo.dev/accounts/canzeco/projects/mesita-mobile-consumer/builds";
+// Each app is its own Expo project (docs/mobile-app/two-apps.md); Mesita
+// Business has no store release yet.
+const EXPO_BUILDS = `https://expo.dev/accounts/canzeco/projects/${thisApp === "business" ? "mesita-business" : "mesita-mobile-consumer"}/builds`;
 const STORE: { page: string; web: string } =
-  STORE_RELEASED && variant === "production"
+  STORE_RELEASED && variant === "production" && thisApp === "consumer"
     ? Platform.select({
         ios: { page: "https://apps.apple.com/app/id6839916909", web: "https://apps.apple.com/app/id6839916909" },
         default: {

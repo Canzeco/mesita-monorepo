@@ -39,7 +39,7 @@ app  →  features  →  components · theme · lib · generated
 
 - Imports only go down. A route imports a screen from `features/<name>/screens/` (or the feature's `index.ts`). A route file holds no logic and may not import `components`, `lib` or `generated`; layouts and Expo Router's `+` files may, for chrome and providers.
 - A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
-- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `reservations`, `offers`, `wallet`, `pay`, `tickets`, `social`, `notifications`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side.
+- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `reservations`, `offers`, `wallet`, `pay`, `tickets`, `social`, `notifications`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`src/app-business`) import it ([Two apps](two-apps.md)).
 - `components` imports only `theme`; never a feature, `lib/supabase` or a query.
 - `theme.ts` imports only `design-tokens.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
@@ -74,7 +74,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 | `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
 | `settings` | Me and its pages: settings, plan, tickets, cards, gifts, refunds, Referrals, contact, integrations, share, delete |
-| `business` | The Business side (`/business/*`) and `/kit` |
+| `business` | Mesita Business: `src/app-business` (`/business/*`, Sign in, `/kit`) |
 
 Where a route's feature is not obvious:
 
@@ -88,4 +88,4 @@ Where a route's feature is not obvious:
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |
 | `sign-in/*`, `update`, `suspended`, `welcome` | `auth` |
-| `business/*`, `kit` | `business` |
+| `src/app-business`: `business/*`, `sign-in`, `kit` | `business` |

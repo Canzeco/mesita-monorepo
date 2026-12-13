@@ -1,12 +1,12 @@
 # The mobile app
 
-`apps/mobile` is one native app for iPhone and Android, built with Expo SDK 58. It is the only guest app that signs in, and it also carries the owner's **Mesita Business** side. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
+`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 from one package ([Two apps](two-apps.md)): Mesita, the only guest app that signs in, and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
 
 ## Who uses it
 
 - **Guests** browse places on Home and Search without an account. They sign in (Apple, Google or a phone code) to reserve, buy credits, pay a bill, send a gift, like and save. Sign-in itself is [Sign-in](../sign-in/README.md); the account is [Consumers](../consumers/README.md).
-- **Owners and editors of a place** switch to Mesita Business inside the same app, with a Google identity ([Two sides](business-side.md)).
-- **Mesita staff** see every place on the Business side, plus its Admin page.
+- **Owners and editors of a place** use the Mesita Business app, signed in with Google ([The Business side](business-side.md)).
+- **Mesita staff** see every place in Mesita Business, plus its Admin page.
 
 mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Guest web](../guest-web/README.md)). There is no web guest app that signs in; do not rebuild one.
 

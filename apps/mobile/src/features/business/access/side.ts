@@ -2,27 +2,13 @@ import { useSyncExternalStore } from "react";
 
 import { plain } from "@/lib/storage";
 
-// THE LAST SIDE AND THE LAST PLACE (docs/mobile-app/business-side.md): the app reopens on the side it
-// was left on, and the Business menu works on the place last opened. Both
-// are preferences on this device (`plain`), never personal data.
+// THE LAST PLACE (docs/mobile-app/business-side.md): the Business menu works
+// on the place last opened, a preference on this device (`plain`), never
+// personal data.
 
-export type Side = "mesita" | "business";
 export type NamedPlace = { id: string; name: string | null; photo: string | null };
 
-const SIDE_KEY = "mesita.business.side";
 const PLACE_KEY = "mesita.business.place";
-
-export async function readSide(): Promise<Side> {
-  try {
-    return (await plain.get(SIDE_KEY)) === "business" ? "business" : "mesita";
-  } catch {
-    return "mesita";
-  }
-}
-
-export function writeSide(side: Side): void {
-  void Promise.resolve(plain.set(SIDE_KEY, side)).catch(() => undefined);
-}
 
 let place: NamedPlace | null = null;
 let loaded = false;

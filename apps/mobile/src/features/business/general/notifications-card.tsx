@@ -1,12 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
-import { pushPermission, type PushPermission } from "@/features/notifications";
+import { askForPush, pushPermission, usePhoneLanguages, type PushPermission } from "@/features/notifications";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -45,7 +44,7 @@ export function NotificationsCard(props: Props) {
 
 function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonNullable<GeneralPlace["notifications"]> }) {
   const client = useQueryClient();
-  const router = useRouter();
+  const languages = usePhoneLanguages();
   const [pending, setPending] = useState<NotificationEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permission, setPermission] = useState<PushPermission | null>(null);
@@ -78,7 +77,8 @@ function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonN
 
   const allowed = permission === "granted";
   const neverAsked = permission === "ask";
-  const open = () => (neverAsked ? router.push("/me/notifications") : void Linking.openSettings());
+  // Never asked: the system's prompt, here (Mesita Business has no Notifications page).
+  const open = () => (neverAsked ? void askForPush(languages).then(setPermission) : void Linking.openSettings());
   return (
     <PlainCard title="Notifications" sub={t("general.notificationsAboutPhone")}>
       {NOTIFICATION_EVENTS.map((event) => (
