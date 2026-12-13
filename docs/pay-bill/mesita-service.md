@@ -1,6 +1,6 @@
 # Mesita Service, the waiter's page
 
-Mesita Service is the waiter's side of Pay Bill: a web page at service.mesita.ai, built from `apps/web-service`. There is nothing to download and no sign-in: a waiter scans a guest's Pay Bill QR with any phone camera and the page opens on that guest's bill. It only calls `service-*` Edge Functions, and every rule and peso on it is the server's. Its home page says what it is for: scan a guest's Mesita QR to send their bill.
+Mesita Service is the waiter's side of Pay Bill: a web page at service.mesita.ai, built from `apps/web-service`. There is nothing to download and no sign-in: the owner pairs the waiter's phone once (it opens `/pair/<token>` from the QR Business shows), then the waiter scans a guest's Pay Bill QR with that phone's camera and the page opens on that guest's bill. An unpaired phone reads "This phone isn't paired with this place". It only calls `service-*` Edge Functions, and every rule and peso on it is the server's. Its home page says what it is for: scan a guest's Mesita QR to send their bill.
 
 The page is hidden from search engines, light, and speaks the waiter's language, picked from the browser (en, es-MX, pt-BR; `browserLanguage` in `src/i18n/languages.ts`). Bill, Tip, Payment and the ticket-status words stay English.
 

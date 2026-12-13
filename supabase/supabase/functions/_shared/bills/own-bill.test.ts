@@ -6,9 +6,15 @@
 // session completes every waiter step (what the issue found), and the same
 // calls carrying the guest's own session are refused 403 own_bill before any
 // bill function runs. pay_bill_* themselves are pgTAP's.
+//
+// MESITA-6780: the sessionless caller is closed too. service-sign-in gives a
+// waiter's key only to a phone the place's owner paired (a live phone key in
+// place_waiter_phones), so a call holding only the guest's QR token, with no
+// session, gets 403 pair_needed and cannot open, send or Receive a bill.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { hashPayCode, mintPayCode } from "./pay-bill.ts";
 import { mintScanToken, scanTokenSecret } from "./scan-token.ts";
+import { hashPhoneKey, mintPhoneKey } from "./waiter-phones.ts";
 
 const URL_BASE = "http://supabase.fake";
 const ANON = "anon-key";
@@ -27,8 +33,9 @@ const SESSIONS = new Map([[jwt(GUEST), GUEST], [jwt(OTHER), OTHER]]);
 
 // ── The fake Supabase ───────────────────────────────────────────────────────
 
-type State = { codeHash: string; rpcs: string[] };
-let state: State = { codeHash: "", rpcs: [] };
+/** phones: the live paired phones' key hashes, by place. */
+type State = { codeHash: string; rpcs: string[]; phones: Map<string, string> };
+let state: State = { codeHash: "", rpcs: [], phones: new Map() };
 
 const billRow = () => ({
   id: BILL, consumer_id: GUEST, place_id: PLACE, livemode: false, currency: "mxn", status: "sent", version: 1,
@@ -52,6 +59,11 @@ function rows(table: string, q: URLSearchParams): unknown[] {
   if (table === "pay_codes") {
     const or = q.get("or") ?? "";
     return state.codeHash && or.includes(`token_hash.eq.${state.codeHash}`) ? [{ consumer_id: GUEST }] : [];
+  }
+  if (table === "place_waiter_phones") {
+    const asked = (q.get("key_hash") ?? "").replace(/^in\.\(/, "").replace(/\)$/, "").split(",");
+    return [...state.phones].filter(([hash, place]) => asked.includes(hash) && q.get("place_id") === `eq.${place}` && q.get("removed_at") === "is.null")
+      .map(([hash]) => ({ id: `phone-${hash.slice(0, 8)}` }));
   }
   if (table.startsWith("places") || table === "place_profiles") {
     return [{ id: PLACE, name: "Fonda", state: "active", status: "active", currency: "mxn", boost_tier: 0, profile_photo: null }];
@@ -139,19 +151,21 @@ async function call(name: string, body: Record<string, unknown>, bearer = ANON):
   return { status: res.status, body: await res.json() };
 }
 
-/** A fresh QR the guest's phone holds, and a waiter's key for its place. */
-async function setup(): Promise<{ token: string; staffToken: string }> {
+/** A fresh QR the guest's phone holds, a waiter's key for its place, and the
+ *  key of a waiter phone the owner paired with the place. */
+async function setup(): Promise<{ token: string; staffToken: string; phoneKey: string }> {
   const { token } = mintPayCode();
-  state = { codeHash: await hashPayCode(token), rpcs: [] };
-  return { token, staffToken: await mintScanToken(scanTokenSecret(SERVICE), PLACE, 0, Date.now()) };
+  const phoneKey = mintPhoneKey();
+  state = { codeHash: await hashPayCode(token), rpcs: [], phones: new Map([[await hashPhoneKey(phoneKey), PLACE]]) };
+  return { token, phoneKey, staffToken: await mintScanToken(scanTokenSecret(SERVICE), PLACE, 0, Date.now()) };
 }
 
 // ── The tests ───────────────────────────────────────────────────────────────
 
-Deno.test("MESITA-6774: the QR token alone, with no session, completes every waiter step (the waiter's page: a real waiter still works)", () =>
+Deno.test("MESITA-6780: a paired waiter phone, with no session, completes every waiter step (a real waiter still works)", () =>
   withFakes(async () => {
-    const { token } = await setup();
-    const signIn = await call("service-sign-in", { token });
+    const { token, phoneKey } = await setup();
+    const signIn = await call("service-sign-in", { token, phone_keys: [phoneKey] });
     assertEquals(signIn.status, 200);
     const staffToken = String(signIn.body.staff_token);
     assertEquals((await call("service-bill-open", { token, place_id: PLACE, staff_token: staffToken })).body.outcome, "opened");
@@ -160,11 +174,11 @@ Deno.test("MESITA-6774: the QR token alone, with no session, completes every wai
     assertEquals(state.rpcs, ["pay_code_place", "pay_bill_open", "pay_bill_send", "pay_bill_receive"]);
   }));
 
-Deno.test("MESITA-6774: another person's session is not the guest: the waiter steps go through (auth)", () =>
+Deno.test("MESITA-6774: another person's session is not the guest: the waiter steps go through on a paired phone (auth)", () =>
   withFakes(async () => {
-    const { token, staffToken } = await setup();
+    const { token, staffToken, phoneKey } = await setup();
     const other = jwt(OTHER);
-    assertEquals((await call("service-sign-in", { token }, other)).status, 200);
+    assertEquals((await call("service-sign-in", { token, phone_keys: [phoneKey] }, other)).status, 200);
     assertEquals((await call("service-bill-open", { token, place_id: PLACE, staff_token: staffToken }, other)).status, 200);
     assertEquals((await call("service-bill-close", { bill_id: BILL, place_id: PLACE, staff_token: staffToken, action: "receive", version: 2 }, other)).status, 200);
   }));
@@ -197,4 +211,38 @@ Deno.test("MESITA-6774: the guest's own session cannot open, send, Receive or wa
     }
     // No bill function ran: nothing opened, sent, received or ended.
     assertEquals(state.rpcs, []);
+  }));
+
+Deno.test("MESITA-6780: the guest's QR token alone, with no session and no paired phone, cannot sign in, open, send or Receive (auth, money)", () =>
+  withFakes(async () => {
+    const { token } = await setup();
+    // No phone key, a made-up one, and another place's real one: no waiter's key.
+    const otherPlacePhone = mintPhoneKey();
+    state.phones.set(await hashPhoneKey(otherPlacePhone), "55555555-5555-4555-8555-555555555555");
+    for (const phone_keys of [undefined, [], [mintPhoneKey()], [otherPlacePhone], ["not-a-key"]]) {
+      for (const by of [{ token }, { bill_id: BILL }]) {
+        const r = await call("service-sign-in", { ...by, phone_keys });
+        assertEquals([r.status, r.body.code, r.body.staff_token], [403, "pair_needed", undefined]);
+      }
+    }
+    // Without the key there is nothing to carry: every bill door wants it.
+    const steps: [string, Record<string, unknown>][] = [
+      ["service-bill-open", { token, place_id: PLACE }],
+      ["service-bill-send", { bill_id: BILL, place_id: PLACE, version: 1, bill_cents: 100000, tip_cents: 0 }],
+      ["service-bill-close", { bill_id: BILL, place_id: PLACE, action: "receive", version: 2 }],
+    ];
+    for (const [name, body] of steps) {
+      const r = await call(name, body);
+      assertEquals([name, r.status, r.body.code], [name, 403, "scan_needed"]);
+    }
+    assert(!state.rpcs.some((n) => n.startsWith("pay_bill_")), `no bill function ran: ${state.rpcs}`);
+  }));
+
+Deno.test("MESITA-6780: a removed waiter phone gets no waiter's key (auth)", () =>
+  withFakes(async () => {
+    const { token, phoneKey } = await setup();
+    assertEquals((await call("service-sign-in", { token, phone_keys: [phoneKey] })).status, 200);
+    state.phones.clear(); // the owner removed it: removed_at is set, the row no longer reads live
+    const r = await call("service-sign-in", { token, phone_keys: [phoneKey] });
+    assertEquals([r.status, r.body.code], [403, "pair_needed"]);
   }));

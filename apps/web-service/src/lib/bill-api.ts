@@ -4,6 +4,7 @@
 
 import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
+import { phoneKeys } from "./waiter-phone";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
 
@@ -79,9 +80,18 @@ export type Staff = { place_id: string; staff_token: string };
 const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token });
 
 /** The staff key, from the guest's QR or a bill (MESITA-4833): the scan is
- *  the key (MESITA-5464). 404 code_gone: the QR expired. */
+ *  the key (MESITA-5464). 404 code_gone: the QR expired. MESITA-6780: the
+ *  call carries this phone's pairing keys; 403 pair_needed when none is the
+ *  place's. */
 export const signIn = (by: { token: string } | { bill_id: string }) =>
-  call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", by, "Couldn't open the bill. Try again.");
+  call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", { ...by, phone_keys: phoneKeys() }, "Couldn't open the bill. Try again.");
+
+/** MESITA-6780: this phone is not paired with the place; the owner pairs it in Business. */
+export const PAIR_NEEDED = "pair_needed";
+
+/** Pairs this phone with a place from the owner's pairing link (MESITA-6780). */
+export const pairPhone = (pairToken: string, label: string) =>
+  call<{ place: { id: string; name: string | null }; phone_key: string }>("service-phone-pair", { pair_token: pairToken, label }, "Couldn't pair this phone. Try again.");
 
 /** The 403 that asks for a new key (MESITA-5464): sign in again, silently, and retry. */
 export const SCAN_NEEDED = "scan_needed";
