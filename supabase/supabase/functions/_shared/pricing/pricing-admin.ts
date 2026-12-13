@@ -10,8 +10,11 @@
 //        percent, never typed. Every place sells the same three; a place
 //        only switches each on or off.
 //   4.   Mesita's fee on Buy Credits and Pay Bill: 5 %, shown, never edited.
-//   5–7. Adding a place, a year of Premier Pro, a year of Premier Max: a
-//        price per country plus one for every other country, in US$.
+//   5–6. Adding a place, and a year of Premier (column premier_pro_cents,
+//        the one plan since MESITA-6696): one price for every country, in
+//        US$. Premier Max is retired: premier_max_cents stays stored and read
+//        (old Max purchases), and a save naming it is refused with 400
+//        plan_retired before anything is read (MESITA-6818).
 //   8.   Credit line sizes: US$1,000, US$10,000 and US$100,000, shown (set in code).
 //
 // THE GUARD (the one Admin › Offers had, MESITA-5634/6016): the get answers
@@ -50,7 +53,6 @@ import {
   PLATFORM_PRICE_MIN_CENTS,
   type PlatformPriceKey,
   type PlatformPrices,
-  premierOrderBroken,
   readPlatformPrices,
 } from "./platform-prices.ts";
 import { boostLivemode, boostStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -237,6 +239,10 @@ export function mergeVoucherInput(
   return { ok: true, section: { prices, bonus_bps: bonus } };
 }
 
+/** Max's stored price: kept and read for old Max purchases, never saved. */
+export const RETIRED_PRICE_KEY = "premier_max_cents" as const;
+const RETIRED_ERROR = "Premier Max is retired: Premier is one plan, and its price is the only Premier price to save.";
+
 /** The platform part of a save: each sent price replaces the stored one
  *  whole. A price with a country of its own answers price_key_not_default
  *  (MESITA-6388). Pure. */
@@ -246,7 +252,7 @@ export function mergePlatformInput(
 ): { ok: true; prices: PlatformPrices; changed: PlatformPriceKey[] } | { ok: false; error: string; field: string; code?: string } {
   const label: Record<PlatformPriceKey, string> = {
     place_create_cents: "The price to add a place",
-    premier_pro_cents: "Premier Pro",
+    premier_pro_cents: "Premier",
     premier_max_cents: "Premier Max",
   };
   const next = { ...saved };
@@ -258,13 +264,10 @@ export function mergePlatformInput(
     next[k] = { ...(body[k] as CountryPrices) };
     changed.push(k);
   }
-  // MESITA-6375: Pro under Max, judged on the merged pair
-  // whenever either side changes (an unchanged stored pair never blocks a
-  // save of the add-a-place price).
-  if (changed.includes("premier_pro_cents") || changed.includes("premier_max_cents")) {
-    const order = premierOrderBroken(next.premier_pro_cents, next.premier_max_cents);
-    if (order) return { ok: false, error: order, field: changed.includes("premier_max_cents") ? "premier_max_cents" : "premier_pro_cents" };
-  }
+  // MESITA-6818: Max is retired (MESITA-6696), so its price is never saved
+  // again, and the old Pro-under-Max order (MESITA-6375) is gone with it:
+  // no door sells Max, so no upgrade quote reads the pair.
+  if (changed.includes(RETIRED_PRICE_KEY)) return { ok: false, error: RETIRED_ERROR, field: RETIRED_PRICE_KEY, code: "plan_retired" };
   return { ok: true, prices: next, changed };
 }
 
@@ -277,6 +280,7 @@ export async function adminPricingSave(
   if (["fee_bps", "voucher_fee_bps", "voucher_fee_min_bps", "voucher_fee_max_bps"].some((k) => body[k] !== undefined)) {
     return json({ ok: false, code: "fee_locked", error: "Mesita's fee is 5% everywhere and cannot be changed." }, 400);
   }
+  if (body[RETIRED_PRICE_KEY] !== undefined) return bad(RETIRED_ERROR, RETIRED_PRICE_KEY, "plan_retired");
   const vInput = body.vouchers;
   const savesVouchers = vInput !== undefined;
   const savesPlatform = PLATFORM_PRICE_KEYS.some((k) => body[k] !== undefined);

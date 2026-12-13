@@ -154,12 +154,3 @@ export function countryPricesRuleBroken(label: string, raw: unknown): { code: st
   }
   return null;
 }
-
-/** Premier Pro must cost less than Premier Max (MESITA-6375):
- *  premier_upgrade_quote refuses Max <= Pro, so an equal or reversed pair
- *  would break every Pro place's upgrade. Answers the sentence Admin shows
- *  as is, or null. Pure; TWIN of web-admin's premierOrderBroken. */
-export function premierOrderBroken(pro: CountryPrices, max: CountryPrices): string | null {
-  if (pro.default < max.default) return null;
-  return `Premier Pro must cost less than Premier Max (Pro US$${(pro.default / 100).toFixed(2)}, Max US$${(max.default / 100).toFixed(2)}).`;
-}

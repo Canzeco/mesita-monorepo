@@ -23,7 +23,8 @@ export type PremierOpsRow = {
 const RESERVATIONS = new Set(["pending_checkout", "pending_scheduled", "unknown"]);
 const LIVE = new Set(["active", "past_due"]);
 
-export const TIER_NAME: Record<number, string> = { 0: "Free", 1: "Pro", 2: "Max" };
+// MESITA-6818: tier 1 is Premier, the one plan (MESITA-6696); 2 is Max, retired, kept for old rows.
+export const TIER_NAME: Record<number, string> = { 0: "Free", 1: "Premier", 2: "Max (retired)" };
 
 /** Release is for a stuck reservation only. */
 export function canRelease(row: PremierOpsRow): boolean {
