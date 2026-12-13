@@ -8,7 +8,7 @@ Amounts are integer cents end to end. They are printed by the shared `moneyLabel
 
 ## One wallet read
 
-`consumer-wallet-get` is read under one key, `["wallet"]`, with one schema (`walletQuery` and `readWallet` in `features/wallet/api.ts`). The Loyalty Card, Send Gift and its picker, Pay's credit rows, Tickets › Vouchers and Gifts, the credit and gift tickets, Refunds and Delete account each derive their view from it with `select`; any money change invalidates that one key. Each ledger line carries its `id`, and a credit ticket is found by it. Tickets › Visits pages through every visit with Load more.
+`consumer-wallet-get` is read under one key, `["wallet"]`, with one schema (`walletQuery` and `readWallet` in `features/wallet/api.ts`). A place's Credits, Send Gift and its picker, Pay's credit rows, Tickets › Vouchers and Gifts, the credit and gift tickets, Refunds and Delete account each derive their view from it with `select`; any money change invalidates that one key. Each ledger line carries its `id`, and a credit ticket is found by it. Tickets › Visits pages through every visit with Load more.
 
 ## One default card
 

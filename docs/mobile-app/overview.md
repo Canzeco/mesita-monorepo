@@ -15,7 +15,7 @@ mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Gue
 1. The app opens on Home, in the open gate, as anonymous or as the remembered member. Nothing waits for the network before the first screen ([Routing: who may open what](route-access.md)).
 2. Browsing (Home, Search, a place, its menu and contact) needs no account. An action that does (Reserve, Buy Credits, Like) opens a "Sign in to …" card, and sign-in returns the guest to where they were.
 3. A new account owes its profile (name, sex, year of birth) before it is a member.
-4. Money tasks open above the tabs and end on their result: a purchase on the place's Loyalty Card, a bill on its receipt ([Routing](routing.md), [The money screens](buy-and-pay-screens.md)).
+4. Money tasks open above the tabs and end on their result: a purchase on the place's Credits, a bill on its receipt ([Routing](routing.md), [The money screens](buy-and-pay-screens.md)).
 
 ## What holds everywhere
 

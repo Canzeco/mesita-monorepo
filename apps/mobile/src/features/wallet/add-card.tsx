@@ -6,7 +6,7 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-// ADD LOYALTY CARD (the web's AddCreditsCardDialog, MESITA-4115): a card adds
+// ADD CREDITS (the web's AddCreditsCardDialog, MESITA-4115): a card adds
 // itself, so the row only explains how. Pay's Loyalty Cards and Send Gift's
 // picker end with it (MESITA-6292, the web's WalletPickers).
 
@@ -49,7 +49,7 @@ export function AddCardRow() {
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => [styles.row, pressed && pressedStyle]}>
-        <Text role="strong">Add loyalty card</Text>
+        <Text role="strong">Add Credits</Text>
       </Pressable>
       <AddCardDialog open={open} onClose={() => setOpen(false)} />
     </>

@@ -69,7 +69,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
 | `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Tickets' Reservations filter, calendar links |
-| `wallet` | A place's Loyalty Card, Send Gift and its picker |
+| `wallet` | A place's Credits screen (`loyalty-card-screen.tsx`, an old code name), Send Gift and its picker |
 | `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
