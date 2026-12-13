@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppDownload } from "@/components/guest/AppDownload";
 import { useT } from "@/i18n/useT";
-import { displayReferralCode } from "@/lib/referral-code";
+import { displayReferralCode, keepLinkCode } from "@/lib/referral-code";
 
 // A REFERRALS LINK ON THE WEB (MESITA-6283): the code, Copy code, and the
 // same link in the app for a phone that has it, above the /app page. A link
@@ -12,6 +12,10 @@ import { displayReferralCode } from "@/lib/referral-code";
 export function ReferralCodeView({ code, appLink }: { code: string | null; appLink: string | null }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
+  // Kept in this browser: a place created here later finds the code applied (MESITA-6809).
+  useEffect(() => {
+    if (code) keepLinkCode(code);
+  }, [code]);
   useEffect(() => {
     if (!copied) return;
     const id = setTimeout(() => setCopied(false), 2000);
