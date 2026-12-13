@@ -1,7 +1,7 @@
 "use client";
 
 // Admin › Pricing's boxes (MESITA-6354). Each box saves on its own through
-// admin-pricing-save; the three voucher boxes share one stamp and the three
+// admin-pricing-save; the three voucher boxes share one stamp and the two
 // price boxes another, so a save in one box never makes its neighbours
 // stale on this page, while another admin's save does (409, reload).
 
@@ -18,7 +18,6 @@ import {
   pctText,
   type PlatformKey,
   type Pricing,
-  premierOrderBroken,
   PRICED_VOUCHERS,
   type PricedVoucher,
   toBps,
@@ -65,7 +64,7 @@ export function PricingClient({ initial }: { initial: Pricing }) {
 
       <PriceBox
         k="place_create_cents"
-        title="Price to create a place"
+        title="Price to add a place"
         subtitle="What a guest pays to add a new place to Mesita, in US dollars, the same in every country."
         icon={<StorefrontIcon aria-hidden />}
         pricing={initial}
@@ -76,23 +75,13 @@ export function PricingClient({ initial }: { initial: Pricing }) {
           setPlatformStamp(s);
         }}
       />
+      {/* MESITA-6818: Premier is one plan (MESITA-6696), stored in
+          premier_pro_cents. Max is retired: no box, and admin-pricing-save
+          refuses premier_max_cents. */}
       <PriceBox
         k="premier_pro_cents"
-        title="Price to upgrade a place to Premier Pro"
-        subtitle="A year of Premier Pro, in US dollars, the same in every country. An upgrade from Pro to Max charges the difference for the days left."
-        icon={<TrendUpIcon aria-hidden />}
-        pricing={initial}
-        saved={platform}
-        stamp={platformStamp}
-        onSaved={(p, s) => {
-          setPlatform(p);
-          setPlatformStamp(s);
-        }}
-      />
-      <PriceBox
-        k="premier_max_cents"
-        title="Price to upgrade a place to Premier Max"
-        subtitle="A year of Premier Max, in US dollars, the same in every country."
+        title="Premier · US$ a year"
+        subtitle="A year of Premier, paid once, in US dollars, the same in every country. It never renews by itself."
         icon={<TrendUpIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -289,7 +278,7 @@ function VoucherBox({
   );
 }
 
-// ── 5–7. One price per product (MESITA-6388) ─────────────────────────────
+// ── 5–6. One price per product (MESITA-6388) ─────────────────────────────
 
 function PriceBox({
   k,
@@ -324,14 +313,7 @@ function PriceBox({
     const v = toCents(text);
     if (v === null) return { problem: "Write the price as a number, like 10 or 9.99." };
     if (v < min || v > max) return { problem: `The price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
-    const out: CountryPrices = { default: v };
-    // MESITA-6375: Pro under Max, judged with the other box's saved price
-    // (the server judges it again).
-    if (k === "premier_pro_cents" || k === "premier_max_cents") {
-      const order = premierOrderBroken(k === "premier_pro_cents" ? out : saved.premier_pro_cents, k === "premier_max_cents" ? out : saved.premier_max_cents);
-      if (order) return { problem: order };
-    }
-    return { prices: out };
+    return { prices: { default: v } };
   })();
   // A stored price with a country of its own (before MESITA-6388) is dirty:
   // saving it writes the one price.

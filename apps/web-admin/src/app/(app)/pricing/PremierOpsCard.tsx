@@ -177,8 +177,8 @@ export function PremierOpsCard() {
               <>
                 <p>The place&apos;s level counts this tier instead of the one Stripe charges, until the end of the chosen day (UTC). Stripe is not changed.</p>
                 <SelectField label="Tier" value={tier} onChange={setTier}>
-                  <option value="1">Pro</option>
-                  <option value="2">Max</option>
+                  <option value="1">Premier</option>
+                  <option value="2">Max (retired)</option>
                   <option value="clear">Clear the override</option>
                 </SelectField>
                 {tier !== "clear" && <TextField label="Until" type="date" value={until} onChange={setUntil} />}

@@ -12,7 +12,6 @@ import {
   PRICE_KEY_NOT_DEFAULT,
   PLATFORM_PRICE_SEED,
   platformPricesFrom,
-  premierOrderBroken,
   premierPackCentsFor,
   readPlatformPrices,
   readPlatformPricesForCharge,
@@ -77,8 +76,6 @@ Deno.test("one price (money, MESITA-6388): a save is one price per product; a co
   assertEquals(r.ok && [r.prices.place_create_cents, r.changed, r.prices.premier_pro_cents], [{ default: 1500 }, ["place_create_cents"], saved.premier_pro_cents]);
   const country = mergePlatformInput({ premier_pro_cents: { default: 10000, MX: 4900 } }, saved);
   assertEquals(country.ok ? null : [country.field, country.code], ["premier_pro_cents", PRICE_KEY_NOT_DEFAULT]);
-  const bad = mergePlatformInput({ premier_max_cents: { default: 1 } }, saved);
-  assertEquals(bad.ok ? null : bad.field, "premier_max_cents");
 });
 
 Deno.test("save: the fee is locked, an empty save and a save with no stamp are refused, before anything is read or written", async () => {
@@ -98,14 +95,16 @@ Deno.test("save: the fee is locked, an empty save and a save with no stamp are r
   assertEquals(touched, 0);
 });
 
-Deno.test("Premier order (money, MESITA-6375): Pro must cost less than Max, or the upgrade quote breaks", () => {
-  assertEquals(premierOrderBroken({ default: 10000 }, { default: 100000 }), null);
-  assertEquals(premierOrderBroken({ default: 10000 }, { default: 10000 }), "Premier Pro must cost less than Premier Max (Pro US$100.00, Max US$100.00).");
-  const r = mergePlatformInput({ premier_max_cents: { default: 5000 } }, platformPricesFrom(null));
-  assertEquals(r.ok ? null : r.field, "premier_max_cents");
-  // An unchanged stored pair never blocks saving the add-a-place price.
-  const odd = platformPricesFrom({ premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 9900 } });
-  assertEquals(mergePlatformInput({ place_create_cents: { default: 1500 } }, odd).ok, true);
+Deno.test("Max is retired (money, MESITA-6818): a save naming premier_max_cents is refused before anything is read; Premier saves alone", async () => {
+  const saved = platformPricesFrom(null);
+  const r = mergePlatformInput({ premier_max_cents: { default: 200000 } }, saved);
+  assertEquals(r.ok ? null : [r.field, r.code], ["premier_max_cents", "plan_retired"]);
+  // Premier may now cost more than the stored Max: no Pro-under-Max order is left.
+  const up = mergePlatformInput({ premier_pro_cents: { default: 150000 } }, saved);
+  assertEquals(up.ok && [up.changed, up.prices.premier_max_cents], [["premier_pro_cents"], saved.premier_max_cents]);
+  const admin = new Proxy({}, { get: () => () => { throw new Error("no database call expected"); } }) as unknown as SupabaseClient;
+  const res = await adminPricingSave({ admin, user: { id: "u1" } }, { premier_max_cents: { default: 200000 }, expected_platform_stamp: "p:x" });
+  assertEquals([res.status, (await res.json()).code], [400, "plan_retired"]);
 });
 
 function pricesAdmin(answer: { data: unknown; error: { message: string } | null }) {

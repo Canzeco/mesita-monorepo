@@ -8,8 +8,10 @@ export const VOUCHER_NAME: Record<PricedVoucher, string> = { voucher_200: "Small
 
 /** A stored price: `{ default }`, one for every country (MESITA-6388). */
 export type CountryPrices = { default: number } & Record<string, number>;
+/** The stored prices the get answers. premier_pro_cents is Premier, the one
+ *  plan (MESITA-6696); premier_max_cents is kept for Max, retired, which no
+ *  box shows and admin-pricing-save refuses (MESITA-6818). */
 export type PlatformKey = "place_create_cents" | "premier_pro_cents" | "premier_max_cents";
-export const PLATFORM_KEYS: readonly PlatformKey[] = ["place_create_cents", "premier_pro_cents", "premier_max_cents"];
 
 /** MESITA-6390: the add funnel's weeks, counted by the server on each read. */
 export type AddFunnel = {
@@ -76,12 +78,4 @@ export function pctText(bps: number): string {
 /** The bonus a price earns at a rate: the server's own rounding (down). */
 export function bonusCents(priceCents: number, bonusBps: number): number {
   return Math.floor((priceCents * bonusBps) / 10000);
-}
-
-/** Premier Pro must cost less than Premier Max, or the Pro-to-Max upgrade
- *  breaks (MESITA-6375). A sentence, or null. One price for every country
- *  since MESITA-6388. TWIN of premierOrderBroken on the server. */
-export function premierOrderBroken(pro: CountryPrices, max: CountryPrices): string | null {
-  if (pro.default < max.default) return null;
-  return `Premier Pro must cost less than Premier Max (Pro US$${(pro.default / 100).toFixed(2)}, Max US$${(max.default / 100).toFixed(2)}).`;
 }
