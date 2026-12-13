@@ -99,7 +99,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 **F. Premier and Add a place**
 
-15. Mesita sells Premier (US$120 a year) and Add a place (US$1) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
+15. Mesita sells Premier (US$120 for a year, one time) and Add a place (US$10, one time) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
 16. Does the same answer cover a guest who pays for someone else's restaurant (a sponsor)?
 
 **G. What to do now**

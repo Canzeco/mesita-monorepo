@@ -13,7 +13,7 @@ Business accepts only an account with a Google identity. On the phone, a guest s
 
 ## Claims that Upgrade starts
 
-Upgrade sells Pro or Max to a place's owner. When a guest asks to upgrade a place nobody owns, `consumer-premier-upgrade-start` answers `next: "claim"` with a fresh `flow_id`, and the phone opens the claim with `?flow=<id>`. The claim then carries that flow:
+Upgrade sells Premier to a place's owner. When a guest asks to upgrade a place nobody owns, `consumer-premier-upgrade-start` answers `next: "claim"` with a fresh `flow_id`, and the phone opens the claim with `?flow=<id>`. The claim then carries that flow:
 
 - `business-place-code-call` and `business-verification-request` take `flow_id`. A call that rings (or would ring, in test mode) or a request that is filed writes the step `claim_started` on the flow.
 - The claim that makes the guest the **owner** (a right code, or an approval as owner) writes `claim_verified`. The flow is found by person and place, so the approval writes it even though staff make it days later.

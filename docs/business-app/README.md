@@ -25,7 +25,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/payouts` | Payouts | owner, staff | Stripe payouts to the bank |
 | `/places/<id>/money` | Card payments | owner, staff | Stripe card charges (no menu row) |
 | `/places/<id>/profile` | Profile | team | The place editor and Preview |
-| `/places/<id>/premier` | Premier | team | The Free, Pro and Max plans |
+| `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/payments` | Payments | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/general` | General | team | Reservations, notifications, team, Leave place |
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
