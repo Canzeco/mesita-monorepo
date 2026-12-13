@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Z_BOTTOM_NAV } from "./chrome";
 import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
-import { barShowsOn } from "./routes";
+import { barShowsOn, routeHref } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6485): Home · Search · App.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
@@ -27,6 +27,10 @@ export function BottomBar() {
   // swallowed here so it does not push twice; a keyboard click (no
   // pointerdown before it) still navigates through Link.
   const pushedByPointer = useRef(false);
+  // ON THE PHOTO PAGE (/app, MESITA-6808) the bar is ink, so the photo's
+  // black foot runs into it: white words, the lit item a white circle with
+  // an ink icon (`.guest-photo-bar` in globals.css).
+  const onPhoto = pathname === routeHref("app");
   return (
     <nav
       aria-label={t("guest.nav.label")}
@@ -37,6 +41,7 @@ export function BottomBar() {
         // White like the header (MESITA-6686, `.guest-dark`): ink words, the
         // lit item an ink circle with a white icon.
         "guest-web guest-dark border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
+        onPhoto && "guest-photo-bar",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar
@@ -50,7 +55,9 @@ export function BottomBar() {
           // with a wine icon, a semibold white label and a 4px bar on top.
           const className = cn(
             "type-meta relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
-            active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            active
+              ? "text-foreground"
+              : "text-muted-foreground hover:text-foreground",
           );
           const here = pathname === item.href;
           const modified = (event: PointerEvent | MouseEvent) =>
@@ -87,14 +94,21 @@ export function BottomBar() {
               >
                 {item.mark ? (
                   <Image
-                    src={active ? "/brand/mark-white.svg" : "/brand/mark-black.svg"}
+                    src={
+                      active !== onPhoto
+                        ? "/brand/mark-white.svg"
+                        : "/brand/mark-black.svg"
+                    }
                     alt=""
                     width={18}
                     height={18}
                     className={cn("size-[18px]", !active && "opacity-60")}
                   />
                 ) : (
-                  <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+                  <Icon
+                    className="h-5 w-5"
+                    strokeWidth={active ? 2.25 : 1.75}
+                  />
                 )}
               </span>
               <span className="w-full truncate text-center">{label}</span>
