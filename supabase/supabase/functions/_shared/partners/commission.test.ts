@@ -27,6 +27,8 @@ import {
   syncPartnerCommissions,
   takeBackCommission,
   transferIdempotencyKey,
+  READY_EMBED,
+  READY_FILTER,
   transferKey,
 } from "./commission.ts";
 import { type RefillPurchase, settleRefillPurchase } from "../premier/premier-purchase.ts";
@@ -40,6 +42,37 @@ const ROW = "00000000-0000-4000-8000-0000000000c1";
 
 type Partner = { id: string; stripe_account_id: string | null; stripe_livemode: boolean; payouts_ready: boolean; deactivated_at: string | null };
 type Purchase = Record<string, unknown> & { id: string; status: string };
+
+/** The foreign keys PostgREST can embed along, as the migrations declare
+ *  them (pinned in tests/database/partners_tables.test.sql, MESITA-6819):
+ *  partner_commissions_partner_code_fkey (partner_id, code) → partner_codes,
+ *  partner_codes_partner_id_fkey (partner_id) → partners. No other path. */
+const EMBEDS: Record<string, string[]> = { partner_commissions: ["partner_codes"], partner_codes: ["partners"], partners: [] };
+
+/** PostgREST's answer to a select whose embed follows no foreign key: the
+ *  whole read is refused (PGRST200). Null when every embed resolves. */
+function embedRefusal(from: string, columns: string): string | null {
+  const items: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= columns.length; i++) {
+    const ch = columns[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if ((ch === "," && depth === 0) || i === columns.length) {
+      items.push(columns.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  for (const item of items) {
+    const m = item.match(/^(\w+)(?:!\w+)?\(([\s\S]*)\)$/);
+    if (!m) continue;
+    if (!(EMBEDS[from] ?? []).includes(m[1])) return `Could not find a relationship between '${from}' and '${m[1]}' in the schema cache`;
+    const inner = embedRefusal(m[1], m[2]);
+    if (inner) return inner;
+  }
+  return null;
+}
 
 /** The tables as Postgres would answer them: one commission per purchase
  *  (an insert of a second is ignored, as upsert ignoreDuplicates), an UPDATE
@@ -57,8 +90,9 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; others?: Part
   let n = 0;
   const fits = (r: Record<string, unknown>, f: Record<string, unknown>) =>
     Object.entries(f).every(([k, v]) => {
-      // partners!inner(payouts_ready) filtered on the embedded row.
-      if (k === "partners.payouts_ready") return [partner, ...others].find((p) => p.id === r.partner_id)?.payouts_ready === v;
+      // partner_codes!inner(partners!inner(payouts_ready)), filtered on the
+      // code's partner: the commission's partner_id is its code's (the FK).
+      if (k === READY_FILTER) return [partner, ...others].find((p) => p.id === r.partner_id)?.payouts_ready === v;
       if (k === "or") {
         // The lease: working_until.is.null,working_until.lt.<iso>
         const cutoff = String(v).split("working_until.lt.")[1];
@@ -84,6 +118,8 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; others?: Part
       return { data: op.single ? hit[0] ?? null : hit };
     }
     if (op.table !== "partner_commissions") return { data: null };
+    const refused = op.kind === "select" ? embedRefusal(op.table, op.columns ?? "") : null;
+    if (refused) return { data: null, error: { code: "PGRST200", message: refused } };
     if (op.kind === "upsert") {
       const p = op.payload as Partial<CommissionRow>;
       if (!commissions.some((c) => c.purchase_kind === p.purchase_kind && c.purchase_id === p.purchase_id)) {
@@ -1072,4 +1108,26 @@ Deno.test("6280 sweep: a ready partner's row is paid even behind more pages of w
   assertEquals(mine.status, "transferred");
   assertEquals(st.transfers.length, 1);
   assert(s.commissions.filter((c) => c.partner_id === WAITING).every((c) => c.status === "pending"));
+});
+
+// ── The ready read follows the foreign keys (MESITA-6819) ──────────────────
+
+Deno.test("6819 sweep: the ready read embeds along the real foreign keys; a ready partner's commission is transferred, no read fails", async () => {
+  // The fake refuses an embed with no foreign key, as PostgREST does: the
+  // old direct partners!inner(...) embed failed every cron run in production.
+  assertEquals(embedRefusal("partner_commissions", "id, partners!inner(payouts_ready)"), "Could not find a relationship between 'partner_commissions' and 'partners' in the schema cache");
+  assertEquals(embedRefusal("partner_commissions", `id, ${READY_EMBED}`), null);
+  const s = store({ partner: { payouts_ready: false }, refills: [premier()] });
+  const st = fakeStripe({ charged: 89910 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  assertEquals(s.commissions[0].status, "pending");
+  s.partner.payouts_ready = true;
+  const counts = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 100 });
+  assertEquals(counts.failed, 0);
+  assertEquals(s.commissions[0].status, "transferred");
+  assertEquals(st.transfers.length, 1);
+  assertEquals(st.transfers[0].amount, 44955);
+  const ready = s.fake.ops.find((o) => o.table === "partner_commissions" && o.kind === "select" && (o.columns ?? "").includes(READY_EMBED));
+  assert(ready, "the sweep ran the ready read");
+  assertEquals(ready.filters[READY_FILTER], true);
 });
