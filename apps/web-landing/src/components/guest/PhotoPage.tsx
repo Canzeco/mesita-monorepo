@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import { LIVE_STORES } from "@/lib/app-stores";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,11 @@ import { HEADER_BAND_HEIGHT } from "./chrome";
 //
 // Until a store address is set (lib/app-stores.ts, MESITA-6620) the note says
 // the app is coming; once set, a white button per live store takes its place.
+//
+// `children` (MESITA-6812, Pato 2026-12-13: "put get the app in the consumer
+// page, like the QR, kinda like this but scrollable"): blocks drawn under
+// the photo on the same black, so the page scrolls on past the first
+// screen. The photo still fills the window; only Consumers passes any.
 
 export function PhotoPage({
   photo,
@@ -36,6 +41,7 @@ export function PhotoPage({
   bar,
   legal = false,
   embedded = false,
+  children,
   ...data
 }: {
   photo: string;
@@ -50,6 +56,8 @@ export function PhotoPage({
   /** Under another block (a link's hand-off, a Referrals code): no header and
    *  no full window. */
   embedded?: boolean;
+  /** Blocks under the photo; the page scrolls on into them. */
+  children?: ReactNode;
   [key: `data-${string}`]: boolean | string;
 }) {
   const t = useT();
@@ -60,15 +68,24 @@ export function PhotoPage({
       className={cn(
         "guest-web flex w-full flex-col",
         embedded
-          ? "mt-10 min-h-[560px]"
+          ? "mt-10"
           : bar
-            ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-dvh"
+            ? null
             : // The shell keeps the bar's room on every page; take it back.
-              "-mb-[calc(4.5rem+env(safe-area-inset-bottom))] min-h-dvh md:mb-0",
+              "-mb-[calc(4.5rem+env(safe-area-inset-bottom))] md:mb-0",
       )}
       {...data}
     >
-      <section className="relative isolate flex flex-1 flex-col justify-end overflow-hidden bg-[#141414] text-white">
+      <section
+        className={cn(
+          "relative isolate flex flex-col justify-end overflow-hidden bg-[#141414] text-white",
+          embedded
+            ? "min-h-[560px]"
+            : bar
+              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-dvh"
+              : "min-h-dvh",
+        )}
+      >
         <Image
           src={photo}
           alt=""
@@ -168,6 +185,7 @@ export function PhotoPage({
           </div>
         </div>
       </section>
+      {children}
     </div>
   );
 }

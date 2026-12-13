@@ -6,13 +6,18 @@ Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages:
 
 `src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
 
-One photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Referrals shares. The page is the window's height and does not scroll. Friends at dinner (`public/guest/consumers.webp`, a generated picture) fill it and fall to black at the foot, where the words sit in white:
+It opens on one photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Referrals shares. The photo is the window's height. Friends at dinner (`public/guest/consumers.webp`, a generated picture) fill it and fall to black at the foot, where the words sit in white:
 
 - the title "The app for going out." and one line, "Find a place, book a table, spend less, send gifts.";
 - from `md`, at the right, the QR to `/app` with "Coming soon to iPhone and Android." under it;
-- below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "Coming soon" note as a glass chip with a pink dot under the line, then Terms · Privacy, small and grey over a hairline. From `md` those two links are in the side menu. On `/app` the phone's bottom bar is ink (`.guest-photo-bar`: white words, the lit tab a white circle with an ink icon), so the photo's black foot runs into it.
+- below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "Coming soon" note as a glass chip with a pink dot under the line. Terms · Privacy, small and grey over a hairline, sit at the very foot of the page. From `md` those two links are in the side menu. On `/app` the phone's bottom bar is ink (`.guest-photo-bar`: white words, the lit tab a white circle with an ink icon), so the photo's black foot runs into it.
 
-Nothing for places and no Referrals sit on this page. Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) the same block is drawn shorter, with no header (`embedded`).
+The page then scrolls on, on the same black (MESITA-6812, the blocks are `children` of `PhotoPage`, drawn in `AppDownload.tsx`):
+
+- **In the app**: "Everything for a night out, in one app." and four cards, Find a place, Book a table, Spend less, Send gifts, each an icon, a name and one sentence (`guest.apps.more.*`). Four across from `xl`, two from `md`, stacked on a phone.
+- **Get the app** (`#get-app`): a plum card, "Get the app", "Find, book, save and gift from your phone.", the "Coming soon" note as a pill (or a white button per live store), and from `md` the QR to `/app`, large, with "Scan with your phone." under it. A phone has no QR.
+
+Nothing for places and no Referrals sit on this page. Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) the photo alone is drawn shorter, with no header and none of the blocks below it (`embedded`).
 
 **The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box in the app modals wears a white **Soon** pill and is inert (`aria-disabled`, no link), and the two photo pages say the app is coming. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), a white button per live store takes the place of "Coming soon" on both pages, and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the page. Both values are inlined at build time.
 

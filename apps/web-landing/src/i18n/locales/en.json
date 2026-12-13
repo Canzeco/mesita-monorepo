@@ -169,7 +169,28 @@
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "The app for going out.",
       "heroLine": "Find a place, book a table, spend less, send gifts.",
-      "soonLine": "Coming soon to iPhone and Android."
+      "soonLine": "Coming soon to iPhone and Android.",
+      "more": {
+        "eyebrow": "In the app",
+        "title": "Everything for a night out, in one app.",
+        "find": {
+          "title": "Find a place",
+          "body": "Every restaurant, café and bar in the city, with photos, hours, prices and reviews from across the web."
+        },
+        "book": {
+          "title": "Book a table",
+          "body": "Give a day, a time and how many. Mesita's agent calls the place for you and tells you how it went."
+        },
+        "save": {
+          "title": "Spend less",
+          "body": "Buy credit ahead at a place you love and get a bonus on top. It never expires."
+        },
+        "gift": {
+          "title": "Send gifts",
+          "body": "Send a friend credit at a place as a link. They open it, and it pays their bill."
+        },
+        "getLine": "Find, book, save and gift from your phone."
+      }
     },
     "addPlace": {
       "title": "Create a place on Mesita",
