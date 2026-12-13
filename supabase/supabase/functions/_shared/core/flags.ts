@@ -29,12 +29,6 @@ export type FlagInfo = {
 
 /** Every flag that exists. A name that is not here is not a flag. */
 export const FLAGS = {
-  // Spec A1: the Business app's Onboard page (Connect Stripe, Credit
-  // Account, first credit line).
-  genesis_onboard: {
-    about: "Business app: the Onboard page.",
-    reader: "business-identity-get: the Business app's Onboard row and page (MESITA-5597)",
-  },
   // Spec A1 step 2, open question 15: the credits agreement's document.
   credit_account_document: {
     about: "Business app: the credits agreement document in Onboard step 2.",

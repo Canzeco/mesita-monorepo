@@ -1,6 +1,6 @@
 # The phone's client
 
-How the phone app (`apps/mobile`) listens. One socket, one channel per guest, open only while the app is in front, and every screen listens through that one channel. With the `realtime` flag off (today), signed out, or the socket down, every screen runs on its timed reads.
+How the phone app (`apps/mobile`) listens. One socket, one channel per guest, open only while the app is in front, and every screen listens through that one channel. With the `realtime` flag off (it is on in production, migration `20270201020000_realtime_on.sql`), signed out, or the socket down, every screen runs on its timed reads.
 
 ## One folder, one socket
 

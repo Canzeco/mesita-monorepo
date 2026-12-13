@@ -43,8 +43,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       <BusinessShell
         places={places}
         isSuperAdmin={isSuperAdmin}
-        // MESITA-5597: the Onboard row shows only while the server says its flag is on.
-        onboard={identity.ok && identity.data.flags.genesis_onboard === true}
         // MESITA-6544: the Bids row and its live badge only with `bids` on.
         bids={identity.ok && identity.data.flags.bids === true}
       >

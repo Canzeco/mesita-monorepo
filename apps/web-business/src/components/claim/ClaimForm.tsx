@@ -22,8 +22,8 @@
 // plain link under it.
 //
 // MESITA-5769: every panel says what happens next. Verified names the next
-// two steps (the profile, then setting up how guests prepay: Offers, or
-// Onboard while `genesis_onboard` sends Offers there); waiting on Mesita says
+// two steps (the profile, then setting up how guests prepay: Payments, which
+// shows the onboarding steps first); waiting on Mesita says
 // what Mesita does, when, and that nothing else is needed, with Back to
 // Places as a real button. Sentences come from the catalogs (claim.*);
 // buttons stay English. No call, rule or Edge Function changed.
@@ -126,9 +126,8 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
           <Link href={placeTabHref(place.id, "profile")} className={flowId ? SECONDARY : PRIMARY}>
             Open the profile
           </Link>
-          {/* Offers' address: with `genesis_onboard` on, the onboarding
-              gate sends a place that isn't onboarded to Onboard instead
-              (onboardGateHref, MESITA-5683). */}
+          {/* Payments shows the onboarding steps until the place is
+              onboarded (MESITA-6353). */}
           <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
             Set up payments
           </Link>

@@ -10,7 +10,7 @@ One photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Refe
 
 - the title "The app for going out." and one line, "Find a place, book a table, spend less, send gifts.";
 - from `md`, at the right, the QR to `/app` with "Coming soon to iPhone and Android." under it;
-- below `md`, the phone header (`BrandHeader`: the word Mesita with its Beta tag) above the photo, no QR, the "Coming soon" note under the line, then Terms and Privacy. From `md` those two links are in the side menu.
+- below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "Coming soon" note as a glass chip with a pink dot under the line, then Terms · Privacy, small and grey over a hairline. From `md` those two links are in the side menu. On `/app` the phone's bottom bar is ink (`.guest-photo-bar`: white words, the lit tab a white circle with an ink icon), so the photo's black foot runs into it.
 
 Nothing for places and no Referrals sit on this page. Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) the same block is drawn shorter, with no header (`embedded`).
 

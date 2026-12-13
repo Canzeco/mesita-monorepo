@@ -338,20 +338,17 @@ function PhoneTop({
 export function BusinessShell({
   places,
   isSuperAdmin,
-  onboard = false,
   bids = false,
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
-  /** The `genesis_onboard` flag, as the server answered (MESITA-5597). */
-  onboard?: boolean;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const flags = useMemo(() => ({ onboard, bids }), [onboard, bids]);
+  const flags = useMemo(() => ({ bids }), [bids]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
