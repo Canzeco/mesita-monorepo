@@ -14,7 +14,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { scanTokenSecret } from "../_shared/bills/scan-token.ts";
-import { checkPairToken, hashPhoneKey, listWaiterPhones, mintPhoneKey, readPhoneLabel, WAITER_PHONES_MAX } from "../_shared/bills/waiter-phones.ts";
+import { checkPairToken, hashPhoneKey, insertWaiterPhone, listWaiterPhones, mintPhoneKey, readPhoneLabel, WAITER_PHONES_MAX } from "../_shared/bills/waiter-phones.ts";
 
 serveJson("service-phone-pair", async (req) => {
   const ctx = openRequest(req);
@@ -32,16 +32,8 @@ serveJson("service-phone-pair", async (req) => {
       return json({ ok: false, code: "too_many", error: "This place has paired all the phones it can. Ask the owner to remove one." }, 409);
     }
     const key = mintPhoneKey();
-    const ins = await admin.from("place_waiter_phones").insert({
-      place_id: pair.placeId,
-      key_hash: await hashPhoneKey(key),
-      pair_jti: pair.jti,
-      label: readPhoneLabel(bodyRes.body.label),
-    });
-    if (ins.error) {
-      if (ins.error.code === "23505") return json({ ok: false, code: "already_used", error: "This pairing link was already used. Ask the owner for a new one." }, 409);
-      throw new Error(ins.error.message);
-    }
+    const paired = await insertWaiterPhone(admin, { placeId: pair.placeId, keyHash: await hashPhoneKey(key), jti: pair.jti, label: readPhoneLabel(bodyRes.body.label) });
+    if (paired === "already_used") return json({ ok: false, code: "already_used", error: "This pairing link was already used. Ask the owner for a new one." }, 409);
     console.log("[service-phone-pair]", JSON.stringify({ outcome: "paired", place_id: pair.placeId }));
     return json({ ok: true, place: { id: pair.placeId, name: placeRes.place.name ?? null }, phone_key: key });
   } catch (err) {

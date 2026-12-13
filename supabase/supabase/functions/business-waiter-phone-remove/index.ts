@@ -12,6 +12,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { removeWaiterPhone } from "../_shared/bills/waiter-phones.ts";
 
 serveJson("business-waiter-phone-remove", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -25,10 +26,13 @@ serveJson("business-waiter-phone-remove", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
 
-  const removed = await admin.from("place_waiter_phones").update({ removed_at: new Date().toISOString(), removed_by: user.id })
-    .eq("id", phoneId).eq("place_id", placeId).is("removed_at", null).select("id");
-  if (removed.error) return failWithRequestId("business-waiter-phone-remove", "Couldn't remove the phone. Try again.", removed.error);
-  if (!removed.data?.length) return json({ ok: false, code: "not_found", error: "Phone not found" }, 404);
+  let removed: boolean;
+  try {
+    removed = await removeWaiterPhone(admin, placeId as string, phoneId as string, user.id);
+  } catch (err) {
+    return failWithRequestId("business-waiter-phone-remove", "Couldn't remove the phone. Try again.", err);
+  }
+  if (!removed) return json({ ok: false, code: "not_found", error: "Phone not found" }, 404);
   const bump = await admin.rpc("place_scan_epoch_bump", { p_place_id: placeId, p_by: user.id });
   if (bump.error) return failWithRequestId("business-waiter-phone-remove", "The phone is removed, but its open sign-in may last up to 3 hours.", bump.error);
   console.log("[business-waiter-phone-remove]", JSON.stringify({ place_id: placeId, phone_id: phoneId }));

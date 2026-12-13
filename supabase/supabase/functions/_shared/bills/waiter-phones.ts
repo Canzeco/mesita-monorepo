@@ -106,3 +106,22 @@ export async function listWaiterPhones(admin: SupabaseClient, placeId: string): 
   if (error) throw new Error(`place_waiter_phones: ${error.message}`);
   return (data ?? []) as WaiterPhone[];
 }
+
+/** Pairs a phone: one row, its key hashed. "already_used" when the pairing QR paired a phone before. */
+export async function insertWaiterPhone(
+  admin: SupabaseClient,
+  row: { placeId: string; keyHash: string; jti: string; label: string },
+): Promise<"ok" | "already_used"> {
+  const ins = await admin.from("place_waiter_phones").insert({ place_id: row.placeId, key_hash: row.keyHash, pair_jti: row.jti, label: row.label });
+  if (ins.error?.code === "23505") return "already_used";
+  if (ins.error) throw new Error(`place_waiter_phones: ${ins.error.message}`);
+  return "ok";
+}
+
+/** Removes a live phone of the place; false when there is none. */
+export async function removeWaiterPhone(admin: SupabaseClient, placeId: string, phoneId: string, by: string): Promise<boolean> {
+  const { data, error } = await admin.from("place_waiter_phones").update({ removed_at: new Date().toISOString(), removed_by: by })
+    .eq("id", phoneId).eq("place_id", placeId).is("removed_at", null).select("id");
+  if (error) throw new Error(`place_waiter_phones: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}

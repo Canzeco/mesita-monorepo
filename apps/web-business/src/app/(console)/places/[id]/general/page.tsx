@@ -9,6 +9,7 @@ import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
 import { NotificationsCard } from "./NotificationsCard";
+import { WaiterPhonesCard } from "./WaiterPhonesCard";
 import { GENERAL_COLUMN_CLASS, GENERAL_COLUMNS_CLASS } from "./columns";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ export const metadata = { title: "General" };
 // a quiet pill in the header (HeaderActions) instead of floating at the foot.
 // MESITA-6781 (Pato's canvas): two columns, the place (Reservations, Visibility,
 // Leave place) beside its people (Notifications, Team).
+// MESITA-6780: Waiter phones sits under Team (#waiter-phones): the phones the
+// owner pairs with a QR, the only ones that scan guests and take payments.
 export default async function GeneralPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const manage = await getManagePlace(id);
@@ -57,6 +60,9 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
           ) : null}
           <div id="settings" className="scroll-mt-4">
             <TeamCard placeId={id} />
+          </div>
+          <div id="waiter-phones" className="scroll-mt-4">
+            <WaiterPhonesCard placeId={id} />
           </div>
         </div>
       </div>
