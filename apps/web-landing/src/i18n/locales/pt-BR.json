@@ -418,11 +418,13 @@
         }
       },
       "code": {
+        "open": "Tem um código de indicação?",
         "label": "Código de indicação",
-        "optional": "(opcional)",
-        "placeholder": "Seu código",
+        "placeholder": "Código de indicação",
         "apply": "Aplicar",
-        "applied": "Código aplicado: {{percent}}% de desconto, você economiza {{off}}",
+        "saved": "{{percent}}% de desconto, você economiza {{off}}",
+        "percent": "{{percent}}% de desconto",
+        "remove": "Remover",
         "failed": "Não foi possível verificar o código. Tente de novo."
       }
     }

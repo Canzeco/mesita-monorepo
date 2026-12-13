@@ -11,6 +11,7 @@ import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
+import { codeFromLink } from "@/lib/referral-code";
 
 // THE CREATE PAGE (MESITA-6706): a "Built by AI" pill, "Add a place", one
 // line, one big search field, what the AI gathers under it (MESITA-6711).
@@ -52,7 +53,7 @@ export function CreatePage() {
   const [chosen, setChosen] = useState<AddSuggestion | null>(null);
   const [pricing, setPricing] = useState<AddPricing | null>(null);
   const [preview, setPreview] = useState<AddPreview | null | undefined>(undefined);
-  // MESITA-6759: the code a referral link brought, /create?code=….
+  // MESITA-6759: the code a referral link brought, /create?code=… or kept from /r/<CODE> (MESITA-6809).
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
 
@@ -106,7 +107,7 @@ export function CreatePage() {
       router.push(placeHref(row.mesita.slug || row.mesita.id));
       return;
     }
-    setLinkCode((new URLSearchParams(window.location.search).get("code") ?? "").toUpperCase().slice(0, 20));
+    setLinkCode(codeFromLink());
     setChosen(row);
     setPreview(undefined);
     wanted.current = row.placeId;

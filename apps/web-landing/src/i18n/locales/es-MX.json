@@ -418,11 +418,13 @@
         }
       },
       "code": {
+        "open": "¿Tienes un código de referido?",
         "label": "Código de referido",
-        "optional": "(opcional)",
-        "placeholder": "Tu código",
+        "placeholder": "Código de referido",
         "apply": "Aplicar",
-        "applied": "Código aplicado: {{percent}}% menos, ahorras {{off}}",
+        "saved": "{{percent}}% menos, ahorras {{off}}",
+        "percent": "{{percent}}% menos",
+        "remove": "Quitar",
         "failed": "No pudimos revisar el código. Intenta de nuevo."
       }
     }

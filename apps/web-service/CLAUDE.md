@@ -2,7 +2,7 @@
 
 > Root [`CLAUDE.md`](../../CLAUDE.md) first.
 
-- `/pay`, `/bill`: the scan signs in via `service-sign-in`; the staff key lives in the tab's sessionStorage. `/proof/<token>`: no sign-in, the token is the key (MESITA-3304).
+- `/pair/<token>` pairs the phone (key in localStorage). `/pay`, `/bill`: scan signs in (`service-sign-in`), staff key in sessionStorage. `/proof/<token>`: the token is the key.
 - From `@mesita/place-profile`: `lib/*` only.
 - **Edge Functions:** `service-*` only. Rules and pesos are the server's.
 - Light theme, no search index.

@@ -418,11 +418,13 @@
         }
       },
       "code": {
+        "open": "Have a referral code?",
         "label": "Referral code",
-        "optional": "(optional)",
-        "placeholder": "Your code",
+        "placeholder": "Referral code",
         "apply": "Apply",
-        "applied": "Code applied: {{percent}}% off, you save {{off}}",
+        "saved": "{{percent}}% off, you save {{off}}",
+        "percent": "{{percent}}% off",
+        "remove": "Remove",
         "failed": "The code could not be checked. Try again."
       }
     }
