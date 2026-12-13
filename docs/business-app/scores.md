@@ -58,7 +58,7 @@ The score arrives only through Foursquare's Places API: Create and Deep Update m
 
 ### Premier boost
 
-What the paid plan would add in this lane: the plan's factor raised to the lane's **Premier exponent**. Popular Organic is an organic lane, so its Premier exponent is 0 and the boost is **1×** for every plan; when the place has a plan the line says so ("Popular Organic uses Premier exponent 0, so this lane applies 1×"). Premier counts only in the Inorganic lanes that fill the ad slots ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The plan comes from `places.premier_tier` and its factor from `PREMIER_FACTOR` in `_shared/premier/boost.ts`. How much Premier should multiply a place's rank is not decided yet (MESITA-6694); what the plans sell is [Premier](../premier/README.md).
+What the paid plan would add in this lane: the plan's factor raised to the lane's **Premier exponent**. Popular Organic is an organic lane, so its Premier exponent is 0 and the boost is **1×** for every plan; when the place has a plan the line says so ("Popular Organic uses Premier exponent 0, so this lane applies 1×"). Premier counts only in the Inorganic lanes that fill the ad slots ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The plan comes from `places.premier_tier` and its factor from `premierFactorOf` in `_shared/premier/boost.ts`, at the live Premier multiplier the operator sets on Admin › Discovery › Feeds (`params.mix.premierMultiplier`, default 2; MESITA-6694); what the plans sell is [Premier](../premier/README.md).
 
 ### Distance
 

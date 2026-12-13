@@ -4,7 +4,11 @@
 // left with the plans (MESITA-5423).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { premierFactor } from "../discovery/area-score.ts";
+import { type AreaCandidate, areaScore, premierFactor } from "../discovery/area-score.ts";
+import { premierFactors } from "../discovery/area-pipeline.ts";
+import { DEFAULT_MIX, normalizeMix } from "../discovery/discovery-config.ts";
+import type { Recipe } from "../discovery/pipeline-signals.ts";
+import { premierFactorOf } from "./boost.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "../integrations/stripe/stripe.ts";
 
 Deno.test("return urls: mesita.ai hosts and local dev only, never a vercel.app (MESITA-4395, MESITA-5571)", () => {
@@ -60,4 +64,45 @@ Deno.test("premier: the factor is the tier's number; a Google stub is never Prem
   assertEquals(premierFactor({ source: "mesita", premierTier: 3 }), 1);
   assertEquals(premierFactor({ source: "mesita" }), 1);
   assertEquals(premierFactor({ source: "google", premierTier: 3 }), 1);
+});
+
+// MESITA-6694: Premier's rank multiplier is Pato's one admin number,
+// `params.mix.premierMultiplier` (Admin › Discovery › Feeds), default 2 (the
+// factor Pro had), so today's ranking is unchanged.
+Deno.test("Premier multiplier: 1 ranks Premier like no plan, 2 doubles its score; default 2, bounds 1–10 (MESITA-6694)", () => {
+  const recipe: Recipe = { halfKm: null, distanceExp: null, googleExp: 0.5, foursquareExponent: 20, premierExp: 1, offersExp: 0 };
+  const place = (premierTier: number): AreaCandidate => ({
+    id: `p${premierTier}`,
+    lat: null,
+    lng: null,
+    rating: 4.5,
+    reviewCount: 400,
+    familyKeys: ["dinner"],
+    source: "mesita",
+    premierTier,
+    timingX: 1,
+  });
+  const score = (tier: number, premierMultiplier?: number) =>
+    areaScore(place(tier), { location: { kind: "none" }, families: [], recipe, premierMultiplier }).final;
+  const free = score(0);
+  assertEquals(free > 0, true);
+  // 1.0 changes nothing: a Premier place scores exactly like the same place with no plan.
+  assertEquals(score(1, 1), free);
+  // 2.0 doubles the Premier place's score (exponent 1); a free place never moves.
+  assertEquals(score(1, 2), 2 * free);
+  assertEquals(score(0, 2), free);
+  assertEquals(score(0, 7), free);
+  // Absent reads the default, 2: today's ranking.
+  assertEquals(DEFAULT_MIX.premierMultiplier, 2);
+  assertEquals(score(1), score(1, 2));
+  // The SQL rank gets the same factors; old Max days never fall below Premier.
+  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 1 } } } as never), { premier1: 1, premier2: 3 });
+  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 2.5 } } } as never), { premier1: 2.5, premier2: 3 });
+  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 5 } } } as never), { premier1: 5, premier2: 5 });
+  assertEquals(premierFactorOf(1, Number.NaN), 2);
+  // The stored value is clamped to 1–10, two decimals; missing reads 2.
+  assertEquals(normalizeMix({}).premierMultiplier, 2);
+  assertEquals(normalizeMix({ premierMultiplier: 0.5 }).premierMultiplier, 1);
+  assertEquals(normalizeMix({ premierMultiplier: 99 }).premierMultiplier, 10);
+  assertEquals(normalizeMix({ premierMultiplier: 2.345 }).premierMultiplier, 2.35);
 });

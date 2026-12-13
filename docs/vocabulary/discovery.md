@@ -9,7 +9,7 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 - **view** — a screen showing a pipeline's answer: the Search tab shows Map, Home shows Catalog. **Liked** is a collection, not a pipeline.
 - **signal** — a continuous score. Three (`_shared/discovery/pipeline-signals.ts`): **Description** (the request's embedding against the place's summary embedding; Deep) · **Proximity** (closer scores higher; Catalog) · **Google** (key `popularity`: stars, review count and review growth, times a Foursquare boost).
 - **gate** — a yes-or-no check. Two: **Family** (the place is in a requested family) · **Radius** (the place is inside the visible map). A place a gate closes is dropped, never ranked at zero; the Catalog has no radius, so a far place is lowered, never cut.
-- **factor** — a multiplier on the score: it orders, never excludes. One: the **Premier boost**, `PREMIER_FACTOR` (`_shared/premier/boost.ts`) raised to an exponent set per lane.
+- **factor** — a multiplier on the score: it orders, never excludes. One: the **Premier boost**, the plan's factor (`premierFactorOf` in `_shared/premier/boost.ts`; Premier's is the operator's Premier multiplier) raised to an exponent set per lane.
 - **lane** — Map and Catalog each rank two lanes, **Organic** and **Inorganic**, woven together. The Premier boost moves only the Inorganic lane; an Inorganic slot shows a Premier place marked Promoted.
 - The weights, exponents and distances are live settings on Admin › Discovery; they are not copied here.
 

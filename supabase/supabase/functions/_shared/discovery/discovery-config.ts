@@ -98,6 +98,9 @@ import {
   STARS_EXP_MAX,
   STARS_EXP_MIN,
   GROWTH_WEIGHT_CAP_MAX,
+  PREMIER_MULTIPLIER_DEFAULT,
+  PREMIER_MULTIPLIER_MAX,
+  PREMIER_MULTIPLIER_MIN,
   GROWTH_WEIGHT_CAP_MIN,
   MIX_TEMPERATURE_MAX,
   MIX_TEMPERATURE_MIN,
@@ -180,9 +183,13 @@ export type Recipes = Record<RecipeRow, Recipe>;
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
-  /** No plan factors here since MESITA-5150: PREMIER_FACTOR is fixed at
-   *  1 · 2 · 3 and a saved `proFactor` / `maxFactor` is dropped. */
   growthWeightCap: number;
+  /** Premier's rank multiplier (MESITA-6694): the factor a Premier place
+   *  (tier 1) scores, raised to each lane's Premier exponent. The operator
+   *  sets it on Admin › Discovery › Feeds. A saved `proFactor` / `maxFactor`
+   *  (retired by MESITA-5150) is still dropped; old Max days score
+   *  max(3, this). */
+  premierMultiplier: number;
 };
 
 /** An organic lane locks Premier exponent at 0. Premier and Pay are not
@@ -226,6 +233,7 @@ export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.5, popular: 0.5 },
   adEvery: 1,
   growthWeightCap: 0.5,
+  premierMultiplier: PREMIER_MULTIPLIER_DEFAULT,
 };
 
 /** Legal ranges of a recipe row and of the mix (MESITA-4454). */
@@ -245,6 +253,7 @@ export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
   growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
+  premierMultiplier: { min: PREMIER_MULTIPLIER_MIN, max: PREMIER_MULTIPLIER_MAX, decimals: 2 },
 } as const;
 
 /** Told about every stored value the normalizer could not keep as is: out
@@ -921,6 +930,13 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
       DEFAULT_MIX.growthWeightCap,
       MIX_BOUNDS.growthWeightCap,
       "params.mix.growthWeightCap",
+      onClamp,
+    ),
+    premierMultiplier: reportedParam(
+      r.premierMultiplier,
+      DEFAULT_MIX.premierMultiplier,
+      MIX_BOUNDS.premierMultiplier,
+      "params.mix.premierMultiplier",
       onClamp,
     ),
   };

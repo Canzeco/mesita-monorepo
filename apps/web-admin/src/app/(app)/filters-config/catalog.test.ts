@@ -276,8 +276,12 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
       temperature: { nearby: 5, popular: 0.33 },
       adEvery: 4,
       growthWeightCap: 0.5,
+      premierMultiplier: 2,
     });
-    // MESITA-5150: the plan factors are fixed; a saved knob is dropped.
+    // MESITA-5150: a saved Pro / Max knob is dropped; Premier's multiplier is
+    // its own key, 1–10, default 2 (MESITA-6694).
+    expect(coerceMix({ premierMultiplier: 99 }).premierMultiplier).toBe(10);
+    expect(coerceMix({ premierMultiplier: 0 }).premierMultiplier).toBe(1);
     expect(coerceMix({ proFactor: 7, maxFactor: 9 })).not.toHaveProperty("proFactor");
     expect(coerceMix({ growthWeightCap: 0.8 }).growthWeightCap).toBe(0.8);
     expect(coerceMix({ growthWeightCap: 2 }).growthWeightCap).toBe(0.8);

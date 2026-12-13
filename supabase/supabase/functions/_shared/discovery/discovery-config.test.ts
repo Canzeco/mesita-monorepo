@@ -530,6 +530,7 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
     temperature: { nearby: 5, popular: 0.33 },
     adEvery: 4,
     growthWeightCap: 0.5,
+    premierMultiplier: 2,
   });
   assertEquals(normalizeMix({ growthWeightCap: 0.8 }).growthWeightCap, 0.8);
   assertEquals(normalizeMix({ growthWeightCap: 2 }).growthWeightCap, 0.8);
@@ -540,7 +541,7 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
   assertEquals(normalizeMix({ adEvery: 99 }).adEvery, 10);
 });
 
-Deno.test("the plan factors are fixed at 1 · 2 · 3; a saved Pro / Max knob is dropped (MESITA-5150)", () => {
+Deno.test("the plan factors default to 1 · 2 · 3; a saved Pro / Max knob is dropped (MESITA-5150, MESITA-6694)", () => {
   const m = normalizeMix({ proFactor: 7, maxFactor: 9 });
   assertEquals("proFactor" in m || "maxFactor" in m, false);
   assertEquals(PREMIER_FACTOR, { 0: 1, 1: 2, 2: 3 });
