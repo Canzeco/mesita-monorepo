@@ -1,12 +1,13 @@
 -- MESITA-6530 — a new public table gets row level security by itself
 -- (ensure_rls, as it runs in the cloud), and a failed cron call on Money
--- issues names the job that made it.
+-- issues names the job that made it. MESITA-6825: a keep-console-warm ping
+-- that fails lists nothing, it moves no money.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(6);
+select plan(7);
 
 -- ━━━ ensure_rls ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -55,6 +56,18 @@ select is(
       and subject_id = md5('net._http_response:' || (select id from probe_req))::uuid),
   'http://127.0.0.1:9/functions/v1/probe',
   'and its URL'
+);
+
+-- MESITA-6825: a warm-up ping's failure is not a money finding.
+create temp table warm_req as
+  select internal.cron_http_post(job := 'keep-console-warm', url := 'http://127.0.0.1:9/functions/v1/warm') as id;
+insert into net._http_response (id, status_code, timed_out, error_msg, created)
+  values ((select id from warm_req), null, true, 'Timeout of 5000 ms reached.', now());
+create temp table warm_scan as select internal.cron_http_failures_scan() as found;
+select is_empty(
+  format($$select 1 from public.wallet_reconcile_findings where check_key = 'cron_http_failed' and subject_id = %L::uuid$$,
+         md5('net._http_response:' || (select id from warm_req))),
+  'a failed keep-console-warm ping writes no Money issues finding'
 );
 
 select * from finish();
