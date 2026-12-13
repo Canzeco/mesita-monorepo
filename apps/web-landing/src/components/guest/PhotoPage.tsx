@@ -138,19 +138,13 @@ export function PhotoPage({
                 ))}
               </div>
             ) : (
-              // A phone has no QR: the note is a glass chip under the line,
-              // a pink dot saying "on its way".
+              // A phone has no QR: the note is a glass chip under the line.
+              // No pulsing "on its way" dot: the app reads as available
+              // (MESITA-6828).
               <p
                 className="mt-2 inline-flex w-fit max-w-full items-start gap-2.5 rounded-[18px] border border-white/20 bg-white/10 px-3.5 py-2 text-sm leading-5 font-semibold backdrop-blur-md md:hidden"
                 data-soon-chip
               >
-                <span
-                  aria-hidden
-                  className="relative mt-1.5 flex size-2 shrink-0"
-                >
-                  <span className="absolute inset-0 animate-ping rounded-full bg-[var(--brand-pink-400)] opacity-60 motion-reduce:hidden" />
-                  <span className="relative size-2 rounded-full bg-[var(--brand-pink-400)]" />
-                </span>
                 {soon}
               </p>
             )}

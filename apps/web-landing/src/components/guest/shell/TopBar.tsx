@@ -102,13 +102,17 @@ export function TopBar() {
         {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
         <span className="font-extrabold">Mesita</span>
       </Link>
-      {/* The rows sit in the menu's middle, one group (MESITA-6717, Pato:
-          "join items in the menu, don't separate"). */}
+      {/* The rows sit in the menu's middle (MESITA-6717), Discover first,
+          then Create, a hairline, then the three pages (MESITA-6828). */}
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
         {/* Create wears the AI sparkles (MESITA-6711, Pato: "use the icon for
             magic … like ai icon"). */}
-        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
+        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
+        {/* A hairline splits what a guest does (Discover, Create) from the
+            pages about Mesita (MESITA-6828, Pato 2026-12-13: Discover above
+            Create, and the thin line). */}
+        <hr aria-hidden className="mx-3 my-2 border-0 border-t border-[#ebebeb]" data-menu-divider />
         <Row icon={UserRound} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
         <Row icon={Store} label={t("guest.nav.businesses")} href={routeHref("business")} on={business} />
         <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
