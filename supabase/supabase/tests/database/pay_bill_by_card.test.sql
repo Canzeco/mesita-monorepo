@@ -96,8 +96,8 @@ update public.place_settings set pay_cards = true where place_id = '00000000-000
 insert into s select 'pa', (pg_temp.card(1, id, 1)->>'payment_id')::uuid from s where k = 'a';
 select is((select pg_temp.bill(id) from s where k = 'a'), 'accepted|1|card|33000|22000|true',
   'accepted by card: MX$220 credit, MX$330 charged (MX$280 of bill + MX$50 tip), charging');
-select is((select pg_temp.row(id) from s where k = 'pa'), 'open|card|22000|28000|5000|0|-',
-  'one card row: the credit held, the card part and the tip, no Mesita fee');
+select is((select pg_temp.row(id) from s where k = 'pa'), 'open|card|22000|28000|5000|1400|-',
+  'one card row: the credit held, the card part and the tip, Mesita''s 5% of the MX$280 card part (MX$14), never of the tip or the credit (MESITA-6725)');
 select is(pg_temp.balance(1), '22000|0|22000|0', 'the credit is held, nothing spent');
 select is((select pg_temp.card(1, id, 1)->>'payment_id' from s where k = 'a'), (select id::text from s where k = 'pa'),
   'the same Pay again is the same row: one charge');
@@ -131,7 +131,7 @@ select isnt((select id from s where k = 'pb'), (select id from s where k = 'pa')
 select is((select public.wallet_settle_payment(id, 'pi_test_6653_b')->>'outcome' from s where k = 'pb'), 'paid',
   'the settle door pays the card bill');
 select is((select pg_temp.bill(id) from s where k = 'a'), 'paid|2|card|33000|22000|true', 'the bill is paid by card');
-select is((select pg_temp.row(id) from s where k = 'pb'), 'paid|card|22000|28000|5000|0|pi_test_6653_b', 'the row names its PaymentIntent');
+select is((select pg_temp.row(id) from s where k = 'pb'), 'paid|card|22000|28000|5000|1400|pi_test_6653_b', 'the row names its PaymentIntent');
 select is(pg_temp.spends(1) || ' ' || pg_temp.balance(1), '1|-22000 0|0|0|0', 'the credit is spent once, to the cent');
 select is((select public.wallet_settle_payment(id, 'pi_test_6653_b')->>'outcome' from s where k = 'pb'), 'already_paid',
   'the webhook and the cron again: a replay');

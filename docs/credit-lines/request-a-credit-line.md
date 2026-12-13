@@ -32,7 +32,7 @@ There is no external KYC provider. Each request carries answers to a short quest
 
 ## Sending a request
 
-The dialog shows the amount, its value in the place's currency at today's ECB rate (a preview: the amount is fixed when the owner accepts the approved line), Mesita's fee on vouchers (0%, [Mesita's fee](../pricing/mesitas-fee.md)), the full credit line terms, and "Sending as (owner)".
+The dialog shows the amount, its value in the place's currency at today's ECB rate (a preview: the amount is fixed when the owner accepts the approved line), Mesita's fee on vouchers (5%, [Mesita's fee](../pricing/mesitas-fee.md)), the full credit line terms, and "Sending as (owner)".
 
 - The credit line terms live in `credit_terms`; the current version is `CREDIT_TERMS_VERSION`, `credit-2026-12-2` (clause 4: credit removed repays the oldest line first). The request names the version it showed; any other version answers 409 `terms_changed` with the current one, and the dialog reopens the terms. The owner accepts the terms with the amount, at acceptance.
 - A place sends at most a monthly number of requests, set in Admin › Limits (`credit_requests_per_place_month`), over a rolling 30 days. Past it the door answers 429 `request_limit` with `retry_at`, and the sentence names the day a slot frees (server `requestLimitSentence`; console catalog keys `credit.requestLimit` and `credit.requestLimitSoon`).
@@ -41,7 +41,7 @@ The dialog shows the amount, its value in the place's currency at today's ECB ra
 
 ## What a request stores
 
-The request stores, and the trigger `place_credit_lines_guard` refuses any later change to: the size (`usd_cents`), the currency, the fee terms of the day (`fee_min_bps`, `fee_max_bps`, `fee_bps`, today all 0; a line that recorded other numbers keeps them and nothing reads them: the voucher fee is 0% everywhere), who sent it (`signed_by`, `signed_by_email`, `signed_at`, the names kept from when sending was signing) and the questionnaire.
+The request stores, and the trigger `place_credit_lines_guard` refuses any later change to: the size (`usd_cents`), the currency, the fee terms of the day (`fee_min_bps`, `fee_max_bps`, `fee_bps`, today all 500; a line that recorded other numbers keeps them and nothing reads them: the voucher fee is 5% everywhere), who sent it (`signed_by`, `signed_by_email`, `signed_at`, the names kept from when sending was signing) and the questionnaire.
 
 It also stores the preview it was sent at: `fx_rate`, `fx_date`, `fx_source` (`ecb`, or `identity` for a place that sells in US dollars), `local_cents`, `terms_version` and `text_sha256`. Those are replaced once, when the owner accepts the approved line, by the rate and the terms of that day, and never change after ([Accept a credit line](accept-a-credit-line.md)). Approval edits none of them. More credit means a new line at the rate of its own acceptance day.
 

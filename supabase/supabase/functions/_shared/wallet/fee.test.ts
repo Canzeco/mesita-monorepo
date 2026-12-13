@@ -902,9 +902,9 @@ Deno.test("inFlight logs nothing; each call site logs key_mismatch for any body 
 // ── One home (MESITA-5610) ─────────────────────────────────────────────────
 
 Deno.test("the fee of a charge: the voucher's price times the place's fee, rounded down, never on the bonus", () => {
-  // The code's prices and the fallback 0% (MESITA-6645).
-  assertEquals(voucherFeeCents("voucher_200"), 0);
-  assertEquals(voucherFeeCents("voucher_5000"), 0);
+  // The code's prices and Mesita's 5% (MESITA-6725): MX$200 owes MX$10.
+  assertEquals(voucherFeeCents("voucher_200"), 10_00);
+  assertEquals(voucherFeeCents("voucher_5000"), 100_00);
   // The place's own fee (MESITA-5409).
   assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 20_00);
   assertEquals(voucherFeeCents("voucher_200", "mxn", 0), 0);
