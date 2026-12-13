@@ -20,6 +20,6 @@ A full refund Mesita makes returns the 10% too (`refund_application_fee` on a ma
 
 ## What went
 
-Until MESITA-6768 the 10% was owed and charged once a month to a card the place kept with Mesita (`cron-bid-fee-charge`, `business-fee-card-setup`, `business-fee-card-sync`, the `bid_fee_charge` flag), and an unpaid charge paused the place's bids. All of it is gone: `wallet_bid_open` no longer checks a fee, and the place screen no longer hides Bid Credits for one. The monthly tables keep their history until a later migration drops them.
+Until MESITA-6768 the 10% was owed and charged once a month to a card the place kept with Mesita (`cron-bid-fee-charge`, `business-fee-card-setup`, `business-fee-card-sync`, the `bid_fee_charge` flag), and an unpaid charge paused the place's bids. All of it is gone: `wallet_bid_open` no longer checks a fee, and the place screen no longer hides Bid Credits for one. The monthly tables, empty, were dropped by MESITA-6815.
 
 Tests: `bid-charge.test.ts` (the 10% on the charge with collection on, none off), `money-admin.test.ts` (a full refund returns it), `fee.test.ts` (the monthly path stays gone).
