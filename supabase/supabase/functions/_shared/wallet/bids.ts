@@ -309,7 +309,7 @@ export async function sendBid(
 
   // MESITA-6773: one currency per bid, and the guest's amount in it. Read
   // ahead so a mixed pick asks no bank; wallet_bid_open decides again.
-  const { data: placeRows, error: curErr } = await admin.from("places").select("id, currency").in("id", input.placeIds);
+  const { data: placeRows, error: curErr } = await readPlaces(admin, "id, currency").in("id", input.placeIds);
   if (curErr) throw new Error(`places: ${curErr.message}`);
   const picked = bidCurrencyOf(((placeRows ?? []) as Array<{ currency: string | null }>).map((p) => p.currency));
   if (!picked.ok && picked.code === "mixed_currency") {
@@ -618,7 +618,7 @@ async function placeAvailableCents(admin: SupabaseClient, placeId: string, curre
 /** The place's currency, lower case (MESITA-6773): its bids, its credit
  *  room and its four numbers are in it. A failed or empty read is pesos. */
 async function readPlaceBidCurrency(admin: SupabaseClient, placeId: string): Promise<string> {
-  const { data, error } = await admin.from("places").select("currency").eq("id", placeId).maybeSingle();
+  const { data, error } = await readPlaces(admin, "id, currency").eq("id", placeId).maybeSingle();
   if (error) console.error("[business-bid-list] place_currency", JSON.stringify({ place_id: placeId, error: error.message }));
   const c = (data as { currency?: string | null } | null)?.currency;
   return typeof c === "string" && /^[a-z]{3}$/i.test(c) ? c.toLowerCase() : BID_DEFAULT_CURRENCY;
