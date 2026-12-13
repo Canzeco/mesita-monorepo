@@ -4,8 +4,13 @@
 // The guest's Pay on consumer-bill-answer { action: accept, tender: card,
 // card_pm_id }. A card bill is a direct charge on the place's connected
 // account, the voucher's machinery (voucher-card.ts): the restaurant is
-// merchant of record and pays only Stripe's fee. Mesita's fee is 0: the
-// PaymentIntent carries NO application_fee_amount.
+// merchant of record. Mesita's fee (5% of the card part, never the tip:
+// pay_bill_accept_card stores it on the row) is taken AT THE CHARGE as the
+// PaymentIntent's application_fee_amount when money_config.collect_fee is on
+// (MESITA-6768, fee.ts chargeFeeParams): the row is marked application_fee
+// before the create, and a PaymentIntent that disagrees with its row is never
+// confirmed (chargeFollowsRows, intentFollowsRows). Off, the charge carries
+// none and the place keeps the whole charge.
 //
 //   1. billCardGate: pay_cards On, the owner's Pay Bill switch
 //      (cash_payments) On, Mesita has not paused Pay Bill, Accept Stripe
@@ -43,12 +48,13 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { toStripeAmount } from "../wallet/money.ts";
+import { chargeFeeParams, chargeFollowsRows, FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "../wallet/fee.ts";
 import { inFlight } from "../wallet/voucher-card.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import type { CardStep } from "./tab-card.ts";
 import { type OpenPayment, type PaymentSettleOutcome, settleByPaymentIntent, settlePaidPayment, settlePayment } from "./settle-payment.ts";
 import type { BillRow } from "./pay-bill.ts";
-import { attachBillCardIntent } from "./pay.ts";
+import { attachBillCardIntent, markBillCardFeeAtCharge } from "./pay.ts";
 
 /** Stripe's smallest charge in pesos (MX$10), in hundredths; SQL refuses below it too. */
 export const BILL_CARD_MIN_CENTS = 1000;
@@ -117,6 +123,11 @@ export type BillCardStore = {
   paid(paymentId: string, pi: string): Promise<PaymentSettleOutcome>;
   /** Stripe said no: pay_bill_card_failed's answer. */
   failed(billId: string, paymentId: string, code: string): Promise<Record<string, unknown>>;
+  /** The card row's fee columns (application_fee_cents, fee_collected), read now. */
+  feeRow(paymentId: string): Promise<FeeRow | null>;
+  /** MESITA-6768: marks the card row application_fee while it names no
+   *  PaymentIntent; true when it reads so afterwards. */
+  markFee(paymentId: string): Promise<boolean>;
 };
 
 export function billCardStore(admin: SupabaseClient): BillCardStore {
@@ -124,6 +135,11 @@ export function billCardStore(admin: SupabaseClient): BillCardStore {
     const { data, error } = await admin.rpc(fn, args);
     if (error) throw new Error(`${fn}: ${error.message}`);
     return (data ?? {}) as Record<string, unknown>;
+  };
+  const readFeeRow = async (paymentId: string): Promise<FeeRow | null> => {
+    const { data, error } = await admin.from("wallet_payments").select("application_fee_cents, fee_collected").eq("id", paymentId).maybeSingle();
+    if (error) throw new Error(`payment_read: ${error.message}`);
+    return (data as FeeRow | null) ?? null;
   };
   return {
     accept: (a) =>
@@ -147,6 +163,15 @@ export function billCardStore(admin: SupabaseClient): BillCardStore {
     paid: (paymentId, pi) => settlePaidPayment(admin, paymentId, pi),
     failed: (billId, paymentId, code) =>
       rpc("pay_bill_card_failed", { p_bill_id: billId, p_payment_id: paymentId, p_error: code.slice(0, 120) }),
+    feeRow: readFeeRow,
+    async markFee(paymentId) {
+      const { error } = await markBillCardFeeAtCharge(admin, paymentId);
+      if (error) {
+        console.error("[bill-card] fee_mark", JSON.stringify({ payment_id: paymentId, error: error.message }));
+        return false;
+      }
+      return (await readFeeRow(paymentId))?.fee_collected === FEE_AT_CHARGE;
+    },
   };
 }
 
@@ -177,6 +202,9 @@ export type BillCardArgs = {
   platformPm: string;
   publishableKey: string | null;
   placeName: string | null;
+  /** money_config.collect_fee as the caller read it (fee.ts): on, the charge
+   *  carries Mesita's stored fee to Mesita. Off today (MESITA-6768). */
+  collectFee?: boolean;
 };
 
 /** The guest's Pay by card, from the accept to Stripe's first answer. A
@@ -288,10 +316,28 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
   };
 
   // The same Pay again, its PaymentIntent already named: read where it stands.
+  // A PaymentIntent never confirmed that disagrees with its row's fee mark
+  // (a twin marked the row after this one read the switch off) is cancelled,
+  // never confirmed (MESITA-6768, fee.ts intentFollowsRows).
   if (typeof a.payment_intent_id === "string" && a.payment_intent_id) {
     const pi = await stripe("GET", `payment_intents/${encodeURIComponent(a.payment_intent_id)}`, undefined, { stripeAccount: account });
+    if (pi.status === "requires_confirmation") {
+      const row = await store.feeRow(paymentId);
+      if (row && !intentFollowsRows([row], pi)) {
+        const f = await fail("fee_mismatch", String(pi.id));
+        return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", f);
+      }
+    }
     return await stepOf(pi);
   }
+
+  // MESITA-6768: Mesita's share of this charge, taken at the charge when
+  // collection is on: the row is marked before the PaymentIntent exists, so
+  // a charge with a fee always has a row that says so. A mark that fails
+  // throws (the door's 5xx; the cron releases a row that names nothing).
+  const feeRow = await store.feeRow(paymentId);
+  if (!feeRow) throw new Error(`bill_card_row: ${paymentId}`);
+  const fee = await chargeFeeParams({ markFee: (id) => store.markFee(id) }, paymentId, [feeRow], { collect: args.collectFee === true, currency });
 
   let pi: Record<string, unknown>;
   try {
@@ -307,6 +353,7 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
       paymentId,
       consumerId: args.consumerId,
       placeName: args.placeName,
+      applicationFeeAmount: fee.application_fee_amount,
     }), { stripeAccount: account, idempotencyKey: `billcard-pi:${args.billId}:${args.version}` });
   } catch (err) {
     if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
@@ -321,14 +368,22 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
     const f = await fail("pi_write", piId);
     return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", f);
   }
+  // A twin that read collection on may have marked the row between this
+  // try's read and its create: this PaymentIntent, with no fee, is then never
+  // confirmed (fee.ts chargeFollowsRows).
+  if (!(await chargeFollowsRows({ read: (id) => store.feeRow(id) }, paymentId, [feeRow], fee))) {
+    const f = await fail("fee_mismatch", piId);
+    return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", f);
+  }
 
   return await confirm(piId);
 }
 
 /** The PaymentIntent's body: card only, the bill's whole card part and tip,
- *  and NO application_fee_amount (Mesita's fee on a bill is 0). Its metadata
- *  is what the Connect receiver routes on (mesita_kind wallet_payment,
- *  payment_id). Pure. */
+ *  and, only when given, application_fee_amount: Mesita's 5% of the card
+ *  part (never the tip), already in Stripe's units (MESITA-6768). Its
+ *  metadata is what the Connect receiver routes on (mesita_kind
+ *  wallet_payment, payment_id). Pure. */
 export function billCardIntentParams(args: {
   chargeCents: number;
   currency: string;
@@ -337,9 +392,11 @@ export function billCardIntentParams(args: {
   paymentId: string;
   consumerId: string;
   placeName: string | null;
+  applicationFeeAmount?: number;
 }): Record<string, unknown> {
   return {
     amount: toStripeAmount(args.chargeCents, args.currency),
+    ...(args.applicationFeeAmount !== undefined ? { application_fee_amount: args.applicationFeeAmount } : {}),
     currency: args.currency,
     payment_method: args.paymentMethod,
     payment_method_types: ["card"],

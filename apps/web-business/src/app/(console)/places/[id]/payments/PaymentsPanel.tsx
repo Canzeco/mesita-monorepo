@@ -32,7 +32,6 @@ import { TestBand } from "@mesita/place-profile";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { ACTION, QUIET, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
-import { MesitaFeeRow } from "./MesitaFeeRow";
 import { AccountsCard } from "./AccountsCard";
 import { ActivityBanner } from "./ActivityBanner";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
@@ -89,7 +88,20 @@ export function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof u
     if (price === null) return [];
     const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
     const credit = cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
-    return [{ key: r.key, name: r.name, bonus: `+${pct(bps)}`, explanation: t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) }) }];
+    // MESITA-6768: Mesita's share is taken at the charge, so the place reads
+    // what it receives now, the server's split (catalog fee_cents/place_cents).
+    const feeBps = initial.fee_rates?.voucher_bps ?? initial.fee_bps ?? null;
+    const explanation =
+      cat?.fee_cents != null && cat.place_cents != null && feeBps !== null
+        ? t("offers.explainVoucherNet", {
+            pays: moneyLabel(price, currency),
+            net: moneyLabel(cat.place_cents, currency),
+            pct: pct(feeBps),
+            fee: moneyLabel(cat.fee_cents, currency),
+            gets: moneyLabel(credit, currency),
+          })
+        : t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) });
+    return [{ key: r.key, name: r.name, bonus: `+${pct(bps)}`, explanation }];
   });
 }
 
@@ -98,15 +110,12 @@ export function PaymentsPanel({
   initial,
   back,
   bids = false,
-  feeCardBack = false,
 }: {
   placeId: string;
   initial: PlacePayments;
   back: "return" | "refresh" | null;
   /** The `bids` flag (MESITA-6544): the Bid row. */
   bids?: boolean;
-  /** MESITA-6648: back from the Mesita fee card page (`?fee_card=saved`). */
-  feeCardBack?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -333,7 +342,6 @@ export function PaymentsPanel({
         initial={initial}
         onChange={() => void refetch()}
         stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />}
-        feeRow={initial.bid_fee ? <MesitaFeeRow placeId={placeId} initial={initial.bid_fee} canEdit={canEdit} cardBack={feeCardBack} onError={setError} /> : null}
       />
 
       {/* ACTIVITY */}

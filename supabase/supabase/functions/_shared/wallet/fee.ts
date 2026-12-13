@@ -10,10 +10,14 @@
 //                on the row (application_fee_cents) and the charge only ever
 //                reads the stored number, so a fee that moves in
 //                configuration never changes a purchase already opened.
-//   The switch   is money_config.collect_fee, OFF for good (MESITA-6699:
-//                every Mesita fee is billed monthly, wallet/bid-fee.ts). Off: the
-//                PaymentIntent is today's, with no application fee, and
-//                Mesita receives nothing. On: the PaymentIntent carries
+//   The switch   is money_config.collect_fee (MESITA-6768: every Mesita
+//                fee is taken at the charge, never billed later). It is
+//                the ONE switch that turns collection on, for vouchers,
+//                card bills (bills/bill-card.ts) and bids (bid-charge.ts)
+//                alike, and it stays off until a live-mode test shows
+//                Stripe takes Mesita's application fee on a Mexican
+//                account. Off: the PaymentIntent carries no application
+//                fee and Mesita receives nothing. On: it carries
 //                application_fee_amount = the rows' stored fee.
 //   The row      remembers the answer: wallet_purchases.fee_collected is
 //                'application_fee' on a charge that carries the fee and
@@ -58,9 +62,10 @@
 //                account, not of the charge: the charge is the same either
 //                way.
 //
-// collect_fee stays off (Pato, 2026-12-11, MESITA-6699: one system for every
-// country): the stored fee is owed and billed monthly with the bid fee
-// (wallet/bid-fee.ts). The machinery stays wired, never switched on.
+// Pato, 2026-12-13 (MESITA-6768): "10% is instantly, not billed monthly …
+// stripe sends the restaurant 90% and 10% to ours. then we pay the stripe
+// fee ourselves. same for bill and vouchers." The monthly bill
+// (cron-bid-fee-charge) is gone; nothing collects a fee after the charge.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
@@ -70,9 +75,12 @@ import type { MoneyVoucherKey } from "./money-state.ts";
 /** Who pays Stripe's processing fee. */
 export type FeePayer = "application" | "account";
 
-/** MESITA-6645 (Pato, 2026-12-10): the restaurant is the merchant of
- *  record and pays Stripe's fee on every charge. Every connected account is
- *  created with the place paying (controllerFees), whatever this says. */
+/** Who pays Stripe's processing fee on the accounts created today: the
+ *  place. Pato, 2026-12-13 (MESITA-6768): Mesita pays it. That moves only
+ *  with the account's controller (payments.ts CONNECT_CONTROLLER,
+ *  fees.payer = application), which waits for the test-mode probe
+ *  (scripts/stripe-fee-payer-probe.ts) to pass for a Mexican account; the
+ *  payer can never change on an account once created. */
 export const FEE_PAYER: FeePayer = "account";
 
 /** `controller.fees` for a NEW Connect account. `collecting` false is

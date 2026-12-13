@@ -1045,3 +1045,25 @@ Deno.test("receiver: correctFeeMark on payment_intent.succeeded corrects the lea
     "purchase_unmark_fee: timeout",
   );
 });
+
+// ── MESITA-6768: no monthly charge path remains ─────────────────────────────
+
+Deno.test("MESITA-6768: the monthly fee bill is gone: no cron, no card doors, no bid-fee module, and its cron job is unscheduled", async () => {
+  const fns = new URL("../../", import.meta.url);
+  for (const gone of ["cron-bid-fee-charge/", "business-fee-card-setup/", "business-fee-card-sync/", "_shared/wallet/bid-fee.ts"]) {
+    let exists = true;
+    try {
+      await Deno.stat(new URL(gone, fns));
+    } catch {
+      exists = false;
+    }
+    assertEquals(exists, false, `${gone} must not come back: every Mesita fee is taken at the charge`);
+  }
+  const config = await Deno.readTextFile(new URL("../config.toml", fns));
+  for (const slug of ["cron-bid-fee-charge", "business-fee-card-setup", "business-fee-card-sync"]) {
+    assertEquals(config.includes(`[functions.${slug}]`), false, slug);
+  }
+  const migration = await Deno.readTextFile(new URL("../migrations/20270201050000_mesita_fee_at_the_charge.sql", fns));
+  assert(migration.includes("select cron.unschedule('charge-bid-fees')"), "the charge-bid-fees job is unscheduled");
+  assertEquals(/place_bid_fee_charges c\s+where/.test(migration), false, "wallet_bid_open no longer pauses bids for a fee");
+});

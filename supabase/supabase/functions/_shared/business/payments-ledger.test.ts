@@ -40,24 +40,25 @@ Deno.test("a MX$1,000 voucher: Stripe ~MX$45, Mesita MX$0, the place gets MX$955
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [1_000_00, 45_00, 0, 955_00]);
 });
 
-Deno.test("a MX$1,000 bid: Stripe ~MX$45, Mesita MX$100 (10% stored at accept), the place gets MX$855", () => {
-  const r = purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00, fee_collected: "invoice" });
+Deno.test("a MX$1,000 bid (MESITA-6768): Mesita's MX$100 taken at the charge; Stripe ~MX$45 is the place's line today; the place gets MX$855", () => {
+  const r = purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee" });
   assertEquals(r.kind, "bid");
   assertEquals(r.voucher, null);
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [1_000_00, 45_00, 100_00, 855_00]);
+  const off = purchaseRow({ ...base, id: "b2", voucher: "bid", application_fee_cents: 100_00, fee_collected: "invoice" });
+  assertEquals(off.mesita_fee_cents, 0, "collection off: the charge took no fee and nothing bills it later");
 });
 
-Deno.test("Mesita's fee (MESITA-6725): a voucher's or card bill's stored 5% counts once it is billed; a refund returns its share", () => {
-  const voucher = { application_fee_cents: 50_00, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" };
-  assertEquals(mesitaFee("voucher", voucher), 50_00, "owed, billed monthly");
-  assertEquals(mesitaFee("voucher", { ...voucher, fee_refunded_cents: 20_00 }), 30_00, "a refund returns its share");
-  assertEquals(mesitaFee("voucher", { ...voucher, created_at: "2026-12-01T10:00:00Z" }), 0, "opened before the 5% began: never billed");
-  assertEquals(mesitaFee("voucher", { ...voucher, created_at: undefined }), 0, "no open time: not billed");
-  assertEquals(mesitaFee("voucher", { ...voucher, created_at: "2026-12-01T10:00:00Z", fee_collected: "application_fee" }), 50_00, "taken at the charge: shown as taken");
-  assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" }), 32_00);
-  assertEquals(mesitaFee("bill", { application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" }), 0);
-  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 40_00, fee_collected: "invoice" }), 60_00);
-  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 900_00, fee_collected: "invoice" }), 0, "never below 0");
+Deno.test("Mesita's fee (MESITA-6768): only what the charge carried, less what a refund returned; nothing is billed later", () => {
+  const taken = { application_fee_cents: 50_00, fee_refunded_cents: 0, fee_collected: "application_fee", created_at: "2026-12-20T10:00:00Z" };
+  assertEquals(mesitaFee("voucher", taken), 50_00, "taken at the charge");
+  assertEquals(mesitaFee("voucher", { ...taken, fee_refunded_cents: 20_00 }), 30_00, "a refund returns its share");
+  assertEquals(mesitaFee("voucher", { ...taken, fee_refunded_cents: 50_00 }), 0, "a full refund returns all of it");
+  assertEquals(mesitaFee("voucher", { ...taken, fee_collected: "invoice" }), 0, "the charge carried none: no monthly bill");
+  assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "application_fee" }), 32_00);
+  assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "invoice" }), 0);
+  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 40_00, fee_collected: "application_fee" }), 60_00);
+  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 900_00, fee_collected: "application_fee" }), 0, "never below 0");
 });
 
 Deno.test("Stripe's fee: as reported; Mesita's when it paid; unknown when not reported or in another currency", () => {
@@ -111,7 +112,7 @@ Deno.test("the sums: each kind, a total that is the three added up, unknown Stri
   const rows = [
     purchaseRow(base),
     purchaseRow({ ...base, id: "p2", amount_cents: 200_00, stripe_fee_cents: 12_00 }),
-    purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00 }),
+    purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee" }),
     purchaseRow({ ...base, id: "p3", stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null }),
     billRow(bill),
   ];
@@ -203,7 +204,7 @@ Deno.test("Stripe's fee is read from the charge's balance transaction on the pla
   assertEquals(await recordStripeFee(store, stripe, { paymentIntent: "pi_test_1", account: "acct_place" }), "recorded");
   assertEquals(calls[0].account, "acct_place", "read on the place's own account");
   assertEquals(written, [{ id: "b1", fee: { cents: 45_24, currency: "mxn", payer: "account" } }], "Stripe's fee and the IVA on it");
-  const row = purchaseRow({ ...base, voucher: "bid", application_fee_cents: 100_00, stripe_fee_cents: written[0].fee.cents });
+  const row = purchaseRow({ ...base, voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee", stripe_fee_cents: written[0].fee.cents });
   assertEquals(row.net_cents, 1_000_00 - 45_24 - 100_00);
 });
 

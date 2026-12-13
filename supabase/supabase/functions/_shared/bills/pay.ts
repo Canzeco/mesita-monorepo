@@ -7,6 +7,7 @@
 // MESITA-5239: the guest-led start and outside payment doors are gone; no
 // Stripe here: a bill has no card part (MESITA-4708).
 
+import { FEE_AT_CHARGE } from "../wallet/fee.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { proofUrl } from "./proof.ts";
@@ -214,6 +215,18 @@ export async function setPaymentCard(admin: SupabaseClient, id: string, card: { 
 /** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
  *  (only while it names none), so only a row that names a PaymentIntent can
  *  be paid by it. The caller reads the row back to know it took. */
+/** MESITA-6768: the card bill's charge about to be created carries Mesita's
+ *  fee (fee.ts): fee_collected = FEE_AT_CHARGE on the card row, only while it
+ *  is open and names no PaymentIntent, the twin of purchases.ts
+ *  markPurchaseFeeAtCharge. The stored amount (application_fee_cents, 5% of
+ *  the card part, never the tip) is not touched. */
+export async function markBillCardFeeAtCharge(admin: SupabaseClient, id: string) {
+  return await admin.from("wallet_payments")
+    .update({ fee_collected: FEE_AT_CHARGE })
+    .eq("id", id).eq("part", "card").in("status", ["opening", "open"]).is("stripe_payment_intent_id", null)
+    .select("id");
+}
+
 export async function attachBillCardIntent(admin: SupabaseClient, id: string, pi: string) {
   return await admin.from("wallet_payments")
     .update({ stripe_payment_intent_id: pi })

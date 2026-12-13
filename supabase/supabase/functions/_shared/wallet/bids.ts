@@ -8,9 +8,10 @@
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
 // (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 10% of what the guest
-// pays (MESITA-6645): the charge carries no application fee, so the place
-// receives the price less Stripe's fee and owes Mesita the 10%, charged
-// monthly (MESITA-6648; docs/bids/mesitas-fee.md).
+// pays (MESITA-6645), taken at the charge as Stripe's application fee
+// (MESITA-6768): the place receives the price less the 10%, and Mesita pays
+// the card fee. Collection waits on money_config.collect_fee (fee.ts);
+// docs/bids/mesitas-fee.md.
 //
 // The doors: consumer-bid-send, consumer-bid-card, consumer-bid-cancel,
 // consumer-bids-list, business-bid-list, business-bid-accept. Behind the `bids` flag.

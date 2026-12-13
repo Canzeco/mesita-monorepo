@@ -28,7 +28,6 @@ import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { AccountRow } from "../payments/account-row";
 import { CreditBox, CreditDecisionNotice } from "../payments/credit-box";
-import { MesitaFeeRow } from "../payments/mesita-fee-row";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
 import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "../payments/onboarding";
 import { SetupSteps } from "../payments/onboarding-view";
@@ -341,7 +340,17 @@ function Panel({
         kind: "voucher" as const,
         name: r.name,
         bonus: `+${pct(bps)}`,
-        explanation: t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) }),
+        // MESITA-6768: Mesita's share is taken at the charge; the server's split.
+        explanation:
+          cat?.fee_cents != null && cat.place_cents != null && (rates?.voucher_bps ?? data.feeBps) != null
+            ? t("offers.explainVoucherNet", {
+                pays: moneyLabel(price, currency),
+                net: moneyLabel(cat.place_cents, currency),
+                pct: pct((rates?.voucher_bps ?? data.feeBps) as number),
+                fee: moneyLabel(cat.fee_cents, currency),
+                gets: moneyLabel(credit, currency),
+              })
+            : t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) }),
         feeBps: rates?.voucher_bps ?? data.feeBps ?? null,
         on: isOn,
         // Off is always allowed; On needs both modules.
@@ -503,7 +512,7 @@ function Panel({
       </PlainCard>
 
       {/* ACCOUNTS (the web's AccountsCard): Stripe account, Credit Account,
-          Credit line, in that order; then the bid fee card with its flag. */}
+          Credit line, in that order. */}
       <View onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         <PlainCard title={t("offers.accountsTitle")}>
           <AccountRow label="Stripe account" status={STAGE[stage] ?? STAGE.onboarding} actions={stripeButton}>
@@ -512,7 +521,6 @@ function Panel({
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
             <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />
           </View>
-          {data.bidFee ? <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} /> : null}
           <FreeRow>
             <Text role="voucherNote" tone="muted">
               {t("credit.honored")}

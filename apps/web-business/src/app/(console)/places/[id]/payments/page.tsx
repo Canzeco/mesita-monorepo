@@ -37,9 +37,9 @@ export default async function PaymentsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ stripe?: string; fee_card?: string }>;
+  searchParams: Promise<{ stripe?: string }>;
 }) {
-  const [{ id }, { stripe, fee_card: feeCard }, t] = await Promise.all([params, searchParams, getServerT()]);
+  const [{ id }, { stripe }, t] = await Promise.all([params, searchParams, getServerT()]);
   const [manage, payments, bids] = await Promise.all([getManagePlace(id), getPlacePayments(id), flagOn("bids")]);
   const stripeView = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
   const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
@@ -61,7 +61,7 @@ export default async function PaymentsPage({
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (
         // MESITA-6713: Switches, Analytics, Accounts (./PaymentsPanel).
-        <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} feeCardBack={feeCard === "saved"} />
+        <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} />
       )}
     </div>
   );

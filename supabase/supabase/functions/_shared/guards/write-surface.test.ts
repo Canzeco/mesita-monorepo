@@ -220,9 +220,6 @@ const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
 const ONE_WRITER: Record<string, string> = {
   // MESITA-6780: the place's paired waiter phones.
   place_waiter_phones: "_shared/bills/waiter-phones.ts",
-  // MESITA-6648: Mesita's 10% on bids, its card and its monthly charges.
-  place_bid_fee_charges: "_shared/wallet/bid-fee.ts",
-  place_fee_cards: "_shared/wallet/bid-fee.ts",
   app_config: "_shared/admin/write-config.ts",
   // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
   app_limit_takes: "_shared/core/limits.ts",
