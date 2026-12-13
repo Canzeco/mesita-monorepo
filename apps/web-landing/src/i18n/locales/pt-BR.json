@@ -299,37 +299,15 @@
       "modules": {
         "title": "Business Modules",
         "lede": "Um console para o seu lugar. Veja o que os clientes fazem e defina o que você oferece.",
-        "monitor": {
-          "name": "Monitor",
-          "tag": "Preenche sozinho com o que os clientes fazem",
-          "views": {
-            "name": "Views",
-            "line": "Cada pessoa que abriu seu lugar na Mesita, dia a dia. Veja quais dias trazem gente."
-          },
-          "visits": {
-            "name": "Visits",
-            "line": "Cada conta que um garçom lançou, com a mesa e o total. Suas vendas pela Mesita em uma lista."
-          },
-          "vouchers": {
-            "name": "Vouchers",
-            "line": "Cada voucher vendido, quem o tem e quanto ainda se deve em consumo. Saiba o que vão gastar."
-          },
+        "items": {
           "bids": {
             "name": "Bids",
             "line": "Ofertas de pré-pagamento dos clientes, ao vivo e fechadas. Aceite uma e o dinheiro é seu."
           },
-          "gifts": {
-            "name": "Gifts",
-            "line": "Crédito que clientes enviaram a amigos no seu lugar. Veja a quem chegou e quem veio."
+          "activity": {
+            "name": "Activity",
+            "line": "Visualizações, visitas, vouchers, presentes e repasses, dia a dia. Veja o que os clientes fazem no seu lugar."
           },
-          "payouts": {
-            "name": "Payouts",
-            "line": "Cada transferência para o seu banco, com data e valor. Confira com suas vendas."
-          }
-        },
-        "manage": {
-          "name": "Manage",
-          "tag": "Onde você configura tudo",
           "profile": {
             "name": "Profile",
             "line": "Fotos, horário, cardápio e contato. O que veem antes de vir."
