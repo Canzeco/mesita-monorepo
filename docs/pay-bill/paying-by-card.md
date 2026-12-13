@@ -1,6 +1,6 @@
 # Paying by card through Mesita
 
-Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record and pays Stripe's fee. Mesita's fee is 5% of the card part of the bill, never of the tip: `pay_bill_accept_card` stores it on the row (`application_fee_cents`) and the [monthly fee charge](../pricing/bid-fee-charge.md) bills it to the place. It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
+Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record. Mesita's fee is 5% of the card part of the bill, never of the tip (card pay was built so a guest can tip by card, and the tip carries no fee): `pay_bill_accept_card` stores it on the row (`application_fee_cents`) and the card charge carries it to Mesita as Stripe's application fee when `money_config.collect_fee` is on, never billed later ([Mesita's fee](../pricing/mesitas-fee.md)). It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
 
 ## When a place takes cards
 
@@ -19,7 +19,7 @@ The guest's Pay is `consumer-bill-answer` with `action: "accept"`, `tender: "car
 
 1. **Hold.** `pay_bill_accept_card` holds the credit and the card part on ONE `wallet_payments` row (`part` card) and sets `charging_at`. The ticket reads confirming, so nothing ends it while Stripe works: `pay_bill_end` answers `confirming` and the sweep skips it. A card bill can outlive its ten minutes this way.
 2. **Clone** the card to the place's account.
-3. **Create** the PaymentIntent there unconfirmed, with no `application_fee_amount`, and **name** it on the row. Only a row that names a PaymentIntent can ever be paid by it.
+3. **Create** the PaymentIntent there unconfirmed and **name** it on the row. Only a row that names a PaymentIntent can ever be paid by it. With `collect_fee` on, the row is first marked `fee_collected = application_fee` (`markBillCardFeeAtCharge` in `bills/pay.ts`) and the PaymentIntent carries `application_fee_amount` = the stored 5%; a PaymentIntent whose fee disagrees with its row (a twin read the switch the other way) is cancelled and the row failed `fee_mismatch`, never confirmed. Off, it carries no fee.
 4. **Confirm** it (`use_stripe_sdk`).
 
 Where it lands:
@@ -58,6 +58,6 @@ The whole screen, state by state, is [The money screens](../mobile-app/buy-and-p
 - **The waiter.** `service-bill-get` answers `tender` (`credits` · `card` · `cash`) and, on a card bill, `card_cents` with nothing to collect. The page says "Paid by card · MX$X. Nothing to collect.", shows no Receive, and the receipt lists the card line instead of "Collected at the table". The waiter's Receive on a card bill answers `confirming` and pays nothing: Stripe paid is paid.
 - **The place.** Business › Payments' Bill row counts the card part plus the tip. Stripe's fee is stored on the bill's `wallet_payments` row by `recordStripeFee` when the receiver settles it, or on the ledger's next read.
 
-Refunds go through `admin-payment-refund` on the place's account; disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
+Refunds go through `admin-payment-refund` on the place's account; on a charge that carried Mesita's fee the refund returns its share too (`refund_application_fee`), so a full refund returns the whole 5%. Disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
 
 Code: `_shared/bills/bill-card.ts`, `_shared/bills/settle-payment.ts`, `_shared/bills/pay.ts`; migrations `20270130160000_pay_bill_by_card.sql` and `20270130160100_pay_bill_card_failed_leaves_review.sql`; pgTAP `pay_bill_by_card.test.sql`.

@@ -20,8 +20,7 @@ Every picked place must be able to take a bid now. The door first checks that ea
 
 - active, in pesos or dollars, and its Payments › Bids switch on (`place_settings.bids`);
 - not closed (`places.closed_at` null; see [Closure](../closure/README.md));
-- Mesita has not switched its vouchers off (`place_settings.admin_vouchers_off`) and the owner's card payments are on (`place_settings.stripe_payments`): a bid is a card charge for credit;
-- no unpaid Mesita fee: no `failed` or `no_card` row in `place_bid_fee_charges` ([Mesita's 10% fee on bids](mesitas-fee.md)).
+- Mesita has not switched its vouchers off (`place_settings.admin_vouchers_off`) and the owner's card payments are on (`place_settings.stripe_payments`): a bid is a card charge for credit.
 
 Any place that fails is named in a 409 `place_unavailable` with its `place_ids`, and nothing is sent.
 
@@ -79,4 +78,4 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 
 The place screen's Bid Credits button follows `consumer-place-get`'s `bids` field: true only with the flag on, the place's `place_settings.bids` on and no unpaid fee (`placeTakesBids` in `_shared/places/place-detail.ts`; a failed read is false). It does not check every Send rule; Send and Accept still do.
 
-The tables `bid_config` (kept by a database reset), `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes` are service role only. The SQL lives in the `*bid*` migrations, from `20270129150000_bids.sql` on. The tests: `_shared/wallet/bids.test.ts`, `bid-charge.test.ts`, `bid-team-push.test.ts` and `bid-fee.test.ts`.
+The tables `bid_config` (kept by a database reset), `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes` are service role only. The SQL lives in the `*bid*` migrations, from `20270129150000_bids.sql` on. The tests: `_shared/wallet/bids.test.ts`, `bid-charge.test.ts`, and `bid-team-push.test.ts`.

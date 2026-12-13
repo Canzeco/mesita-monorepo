@@ -18,7 +18,7 @@ A reservation moves no money; the other four do. Each type's own lifecycle is in
 | Bonus | Fixed by Mesita's package | Falls 50% → 20% | None | None |
 | Wait | Bonus 3 hours | Bonus 1 hour | None | None; the friend's credit lands at once |
 | Clock | The pay window | 1 hour to be accepted | 10 minutes | None; a link never expires |
-| Mesita's fee | 0% | 10%, billed monthly (taken at the charge instead: pending, MESITA-6768) | 0% | None |
+| Mesita's fee | 0% | 10%, taken at the charge | 0% | None |
 | Ends as | Completed · Failed · Refunded · Disputed | Completed · Expired · Cancelled · Failed · Refunded · Disputed | Completed · Cancelled | Received · Taken back |
 | The guest is told | Credit arrived, bonus arrived | Accepted, bonus arrived, card declined, expired | Bill paid | Nothing |
 | The place is told | Nothing (Monitor refreshes) | The owner, three pushes per bid | On the waiter's phone | Nothing |
