@@ -47,11 +47,15 @@ Deno.test("a MX$1,000 bid: Stripe ~MX$45, Mesita MX$100 (10% stored at accept), 
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [1_000_00, 45_00, 100_00, 855_00]);
 });
 
-Deno.test("Mesita's fee: a voucher's stored fee counts only when its charge carried it; a refund returns its share", () => {
-  const voucher = { application_fee_cents: 50_00, fee_refunded_cents: 0, fee_collected: "invoice" };
-  assertEquals(mesitaFee("voucher", voucher), 0, "stored but never taken (collect_fee off): free");
-  assertEquals(mesitaFee("voucher", { ...voucher, fee_collected: "application_fee" }), 50_00, "taken at the charge: shown as taken");
-  assertEquals(mesitaFee("bill", { application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice" }), 0);
+Deno.test("Mesita's fee (MESITA-6725): a voucher's or card bill's stored 5% counts once it is billed; a refund returns its share", () => {
+  const voucher = { application_fee_cents: 50_00, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" };
+  assertEquals(mesitaFee("voucher", voucher), 50_00, "owed, billed monthly");
+  assertEquals(mesitaFee("voucher", { ...voucher, fee_refunded_cents: 20_00 }), 30_00, "a refund returns its share");
+  assertEquals(mesitaFee("voucher", { ...voucher, created_at: "2026-12-01T10:00:00Z" }), 0, "opened before the 5% began: never billed");
+  assertEquals(mesitaFee("voucher", { ...voucher, created_at: undefined }), 0, "no open time: not billed");
+  assertEquals(mesitaFee("voucher", { ...voucher, created_at: "2026-12-01T10:00:00Z", fee_collected: "application_fee" }), 50_00, "taken at the charge: shown as taken");
+  assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" }), 32_00);
+  assertEquals(mesitaFee("bill", { application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice", created_at: "2026-12-20T10:00:00Z" }), 0);
   assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 40_00, fee_collected: "invoice" }), 60_00);
   assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 900_00, fee_collected: "invoice" }), 0, "never below 0");
 });

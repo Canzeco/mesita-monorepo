@@ -16,7 +16,7 @@ A voucher purchase is a PaymentIntent created on the place's account with the `S
 
 ## Mesita's fee is never on the charge
 
-Mesita's platform is a US account, and Stripe refuses an application fee from a US platform on a Mexican connected account. So no charge carries Mesita's fee. Vouchers and bills carry none at all; the 10% on an accepted bid is charged to the place monthly on Mesita's own account. The whole model is in [Mesita's fee](../pricing/mesitas-fee.md).
+Mesita's platform is a US account, and Stripe refuses an application fee from a US platform on a Mexican connected account. So no charge carries Mesita's fee, and by Pato's choice (one system for every country, MESITA-6699) none ever does: the 5% on vouchers and card bills and the 10% on accepted bids are charged to the place monthly on Mesita's own account. The whole model is in [Mesita's fee](../pricing/mesitas-fee.md).
 
 ## The two modes
 

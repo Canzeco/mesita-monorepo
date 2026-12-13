@@ -1,29 +1,39 @@
-// MESITA-6648: Mesita's 10% on bids, charged to the place's card once a month
-// (parent MESITA-6645; Pato, 2026-12-10, "Monthly charge"). A bid's charge
-// carries no application fee (a US platform cannot take one from a Mexican
-// account), so each bid row stores its fee as owed (`fee_collected =
-// invoice`) and this module collects it on Mesita's own Stripe account.
+// MESITA-6648, MESITA-6725: every Mesita fee a place owes, charged to the
+// place's card once a month (Pato, 2026-12-10 "Monthly charge"; 2026-12-11 on
+// MESITA-6699: one system for every country). 10% of a bid, 5% of a voucher,
+// 5% of the card part of a bill paid by card through Mesita; a bill paid with
+// credit or at the table owes nothing. No guest charge carries an
+// application fee (money_config.collect_fee stays off), so each row stores
+// its fee as owed (`fee_collected = invoice`) and this module collects it on
+// Mesita's own Stripe account. The names keep "bid": the charge began as the
+// bid fee's.
 //
-//   - The statement (SQL place_bid_fee_statement_open): every bid row paid
-//     before the 1st of this month in Mexico City that no charge has stated
-//     yet. Under MX$10 it waits and carries forward. One unpaid per place.
+//   - The statement (SQL place_bid_fee_statement_open): every bid, voucher
+//     and card bill row paid before the 1st of this month in Mexico City
+//     that no charge has stated yet (vouchers and bills only when opened
+//     since MESITA_FEE_SINCE), in the place's currency. Under Stripe's
+//     minimum (MX$10; 50 hundredths elsewhere) it waits and carries forward.
+//     One unpaid per place.
 //   - The charge: one off-session PaymentIntent against the card the owner
 //     added (place_fee_cards), created unconfirmed under a key per charge
 //     and attempt, named on the row, then confirmed (MESITA-6666: never two
 //     charges for one statement; see chargeStatement).
 //   - Unpaid (failed, or no card): wallet_bid_open refuses the place and the
-//     place screen hides Bid Credits, until a charge succeeds. Adding a card
-//     retries a failed or no_card charge at once (business-fee-card-sync);
-//     the cron retries daily.
+//     place screen hides Bid Credits, until a charge succeeds. Vouchers and
+//     bills never pause. Adding a card retries a failed or no_card charge at
+//     once (business-fee-card-sync); the cron retries daily.
 //
 // Behind the `bid_fee_charge` flag: off, the cron states and charges nothing
-// and the Payments page shows no Mesita fee row. Docs: docs/bids/mesitas-fee.md.
+// and the Payments page shows no Mesita fee row. Docs:
+// docs/pricing/bid-fee-charge.md.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { inFlight } from "./voucher-card.ts";
+import { toStripeAmount } from "./money.ts";
 
-/** Stripe's smallest MXN charge is MX$10.00; less waits for next month. */
+/** Stripe's smallest MXN charge is MX$10.00; less waits for next month. A
+ *  place in another currency waits under 50 of its hundredths (in SQL). */
 export const BID_FEE_MIN_CENTS = 10_00;
 
 export type BidFeeCharge = {
@@ -242,12 +252,12 @@ export async function chargeStatement(deps: BidFeeDeps, charge: BidFeeCharge): P
   let pi: Record<string, unknown>;
   try {
     pi = await stripe("POST", "payment_intents", {
-      amount: charge.amount_cents,
+      amount: toStripeAmount(charge.amount_cents, charge.currency),
       currency: charge.currency,
       customer: card.stripe_customer,
       payment_method: card.payment_method,
       payment_method_types: ["card"],
-      description: "Mesita fee on bids",
+      description: "Mesita fee",
       metadata: { place_id: charge.place_id, bid_fee_charge_id: charge.id, attempt: String(attempt), kind: "bid_fee" },
     }, { idempotencyKey: chargeKey(charge.id, attempt) });
   } catch (err) {
@@ -412,7 +422,8 @@ export async function saveNewestCard(
 
 export type BidFeeView = {
   owed_cents: number;
-  currency: "MXN";
+  /** The place's currency, upper case (MXN, USD …). */
+  currency: string;
   open: { amount_cents: number; status: BidFeeCharge["status"]; tried_at: string | null } | null;
   paused: boolean;
   last_paid: { amount_cents: number; paid_at: string } | null;
@@ -429,7 +440,7 @@ export function bidFeeViewOf(raw: unknown): BidFeeView {
   const openCents = open ? Number(open.amount_cents ?? 0) : 0;
   return {
     owed_cents: Number(r.unstated_cents ?? 0) + openCents,
-    currency: "MXN",
+    currency: typeof r.currency === "string" && /^[a-z]{3}$/i.test(r.currency) ? r.currency.toUpperCase() : "MXN",
     open: open ? { amount_cents: openCents, status: openStatus!, tried_at: (open.tried_at as string | null) ?? null } : null,
     paused: openStatus === "failed" || openStatus === "no_card",
     last_paid: last ? { amount_cents: Number(last.amount_cents ?? 0), paid_at: String(last.paid_at ?? "") } : null,

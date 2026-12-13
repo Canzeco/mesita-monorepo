@@ -1,30 +1,39 @@
 // Money constants and arithmetic (MESITA-3302). Server only: clients never
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
-// Mesita's fee is 0% on vouchers and bills and 10% of the price on an
-// accepted bid (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BID, MESITA-6647),
-// recorded on the row (application_fee_cents) and computed in fee.ts alone
-// (voucherFeeCents, MESITA-5610); a bid's 10% is owed, collected monthly
-// (MESITA-6648). It is collected at the charge
-// only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
-// is off, so no charge carries an application fee yet. The fee invoice
-// (MESITA-3461) is gone (MESITA-5423); the one bill a place gets is the
-// monthly bid fee (wallet/bid-fee.ts, behind bid_fee_charge, MESITA-6648).
-// Every number is integer centavos; a rate is basis points,
+// Mesita's fee is 5% of what the guest pays on a voucher and on a bill paid
+// by card through Mesita, and 10% of the price on an accepted bid
+// (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BILL / MESITA_FEE_BPS_BID; Pato,
+// 2026-12-11, MESITA-6699 / MESITA-6725). Each row records its fee when it
+// opens (application_fee_cents; a voucher's computed in fee.ts alone,
+// voucherFeeCents, MESITA-5610; a card bill's and a bid's by their SQL
+// twins). No charge carries it: money_config.collect_fee stays off for good
+// (one path for every country), so every fee is owed and billed once a
+// month to the place's card (wallet/bid-fee.ts, behind bid_fee_charge,
+// MESITA-6648). Every number is integer centavos; a rate is basis points,
 // rounded down.
 
 import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
-/** Mesita's fee on a voucher purchase, in basis points: 0 (Pato,
- *  2026-12-10, MESITA-6645: bills and vouchers are free; the restaurant pays
- *  only Stripe's fee). Changing it is a PR, never a knob. */
-export const MESITA_FEE_BPS_VOUCHER = 0;
+/** Mesita's fee on a voucher purchase, in basis points: 5% of the price,
+ *  never of the bonus (Pato, 2026-12-11, MESITA-6725). Owed, not taken at
+ *  the charge: billed monthly with the bid fee. Changing it is a PR, never a
+ *  knob; cashback_defaults' voucher fee columns hold the same number under a
+ *  CHECK. */
+export const MESITA_FEE_BPS_VOUCHER = 500;
 
-/** Mesita's fee on a bill paid by card through Mesita, in basis points: 0
- *  (MESITA-6645). Shown on Business › Payments (MESITA-6713); no charge
- *  carries it. Changing it is a PR, never a knob. */
-export const MESITA_FEE_BPS_BILL = 0;
+/** Mesita's fee on a bill paid by card through Mesita, in basis points: 5%
+ *  of the card part of the bill, never of the tip or the credit part
+ *  (MESITA-6725). A bill paid with credit or at the table carries none.
+ *  pay_bill_accept_card writes the same number on the row; billed monthly.
+ *  Shown on Business › Payments (MESITA-6713). Changing it is a PR. */
+export const MESITA_FEE_BPS_BILL = 500;
+
+/** The instant the 5% on vouchers and card bills began (MESITA-6725): a row
+ *  opened before it is never billed, whatever it stored. The twin of SQL
+ *  mesita_fee_since(). */
+export const MESITA_FEE_SINCE = "2026-12-13T00:00:00Z";
 
 /** Mesita's fee on a bid, in basis points: 10% of what the guest paid
  *  (MESITA-6645). Owed, not taken at the charge: Mesita charges each place

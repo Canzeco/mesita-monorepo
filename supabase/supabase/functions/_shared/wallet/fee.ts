@@ -10,7 +10,8 @@
 //                on the row (application_fee_cents) and the charge only ever
 //                reads the stored number, so a fee that moves in
 //                configuration never changes a purchase already opened.
-//   The switch   is money_config.collect_fee, OFF by default. Off: the
+//   The switch   is money_config.collect_fee, OFF for good (MESITA-6699:
+//                every Mesita fee is billed monthly, wallet/bid-fee.ts). Off: the
 //                PaymentIntent is today's, with no application fee, and
 //                Mesita receives nothing. On: the PaymentIntent carries
 //                application_fee_amount = the rows' stored fee.
@@ -57,9 +58,9 @@
 //                account, not of the charge: the charge is the same either
 //                way.
 //
-// Switching collect_fee on waits for the Stripe Mexico platform
-// (MESITA-5077): today's US platform is refused an application fee on a
-// Mexican account (MESITA-3280). The switch is Pato's.
+// collect_fee stays off (Pato, 2026-12-11, MESITA-6699: one system for every
+// country): the stored fee is owed and billed monthly with the bid fee
+// (wallet/bid-fee.ts). The machinery stays wired, never switched on.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
@@ -101,8 +102,8 @@ export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_C
   return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
 }
 
-/** The place's voucher fee in basis points: 0, every place, always
- *  (MESITA-6645, Pato, 2026-12-10: bills and vouchers are free). Whatever
+/** The place's voucher fee in basis points: 5%, every place, always
+ *  (MESITA-6725, Pato, 2026-12-11; one rate for every country). Whatever
  *  a credit line recorded on the day it was signed (its fee range stays on
  *  the line, as signed) is no longer read. The argument is kept so callers
  *  that pass place_credit_limit_info.fee_bps need not change. */
