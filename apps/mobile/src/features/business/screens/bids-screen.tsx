@@ -120,7 +120,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   if (full.data === null || (flags && flags.bids !== true)) return <Redirect href={placeHref(placeId, "customers") as Href} />;
 
   const history = data?.history ?? [];
-  const cur = live[0]?.currency ?? history[0]?.currency ?? "mxn";
+  const cur = data?.currency ?? live[0]?.currency ?? history[0]?.currency ?? "mxn";
   const openBid = openId ? ([...live, ...history].find((b) => b.id === openId) ?? null) : null;
   const acceptRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;
   const refresh = () => {

@@ -1794,6 +1794,8 @@
     "refusal": {
       "liveBid": "You already have a live bid. Cancel it or wait for it to end.",
       "placeUnavailable": "Some of these places can't take bids. Pick others.",
+      "mixedCurrency": "A bid is in one currency. Pick places that all take the same one.",
+      "currencyMismatch": "These places take another currency. Pick the amount again.",
       "tooFew": "Pick more places and send it again.",
       "card": "That card is not saved on your account.",
       "cardDeclined": "Your card was declined. Use another card.",

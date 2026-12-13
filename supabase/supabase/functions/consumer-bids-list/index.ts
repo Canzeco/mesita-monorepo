@@ -8,17 +8,18 @@
 // (MESITA-6543).
 //
 // MESITA-6543 (Bids 2): it also lists the places that take a bid now (Pick
-// places: active, in pesos, Payments › Bids on, Stripe charging), nearest
+// places: active, in pesos or dollars (MESITA-6773), Payments › Bids on, Stripe charging), nearest
 // first when the phone sends its rounded point, each with its pin and a
 // `saved` heart, and the names of the places on the guest's bids. The point
 // is used for distance and dropped: never stored, never logged.
 //
 // Body: { lat?: number, lng?: number }
-// Response: { ok: true, rules: { amounts_cents, currency, start_bps,
+// Response: { ok: true, rules: { amounts_cents (pesos), currency (mxn),
+//   amounts_by_currency: { mxn: [...], usd: [...] } (MESITA-6773), start_bps,
 //   floor_bps, decay_bps_per_min, hold_min, min_places, max_places,
 //   bonus_after_sec,
 //   bonus_wait_line }, places: [{ place_id, name, photo, address, lat, lng,
-//   distance_m, saved }], place_names: { [place_id]: { name, photo } },
+//   distance_m, saved, currency }], place_names: { [place_id]: { name, photo } },
 //   bids: [{ id, status, amount_cents, currency,
 //   bonus_bps, bonus_cents, credit_cents, expires_at, seconds_left,
 //   accepted_at, bonus_available_at, place_ids, accepted_place_id,

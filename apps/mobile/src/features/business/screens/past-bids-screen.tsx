@@ -100,7 +100,7 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   const next = older?.rows.length ? older.next : (data?.next ?? null);
   const stats = data?.stats ?? null;
   const total = Math.max(rows.length, (stats?.ended ?? 0) + (data?.live.length ?? 0));
-  const cur = rows[0]?.currency ?? "mxn";
+  const cur = data?.currency ?? rows[0]?.currency ?? "mxn";
   const openBid = openId ? (rows.find((b) => b.id === openId) ?? null) : null;
 
   async function loadOlder() {

@@ -3,8 +3,10 @@
 // MESITA-6542 (Bids 1): a signed-in guest sends ONE bid for credits to the
 // places they pick (pull only). Behind the `bids` flag: off, 404
 // not_available. The rules are _shared/wallet/bids.ts and the SQL
-// wallet_bid_open: MX$200, MX$500 or MX$1,000 only; bid_config.min_places
-// (2) to max_places (10) places, each active, in pesos, with its bids switch
+// wallet_bid_open: MX$200, MX$500 or MX$1,000 in pesos, US$20, 50, 100, 200
+// or 500 in dollars (the places' currency, one per bid: MESITA-6773,
+// bid-amounts.ts); bid_config.min_places
+// (2) to max_places (10) places, each active, in MXN or USD, with its bids switch
 // on and its Stripe account charging; one live bid per guest. The bonus
 // starts at 50%, falls 2 points a minute down to 20% and stays there until
 // the bid ends, 1 hour after it was sent (MESITA-6777). Nothing is charged now: the card must be saved on the guest's own
@@ -14,7 +16,9 @@
 // place accepts; the answer carries the line every bid screen shows.
 //
 // Body: { request_id: uuid (one per bid; a retry carries the same),
-//         amount_cents: 20000 | 50000 | 100000, place_ids: uuid[],
+//         amount_cents: one of the currency's amounts, place_ids: uuid[],
+//         currency?: "mxn" | "usd" (the one the amount was picked in;
+//           absent: mxn, as every phone before MESITA-6773),
 //         card_pm_id: pm_… (saved on the guest's customer),
 //         show_profile?: boolean ("Makes places more likely to accept";
 //           absent or false: the places read "Private guest") }
@@ -24,7 +28,8 @@
 //   bonus_wait_line }
 // Refusals: 400 bad_body (+field) | too_few_places (+min_places) · 401 sign_in · 404 not_available |
 //   card_not_found · 409 paused | live_bid (+bid_id) | place_unavailable
-//   (+place_ids) | card_declined (the bank refused the card: use another) |
+//   (+place_ids) | mixed_currency (+place_ids: the places take two
+//   currencies) | currency_mismatch (+currency: the places' own) | card_declined (the bank refused the card: use another) |
 //   card_action_required (+client_secret, publishable_key: run the bank's
 //   check, then send the same request_id again) · 503 payments not configured
 

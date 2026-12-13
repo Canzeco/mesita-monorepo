@@ -120,8 +120,8 @@ select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-40
 select is((select count(*)::int from public.wallet_bids), 0, 'and no bid was written');
 select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,
   array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000046542'::uuid, '00000000-0000-4000-8000-000000056542'::uuid]) -> 'place_ids',
-  '["00000000-0000-4000-8000-000000046542", "00000000-0000-4000-8000-000000056542"]'::jsonb,
-  'a place with its bids switch off, or not in pesos, is refused by name');
+  '["00000000-0000-4000-8000-000000046542"]'::jsonb,
+  'a place with its bids switch off is refused by name (one in dollars takes bids since MESITA-6773: bids_by_currency.test.sql)');
 
 create temp table bid_a as
   select (pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,

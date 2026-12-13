@@ -10,7 +10,7 @@ Buy Credits sells fixed vouchers at a fixed bonus. A bid turns that around: the 
 
 A guest sends one bid with `consumer-bid-send`:
 
-- **The amount.** MX$200, MX$500 or MX$1,000, nothing else (`BID_AMOUNTS_CENTS` in `_shared/wallet/bids.ts`, and a CHECK on `wallet_bids.amount_cents`). Bids are pesos only.
+- **The amount and its currency** (MESITA-6773). A bid is in its places' currency. In pesos: MX$200, MX$500 or MX$1,000; in dollars: US$20, US$50, US$100, US$200 or US$500; nothing else, and no bid in any other currency. One table holds them, `BID_AMOUNTS_BY_CURRENCY` in `packages/place-profile/src/lib/bid-amounts.ts`, copied byte for byte to `_shared/wallet/bid-amounts.ts` and the phone's `generated/shared/lib/bid-amounts.ts` by `deno task sync-shared`; its SQL twins are `wallet_bid_amounts(currency)` and the CHECK `wallet_bids_amount_by_currency_check` (`20270201040000_bids_by_currency.sql`), pinned equal by `bids.test.ts`. The body names `currency` (`mxn` or `usd`), the one the guest picked the amount in; a body without one is pesos, so an older phone's 20000 is never read as US$200. An amount not in that currency's list answers 400 `bad_body` on `amount_cents`.
 - **The places.** From `bid_config.min_places` (2) to `max_places` (10), all different. Fewer answers 400 `too_few_places` with `min_places`; more answers 400 `bad_body` with `max_places`.
 - **The card.** A card saved on the guest's own Stripe customer (`card_pm_id`). It is only checked here, never held or charged; a card that is not theirs answers 404 `card_not_found`. Then its bank checks it for MX$0 (`checkCard` in `_shared/wallet/card-check.ts`, a SetupIntent confirmed at once), before any place sees the bid: a refused card answers 409 `card_declined` ("Your card was declined. Use another card."); a bank that wants the guest answers 409 `card_action_required` with the `client_secret`, the phone runs the bank's check and sends the same `request_id` again, and the server reads the result from Stripe. The check proves the card works now, not that the money will be there when a place accepts.
 - **Show profile.** `show_profile`, shown as "Makes places more likely to accept". On, the places see the guest's first name, last initial and photo; off, they see "Private guest".
@@ -18,12 +18,14 @@ A guest sends one bid with `consumer-bid-send`:
 
 Every picked place must be able to take a bid now. The door first checks that each place's Stripe account is charging; then `wallet_bid_open` checks, per place:
 
-- active, in pesos, and its Payments › Bids switch on (`place_settings.bids`);
+- active, in pesos or dollars, and its Payments › Bids switch on (`place_settings.bids`);
 - not closed (`places.closed_at` null; see [Closure](../closure/README.md));
 - Mesita has not switched its vouchers off (`place_settings.admin_vouchers_off`) and the owner's card payments are on (`place_settings.stripe_payments`): a bid is a card charge for credit;
 - no unpaid Mesita fee: no `failed` or `no_card` row in `place_bid_fee_charges` ([Mesita's 10% fee on bids](mesitas-fee.md)).
 
-Any place that fails is named in a 409 `place_unavailable` with its `place_ids`, and nothing is sent. The place-count check runs after the place checks, so one bad place is still refused by name.
+Any place that fails is named in a 409 `place_unavailable` with its `place_ids`, and nothing is sent.
+
+**One currency per bid.** The places must all share one currency, and it must be the guest's: a pick in pesos and dollars answers 409 `mixed_currency` ("A bid is in one currency. Pick places that all take the same one."), and places in another currency than the amount's answer 409 `currency_mismatch` with their `currency` ("These places take another currency. Pick the amount again."). Send reads the places' currency before the card's bank is asked, and `wallet_bid_open` decides again; the bid is written in that currency, never a fixed one. Accept charges in the bid's own currency, on the place's account. The fee (10%), the clock and the bonus wait are the same in both currencies. The place-count check runs after the place checks, so one bad place is still refused by name.
 
 **One live bid per guest.** A partial unique index on `wallet_bids (consumer_id)` where the status is `live` or `accepting` holds it. A second send answers 409 `live_bid` with the open bid's id. A guest's own bid already past its time is expired by the send itself, so it never blocks the next one.
 
@@ -35,7 +37,7 @@ The bonus starts at 50% and falls two points a minute, continuously, to 20% at m
 
 The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`), a live config value: a migration changes a number, never a key, since a renamed or dropped key resets it (the hour is `20270131193000_bid_one_hour.sql`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 
-One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole pesos, rounded down. Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`). A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
+One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole units of its currency, rounded down: whole pesos or whole dollars (`bidBonusCents` in `bid-amounts.ts`, `floor(x / 100) * 100` on hundredths in `wallet_bid_accept_open`). Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`); US$50 accepted at 41% gives US$70: US$50 now and US$20 bonus, not US$20.50. A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
 
 ## Changing the card
 
@@ -73,7 +75,7 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 | `business-bid-accept` | the owner (and Mesita staff) | accept and charge |
 | `cron-bid-pushes` | pg_cron | the team's pushes, and the guest's when a bid ends ([The bid pushes](team-pushes.md)) |
 
-`consumer-bids-list` reads the send rule ahead for Pick places: active, in pesos, not closed, Bids on, vouchers not off, card payments on and Stripe charging, nearest first to the phone's rounded point, at most 300 (`BID_PLACES_CAP`). It does not read the fee pause, so a place paused for an unpaid fee can be listed and is then refused at Send.
+`consumer-bids-list` reads the send rule ahead for Pick places: active, in pesos or dollars (each place carries its `currency`), not closed, Bids on, vouchers not off, card payments on and Stripe charging, nearest first to the phone's rounded point, at most 300 (`BID_PLACES_CAP`). It does not read the fee pause, so a place paused for an unpaid fee can be listed and is then refused at Send.
 
 The place screen's Bid Credits button follows `consumer-place-get`'s `bids` field: true only with the flag on, the place's `place_settings.bids` on and no unpaid fee (`placeTakesBids` in `_shared/places/place-detail.ts`; a failed read is false). It does not check every Send rule; Send and Accept still do.
 

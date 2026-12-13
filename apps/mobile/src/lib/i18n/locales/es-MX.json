@@ -1805,6 +1805,8 @@
     "refusal": {
       "liveBid": "Ya tienes una puja activa. Cancélala o espera a que termine.",
       "placeUnavailable": "Algunos de estos lugares no aceptan pujas. Elige otros.",
+      "mixedCurrency": "Una puja va en una sola moneda. Elige lugares que acepten la misma.",
+      "currencyMismatch": "Estos lugares aceptan otra moneda. Vuelve a elegir el monto.",
       "tooFew": "Elige más lugares y envíala de nuevo.",
       "card": "Esa tarjeta no está guardada en tu cuenta.",
       "cardDeclined": "Tu tarjeta fue rechazada. Usa otra tarjeta.",

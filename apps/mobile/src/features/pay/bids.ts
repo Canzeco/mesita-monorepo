@@ -1,5 +1,7 @@
 // BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
-// guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
+// guest bids MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at
+// places in dollars: the places' currency, one per bid, MESITA-6773) for
+// credits to the places they pick;
 // (at least two); the bonus starts at 50% and falls 2 points a minute to 20%,
 // then stays there until the bid ends, 1 hour after it was sent (MESITA-6777); the first
 // place to accept gets it; the bonus lands 1 hour after (MESITA-6760).
@@ -10,15 +12,17 @@
 
 import { z } from "zod";
 
+import { BID_DEFAULT_CURRENCY, bidAmounts, bidBonusCents, bidCurrency } from "@/generated/shared/lib/bid-amounts";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-/** Bid Credits' three amounts (the server's BID_AMOUNTS_CENTS), the
- *  fallback before the first read. */
-export const BID_AMOUNTS = [20000, 50000, 100000] as const;
+/** Bid Credits' peso amounts, the fallback before the first read. */
+export const BID_AMOUNTS = bidAmounts(BID_DEFAULT_CURRENCY);
 
 const rulesSchema = z.object({
   amounts_cents: z.array(z.number()).catch([...BID_AMOUNTS]),
-  currency: z.string().catch("mxn"),
+  currency: z.string().catch(BID_DEFAULT_CURRENCY),
+  /** MESITA-6773: the amounts in each currency bids are on in. */
+  amounts_by_currency: z.record(z.string(), z.array(z.number())).catch({}),
   start_bps: z.number().catch(5000),
   floor_bps: z.number().catch(2000),
   decay_bps_per_min: z.number().catch(200),
@@ -80,6 +84,8 @@ const placeSchema = z.object({
   lng: z.number().nullish().catch(null),
   distance_m: z.number().nullish().catch(null),
   saved: z.boolean().catch(false),
+  /** MESITA-6773: the place's currency; a bid's places share one. */
+  currency: z.string().catch(BID_DEFAULT_CURRENCY),
 }).transform((p) => ({
   place_id: p.place_id,
   name: p.name ?? null,
@@ -89,6 +95,7 @@ const placeSchema = z.object({
   lng: p.lng ?? null,
   distance_m: p.distance_m ?? null,
   saved: p.saved,
+  currency: p.currency.toLowerCase(),
 }));
 export type BidPlace = z.infer<typeof placeSchema>;
 
@@ -126,12 +133,13 @@ export async function readBids(at: { lat: number; lng: number } | null, signal?:
 export const BIDS_KEY = ["bids"] as const;
 
 /** Send the bid. `requestId` is one per bid: a retry carries the same. */
-export function sendBid(input: { requestId: string; amountCents: number; placeIds: string[]; cardId: string; showProfile: boolean }): Promise<Bid> {
+export function sendBid(input: { requestId: string; amountCents: number; currency: string; placeIds: string[]; cardId: string; showProfile: boolean }): Promise<Bid> {
   return callEdge(
     "consumer-bid-send",
     {
       request_id: input.requestId,
       amount_cents: input.amountCents,
+      currency: input.currency,
       place_ids: input.placeIds,
       card_pm_id: input.cardId,
       show_profile: input.showProfile,
@@ -206,7 +214,31 @@ export const BID_REFUSAL: Record<string, string> = {
   paused: "bids.refusal.paused",
   not_available: "bids.refusal.notAvailable",
   not_live: "bids.refusal.notLive",
+  mixed_currency: "bids.refusal.mixedCurrency",
+  currency_mismatch: "bids.refusal.currencyMismatch",
 };
+
+/** The bid's currency (MESITA-6773): its picked places' (they share one),
+ *  else the nearest place's, else the rules'. Pure. */
+export function bidCurrencyFor(places: BidPlace[], picked: ReadonlySet<string>, rules: Pick<BidRules, "currency">): string {
+  const first = places.find((p) => picked.has(p.place_id)) ?? places[0];
+  return bidCurrency(first?.currency) ?? bidCurrency(rules.currency) ?? BID_DEFAULT_CURRENCY;
+}
+
+/** The amounts a guest may bid in `currency`: the server's list, else the
+ *  shared table's (bid-amounts.ts). Pure. */
+export function amountsFor(rules: Pick<BidRules, "amounts_by_currency" | "amounts_cents" | "currency">, currency: string): number[] {
+  const server = rules.amounts_by_currency[currency];
+  if (server && server.length > 0) return server;
+  const table = bidAmounts(currency);
+  if (table.length > 0) return [...table];
+  return currency === rules.currency ? rules.amounts_cents : [];
+}
+
+/** The amount picked first: the middle of the list (MX$500, US$100). Pure. */
+export function middleAmount(amounts: readonly number[]): number {
+  return amounts[Math.floor(amounts.length / 2)] ?? 0;
+}
 
 /** The guest's bid that is still live, if any (one at a time). */
 export function liveBid(bids: Bid[]): Bid | null {
@@ -251,10 +283,11 @@ export function fallShare(rules: Pick<BidRules, "start_bps" | "floor_bps" | "dec
   return whole > 0 ? Math.min(1, fall / whole) : 1;
 }
 
-/** The bonus at `bps` in whole pesos, rounded down: the server's
- *  bidBonusCents (MX$1,000 at 70.42% is MX$704). Pure. */
+/** The bonus at `bps` in whole pesos or whole dollars, rounded down: the
+ *  server's own bidBonusCents, copied from bid-amounts.ts (MX$1,000 at
+ *  70.42% is MX$704; US$50 at 41% is US$20). Pure. */
 export function bonusCentsAt(amountCents: number, bps: number): number {
-  return Math.floor((amountCents * bps) / 10000 / 100) * 100;
+  return bidBonusCents(amountCents, bps);
 }
 
 /** "70.42%" from basis points. */

@@ -16,7 +16,7 @@ The Accept locks the bid, opens a purchase row, charges the guest's saved card o
 
 1. **Gates.** The `bids` flag (404 `not_available`), the money kill switch `money_config.buying_paused` (409 `paused`), Stripe configured (503), the bid exists in this mode (404 `not_found`), and the place's Stripe account is charging (409 `needs_stripe`, "Finish connecting Stripe before accepting bids.").
 2. **Open** (`wallet_bid_accept_open`, under the bid's row lock). The bid must be live, before its time, and sent to this place. The place must not be closed, its vouchers not switched off by Mesita and its card payments on; that read happens under the place's purchase lock, so a closure in flight lands first. Otherwise it answers `place_off`, "This place can't accept bids right now.", and nothing opens. A bid accepted before a closure goes through the closure refund like any voucher. Then:
-   - the bonus is fixed now (`wallet_bid_bonus_bps`), in whole pesos rounded down;
+   - the bonus is fixed now (`wallet_bid_bonus_bps`), in whole units of the bid's currency (pesos or dollars) rounded down; a bid in a currency bids are off in answers `currency_mismatch`;
    - Mesita's fee is written on the row as 10% of the price (`application_fee_cents`), owed, not taken ([Mesita's 10% fee on bids](mesitas-fee.md));
    - `wallet_open_purchase` opens a `wallet_purchases` row (`voucher = 'bid'`, `pay_source` card), and refuses `place_cap` unless the place's credit room holds the full credit, price plus bonus;
    - the bid reads `accepting`, naming the place, the bonus and the purchase. Every other place is now refused `taken`, "Taken by another place".

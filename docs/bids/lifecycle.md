@@ -4,10 +4,10 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 
 ## The bid in ten lines
 
-1. A guest picks MX$200, MX$500 or MX$1,000 and 2 to 10 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
+1. A guest picks MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at places in dollars; one currency per bid) and 2 to 10 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
 2. The bid is **Live** for 1 hour. Its bonus starts at 50%, falls 2 points a minute to 20% at minute 15, and stays at 20% for the last 45 minutes.
 3. The owner of each picked place is pushed three times: at the start, at 35% (minute 7:30) and with 5 minutes left.
-4. The first owner whose Accept goes through wins. The bonus is fixed at that second, in whole pesos, rounded down.
+4. The first owner whose Accept goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
 5. Only then is the guest's card charged, on the winning place's own Stripe account.
 6. The guest has the price as credit at once and the bonus 1 hour later: **Paid, bonus pending**, then **Completed**.
 7. The place receives the full price (less Stripe's fee) and owes Mesita 10% of it, billed monthly ([Mesita's 10% fee on bids](mesitas-fee.md)). Taking the 10% at the charge instead is pending in MESITA-6768.
@@ -56,7 +56,7 @@ A `live` bid past its time reads Expired on every screen before the minute cron 
 
 | From → to | Who | Door | Guard | Money |
 | --- | --- | --- | --- | --- |
-| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an allowed amount; 2 to 10 places, each active, in pesos, Bids on, not closed, vouchers not off, card payments on, Stripe charging, no unpaid Mesita fee; the guest's own saved card passes the MX$0 check; no other live bid | None |
+| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an amount of the bid's currency; 2 to 10 places, each active, in pesos or dollars, all in that one currency, Bids on, not closed, vouchers not off, card payments on, Stripe charging, no unpaid Mesita fee; the guest's own saved card passes the MX$0 check; no other live bid | None |
 | live → live (card) | Guest | `consumer-bid-card` → `wallet_bid_set_card` | bid live; the new card passes the MX$0 check | None |
 | live → cancelled | Guest | `consumer-bid-cancel` → `wallet_bid_cancel` | bid live. Never behind the flag | None |
 | live → cancelled | Minute cron | `wallet_bids_expire()` | the guest closed their account | None |

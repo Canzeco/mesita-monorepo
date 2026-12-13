@@ -1805,6 +1805,8 @@
     "refusal": {
       "liveBid": "Você já tem um lance ativo. Cancele-o ou espere ele terminar.",
       "placeUnavailable": "Alguns desses lugares não aceitam lances. Escolha outros.",
+      "mixedCurrency": "Um lance é em uma só moeda. Escolha lugares que aceitem a mesma.",
+      "currencyMismatch": "Esses lugares aceitam outra moeda. Escolha o valor de novo.",
       "tooFew": "Escolha mais lugares e envie de novo.",
       "card": "Esse cartão não está salvo na sua conta.",
       "cardDeclined": "Seu cartão foi recusado. Use outro cartão.",
