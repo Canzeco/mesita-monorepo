@@ -422,13 +422,6 @@ export function BusinessPage() {
       line: k(`${base}.${key}.line`),
     }));
 
-  // The menu: Discover · Business (this page, lit) · App (MESITA-6683).
-  const menu: [string, string, boolean][] = [
-    [routeHref("home"), t("guest.nav.discover"), false],
-    [routeHref("business"), k("nav.business"), true],
-    [routeHref("app"), t("guest.nav.app"), false],
-  ];
-
   const monitor: [string, string][] = [
     ["views", "👀"],
     ["visits", "🧾"],
@@ -443,17 +436,13 @@ export function BusinessPage() {
       className="guest-web min-h-dvh overflow-x-clip bg-white text-[#141414]"
       data-guest-business
     >
-      {/* The top bar (MESITA-6638, Pato 2026-12-10: "make the header red, it
-          must be a menu header: Mesita Home Search Business App", then "the
-          header mesita pink color"): THE Mesita pink, the mark and Mesita linking Home, the
-          menu with Business lit (no Claim: the hero holds the doors,
-          MESITA-6639). It is the page's
-          only header: the shell's ink TopBar and the phone's bottom bar stand
-          aside on /business. Below 700px the menu takes a second row. From md
-          the shell's TopBar, the same menu on every route, takes its place
-          (MESITA-6665). */}
+      {/* The top bar (MESITA-6638): THE Mesita pink, the mark and Mesita
+          linking Home. The menu left it for the phone's bottom bar
+          (MESITA-6826, Pato 2026-12-13: "the menu must be at the bottom"):
+          Create · Discover · App, as on every other guest page. From md the
+          shell's side menu takes its place (MESITA-6665). */}
       <header
-        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8 md:hidden"
+        className="sticky top-0 z-30 flex h-14 items-center px-5 text-white min-[700px]:px-10 md:hidden"
         style={{ background: WINE }}
       >
         <Link
@@ -469,27 +458,6 @@ export function BusinessPage() {
           />
           <span className="font-extrabold">Mesita</span>
         </Link>
-        <nav
-          aria-label={t("guest.nav.label")}
-          className="order-last -mx-5 mt-3 flex w-[calc(100%+2.5rem)] [scrollbar-width:none] gap-1 overflow-x-auto px-3.5 pb-2.5 min-[700px]:order-none min-[700px]:m-0 min-[700px]:w-auto min-[700px]:p-0"
-        >
-          {menu.map(([href, label, on]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={
-                "rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap transition min-[860px]:px-[18px] min-[860px]:py-2.5 " +
-                (on
-                  ? "bg-white font-bold"
-                  : "font-semibold text-white hover:bg-white/15")
-              }
-              style={on ? { color: WINE } : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
       </header>
 
       <main>

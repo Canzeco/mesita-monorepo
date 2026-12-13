@@ -2,7 +2,7 @@
 
 The apps by the names people use, and the tab and menu words inside each. How each app is built is in its own folder: [Mobile app](../mobile-app/README.md), [Business app](../business-app/README.md), [Admins](../admins/README.md), [Guest web](../guest-web/README.md).
 
-- **Guest app** — `apps/mobile`, the phone app, the only guest app that signs in. A member sees four tabs, **Home · Search · Pay · Me**; a visitor sees **Home · Search · Sign** (`src/app/(tabs)/_layout.tsx`).
+- **Guest app** — `apps/mobile`, the phone app, the only guest app that signs in. A member sees four tabs, **Home · Search · Pay · Me**; a visitor sees **Create · Discover · Sign** (Discover is Home) (`src/app/(tabs)/_layout.tsx`).
   - **Home** — the places feed: three lenses, **Nearby · Popular · Social**, over a row of families ([Discovery](discovery.md)).
   - **Search** — the search bar (locate · the field · **Ask AI**), the map, and a chip row.
   - **Pay** — headed **Mesita**, with **Tickets** at its right. Tiles **Buy Credits** ("Prepay to Get Bonus") and **Pay Bill** ("Cash, Card, or Credits"), and **Bid Credits** ("Places compete") with the `bids` flag on; then the payment method and **Credits**, the guest's credit place by place. The route stays `/pay`.

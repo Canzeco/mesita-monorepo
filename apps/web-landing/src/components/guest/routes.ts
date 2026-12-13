@@ -10,6 +10,7 @@
 // where Back lands.
 //
 //   label     tab key   tab address
+//   Create    create    /create (Add a place, MESITA-6706; a tab since MESITA-6826)
 //   Home      home      /  (its old lenses /home/* are 308s to /, MESITA-6709)
 //   Search    search    /search
 //   App       app       /app (every Mesita app; the web never signs in)
@@ -19,7 +20,7 @@
 // lights App.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "home" | "search" | "app";
+export type GuestTab = "create" | "home" | "search" | "app";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 export type RouteKind = "tab" | "page" | "panel";
@@ -55,12 +56,14 @@ export const ROUTE_MAP = {
   // The App page lists every Mesita app (MESITA-6485): the web never signs
   // anyone in. For business is opened from it.
   app: row("/app", "app", "tab", null),
-  // Its own pink menu header is its only menu (MESITA-6638): no bottom bar.
-  business: row("/business", "app", "page", "app", false),
+  // Its pink header keeps only the mark; the bottom bar is its menu
+  // (MESITA-6826, Pato: "the menu must be at the bottom").
+  business: row("/business", "app", "page", "app"),
   // Referrals (MESITA-6712): its own page, no longer only a modal.
   referrals: row("/referrals", "app", "page", "app", false),
-  // Create (MESITA-6706): one big field that opens Add a place.
-  create: row("/create", "app", "page", "app", false),
+  // Create (MESITA-6706): one big field that opens Add a place. The phone
+  // bar's first tab since MESITA-6826, so the bar shows on it.
+  create: row("/create", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

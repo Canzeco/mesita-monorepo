@@ -214,9 +214,6 @@
       "failed": "No se pudo crear este lugar. Intenta de nuevo."
     },
     "business": {
-      "nav": {
-        "business": "Business"
-      },
       "hero": {
         "title": "Liquidez que llega con clientes futuros.",
         "lede": "Tus invitados te pagan hoy por comidas que tendrán después. Tú recibes el dinero ahora. Ellos reciben un bono y una razón para volver.",
