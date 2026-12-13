@@ -505,7 +505,7 @@ export function BusinessPage() {
                 fill
                 priority
                 sizes="(min-width: 1000px) 45vw, 100vw"
-                className="object-cover object-[50%_62%]"
+                className="object-cover object-[50%_45%]"
               />
             </div>
           </div>
