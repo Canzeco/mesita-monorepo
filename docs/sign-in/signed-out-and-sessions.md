@@ -16,7 +16,7 @@ A visitor needs no account to look around. Signed out, the app shows Home, Searc
 
 ## Signed out (anonymous mode)
 
-The bottom bar is **Home · Search · Sign**; Sign opens the sign-in page. A visitor who is signed in but not onboarded counts as signed out.
+The bottom bar is **Create · Discover · Sign** (Discover is Home); Sign opens the sign-in page. A visitor who is signed in but not onboarded counts as signed out.
 
 - **One table decides what a visitor may call.** Every Edge Function call goes through `anonymousGate` (`packages/place-profile/src/lib/anonymous-gate.ts`, copied to the phone by `deno task sync-shared`) inside `callEdge` (`apps/mobile/src/lib/edge.ts`). Each function is one of:
   - **open:** public reads and the sign-in and onboarding calls go through.

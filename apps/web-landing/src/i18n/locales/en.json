@@ -214,9 +214,6 @@
       "failed": "Couldn't create this place. Try again."
     },
     "business": {
-      "nav": {
-        "business": "Business"
-      },
       "hero": {
         "title": "Liquidity that comes with future customers.",
         "lede": "Your guests pay you today for meals they'll have later. You get the money now. They get a bonus, and a reason to come back.",

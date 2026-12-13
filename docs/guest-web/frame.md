@@ -20,7 +20,7 @@ The Add a place modal is not in the menu; it opens from `/business` and Discover
 
 ## Below `md`: the phone frame
 
-One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has two items, **Discover** (`/`) and **App** (`/app`); the lit one is an ink circle with a white icon and a short bar above it. It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen) on `/business`, which has its own header; and on `/create` and `/referrals`.
+One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has three items, **Create** (`/create`, the sparkles), **Discover** (`/`, the Mesita mark) and **App** (`/app`, the Consumers page with Get the app's QR) (MESITA-6826); the lit one is an ink circle with a white icon and a short bar above it. The phone app's signed-out bar is its twin with **Sign** in App's place ([Routing](../mobile-app/routing.md)). It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen), and on `/referrals`.
 
 ## White bands
 

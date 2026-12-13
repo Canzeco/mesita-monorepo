@@ -33,7 +33,15 @@ for (const tab of CONSUMER_TABS) {
 }
 
 const MEMBER: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
-const ANONYMOUS: readonly TabItem[] = [MEMBER[0], MEMBER[1], { route: "me", label: "Sign", icon: "user" }];
+// THE SIGNED-OUT BAR (MESITA-6826, Pato 2026-12-13: "in mobile version use
+// (create, discover, sign)"): Create (Create a place, the web's Create) ·
+// Discover (Home, the Mesita mark) · Sign. The create route is a guest's
+// tab only; a member's bar never lists it.
+const ANONYMOUS: readonly TabItem[] = [
+  { route: "create", label: "Create", icon: "sparkles" },
+  { ...CHROME.home, label: "Discover" },
+  { route: "me", label: "Sign", icon: "user" },
+];
 
 /** Screens inside a tab that own the whole frame, as on the web (its route
  *  map's `bar: false`: /pay/code and /pay/receipt). */
@@ -107,6 +115,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="search" />
       <Tabs.Screen name="pay" />
       <Tabs.Screen name="me" />
+      {/* Last, so backBehavior's first route stays Home. */}
+      <Tabs.Screen name="create" />
     </Tabs>
   );
 }

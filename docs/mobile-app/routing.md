@@ -33,7 +33,8 @@ src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Home · Search · Pay · Me; signed out Home · Search · Sign
+    _layout.tsx               the bar: Home · Search · Pay · Me; signed out Create · Discover (Home) · Sign
+    create/index.tsx          Create a place, the signed-out bar's first tab (MESITA-6826)
     (home)/index.tsx          Home (answers "/")
     search/index.tsx          Search: map, bar, results
     pay/
