@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CircleCheck, Loader2, Ticket } from "lucide-react";
 
 import {
@@ -54,6 +54,16 @@ export function useReferralCode(pricing: AddPricing | null, firstCode: string) {
     if (answer.kind === "ok") setApplied(answer.code);
     else say(answer.message);
   };
+
+  // A code a link brought is applied as soon as the price is read, so the
+  // cards open already discounted (MESITA-6809).
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current || !firstCode || !pricing?.codesOn) return;
+    tried.current = true;
+    void apply();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pricing, firstCode]);
 
   return {
     on: pricing?.codesOn === true,
