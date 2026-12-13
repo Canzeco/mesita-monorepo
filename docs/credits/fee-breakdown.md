@@ -16,7 +16,7 @@ Business › Payments showed it as a card until Pato took it off ("avoid redunda
 
 - **Guest paid** is the row's price less anything refunded. For a bill paid by card it is the card part plus the tip, which ride on one charge.
 - **Stripe fee** is the number Stripe reported on the charge's balance transaction on the place's account, stored on the row (`stripe_fee_cents` on `wallet_purchases`, or on `wallet_payments` for a bill) by one writer, `recordStripeFee` (`_shared/wallet/stripe-fee.ts`). The Connect webhook stores it at settle; a read that finds a paid charge without one asks Stripe for up to five of them in the background. Until Stripe reports, the row's Stripe fee and You get read "—" and are counted apart.
-- **Mesita fee** is the row's stored fee less what a refund returned: a bid's 10%, a voucher's 5% of the price, a card bill's 5% of the card part. A voucher or bill opened before `MESITA_FEE_SINCE` (2026-12-13) is billed nothing, so it shows 0 unless its charge carried the fee (`feeBilled`, `feeAtCharge`).
+- **Mesita fee** is what the charge carried to Mesita, less what a refund returned: a bid's 10%, a voucher's 5% of the price, a card bill's 5% of the card part. A charge that carried none (`money_config.collect_fee` off) shows 0: nothing bills a fee later (`feeAtCharge`, MESITA-6768).
 - **You get** is guest paid minus Stripe fee minus Mesita fee.
 
 The model behind these numbers is [The order and the fee](the-order-and-the-fee.md).

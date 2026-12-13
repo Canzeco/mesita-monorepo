@@ -9,8 +9,8 @@
 //   Bill      Stripe's fee   Mesita 5% of the card part, never the tip
 //   Voucher   Stripe's fee   Mesita 5% of the price
 //   Bid       Stripe's fee   Mesita 10% of what the guest paid
-//   (MESITA-6725: every Mesita fee is owed and collected once a month from
-//   the place's card, MESITA-6648.)
+//   (MESITA-6768: every Mesita fee is taken at the charge, never billed
+//   later; money_config.collect_fee turns it on.)
 //
 // WHERE EACH NUMBER COMES FROM, never worked out from a rate here:
 //
@@ -26,17 +26,17 @@
 //                A fee Mesita paid (payer 'application') is not the place's:
 //                0 here. A bill's card charge (MESITA-6653) stores its fee
 //                the same way on wallet_payments (MESITA-6656).
-//   Mesita fee   the row's stored fee (application_fee_cents: a bid's 10%
-//                at accept, a voucher's or a card bill's 5% at open) less
-//                what a refund returned. A voucher or bill opened before
-//                MESITA_FEE_SINCE is billed nothing, so it shows 0 unless
-//                its charge carried the fee (fee.ts feeAtCharge).
+//   Mesita fee   what Mesita took at the charge (MESITA-6768): the row's
+//                stored fee (application_fee_cents: a bid's 10% at accept, a
+//                voucher's or a card bill's 5% at open) less what a refund
+//                returned, only on a row whose charge carried it (fee.ts
+//                feeAtCharge). Nothing is billed later, so a charge that
+//                carried no fee (money_config.collect_fee off) shows 0.
 //   You get      guest paid − Stripe fee − Mesita fee; null while the Stripe
 //                fee is not reported.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { feeAtCharge } from "../wallet/fee.ts";
-import { MESITA_FEE_SINCE } from "../wallet/money.ts";
 import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
 import { runInBackground } from "../core/background.ts";
 import { zoneDay, zonedInstant, zoneMonthStart } from "../core/local-time.ts";
@@ -108,7 +108,7 @@ export type PurchaseLedgerRaw = {
   application_fee_cents: number | null;
   fee_refunded_cents: number | null;
   fee_collected: string | null;
-  /** When the row opened: a voucher or bill before MESITA_FEE_SINCE owes no fee. */
+  /** When the row opened. */
   created_at?: string | null;
   stripe_fee_cents: number | null;
   stripe_fee_currency: string | null;
@@ -128,7 +128,7 @@ export type BillLedgerRaw = {
   application_fee_cents: number | null;
   fee_refunded_cents: number | null;
   fee_collected: string | null;
-  /** When the row opened: a voucher or bill before MESITA_FEE_SINCE owes no fee. */
+  /** When the row opened. */
   created_at?: string | null;
   stripe_fee_cents: number | null;
   stripe_fee_currency: string | null;
@@ -149,25 +149,17 @@ export function placeStripeFee(row: Pick<PurchaseLedgerRaw, "stripe_fee_cents" |
   return nonNeg(row.stripe_fee_cents);
 }
 
-/** Mesita's fee on a row, by the model: its stored fee (a bid's 10%, a
- *  voucher's or a card bill's 5%) less what a refund returned. A voucher or
- *  bill opened before MESITA_FEE_SINCE is billed nothing (the SQL statement's
- *  rule), so it shows 0 unless its charge carried the fee. Pure. */
+/** Mesita's fee on a row: what it took at the charge (MESITA-6768), the
+ *  stored fee (a bid's 10%, a voucher's or a card bill's 5%) less what a
+ *  refund returned, only when the charge carried it (feeAtCharge). A charge
+ *  that carried none owes nothing later: 0. The kind no longer changes the
+ *  rule; it is kept so callers need not change. Pure. */
 export function mesitaFee(
-  kind: LedgerKind,
+  _kind: LedgerKind,
   row: { application_fee_cents: number | null; fee_refunded_cents: number | null; fee_collected: string | null; created_at?: string | null },
 ): number {
-  const stored = nonNeg(row.application_fee_cents);
-  if (kind !== "bid" && !feeAtCharge(row) && !feeBilled(row)) return 0;
-  return Math.max(0, stored - nonNeg(row.fee_refunded_cents));
-}
-
-/** Whether the monthly statement bills this voucher or bill row's stored fee:
- *  owed (`invoice`) and opened since MESITA_FEE_SINCE. Pure. */
-export function feeBilled(row: { fee_collected: string | null; created_at?: string | null }): boolean {
-  if (row.fee_collected !== "invoice" || !row.created_at) return false;
-  const at = Date.parse(row.created_at);
-  return Number.isFinite(at) && at >= Date.parse(MESITA_FEE_SINCE);
+  if (!feeAtCharge(row)) return 0;
+  return Math.max(0, nonNeg(row.application_fee_cents) - nonNeg(row.fee_refunded_cents));
 }
 
 function rowOf(kind: LedgerKind, id: string, at: string, voucher: string | null, price: number, refunded: number, stripe: number | null, mesita: number): LedgerRow {

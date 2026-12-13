@@ -10,7 +10,7 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 4. The first owner whose Accept goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
 5. Only then is the guest's card charged, on the winning place's own Stripe account.
 6. The guest has the price as credit at once and the bonus 1 hour later: **Paid, bonus pending**, then **Completed**.
-7. The place receives the full price (less Stripe's fee) and owes Mesita 10% of it, billed monthly ([Mesita's 10% fee on bids](mesitas-fee.md)). Taking the 10% at the charge instead is pending in MESITA-6768.
+7. The place receives 90% of the price at the charge and Mesita 10%; Mesita pays the card fee ([Mesita's 10% fee on bids](mesitas-fee.md)).
 8. Every other place reads **Taken by another place**.
 9. The bank refuses the card at Accept: **Failed**. Nobody accepts in the hour: **Expired**. The guest takes it back: **Cancelled**. Nothing is charged in any of the three.
 10. A guest has one live bid at a time.
@@ -73,7 +73,7 @@ The steps of an Accept and the 2-minute limit: [Accepting a bid and the charge](
 | Clock | What happens |
 | --- | --- |
 | 0:00 | Send. The bank checks the card for MX$0. Live at 50% (MX$1,500 credit). Each owner: "New bid · MX$1,000 at 50% · 60 minutes" |
-| 4:30 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$1,000 less Stripe's fee, owes Mesita MX$100 (billed monthly) and owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
+| 4:30 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$900 now, Mesita MX$100, and the place owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
 | 1:04:30 | The MX$410 bonus turns Available (the 5-minute settle cron tells the guest: "Your bonus of MX$410 in credits arrived."). Completed |
 | — | If nobody accepts instead: |
 | 7:30 | Each owner: "Bid now at 35% · MX$1,350 credit" |

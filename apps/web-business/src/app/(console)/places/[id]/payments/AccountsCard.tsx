@@ -37,15 +37,12 @@ export function AccountsCard({
   placeId,
   initial,
   stripeRow,
-  feeRow,
   onChange,
 }: {
   placeId: string;
   initial: PlacePayments;
   /** The Stripe account row, first. */
   stripeRow: ReactNode;
-  /** The bid fee card row (MesitaFeeRow), last; null without its flag. */
-  feeRow?: ReactNode;
   /** The server snapshot moved (a signature, a line): Payments refetches. */
   onChange?: () => void;
 }) {
@@ -123,11 +120,6 @@ export function AccountsCard({
             <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} catalog={catalog} />
           </ul>
           <CreditLinesTable lines={lines} />
-          {feeRow ? (
-            <div id="mesita-fee" className="border-hairline scroll-mt-24 border-t">
-              {feeRow}
-            </div>
-          ) : null}
           <footer className={FOOT}>
             <p>{t("credit.honored")}</p>
           </footer>

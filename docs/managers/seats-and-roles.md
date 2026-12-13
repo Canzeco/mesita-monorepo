@@ -25,7 +25,7 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 | Open the place in Business | yes | yes | yes, every place |
 | Edit the profile | yes | yes | yes |
 | See Premier | yes | yes | yes |
-| Buy or stop Premier, payments, Stripe, payouts, the fee card, credit lines, bids, cash | yes | no | yes |
+| Buy or stop Premier, payments, Stripe, payouts, credit lines, bids, cash | yes | no | yes |
 | Monitor's lists and customers | yes | no | yes |
 | Invite, remove, hand over (the team) | yes | no | yes |
 | Revoke the owner | no | no | yes |

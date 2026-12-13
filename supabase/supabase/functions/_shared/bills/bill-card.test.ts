@@ -1,11 +1,12 @@
 // MESITA-6653 (money): Pay Bill by card, with a fake Stripe and a fake store.
-// One charge per bill version (idempotency keys), no Mesita fee on the
-// PaymentIntent, a decline frees the credit, 3-D Secure hands back the
+// One charge per bill version (idempotency keys), Mesita's fee on the
+// PaymentIntent only with collection on (MESITA-6768), a decline frees the credit, 3-D Secure hands back the
 // client_secret and frees nothing, a twin request changes nothing, and the
 // switch (pay_cards) keeps it dormant.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { fakeAdmin } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import type { FeeRow } from "../wallet/fee.ts";
 import { type BillCardArgs, billCardGate, billCardIntentParams, type BillCardStore, leaveBillCard, runBillCard } from "./bill-card.ts";
 
 const BILL = "11111111-1111-4111-8111-111111111111";
@@ -38,9 +39,22 @@ function fakeStripe(answers: (c: Call) => Record<string, unknown>): { stripe: St
   return { stripe, calls };
 }
 
-function fakeStore(accept: Record<string, unknown>, opts: { attach?: boolean } = {}) {
+function fakeStore(
+  accept: Record<string, unknown>,
+  opts: { attach?: boolean; fee?: FeeRow; mark?: boolean; reads?: FeeRow[] } = {},
+) {
   const log: string[] = [];
+  // The card row's fee columns: 5% of the card part (MX$300), never the tip.
+  const row: FeeRow = { ...(opts.fee ?? { application_fee_cents: 1500, fee_collected: "invoice" }) };
+  const reads = [...(opts.reads ?? [])];
   const store: BillCardStore = {
+    feeRow: () => Promise.resolve(reads.length ? reads.shift()! : { ...row }),
+    markFee: () => {
+      log.push("mark");
+      if (opts.mark === false) return Promise.resolve(false);
+      row.fee_collected = "application_fee";
+      return Promise.resolve(true);
+    },
     accept: () => {
       log.push("accept");
       return Promise.resolve(accept);
@@ -58,7 +72,7 @@ function fakeStore(accept: Record<string, unknown>, opts: { attach?: boolean } =
       return Promise.resolve({ ok: true, outcome: "reopened", version: 4 });
     },
   };
-  return { store, log };
+  return { store, log, row };
 }
 
 const ACCEPTED = {
@@ -92,10 +106,12 @@ Deno.test("MESITA-6660: the owner's Pay Bill Off refuses a card, as pay_bill_acc
   assertEquals(billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, acct, false), { ok: true, account: "acct_place" });
 });
 
-Deno.test("the PaymentIntent carries no Mesita fee and routes to the bill's row", () => {
+Deno.test("the PaymentIntent carries Mesita's fee only when given, and routes to the bill's row", () => {
   const p = billCardIntentParams({ chargeCents: 33000, currency: "mxn", paymentMethod: "pm_x", billId: BILL, paymentId: PAY, consumerId: "c", placeName: null });
   assertEquals(p.amount, 33000);
-  assert(!("application_fee_amount" in p), "no application fee: Mesita's fee on a bill is 0");
+  assert(!("application_fee_amount" in p), "collection off: no application fee");
+  const withFee = billCardIntentParams({ chargeCents: 33000, currency: "mxn", paymentMethod: "pm_x", billId: BILL, paymentId: PAY, consumerId: "c", placeName: null, applicationFeeAmount: 1500 });
+  assertEquals(withFee.application_fee_amount, 1500);
   assertEquals((p.metadata as Record<string, string>).mesita_kind, "wallet_payment");
   assertEquals((p.metadata as Record<string, string>).payment_id, PAY);
   assertEquals(p.payment_method_types, ["card"]);
@@ -339,4 +355,89 @@ Deno.test("MESITA-6799: a bill no card is charging, or a row with no PaymentInte
   assertEquals(await leaveBillCard(openRow().client, stripe, { id: BILL, status: "sent", tender: null, charging_at: null } as never, NOW), "already");
   assertEquals(await leaveBillCard(openRow({ stripe_payment_intent_id: null }).client, stripe, CHARGING, NOW), "confirming");
   assertEquals(calls, []);
+});
+
+// ── MESITA-6768: Mesita's 5% is taken at the charge (money) ────────────────
+
+function okStripe(pi: string) {
+  return fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: pi, status: "requires_confirmation", application_fee_amount: c.params?.application_fee_amount ?? null };
+    if (c.path.endsWith("/confirm")) return { id: pi, status: "succeeded" };
+    if (c.path.endsWith("/cancel")) return { id: pi, status: "canceled" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+}
+
+Deno.test("collection on: the charge carries the row's 5% of the card part to Mesita, never the tip; the place gets the rest", async () => {
+  // MX$330 charged = MX$300 card part + MX$30 tip; Mesita's fee is 5% of MX$300.
+  const { store, log, row } = fakeStore(ACCEPTED);
+  const { stripe, calls } = okStripe("pi_fee");
+  const r = await runBillCard(store, stripe, { ...ARGS, collectFee: true });
+  assert(r.ok);
+  assertEquals(r.status, "closed");
+  assertEquals(log, ["accept", "mark", "attach:pi_fee", "paid:pi_fee"], "the row is marked before the PaymentIntent exists");
+  const create = calls.find((c) => c.path === "payment_intents")!;
+  assertEquals(create.params?.amount, 33000);
+  assertEquals(create.params?.application_fee_amount, 1500, "Mesita's MX$15 moves to Mesita at the charge");
+  assertEquals(Number(create.params?.amount) - Number(create.params?.application_fee_amount), 31500, "the place receives price − fee");
+  assertEquals(row.fee_collected, "application_fee");
+});
+
+Deno.test("collection off: no fee on the charge and no mark: the place keeps the whole charge", async () => {
+  const { store, log, row } = fakeStore(ACCEPTED);
+  const { stripe, calls } = okStripe("pi_nofee");
+  const r = await runBillCard(store, stripe, { ...ARGS, collectFee: false });
+  assert(r.ok);
+  assert(!log.includes("mark"));
+  assert(!("application_fee_amount" in (calls.find((c) => c.path === "payment_intents")!.params ?? {})));
+  assertEquals(row.fee_collected, "invoice");
+});
+
+Deno.test("a row with no stored fee carries none, whatever the switch", async () => {
+  const { store, log } = fakeStore(ACCEPTED, { fee: { application_fee_cents: 0, fee_collected: "invoice" } });
+  const { stripe, calls } = okStripe("pi_zero");
+  await runBillCard(store, stripe, { ...ARGS, collectFee: true });
+  assert(!log.includes("mark"));
+  assert(!("application_fee_amount" in (calls.find((c) => c.path === "payment_intents")!.params ?? {})));
+});
+
+Deno.test("a mark that fails throws before any Stripe call: no fee charge without a row that says so", async () => {
+  const { store } = fakeStore(ACCEPTED, { mark: false });
+  const { stripe, calls } = okStripe("pi_x");
+  let threw = false;
+  try {
+    await runBillCard(store, stripe, { ...ARGS, collectFee: true });
+  } catch (err) {
+    threw = String(err).includes("fee_mark_failed");
+  }
+  assert(threw);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("a twin marked the row after this try read collection off: the fee-less PaymentIntent is cancelled, never confirmed", async () => {
+  const marked: FeeRow = { application_fee_cents: 1500, fee_collected: "application_fee" };
+  const { store, log } = fakeStore(ACCEPTED, { reads: [{ application_fee_cents: 1500, fee_collected: "invoice" }, marked] });
+  const { stripe, calls } = okStripe("pi_twin");
+  const r = await runBillCard(store, stripe, { ...ARGS, collectFee: false });
+  assert(!r.ok);
+  assertEquals(r.code, "card_failed");
+  assertEquals(log.at(-1), "failed:fee_mismatch");
+  assert(!calls.some((c) => c.path.endsWith("/confirm")));
+  assert(calls.some((c) => c.path.endsWith("/cancel")));
+});
+
+Deno.test("a replay finds a never-confirmed PaymentIntent without the fee its row is marked for: cancelled, never confirmed", async () => {
+  const { store, log } = fakeStore({ ...ACCEPTED, outcome: "replayed", payment_intent_id: "pi_old" }, {
+    fee: { application_fee_cents: 1500, fee_collected: "application_fee" },
+  });
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.method === "GET") return { id: "pi_old", status: "requires_confirmation", application_fee_amount: null };
+    if (c.path.endsWith("/cancel")) return { id: "pi_old", status: "canceled" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+  const r = await runBillCard(store, stripe, ARGS);
+  assert(!r.ok);
+  assertEquals(log.at(-1), "failed:fee_mismatch");
+  assert(!calls.some((c) => c.path.endsWith("/confirm")));
 });

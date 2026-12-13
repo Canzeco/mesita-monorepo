@@ -434,3 +434,38 @@ Deno.test("refundPurchase: a takeover of an attempt older than Stripe's key life
   assertEquals(calls.find((c) => c.fn === "update:wallet_refund_attempts")?.args.stripe_refund_id, "re_old");
   assertEquals(calls.find((c) => c.fn === "wallet_refund_purchase")?.args, { p_purchase_id: "pu-1", p_amount_refunded: 5000 });
 });
+
+// ── MESITA-6768: a full refund returns Mesita's fee taken at the charge ─────
+
+Deno.test("refundPayment: a full refund of a card bill whose charge carried Mesita's 5% returns the fee too", async () => {
+  const calls: Call[] = [];
+  const seen: { params?: Record<string, unknown> }[] = [];
+  const stripe: StripeCall = (_m, path, params) => {
+    seen.push({ params });
+    return Promise.resolve(path === "refunds" ? { id: "re_b", charge: null } : {});
+  };
+  const row: PaymentRow = {
+    id: "py-fee", consumer_id: "c-1", place_id: "pl-1", credit_cents: 0, card_cents: 30000, tip_cents: 3000, refunded_cents: 0,
+    credit_refunded_cents: 0, application_fee_cents: 1500, fee_collected: FEE_AT_CHARGE, stripe_account_id: "acct_place",
+    stripe_payment_intent_id: "pi_bill", status: "paid", paid_at: "2026-12-14T00:00:00Z", livemode: false, outside_cents: 0, currency: "mxn",
+  };
+  const r = await refundPayment({ admin: fakeAdmin(calls), stripe, actor: "op" }, row);
+  assertEquals(r.ok, true);
+  assertEquals(seen[0].params?.amount, 33000, "card part and tip, all of it");
+  assertEquals(seen[0].params?.refund_application_fee, true, "Mesita's 5% goes back with the money");
+});
+
+Deno.test("refundPurchase: a full refund of a bid whose charge carried Mesita's 10% returns the fee too; off, none is asked", async () => {
+  const bid: PurchaseRow = { ...PURCHASE, id: "pu-bid", amount_cents: 100000, bonus_cents: 41000, application_fee_cents: 10000, voucher: "bid" };
+  for (const [mark, want] of [[FEE_AT_CHARGE, true], ["invoice", false]] as const) {
+    const seen: Record<string, unknown>[] = [];
+    const stripe: StripeCall = (_m, path, params) => {
+      if (path === "refunds") seen.push(params ?? {});
+      return Promise.resolve({ id: "re_bid" });
+    };
+    const r = await refundPurchase({ admin: fakeAdmin([]), stripe, actor: "op" }, { ...bid, fee_collected: mark });
+    assertEquals(r.ok, true);
+    assertEquals(seen[0].amount, 100000, "the whole price");
+    assertEquals(seen[0].refund_application_fee === true, want, mark);
+  }
+});

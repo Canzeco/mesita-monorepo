@@ -37,6 +37,8 @@ const bid = z.object({
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   place_cents: z.number().catch(0),
+  /** MESITA-6768: Mesita's 10%, taken at the charge (server's). */
+  fee_cents: z.number().nullish().catch(null),
   give_cents: z.number().catch(0),
   created_at: z.string(),
   expires_at: z.string(),

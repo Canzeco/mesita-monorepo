@@ -1,27 +1,35 @@
 # Mesita's fee
 
-Mesita takes **5% of what the guest pays on a voucher and on a bill paid by card through Mesita**, and **10% of what the guest paid on an accepted bid**, the one sale where Mesita brought the guest (Pato, 2026-12-11, MESITA-6699, MESITA-6725). The restaurant is the merchant of record: every charge runs on the place's own Stripe account and the place pays Stripe's card fee. Premier is a separate plan for visibility and changes no fee. The rates are constants in code, not console settings. No guest charge carries Mesita's fee: every fee is owed on the row and collected once a month from the card the place keeps with Mesita. It is one system for every country.
+Mesita takes **5% of what the guest pays on a voucher and on a bill paid by card through Mesita**, and **10% of what the guest paid on an accepted bid**, the one sale where Mesita brought the guest (Pato, 2026-12-11, MESITA-6699, MESITA-6725). The fee is taken **at the charge**, never billed later (Pato, 2026-12-13, MESITA-6768): "consumer pays via stripe connect. stripe sends the restaurant 90% and 10% to ours. then we pay the stripe fee ourselves. same for bill and vouchers." Every charge runs on the place's own Stripe account and carries Mesita's share as Stripe's application fee, so the place receives the price less the fee at once. Premier is a separate plan for visibility and changes no fee. The rates are constants in code, not console settings. It is one system for every country.
 
 ## The model
 
-| Sale | Mesita's fee | Collected |
+| Sale | Mesita's fee | Taken |
 | --- | --- | --- |
-| Voucher (Buy Credits) | 5% of the price, never of the bonus | Monthly, from the place's card |
-| Bill paid by card through Mesita | 5% of the card part of the bill, never of the tip | Monthly, from the place's card |
+| Voucher (Buy Credits) | 5% of the price, never of the bonus | At the charge |
+| Bill paid by card through Mesita | 5% of the card part of the bill, never of the tip | At the charge |
 | Bill paid with credit or at the table | None | — |
-| Accepted bid | 10% of the price, never of the bonus | Monthly, from the place's card |
-
-All three are collected by [the monthly fee charge](bid-fee-charge.md).
+| Accepted bid | 10% of the price, never of the bonus | At the charge |
 
 Worked examples, in pesos:
 
-- A MX$200 voucher: the place receives MX$200 at the charge, less Stripe's fee, and owes Mesita MX$10.
-- A MX$500 bill: the guest pays MX$220 with credit and MX$280 plus a MX$50 tip by card. Mesita's fee is MX$14, 5% of the MX$280. The credit part already paid its fee when the voucher was bought.
-- A MX$1,000 accepted bid: the place receives MX$1,000 at the charge and owes Mesita MX$100.
+- A MX$200 voucher: the guest pays MX$200; the place receives MX$190 now and Mesita MX$10.
+- A MX$500 bill: the guest pays MX$220 with credit and MX$280 plus a MX$50 tip by card. The card charge is MX$330; Mesita's fee is MX$14, 5% of the MX$280, so the place receives MX$316. The credit part already paid its fee when the voucher was bought.
+- A MX$1,000 accepted bid: the place receives MX$900 now and Mesita MX$100.
+
+## The switch that turns it on
+
+`money_config.collect_fee` is the one switch. On, every voucher, card bill and bid charge carries its row's stored fee as `application_fee_amount`. Off, no charge carries a fee and Mesita receives nothing: nothing bills the fee later.
+
+It is **off**, and only Pato turns it on, after a live-mode test. On 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican connected account in live mode (MESITA-6645, MESITA-6648, MESITA-6459). The code is complete and tested; flipping that switch is the step that waits for the live test.
+
+## Who pays Stripe
+
+Pato's model: Mesita pays Stripe's processing fee. On Stripe that is the account's `controller.fees.payer = application`, fixed when the account is created and never changeable. Today's accounts are still created with `fees.payer = account` (`controllerFees(false)` in `CONNECT_CONTROLLER`, [Connect Stripe](../stripe-connect/connect-stripe.md)): the switch to `application` waits for the test-mode probe (`deno task stripe-probe`) to pass for a Mexican account, under its own issue.
 
 ## The rates
 
-Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (1000). They are never knobs. A fourth, `MESITA_FEE_SINCE` (2026-12-13 00:00 UTC), is the moment the 5% began.
+Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (1000). They are never knobs.
 
 - `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Payments as `fee_rates`, so Switches reads 5% · 5% · 10%.
 - `cashback_defaults` holds 500 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
@@ -30,34 +38,30 @@ Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_V
 
 ## What a row stores
 
-Every sale stores its fee when it opens, as `application_fee_cents`, and keeps `fee_collected = invoice`: the fee is owed, not taken. A rate that changes later never moves a row already opened.
+Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_collected` says whether its charge carried it: `application_fee` when it did, `invoice` (the column's default) when it did not. A rate that changes later never moves a row already opened.
 
 - **A voucher.** 5% of the price (`voucherFeeCents` in `fee.ts`), on `wallet_purchases`.
-- **A card bill.** 5% of the card part of the bill, never the tip or the credit part, on the bill's `wallet_payments` row. It is written by `pay_bill_accept_card`, the SQL twin of `MESITA_FEE_BPS_BILL`. A bill paid with credit or at the table opens no card row, so it owes nothing.
+- **A card bill.** 5% of the card part of the bill, never the tip or the credit part, on the bill's `wallet_payments` row, written by `pay_bill_accept_card`, the SQL twin of `MESITA_FEE_BPS_BILL`. A bill paid with credit or at the table opens no card row, so it carries nothing.
 - **A bid.** 10% of the price, written by `wallet_bid_accept_open`, the SQL twin of `MESITA_FEE_BPS_BID`.
 
-The monthly statement bills a voucher or card bill row only when it was opened at or after `MESITA_FEE_SINCE` (SQL `mesita_fee_since()`). Rows from before MESITA-6645 stored 5% under a fee nobody billed, and rows from MESITA-6645 until this change stored 0. Bids are billed whenever paid.
+## How a charge carries it
 
-## Why no charge carries the fee
+`fee.ts` holds the rule, one for all three sales:
 
-Pato chose one system for every country (2026-12-11): every Mesita fee is billed monthly to the place's card, for US and Mexican places alike. No charge carries an application fee and there is no country-specific path. Stripe also refuses an application fee from Mesita's US platform on a Mexican connected account. So:
-
-- `money_config.collect_fee`, the switch that would make a voucher charge carry its stored fee as Stripe's application fee, is off and stays off.
-- Its machinery stays wired: the fee mark is written before the charge, and every settle (`correctFeeMark` in `_shared/wallet/purchase-pi.ts`) sets the mark back to `invoice` over a charge that took no fee.
-- The monthly charge collects every fee instead.
-
-## The module
-
-`_shared/wallet/fee.ts` holds the rule: `saleSplit` (what each side gets), `voucherFeeCents`, `placeFeeBps`, and `FEE_PAYER` (`account`: the place pays Stripe). Connect accounts are created with `controllerFees(false)` (`fees.payer = account`), which can never change on an existing account ([Connect Stripe](../stripe-connect/connect-stripe.md)).
+- `chargeFeeParams` marks the rows `application_fee` **before** the PaymentIntent is created (voucher and bid: `markPurchaseFeeAtCharge` in `purchases.ts`; card bill: `markBillCardFeeAtCharge` in `bills/pay.ts`), then answers `application_fee_amount` = the stored fee. A mark that fails throws, so no charge with a fee exists without rows that say so.
+- `chargeFollowsRows` and `intentFollowsRows`: two tries of one tap can read the switch differently. A PaymentIntent with no fee over rows marked for one is cancelled before it is confirmed; one that already took money is never cancelled, and its rows' mark is corrected back to `invoice` (`correctFeeMark`).
+- Where: vouchers `voucher-card.ts`, bids `bid-charge.ts`, card bills `bills/bill-card.ts`.
 
 ## What a place sees
 
-- **Switches** on Business › Payments shows the three rates from `fee_rates`.
-- **The fee breakdown** (`ledger` on `business-payments-get`) shows each row's Mesita fee: the stored fee less what a refund returned, for every bid and for every voucher or card bill opened since `MESITA_FEE_SINCE` ([The fee breakdown](../credits/fee-breakdown.md)).
-- **The Mesita fee row** on Payments shows what is owed in total, the card and the last payment ([The monthly fee charge](bid-fee-charge.md)).
+- **Switches** on Business › Payments: each row's Mesita fee from `fee_rates`, and the explanation says what the place receives now: "The guest pays MX$200 now. You receive MX$190 now, after Mesita's 5% (MX$10). Mesita pays the card fee. You owe them MX$220…" (the server's split, catalog `fee_cents` / `place_cents`).
+- **The Bids Accept window**: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Mesita pays the card fee."
+- **The fee breakdown** (`ledger` on `business-payments-get`) shows each row's Mesita fee: what its charge carried less what a refund returned, 0 on a charge that carried none ([The fee breakdown](../credits/fee-breakdown.md)).
 
 ## Refunds and disputes
 
-A refund comes wholly off the place's Stripe balance, and Stripe's fee is not returned. Mesita's fee follows refunds: a row owes its fee less the share refunded, so a full refund or a lost dispute owes nothing. A refund after a month's charge was cut does not lower that charge.
+A refund Mesita makes of a charge that carried the fee asks Stripe to return the fee's share with the money (`refund_application_fee`), so a full refund returns Mesita's fee too, on vouchers, card bills and bids alike (`refundPurchase`, `refundPayment` in `money-admin.ts`). What Stripe returned is read back from the ApplicationFee and written as `fee_refunded_cents` (`recordFeeReturned`, `wallet_fee_returned`); a failed read is a Money issues finding ([Money issues](../disputes-and-refunds/money-issues.md)). A refund the place makes on its own Stripe dashboard and a lost dispute return no fee: Stripe returns an application fee only when the platform asks.
 
-No charge carries an application fee, so none is returned. The fee readers stay wired for the case that one did: `fee_refunded_cents` is what Stripe says it returned (`wallet_fee_returned`), read after `charge.refunded`, a lost dispute, Mesita's own refund, and `application_fee.refunded` on `webhook-stripe-platform-event`. A failed read becomes a Money issues finding through `wallet_note_finding()` ([Money issues](../disputes-and-refunds/money-issues.md)).
+## What went
+
+The monthly fee charge of MESITA-6648 and MESITA-6725 (the `cron-bid-fee-charge` function and its `charge-bid-fees` job, the `business-fee-card-setup` and `business-fee-card-sync` doors, the Mesita fee row on Business › Payments, the bid pause on an unpaid fee and the `bid_fee_charge` flag) was removed by MESITA-6768. Its tables (`place_bid_fee_charges`, `place_bid_fee_lines`, `place_fee_payment_lines`, `place_fee_cards`) and SQL functions stay, unused, until a later migration drops them.

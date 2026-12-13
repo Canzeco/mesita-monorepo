@@ -770,9 +770,6 @@ export type PlacePayments = {
   stock?: { room_cents: number; left: Partial<Record<PaymentKey, number>> } | null;
   /** MESITA-3946: credit guests hold here now; null when the read failed. */
   credits_balance: { available_cents: number; pending_cents: number } | null;
-  /** MESITA-6648: Mesita's 10% on bids, owed and charged to the place's card
-   *  monthly; null when the bid_fee_charge flag is off or the read failed. */
-  bid_fee?: PlaceBidFee | null;
   /** MESITA-4502: cash amounts waiting for Received. Not tickets. */
   cash_due?: { attempt_id: string; cash_cents: number; credit_cents?: number; guest_label: string; created_at: string }[];
   /** MESITA-5134: the package every place runs (the `cashback_defaults`
@@ -916,7 +913,6 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
           }
         : null,
       cash_due: Array.isArray(r.data.cash_due) ? r.data.cash_due : [],
-      bid_fee: r.data.bid_fee ?? null,
       package: readPackage((r.data as { cashback?: unknown }).cashback),
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
       fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
@@ -1101,34 +1097,6 @@ export async function startPaymentOnboarding(placeId: string, returnUrl: string)
   return { ok: true, data: { url: r.data.url } };
 }
 
-/** MESITA-6648, MESITA-6725: every Mesita fee the place owes (bids 10%,
- *  vouchers and card bills 5%), billed monthly, as Business › Payments shows it. */
-export type PlaceBidFee = {
-  owed_cents: number;
-  /** The place's currency, upper case (MXN, USD …). */
-  currency: string;
-  open: { amount_cents: number; status: "pending" | "paid" | "failed" | "no_card"; tried_at: string | null } | null;
-  paused: boolean;
-  last_paid: { amount_cents: number; paid_at: string } | null;
-  card: { brand: string | null; last4: string | null } | null;
-};
-
-/** MESITA-6648: Stripe's card page (setup mode, Mesita's account), back to
- *  `returnUrl` with `fee_card=saved`. */
-export async function startFeeCardSetup(placeId: string, returnUrl: string): Promise<Result<{ url: string }>> {
-  const r = await efInvoke<{ url: string }>("business-fee-card-setup", { place_id: placeId, return_url: returnUrl });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { url: r.data.url } };
-}
-
-/** MESITA-6648: back from the card page: store the card, retry an unpaid
- *  charge, answer the row as it stands. */
-export async function syncFeeCard(placeId: string): Promise<Result<PlaceBidFee>> {
-  const r = await efInvoke<{ bid_fee: PlaceBidFee }>("business-fee-card-sync", { place_id: placeId });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: r.data.bid_fee };
-}
-
 /** A one-time link into the place's Stripe dashboard. */
 export async function openPaymentDashboard(placeId: string): Promise<Result<{ url: string }>> {
   const r = await efInvoke<{ url: string }>("business-payment-dashboard-open", { place_id: placeId });
@@ -1229,6 +1197,8 @@ export type PlaceBid = {
   bonus_cents: number;
   credit_cents: number;
   place_cents: number;
+  /** Mesita's 10%, taken at the charge (MESITA-6768; server's). Older servers lack it. */
+  fee_cents?: number;
   /** credit − place_cents: the credit given beyond the cash (server's). */
   give_cents: number;
   floor_bps: number;

@@ -1,6 +1,6 @@
 # Charging a guest
 
-Every guest payment at a place is a direct charge on that place's own Stripe account, in the current payments mode. The place is the merchant of record: the money lands in its Stripe balance, it pays Stripe's fee, and refunds and disputes come off its balance. Mesita's platform carries no application fee on any charge. This file covers how a charge is made, which cards and wallets a guest can use, and how the test and live modes are chosen.
+Every guest payment at a place is a direct charge on that place's own Stripe account, in the current payments mode. The place is the merchant of record: the money lands in its Stripe balance, and refunds and disputes come off its balance. Mesita's fee rides on the charge as Stripe's application fee (MESITA-6768), behind one switch that is off today. This file covers how a charge is made, which cards and wallets a guest can use, and how the test and live modes are chosen.
 
 ## The charge
 
@@ -14,9 +14,11 @@ A voucher purchase is a PaymentIntent created on the place's account with the `S
 
 `consumer-voucher-cancel` cancels on Stripe first and releases the row only when Stripe says canceled, so a guest is never charged twice. A PaymentIntent that already succeeded answers `credited`; one the bank is still processing, or a purchase under review, answers 409 `in_progress`.
 
-## Mesita's fee is never on the charge
+## Mesita's fee on the charge
 
-Mesita's platform is a US account, and Stripe refuses an application fee from a US platform on a Mexican connected account. So no charge carries Mesita's fee, and by Pato's choice (one system for every country, MESITA-6699) none ever does: the 5% on vouchers and card bills and the 10% on accepted bids are charged to the place monthly on Mesita's own account. The whole model is in [Mesita's fee](../pricing/mesitas-fee.md).
+Every voucher, card bill and bid charge carries Mesita's fee (5%, 5% of the card part, 10%) as `application_fee_amount` when `money_config.collect_fee` is on: Stripe sends the place the price less the fee and Mesita the fee, at the charge (Pato, 2026-12-13, MESITA-6768). The rows are marked `application_fee` before the PaymentIntent is created (`chargeFeeParams` in `_shared/wallet/fee.ts`), and a full refund Mesita makes returns the fee too (`refund_application_fee`).
+
+The switch is **off**. Mesita's platform is a US account, and Stripe refused an application fee from it on a Mexican connected account in live mode (2026-11-08). Off, no charge carries a fee and nothing bills it later; turning it on is Pato's, after a live test. Who pays Stripe's card fee is the account's `fees.payer`, set at creation ([Connect Stripe](connect-stripe.md)). The whole model is in [Mesita's fee](../pricing/mesitas-fee.md).
 
 ## The two modes
 

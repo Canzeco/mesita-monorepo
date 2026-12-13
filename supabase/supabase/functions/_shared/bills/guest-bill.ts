@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
-import { readPayBillGrace } from "../wallet/money-config.ts";
+import { readMoneyConfig, readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
 import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, seeBill, tellGuest } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
@@ -248,7 +248,7 @@ export async function answerBillCard(
   if (!customer || !(await ownCard(stripe, customer, input.cardPmId))) {
     return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
   }
-  const places = await readWalletPlaces(admin, [bill.place_id]);
+  const [places, money] = await Promise.all([readWalletPlaces(admin, [bill.place_id]), readMoneyConfig(admin)]);
   const r = await runBillCard(billCardStore(admin), stripe, {
     billId: bill.id,
     consumerId: user.id,
@@ -259,6 +259,7 @@ export async function answerBillCard(
     platformPm: input.cardPmId,
     publishableKey: paymentsPublishableKey(livemode),
     placeName: places.ok ? places.places.get(bill.place_id)?.name ?? null : null,
+    collectFee: money.collect_fee,
   });
   console.log("[consumer-bill-answer]", JSON.stringify({ action: "accept", tender: "card", bill_id: bill.id, outcome: r.ok ? r.status : r.code }));
   if (!r.ok) return json({ ok: false, code: r.code, error: r.error, ...(r.detail ?? {}) }, r.status);
