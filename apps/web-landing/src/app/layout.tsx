@@ -24,19 +24,19 @@ const outfit = Outfit({
 });
 
 const DESCRIPTION =
-  "Mesita: pay ahead, get more. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
+  "Mesita: go out for less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 const METADATA: Metadata = {
   metadataBase: new URL("https://mesita.ai"),
   title: {
-    default: "Mesita — pay ahead, get more",
+    default: "Mesita — go out for less",
     template: "%s · Mesita",
   },
   description: DESCRIPTION,
   // The home page's own canonical; /terms and /privacy set theirs.
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Mesita — pay ahead, get more",
+    title: "Mesita — go out for less",
     description: DESCRIPTION,
     siteName: "Mesita",
     locale: "en_US",
@@ -45,7 +45,7 @@ const METADATA: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mesita — pay ahead, get more",
+    title: "Mesita — go out for less",
     description: DESCRIPTION,
   },
 };
