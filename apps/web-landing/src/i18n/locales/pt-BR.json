@@ -207,12 +207,34 @@
           "restaurants": "Restaurantes",
           "cafes": "Cafés",
           "bars": "Bares"
+        },
+        "eyebrow": "Para restaurantes, cafés e bares",
+        "receipt": {
+          "name": "Voucher Big",
+          "paid": "Pago hoje",
+          "holds": "O cliente tem {{credit}} para gastar no seu lugar."
         }
       },
       "countries": {
         "MX": "México",
         "US": "Estados Unidos",
         "CA": "Canadá"
+      },
+      "how": {
+        "eyebrow": "Como funciona",
+        "title": "Dinheiro hoje. Clientes amanhã.",
+        "buy": {
+          "name": "Um cliente paga antes",
+          "line": "Ele compra crédito no seu lugar: {{price}} viram {{credit}} para gastar no seu cardápio."
+        },
+        "cash": {
+          "name": "Você recebe o dinheiro agora",
+          "line": "{{keep}} cai na sua própria conta Stripe quando ele compra, menos a taxa do Stripe."
+        },
+        "back": {
+          "name": "Ele volta",
+          "line": "Você paga em refeições, aos preços do seu cardápio. O crédito só vale no seu lugar e nunca expira."
+        }
       },
       "solutions": {
         "title": "Business Solutions",
