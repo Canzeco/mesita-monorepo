@@ -83,9 +83,9 @@ const PAID_SESSION = {
   livemode: false,
 };
 
-Deno.test("packs: one year, Premier US$120 (Max kept at US$1,000 but never sold), card only, named with the price", () => {
+Deno.test("packs: one year, Premier US$200 (Max kept at US$1,000 but never sold), card only, named with the price", () => {
   assertEquals(REFILL_PACK_DAYS, 365);
-  assertEquals(REFILL_PACK_CENTS, { 1: 12000, 2: 100000 });
+  assertEquals(REFILL_PACK_CENTS, { 1: 20000, 2: 100000 });
   const p = refillCheckoutParams({
     customer: "cus_1",
     purchaseId: "u1",
@@ -98,8 +98,8 @@ Deno.test("packs: one year, Premier US$120 (Max kept at US$1,000 but never sold)
   }) as Record<string, unknown> & { line_items: Array<{ price_data: { unit_amount: number; currency: string; product_data: { name: string } } }> };
   assertEquals(p.mode, "payment");
   assertEquals(p.payment_method_types, ["card"]);
-  assertEquals(p.line_items[0].price_data.unit_amount, 12000);
-  assertEquals(p.line_items[0].price_data.product_data.name.includes(" · US$120 for one year"), true);
+  assertEquals(p.line_items[0].price_data.unit_amount, 20000);
+  assertEquals(p.line_items[0].price_data.product_data.name.includes(" · US$200 for one year"), true);
   assertEquals(p.line_items[0].price_data.currency, "usd");
   assertEquals(p.success_url, "https://mesita.ai/place/x?refill={CHECKOUT_SESSION_ID}");
 });

@@ -35,7 +35,7 @@
 // -start), through the same shared code (_shared/places/place-create-checkout.ts
 // and place-create-payment.ts) with door "business":
 //   { action: "pricing"[, flow_id] } → placeCreatePricing's answer
-//       (price_cents, options: "Add place" US$10 and "Add place with Premier",
+//       (price_cents, options: "Add place" US$50 and "Add place with Premier",
 //       no_refund, flow_id) and `tiers: paid`, where `paid` is
 //       Configurations › Creation's charging switch (off: the free create
 //       still serves).

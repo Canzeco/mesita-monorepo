@@ -362,24 +362,41 @@ Deno.test("commission: 50% of what was paid, rounded half up, to the cent", () =
   assertEquals(transferKey("abc"), "partner-commission-abc");
 });
 
-Deno.test("commission (money, MESITA-6698): an add with Premier earns on the Premier part only, never the place's own price; the gross, so Stripe's fee is Mesita's", () => {
-  const charge = (refunded = 0) => ({
+Deno.test("commission (money, MESITA-6902): the add earns too: 50% of the whole charge, the place's line and the Premier line; the gross, so Stripe's fee is Mesita's", () => {
+  const charge = (amount: number, refunded = 0) => ({
     id: "ch_1",
     paid: true,
     status: "succeeded",
-    amount: 10400,
+    amount,
     amount_refunded: refunded,
-    balance_transaction: { amount: 10400, fee: 332, currency: "usd" },
+    balance_transaction: { amount, fee: 332, currency: "usd" },
   });
-  // US$8 + US$96 with a code: the referrer earns 50% of US$96.
-  const p = fromPlaceCreate({ id: "r1", partner_code: "MESA2026", livemode: false, payment_intent_id: "pi_1", stripe_charge_id: null, status: "created", place_amount_cents: 800, amount_cents: 10400 });
-  assertEquals(p.excluded_amount, 800);
-  const facts = factsOfCharge(charge(), p.excluded_amount);
-  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [9600, 4800]);
-  // The plan's part refunded: nothing earns.
-  assertEquals(factsOfCharge(charge(9600), 800).amountCents, 0);
-  // A Premier purchase excludes nothing.
-  assertEquals(factsOfCharge(charge(), 0).amountCents, 10400);
+  const earns = (amount: number, refunded = 0) => commissionCents(factsOfCharge(charge(amount, refunded)).amountCents);
+  // The add alone with a code: US$50 less 20% charges US$40, the referrer earns US$20.
+  assertEquals(earns(4000), 2000);
+  // Premier alone with a code: US$160 charged, US$80 earned.
+  assertEquals(earns(16000), 8000);
+  // The add with Premier and a code: US$200 charged, US$100 earned.
+  assertEquals(earns(20000), 10000);
+  // The plan's part refunded (it could not start): 50% of the US$40 kept.
+  assertEquals(earns(20000, 16000), 2000);
+  // All of it refunded: nothing.
+  assertEquals(earns(20000, 20000), 0);
+});
+
+Deno.test("commission (money, MESITA-6902): a coded add charged 4000 writes 2000 and transfers 2000; the same add with no code writes nothing and makes no Stripe call", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 4000, currency: "usd" });
+  const row = placeRow({ status: "created", plan_status: "none", place_amount_cents: 4000, plan_amount_cents: 0, amount_cents: 4000 });
+  await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(row as never));
+  const c = s.commissions[0];
+  assertEquals([s.commissions.length, c.purchase_kind, c.amount_paid_cents, c.commission_cents, c.currency, c.status], [1, "place_create", 4000, 2000, "usd", "transferred"]);
+  assertEquals(st.transfers.map((t) => [t.amount, t.currency, t.destination]), [[2000, "usd", ACCOUNT]]);
+
+  const none = store();
+  const st2 = fakeStripe({ charged: 5000, currency: "usd" });
+  assertEquals(await commissionStep(none.fake.client, st2.stripe, fromPlaceCreate({ ...row, partner_code: null } as never)), null);
+  assertEquals([none.commissions.length, st2.calls.length, none.fake.ops.filter((o) => o.table === "partner_commissions").length], [0, 0, 0]);
 });
 
 Deno.test("commission: when each purchase is due, waits or is void", () => {
