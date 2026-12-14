@@ -98,7 +98,7 @@ function rowAfterThrow(action: CrenupAction, error: string, found: Recheck | und
       : retryRow(error, "Not archived", name);
   }
   if (action === "enrich" && found.enriching) {
-    return { state: "enriching", name, detail: `Deep Enrich running (${CHECKED})` };
+    return { state: "enriching", name, detail: `Rebuild running (${CHECKED})` };
   }
   // Fast Update, Deep Update and an Enrich not yet visible leave nothing the
   // re-check can read apart from "did not run".

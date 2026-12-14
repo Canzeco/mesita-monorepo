@@ -16,10 +16,10 @@ describe("state vocabulary", () => {
     // (MESITA-2115). Stripe came back as one fact (MESITA-3394), then moved
     // to Place States with its seven values (MESITA-3595, docs/atlas/place-states.md).
     expect(GENERAL_STATE_FACTS.map((f) => f.label)).toEqual([
-      "Created",
+      "Building",
       "Pulsing",
-      "Enriching",
-      "Enriched",
+      "Rebuilding",
+      "Built",
       "Disabled",
       "Deleted",
     ]);
@@ -28,7 +28,7 @@ describe("state vocabulary", () => {
       "Instagram Found",
       "Facebook Found",
     ]);
-    expect([...BAD_WHEN_TRUE]).toEqual(["disabled", "deleted"]);
+    expect([...BAD_WHEN_TRUE]).toEqual(["building", "disabled", "deleted"]);
     expect(CRENUP_STEPS.map((f) => `${f.n}. ${f.label}`)).toEqual([
       "0. Seed",
       "1. Details",
@@ -44,8 +44,8 @@ describe("state vocabulary", () => {
       1, 2, 3, 4, 5, 6, 7, 8,
     ]);
     expect(crenupFlowTag(["create"])).toBe("Create");
-    expect(crenupFlowTag(["create", "enrich"])).toBe("Create + Enrich");
-    expect(crenupFlowTag(["enrich"])).toBe("Enrich");
+    expect(crenupFlowTag(["create", "enrich"])).toBe("Create + Rebuild");
+    expect(crenupFlowTag(["enrich"])).toBe("Rebuild");
   });
 
   it("every general-state false reads rose — no neutral-grey exception (MESITA-1684, decision: Pato)", () => {

@@ -279,7 +279,7 @@ export function SinglePlaceClient({
         if (!r.alreadyExisted) placeCreated();
         rowNote = {
           state: r.alreadyExisted ? "existed" : "ok",
-          text: r.alreadyExisted ? "Already on Mesita" : "Created · not enriched",
+          text: r.alreadyExisted ? "Already on Mesita" : "Created · building",
         };
       } else {
         rowNote = { state: "error", text: r.error };
@@ -307,7 +307,7 @@ export function SinglePlaceClient({
         openId = r.placeId;
         rowNote = {
           state: r.alreadyExisted ? "existed" : "ok",
-          text: r.alreadyExisted ? "Already on Mesita" : "Created · not enriched",
+          text: r.alreadyExisted ? "Already on Mesita" : "Created · building",
         };
       } else {
         rowNote = { state: "error", text: r.error };
@@ -380,7 +380,7 @@ export function SinglePlaceClient({
         state: r.alreadyExisted ? "existed" : "ok",
         text: r.alreadyExisted
           ? "Already on Mesita — opening it"
-          : "Created · not enriched — opening it",
+          : "Created · building — opening it",
       });
       open(r.placeId);
     } catch (err) {
@@ -555,7 +555,7 @@ export function AbsentCard({
         </ReadField>
       </div>
       <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
-        Create mints the place from its Google Place ID and opens it. Enrich and
+        Create mints the place from its Google Place ID, starts its build and opens it. Rebuild and
         the rest live on the place.
       </p>
       {/* Why Google said nothing (a failed lookup, or Discovery's rules). */}

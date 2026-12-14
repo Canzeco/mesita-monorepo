@@ -53,17 +53,23 @@
 // never folded.
 
 /** The yes/no Profile States (docs/atlas/place-states.md, MESITA-3586), in the order the
- *  tables print them; Premier, a tier, prints after Enriched
+ *  tables print them; Premier, a tier, prints after Built
  *  (premierTierChip). The same five web-business's vocabulary lists.
  *  Stripe left this list for Place States (MESITA-3595), where it has
  *  docs/atlas/place-states.md's seven values (@mesita/place-profile's place-states.ts), so
- *  it is no longer a yes/no here. Wire key `seeded` stays; the label is
- *  Created. */
+ *  it is no longer a yes/no here.
+ *
+ *  MESITA-6926: Create runs the whole pipeline and a new place is hidden
+ *  (places.state = "building") until its first build lands, so "Created"
+ *  said nothing (every row is created) and left: Building is that hidden
+ *  first build. Rebuilding is a live Rebuild run on a place already built
+ *  (wire key `enriching`); Built is the last full build that landed (wire
+ *  key `enriched`, `enriched_at` set). */
 export const GENERAL_STATE_FACTS = [
-  { key: "seeded", label: "Created" },
+  { key: "building", label: "Building" },
   { key: "pulsing", label: "Pulsing" },
-  { key: "enriching", label: "Enriching" },
-  { key: "enriched", label: "Enriched" },
+  { key: "enriching", label: "Rebuilding" },
+  { key: "enriched", label: "Built" },
   { key: "disabled", label: "Disabled" },
   { key: "deleted", label: "Deleted" },
 ] as const;
@@ -89,9 +95,10 @@ export const REVIEW_STATE_FACTS = [
   { key: "facebook_found", label: "Facebook Found" },
 ] as const;
 
-/** Facts where `true` is the problem: a Disabled place is switched off. The
- *  tables draw them rose when true and green when false. */
-export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["disabled", "deleted"]);
+/** Facts where `true` is the problem: a Disabled place is switched off, a
+ *  Building place is still hidden from guests. The tables draw them rose
+ *  when true and green when false. */
+export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["building", "disabled", "deleted"]);
 
 /** EMPTY (Pato, 2026-09-08, decision: overturns MESITA-1608's "a free place
  *  and a place that doesn't take a not-yet-live rail are not defects"):
@@ -108,18 +115,19 @@ export type CrenupFlow = "create" | "enrich";
 export const CRENUP_STEPS = [
   { key: "seed", label: "Seed", n: 0, flows: ["create"] },
   { key: "details", label: "Details", n: 1, flows: ["create", "enrich"] },
-  { key: "serp", label: "Serp", n: 2, flows: ["enrich"] },
-  { key: "links", label: "Links", n: 3, flows: ["enrich"] },
-  { key: "social", label: "Social", n: 4, flows: ["enrich"] },
-  { key: "reviews", label: "Reviews", n: 5, flows: ["enrich"] },
-  { key: "images", label: "Images", n: 6, flows: ["enrich"] },
+  { key: "serp", label: "Serp", n: 2, flows: ["create", "enrich"] },
+  { key: "links", label: "Links", n: 3, flows: ["create", "enrich"] },
+  { key: "social", label: "Social", n: 4, flows: ["create", "enrich"] },
+  { key: "reviews", label: "Reviews", n: 5, flows: ["create", "enrich"] },
+  { key: "images", label: "Images", n: 6, flows: ["create", "enrich"] },
   { key: "description", label: "Description", n: 7, flows: ["create", "enrich"] },
   { key: "embedding", label: "Vectors", n: 8, flows: ["create", "enrich"] },
 ] as const;
 
 export type CrenupStepKey = (typeof CRENUP_STEPS)[number]["key"];
 
-/** True when Enrich runs this function. Seed is the only step this rejects. */
+/** True when Rebuild (flow id `enrich`) runs this function. Seed is the only
+ *  step this rejects. */
 export function stepEnriches(flows: readonly string[]): boolean {
   return flows.includes("enrich");
 }
@@ -128,7 +136,7 @@ export function stepEnriches(flows: readonly string[]): boolean {
 export function crenupFlowTag(flows: readonly string[]): string {
   const create = flows.includes("create");
   const enrich = flows.includes("enrich");
-  if (create && enrich) return "Create + Enrich";
+  if (create && enrich) return "Create + Rebuild";
   if (create) return "Create";
-  return "Enrich";
+  return "Rebuild";
 }

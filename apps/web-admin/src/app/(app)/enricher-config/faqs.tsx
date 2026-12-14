@@ -7,9 +7,50 @@ export const CREATION_FAQS: readonly Faq[] = [
   {
     q: "What does Create do?",
     a: (
+      <>
+        <p>
+          It turns a Google-only place into a Mesita place, and it runs the whole pipeline: steps 0 to 8.
+        </p>
+        <p>
+          First it saves Google&apos;s facts and writes a quick basic profile. Then the full build starts at
+          once: research, links, reviews, photos, Mesita&apos;s own text and vectors.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Can guests see a place while it is being built?",
+    a: (
       <p>
-        It turns a Google-only place into a Mesita place: it saves Google&apos;s facts and photos in our storage
-        and writes the first profile. After that the place has a page of its own and shows in Discovery.
+        No. A new place is hidden while it builds. Admin tables show it as Building. It goes live when the
+        build lands, usually in about one to two minutes.
+      </p>
+    ),
+  },
+  {
+    q: "What does one Create cost?",
+    a: (
+      <p>
+        About US$0.31 a place at published rates: the whole build plus the quick basic profile. The estimate on the Create card
+        follows the settings below it. The Cost page lists each call.
+      </p>
+    ),
+  },
+  {
+    q: "What happens if the build fails?",
+    a: (
+      <p>
+        The place still goes live, with the basic profile. The next time someone opens it, the build tries
+        again.
+      </p>
+    ),
+  },
+  {
+    q: "Where are the step settings?",
+    a: (
+      <p>
+        Under the Create card: links, reviews, images, models and prompts. Rebuild, on Updation, runs the same
+        steps with these same settings. There is one set, not two.
       </p>
     ),
   },
@@ -23,8 +64,8 @@ export const CREATION_FAQS: readonly Faq[] = [
           the admin switch is on.
         </p>
         <p>
-          Guests have limits: a minimum of Google reviews, a cap on previews per day, and a cap on checkout
-          starts per hour from one IP. There is no limit on how many places a guest adds.
+          Guests have limits: a cap on previews per day, and a cap on checkout starts per hour from one IP. There
+          is no limit on how many places a guest adds.
         </p>
       </>
     ),
@@ -33,8 +74,8 @@ export const CREATION_FAQS: readonly Faq[] = [
     q: "Does a guest pay to add a place?",
     a: (
       <p>
-        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set here. Opening a place already on
-        Mesita is always free.
+        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set per country on Payments. Opening a
+        place already on Mesita is always free.
       </p>
     ),
   },
@@ -43,7 +84,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         With &ldquo;Allow places outside Atlas&apos;s Google categories&rdquo; off, Create refuses it. On, the
-        place is created with the family Undefined. The rating and review floors apply either way.
+        place is created with the family Undefined.
       </p>
     ),
   },
@@ -51,24 +92,65 @@ export const CREATION_FAQS: readonly Faq[] = [
 
 // Updation's boxes keep their controls; what they used to explain in place
 // lives here (MESITA-5324, Pato: "move a lot of the explanations to the FAQs").
+// MESITA-6926: Pato asked for clear answers on how the three levels differ.
 export const UPDATION_FAQS: readonly Faq[] = [
   {
-    q: "What is the difference between the three updates?",
+    q: "What is the difference between Fast Update, Deep Update and Rebuild?",
     a: (
       <>
         <p>
-          <strong>Fast Update</strong> (cheap, Google only) refreshes Google&apos;s facts: hours, phone, address,
-          rating and review count, and so on.
+          <strong>Fast Update</strong> refreshes Google&apos;s facts: hours, phone, address, rating, review count
+          and so on. It is the cheapest: Google only.
         </p>
         <p>
           <strong>Deep Update</strong> refreshes the newest Google reviews, the Instagram and Facebook follower
-          counts and the place&apos;s Visiting hours.
+          counts, and the Visiting hours. It costs a little more: one paid scrape.
         </p>
         <p>
-          <strong>Deep Enrich</strong> (the most expensive) redoes everything: research, links, photos and
-          Mesita&apos;s text. It only runs on places with no owner, so it never overwrites what an owner wrote.
+          <strong>Rebuild</strong> runs the whole build again: research, links, photos and Mesita&apos;s own text.
+          It costs the most.
         </p>
       </>
+    ),
+  },
+  {
+    q: "Do they touch places that have an owner?",
+    a: (
+      <>
+        <p>
+          Fast Update and Deep Update run on every place, owned or not. They only refresh facts and numbers. They
+          never rewrite the profile the owner wrote.
+        </p>
+        <p>
+          Rebuild runs only on places with no owner. It rewrites the text, photos and links. It never overwrites
+          a field a person pinned by hand.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "When does each one run?",
+    a: (
+      <>
+        <p>
+          On views. Fast Update and Deep Update each have two numbers: the first view they run at, then every how
+          many views after that.
+        </p>
+        <p>
+          Rebuild has one number: every how many views. With 300 it runs at views 300, 600, 900 and so on. Each
+          card says its views in words.
+        </p>
+        <p>An admin can also run any of them by hand from Multiple Places or Single Place.</p>
+      </>
+    ),
+  },
+  {
+    q: "Why does Rebuild have no \u201cfirst after\u201d?",
+    a: (
+      <p>
+        Because Create already runs the whole build when the place is added. There is nothing to catch up on, so
+        Rebuild only repeats it every so many views.
+      </p>
     ),
   },
   {
@@ -93,21 +175,8 @@ export const UPDATION_FAQS: readonly Faq[] = [
           It also builds the place&apos;s Visiting hours table, the busy times Discovery&apos;s Timing reads (the Rush
           table on the place&apos;s Admin tab in the Business app): from
           Google&apos;s Popular Times when the scrape brings them, otherwise from one AI estimate. A failed
-          Visiting hours build keeps the table the place already had and never fails the update. A new place
-          also gets its table right after it is created, without waiting for its first Deep Update.
+          Visiting hours build keeps the table the place already had and never fails the update.
         </p>
-      </>
-    ),
-  },
-  {
-    q: "What starts an update?",
-    a: (
-      <>
-        <p>
-          Views. Each update has two numbers: the first view it runs at, then every how many views after that.
-          Each card says the views it runs at in words.
-        </p>
-        <p>An admin can also run them by hand on many places at once from Multiple Places.</p>
       </>
     ),
   },
@@ -124,8 +193,9 @@ export const UPDATION_FAQS: readonly Faq[] = [
     q: "What do 0 views mean?",
     a: (
       <p>
-        &ldquo;First after 0 views&rdquo; runs the update right after the place is created. &ldquo;Then every 0
-        views&rdquo; runs it only once.
+        For Fast Update and Deep Update, &ldquo;First after 0 views&rdquo; runs it right after the place is
+        created, and &ldquo;Then every 0 views&rdquo; runs it only once. For Rebuild, &ldquo;Every 0
+        views&rdquo; means it never runs on views, only by hand.
       </p>
     ),
   },
@@ -134,7 +204,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Off, that update never runs: not on views and not after a place is created. Fast Update and Deep Update
-        have a switch; Deep Enrich has none.
+        have a switch; Rebuild has none (set Every to 0 to stop it on views).
       </p>
     ),
   },
@@ -149,29 +219,12 @@ export const UPDATION_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What else runs Deep Enrich?",
+    q: "What if a Rebuild fails?",
     a: (
       <p>
-        An admin, with Enrich. Separately, when a reservation call reaches a wrong number, only the Google step
-        runs again: one Google call that replaces the phone, unless a person pinned it.
-      </p>
-    ),
-  },
-  {
-    q: "When does Deep Enrich stop before the end?",
-    a: (
-      <p>
-        When Google fails, when Google says the place is closed for good, or when no description can be
-        written. Any other step that fails is marked as failed, and the profile still saves.
-      </p>
-    ),
-  },
-  {
-    q: "What do the Links numbers do?",
-    a: (
-      <p>
-        Each is how many candidates Deep Enrich looks at for that source. 0 turns the source off. A link Google
-        already lists is shown to the picker as context; a better pick replaces it, and no pick keeps it.
+        The place keeps the profile it had and stays live. A Rebuild stops early when Google fails, when Google
+        says the place is closed for good, or when no description can be written. Any other step that fails is
+        marked as failed, and the rest still saves.
       </p>
     ),
   },
@@ -179,8 +232,8 @@ export const UPDATION_FAQS: readonly Faq[] = [
     q: "Does an update cost money?",
     a: (
       <p>
-        Yes. Each card shows its vendors and an estimate per place. Fewer views between runs means more runs,
-        so more cost.
+        Yes. Each card shows its vendors, and Rebuild shows an estimate per place. Fewer views between runs means
+        more runs, so more cost. The Cost page lists every call.
       </p>
     ),
   },

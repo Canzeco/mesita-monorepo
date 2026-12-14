@@ -42,7 +42,7 @@ function cadence(job: CostJob, s: ViewSchedule): string | null {
     case "deep-update":
       return s.deepEnabled ? viewsLine("deep-update", s.deepFirst, s.deepEvery) : "Off";
     case "enrich":
-      return viewsLine("deep-enrich", s.enrichFirst, s.enrichEvery);
+      return viewsLine("rebuild", 0, s.enrichEvery);
     default:
       return null;
   }
@@ -61,7 +61,6 @@ async function loadSchedule(): Promise<{ schedule: ViewSchedule; error: string |
       deepEnabled: d.reviewsUpdateEnabled !== false,
       deepFirst: d.reviewsUpdateFirstAfterViews ?? DEFAULT_SCHEDULE.deepFirst,
       deepEvery: d.reviewsUpdateEveryViews ?? DEFAULT_SCHEDULE.deepEvery,
-      enrichFirst: d.enrichRequestThreshold ?? DEFAULT_SCHEDULE.enrichFirst,
       enrichEvery: d.enrichEveryViews ?? DEFAULT_SCHEDULE.enrichEvery,
     },
     error: null,
@@ -149,7 +148,7 @@ export default async function CostPage() {
           <Link className="font-medium underline" href={UPRICH_PARENT.href}>Updation</Link>&apos;s schedule, over the first 300 unique
           viewers the variable side is about {usd(first300.fast)} of Fast Update ({times(first300.runs.fast)}),{" "}
           {usd(first300.deepUpdate)} of Deep Update ({times(first300.runs.deepUpdate)}), and{" "}
-          {usd(first300.enrich)} of Enrich ({times(first300.runs.enrich)}). Create stays in Fixed.
+          {usd(first300.enrich)} of Rebuild on a place with no owner ({times(first300.runs.enrich)}). Create stays in Fixed.
         </Notice>
       </div>
     </ConfigPageLayout>

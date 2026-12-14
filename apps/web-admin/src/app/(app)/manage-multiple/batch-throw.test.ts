@@ -13,7 +13,7 @@ function place(over: Partial<Recheck> = {}): Recheck {
 
 describe("Create confirms before its paid calls", () => {
   it("asks for one place and for many", () => {
-    expect(confirmFor("create", 1)).toBe("Create 1 place? Each create is a paid Google and OpenAI call.");
+    expect(confirmFor("create", 1)).toBe("Create 1 place? Each create runs the whole paid build (Google, Apify, Firecrawl, Perplexity and OpenAI).");
     expect(confirmFor("create", 250)).toContain("Create 250 places?");
   });
 });

@@ -47,4 +47,4 @@ A built place is listed, shown on the Map and in Places like any other. **Enrich
 
 Nearby never creates a place, and a Google result in a list is not a profile: browsing, a card or a prefetch creates nothing.
 
-The cost of one Create, quick profile and build together, is about US$0.37 at published vendor rates (Admin › Cost).
+The cost of one Create, quick profile and build together, is about US$0.31 at published vendor rates (Admin › Cost lists each line).

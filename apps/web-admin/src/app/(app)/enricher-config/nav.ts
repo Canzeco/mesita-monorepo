@@ -4,8 +4,8 @@ import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
 // (CrenupClient's `view`; two pages since MESITA-2083, Updation since
 // MESITA-3934).
 //
-// Creation is Models (a link to /models-config) · Create; Updation is Fast
-// Update · Deep Update · Deep Enrich. What Create and Google Search may admit
+// Creation is Models (a link to /models-config) · Create (the whole pipeline,
+// MESITA-6926); Updation is Fast Update · Deep Update · Rebuild. What Create and Google Search may admit
 // lives on Discovery › Search bars (DISCOVERY_SEARCH_BARS_HREF).
 // THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,
 // admin-*-enricher-config. Bare /enricher-config 308s to Creation.
@@ -20,7 +20,7 @@ export const CREATION_PARENT = {
 
 // Updation (MESITA-3934; was Uprich, MESITA-3924, Pato: "create a page ... include both
 // the admin configuration of Update and Enrich"): one page for Enrich,
-// Functions and Update, one Save. The buttons keep the verbs Enrich and
+// Functions and Update, one Save. The buttons keep the verbs Rebuild and
 // Update; the two backends stay separate (MESITA-3844). /enricher-config/
 // enrichment and /updating 308 here.
 export const UPRICH_PARENT = {

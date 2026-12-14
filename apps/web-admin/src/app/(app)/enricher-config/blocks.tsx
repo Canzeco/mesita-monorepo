@@ -24,7 +24,7 @@ import type { CrenupPrompt } from "./actions";
  * Jump chips into a function module. Anchors, not buttons — Tab reaches them
  * and Enter jumps. The hash handler on the page opens the target disclosure.
  */
-function StepChips({
+export function StepChips({
   steps,
 }: {
   steps: { href: string; number: number; name: string }[];
@@ -80,7 +80,7 @@ export function FlowPanel({
   );
 }
 
-/** Live spend for one Create run or one Enrich of one place. Not an input. */
+/** Live spend for one Create run or one Rebuild of one place. Not an input. */
 export function FlowEstimate({
   caption,
   estimate,

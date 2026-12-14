@@ -7,8 +7,8 @@ import type { CrenupView } from "./SectionStrip";
 import { type CrenupSettings } from "./crenup-guards";
 
 // How a place becomes a profile, as two pages (MESITA-2083):
-// Creation (Models · Create) and Updation (Fast Update · Deep Update ·
-// Deep Enrich · Functions,
+// Creation (Models · Create, which runs the whole pipeline since
+// MESITA-6926) and Updation (Fast Update · Deep Update · Rebuild,
 // MESITA-3924). Search eligibility is Discovery › Map, not here.
 //
 // One GET, seeded server-side, for either page. A failed load blocks Save so
@@ -32,7 +32,6 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   discoverFacebookN: 3,
   discoverOpentableN: 3,
   discoverUbereatsN: 0,
-  requestThreshold: 10,
   createOnOpenConsumer: true,
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
@@ -89,7 +88,6 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
               discoverFacebookN: settings.data.enrichDiscoverFacebookN,
               discoverOpentableN: settings.data.enrichDiscoverOpentableN,
               discoverUbereatsN: settings.data.enrichDiscoverUbereatsN,
-              requestThreshold: settings.data.enrichRequestThreshold ?? 10,
               createOnOpenConsumer: settings.data.enrichCreateOnOpenConsumer !== false,
               createOnOpenAdmin: settings.data.enrichCreateOnOpenAdmin !== false,
               consumerCreatesPerDay: settings.data.enrichConsumerCreatesPerDay ?? 1000,

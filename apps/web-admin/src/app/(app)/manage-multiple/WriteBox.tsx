@@ -69,10 +69,10 @@ const BUTTONS: Record<
     meta: "Reviews and followers · paid scrape",
   },
   enrich: {
-    label: "Deep Enrich",
+    label: "Rebuild",
     variant: "secondary",
     group: "refresh",
-    meta: "Whole Enricher run · paid · places with no owner",
+    meta: "The whole build again · paid · places with no owner",
   },
   list: { label: "Enable", variant: "secondary", group: "visibility", meta: "Guests see it" },
   unlist: {
@@ -98,10 +98,10 @@ function places(n: number): string {
 /** The confirm a paid or visibility write needs before it runs, or null. */
 export function confirmFor(action: CrenupAction, n: number): string | null {
   if (action === "create") {
-    return `Create ${places(n)}? Each create is a paid Google and OpenAI call.`;
+    return `Create ${places(n)}? Each create runs the whole paid build (Google, Apify, Firecrawl, Perplexity and OpenAI).`;
   }
   if (action === "enrich") {
-    return `Deep Enrich: up to ${n} paid run${n === 1 ? "" : "s"}. Places with an owner are refused.`;
+    return `Rebuild: up to ${n} paid run${n === 1 ? "" : "s"}. Places with an owner are refused.`;
   }
   if (action === "reviews-update") {
     return `Deep Update: up to ${n} paid scrape${n === 1 ? "" : "s"}.`;
@@ -440,7 +440,7 @@ async function runCreate(
         return [id, {
           state: "ok",
           name: r.name,
-          detail: "Created · not enriched",
+          detail: "Created · building",
           placeId: r.placeId,
         }];
       }),
@@ -498,7 +498,7 @@ async function runOnMesita(
           return [googleId, {
             state: "refused",
             name: found.name,
-            detail: "skipped (owner or already enriching)",
+            detail: "skipped (owner, or a build already running)",
           }];
         }
         return [googleId, doneRow(found, action)];
@@ -509,7 +509,7 @@ async function runOnMesita(
 
 function doneRow(found: Found, action: Exclude<CrenupAction, "create">): Row {
   if (action === "enrich") {
-    return { state: "enriching", name: found.name, detail: "Deep Enrich started" };
+    return { state: "enriching", name: found.name, detail: "Rebuild started" };
   }
   const detail =
     action === "google-update"

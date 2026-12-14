@@ -5,8 +5,8 @@
 // Google Search looks up Google. Mesita Search lists every place on Mesita,
 // paged, read-only, and sends the shown IDs on. Mesita Create mints places.
 // Mesita Edit holds the five writes on places already on Mesita: Fast Update
-// (Google's facts), Deep Update (reviews and followers), Deep Enrich (the
-// whole Enricher run, places with no owner only), Enable and Disable. Mesita
+// (Google's facts), Deep Update (reviews and followers), Rebuild (the
+// whole build again, places with no owner only; was Deep Enrich), Enable and Disable. Mesita
 // Delete archives (no Undo in this console). Premier is a state filter on
 // Mesita Search, not a box: Mesita gives no Upgrade (MESITA-3937).
 
@@ -21,7 +21,7 @@ export const PIPELINE_STEPS = [
 export type PipelineStepId = (typeof PIPELINE_STEPS)[number]["id"];
 
 /** The write actions. Create fans out one call per Google Place ID.
- *  Enrich (labelled Deep Enrich) starts the Render run that is the only
+ *  Enrich (labelled Rebuild) starts the Render run that is the only
  *  writer of Enriched. */
 export type CrenupAction =
   | "create"

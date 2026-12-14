@@ -117,7 +117,7 @@ describe("paid, visibility and delete writes never run unconfirmed (MESITA-3942)
   });
 });
 
-describe("Deep Enrich never reports a skipped place as started (MESITA-3942)", () => {
+describe("Rebuild never reports a skipped place as started (MESITA-3942)", () => {
   it("maps the EF's skipped ids to skipped, the rest to started", () => {
     expect(Object.fromEntries(enrichOutcomes(["a", "b", "c"], { ok: true, data: { skipped: ["b"] } }))).toEqual({
       a: { ok: true, data: "started" },

@@ -58,7 +58,6 @@ type AtlasConfigResponse = {
   enrichDiscoverFacebookN: number;
   enrichDiscoverOpentableN: number;
   enrichDiscoverUbereatsN: number;
-  enrichRequestThreshold: number;
   updateEveryViews: number;
   /** Update Reviews every N views (MESITA-3159); 0 = off. */
   reviewsUpdateEveryViews: number;
@@ -68,7 +67,7 @@ type AtlasConfigResponse = {
   /** First after N views (MESITA-3934). */
   updateFirstAfterViews?: number;
   reviewsUpdateFirstAfterViews?: number;
-  /** Deep Enrich then every M views; 0 = never again. */
+  /** Rebuild every M views after the build; 0 = never again. */
   enrichEveryViews?: number;
   enrichCreateOnOpenConsumer: boolean;
   enrichCreateOnOpenAdmin: boolean;
@@ -120,7 +119,6 @@ export async function updateAtlasConfig(patch: {
   discoverFacebookN?: number;
   discoverOpentableN?: number;
   discoverUbereatsN?: number;
-  requestThreshold?: number;
   updateEveryViews?: number;
   reviewsUpdateEveryViews?: number;
   updateFirstAfterViews?: number;
