@@ -86,10 +86,17 @@ const nextConfig: NextConfig = {
     return [
       // The empty landing page is gone (MESITA-3261); old bookmarks still land.
       { source: "/central", destination: "/manage-multiple", permanent: false },
-      // Money issues is a card on Offers now (MESITA-5706); the old address
+      // Money issues is a card on Payments now (MESITA-5706); the old address
       // lands on it.
-      { source: "/money-issues", destination: "/payments-config#money-issues", permanent: false },
-      { source: "/money-issues/:path*", destination: "/payments-config#money-issues", permanent: false },
+      { source: "/money-issues", destination: "/payments#money-issues", permanent: false },
+      { source: "/money-issues/:path*", destination: "/payments#money-issues", permanent: false },
+      // Offers and Pricing are one page, Payments (MESITA-6873). Credits
+      // Limit went to Credit Lines' All places tab (MESITA-5409).
+      { source: "/payments-config/credits-limit", destination: "/credit-lines?tab=all", permanent: false },
+      { source: "/payments-config", destination: "/payments", permanent: false },
+      { source: "/payments-config/:path*", destination: "/payments", permanent: false },
+      { source: "/pricing", destination: "/payments", permanent: false },
+      { source: "/pricing/:path*", destination: "/payments", permanent: false },
       ...retired.flatMap((source) => [
         { source, destination: "/filters-config", permanent: false },
         { source: `${source}/:path*`, destination: "/filters-config", permanent: false },

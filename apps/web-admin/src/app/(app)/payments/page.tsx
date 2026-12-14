@@ -28,6 +28,12 @@ import { MoneyIssuesCard } from "./MoneyIssuesCard";
 import { listMoneyIssues } from "./money-issues-actions";
 import { voucherCostLines } from "./package-rules";
 import { OFFERS_FAQS } from "./faqs";
+import { getPricing } from "./pricing-actions";
+import { PricingClient } from "./PricingClient";
+import { AddsPerWeekCard } from "./AddsPerWeekCard";
+import { PremierOpsCard } from "./PremierOpsCard";
+import { FunnelCard } from "./FunnelCard";
+import { getPricingFunnel } from "./funnel";
 
 // ADMIN › OFFERS (Pato, 2026-11-14, MESITA-3918: "create a new page in
 // Admin called Payments, there create a subsection called Vouchers ... like a
@@ -38,6 +44,10 @@ import { OFFERS_FAQS } from "./faqs";
 // the voucher prices are edited here too, a base per currency and a
 // multiplier per voucher. MESITA-6354: prices, bonuses and the fee moved
 // to Admin › Pricing; this page keeps the catalog, the order and the rules.
+// MESITA-6873 (Pato, 2026-12-13: "merge offers and pricing into Payments in
+// admin"): Offers and Pricing are one page, Payments, at /payments. The
+// prices come first (set them), then what they make, the money rules and how
+// it is going. /payments-config and /pricing redirect here (next.config.ts).
 export const dynamic = "force-dynamic";
 
 const NAME: Record<string, string> = {
@@ -69,11 +79,13 @@ function readyText(v: VoucherPriceRow): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function PaymentsConfigPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
   // MESITA-5603: `?ticket=` opens one voucher purchase's ticket in the sales card.
   const { ticket: ticketParam } = await searchParams;
   const ticketId = typeof ticketParam === "string" && UUID.test(ticketParam) ? ticketParam : null;
-  const [res, stats, sales, money, copy, ticket, issues] = await Promise.all([
+  const [pricing, funnel, res, stats, sales, money, copy, ticket, issues] = await Promise.all([
+    getPricing(),
+    getPricingFunnel(),
     getVoucherPrices(),
     getBillOfferStats(),
     getVoucherSales(),
@@ -99,18 +111,24 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
-        title="Offers"
-        description="The same offer at every place: three vouchers, each switched on or off by the place, at the prices and rates set here. Cashback is off in the MVP."
+        title="Payments"
+        description="Every price on Mesita, set by hand, and the same offer at every place: the vouchers, the money rules and how sales are going. A price save is the price everywhere at the next read; a purchase already started keeps its own."
       />
       {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
 
+      {/* PRICES (MESITA-6354, on this page since MESITA-6873): the vouchers,
+          Mesita's fee, the price to add a place, Premier, the credit lines. */}
+      <Group id="payments-prices" title="Prices">
+        {pricing.ok ? (
+          <PricingClient initial={pricing.pricing} />
+        ) : (
+          <Notice>Couldn&apos;t load the prices: {pricing.error}</Notice>
+        )}
+      </Group>
+
       <Group id="offers-sells" title="What every place sells">
         {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
-        {/* MESITA-6354: the voucher prices and bonuses moved to Admin › Pricing. */}
-        <Notice tone="info">
-          Voucher prices and bonuses are set on <a href="/pricing" className="underline underline-offset-2">Pricing</a>. Mesita&apos;s fee is 0% on vouchers and 10% on bids, locked.
-        </Notice>
         <VouchersCard res={res} rows={rows} />
         {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
             row (cashback_defaults) and the catalog's MXN prices, in the page. */}
@@ -173,6 +191,14 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
             check, stuck purchases and payments, with Retry settle, Refund
             (staff only) and Mark resolved. `/money-issues` lands on its anchor. */}
         <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
+      </Group>
+
+      {/* Adds and Premier (MESITA-6390, MESITA-6474, MESITA-6465): places
+          added per week, the add and upgrade funnels, Premier subscriptions. */}
+      <Group id="payments-adds" title="Adds and Premier">
+        {pricing.ok ? <AddsPerWeekCard funnel={pricing.pricing.add_funnel ?? null} /> : null}
+        <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
+        <PremierOpsCard />
       </Group>
 
       <FaqCard items={OFFERS_FAQS} />

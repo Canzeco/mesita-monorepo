@@ -38,7 +38,7 @@ describe("the admin edge wall", () => {
     setEnv(true);
   });
 
-  it.each(["/manage-multiple", "/payments-config", "/logs?x=1"])(
+  it.each(["/manage-multiple", "/payments", "/logs?x=1"])(
     "%s sends a signed-out visitor to /, with no query",
     async (path) => {
       const res = await visit(path);
