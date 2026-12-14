@@ -233,7 +233,7 @@ function fakeAdmin(state: State) {
         return {
           select: (columns: string) => ({
             eq: () => {
-              if (columns !== "token, locale") throw new Error("a device is read with its language");
+              if (columns !== "token, locale, app") throw new Error("a device is read with its language");
               return Promise.resolve({
                 data: state.tokens.map((token) => ({ token, locale: state.tokenLocales[token] ?? null })),
                 error: null,
