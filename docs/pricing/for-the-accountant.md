@@ -59,12 +59,12 @@ A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; 
 
 These are charged on Mesita's own Stripe account, in US dollars, to a restaurant or to whoever adds it ([Pricing](README.md)):
 
-- **Premier**, US$120 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Promoted" label.
+- **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Promoted" label.
 - **Add a place**, US$1, once: listing a restaurant Mesita does not list yet.
 
 ### Flow 5: referral commissions
 
-Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what the Premier part actually charged. Example: Premier with a code costs US$96; the referrer earns US$48. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back.
+Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$40; the referrer earns US$20. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back.
 
 ## The questions
 
@@ -94,12 +94,12 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 **E. Referral commissions to individuals**
 
-13. Mesita (a US company) pays a Mexican individual a commission (US$48 in the example) by Stripe transfer. Must Mesita withhold ISR or IVA? What must the individual give Mesita (a CFDI, an RFC), and what must Mesita give them? Is there an amount below which nothing is required?
+13. Mesita (a US company) pays a Mexican individual a commission (US$80 in the example) by Stripe transfer. Must Mesita withhold ISR or IVA? What must the individual give Mesita (a CFDI, an RFC), and what must Mesita give them? Is there an amount below which nothing is required?
 14. Is a commission paid to a Mexican company (an agency) different?
 
 **F. Premier and Add a place**
 
-15. Mesita sells Premier (US$120 for a year, one time) and Add a place (US$10, one time) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
+15. Mesita sells Premier (US$200 for a year, one time) and Add a place (US$50, one time) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
 16. Does the same answer cover a guest who pays for someone else's restaurant (a sponsor)?
 
 **G. What to do now**

@@ -34,7 +34,7 @@ Every guest header band and the phone header wear the `.guest-dark` class from `
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
 | `app` | App in the menu | "Get the Mesita apps", "Two apps: one to go out, one to run your place." and two sections (MESITA-6841): **Mesita · Consumers** and **Mesita Business · Businesses**, each its line and its own iPhone and Android boxes. Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules as Mesita's ([The app pages](app-and-business.md)); the other cards show only Mesita's stores | The QR to `mesita.ai/app` and "scan" line, from `md` only |
-| `referrals` | Add's Referrals pill (MESITA-6900), and `/add?referrals`, where `/referrals` now lands | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of their Premier | "Your code lives in the Mesita app, under Referrals." |
+| `referrals` | Add's Referrals pill (MESITA-6900), and `/add?referrals`, where `/referrals` now lands | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of what they pay to add their place and for their first year of Premier | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |
 

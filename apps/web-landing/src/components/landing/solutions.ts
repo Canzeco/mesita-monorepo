@@ -7,7 +7,7 @@ import {
   pct,
 } from "@/lib/credit-terms";
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
-import { usd } from "@/lib/platform-prices";
+import { usd, usdMonthly } from "@/lib/platform-prices";
 
 const pesos = (mult: number) =>
   `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
@@ -82,7 +82,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `The paid plan that shows the place higher on Home and the Map, always marked Promoted: for ${usd("premier_pro_cents")} a year (US$10 a month, charged yearly) it shows up higher. Premier only orders; guests still see the place only when it matches what they asked for.`,
+    body: `The paid plan that shows the place higher on Home and the Map, always marked Promoted: for ${usd("premier_pro_cents")} a year (${usdMonthly("premier_pro_cents")} a month, charged yearly) it shows up higher. Premier only orders; guests still see the place only when it matches what they asked for.`,
   },
   {
     name: "Reservations",

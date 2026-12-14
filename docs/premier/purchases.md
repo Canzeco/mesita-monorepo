@@ -1,6 +1,6 @@
 # One-time purchases
 
-A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Premier (US$120; Max is retired and no door sells it: a start for tier 2 answers 400 `tier_retired`, MESITA-6696). Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind. With `premier_subscriptions` on, the two Premier doors stop selling these years and open a subscription instead ([Premier subscriptions](subscriptions.md)).
+A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Premier (US$200; Max is retired and no door sells it: a start for tier 2 answers 400 `tier_retired`, MESITA-6696). Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind. With `premier_subscriptions` on, the two Premier doors stop selling these years and open a subscription instead ([Premier subscriptions](subscriptions.md)).
 
 ## The days
 
@@ -52,4 +52,4 @@ The guest's line per status: open "Waiting for payment" · expired "Checkout exp
 
 ## Stripe
 
-Premier's Stripe mode is `STRIPE_MODE`: test unless it is `live` and `STRIPE_ALLOW_LIVE` is true. A one-time year's line is inline `product_data` (the catalog Prices are for subscriptions and the add checkout). Checkout's line names the plan and what it gives, never a multiplier: "Upgrade · Mesita Premier · Shows up higher · US$120 for one year · \<place>" and "Renewal · … for one more year" (the Pro to Max upgrade line is unreachable since Max is retired). The guest's Stripe customer is in `consumer_stripe_customers`, one per guest per mode. `discovery_config` holds no Premier prices.
+Premier's Stripe mode is `STRIPE_MODE`: test unless it is `live` and `STRIPE_ALLOW_LIVE` is true. A one-time year's line is inline `product_data` (the catalog Prices are for subscriptions and the add checkout). Checkout's line names the plan and what it gives, never a multiplier: "Upgrade · Mesita Premier · Shows up higher · US$200 for one year · \<place>" and "Renewal · … for one more year" (the Pro to Max upgrade line is unreachable since Max is retired). The guest's Stripe customer is in `consumer_stripe_customers`, one per guest per mode. `discovery_config` holds no Premier prices.

@@ -5,7 +5,7 @@ import { Footer } from "@/components/landing/footer";
 import { Nav } from "@/components/landing/nav";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import type { AppLanguage } from "@/i18n/language";
-import { usd, type PlatformPriceKey } from "@/lib/platform-prices";
+import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 
 // /pricing (MESITA-6470, pricing plan step 8; one Premier since MESITA-6696): Standard and
 // Premier in en, es-MX and pt-BR, and the rules a buyer must read before
@@ -73,7 +73,7 @@ const EN: Words = {
       key: "premier_pro_cents",
       name: "Premier",
       per: "a year",
-      what: "Shows up higher on Home and the Map, marked Promoted. US$10 a month, charged yearly.",
+      what: `Shows up higher on Home and the Map, marked Promoted. ${usdMonthly("premier_pro_cents")} a month, charged yearly.`,
     },
   ],
   premierTitle: "How Premier works",
@@ -116,7 +116,7 @@ const ES: Words = {
       key: "premier_pro_cents",
       name: "Premier",
       per: "al año",
-      what: "Aparece más arriba en Home y en el mapa, marcado Promocionado. US$10 al mes, cobrado al año.",
+      what: `Aparece más arriba en Home y en el mapa, marcado Promocionado. ${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año.`,
     },
   ],
   premierTitle: "Cómo funciona Premier",
@@ -158,7 +158,7 @@ const PT: Words = {
       key: "premier_pro_cents",
       name: "Premier",
       per: "por ano",
-      what: "Aparece mais acima no Home e no mapa, marcado Promovido. US$10 por mês, cobrado por ano.",
+      what: `Aparece mais acima no Home e no mapa, marcado Promovido. ${usdMonthly("premier_pro_cents", "pt-BR")} por mês, cobrado por ano.`,
     },
   ],
   premierTitle: "Como o Premier funciona",

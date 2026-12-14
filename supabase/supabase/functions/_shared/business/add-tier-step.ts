@@ -1,5 +1,5 @@
 // business-place-create's tier step (MESITA-6478): Business › Add and
-// claim's "Add place" (US$10) / "Add place with Premier" before payment,
+// claim's "Add place" (US$50) / "Add place with Premier" before payment,
 // through the consumer door's paid-add code with door "business". Since
 // MESITA-6697 (Pato, 2026-12-11) it no longer waits on premier_subscriptions:
 // adding is paid wherever Configurations › Creation charges. The

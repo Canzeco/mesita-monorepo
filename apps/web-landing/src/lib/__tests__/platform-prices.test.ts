@@ -11,6 +11,7 @@ import {
   VOUCHER_FEE_BPS,
   voucherFeePct,
   voucherKeepPct,
+  usdMonthly,
 } from "@/lib/platform-prices";
 
 // The pricing page states a price a person then pays (MVP money rule): the
@@ -51,7 +52,9 @@ describe("the landing's prices", () => {
     expect(usd("premier_max_cents")).toBe("US$1,000");
     expect(usd("premier_max_cents", "es-MX")).toBe("US$1,000");
     expect(usd("premier_max_cents", "pt-BR")).toBe("US$1.000");
-    expect(usd("place_create_cents")).toBe("US$10");
+    expect(usd("place_create_cents")).toBe("US$50");
+    expect(usdMonthly("premier_pro_cents")).toBe("US$16.67");
+    expect(usdMonthly("premier_pro_cents", "pt-BR")).toBe("US$16,67");
   });
 
   // The Business page says the fee a place pays and the share it keeps
