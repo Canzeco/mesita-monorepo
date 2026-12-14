@@ -4,17 +4,15 @@ Admin › Configurations › **Edition** (`/edition-config`, `apps/web-admin/src
 
 ## The cards
 
-- **Safety checks:** **Check uploaded photos** and **Check edited text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
-- **Which kinds are refused:** one switch per moderation category, in plain words, each marked Photos and text or Text only. Sexual content, Sexual content involving minors, Graphic violence and Self-harm start on. With every kind off the checks refuse nothing and make no call; with both checks off the switches lock.
-- **A place's profile:** **Largest photo · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Most photos in a gallery** (1–10), **Longest description · characters** (100–2000), **Most tags** (1–20) and **Most families** (1–7; the database refuses more than 7). Each was a code constant (the photo two until MESITA-6908, the rest until MESITA-6925); each range's ceiling is that constant, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`.
-- **A guest's profile:** **Longest first or last name · characters** (10–60; a longer name is cut, as it was at 60) and **Wait between Instagram photo copies · minutes** (10–1440, 60 by default; each copy is a paid read). The phone's help line still says once an hour. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
+Three cards, one Save, then the FAQs. Short labels, no hint under a kind or a limit (MESITA-6947: Pato found the first version overbuilt).
 
-Why every other hand-edit rule stays in code: [Every hand edit and its limits](hand-edits.md).
+- **Safety checks:** **Check photos** and **Check text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
+- **Refused kinds:** one switch per moderation category, label only, three to a row. One line says photos are judged only for sexual content, violence and self-harm. Sexual content, Sexual content involving minors, Graphic violence and Self-harm start on. With every kind off the checks refuse nothing and make no call; with both checks off the switches lock.
+- **Limits:** **Photo size · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Gallery photos** (1–10), **Description · characters** (100–2000), **Tags** (1–20), **Families** (1–7; the database refuses more than 7), **Guest name · characters** (10–60; a longer name is cut) and **Instagram photo wait · minutes** (10–1440, 60 by default; each copy is a paid read). Each place cap was a code constant (the photo two until MESITA-6908, the rest until MESITA-6925); each range's ceiling is that constant, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
 - **Save.**
-- **Refusals:** how many edits the checks refused, and how many could not be checked, in the last 30 days, then the newest rows: when, the edit, the kinds, the place, the account.
 - **FAQs** (`faqs.tsx`).
 
-The ranges, the list of kinds and the trail come with the read; the page holds no copy of them.
+No log: the page never shows what the checks refused (Pato, 2026-12-14). Why every other hand-edit rule stays in code: [Every hand edit and its limits](hand-edits.md). The ranges and the list of kinds come with the read; the page holds no copy of them.
 
 ## Saving
 

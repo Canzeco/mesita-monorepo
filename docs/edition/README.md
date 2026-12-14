@@ -6,6 +6,6 @@ The rules are set on Admin › Configurations › **Edition**.
 
 ## Topics
 
-- [Safety checks](safety-checks.md): which doors are checked, what OpenAI is asked, what a refusal looks like, what happens when the check cannot run, the refusals trail.
+- [Safety checks](safety-checks.md): which doors are checked, what OpenAI is asked, what a refusal looks like, what happens when the check cannot run, the refusals trail (no page shows it).
 - [The Edition page](edition-page.md): the settings and how saving works.
 - [Every hand edit and its limits](hand-edits.md): each field a person edits by hand, who may, the rules it passes, and which of them are Edition settings.
