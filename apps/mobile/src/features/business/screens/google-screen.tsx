@@ -35,7 +35,7 @@ export function GoogleScreen({ onSignInInstead, onSignOut }: { onSignInInstead: 
         Business needs a Google account
       </Text>
       <Text role="body" tone="muted">
-        Mesita for places signs in with Google. Link the Google account you run your place with to this account: you keep one account for Mesita and Mesita Business.
+        Mesita Business signs in with Google. Link the Google account you run your place with to this account: you keep one account for Mesita and Mesita Business.
       </Text>
       {said === "taken" ? (
         <View style={styles.note}>

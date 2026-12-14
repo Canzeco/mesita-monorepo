@@ -8,7 +8,7 @@ Every `business-*` Edge Function takes only an account with a Google identity un
 
 ## The landing
 
-`/` (`src/app/page.tsx`, drawing `components/auth/Landing.tsx`) is static. It shows the phone app's bar, a black header (Mesita "for places", How it works, Sign in), a photo hero ("Money up front. Guests at the table."), the three How it works steps, and **Getting started**, "Your place on Mesita in three steps": Sign in, Find your place, Prove it's yours. Its three buttons are the same Google sign-in (`GoogleSignInButton`); Google's account chooser always shows (`prompt=select_account`).
+`/` (`src/app/page.tsx`, drawing `components/auth/Landing.tsx`) is static. It shows the phone app's bar, a black header (Mesita "Business", How it works, Sign in), a photo hero ("Money up front. Guests at the table."), the three How it works steps, and **Getting started**, "Your place on Mesita in three steps": Sign in, Find your place, Prove it's yours. Its three buttons are the same Google sign-in (`GoogleSignInButton`); Google's account chooser always shows (`prompt=select_account`).
 
 A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `?error=`: `oauth_failed` ("Google sign-in didn't finish. Try again.") or `google_only` ("Mesita for places signs in with a Google account…"). A failure to start sign-in shows "Couldn't start Google sign-in. Try again." under the button.
 

@@ -41,20 +41,20 @@ export function AccountCard({ email, children }: { email: string | null; childre
 /** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
 const CONSUMER_URL = "https://mesita.ai";
 
-/** Switch to Mesita Guest (MESITA-6720, Pato: "in that account include the
+/** Open Mesita, the guest app (MESITA-6720, named MESITA-6837; Pato: "in that account include the
  *  button to switch to a consumer account"): the same Google account as a
  *  guest, in the same tab since it is a switch. It was a tile at the menu's
  *  foot. Product names stay English. */
 export function SwitchToGuestCard() {
   const t = useT();
   return (
-    <SettingsCard title="Mesita Guest">
+    <SettingsCard title="Mesita">
       <SettingsRow
         label="Guest app"
         action={
           <a href={CONSUMER_URL} className={ROW_ACTION_CLASS}>
             <ArrowsLeftRightIcon size={16} aria-hidden />
-            Switch to Mesita Guest
+            Open Mesita
           </a>
         }
       >

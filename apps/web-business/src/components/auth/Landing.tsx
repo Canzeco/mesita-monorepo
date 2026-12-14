@@ -61,7 +61,7 @@ export function Landing({ display }: { display: string }) {
           <span className="flex items-center gap-2.5" title="Mesita Beta">
             <MesitaMark className="h-7 w-7" />
             {/* The generated Beta tag beside the word (MESITA-5741), at
-                every width: at 375 px "for places" and "How it works" are
+                every width: at 375 px "Business" and "How it works" are
                 already hidden, so the tag fits beside the sign-in button. */}
             <span className={`${display} text-2xl leading-none tracking-[-0.03em] whitespace-nowrap`}>
               Mesita

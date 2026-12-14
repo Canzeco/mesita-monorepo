@@ -10,17 +10,18 @@ if (APP !== "consumer" && APP !== "business") throw new Error(`APP "${APP}" is n
 const business = APP === "business";
 
 // Three variants of each app. The development client installs beside the
-// store app, so it alone has its own id; preview and production are the same
-// app on different update channels.
+// store app, so it alone has its own id and a "Dev" name; preview and
+// production are the same app on different update channels, named exactly
+// "Mesita" and "Mesita Business" (Pato, 2026-12-14, MESITA-6837).
 const VARIANTS = business
   ? {
       development: { name: "Mesita Business Dev", id: "com.mesita.business.dev", scheme: "mesita-business-dev" },
-      preview: { name: "Mesita Business Preview", id: "com.mesita.business", scheme: "mesita-business" },
+      preview: { name: "Mesita Business", id: "com.mesita.business", scheme: "mesita-business" },
       production: { name: "Mesita Business", id: "com.mesita.business", scheme: "mesita-business" },
     }
   : {
       development: { name: "Mesita Dev", id: "com.mesita.consumer.dev", scheme: "mesita-dev" },
-      preview: { name: "Mesita Preview", id: "com.mesita.consumer", scheme: "mesita" },
+      preview: { name: "Mesita", id: "com.mesita.consumer", scheme: "mesita" },
       production: { name: "Mesita", id: "com.mesita.consumer", scheme: "mesita" },
     };
 
