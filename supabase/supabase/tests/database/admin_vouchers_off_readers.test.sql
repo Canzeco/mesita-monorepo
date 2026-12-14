@@ -96,7 +96,7 @@ update public.place_settings set admin_vouchers_off = true
  where place_id = '00000000-0000-4000-8000-000000564701';
 
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'ids'), '21',
-  'Organic: the place Mesita switched off has no offer points, scores 0 and falls behind');
+  'Organic: the place Mesita switched off has no payment points, reads (1 + 0)^1 = 1 against the other''s 2, and falls behind');
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'inorganic'), '21',
   'Inorganic: the same');
 select is(pg_temp.digits(pg_temp.lanes(0) -> 'ids'), '12',

@@ -42,7 +42,7 @@ import {
   THead,
   Tr,
 } from "@/components/admin-ui";
-import { KnobState, SaveRow } from "@/components/admin-ui/config";
+import { SaveRow } from "@/components/admin-ui/config";
 import { cn } from "@/components/admin-ui/cn";
 import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
@@ -50,7 +50,8 @@ import { getDiscoveryConfig, updateDiscoveryConfig } from "./actions";
 import {
   isOrganicRow,
   isPremierRow,
-  laneScoreWired,
+  isPaymentRow,
+  PAYMENT_ROW_FIELDS,
   LANE_KEYS,
   RECIPE_ROWS,
   offersOpen,
@@ -352,6 +353,8 @@ function proximityAt(d: number, halfKm: number, exp: number): number {
 }
 
 const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
+/** A multiplier that can be large (MESITA-6911: up to 4^10): whole, with separators. */
+const fmtTimes = (x: number) => (x >= 100 ? Math.round(x).toLocaleString("en-US") : String(Number(x.toFixed(2))));
 
 /** The Lanes table (MESITA-5202, Pato 2026-11-29: "Nearby Organic, Nearby
  *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
@@ -368,8 +371,8 @@ const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "mapPremier", name: "Map Inorganic", group: "Inorganic" },
   // Two pages, two lanes (Pato, 2026-11-30, MESITA-5312: "Buy Credits and
   // Pay Bill pages. two different pages there. not one"). `pay` keeps its key.
-  { row: "credits", name: "Buy Credits Inorganic", group: "Buy Credits" },
-  { row: "pay", name: "Pay Bill Inorganic", group: "Pay Bill" },
+  { row: "credits", name: "Buy Credits Inorganic", group: "Inorganic" },
+  { row: "pay", name: "Pay Bill Inorganic", group: "Inorganic" },
 ];
 
 /** The feeds that read a lane, for the note under its name. */
@@ -381,13 +384,15 @@ function laneNote(row: RecipeRow, group: string): string {
   const feeds = feedsReading(row);
   const parts = [group];
   if (isPremierRow(row)) parts.push("every place, Premier first");
+  // MESITA-6911: the two payment pages, each its own list.
+  if (isPaymentRow(row)) parts.push(row === "credits" ? "Buy Credits page" : "Pay Bill page", "your credit first");
   if (feeds.length > 0) parts.push(feeds.join(", "));
   return parts.join(" · ");
 }
 
-/** MESITA-5155: Buy Credits and Pay Bill rank by credit (or a seller) then
- *  distance, never a score; only Batch size reaches them. */
-const SCORE_NOT_WIRED_REASON = "Buy Credits and Pay Bill rank by credit, then distance; only Batch size is read";
+/** MESITA-6911: what a payment lane reads. Google, Stars, Foursquare and
+ *  Timing play no part there, so their cells are a dash. */
+const paymentLaneReads = (key: LaneKey) => (PAYMENT_ROW_FIELDS as readonly string[]).includes(key);
 
 // 2 ─ Lanes ────────────────────────────────────────────────────────────────
 //
@@ -422,9 +427,14 @@ const onMapOnly = (row: RecipeRow) =>
 
 /** What the row's numbers do, computed from the row as edited (1A). */
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
-  if (!laneScoreWired(row)) return "Not wired — only Batch size is read";
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
+  // MESITA-6911: Payments = (1 + points) ^ exponent, points 0 to 3 (Small,
+  // Big, Bids); a place that sells nothing is × 1.
+  if (isPaymentRow(row)) {
+    const sells = (points: number) => fmtTimes(Math.pow(1 + points, recipe.offersExp));
+    return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))} · sells 1 ×${sells(1)} · sells 3 ×${sells(3)}`;
+  }
   // MESITA-5421: measured on the live places, a typical place open now reads
   // Rush now about 1.3 (five periods, MESITA-6217) and one closed for now about 0.7.
   const t = recipe.timingExp > 0
@@ -475,9 +485,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (onMapOnly(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
-    // MESITA-5155, MESITA-6209: on Buy Credits and Pay Bill only Batch size
-    // is kept and read; every other number is the table's, so none is shown.
-    if (!laneScoreWired(row) && key !== "batch") return <Fixed>—</Fixed>;
+    // MESITA-6911: Buy Credits and Pay Bill score Premier × Payments ×
+    // Proximity; every other number is the table's, so none is shown.
+    if (isPaymentRow(row) && !paymentLaneReads(key)) return <Fixed>—</Fixed>;
     return (
       <NumberCell
         ariaLabel={`${rowName}, ${label}`}
@@ -504,6 +514,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Score = Premier × Google × Stars × Foursquare × Payments × Timing × Proximity
         </code>
+        <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+          Buy Credits and Pay Bill: Score = Premier × Payments × Proximity
+        </code>
         <Table>
           <THead>
             <Tr>
@@ -527,11 +540,6 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
                   <span className="text-muted-foreground type-meta block font-normal">
                     {laneNote(row, group)}
                   </span>
-                  {!laneScoreWired(row) ? (
-                    <span className="block">
-                      <KnobState kind="not-wired" reason={SCORE_NOT_WIRED_REASON} />
-                    </span>
-                  ) : null}
                 </Td>
                 {LANE_COLUMNS.map(({ key, label }) => (
                   <Td key={key} numeric>
@@ -551,9 +559,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
         <div className="flex flex-col gap-3">
         <Meta>
           A lane is one ranked list: the numbers below decide each place&apos;s score in it. How lanes
-          are woven into what a guest sees is the Feeds box. Buy Credits and Pay Bill rank by credit
-          (or a seller) then distance, never a score (MESITA-5155): every number below but Batch size
-          is stored and bounded for round-tripping only, so their row shows Not wired. Half distance{" "}
+          are woven into what a guest sees is the Feeds box. Buy Credits and Pay Bill list the places
+          where the guest already holds credit first, then order the rest by Premier × Payments ×
+          Proximity: they read Half distance, Distance exponent, Premier exponent and Payments
+          exponent, and nothing else. Half distance{" "}
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
@@ -562,14 +571,17 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}: × (1 + Foursquare raw
           score ^ this), so at most 2×; a place with no Foursquare score gets 1×.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
-          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
-          Home and Map stay at 0. Buy Credits and Pay Bill show the field, Not wired. Timing exponent{" "}
+          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}:
+          Payments = (1 + payment points) ^ this. A place earns one point for each thing it sells: the Small
+          voucher, the Big voucher, Bids; so 0 to 3, and a place that sells nothing is × 1. Home and Map stay
+          at 0; Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
           the average of the five periods in the Timing periods box, read from this hour on the place&apos;s own clock:
           open now, then its Rush over the next 1, 16, 81 and 256 hours. Every place has 1,680 Rush units a week,
           all on its open hours, spread by its Visiting hours (evenly with no table), and an average hour reads 1. No
           hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what a typical place open
-          now (Rush now 1.3) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1.
+          now (Rush now 1.3) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1. On Buy Credits and
+          Pay Bill: what a place that sells one thing, and one that sells all three, is multiplied by.
         </Meta>
         </div>
       </Collapsible>

@@ -35,8 +35,8 @@ const USES: readonly [string, string][] = [
   ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
   ["The place screen's score", "Popular Organic"],
   ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
-  ["Buy Credits", "Buy Credits Inorganic: its Batch size is how many places one load brings."],
-  ["Pay Bill", "Pay Bill Inorganic: its Batch size is how many places one load brings."],
+  ["Buy Credits", "Buy Credits Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
+  ["Pay Bill", "Pay Bill Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
@@ -52,9 +52,9 @@ export const RANKING_FAQS: readonly Faq[] = [
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
-          stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill are not scored
-          (MESITA-5155): they rank by credit, or a seller, then distance, and read only their lane&apos;s
-          Batch size — the Lanes box marks their other numbers Not wired.
+          stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill use a shorter score,
+          Premier × Payments × Proximity: the places where the guest already holds credit come first, and
+          the score orders the rest. Google, Stars, Foursquare and Timing play no part there.
         </p>
       </>
     ),
@@ -85,10 +85,10 @@ export const RANKING_FAQS: readonly Faq[] = [
     q: "What do Payments do to the score?",
     a: (
       <p>
-        Payments = payment points ^ Payments exponent. The points are how many vouchers the place has on: Small,
-        Medium and Big. Exponent 0 means × 1;
-        above 0 with no points, the score is 0. Home and the Map stay at 0. Buy Credits and Pay Bill show the
-        field but are Not wired: neither reads a score, so Payments exponent changes nothing there.
+        Payments = (1 + payment points) ^ Payments exponent. A place earns one point for each thing it sells:
+        the Small voucher, the Big voucher and Bids, so 0 to 3. Bids count only while Bids are switched on for
+        guests. Exponent 0 means × 1, and a place that sells nothing is always × 1. Home and the Map stay at 0.
+        Buy Credits and Pay Bill read it: the higher the exponent, the more a place that sells more leads.
       </p>
     ),
   },

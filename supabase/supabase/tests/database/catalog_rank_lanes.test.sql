@@ -95,8 +95,8 @@ select is(
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', 1),
       'premier1', 2,
       'premier2', 3)) -> 'ids'),
-  'ABCDEF',
-  'Offers exponent 1 and no offer points scores every place 0, so distance orders them');
+  'ADEFBC',
+  'Payments exponent 1 and no payment points is (1 + 0)^1 = 1 for every place, so the order does not move (MESITA-6911)');
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

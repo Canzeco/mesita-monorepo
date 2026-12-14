@@ -94,7 +94,7 @@ begin
     'public.map_rank_lanes(double precision,double precision,double precision,double precision,double precision,double precision,double precision,text[],text[],boolean,jsonb,integer)'::regprocedure
   ] loop
     v_def := pg_get_functiondef(f);
-    if position('place_payment_points' in v_def) > 0 then
+    if position('public.place_payment_points(' in v_def) > 0 then
       continue; -- already rebuilt
     end if;
     if position(v_old_points in v_def) = 0 then
@@ -107,6 +107,12 @@ begin
       end if;
       v_def := replace(v_def, v_olds[i], v_news[i]);
     end loop;
+    -- catalog_rank_lanes' own comment names the old counter.
+    v_def := replace(v_def,
+      '-- MESITA-5647: the vouchers the place sells, none while Mesita
+           -- switched them off (place_vouchers_on).',
+      '-- MESITA-6911: payment points, 0 to 3 (Small, Big, Bids), read only
+           -- when a lane''s Payments exponent is above 0.');
     if position('place_vouchers_on' in v_def) > 0 or position('power(x.offer_points' in v_def) > 0 then
       raise exception 'MESITA-6911: % still reads the old Offers arithmetic', f;
     end if;
