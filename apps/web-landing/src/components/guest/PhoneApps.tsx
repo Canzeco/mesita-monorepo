@@ -77,6 +77,7 @@ function Card({
   audienceColor,
   title,
   children,
+  line,
   buttons,
   data,
 }: {
@@ -87,6 +88,7 @@ function Card({
   audienceColor: string;
   title: ReactNode;
   children?: ReactNode;
+  line?: string;
   buttons: ReactNode;
   data: string;
 }) {
@@ -120,6 +122,7 @@ function Card({
       <h2 className="mt-3 text-[28px] leading-[1.05] font-extrabold tracking-[-0.045em] text-balance">
         {title}
       </h2>
+      {line ? <p className="mt-1.5 text-[15px] font-semibold text-white/85">{line}</p> : null}
       {children}
       <div className="mt-4 flex gap-2 [&>*]:flex-1">{buttons}</div>
     </section>
@@ -144,6 +147,9 @@ export function PhoneApps() {
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
         title={<Accent text={t("guest.apps.consumerLine")} />}
+        // The slogan, then where (MESITA-6868, Pato: "Discover more and pay
+        // less." with a small line naming the places).
+        line={t("guest.apps.consumerWhere")}
         buttons={
           <>
             <Get href={APP_STORE_URL} icon={<AppleMark />} label={iphone} />

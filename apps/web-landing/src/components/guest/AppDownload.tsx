@@ -253,6 +253,7 @@ export function AppDownload({ embedded = false }: { embedded?: boolean }) {
     <PhotoPage
       photo="/guest/consumers.webp"
       title={<Accent text={t("guest.apps.consumerLine")} />}
+      line={t("guest.apps.consumerWhere")}
       soon={t("guest.apps.soonLine")}
       bar
       embedded={embedded}
