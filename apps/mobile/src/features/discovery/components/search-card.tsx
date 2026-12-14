@@ -135,8 +135,8 @@ export function AddCard({
               {t("home.addPlace.notYet")}
             </Text>
             <View style={[styles.addCta, styles.addCtaCompact, pressed && styles.ctaPressed]}>
-              <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-              <Text role="label">{t("home.addPlace.cta")}</Text>
+              <Icon strokeWidth={2} name="zap" size={16} color={colors.onInk} fill />
+              <Text role="label" tone="onInk">{t("home.addPlace.cta")}</Text>
             </View>
           </>
         ) : (
@@ -144,9 +144,9 @@ export function AddCard({
           <Text style={styles.addHead}>{t("search.add.headline")}</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
-            <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
+            <Icon strokeWidth={2} name="zap" size={16} color={colors.onInk} fill />
             {/* Guests Add, admin keeps Create (MESITA-6890, MESITA-6956). */}
-            <Text role="label">{t("home.addPlace.cta")}</Text>
+            <Text role="label" tone="onInk">{t("home.addPlace.cta")}</Text>
           </View>
         </>
         )
@@ -192,16 +192,19 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 20,
     borderRadius: radius["2xl"],
-    backgroundColor: colors.ink,
+    // White glass with dark words, the button in Mesita wine (MESITA-6967).
+    backgroundColor: colors.addGlass,
+    borderWidth: 1,
+    borderColor: colors.border,
     boxShadow: shadow.elev,
   },
   // The web's h-full min-h-0 py-3.
   addFill: { flex: 1, paddingVertical: 12 },
-  addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.paper, textAlign: "center" },
+  addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.ink, textAlign: "center" },
   addCompact: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
   addHeadCompact: { flexShrink: 1, textAlign: "left" },
   addCtaCompact: { marginTop: 0 },
-  addLine: { ...text.sm, color: colors.onInkSoft, textAlign: "center" },
+  addLine: { ...text.sm, color: colors.muted, textAlign: "center" },
   addCta: {
     marginTop: 8,
     height: 36,
@@ -210,7 +213,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 20,
     borderRadius: radius.full,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.wine,
   },
   ctaPressed: { transform: [{ scale: 0.96 }] },
 });
