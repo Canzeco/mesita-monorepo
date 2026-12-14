@@ -166,7 +166,9 @@
       "privacy": "Privacidad",
       "scan": "¿En una computadora? Escanea esto con tu teléfono.",
       "heroTitle": "Disfruta más y paga menos.",
-      "heroLine": "Descubrimiento, reservas, descuentos y regalos para restaurantes, cafés y bares locales en México, Estados Unidos y Canadá.",
+      "heroLine": "Descubrimiento global, agente de reservas, descuentos en visitas y envío de regalos.",
+      "whereLine": "Restaurantes, cafés y bares.",
+      "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone y Android.",
       "more": {
         "eyebrow": "En la app",

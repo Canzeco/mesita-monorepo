@@ -20,6 +20,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { AppQr } from "./AppQr";
+import { PhoneApps } from "./PhoneApps";
 import { PhotoPage } from "./PhotoPage";
 
 // /app, THE CONSUMERS PAGE: the menu's Consumers row, the phone's App tab and
@@ -248,11 +249,11 @@ function PhoneLegal() {
  *  code) is the photo alone. */
 export function AppDownload({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
-  return (
+  const page = (
     <PhotoPage
       photo="/guest/consumers.webp"
       title={t("guest.apps.heroTitle")}
-      line={t("guest.apps.heroLine")}
+      line={`${t("guest.apps.heroLine")} ${t("guest.apps.whereLine")}`}
       soon={t("guest.apps.soonLine")}
       bar
       embedded={embedded}
@@ -266,5 +267,14 @@ export function AppDownload({ embedded = false }: { embedded?: boolean }) {
         </div>
       )}
     </PhotoPage>
+  );
+  if (embedded) return page;
+  // On a phone the two apps share the screen as two cards (MESITA-6850);
+  // from md the photo page as before.
+  return (
+    <>
+      <PhoneApps />
+      <div className="hidden md:block">{page}</div>
+    </>
   );
 }
