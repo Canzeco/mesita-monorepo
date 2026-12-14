@@ -1,6 +1,6 @@
 # Add a place on the web
 
-Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/create` page, the side menu's Create, which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
+Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/create` page, the phone bar's Create (the wide top menu has no Create since MESITA-6879), which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
 
 ## The Create page, `/create`
 
