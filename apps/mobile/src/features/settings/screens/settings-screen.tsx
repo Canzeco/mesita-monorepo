@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -11,6 +12,7 @@ import { colors, pressedStyle, space } from "@/theme";
 
 import { useSignInAccount } from "../account";
 import { LanguageRow } from "../components/language-row";
+import { listPremierSubscriptions } from "../premier-subscriptions";
 import { useT } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 
@@ -21,6 +23,9 @@ export type SettingsNav = {
   onIntegrations: () => void;
   onRefunds: () => void;
   onContact: () => void;
+  /** The Premier the guest pays for places (MESITA-6959): the Plan page,
+   *  shown only while the guest has one. */
+  onSubscriptions?: () => void;
   /** The Phone row opens the Phone page (MESITA-6289). */
   onPhone?: () => void;
   /** Share Mesita and Delete account (MESITA-6292). */
@@ -38,6 +43,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   // the address (the web's PhoneRow, MESITA-6292).
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
+  const premier = useQuery({ queryKey: ["premier-subscriptions"], queryFn: ({ signal }) => listPremierSubscriptions(signal) });
+  const subscriptions = premier.data?.length ?? 0;
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
       { text: "Cancel", style: "cancel" },
@@ -57,6 +64,9 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
           <SettingsRow icon="coins" label="Refunds" sub={t("me.settings.refundsSub")} onPress={nav.onRefunds} />
+          {subscriptions > 0 && nav.onSubscriptions ? (
+            <SettingsRow icon="gem" label="Subscriptions" sub={`Premier · ${subscriptions}`} onPress={nav.onSubscriptions} />
+          ) : null}
           {/* The Integrations page, named by what it holds (MESITA-6959). */}
           <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub="Integrations" onPress={nav.onIntegrations} />
         </SettingsGroup>

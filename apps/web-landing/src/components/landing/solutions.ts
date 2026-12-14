@@ -53,7 +53,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Reservations Agent",
-    body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 3 requests a month for free, and Mesita One raises that to 10.",
+    body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 10 requests a month for free.",
   },
   {
     name: "Discount Credits",

@@ -44,7 +44,7 @@ import { WindowPicker } from "../components/window-picker";
 import { MAX_PARTY } from "../party";
 import { startPlan } from "../plan";
 import { usePlaceTables } from "../queries";
-import { blocked, capApplies, left, offerPro, resetDay, returnOutcome } from "../reserve-plan";
+import { blocked, capApplies, left, MESITA_ONE_ON, offerPro, resetDay, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { isLive } from "../status";
 
@@ -469,7 +469,7 @@ export function ReserveScreen({
           back={back ? { spoken: t("bookings.reserve.backTo", { step: t(STEP_LABEL[steps[at - 1]]) }), onPress: back } : null}
           wrong={wrong}
           why={last && !busy ? used : null}
-          buttons={[button(), ...(wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: "See your plan", kind: "line" as const, onPress: onSeePlan }] : [])]}
+          buttons={[button(), ...(MESITA_ONE_ON && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: "See your plan", kind: "line" as const, onPress: onSeePlan }] : [])]}
         />
       }
     >

@@ -16,6 +16,7 @@ import {
   resetDay,
   startPlan,
   type GuestPlanView,
+  MESITA_ONE_ON,
 } from "@/features/reservations";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -46,7 +47,7 @@ const PLAN_PATH = "/me/plan";
 // MESITA-6292): pinned to RESERVATION_CAP_BY_PLAN in
 // supabase/functions/_shared/reservations/reservation-cap.ts — change them
 // together. consumer-plan-get sends only the guest's own cap.
-const FREE_RESERVATIONS_PER_MONTH = 3;
+const FREE_RESERVATIONS_PER_MONTH = 10;
 const PRO_RESERVATIONS_PER_MONTH = 10;
 
 function usedLine(used: number, cap: number): string {
@@ -78,12 +79,21 @@ export function PlanScreen({
   const [recheckBase, setRecheckBase] = useState(0);
   const queryClient = useQueryClient();
   const query = useQuery({
+    enabled: MESITA_ONE_ON,
     queryKey: ["plan", sessionId],
     queryFn: ({ signal }) => getPlan({ sessionId, signal }),
     refetchInterval: (q) =>
       q.state.data?.confirmed === "pending" && q.state.dataUpdateCount - recheckBase < PENDING_RECHECKS ? PENDING_RECHECK_MS : false,
   });
   const copy = useErrorCopy(query.error);
+  // Mesita One off: the page is the guest's Premier subscriptions, nothing to sell.
+  if (!MESITA_ONE_ON) {
+    return (
+      <ScrollView style={styles.white} contentContainerStyle={styles.page}>
+        <PremierBox locale={locale} />
+      </ScrollView>
+    );
+  }
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const view = query.data;

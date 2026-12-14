@@ -20,7 +20,8 @@ const TITLE: Record<string, string> = {
   card: "Payment methods",
   "add-card": "Add card",
   "saved-card": "Card",
-  plan: "Plan",
+  // Mesita One is off (MESITA-6959): the page holds only Premier subscriptions.
+  plan: "Subscriptions",
   share: "Share Mesita",
   settings: "Settings",
   contact: "Contact",

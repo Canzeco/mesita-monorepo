@@ -27,8 +27,10 @@
 // guests get 30").
 // Free 3, Pro 10 since MESITA-5135 (Pato, 2026-11-28: "from 3 reservations to
 // 10 reservations per month, that's it").
+// Free 10, the same as Pro, since MESITA-6959 (Pato, 2026-12-14: Mesita One
+// is off at launch, so no guest meets a paywall on reservations).
 export const RESERVATION_CAP_BY_PLAN = {
-  free: 3,
+  free: 10,
   premium: 10,
 } as const;
 

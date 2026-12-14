@@ -65,8 +65,14 @@ export function blocked(view: GuestPlanView | null): boolean {
 /** Mesita One would unblock this guest: offer it. The web also asks that
  *  `used` is under Mesita One's cap; consumer-plan-get sends only the guest's
  *  own cap, so that check is the server's (create refuses past the cap). */
-export function offerPro(view: GuestPlanView | null): boolean {
-  return blocked(view) && view!.plan === "free" && view!.cap_override === false;
+/** MESITA ONE IS OFF AT LAUNCH (MESITA-6959, Pato 2026-12-14: "remove it").
+ *  Every guest gets 10 reservations a month (the server's
+ *  RESERVATION_CAP_BY_PLAN), nothing offers the upgrade, and Me has no Plan
+ *  tile. The code stays: turn this on to sell it again. */
+export const MESITA_ONE_ON = false;
+
+export function offerPro(view: GuestPlanView | null, on: boolean = MESITA_ONE_ON): boolean {
+  return on && blocked(view) && view!.plan === "free" && view!.cap_override === false;
 }
 
 export type ReturnOutcome =
