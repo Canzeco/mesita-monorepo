@@ -4,7 +4,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 
 **The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Payments** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Payments turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
 
-**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit. *Onboarded* means the place has held an approved credit line. *Activity* is the group of read-only record pages (Monitor in the code).
+**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held an approved credit line. *Activity* is the group of read-only record pages (Monitor in the code).
 
 ## Map of every page
 
@@ -31,7 +31,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
-"Team" means the owner, editors and staff. The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
+"Team" means the owner, editors, viewers and staff. The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
 
 ## Topics
 
