@@ -25,7 +25,7 @@ Nothing for places and no Referrals sit on this page. Under a link's hand-off (`
 
 ## `/referrals`
 
-`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`; since MESITA-6886 the same block is drawn under the Create page (`embedded`), which is where the menus reach it. The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar shows here, App lit (MESITA-6848; it was off).
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`; the menus reach it through the Referrals card at the top of the Create page (MESITA-6888). The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar shows here, App lit (MESITA-6848; it was off).
 
 ## `/business`
 
