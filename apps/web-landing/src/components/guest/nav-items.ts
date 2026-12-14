@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
-import { Compass, Gift, Smartphone } from "lucide-react";
+import { CirclePlus, Compass, Store } from "lucide-react";
+import { Yum } from "./icons/yum";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE PHONE BAR'S THREE ITEMS (MESITA-6826, Pato 2026-12-13: "in the guest
+// THE PHONE BAR'S FOUR ITEMS (three until MESITA-6886) (MESITA-6826, Pato 2026-12-13: "in the guest
 // version in the bottom menu i want three things. (create, discover, app) in
-// web version"): Discover · Referrals · Get App since MESITA-6880 (Create is a bar on Discover), as the wide side menu starts
+// web version"): Discover · Create · Consumer App · Business App since MESITA-6886, as the wide top menu has
 // (shell/TopBar). App opens /app, the Consumers page with Get the app's QR;
 // the web never signs anyone in.
 
@@ -24,10 +25,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // "don't use that logo for discover, use a brujula"; MESITA-6705 had put
   // the Mesita mark there).
   { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home" },
-  // Create is no tab since MESITA-6880: a bar on top of Discover opens it.
-  // Referrals and Get App (MESITA-6877, Pato: "the menu must say Discover,
-  // Create, Referrals, Get App … for both narrow and wide"). Get App opens
-  // /app, which on a phone holds both apps, Consumers and Business.
-  { href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" },
-  { href: routeHref("app"), Icon: Smartphone, labelKey: "guest.nav.getApp", tab: "app" },
+  // Create and Get App (MESITA-6886, Pato: "Mesita. Discover. Create. Get
+  // App."): Referrals lives inside the Create page, both apps inside Get App
+  // (/app). The wide top menu has the same four.
+  { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
+  // Consumer App and Business App (MESITA-6886, canvas G): the two apps' pages.
+  { href: routeHref("app"), Icon: Yum, labelKey: "guest.nav.consumerApp", tab: "app" },
+  { href: routeHref("business"), Icon: Store, labelKey: "guest.nav.businessApp", tab: "business" },
 ];

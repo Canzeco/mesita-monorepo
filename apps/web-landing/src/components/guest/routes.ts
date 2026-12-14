@@ -20,7 +20,7 @@
 // lights App.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "create" | "home" | "search" | "app" | "referrals";
+export type GuestTab = "create" | "home" | "search" | "app" | "business" | "referrals";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 export type RouteKind = "tab" | "page" | "panel";
@@ -58,16 +58,19 @@ export const ROUTE_MAP = {
   app: row("/app", "app", "tab", null),
   // Its pink header keeps only the mark; the bottom bar is its menu
   // (MESITA-6826, Pato: "the menu must be at the bottom").
-  business: row("/business", "app", "page", "app"),
+  // Business App is its own tab since MESITA-6886 (Pato: "Discover, Create,
+  // Consumer App, Business App. FOUR ITEMS").
+  business: row("/business", "business", "tab", null),
   // Referrals (MESITA-6712): its own page, no longer only a modal.
   // The bar shows here too (MESITA-6848): without it a phone had no way out.
-  // Its own tab since MESITA-6877 (Pato: the menu is Discover · Create ·
-  // Referrals · Get App).
-  referrals: row("/referrals", "referrals", "tab", null),
-  // Create (MESITA-6706): one big field that opens Add a place. A page inside
-  // Discover since MESITA-6880 (Pato: "not own page, it must go inside
-  // discover"): Discover's Create bar opens it and Discover stays lit.
-  create: row("/create", "home", "page", "home"),
+  // Inside Create since MESITA-6886 (Pato: "inside create page include the
+  // referrals page"): Create's page shows it under its own block, and this
+  // address lights Create.
+  referrals: row("/referrals", "create", "page", "create"),
+  // Create (MESITA-6706): one big field that opens Add a place. A tab again
+  // since MESITA-6886 (MESITA-6880 had put it inside Discover behind a bar),
+  // with Referrals inside it.
+  create: row("/create", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

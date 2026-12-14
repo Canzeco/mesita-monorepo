@@ -23,7 +23,7 @@ export const HOME_WORDMARK_CLASS =
  *  run into the white bands (`.guest-dark` in globals.css). */
 export const GUEST_PINK = "#ffffff";
 
-/** THE WIDE SIDE MENU (MESITA-6884, back in place of MESITA-6879's top bar):
- *  from md the menu is a column at the left (shell/TopBar), so a page that
- *  fills the window (Discover) is the window's full height from md. */
-export const WIDE_PAGE_H = "md:h-dvh";
+/** THE WIDE TOP MENU (MESITA-6886, in place of MESITA-6884's side menu):
+ *  from md a 72px bar runs across the window's top (shell/TopBar), so a page
+ *  that fills the window (Discover) is the window's height less the bar. */
+export const WIDE_PAGE_H = "md:h-[calc(100dvh-72px)]";
