@@ -7,7 +7,6 @@ import { Compass, Gift, CirclePlus, Smartphone, Store, type LucideIcon } from "l
 import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { openAppDialog } from "../app/open-app-dialogs";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
 
@@ -53,20 +52,23 @@ function Row({
   on = false,
   href,
   onOpen,
+  sub = false,
 }: {
   icon: LucideIcon;
   label: string;
   on?: boolean;
   href?: string;
   onOpen?: () => void;
+  /** A nested row, under Get App: shorter, smaller (MESITA-6877). */
+  sub?: boolean;
 }) {
   const inner = (
     <>
-      <Icon className="h-[26px] w-[26px] shrink-0" strokeWidth={on ? 2.4 : 1.8} aria-hidden />
+      <Icon className={sub ? "h-[22px] w-[22px] shrink-0" : "h-[26px] w-[26px] shrink-0"} strokeWidth={on ? 2.4 : 1.8} aria-hidden />
       <span className="truncate">{label}</span>
     </>
   );
-  const className = cn(ITEM, on ? ITEM_ON : ITEM_OFF);
+  const className = cn(ITEM, sub && "h-11 text-[15px]", on ? ITEM_ON : ITEM_OFF);
   if (href && !onOpen)
     return (
       <Link href={href} aria-current={on ? "page" : undefined} className={className}>
@@ -105,31 +107,22 @@ export function TopBar() {
         {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
         <span className="font-extrabold">Mesita</span>
       </Link>
-      {/* The rows sit in the menu's middle (MESITA-6717), Discover first,
-          then Create, a hairline, then the three pages (MESITA-6828). */}
+      {/* THE MENU SINCE MESITA-6877 (Pato 2026-12-13: "the menu must say
+          Discover, Create, Referrals, Get App (Get App must contain both the
+          landing page for businesses and for consumers, but kinda nested)";
+          "remove the get app black button below"): four rows in the menu's
+          middle, Get App's two pages indented under it. */}
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
-        {/* Create wears the AI sparkles (MESITA-6711, Pato: "use the icon for
-            magic … like ai icon"). */}
-        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
+        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={lit === "home" || lit === "search"} />
         <Row icon={CirclePlus} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
-        {/* A hairline splits what a guest does (Discover, Create) from the
-            pages about Mesita (MESITA-6828, Pato 2026-12-13: Discover above
-            Create, and the thin line). */}
-        <hr aria-hidden className="mx-3 my-2 border-0 border-t border-[#ebebeb]" data-menu-divider />
-        {/* A hungry smile for Consumer (MESITA-6874; a laughing face in MESITA-6865). */}
-        <Row icon={Yum} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} />
-        <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
         <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
+        <Row icon={Smartphone} label={t("guest.nav.getApp")} href={routeHref("app")} on={consumers || business} />
+        <div className="flex flex-col gap-0.5 pl-6" data-menu-get-app>
+          {/* A hungry smile for Consumer (MESITA-6874). */}
+          <Row icon={Yum} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} sub />
+          <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} sub />
+        </div>
       </nav>
-      <button
-        type="button"
-        onClick={() => openAppDialog("app")}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141414] text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
-        data-menu-get-app
-      >
-        <Smartphone className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-        {t("guest.nav.app")}
-      </button>
       {/* Terms and Privacy left the Consumers page for here (MESITA-6804). */}
       <div className="-mb-3 flex justify-center gap-5">
         {(["terms", "privacy"] as const).map((page) => (
