@@ -63,7 +63,7 @@ serveJson("business-place-monitor-list", async (req) => {
     return json({ ok: false, error: "kind must be visits, vouchers, gifts, payments or credits" }, 400);
   }
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
-  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
+  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (b.id != null && !isUuid(b.id)) return json({ ok: false, error: "id must be a uuid" }, 400);
   const before = (b.before ?? null) as { rank?: unknown; at?: unknown; id?: unknown } | null;
   if (

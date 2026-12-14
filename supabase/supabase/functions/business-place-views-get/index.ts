@@ -39,7 +39,7 @@ serveJson("business-place-views-get", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   const period = bodyRes.body.period;
-  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
+  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

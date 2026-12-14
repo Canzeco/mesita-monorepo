@@ -34,7 +34,7 @@ serveJson("business-place-payouts-get", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, before, period } = bodyRes.body;
-  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
+  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (before != null && (typeof before !== "string" || !/^po_[A-Za-z0-9]+$/.test(before))) {
     return json({ ok: false, error: "before must be a payout id" }, 400);
