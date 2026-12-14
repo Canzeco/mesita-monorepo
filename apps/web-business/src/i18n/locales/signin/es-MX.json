@@ -3,7 +3,5 @@
   "errorOauthFailed": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
   "errorGoogleOnly": "Mesita Business inicia sesión con una cuenta de Google. Entra con Google para continuar.",
   "googleOnly": "Solo cuentas de Google",
-  "signingIn": "Iniciando sesión…",
-  "signingInSub": "Buscando tus lugares en Mesita.",
   "startFailed": "No pudimos abrir el inicio de sesión con Google. Inténtalo de nuevo."
 }

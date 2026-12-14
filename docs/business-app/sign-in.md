@@ -17,7 +17,7 @@ A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `
 ## Where a new session goes
 
 1. Google returns to `/auth/callback` (`src/app/auth/callback/route.ts`), which exchanges the code for a session; a failed exchange goes to `/?error=oauth_failed`.
-2. `/auth/post-signin` (`src/app/auth/post-signin/page.tsx`) shows "Signing you in… Finding your places on Mesita." while it calls `business-identity-get`.
+2. `/auth/post-signin` (`src/app/auth/post-signin/page.tsx`) draws nothing: it calls `business-identity-get` and answers with a plain redirect. It has no loading screen on purpose (MESITA-6867): one made Next paint a "Signing you in…" page with the onboarding steps before every hop, on each return visit too.
 3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands as an editor), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
 4. Then it routes, first match wins:
    - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`;
