@@ -214,6 +214,7 @@ export const DOCS_DOMAINS = [
   "gifts",
   "guest-web",
   "languages",
+  "links",
   "managers",
   "map",
   "mobile-app",

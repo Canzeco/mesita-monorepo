@@ -1,6 +1,6 @@
 # Shared links on the web
 
-The phone app shares https links on mesita.ai: a place, a gift, a referral code, a reservation, a table's QR. Whoever opens one may not have the app, so mesita.ai answers each address with something useful: the place's own page, a read-only gift card, the referral code with a copy button, or a page that hands the same path to the app. It also publishes the two association files that let a phone open these links straight in the app. A place link is [A place on the web](place.md); this page is everything else.
+The phone app shares https links on mesita.ai: a place, a gift, a referral code, a reservation, a table's QR. Whoever opens one may not have the app, so mesita.ai answers each address with something useful: the place's own page, a read-only gift card, the referral code with a copy button, or a page that hands the same path to the app. It also publishes the two association files that let a phone open these links straight in the app. A place link is [A place on the web](place.md); this page is everything else. Every link side by side, with the app and without it, is [Links](../links/README.md).
 
 ## A gift, `/g/<token>`
 
