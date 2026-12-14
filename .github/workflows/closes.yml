@@ -11,6 +11,12 @@ name: closes
 # draft opens without them and gets them later, which is why `edited` is in the event
 # list. Unfiltered on purpose: a required check that a path filter skips blocks the PR
 # as "Expected" forever. The body is read through env, never interpolated into the script.
+#
+# THE BUSINESS TWIN (Pato, 2026-12-13, MESITA-6845; Rules §2, MESITA-6640): Business has two
+# surfaces, the Mesita Business phone app (apps/mobile/src/app-business, features/business) and
+# apps/web-business/src. A PR that changes one and not the other carries `Business: none — <why>`
+# (a clause of at least four words) or `Business: MESITA-<id>`, the issue carrying the twin.
+# Test files do not count. scripts/closes.test.ts runs that step too.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -23,6 +29,9 @@ jobs:
   closes:
     name: PR closes its issue
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Body carries Closes MESITA-<id> and a Docs line, and the branch carries the same id
         env:
@@ -61,3 +70,35 @@ jobs:
             exit 1
           fi
           echo "ok: Closes MESITA-${ID} on ${HEAD}; $(printf '%s\n' "$BODY" | grep -E '^Docs: ' | head -1)"
+      - name: List the files this PR changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+      - name: A Business change on one surface carries its twin or a Business line
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          CHANGED: ${{ runner.temp }}/changed.txt
+        run: |
+          BODY=$(printf '%s' "$BODY" | tr -d '\r')
+          FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
+          WEB=$(printf '%s\n' "$FILES" | grep -E '^apps/web-business/src/' | head -1 || true)
+          PHONE=$(printf '%s\n' "$FILES" | grep -E '^apps/mobile/src/(app-business|features/business)/' | head -1 || true)
+          if [ -z "$WEB" ] && [ -z "$PHONE" ]; then
+            echo "ok: no Business surface changed"
+            exit 0
+          fi
+          if [ -n "$WEB" ] && [ -n "$PHONE" ]; then
+            echo "ok: both Business surfaces changed"
+            exit 0
+          fi
+          BUSINESS_OK='^Business: (MESITA-[0-9]+|none (—|-) [[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){3,})[[:space:]]*$'
+          LINE=$(printf '%s\n' "$BODY" | grep -E "$BUSINESS_OK" | head -1 || true)
+          if [ -n "$LINE" ]; then
+            echo "ok: one Business surface changed; $LINE"
+            exit 0
+          fi
+          if [ -n "$WEB" ]; then CHANGED_SIDE="the web ($WEB)"; OTHER="the phone app (apps/mobile/src/app-business, features/business)"; else CHANGED_SIDE="the phone app ($PHONE)"; OTHER="the web (apps/web-business/src)"; fi
+          echo "::error::BUSINESS TWIN MISSING: this PR changes Business on $CHANGED_SIDE and not on $OTHER — Business has two surfaces and a relevant change lands on both — make the same change on the other side in this PR, or add 'Business: MESITA-<id>' naming the issue that carries the twin, or 'Business: none — <why>' (at least four words) when the other side needs nothing; deno task land --business none:<why> writes it (Rules §2, MESITA-6640)"
+          exit 1

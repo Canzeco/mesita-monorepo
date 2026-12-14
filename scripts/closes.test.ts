@@ -4,7 +4,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { parse } from "@std/yaml";
 
 type Workflow = {
-  jobs: { closes: { steps: { run?: string }[] } };
+  jobs: { closes: { steps: { name?: string; run?: string }[] } };
 };
 
 const wf = parse(
@@ -108,4 +108,71 @@ Deno.test("closes.yml: the other refusals still fire", async () => {
   const ok = await check("Closes MESITA-1\nDocs: docs/a.md");
   assertEquals(ok.ok, true, ok.out);
   assertStringIncludes(ok.out, "ok: Closes MESITA-1");
+});
+
+// THE BUSINESS TWIN (MESITA-6845): the step that reads the PR's changed files.
+const twin = wf.jobs.closes.steps.find((s) =>
+  s.name?.startsWith("A Business change")
+)!.run!;
+
+async function business(
+  body: string,
+  files: string[],
+): Promise<{ ok: boolean; out: string }> {
+  // The changed-file list arrives on stdin: test:rules may read and run bash, never write.
+  const child = new Deno.Command("bash", {
+    args: ["--noprofile", "--norc", "-eo", "pipefail", "-c", twin],
+    env: { BODY: body, CHANGED: "/dev/stdin" },
+    stdin: "piped",
+    stdout: "piped",
+    stderr: "piped",
+  }).spawn();
+  const w = child.stdin.getWriter();
+  await w.write(new TextEncoder().encode(files.join("\n") + "\n"));
+  await w.close();
+  const { code, stdout, stderr } = await child.output();
+  const dec = new TextDecoder();
+  return { ok: code === 0, out: dec.decode(stdout) + dec.decode(stderr) };
+}
+
+const WEB = "apps/web-business/src/app/places/[id]/bids/page.tsx";
+const PHONE = "apps/mobile/src/features/business/screens/bids-screen.tsx";
+
+Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business line", async () => {
+  for (
+    const files of [[WEB], [PHONE], [
+      PHONE,
+      "apps/mobile/src/app-business/business/places.tsx",
+    ]]
+  ) {
+    const r = await business("Closes MESITA-1\nDocs: docs/a.md", files);
+    assert(!r.ok, `${files} passed`);
+    assertStringIncludes(r.out, "BUSINESS TWIN MISSING");
+  }
+  const short = await business("Closes MESITA-1\nBusiness: none — copy only", [
+    WEB,
+  ]);
+  assert(!short.ok, "a three-word reason passed");
+});
+
+Deno.test("closes.yml: both surfaces, neither, tests only, or a valid Business line pass", async () => {
+  const cases: [string, string[]][] = [
+    ["Closes MESITA-1", [WEB, PHONE]],
+    ["Closes MESITA-1", [
+      "apps/web-admin/src/app/page.tsx",
+      "apps/mobile/src/app/(tabs)/pay/index.tsx",
+    ]],
+    ["Closes MESITA-1", ["apps/web-business/src/lib/money.test.ts"]],
+    ["Closes MESITA-1\nBusiness: MESITA-42", [WEB]],
+    ["Closes MESITA-1\r\nBusiness: none — the phone has no payouts page", [
+      WEB,
+    ]],
+    ["Closes MESITA-1\nBusiness: none - a fix in phone-only push code", [
+      PHONE,
+    ]],
+  ];
+  for (const [body, files] of cases) {
+    const r = await business(body, files);
+    assert(r.ok, `${JSON.stringify(body)} ${files}: ${r.out}`);
+  }
 });
