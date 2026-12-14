@@ -23,7 +23,7 @@ Accounts are created with controller properties, not a Stripe account `type` (`a
 | `losses.payments` | `stripe` | Stripe carries a negative balance the place cannot repay |
 | `requirement_collection` | `stripe` | Stripe verifies identity, business and bank account; Mesita handles no documents |
 
-Capabilities are `card_payments` and `transfers`; the business profile carries MCC 5812 (restaurants), the owner's email, and `metadata.place_id`.
+Capabilities are `card_payments` and `transfers`; the business profile carries MCC 5812 (restaurants) and `metadata.place_id`. No email is set: Stripe's onboarding asks the owner for one, because a prefilled Mesita sign-in that already has a Stripe login (a Google one above all) locks the owner out of the setup (MESITA-6961).
 
 The account is created with the API version `2026-06-24.preview` (`CONNECT_API_VERSION`, overridable by the env var `STRIPE_CONNECT_API_VERSION`), the first that accepts this combination. If Stripe refuses the Express pair, the door creates the account with no dashboard and the same money posture (`CONNECT_CONTROLLER_NO_DASHBOARD`). The fee payer and the dashboard type can never change on an existing account.
 

@@ -778,7 +778,7 @@ export async function accountForRead(
 }
 
 /** What the hosted onboarding is told before the owner types anything. */
-export function accountCreateParams(args: { placeId: string; country: ConnectCountry; name: string | null; website: string | null; email: string | null }) {
+export function accountCreateParams(args: { placeId: string; country: ConnectCountry; name: string | null; website: string | null }) {
   const profile: Record<string, unknown> = { mcc: "5812" };
   if (args.name) profile.name = args.name.slice(0, 100);
   if (args.website && /^https:\/\//i.test(args.website)) profile.url = args.website;
@@ -786,7 +786,6 @@ export function accountCreateParams(args: { placeId: string; country: ConnectCou
     country: args.country,
     capabilities: CONNECT_CAPABILITIES,
     business_profile: profile,
-    ...(args.email ? { email: args.email } : {}),
     metadata: { place_id: args.placeId },
   };
 }
