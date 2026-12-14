@@ -84,13 +84,13 @@ export function AppDialogs() {
                   {
                     app: "mesita",
                     Icon: Yum,
-                    name: "consumers",
-                    line: "iphoneLine",
+                    name: "consumerApp",
+                    line: "consumerLine",
                   },
                   {
                     app: "business",
                     Icon: Store,
-                    name: "businesses",
+                    name: "businessApp",
                     line: "businessLine",
                   },
                 ] as const
@@ -115,6 +115,7 @@ export function AppDialogs() {
                         )}
                         <span className="font-semibold text-white/70">
                           {" "}
+                          {/* The menu's own names (MESITA-6930). */}
                           · {t(`guest.nav.${name}`)}
                         </span>
                       </span>
