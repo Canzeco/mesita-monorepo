@@ -124,7 +124,7 @@ export function CreateDialog({
             name={t("guest.create.choice.premier")}
             listCents={premier.totalCents}
             chargeCents={charge(premier.totalCents)}
-            sub={t("guest.create.choice.premierSum", { place: usd(premier.totalCents - premier.planCents), plan: usd(premier.planCents) })}
+            sub={t("guest.create.choice.premierSum")}
             items={["all", "first", premier.renews ? "renews" : "once"].map((k) => t(`guest.create.choice.premierGets.${k}`))}
           />
         </div>

@@ -16,8 +16,8 @@ select ok((select (premier_pro_cents ? 'default') and (premier_max_cents ? 'defa
   'each product has its price');
 select is((select array[(premier_pro_cents ->> 'default')::int, (premier_max_cents ->> 'default')::int] from public.platform_prices),
   array[20000, 100000], 'Premier is US$200 a year (MESITA-6902); the retired Max stays stored at US$1,000');
-select is((select (place_create_cents ->> 'default')::int from public.platform_prices), 5000,
-  'creating a place is US$50, one time (MESITA-6902)');
+select is((select (place_create_cents ->> 'default')::int from public.platform_prices), 2000,
+  'creating a place is US$20, one time (MESITA-6951)');
 
 select lives_ok($$update public.platform_prices set premier_pro_cents = '{"default": 12000}', updated_by = 'pato@probe'$$,
   'one price saves');

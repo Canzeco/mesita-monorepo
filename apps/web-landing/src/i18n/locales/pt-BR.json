@@ -424,7 +424,7 @@
         "create": "Adicionar",
         "premier": "Adicionar + Premier",
         "once": "uma única vez",
-        "premierSum": "{{place}} + {{plan}} por um ano",
+        "premierSum": "O lugar e um ano de Premier",
         "createGets": {
           "built": "Uma IA monta o perfil com informações da web",
           "facts": "Fotos, horários, avaliações e preços",
