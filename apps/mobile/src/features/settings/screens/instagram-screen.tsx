@@ -349,7 +349,8 @@ const styles = StyleSheet.create({
   circle: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
   stack: { gap: space.md },
   // The ink card (MESITA-6966).
-  ink: { backgroundColor: colors.ink, borderRadius: radius["2xl"], padding: space.xl, gap: space.lg },
+  // Wine, never black (MESITA-6968).
+  ink: { backgroundColor: colors.wine, borderRadius: radius["2xl"], padding: space.xl, gap: space.lg },
   markBox: { width: 52, height: 52, borderRadius: radius.xl, backgroundColor: colors.onInkWash, alignItems: "center", justifyContent: "center" },
   inkWords: { gap: 4 },
   inkPill: { alignSelf: "flex-start", height: 28, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.onInkWash },

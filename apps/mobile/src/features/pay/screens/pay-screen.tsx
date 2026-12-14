@@ -108,7 +108,7 @@ export function PayScreen({
     <View style={styles.page}>
       {/* THE PAY PAGE (MESITA-6779, the canvas Pato approved): no header, the
           grey page from the status bar down. A live bid first, then Pay Bill
-          as one wide black tile (See your bill while a bill is open), green
+          as one wide wine tile (See your bill while a bill is open), green
           Buy Credits beside blue Bid Credits, the Method and Tickets half
           tiles, and the white My Credits box. */}
       <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }]}>
@@ -363,7 +363,8 @@ const styles = StyleSheet.create({
   liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   // The three money tiles: 183 tall, a 56 circle over a bold name and a line.
   tile: { minHeight: 152, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
-  tileBill: { backgroundColor: colors.meHero },
+  // Wine, never black (Pato, MESITA-6968).
+  tileBill: { backgroundColor: colors.wine },
   billLine: { color: colors.onInk, opacity: 0.9, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
