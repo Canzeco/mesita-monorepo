@@ -4,7 +4,8 @@ import { useEffect, type ReactNode } from "react";
 
 // A SMALL MODAL CARD for the place screens (MESITA-6437): the dots menu and
 // the Maps ask. A backdrop, Escape and a tap outside close it. Not a sheet,
-// and no animation.
+// and no animation. The Design canvas's sheet since MESITA-6948: white, 24px
+// corners, over a darker blurred backdrop.
 export function PlaceDialog({
   open,
   onClose,
@@ -31,14 +32,14 @@ export function PlaceDialog({
         type="button"
         aria-label="Close"
         tabIndex={-1}
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className="bg-card text-card-foreground relative w-full max-w-sm overflow-hidden rounded-xl shadow-xl"
+        className="relative w-full max-w-[400px] overflow-hidden rounded-[24px] bg-white text-[#171717] shadow-[0_24px_64px_rgba(0,0,0,0.35)]"
       >
         {children}
       </div>

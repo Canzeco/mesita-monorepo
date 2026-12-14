@@ -12,7 +12,7 @@
 
 export type ShareOutcome = "shared" | "cancelled" | "copied" | "failed";
 
-function canShareNatively(data: ShareData): boolean {
+export function canShareNatively(data: ShareData): boolean {
   if (typeof navigator === "undefined" || typeof navigator.share !== "function") return false;
   if (typeof navigator.canShare === "function") {
     try {
@@ -46,7 +46,7 @@ function copyWithTextarea(text: string): boolean {
   }
 }
 
-async function copyToClipboard(text: string): Promise<boolean> {
+export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
