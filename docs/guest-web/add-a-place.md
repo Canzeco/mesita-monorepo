@@ -12,7 +12,7 @@ Add a place is one of the two things a visitor can finish on mesita.ai without t
 - no "what the AI gathers" words since MESITA-6941 (Pato: "remove photos hours location reviews prices, contact and all that"); the six (Photos … Contact, MESITA-6864) left the catalogs;
 - no steps row since MESITA-6898 (Pato: "make this page cleaner"); from `lg` three steps sat under the chips (The AI builds it, Everyone finds it, The owner claims it). Their words stay in the catalogs as `guest.create.uvps.*`.
 
-From `md` all of it sits centred on the photo, the title and the steps centred over the bar, under an even dark shade (MESITA-6841, Pato: "keep the bar centered"). On a phone too since MESITA-6941 (Pato: "vertically centered … it's better"): the Referrals pill stays at the photo's top, and the title, the steps and the field sit as one block in the middle, a pill's height above true centre, under a shade darkest behind the words.
+From `md` all of it sits centred on the photo, the title and the steps centred over the bar, under an even dark shade (MESITA-6841, Pato: "keep the bar centered"), spaced 32px from the Referrals pill to the title, 28px to the steps and 36px to the field (MESITA-6943). On a phone too since MESITA-6941 (Pato: "vertically centered … it's better"): the Referrals pill stays at the photo's top, and the title, the steps and the field sit as one block in the middle, a pill's height above true centre, under a shade darkest behind the words.
 
 From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
 
