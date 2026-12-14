@@ -61,6 +61,18 @@ export const LENSES = [
   { key: "social", label: "Social", picture: FAMILY_PICTURES.social },
 ] as const;
 export type Lens = (typeof LENSES)[number]["key"];
+
+/** A segment of Home's bar: a lens, or Places, a picked city's list. */
+export type BarKey = Lens | "places";
+export type Segment = { key: BarKey; label: string; picture: number };
+
+/** PLACES OR NEARBY AND POPULAR, NEVER BOTH (Pato, 2026-12-14, MESITA-6945:
+ *  "imagine Places Nearby Popular Social are four sections but always either
+ *  (places) or (nearby and popular) are hidden"). A city reads Places ·
+ *  Social; a point Nearby · Popular · Social. */
+const PLACES: Segment = { key: "places", label: "Places", picture: FAMILY_PICTURES.every };
+export const CITY_BAR: readonly Segment[] = [PLACES, LENSES[2]];
+export const POINT_BAR: readonly Segment[] = LENSES;
 export type RankLens = Exclude<Lens, "social">;
 
 /** Home's family row and Menu: All (every family, in the star Popular
