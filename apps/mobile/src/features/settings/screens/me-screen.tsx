@@ -208,8 +208,9 @@ export function MeView({
               );
             })}
           </View>
-          {/* REFERRALS, ONE BLACK BOX THE INK CARD'S SIZE (MESITA-6716, Pato:
-              "in a box the same size than the header"): no pink, the 50% big. */}
+          {/* REFERRALS, ONE BOX THE TOP CARD'S SIZE (MESITA-6716, Pato:
+              "in a box the same size than the header"): white since
+              MESITA-6968, the 50% big. */}
           <Pressable
             testID="me-referrals"
             accessibilityRole="button"
@@ -218,11 +219,11 @@ export function MeView({
             style={({ pressed }) => [styles.card, pressed && pressedStyle]}
           >
             <View style={styles.cardText}>
-              <Text role="label" tone="onInkSoft">Referrals</Text>
-              <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
+              <Text role="label" tone="muted">Referrals</Text>
+              <Text role="title" tone="ink" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
             </View>
             <View style={styles.go}>
-              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.ink} />
+              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
             </View>
           </Pressable>
         </>
@@ -243,12 +244,13 @@ const styles = StyleSheet.create({
     gap: space.lg,
     padding: space.lg,
     borderRadius: radius.panel,
-    backgroundColor: colors.meHero,
+    // Wine, never black (Pato, MESITA-6968: "black is not the color of Mesita").
+    backgroundColor: colors.wine,
   },
   /** The photo wears a 2 pt brand-pink ring. */
   avatarButton: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: colors.brand, alignItems: "center", justifyContent: "center" },
   avatar: { width: 60, height: 60, borderRadius: 30, overflow: "hidden" },
-  avatarEmpty: { backgroundColor: colors.meHeroAvatar, alignItems: "center", justifyContent: "center" },
+  avatarEmpty: { backgroundColor: colors.onWineWash, alignItems: "center", justifyContent: "center" },
   avatarScrim: {
     position: "absolute",
     top: 2,
@@ -295,12 +297,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  /** Referrals under the grid (MESITA-6716): the ink card's ground, corners
-   *  and height (its 68 pt photo plus padding). */
-  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 68 + space.lg * 2, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.meHero },
+  /** Referrals under the grid (MESITA-6716): the top card's corners and
+   *  height (its 68 pt photo plus padding), white with a hairline and a wine
+   *  arrow (MESITA-6968), so Me shows one wine card. */
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 68 + space.lg * 2, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   cardText: { flex: 1, gap: 2 },
   earn: { letterSpacing: -0.6 },
-  go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onInk, alignItems: "center", justifyContent: "center" },
+  go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
   chip: {
     width: 28,
     height: 28,

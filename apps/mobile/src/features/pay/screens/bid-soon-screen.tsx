@@ -88,7 +88,8 @@ const styles = StyleSheet.create({
   blue: { gap: space.md, padding: space.lg, borderRadius: 10, backgroundColor: colors.bid },
   kicker: { marginBottom: space.xs },
   chart: { width: "100%", aspectRatio: 326 / 112 },
-  start: { position: "absolute", left: "7%", top: 0 },
+  // Under the line's start, clear of it (MESITA-6968).
+  start: { position: "absolute", left: "5%", top: "30%" },
   example: { marginTop: 6 },
   end: { position: "absolute", right: 0, top: "46%" },
   axis: { flexDirection: "row", justifyContent: "space-between" },
