@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { cn } from "@/lib/utils";
@@ -282,14 +282,17 @@ export function CreatePage() {
             </div>
           ) : (
             <ul
-              className="flex flex-wrap gap-2 md:justify-center"
+              className="flex flex-wrap gap-x-4 gap-y-1.5 md:justify-center"
               aria-label={t("guest.create.gathersLabel")}
             >
               {GATHERS.map((k) => (
                 <li
                   key={k}
-                  className="inline-flex h-8 items-center rounded-full border border-white/25 bg-white/10 px-3.5 text-[13px] font-semibold text-white backdrop-blur-md md:text-sm"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white/90 md:text-sm"
                 >
+                  {/* Words, not buttons (MESITA-6864, Pato: "looks like
+                      buttons"): a small check, no border or fill. */}
+                  <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={3} />
                   {t(`guest.create.gathers.${k}`)}
                 </li>
               ))}

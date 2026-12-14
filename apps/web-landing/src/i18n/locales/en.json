@@ -307,7 +307,7 @@
           },
           "premier": {
             "name": "Premier",
-            "line": "Your plan and its end date. Premier puts your place first on the map."
+            "line": "Your plan and its end date. Premier shows your place higher, marked Promoted."
           },
           "payments": {
             "name": "Payments",
@@ -368,7 +368,7 @@
     },
     "create": {
       "title": "Create a place.",
-      "lede": "Type its name. An AI reads the whole web and builds its profile in seconds.",
+      "lede": "Type its name. An AI builds its profile from the whole web in seconds, and every Mesita user around the world can find it.",
       "placeholder": "Restaurant, café or bar name",
       "go": "Create",
       "aiPill": "Built by AI",
@@ -415,7 +415,7 @@
         },
         "premierGets": {
           "all": "Everything in Create",
-          "first": "First on the map for a year",
+          "first": "Shows up higher for a year, marked Promoted",
           "once": "Paid once, never renews",
           "renews": "Renews yearly; turn it off any time"
         }

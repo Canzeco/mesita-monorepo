@@ -73,6 +73,7 @@ function Card({
   photoPosition = "object-center",
   zoomOut = false,
   audience,
+  audienceColor,
   title,
   children,
   buttons,
@@ -82,6 +83,8 @@ function Card({
   photoPosition?: string;
   zoomOut?: boolean;
   audience: string;
+  /** The pill: wine for Consumers, blue for Business (MESITA-6864). */
+  audienceColor: string;
   title: ReactNode;
   children?: ReactNode;
   buttons: ReactNode;
@@ -117,8 +120,8 @@ function Card({
         {/* THE LOGO LABEL (MESITA-6862, Pato: "Logo Mesita for Consumers,
             Logo Mesita for Business"): the Mesita mark, then the words,
             white on glass. */}
-        <span className="inline-flex h-9 items-center gap-2 rounded-full bg-black/35 py-1 pr-3.5 pl-1 text-[15px] font-bold backdrop-blur-md">
-          <span className="flex size-7 items-center justify-center rounded-full bg-[#940543]">
+        <span className={`inline-flex h-9 items-center gap-2 rounded-full py-1 pr-3.5 pl-1.5 text-[15px] font-bold ${audienceColor}`}>
+          <span className="flex size-6 items-center justify-center">
             <Image src="/brand/mark-white.svg" alt="" width={16} height={16} className="size-4" />
           </span>
           {audience}
@@ -147,6 +150,7 @@ export function PhoneApps() {
       <Card
         photo="/guest/consumers.webp"
         audience={t("guest.apps.forConsumers")}
+        audienceColor="bg-[#940543]"
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
         title={<Accent text={t("guest.apps.consumerLine")} />}
@@ -165,6 +169,7 @@ export function PhoneApps() {
         photo="/guest/business-owner.webp"
         zoomOut
         audience={t("guest.apps.forBusinesses")}
+        audienceColor="bg-[#2563eb]"
         title={<Accent text={t("guest.apps.businessLine")} />}
         buttons={
           <>
