@@ -86,7 +86,7 @@ import {
   type RecipeRow,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
-import { FEED_KEYS, FEEDS, type FeedKey, HOME_SPLIT, isIdleLane, LIVE_FEED_KEYS, perWeave, splitBatch } from "./discovery-feeds";
+import { FEED_KEYS, FEEDS, type FeedKey, isIdleLane, LIVE_FEED_KEYS, perWeave, splitBatch } from "./discovery-feeds";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

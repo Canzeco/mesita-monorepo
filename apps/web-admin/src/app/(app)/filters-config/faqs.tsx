@@ -29,11 +29,10 @@ const TIMING_X: readonly [string, string, string, string][] = [
 // Which screen reads which lane (the How ranking works card's list until
 // MESITA-5280).
 const USES: readonly [string, string][] = [
-  ["Home › Nearby", "Nearby Organic + Nearby Inorganic"],
-  ["Home › Popular", "Popular Organic + Popular Inorganic"],
-  ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
-  ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
-  ["The place screen's score", "Popular Organic"],
+  ["Home › Places", "Places Organic + Places Inorganic. Home is one list since MESITA-6958: the Nearby and Popular lanes are read by nothing, and their saved numbers are kept for the day the two lists come back."],
+  ["Home › a family chip", "Places, inside that family."],
+  ["Chat", "Places Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
+  ["The place screen's score", "Places Organic"],
   ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
   ["Buy Credits", "Buy Credits Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Pay Bill", "Pay Bill Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
@@ -98,7 +97,7 @@ export const RANKING_FAQS: readonly Faq[] = [
       <>
         <p>
           A lane is one ranked list. Every feed has two: an Organic lane and an Inorganic lane, its ad slots.
-          Nearby Organic is close, Popular Organic is well known in a wider circle, Map and City Organic is the Search
+          Places Organic is Home&apos;s one list: good places around the guest. Map and City Organic is the Search
           map&apos;s order and a picked city&apos;s.
         </p>
         <p>
@@ -333,8 +332,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It sets how hard Rush now moves the score. Nearby is 4: a guest there is going out now, so a typical open
-          place gets about × 2.9 and a closed one keeps about × 0.2. Popular and the Map are 0.5: there Timing only
+          It sets how hard Rush now moves the score. Places starts at 2: a typical open place gets about × 1.7 and a
+          closed one keeps about × 0.5, so open places lead without burying a great one that opens later. The Map is 0.5: there Timing only
           breaks ties between similar places (about × 1.1 open, × 0.8 closed), so the best places stay on top even
           when they open later. 0 turns Timing off.
         </p>
