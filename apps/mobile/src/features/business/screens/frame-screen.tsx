@@ -11,12 +11,13 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
+import { PerformanceStrip } from "../components/performance-strip";
 import { SetUpPayments } from "../components/set-up-payments";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
@@ -150,7 +151,8 @@ function Frame({ children }: { children: ReactNode }) {
       <View style={styles.page}>
         {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) ? (
           <ScrollView style={styles.page} contentContainerStyle={styles.locked}>
-            <PageHead title={TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
+            <PageHead title={isPerformance(openTab) ? "Activity" : TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
+            {isPerformance(openTab) ? <PerformanceStrip placeId={placeId} tab={openTab} locked /> : null}
             <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
           </ScrollView>
         ) : (
