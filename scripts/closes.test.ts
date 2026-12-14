@@ -158,6 +158,8 @@ Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business
 Deno.test("closes.yml: both surfaces, neither, tests only, or a valid Business line pass", async () => {
   const cases: [string, string[]][] = [
     ["Closes MESITA-1", [WEB, PHONE]],
+    // MESITA-6860: the Business side menu lives in shared components.
+    ["Closes MESITA-1", [WEB, "apps/mobile/src/components/side-menu.tsx"]],
     ["Closes MESITA-1", [
       "apps/web-admin/src/app/page.tsx",
       "apps/mobile/src/app/(tabs)/pay/index.tsx",
