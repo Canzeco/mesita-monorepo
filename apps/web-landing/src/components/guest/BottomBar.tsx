@@ -37,9 +37,10 @@ export function BottomBar() {
       // bar shows.
       hidden={!barShowsOn(pathname) || typing}
       className={cn(
-        // White like the header (MESITA-6686, `.guest-dark`): ink words, the
-        // lit item an ink circle with a white icon.
-        "guest-web guest-dark border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
+        // Wine on the web (MESITA-6891, Pato 2026-12-14; the phone app's bar
+        // stays white): white words, the lit item a white circle with a wine
+        // icon.
+        "guest-web fixed border-t-[#940543] bg-[#940543] text-white inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar
@@ -53,9 +54,7 @@ export function BottomBar() {
           // with a wine icon, a semibold white label and a 4px bar on top.
           const className = cn(
             "type-meta relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
-            active
-              ? "text-foreground"
-              : "text-muted-foreground hover:text-foreground",
+            active ? "text-white" : "text-white/75 hover:text-white",
           );
           const here = pathname === item.href;
           const modified = (event: PointerEvent | MouseEvent) =>
@@ -82,12 +81,12 @@ export function BottomBar() {
               className={className}
             >
               {active && (
-                <span className="bg-primary absolute -top-2 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
+                <span className="absolute -top-2 bg-white left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
               )}
               <span
                 className={cn(
                   "relative flex h-8 w-8 items-center justify-center rounded-full transition",
-                  active && "bg-primary text-primary-foreground",
+                  active && "bg-white text-[#940543]",
                 )}
               >
                 <Icon

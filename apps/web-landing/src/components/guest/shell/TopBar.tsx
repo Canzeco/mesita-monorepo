@@ -13,21 +13,23 @@ import { isAtRoute, routeHref } from "../routes";
 // THE WIDE TOP MENU (MESITA-6886, Pato 2026-12-13: "don't include mini shit.
 // use top menu"; then "Discover, Create, Consumer App, Business App. FOUR
 // ITEMS", canvas F and G; it replaces the side
-// menu of MESITA-6884). From md (768px) up, a 72px white bar across the
+// menu of MESITA-6884). From md (768px) up, a 72px wine bar (MESITA-6891,
+// Pato 2026-12-14: "make the menu wine color … only on web. keep it white on
+// mobile": apps/mobile's bar stays white) across the
 // window, sticky, Mesita and the four items together in the centre:
 //
 //     [M] Mesita   ◎ Discover   ⊕ Create   ☺ Consumer App   ⌂ Business App
 //
 // Plain links, no dropdowns and no sub-rows: Referrals lives inside the
 // Create page. The page you are on is
-// bold with a thicker icon. Below md the phone header and the bottom bar
+// bold on a faint white pill, with a thicker icon. Below md the phone header and the bottom bar
 // (the same four items, nav-items.ts) stay.
 const ITEM =
-  "flex h-11 items-center gap-2 rounded-full px-4 text-base whitespace-nowrap transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]";
+  "flex h-11 items-center gap-2 rounded-full px-4 text-base whitespace-nowrap transition outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white";
 
 function Item({ icon: Icon, label, href, on }: { icon: LucideIcon; label: string; href: string; on: boolean }) {
   return (
-    <Link href={href} aria-current={on ? "page" : undefined} className={cn(ITEM, on ? "font-bold" : "font-normal")}>
+    <Link href={href} aria-current={on ? "page" : undefined} className={cn(ITEM, on ? "bg-white/15 font-bold text-white" : "font-normal text-white/85")}>
       <Icon className="size-[22px] shrink-0" strokeWidth={on ? 2.4 : 1.8} aria-hidden />
       {label}
     </Link>
@@ -40,18 +42,16 @@ export function TopBar() {
   const pathname = usePathname() ?? "/";
   return (
     <header
-      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#d4d4d4] bg-white px-8 text-[#141414] md:flex"
+      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 bg-[#940543] px-8 text-white md:flex"
       data-guest-top-bar
     >
       <Link
         href={routeHref("home")}
-        className="flex items-center gap-2.5 rounded-lg p-1 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        className="flex items-center gap-2.5 rounded-lg p-1 text-2xl text-white tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark
       >
-        {/* The white M on the guest app's wine tile (MESITA-6755). */}
-        <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#940543]">
-          <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
-        </span>
+        {/* The white M (MESITA-6755) straight on the wine bar (MESITA-6891). */}
+        <Image src="/brand/mark-white.svg" alt="" width={32} height={32} className="size-8" />
         <span className="font-extrabold">Mesita</span>
       </Link>
       <nav aria-label={t("guest.nav.label")} className="flex items-center gap-1">
