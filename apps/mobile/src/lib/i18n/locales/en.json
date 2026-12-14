@@ -1136,6 +1136,10 @@
       "offline": "No connection.",
       "generic": "Something went wrong.",
       "newerVersion": "This screen needs the newer version of Mesita.",
+      "photoRefused": "This photo can't be used. Try another one.",
+      "photoCheckUnavailable": "Couldn't check this photo. Try again.",
+      "textRefused": "This text can't be used. Change it and try again.",
+      "textCheckUnavailable": "Couldn't check this text. Try again.",
       "changed": "Something changed on our side. Try again in a moment.",
       "noConnection": "No connection",
       "screenFailed": "This screen didn't load. Try again."

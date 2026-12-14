@@ -1146,6 +1146,10 @@
       "offline": "Sem conexão.",
       "generic": "Algo deu errado.",
       "newerVersion": "Esta tela precisa da versão mais nova do Mesita.",
+      "photoRefused": "Esta foto não pode ser usada. Tente outra.",
+      "photoCheckUnavailable": "Não foi possível verificar esta foto. Tente de novo.",
+      "textRefused": "Este texto não pode ser usado. Altere e tente de novo.",
+      "textCheckUnavailable": "Não foi possível verificar este texto. Tente de novo.",
       "changed": "Algo mudou do nosso lado. Tente novamente em instantes.",
       "noConnection": "Sem conexão",
       "screenFailed": "Esta tela não carregou. Tente de novo."

@@ -4,11 +4,21 @@ import { z } from "zod";
 import { anonymousGate } from "@/generated/shared/lib/anonymous-gate";
 import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
+import i18n from "@/lib/i18n/config";
 import { forcedFetch } from "@/lib/pair-state";
 import { report } from "@/lib/report";
 import { currentToken, refreshToken, type Token } from "@/lib/supabase";
 
 // The one way to call the backend (docs/mobile-app/data.md).
+
+// The Edition checks' refusals (MESITA-6908), said in the guest's language:
+// every screen shows a refusal's message as it comes.
+const EDITION_REFUSALS: Record<string, string> = {
+  photo_refused: "app.error.photoRefused",
+  photo_check_unavailable: "app.error.photoCheckUnavailable",
+  text_refused: "app.error.textRefused",
+  text_check_unavailable: "app.error.textCheckUnavailable",
+};
 
 // The real fetch, except in a build that can force a state for `pnpm pair`.
 const post = forcedFetch(fetch);
@@ -290,7 +300,11 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
   if (!envelope.ok) {
     const { ok: _ok, code: rawCode, error: rawError, ...extra } = envelope;
     const code = typeof rawCode === "string" ? rawCode : `http_${status}`;
-    const message = typeof rawError === "string" ? rawError : "Something went wrong.";
+    const message = Object.hasOwn(EDITION_REFUSALS, code)
+      ? i18n.t(EDITION_REFUSALS[code])
+      : typeof rawError === "string"
+      ? rawError
+      : "Something went wrong.";
     if (code === "update_app") emit({ code });
     if (code === "suspended") emit({ code, message });
     if (code === "google_only") emit({ code });

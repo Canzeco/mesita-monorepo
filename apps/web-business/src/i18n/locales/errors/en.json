@@ -3,5 +3,9 @@
   "pageBody": "Mesita didn't answer. Check your connection and try again.",
   "notYoursTitle": "This place isn't yours to open",
   "notYoursBody": "Either it doesn't exist, or you don't run it on Mesita yet.",
-  "noAnswer": "Mesita didn't answer. Check your connection and reload the page before trying again."
+  "noAnswer": "Mesita didn't answer. Check your connection and reload the page before trying again.",
+  "photoRefused": "This photo can't be used. Try another one.",
+  "photoCheckUnavailable": "Couldn't check this photo. Try again.",
+  "textRefused": "This text can't be used. Change it and try again.",
+  "textCheckUnavailable": "Couldn't check this text. Try again."
 }
