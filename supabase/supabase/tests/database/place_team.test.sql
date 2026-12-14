@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(22);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
@@ -103,11 +103,15 @@ select is(
   'viewer/invite', 'an accepted viewer invite is a viewer row'
 );
 select is(
-  (place_transfer_owner('00000000-0000-4000-8000-000000006944',
-    (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null)) ->> 'ok')
-  || '/' || (select string_agg(role, ',' order by consumer_id) from public.place_members
+  place_transfer_owner('00000000-0000-4000-8000-000000006944',
+    (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null)) ->> 'ok',
+  'true', 'the owner can hand the place to a viewer'
+);
+-- A second statement: one statement reads the rows as they were before it.
+select is(
+  (select string_agg(role, ',' order by consumer_id) from public.place_members
     where place_id = '00000000-0000-4000-8000-000000006944' and revoked_at is null),
-  'true/editor,owner', 'the owner can hand the place to a viewer; the old owner becomes an editor'
+  'editor,owner', 'after the handover the old owner is an editor and the viewer the owner'
 );
 
 -- An invite to a deleted place is never taken (MESITA-6604): the place was
