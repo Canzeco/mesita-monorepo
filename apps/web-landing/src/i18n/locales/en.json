@@ -424,7 +424,7 @@
         "create": "Add",
         "premier": "Add + Premier",
         "once": "one time",
-        "premierSum": "{{place}} + {{plan}} for one year",
+        "premierSum": "The place and one year of Premier",
         "createGets": {
           "built": "An AI builds its profile from the web",
           "facts": "Photos, hours, reviews and prices",

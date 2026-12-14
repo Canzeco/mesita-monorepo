@@ -173,12 +173,25 @@ export type PlaceCreateOption = {
   renews_on?: string;
 };
 
-/** The parts of one product: the place at its price, the plan at its
- *  yearly price, both Admin › Pricing's, one in every country (MESITA-6354,
- *  MESITA-6388);
- *  `pack` absent reads the seed. */
-export function placeCreateParts(placeCents: number, plan: PlanTier, pack: Record<1 | 2, number> = REFILL_PACK_CENTS): { placeCents: number; planCents: number; totalCents: number } {
-  const planCents = plan === 0 ? 0 : pack[plan];
+/** The parts of one product. Alone, the place at its price. With Premier,
+ *  the add is INCLUDED in Premier's yearly price (MESITA-6951, Pato,
+ *  2026-12-14: US$20 to add, US$200 to add with Premier): the total is the
+ *  yearly price, the place's part stays the add price and the plan's part is
+ *  what is left, so the two still add up to the total and a refund of either
+ *  part gives back that part. Both prices are Admin › Pricing's, one in every
+ *  country (MESITA-6354, MESITA-6388); `pack` absent reads the seed.
+ *  A yearly price at or under the add price cannot include it, and the dark
+ *  subscription add (`subscription`, MESITA-6466) renews at the full yearly
+ *  price: both charge the place plus the plan. */
+export function placeCreateParts(
+  placeCents: number,
+  plan: PlanTier,
+  pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
+  subscription = false,
+): { placeCents: number; planCents: number; totalCents: number } {
+  if (plan === 0) return { placeCents, planCents: 0, totalCents: placeCents };
+  const included = !subscription && pack[plan] > placeCents;
+  const planCents = included ? pack[plan] - placeCents : pack[plan];
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
 
@@ -192,7 +205,7 @@ export function placeCreateOptions(
 ): PlaceCreateOption[] {
   const recommended: PlanTier = subscription ? 0 : RECOMMENDED_PLAN;
   return PLAN_TIERS.map((plan) => {
-    const p = placeCreateParts(placeCents, plan, pack);
+    const p = placeCreateParts(placeCents, plan, pack, subscription !== undefined);
     const option: PlaceCreateOption = {
       plan,
       place_cents: p.placeCents,
@@ -1912,7 +1925,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // (MESITA-6759); on a subscription add, off the first invoice by a coupon
   // (MESITA-6577).
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
-  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
+  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices), planMode === "subscription");
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
   // save stored for this price. None yet, or one for another amount, must not
   // stop a paid add that worked before the catalog: the line charges the

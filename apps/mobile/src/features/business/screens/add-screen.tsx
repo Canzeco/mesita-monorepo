@@ -53,7 +53,7 @@ const RETURN_POLL_FOR_MS = 30_000;
 const BUILD_POLL_MS = 3_000;
 const BUILD_WAIT_MS = 5 * 60_000;
 const TIER_NAME = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" } as const;
-/** "US$50": dollars, never a bare "$" (it reads as pesos). */
+/** "US$20": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;
 

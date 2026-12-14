@@ -21,14 +21,14 @@ Every purchase paid with a code owes its referrer 50% of what Stripe actually ch
 A coded purchase gets its row once, and the amount always comes from Stripe, never from a client.
 
 - **Read from the balance transaction.** `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in. A transfer drawn on a charge (`source_transaction`) must be in that currency, and Mesita's MX account may settle a USD charge in MXN.
-- **Fifty percent of the charge.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. The amount is the charge's gross less any refund, so Stripe's fee comes out of Mesita's half. Every line earns: an add's place line and its Premier line alike (MESITA-6902; the place line earned nothing from MESITA-6698 until then). An add charged 4000 earns 2000; an add with Premier charged 20000 earns 10000.
+- **Fifty percent of the charge.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. The amount is the charge's gross less any refund, so Stripe's fee comes out of Mesita's half. Every line earns: an add's place line and its Premier line alike (MESITA-6902; the place line earned nothing from MESITA-6698 until then). An add charged 1600 earns 800; an add with Premier charged 16000 earns 8000.
 - **Subscription adds.** A Pro or Max add sold as a subscription is read through its first invoice's PaymentIntent, stored on the row once paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one.
 
 ## When the transfer is made
 
 - **A Premier pack** is paid once its days are granted.
 - **A place-creation payment** is paid once the place is created and the plan bought with it is final: granted, refunded, or no plan.
-- **The charge is read again** before each transfer, so a part refunded first (a plan that could not start) is not paid. Example: a place of 4000 plus a plan of 16000, with the plan refunded, transfers 2000.
+- **The charge is read again** before each transfer, so a part refunded first (a plan that could not start) is not paid. Example: a place of 1600 plus a plan of 14400, with the plan refunded, transfers 800.
 - **Refunded before sending.** A purchase refunded before any transfer goes to `void`.
 - **Restatement.** When the amounts change before sending, the new amounts and the take-back split (clamped under the new commission, `clampTakeBack`) are written in one write, so a take-back recorded meanwhile never blocks it. A restated row that carries a take-back reads `void` and is never sent.
 
