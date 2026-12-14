@@ -95,17 +95,18 @@ export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "pop
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
-/** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
+/** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
-/** MESITA-5155: Buy Credits and Pay Bill rank by `payPlaces` and
- *  `orderForDoor` (_shared/bills/pay-places.ts) — credit or a seller first, then
- *  distance, never a score. Only `batch` reaches those lists (`laneBatch`,
- *  _shared/discovery/discovery-config.ts); every other number on these two rows is
- *  the recipe table's whatever is stored (MESITA-6209), and the Lanes box
- *  shows a dash with a Not wired state instead of letting the operator
- *  believe they rank anything. */
-export const laneScoreWired = (row: RecipeRow) => row !== "pay" && row !== "credits";
+/** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
+ *  Pay Bill Inorganic (`pay`). Their lists rank by Premier × Payments ×
+ *  Proximity (`paymentLaneScore`, _shared/discovery/pipeline-signals.ts) after
+ *  the places the guest holds credit at, so they read exactly
+ *  PAYMENT_ROW_FIELDS; every other number on their rows is the recipe table's
+ *  whatever is stored, and the Lanes box shows a dash for it. Mirrors
+ *  `isPaymentRow` in _shared/discovery/discovery-config.ts. */
+export const isPaymentRow = (row: RecipeRow) => row === "pay" || row === "credits";
+export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offersExp", "batch"] as const;
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -275,7 +276,7 @@ export const STARS_EXP_MAX = 20;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
-export const OFFERS_EXP_MAX = 2;
+export const OFFERS_EXP_MAX = 10;
 /** Timing's periods (MESITA-5421), designed with Pato: hours in each period
  *  after this hour, p1 to p4 (the fourth powers 1 to 4); p0 is this hour, read as
  *  open or closed. ADMIN TWIN of local-time.ts TIMING_PERIOD_HOURS and
@@ -326,8 +327,8 @@ export const DEFAULT_RECIPES: Recipes = {
   popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
   map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
   mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
-  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  pay: { halfKm: 0.5, distanceExp: 5, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 2, offersExp: 10, timingExp: 0, batch: 20 },
+  credits: { halfKm: 0.5, distanceExp: 5, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 2, offersExp: 10, timingExp: 0, batch: 20 },
 };
 
 /** Mirrors DEFAULT_MIX. */
@@ -514,9 +515,16 @@ export function coerceRecipes(raw: unknown): Recipes {
   for (const row of RECIPE_ROWS) {
     const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
-    // Buy Credits and Pay Bill keep only `batch` (MESITA-6209): the rest is the table's.
-    if (!laneScoreWired(row)) {
-      out[row] = { ...d, batch: bounds(v.batch, d.batch, RECIPE_BOUNDS.batch) };
+    // Buy Credits and Pay Bill keep PAYMENT_ROW_FIELDS (MESITA-6911): the rest is the table's.
+    if (isPaymentRow(row)) {
+      out[row] = {
+        ...d,
+        halfKm: bounds(v.halfKm, d.halfKm, RECIPE_BOUNDS.halfKm),
+        distanceExp: bounds(v.distanceExp, d.distanceExp, RECIPE_BOUNDS.distanceExp),
+        premierExp: bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
+        offersExp: bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp),
+        batch: bounds(v.batch, d.batch, RECIPE_BOUNDS.batch),
+      };
       continue;
     }
     out[row] = {

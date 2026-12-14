@@ -1,0 +1,115 @@
+-- MESITA-6911: payment points count Small, Big and Bids (0 to 3), and the
+-- Payments factor is (1 + points) ^ Payments exponent.
+--
+-- Pato, 2026-12-14: one point for each thing a place sells, nothing else.
+--
+--   1. public.place_payment_points(p_small, p_big, p_bids): the count, pure.
+--      TypeScript twin: paymentPoints (_shared/discovery/pipeline-signals.ts).
+--   2. catalog_rank_lanes and map_rank_lanes, rebuilt from their live text:
+--        · offer_points = place_payment_points(Small on sale, Big on sale,
+--          Bids on). A voucher is on sale while Prepayments is on, Mesita has
+--          not switched the place's vouchers off, and its switch is on (the
+--          rule place_vouchers_on had). Bids are on while the launch flag
+--          (app_config.feature_flags.bids) is true, the place's Bids switch is
+--          on and it has a live Stripe account that charges.
+--        · The points are only read when a lane's Payments exponent is above
+--          0. Home and the Map send 0 (offersOpen), so their order and their
+--          cost do not change.
+--        · Payments = power(1 + points, exponent): a place that sells nothing
+--          reads 1 instead of scoring 0.
+--      Same signatures, same grants (create or replace keeps the ACL).
+--   3. place_vouchers_on stays: nothing here reads it any more, and a later
+--      PR drops it once this deploy is live (contract-drops).
+--
+-- The Buy Credits and Pay Bill lists are ordered in the Edge Function
+-- (consumer-pay-places-list, paymentLaneScore); their lane rows hold only
+-- `batch` on the stored config, so the new starting values are the code's
+-- defaults and no stored row changes here.
+--
+-- Safe on live data and idempotent: no table is written.
+
+create or replace function public.place_payment_points(
+  p_small boolean,
+  p_big boolean,
+  p_bids boolean)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $function$
+  select (case when coalesce(p_small, false) then 1 else 0 end
+          + case when coalesce(p_big, false) then 1 else 0 end
+          + case when coalesce(p_bids, false) then 1 else 0 end);
+$function$;
+
+revoke all on function public.place_payment_points(boolean, boolean, boolean) from public, anon, authenticated;
+grant execute on function public.place_payment_points(boolean, boolean, boolean) to service_role;
+comment on function public.place_payment_points(boolean, boolean, boolean) is
+  'MESITA-6911: payment points, 0 to 3: one each for the Small voucher on sale, the Big voucher on sale and Bids on. The caller decides what on means. Read by catalog_rank_lanes and map_rank_lanes (offer_points). Pure: reads no table. Service role only.';
+
+do $rank$
+declare
+  f regprocedure;
+  v_def text;
+  v_old_points constant text :=
+'           coalesce((
+             select case when coalesce(ps.prepayments, false) then
+                      public.place_vouchers_on(ps.admin_vouchers_off,
+                                               ps.voucher_200, ps.voucher_1000, ps.voucher_5000)
+                    else 0 end::double precision
+               from public.place_settings ps
+              where ps.place_id = p.id
+           ), 0) as offer_points,';
+  v_new_points constant text :=
+'           case
+             when greatest(coalesce(v_organic_offers_exp, 0), coalesce(v_ad_offers_exp, 0)) > 0 then
+               coalesce((
+                 select public.place_payment_points(
+                          coalesce(ps.prepayments, false) and not coalesce(ps.admin_vouchers_off, false)
+                            and coalesce(ps.voucher_200, false),
+                          coalesce(ps.prepayments, false) and not coalesce(ps.admin_vouchers_off, false)
+                            and coalesce(ps.voucher_5000, false),
+                          coalesce(ps.bids, false)
+                            and coalesce((select (c.feature_flags -> ''bids'') = ''true''::jsonb
+                                            from public.app_config c where c.id = 1), false)
+                            and exists (select 1 from public.place_payment_accounts a
+                                         where a.place_id = p.id and a.charges_enabled and a.livemode)
+                        )::double precision
+                   from public.place_settings ps
+                  where ps.place_id = p.id
+               ), 0)
+             else 0
+           end as offer_points,';
+  v_olds constant text[] := array[
+'                when x.offer_points <= 0 then 0
+                else power(x.offer_points, v_organic_offers_exp)',
+'                when x.offer_points <= 0 then 0
+                else power(x.offer_points, v_ad_offers_exp)'];
+  v_news constant text[] := array[
+'                else power(1 + x.offer_points, v_organic_offers_exp)',
+'                else power(1 + x.offer_points, v_ad_offers_exp)'];
+begin
+  foreach f in array array[
+    'public.catalog_rank_lanes(double precision,double precision,text[],text[],boolean,jsonb)'::regprocedure,
+    'public.map_rank_lanes(double precision,double precision,double precision,double precision,double precision,double precision,double precision,text[],text[],boolean,jsonb,integer)'::regprocedure
+  ] loop
+    v_def := pg_get_functiondef(f);
+    if position('place_payment_points' in v_def) > 0 then
+      continue; -- already rebuilt
+    end if;
+    if position(v_old_points in v_def) = 0 then
+      raise exception 'MESITA-6911: % no longer counts its offer points the known way', f;
+    end if;
+    v_def := replace(v_def, v_old_points, v_new_points);
+    for i in 1 .. array_length(v_olds, 1) loop
+      if position(v_olds[i] in v_def) = 0 then
+        raise exception 'MESITA-6911: % no longer scores Offers the known way (%)', f, i;
+      end if;
+      v_def := replace(v_def, v_olds[i], v_news[i]);
+    end loop;
+    if position('place_vouchers_on' in v_def) > 0 or position('power(x.offer_points' in v_def) > 0 then
+      raise exception 'MESITA-6911: % still reads the old Offers arithmetic', f;
+    end if;
+    execute v_def;
+  end loop;
+end $rank$;

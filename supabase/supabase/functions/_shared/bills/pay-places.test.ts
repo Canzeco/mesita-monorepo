@@ -148,7 +148,7 @@ Deno.test("door pay: every checkout place is listed before every place without i
     rows.push(row(`p${String(i).padStart(2, "0")}`, { ...north(i / 10), on_mesita: true, checkout_ok: i % 3 !== 0, available_cents: i % 4 === 0 ? 500 : 0 }));
   }
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  const ordered = orderForDoor(all, "pay", new Set());
+  const ordered = orderForDoor(all, "pay", new Map());
   // Read it the way the list does: page after page from next_offset.
   const seen: typeof all = [];
   let pages = 0;
@@ -174,7 +174,7 @@ Deno.test("door pay: every checkout place is listed before every place without i
   }
 });
 
-Deno.test("door credits keeps its order: sellers first, then the list's own; checkout does not move a place", () => {
+Deno.test("a door orders by the lane's score after the lead: held credit first on both pages, checkout first on Pay Bill (MESITA-6911)", () => {
   const rows = [
     row("a", { ...north(0.1), on_mesita: true, checkout_ok: false }),
     row("b", { ...north(0.2), on_mesita: true, checkout_ok: true, available_cents: 900 }),
@@ -182,8 +182,12 @@ Deno.test("door credits keeps its order: sellers first, then the list's own; che
     row("d", { ...north(0.4), on_mesita: true, checkout_ok: true }),
   ];
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  assertEquals(orderForDoor(all, "credits", new Set(["c", "d"])).map((p) => p.place_id), ["c", "d", "a", "b"]);
-  assertEquals(orderForDoor(all, "credits", new Set()).map((p) => p.place_id), ["a", "b", "c", "d"]);
-  // The same four from Pay Bill: checkout first, credit first inside it.
-  assertEquals(orderForDoor(all, "pay", new Set(["c", "d"])).map((p) => p.place_id), ["b", "d", "a", "c"]);
+  const scores = new Map([["a", 1], ["b", 0.5], ["c", 8], ["d", 8]]);
+  // Buy Credits: b holds credit, so it leads whatever its score; then the
+  // score, and c before d on the tie because it is nearer.
+  assertEquals(orderForDoor(all, "credits", scores).map((p) => p.place_id), ["b", "c", "d", "a"]);
+  // No score at all: held credit, then the list's own order.
+  assertEquals(orderForDoor(all, "credits", new Map()).map((p) => p.place_id), ["b", "a", "c", "d"]);
+  // Pay Bill: checkout first, held credit first inside it, then the score.
+  assertEquals(orderForDoor(all, "pay", scores).map((p) => p.place_id), ["b", "d", "c", "a"]);
 });

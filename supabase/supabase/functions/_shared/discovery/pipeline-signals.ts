@@ -203,9 +203,10 @@ export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
-/** Offers exponent (MESITA-5030). 0 means the multiplier is 1. */
+/** Payments exponent (MESITA-5030; the stored key stays `offersExp`). 0 means
+ *  the multiplier is 1. Up to 10 since MESITA-6911 (Pato: "very strong"). */
 export const OFFERS_EXP_MIN = 0;
-export const OFFERS_EXP_MAX = 2;
+export const OFFERS_EXP_MAX = 10;
 /** Timing exponent (MESITA-5250, MESITA-5364, MESITA-5421): Timing = R^exp,
  *  R the place's Rush now (local-time.ts availability: five periods from this
  *  hour, an average hour = 1). 0 = off. Nearby 4 (MESITA-6218), Popular and the Map 0.5. */
@@ -252,7 +253,8 @@ export type Recipe = {
   /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
   premierExp: number;
-  /** 0 means Offers is 1. Above 0, offer points raised to this. */
+  /** The Payments exponent: 0 means Payments is 1. Above 0, (1 + payment
+   *  points) raised to this. */
   offersExp: number;
   /** Timing exponent (MESITA-5250): score × max(0.01, Rush)^this. 0 = off.
    *  Absent on an old literal = 0. */
@@ -304,14 +306,42 @@ export function premierBoost(premierFactor: number, premierExp: number): number 
   return Math.pow(f, e);
 }
 
-/** Offer points ^ Offers exponent. Offer points are the number of vouchers
- *  a place has on, 0–4 (MESITA-5212; counted in catalog_rank_lanes). Exponent
- *  0 is 1, even when the place has nothing on. Exponent above 0 and no points is 0, so the score is 0. */
+/** PAYMENT POINTS (MESITA-6911), 0 to 3: one point for each thing the place
+ *  sells. The Small voucher on, the Big voucher on, Bids on. Nothing else
+ *  counts. The caller decides what "on" means (a voucher really on sale; bids
+ *  switched on at a place that can charge, with the launch flag on). SQL twin:
+ *  `public.place_payment_points`. */
+export function paymentPoints(sells: { small: boolean; big: boolean; bids: boolean }): number {
+  return (sells.small ? 1 : 0) + (sells.big ? 1 : 0) + (sells.bids ? 1 : 0);
+}
+
+/** Payments = (1 + payment points) ^ Payments exponent (MESITA-6911). A
+ *  place that sells nothing reads 1, never 0, so it keeps a score; exponent 0
+ *  is 1 for every place. The stored key and the name keep "offers". */
 export function offersMultiplier(points: number | null | undefined, offersExp: number): number {
   const e = Number.isFinite(offersExp) && offersExp > 0 ? offersExp : 0;
   if (e === 0) return 1;
   const p = typeof points === "number" && Number.isFinite(points) && points > 0 ? points : 0;
-  return p > 0 ? Math.pow(p, e) : 0;
+  return Math.pow(1 + p, e);
+}
+
+/** THE PAYMENT LANES' SCORE (MESITA-6911): Premier × Payments × Proximity,
+ *  for Buy Credits Inorganic and Pay Bill Inorganic. Google, Stars,
+ *  Foursquare and Timing play no part. `distanceKm` null with an anchor is a
+ *  place with no coordinates (Proximity 0); with no anchor Proximity
+ *  abstains (1), as in `recipeScore`. */
+export function paymentLaneScore(
+  place: { points: number; premierFactor: number; distanceKm: number | null },
+  hasAnchor: boolean,
+  recipe: Pick<Recipe, "halfKm" | "distanceExp" | "premierExp" | "offersExp">,
+): number {
+  let prox = 1;
+  if (recipe.halfKm !== null && hasAnchor) {
+    prox = place.distanceKm === null
+      ? 0
+      : proximityFromDistance(place.distanceKm, recipe.halfKm, recipe.distanceExp ?? PROXIMITY_EXPONENT_DEFAULT);
+  }
+  return premierBoost(place.premierFactor, recipe.premierExp) * offersMultiplier(place.points, recipe.offersExp ?? 0) * prox;
 }
 
 /** Timing (MESITA-5250, MESITA-5364, MESITA-5421): R^exp, R = Rush now
@@ -350,7 +380,7 @@ export function recipeScore(
     rating?: number | null;
     reviewCount?: number | null;
     foursquarePopularity?: number | null;
-    /** Vouchers on, 0-2: Small, Big (place_vouchers_on; Welcome counts nothing since MESITA-6512, Medium since MESITA-6667). Absent counts as 0. */
+    /** Payment points, 0-3: Small, Big, Bids (paymentPoints; SQL place_payment_points). Absent counts as 0. */
     offerPoints?: number | null;
     /** Rush now (MESITA-5421; local-time.ts availability); null or
      *  absent = no hours, read as closed. */

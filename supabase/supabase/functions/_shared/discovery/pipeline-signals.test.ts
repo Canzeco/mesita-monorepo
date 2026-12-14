@@ -7,6 +7,8 @@ import {
   foursquareBoost,
   googlePopularity,
   offersMultiplier,
+  paymentLaneScore,
+  paymentPoints,
   premierBoost,
   rankModeForChip,
   recipeScore,
@@ -210,15 +212,58 @@ Deno.test("v2 score: Proximity × (stars × reviews)^GoogleExp × premierFactor^
   assertEquals(recipeScore({ rating: 4, reviewCount: 100 }, null, true, 1, ORG).final, 0);
 });
 
-Deno.test("offers: exponent 0 is 1, and points to that power otherwise", () => {
+Deno.test("payment points are 0 to 3: one each for Small, Big and Bids (MESITA-6911)", () => {
+  assertEquals(paymentPoints({ small: false, big: false, bids: false }), 0);
+  assertEquals(paymentPoints({ small: true, big: false, bids: false }), 1);
+  assertEquals(paymentPoints({ small: true, big: true, bids: false }), 2);
+  assertEquals(paymentPoints({ small: true, big: true, bids: true }), 3);
+  assertEquals(paymentPoints({ small: false, big: false, bids: true }), 1);
+});
+
+Deno.test("Payments = (1 + points) ^ exponent: exponent 0 is 1, and a place that sells nothing still scores", () => {
   assertEquals(offersMultiplier(0, 0), 1);
-  assertEquals(offersMultiplier(75, 0), 1);
-  assertEquals(offersMultiplier(0, 1), 0);
-  assertEquals(offersMultiplier(75, 1), 75);
-  assertAlmostEquals(offersMultiplier(4, 0.5), 2, 1e-9);
+  assertEquals(offersMultiplier(3, 0), 1);
+  assertEquals(offersMultiplier(0, 1), 1);
+  assertEquals(offersMultiplier(3, 1), 4);
+  assertEquals(offersMultiplier(3, 10), 1048576);
+  assertAlmostEquals(offersMultiplier(3, 0.5), 2, 1e-9);
   const row = { ...ORG, halfKm: null, distanceExp: null, offersExp: 1 };
-  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 0);
-  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 4 }, 0, true, 1, row).final, 80);
+  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 20);
+  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 0, true, 1, row).final, 80);
+  // Home and the Map send exponent 0: the points move nothing there.
+  for (const lane of [ORG, INORG]) {
+    assertEquals(
+      recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 2, true, 2, lane).final,
+      recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 2, true, 2, lane).final,
+    );
+  }
+});
+
+Deno.test("the payment lanes score Premier × Payments × Proximity, nothing else (MESITA-6911)", () => {
+  const lane = { halfKm: 0.5, distanceExp: 5, premierExp: 2, offersExp: 10 };
+  const at = (points: number, premierFactor: number, distanceKm: number | null, r = lane) =>
+    paymentLaneScore({ points, premierFactor, distanceKm }, true, r);
+  // At the guest, no plan, nothing sold: 1 × 1 × 1.
+  assertEquals(at(0, 1, 0), 1);
+  // At Half distance Proximity is one half.
+  assertAlmostEquals(at(0, 1, 0.5), 0.5, 1e-12);
+  // Each part multiplies: Premier 2^2, Payments (1 + 3)^10.
+  assertEquals(at(0, 2, 0), 4);
+  assertEquals(at(3, 1, 0), 1048576);
+  assertAlmostEquals(at(3, 2, 0.5), 4 * 1048576 * 0.5, 1e-6);
+  // A higher Payments exponent lifts the place that sells more: at 1 the
+  // seller 2 km away loses to the near place that sells nothing, at 10 it wins.
+  const weak = { ...lane, offersExp: 1 };
+  assertEquals(at(3, 1, 2, weak) < at(0, 1, 0.1, weak), true);
+  assertEquals(at(3, 1, 2) > at(0, 1, 0.1), true);
+  // Premier lifts, and the same points and plan order by distance.
+  assertEquals(at(1, 2, 1) > at(1, 1, 1), true);
+  assertEquals(at(1, 1, 0.2) > at(1, 1, 0.3), true);
+  // Exponents at 0 leave Proximity alone.
+  assertAlmostEquals(at(3, 2, 0.5, { ...lane, premierExp: 0, offersExp: 0 }), 0.5, 1e-12);
+  // No coordinates from an anchor: Proximity 0. No anchor: Proximity abstains.
+  assertEquals(at(3, 2, null), 0);
+  assertEquals(paymentLaneScore({ points: 1, premierFactor: 1, distanceKm: null }, false, lane), 1024);
 });
 
 Deno.test("growth blend keeps GoogleExp once, and cold start is the linear-stars formula", () => {

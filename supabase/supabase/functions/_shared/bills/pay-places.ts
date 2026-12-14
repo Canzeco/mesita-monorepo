@@ -21,6 +21,10 @@
 // `outside_ok`, which older clients still read. From Pay Bill the places with
 // checkout lead the list (orderForDoor).
 //
+// THE SCORE (MESITA-6911): a door's page is ordered by its lane's score,
+// Premier × Payments × Proximity, after the places the guest holds credit at
+// (orderForDoor; docs/discovery/lanes-and-feeds.md).
+//
 // The tunables live here, one file for the server side; the client's twins
 // (the 3-decimal rounding, the 12-hour "Paid" line) live in PayPage.
 
@@ -194,15 +198,18 @@ export function matchingName<T extends { name: string | null }>(list: T[], q: st
   return q ? list.filter((p) => (p.name ?? "").toLowerCase().includes(q)) : list;
 }
 
-/** THE DOOR SETS THE ORDER (MESITA-5207, moved from the web list so a page
- *  of it is stable): from Pay Bill the places with checkout lead
- *  (MESITA-5732), and inside each group the places the guest holds credit
- *  at; from Buy Credits the places that sell credits. Then the list's own
+/** THE DOOR SETS THE ORDER (MESITA-5207; scored since MESITA-6911). First
+ *  the lead: from Pay Bill the places with checkout (MESITA-5732), and on
+ *  both pages the places this guest already holds credit at. Then the lane's
+ *  score, highest first (`scores`: Premier × Payments × Proximity,
+ *  `paymentLaneScore`; a place with none reads 0). Ties keep the list's own
  *  order (nearest, then by name). Stable. */
-export function orderForDoor(list: PayPlace[], door: PayDoor, sellers: ReadonlySet<string>): PayPlace[] {
-  const lead = (p: PayPlace) =>
-    door === "pay" ? (p.checkout_ok ? 0 : 2) + (p.available_cents > 0 ? 0 : 1) : sellers.has(p.place_id) ? 0 : 1;
-  return list.map((p, i) => ({ p, i })).sort((a, b) => lead(a.p) - lead(b.p) || a.i - b.i).map(({ p }) => p);
+export function orderForDoor(list: PayPlace[], door: PayDoor, scores: ReadonlyMap<string, number>): PayPlace[] {
+  const lead = (p: PayPlace) => (door === "pay" && !p.checkout_ok ? 2 : 0) + (p.available_cents > 0 ? 0 : 1);
+  const score = (p: PayPlace) => scores.get(p.place_id) ?? 0;
+  return list.map((p, i) => ({ p, i }))
+    .sort((a, b) => lead(a.p) - lead(b.p) || score(b.p) - score(a.p) || a.i - b.i)
+    .map(({ p }) => p);
 }
 
 /** One page: `batch` places from `offset`, and where the next page starts
