@@ -135,6 +135,8 @@ export const colors = {
   menuMesita: "#e10069",
   /** Search's card: white at 95% (the web's bg-card/95; its blur is not drawn). */
   paperGlass: "rgba(255, 255, 255, 0.95)",
+  // The Search bar and its chips over the map: white, a little see-through so the map shows (MESITA-6960).
+  mapGlass: "rgba(255, 255, 255, 0.82)",
   /** The web's bg-border/60: Search's grey Save and Share. */
   buttonGrey: "rgba(219, 219, 219, 0.6)",
   /** The selected Search card's inner ring (ring-primary/30). */
