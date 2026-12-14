@@ -49,7 +49,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.paper,
   },
-  on: { borderColor: colors.ink, backgroundColor: colors.ink },
+  // Picked is light grey, never black (MESITA-6967).
+  on: { borderColor: colors.pickedLine, backgroundColor: colors.pickedFill },
   picture: { width: 22, height: 22 },
   name: { alignSelf: "stretch", textAlign: "center" },
 });
