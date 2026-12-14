@@ -14,7 +14,41 @@ export type City = {
   name: string;
   lat: number;
   lng: number;
+  /** The circle that covers the city, km from its centre (MESITA-6912);
+   *  absent = CITY_RADIUS_KM. Set only for a metro wider than that. */
+  radiusKm?: number;
 };
+
+// A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): it is its centre
+// and a circle that covers it, ranked with the Map and City lanes over that
+// circle. 25 km covers most metros from their centre; a wider one names its
+// own radius. The server takes 1 to 100 km (`readCityRadiusKm`).
+export const CITY_RADIUS_KM = 25;
+
+/** A city's circle radius, km. */
+export function cityRadiusKm(city: Pick<City, "radiusKm">): number {
+  return city.radiusKm ?? CITY_RADIUS_KM;
+}
+
+/** The ring the Map's server draws is 0.9 of the distance to the nearest
+ *  edge (`SCREEN_RING_INSET`): a box this much wider than the circle makes
+ *  that ring the city's circle exactly. */
+const RING_INSET = 0.9;
+
+/** The box around a city's circle (MESITA-6912), as the Map's `bounds`:
+ *  its nearest edge sits radius ÷ 0.9 from the centre, so the server's ring
+ *  is the city's circle. */
+export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+} {
+  const km = cityRadiusKm(city) / RING_INSET;
+  const dLat = km / 111.32;
+  const dLng = km / (111.32 * Math.max(0.01, Math.cos((city.lat * Math.PI) / 180)));
+  return { south: city.lat - dLat, west: city.lng - dLng, north: city.lat + dLat, east: city.lng + dLng };
+}
 
 export type Country = {
   /** ISO 3166-1 alpha-2, lower case. */
@@ -45,9 +79,9 @@ export const CONTINENTS: Continent[] = [
         color: "#2f5fb3",
         cities: [
           { id: "new-york", name: "New York", lat: 40.7128, lng: -74.006 },
-          { id: "los-angeles", name: "Los Angeles", lat: 34.0522, lng: -118.2437 },
+          { id: "los-angeles", name: "Los Angeles", lat: 34.0522, lng: -118.2437, radiusKm: 40 },
           { id: "chicago", name: "Chicago", lat: 41.8781, lng: -87.6298 },
-          { id: "houston", name: "Houston", lat: 29.7604, lng: -95.3698 },
+          { id: "houston", name: "Houston", lat: 29.7604, lng: -95.3698, radiusKm: 35 },
           { id: "dallas", name: "Dallas", lat: 32.7767, lng: -96.797 },
           { id: "san-francisco", name: "San Francisco", lat: 37.7749, lng: -122.4194 },
           { id: "miami", name: "Miami", lat: 25.7617, lng: -80.1918 },
@@ -71,7 +105,7 @@ export const CONTINENTS: Continent[] = [
         labelKey: "guest.search.cities.mx",
         color: "#2e7d4f",
         cities: [
-          { id: "cdmx", name: "Ciudad de México", lat: 19.4326, lng: -99.1332 },
+          { id: "cdmx", name: "Ciudad de México", lat: 19.4326, lng: -99.1332, radiusKm: 30 },
           { id: "monterrey", name: "Monterrey", lat: 25.6866, lng: -100.3161 },
           { id: "guadalajara", name: "Guadalajara", lat: 20.6597, lng: -103.3496 },
         ],
