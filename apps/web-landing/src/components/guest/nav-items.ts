@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
-import { CirclePlus, Compass, Store } from "lucide-react";
-import { Yum } from "./icons/yum";
+import { CirclePlus, Compass } from "lucide-react";
+import { PhoneStore, PhoneYum } from "./icons/phone-apps";
 import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S FOUR ITEMS (three until MESITA-6886) (MESITA-6826, Pato 2026-12-13: "in the guest
@@ -29,7 +29,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // App."): Referrals lives inside the Create page, both apps inside Get App
   // (/app). The wide top menu has the same four.
   { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
-  // Consumer App and Business App (MESITA-6886, canvas G): the two apps' pages.
-  { href: routeHref("app"), Icon: Yum, labelKey: "guest.nav.consumerApp", tab: "app" },
-  { href: routeHref("business"), Icon: Store, labelKey: "guest.nav.businessApp", tab: "business" },
+  // Consumers and Businesses (MESITA-6886, canvas G; named so and drawn in a
+  // phone since MESITA-6984): the two apps' pages.
+  { href: routeHref("app"), Icon: PhoneYum, labelKey: "guest.nav.consumerApp", tab: "app" },
+  { href: routeHref("business"), Icon: PhoneStore, labelKey: "guest.nav.businessApp", tab: "business" },
 ];
