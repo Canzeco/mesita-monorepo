@@ -65,9 +65,9 @@ const EN: Words = {
   plans: [
     {
       key: "place_create_cents",
-      name: "Create a place",
+      name: "Add a place",
       per: "one time",
-      what: "Creates a place Mesita does not list yet. It shows up as usual. Separate from Premier.",
+      what: "Adds a place Mesita does not list yet. It shows up as usual. Separate from Premier.",
     },
     {
       key: "premier_pro_cents",
@@ -86,7 +86,7 @@ const EN: Words = {
     "Premier only re-orders places that already pass Mesita’s quality floors. It never shows a place the floors hide, and never hides one.",
   floorsLink: "How discovery ranks places",
   controlTitle: "Paying and owning are different",
-  addNotOwner: "Creating a place does not make you its owner.",
+  addNotOwner: "Adding a place does not make you its owner.",
   payNotControl:
     "Paying never gives control of a place. Only a verified claim does, and claiming is free.",
   whoPays: UPGRADE_NEEDS_CLAIM

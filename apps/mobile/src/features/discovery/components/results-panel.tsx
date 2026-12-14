@@ -140,7 +140,7 @@ function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolea
         >
           {row.onMesita ? null : <Icon strokeWidth={2.25} name="sparkles" size={14} color={colors.paper} />}
           <Text role="button" tone={row.onMesita ? "ink" : "paper"}>
-            {row.onMesita ? "Open" : "Create"}
+            {row.onMesita ? "Open" : "Add"}
           </Text>
         </Pressable>
       )}

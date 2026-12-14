@@ -77,7 +77,11 @@ const nextConfig: NextConfig = {
   // The Business page moved from /about to /business (MESITA-6614): old
   // links land there in one permanent hop (308), query kept.
   async redirects() {
-    return [{ source: "/about", destination: "/business", permanent: true }];
+    return [
+      { source: "/about", destination: "/business", permanent: true },
+      // Create became Add (MESITA-6890): /create?code=… keeps its code.
+      { source: "/create", destination: "/add", permanent: true },
+    ];
   },
   async headers() {
     return [

@@ -34,7 +34,7 @@ export function CreateDialog({
   preview: AddPreview | null | undefined;
   /** null when the price could not be read: Continue still opens Checkout. */
   pricing: AddPricing | null;
-  /** The code a referral link brought (/create?code=…). */
+  /** The code a referral link brought (/add?code=…). */
   firstCode: string;
   onClose: () => void;
   onOpenPlace: (href: string) => void;

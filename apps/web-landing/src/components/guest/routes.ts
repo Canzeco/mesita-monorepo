@@ -10,7 +10,7 @@
 // where Back lands.
 //
 //   label     tab key   tab address
-//   Create    create    /create (Add a place, MESITA-6706; a tab since MESITA-6826)
+//   Add       create    /add (Add a place, MESITA-6706; a tab since MESITA-6826; /create until MESITA-6890)
 //   Home      home      /  (its old lenses /home/* are 308s to /, MESITA-6709)
 //   Search    search    /search
 //   App       app       /app (every Mesita app; the web never signs in)
@@ -70,7 +70,7 @@ export const ROUTE_MAP = {
   // Create (MESITA-6706): one big field that opens Add a place. A tab again
   // since MESITA-6886 (MESITA-6880 had put it inside Discover behind a bar),
   // with Referrals inside it.
-  create: row("/create", "create", "tab", null),
+  create: row("/add", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

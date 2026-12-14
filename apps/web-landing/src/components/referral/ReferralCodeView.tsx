@@ -50,7 +50,7 @@ export function ReferralCodeView({ code, appLink }: { code: string | null; appLi
           </button>
           {/* The code works on mesita.ai too (MESITA-6759): Create with it typed. */}
           <Link
-            href={`/create?code=${encodeURIComponent(code)}`}
+            href={`/add?code=${encodeURIComponent(code)}`}
             className="border-border text-foreground flex h-12 w-full items-center justify-center rounded-xl border px-5 text-base font-semibold"
             data-referral-create
           >

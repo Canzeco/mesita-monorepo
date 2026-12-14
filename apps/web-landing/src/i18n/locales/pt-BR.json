@@ -6,12 +6,12 @@
       "search": "Search",
       "app": "App",
       "getApp": "Baixe o app",
-      "addPlace": "Criar",
+      "addPlace": "Adicionar",
       "discover": "Descobrir",
-      "addAPlace": "Criar um lugar",
+      "addAPlace": "Adicionar um lugar",
       "business": "Negócio",
       "referrals": "Referrals",
-      "create": "Criar",
+      "create": "Adicionar",
       "consumer": "Usuário",
       "consumerApp": "App de usuário",
       "businessApp": "App de negócio"
@@ -47,11 +47,11 @@
     },
     "referral": {
       "title": "Um código de Referrals do Mesita",
-      "body": "Digite-o ao criar seu lugar ou comprar o Premier para ele, aqui ou no app Mesita, e você paga 20% menos.",
+      "body": "Digite-o ao adicionar seu lugar ou comprar o Premier para ele, aqui ou no app Mesita, e você paga 20% menos.",
       "copy": "Copiar código",
       "copied": "Copiado",
       "open": "Já tem o app? Abra lá",
-      "create": "Crie um lugar com este código"
+      "create": "Adicione um lugar com este código"
     },
     "search": {
       "placeholder": "Buscar lugares…",
@@ -73,11 +73,11 @@
       "previous": "Lugar anterior",
       "next": "Próximo lugar",
       "add": {
-        "headline": "Crie um lugar novo no Mesita",
-        "button": "Criar um lugar",
-        "nothingFor": "Nada de {{family}} aqui ainda. Crie um.",
-        "nothing": "Nada aqui ainda. Crie um.",
-        "notYet": "Ainda não está no Mesita? Crie."
+        "headline": "Adicione um lugar novo ao Mesita",
+        "button": "Adicionar um lugar",
+        "nothingFor": "Nada de {{family}} aqui ainda. Adicione um.",
+        "nothing": "Nada aqui ainda. Adicione um.",
+        "notYet": "Ainda não está no Mesita? Adicione."
       },
       "cities": {
         "title": "Ir para uma cidade",
@@ -135,7 +135,7 @@
       "getApp": "Apps da Mesita",
       "gift": "Presente",
       "referral": "Código de Referrals",
-      "create": "Crie um lugar",
+      "create": "Adicione um lugar",
       "referrals": "Referrals",
       "bids": "Bid Credits"
     },
@@ -161,7 +161,7 @@
       "businessLine": "Gerencie seu lugar: perfil, visitas e repasses",
       "service": "Mesita Service",
       "serviceLine": "Para a equipe nas mesas: feche uma visita",
-      "addPlace": "Crie seu lugar",
+      "addPlace": "Adicione seu lugar",
       "addPlaceLine": "Uma IA monta o perfil a partir da web",
       "about": "Para negócios",
       "aboutLine": "Liquidez que chega com clientes futuros.",
@@ -211,7 +211,7 @@
       "businessAndroid": "Mesita Business para Android"
     },
     "addPlace": {
-      "title": "Crie um lugar no Mesita",
+      "title": "Adicione um lugar ao Mesita",
       "line": "Encontre, pague uma vez e uma IA monta o perfil com o que está na web.",
       "close": "Fechar",
       "back": "Voltar",
@@ -220,23 +220,23 @@
       "onMesita": "No Mesita",
       "onMesitaTitle": "{{name}} já está no Mesita",
       "open": "Abrir a página",
-      "payTitle": "Criar {{name}}",
-      "payLine": "Criar este lugar",
+      "payTitle": "Adicionar {{name}}",
+      "payLine": "Adicionar este lugar",
       "stripe": "Você paga na página do Stripe; o recibo vai para o seu e-mail.",
       "pay": "Continuar · {{price}}",
       "payNoPrice": "Continuar",
-      "backTitle": "Pago. Criando {{name}}",
+      "backTitle": "Pago. Adicionando {{name}}",
       "backLine": "Uma IA está montando o perfil com o que está na web. A página abre aqui quando estiver pronta.",
-      "backFailedTitle": "Este lugar não foi criado",
+      "backFailedTitle": "Este lugar não foi adicionado",
       "backFailedLine": "Seu pagamento foi reembolsado ou não foi concluído.",
-      "failed": "Não foi possível criar este lugar. Tente de novo."
+      "failed": "Não foi possível adicionar este lugar. Tente de novo."
     },
     "business": {
       "hero": {
         "title": "Liquidez que chega com clientes futuros.",
         "lede": "Seus clientes pagam hoje por refeições que vão ter depois. Você recebe o dinheiro agora. Eles ganham um bônus e um motivo para voltar.",
         "noDebt": "Sem banco, sem empréstimo, sem ceder participação.",
-        "add": "Crie seu lugar",
+        "add": "Adicione seu lugar",
         "claim": "Faça o Claim do seu lugar",
         "availableIn": "Disponível em",
         "segments": {
@@ -381,10 +381,10 @@
       "discountsLine": "Compre créditos para {{place}} no app da Mesita e pague menos lá."
     },
     "create": {
-      "title": "Crie um lugar.",
+      "title": "Adicione um lugar.",
       "lede": "Digite o nome. Uma IA monta o perfil com a web inteira em segundos, e qualquer usuário da Mesita no mundo pode encontrá-lo.",
       "placeholder": "Nome do restaurante, café ou bar",
-      "go": "Criar",
+      "go": "Adicionar",
       "aiPill": "Feito com IA",
       "gathersLabel": "O que a IA reúne",
       "gathers": {
@@ -400,7 +400,7 @@
         "none": "Nenhum lugar com esse nome. Tente outra grafia ou digite também a cidade.",
         "onMesita": "Na Mesita",
         "open": "Abrir",
-        "add": "Criar"
+        "add": "Adicionar"
       },
       "uvps": {
         "ai": {
@@ -417,9 +417,9 @@
         }
       },
       "choice": {
-        "label": "O que criar",
-        "create": "Criar",
-        "premier": "Criar + Premier",
+        "label": "O que adicionar",
+        "create": "Adicionar",
+        "premier": "Adicionar + Premier",
         "once": "uma única vez",
         "premierSum": "{{place}} + {{plan}} por um ano",
         "createGets": {
@@ -428,7 +428,7 @@
           "map": "No mapa para todos"
         },
         "premierGets": {
-          "all": "Tudo do Criar",
+          "all": "Tudo do Adicionar",
           "first": "Aparece mais acima por um ano, marcado como Promovido",
           "once": "Paga uma vez, não renova",
           "renews": "Renova todo ano; desligue quando quiser"
@@ -546,11 +546,11 @@
       "reload": "Recarregar"
     },
     "addPlace": {
-      "inApp": "Ainda não está no Mesita? Crie um lugar no app Mesita"
+      "inApp": "Ainda não está no Mesita? Adicione um lugar no app Mesita"
     },
     "banner": {
       "placeEyebrow": "Tem um restaurante ou bar?",
-      "placeTitle": "Crie seu lugar",
+      "placeTitle": "Adicione seu lugar",
       "refEyebrow": "Referrals",
       "refTitle": "Ganhe 50%",
       "refLine": "Conhece restaurantes fora do Mesita?"

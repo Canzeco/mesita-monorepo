@@ -201,7 +201,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {onGenerate && google ? (
             <View style={styles.actions}>
-              <CardButton icon="sparkles" label="Create" spoken={`Create ${place.name} on Mesita`} onPress={onGenerate} />
+              <CardButton icon="sparkles" label="Add" spoken={`Add ${place.name} to Mesita`} onPress={onGenerate} />
             </View>
           ) : (
             <View style={styles.actions}>
