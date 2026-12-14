@@ -168,6 +168,8 @@
       "heroTitle": "Enjoy more and pay less.",
       "heroLine": "Global discovery, reservations agent, visit discounts, and send gifts.",
       "whereLine": "Restaurants, cafés, and bars.",
+      "forConsumers": "For consumers",
+      "forBusinesses": "For businesses",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "For iPhone and Android.",
       "more": {

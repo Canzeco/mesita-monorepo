@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Globe, MapPin } from "lucide-react";
+import { Globe, MapPin, Store, UserRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import {
@@ -65,7 +65,10 @@ function Get({ href, icon, label }: { href: string | null; icon: ReactNode; labe
 function Card({
   photo,
   photoPosition = "object-center",
-  eyebrow,
+  audience,
+  audienceIcon: AudienceIcon,
+  audienceClass,
+  appName,
   title,
   children,
   buttons,
@@ -73,7 +76,10 @@ function Card({
 }: {
   photo: string;
   photoPosition?: string;
-  eyebrow: string;
+  audience: string;
+  audienceIcon: LucideIcon;
+  audienceClass: string;
+  appName: string;
   title: string;
   children?: ReactNode;
   buttons: ReactNode;
@@ -91,8 +97,20 @@ function Card({
       />
       {/* CLEANER TYPE (MESITA-6854, Pato: "try better design of text"):
           a small tracked label, the title, one balanced line, then where. */}
-      <p className="text-[11px] font-bold tracking-[0.12em] text-white/75 uppercase">{eyebrow}</p>
-      <h2 className="mt-2 text-[32px] leading-[1] font-extrabold tracking-[-0.045em] text-balance">
+      {/* WHO IT IS FOR (MESITA-6856, Pato: "it must be clearer that one is
+          for businesses and one is for consumers"): a bold pill with the side
+          menu's icon, white for consumers, wine for businesses, the app's
+          name beside it. */}
+      <div className="flex items-center gap-2.5">
+        <span
+          className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold ${audienceClass}`}
+        >
+          <AudienceIcon aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
+          {audience}
+        </span>
+        <span className="text-[14px] font-semibold text-white/80">{appName}</span>
+      </div>
+      <h2 className="mt-3 text-[32px] leading-[1] font-extrabold tracking-[-0.045em] text-balance">
         {title}
       </h2>
       {children}
@@ -114,7 +132,10 @@ export function PhoneApps() {
       <div className="flex flex-1 flex-col gap-2 p-2">
       <Card
         photo="/guest/consumers.webp"
-        eyebrow={`${t("guest.nav.consumer")} · ${t("guest.apps.mesita")}`}
+        audience={t("guest.apps.forConsumers")}
+        audienceIcon={UserRound}
+        audienceClass="bg-white text-[#141414]"
+        appName={t("guest.apps.mesita")}
         title={t("guest.apps.heroTitle")}
         buttons={
           <>
@@ -134,7 +155,10 @@ export function PhoneApps() {
         // A happy chef-owner at the pass (MESITA-6855, generated).
         photo="/guest/business-owner.webp"
         photoPosition="object-[50%_20%]"
-        eyebrow={`${t("guest.nav.business")} · ${t("guest.apps.business")}`}
+        audience={t("guest.apps.forBusinesses")}
+        audienceIcon={Store}
+        audienceClass="bg-[#940543] text-white"
+        appName={t("guest.apps.business")}
         title={t("guest.apps.aboutLine")}
         buttons={
           <>
