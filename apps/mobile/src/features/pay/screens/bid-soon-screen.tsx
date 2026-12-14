@@ -6,9 +6,12 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-// Three steps, one story (Pato, 2026-12-14, MESITA-6959): send, compete, get
-// credits. The words are a preview; the live bid flow keeps its own rules.
+// Four steps, one story (Pato, MESITA-6969: "all places know it's a
+// multiple bid to multiple places, so you have leverage; whichever accepts
+// first wins"): pick, send to many, first to accept wins, credits land. The
+// words are a preview; the live bid flow keeps its own rules.
 const STEPS = [
+  ["bids.soon.pick", "bids.soon.pickLine"],
   ["bids.soon.send", "bids.soon.sendLine"],
   ["bids.soon.compete", "bids.soon.competeLine"],
   ["bids.soon.credits", "bids.soon.creditsLine"],
