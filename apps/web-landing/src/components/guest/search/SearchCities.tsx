@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, MapPin, Menu } from "lucide-react";
+import { Check, ChevronDown, MapPin, Menu, X } from "lucide-react";
 
 import { CONTINENTS, flagEmoji, type City, type Country } from "@/lib/cities";
 import { cn } from "@/lib/utils";
@@ -133,13 +133,13 @@ export function CitiesModal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(23,23,23,0.55)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-[6px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       data-cities-modal
     >
-      <CitiesPanel cityId={cityId} onPick={onPick} wide className="w-[720px] p-6" />
+      <CitiesPanel cityId={cityId} onPick={onPick} wide onClose={onClose} className="w-[720px] p-6" />
     </div>
   );
 }
@@ -153,7 +153,10 @@ export function CitiesPanel({
   onPick,
   className,
   wide = false,
+  onClose,
 }: {
+  /** The modal's close; with it the panel draws its title, line and close. */
+  onClose?: () => void;
   /** Three columns, a taller list: the modal's. */
   wide?: boolean;
   /** The city now chosen, tinted in the list. */
@@ -171,13 +174,31 @@ export function CitiesPanel({
     // CLEANER (MESITA-6664, Pato: "the city selector must be cleaner"): no
     // title or sub-line; underlined continent tabs, the chosen city bold with
     // a check. The country dots and the city icon circles stay (MESITA-6670,
-    // Pato: "keep the icons for the countries too").
+    // Pato: "keep the icons for the countries too"). The Design canvas's
+    // look since MESITA-6949: a white sheet, continent tabs as pills (wine
+    // when chosen); the modal adds the title, the line and a round close.
     <section
       role="dialog"
       aria-label={t("guest.search.cities.title")}
-      className={cn("border-border bg-card flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border p-4 shadow-[0_12px_40px_rgba(0,0,0,0.2)]", className)}
+      className={cn("relative flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[24px] bg-white p-4 shadow-[0_24px_64px_rgba(0,0,0,0.35)]", className)}
     >
-      <div role="tablist" className="border-border flex shrink-0 gap-5 overflow-x-auto border-b px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {onClose ? (
+        <>
+          <button
+            type="button"
+            aria-label={t("guest.search.cities.close")}
+            onClick={onClose}
+            className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition outline-none hover:bg-[#e8e8e5] focus-visible:ring-2 focus-visible:ring-[#171717]"
+          >
+            <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
+          </button>
+          <div className="flex flex-col gap-1 pr-12">
+            <h2 className="text-[22px] leading-7 font-extrabold tracking-[-0.02em] text-[#171717]">{t("guest.search.cities.title")}</h2>
+            <p className="text-sm text-[#5c5c5c]">{t("guest.search.cities.hint")}</p>
+          </div>
+        </>
+      ) : null}
+      <div role="tablist" className="flex shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CONTINENTS.map((c) => {
           const on = c.id === continent.id;
           return (
@@ -188,8 +209,8 @@ export function CitiesPanel({
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
               className={cn(
-                "focus-visible:ring-primary -mb-px h-11 shrink-0 border-b-2 text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2",
-                on ? "border-foreground text-foreground" : "text-muted-foreground hover:text-foreground border-transparent",
+                "h-9 shrink-0 rounded-full px-3.5 text-[13.5px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#940543] focus-visible:ring-offset-1",
+                on ? "bg-[#940543] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
               )}
             >
               {t(c.labelKey)}
@@ -354,7 +375,7 @@ export function CityChips({
           ref={list}
           role="menu"
           aria-label={t("guest.search.cities.title")}
-          className="bg-card shadow-float absolute top-full left-1 z-40 max-h-[min(440px,60vh)] w-[300px] overflow-y-auto rounded-[16px] p-1.5"
+          className="absolute top-full left-1 z-40 max-h-[min(440px,60vh)] w-[300px] overflow-y-auto rounded-[20px] bg-white p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.22)]"
           data-cities-menu
         >
           {/* A heading per continent (MESITA-6746, Pato: "the modal must
