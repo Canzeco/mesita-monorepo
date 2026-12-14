@@ -10,7 +10,6 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { landsIn, nextLanding, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
-import { BIDS_SOON } from "@/lib/bids-soon";
 import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedStyle, radius, space, weight } from "@/theme";
@@ -92,8 +91,7 @@ export function PayScreen({
   // flag is on (the read answers null when it is off), and a live bid is the
   // first row, with its falling bonus.
   const bids = useBids(true).query;
-  // Coming soon (MESITA-6839): the tile shows with the flag off, marked Soon.
-  const bidsOn = BIDS_SOON || !!bids.data;
+  const bidsOn = !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
@@ -153,7 +151,7 @@ export function PayScreen({
           {bidsOn ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t("bids.tile")}. ${t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}`}
+              accessibilityLabel={`${t("bids.tile")}. ${t("bids.tileLine")}`}
               onPress={onBid}
               style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bid }, pressed && pressedStyle]}
             >
@@ -161,7 +159,7 @@ export function PayScreen({
                 <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.bid} />
               </View>
               <Text role="payTitle" tone="onBid" numberOfLines={1}>{t("bids.tile")}</Text>
-              <Text role="small" tone="onBidSoft" numberOfLines={2} style={styles.centered}>{t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}</Text>
+              <Text role="small" tone="onBidSoft" numberOfLines={2} style={styles.centered}>{t("bids.tileLine")}</Text>
             </Pressable>
           ) : null}
         </View>

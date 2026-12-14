@@ -295,9 +295,7 @@ export function MesitaActions({
   const lead = row.offers.slides[0];
   const onBuy = row.offers.works && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const onBid = actions?.onBidCredits;
-  // Coming soon (MESITA-6839): drawn everywhere, tagged with the given words.
-  const bidsSoon = actions?.bidsSoon;
-  const showBid = place.bids === true || Boolean(bidsSoon);
+  const showBid = place.bids === true;
   const count = (showReserve ? 1 : 0) + (showBuy ? 1 : 0) + (showBid ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
   const credit = place.money?.balance?.spendable_cents ?? 0;
@@ -341,9 +339,8 @@ export function MesitaActions({
           word="Bid Credits"
           tone={BID_BUTTON}
           onClick={onBid}
-          ariaLabel={bidsSoon ? `Bid Credits, ${bidsSoon}` : "Bid Credits: name an amount and let places compete with a bonus"}
-          mark={!bidsSoon && needsApp(actions, "bid")}
-          tag={bidsSoon}
+          ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
+          mark={needsApp(actions, "bid")}
           data="bid"
         />
       ) : null}
@@ -377,7 +374,6 @@ function MoneyButton({
   onClick,
   ariaLabel,
   mark,
-  tag,
   data,
 }: {
   Icon: LucideIcon;
@@ -386,8 +382,6 @@ function MoneyButton({
   onClick?: () => void;
   ariaLabel: string;
   mark: boolean;
-  /** A small white tag on the top edge, "Coming soon" (MESITA-6839). */
-  tag?: string;
   data: string;
 }) {
   return (
@@ -402,15 +396,6 @@ function MoneyButton({
       )}
     >
       {mark ? <NeedsAppMark /> : null}
-      {tag ? (
-        <span
-          aria-hidden
-          data-soon-tag
-          className="pointer-events-none absolute -top-2 right-1.5 rounded-full border border-[#2563EB] bg-white px-1.5 text-[10px] leading-4 font-bold text-[#2563EB]"
-        >
-          {tag}
-        </span>
-      ) : null}
       <Icon className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
       <span className="truncate">{word}</span>
     </button>

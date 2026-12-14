@@ -64,8 +64,6 @@ export const ROUTE_MAP = {
   // Its own tab since MESITA-6877 (Pato: the menu is Discover · Create ·
   // Referrals · Get App).
   referrals: row("/referrals", "referrals", "tab", null),
-  // Bid Credits is coming soon (MESITA-6839): a place's Bid Credits opens it.
-  bids: row("/bids", "home", "page", "home", false),
   // Create (MESITA-6706): one big field that opens Add a place. A page inside
   // Discover since MESITA-6880 (Pato: "not own page, it must go inside
   // discover"): Discover's Create bar opens it and Discover stays lit.
@@ -145,7 +143,6 @@ const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "app",
   "business",
   "referrals",
-  "bids",
   "create",
 ]);
 
