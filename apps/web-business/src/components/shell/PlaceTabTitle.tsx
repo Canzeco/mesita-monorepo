@@ -8,8 +8,9 @@ import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID } from "./HeaderActions";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
-import { MONITOR_TABS } from "@/lib/routes";
-import { PERIOD_SLOT_ID } from "./HeaderActions";
+import { usePathname } from "next/navigation";
+import { MONITOR_TABS, placeIdFromPathname } from "@/lib/routes";
+import { PerformanceTabs } from "./PerformanceTabs";
 
 export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
   // Onboard is a tab only while its flag is on (MESITA-5597; the guard is in
@@ -17,12 +18,12 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
   // unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
+  const placeId = placeIdFromPathname(usePathname() ?? "");
   if (!tab) return null;
-  // Each Activity page is its own menu row and wears its own name
-  // (MESITA-6846); they share the period, whose picker portals in under the
-  // header (PeriodPicker).
+  // The Activity pages (MESITA-6731; Performance until MESITA-6807) share
+  // one name and the pills; each keeps its own line.
   const performance = MONITOR_TABS.includes(tab);
-  const label = PLACE_TAB_META[tab].label;
+  const label = performance ? "Activity" : PLACE_TAB_META[tab].label;
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   const sub = t(`tabs.${tab}`);
   // The slot a page portals its actions into (HeaderActions, MESITA-4555).
@@ -40,7 +41,7 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
         </div>
       }
     />
-    {performance ? <div id={PERIOD_SLOT_ID} className="mb-4 flex empty:hidden sm:mb-6 *:flex-1 md:*:flex-none" /> : null}
+    {performance && placeId ? <PerformanceTabs placeId={placeId} /> : null}
     </>
   );
 }

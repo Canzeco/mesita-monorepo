@@ -7,7 +7,7 @@ import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-
 import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { AppMark } from "./place-card";
+import { openAppDialog } from "../app/open-app-dialogs";
 import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 
 // THE CARD'S OFFER AND RESERVE ROW, imported from the old guest web's
@@ -51,10 +51,6 @@ export function listCardReservable(place: {
 const BANNER_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 transition hover:opacity-90 active:scale-[0.99]";
 
-/** The phone mark in a cell's top-right corner: it takes no width, so
- *  "Descuentos" still fits half the row on a 375px phone. */
-const CORNER_MARK = "absolute top-1 right-1 h-2.5 w-2.5";
-
 /** The grid card's cell (MESITA-6611's canvas): 14px bold in a 44px pill. */
 const GRID_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-sm font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
@@ -96,9 +92,12 @@ export function PlaceBannerRow({
           aria-label={t("home.card.reserveInApp", { place: name })}
           className={cn(cell, "bg-reserve text-reserve-foreground")}
           data-tile-reserve
+          onClick={(event) => {
+            event.preventDefault();
+            openAppDialog("reserve", name);
+          }}
         >
           Reserve
-          <AppMark className={CORNER_MARK} />
         </Link>
       )}
       {(
@@ -107,10 +106,13 @@ export function PlaceBannerRow({
           aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
           className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
           data-tile-bonus
+          onClick={(event) => {
+            event.preventDefault();
+            openAppDialog("discounts", name);
+          }}
           data-card-offer={box?.key}
         >
           <span className="truncate">{word}</span>
-          <AppMark className={CORNER_MARK} />
         </Link>
       )}
     </div>
@@ -142,6 +144,10 @@ function GridOfferPair({
           aria-label={t("home.card.reserveInApp", { place: name })}
           className={cn(cell, "bg-reserve text-reserve-foreground")}
           data-tile-reserve
+          onClick={(event) => {
+            event.preventDefault();
+            openAppDialog("reserve", name);
+          }}
         >
           Reserve
         </Link>
@@ -152,6 +158,10 @@ function GridOfferPair({
           aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
           className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
           data-tile-bonus
+          onClick={(event) => {
+            event.preventDefault();
+            openAppDialog("discounts", name);
+          }}
           data-card-offer={box?.key}
         >
           <span className="truncate">{word}</span>

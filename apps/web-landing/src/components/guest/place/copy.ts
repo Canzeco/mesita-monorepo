@@ -8,7 +8,6 @@ import { usePlaceProfileLocale, type PlaceProfileLocale } from "@mesita/place-pr
 // disagree. The sentences are the old guest web's (its place.* keys).
 
 const EN = {
-  opensInApp: "Opens in the Mesita app",
   upgrade: "Upgrade this place",
   upgradeSub: "Promote it with Mesita Premier in the app",
   claim: "Claim this business",
@@ -46,7 +45,6 @@ export type PlaceCopyKey = keyof typeof EN;
 const CATALOGS: Record<PlaceProfileLocale, Record<PlaceCopyKey, string>> = {
   en: EN,
   "es-MX": {
-    opensInApp: "Se abre en la app de Mesita",
     upgrade: "Upgrade de este lugar",
     upgradeSub: "Promuévelo con Mesita Premier en la app",
     claim: "Reclama este negocio",
@@ -79,7 +77,6 @@ const CATALOGS: Record<PlaceProfileLocale, Record<PlaceCopyKey, string>> = {
     tryAgain: "Reintentar",
   },
   "pt-BR": {
-    opensInApp: "Abre no app Mesita",
     upgrade: "Upgrade deste lugar",
     upgradeSub: "Promova com Mesita Premier no app",
     claim: "Reivindique este negócio",
