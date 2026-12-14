@@ -48,12 +48,10 @@ export type CreatePlaceOptions<S> = {
   log?: OpenLog;
   /** The caller's gates, before any Google spend. A Response refuses. */
   gate: () => Promise<Response | S>;
-  /** The consumer app's minimum Google reviews, from the gate's config. */
-  minGoogleReviews?: (state: S) => number;
   /** A failed create's extra audit (admin: the operator event). */
   onFailed?: (created: Extract<CreatePlaceOutcome, { ok: false }>) => Promise<void>;
   /** MESITA-5896: the add did not happen: the place's verdict refused it
-   *  (createMinimalPlace's 422: too few reviews, a category not on Mesita,
+   *  (createMinimalPlace's 422: a category not on Mesita,
    *  permanently closed), it failed with a server status (500 and up), or it
    *  lost the race to a concurrent open (MESITA-6182). Nothing was added: the
    *  consumer and Business doors give the add's slots back. */
@@ -96,12 +94,10 @@ export async function handleCreatePlace<S>(
   const state = await options.gate();
   if (state instanceof Response) return state;
 
-  const minGoogleReviews = options.minGoogleReviews?.(state);
   const created = await createMinimalPlace({
     admin,
     callerName: options.callerName,
     googlePlaceId,
-    ...(minGoogleReviews !== undefined ? { minGoogleReviews } : {}),
   });
   if (!created.ok) {
     if (log) {

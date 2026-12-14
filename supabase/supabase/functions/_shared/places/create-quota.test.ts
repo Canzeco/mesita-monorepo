@@ -20,7 +20,7 @@ Deno.test("source: no add door gives a slot back, since none takes one; the verd
   const gates = await Deno.readTextFile(new URL("./create-place.ts", import.meta.url));
   // Every verdict createMinimalPlace answers is a 422, and the 422s are all
   // verdicts: a place refused, never a fault of Mesita's.
-  for (const code of ["place_permanently_closed", "below_min_reviews", "category_not_on_mesita"]) assert(gates.includes(`code: "${code}"`), code);
+  for (const code of ["place_permanently_closed", "category_not_on_mesita"]) assert(gates.includes(`code: "${code}"`), code);
 });
 
 // ── The preview meter ────────────────────────────────────────────────────

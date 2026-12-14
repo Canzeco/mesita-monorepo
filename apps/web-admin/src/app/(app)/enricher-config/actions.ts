@@ -73,7 +73,6 @@ type AtlasConfigResponse = {
   enrichCreateOnOpenConsumer: boolean;
   enrichCreateOnOpenAdmin: boolean;
   enrichConsumerCreatesPerDay: number;
-  enrichConsumerMinGoogleReviews?: number;
   enrichAllowAnyGoogleCategory?: boolean;
   /** Paid Add (MESITA-5180). Optional: an older EF omits them. */
   enrichConsumerCreatePaid?: boolean;
@@ -132,7 +131,6 @@ export async function updateAtlasConfig(patch: {
   createOnOpenConsumer?: boolean;
   createOnOpenAdmin?: boolean;
   consumerCreatesPerDay?: number;
-  consumerMinGoogleReviews?: number;
   allowAnyGoogleCategory?: boolean;
   consumerCreatePaid?: boolean;
   consumerCreatePriceCents?: number;

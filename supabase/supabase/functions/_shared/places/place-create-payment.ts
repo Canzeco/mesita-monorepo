@@ -110,7 +110,6 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
 } from "./create-place.ts";
-import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { isPlaceListed } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
@@ -560,14 +559,12 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
       return { id: found.id, slug: found.slug, creation_payment_id: paid, state: found.state };
     },
     async createPlace(googlePlaceId, rowId) {
-      // The verdict runs again here (F8): the create core applies Creation's
-      // minimum Google reviews, Atlas's category and Discovery's floors.
-      const config = await loadEnrichmentConfigStrict(admin);
+      // The verdict runs again here (F8): the create core applies Atlas's
+      // category and Discovery's place rules. No review minimum (MESITA-6901).
       return await createMinimalPlace({
         admin,
         callerName: "place-create-payment",
         googlePlaceId,
-        minGoogleReviews: config.enrichConsumerMinGoogleReviews,
         creationPaymentId: rowId,
       });
     },

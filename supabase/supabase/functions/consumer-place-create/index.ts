@@ -71,7 +71,6 @@ serveJson("consumer-place-create", async (req) => {
     lookup: "background",
     log,
     gate: () => consumerCreateGate(admin, log),
-    minGoogleReviews: (s) => s.minGoogleReviews,
     reply: (created) => {
       runInBackground(placeAdded(admin, { userId: user.id, door: "consumer", place: created.place, sentFlowId: bodyRes.body.flow_id }));
       return consumerCreateReply(created);

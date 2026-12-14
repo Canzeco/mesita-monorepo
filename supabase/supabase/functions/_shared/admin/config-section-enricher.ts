@@ -18,8 +18,7 @@
 //   imageAnalysisPrompt / imageSortingPrompt
 //   createOnOpenConsumer / createOnOpenAdmin (boolean, MESITA-2298)
 //   consumerCreatesPerDay (1–10000, MESITA-2376): the Add sheet's previews per day
-//   consumerMinGoogleReviews (0–100000),
-//     allowAnyGoogleCategory (boolean, every app): the Create gates (MESITA-4681)
+//   allowAnyGoogleCategory (boolean, every app): the Create type gates (MESITA-4681)
 //   consumerCreatePaid (boolean), consumerCreatePriceCents (50–10000),
 //     consumerCreateStartsPerIpHour (1–100): paid adds (MESITA-5180)
 //   createFamiliesMax / enrichFamiliesMax (1–7), createPresentationMaxChars /
@@ -45,7 +44,6 @@ import {
   CONSUMER_CREATE_PRICE_CENTS_MIN,
   CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX,
   CONSUMER_CREATES_PER_DAY_MAX,
-  CONSUMER_MIN_GOOGLE_REVIEWS_MAX,
   PRESENTATION_LIMIT_MIN,
   UPDATE_EVERY_VIEWS_MAX,
   normalizeEnrichmentConfig,
@@ -86,7 +84,6 @@ type Body = {
   createOnOpenConsumer?: boolean;
   createOnOpenAdmin?: boolean;
   consumerCreatesPerDay?: number;
-  consumerMinGoogleReviews?: number;
   allowAnyGoogleCategory?: boolean;
   consumerCreatePaid?: boolean;
   consumerCreatePriceCents?: number;
@@ -374,17 +371,6 @@ export async function writeEnricherSection(
       );
     }
     next.enrichConsumerCreatesPerDay = n;
-    blobTouched = true;
-  }
-  if (body.consumerMinGoogleReviews !== undefined) {
-    const n = intInRange(body.consumerMinGoogleReviews, 0, CONSUMER_MIN_GOOGLE_REVIEWS_MAX);
-    if (n === null) {
-      return jsonError(
-        `consumerMinGoogleReviews must be an integer 0-${CONSUMER_MIN_GOOGLE_REVIEWS_MAX}`,
-        400,
-      );
-    }
-    next.enrichConsumerMinGoogleReviews = n;
     blobTouched = true;
   }
   if (body.allowAnyGoogleCategory !== undefined) {
