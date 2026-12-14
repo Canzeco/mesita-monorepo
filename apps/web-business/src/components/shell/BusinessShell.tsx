@@ -78,6 +78,7 @@ import {
 import { creditDecisionDot, needsOnboarding, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
+import { roleLabel, type SeatRole } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +89,7 @@ export type ShellPlace = {
   id: string;
   name: string | null;
   photo: string | null;
-  role: "owner" | "editor" | null;
+  role: SeatRole | null;
   /** MESITA-5865: the place's Manage gate as business-identity-get answered
    *  it (placeOnboarded), so the menu is right from the first frame. */
   onboarded?: boolean;
@@ -129,7 +130,7 @@ function menu(
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT, ...(face ? { face } : {}) };
-  const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
+  const role = roleLabel(place?.role) ?? (isSuperAdmin ? "Mesita staff" : null);
   const switcher: Switcher = {
     href: PLACES,
     active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/claim/"),

@@ -39,20 +39,43 @@ import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/componen
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { decideVerification, getTeam, inviteEditor, removeMember, transferOwner, type Team, type TeamMember } from "@/lib/business-api";
+import {
+  decideVerification,
+  getTeam,
+  type InviteRole,
+  inviteMember,
+  removeMember,
+  setMemberRole,
+  transferOwner,
+  type Team,
+  type TeamMember,
+} from "@/lib/business-api";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
+import { ROLE_LABEL } from "@/lib/roles";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-const ERROR_CODES = new Set(["already_invited", "bad_email", "self", "owner_only", "cannot_remove_owner", "not_an_editor"]);
+const ERROR_CODES = new Set([
+  "already_invited",
+  "bad_email",
+  "bad_role",
+  "self",
+  "owner_only",
+  "cannot_remove_owner",
+  "cannot_change_owner",
+  "member_changed",
+  "not_an_editor",
+]);
 
 const ROW = cn("flex flex-col gap-3 text-sm sm:flex-row sm:items-center", ROW_PAD);
-const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0";
+const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-13 sm:pl-0";
 const QUIET = cn(
   "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
+/** The role dropdown on a member's row: the same height as the row's buttons. */
+const ROLE_SELECT = cn(INPUT_BASE, "h-10 w-32 cursor-pointer rounded-full px-4 text-sm font-semibold disabled:opacity-50");
 /** An armed two-tap button: the second tap takes access away. */
 const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
 /** An armed two-tap button: the second tap hands the place over. */
@@ -61,18 +84,31 @@ const ARMED_MAIN = "border-action-business bg-action-business text-action-busine
 /** How long an armed two-tap button waits for its second tap. */
 const ARM_MS = 5000;
 
-const ROLE: Record<TeamMember["role"], string> = { owner: "Owner", editor: "Editor" };
+const INVITE_ROLES: readonly InviteRole[] = ["editor", "viewer"];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The emails typed in the Add member field: split on commas, spaces and
+ *  new lines, lower-cased, each once. */
+export function splitEmails(raw: string): string[] {
+  return [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+}
 
 /** A person's initial in a grey disc, the place every row's face sits. */
-function Initial({ text }: { text: string }) {
+function Initial({ text, dashed = false }: { text: string; dashed?: boolean }) {
   return (
-    <span aria-hidden className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase">
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase",
+        dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted text-muted-foreground",
+      )}
+    >
       {text.trim().charAt(0) || "?"}
     </span>
   );
 }
 
-function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) {
+function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; children?: React.ReactNode }) {
   const label = m.name ?? m.email ?? "Unnamed";
   return (
     <li className={ROW}>
@@ -84,13 +120,17 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
             {m.me ? <span className="text-muted-foreground font-normal"> · You</span> : null}
           </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <TagBox strong>{ROLE[m.role]}</TagBox>
-            {m.live ? null : <StatusBox label="Verification ended" color="amber" />}
-          </div>
+          {m.live ? null : (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <StatusBox label="Verification ended" color="amber" />
+            </div>
+          )}
         </div>
       </div>
-      {children ? <div className={ACTIONS}>{children}</div> : null}
+      <div className={ACTIONS}>
+        {role}
+        {children}
+      </div>
     </li>
   );
 }
@@ -101,7 +141,9 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   const { language } = useLanguage();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [emails, setEmails] = useState("");
+  const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
   const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -124,20 +166,58 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
     };
   }, [placeId]);
 
+  const errorText = (r: { error?: string; code?: string | null }) =>
+    (r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || "Something went wrong";
+
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) {
     setBusy(key);
     setError(null);
+    setNotice(null);
     const r = await attempt(fn());
     setBusy(null);
     setConfirm(null);
     if (!r.ok) {
-      setError((r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || "Something went wrong");
+      setError(errorText(r));
       return false;
     }
     await load();
     // The console's role (nav, other cards) is a server render: read it again.
     router.refresh();
     return true;
+  }
+
+  /** Add member: one invite per email, one after another; the ones that
+   *  failed stay in the field with their reasons. */
+  async function sendInvites() {
+    const list = splitEmails(emails);
+    const bad = list.filter((e) => !EMAIL.test(e));
+    if (list.length === 0) return;
+    if (bad.length > 0) {
+      setError(t("general.teamError_bad_emails", { emails: bad.join(", ") }));
+      return;
+    }
+    setBusy("invite");
+    setError(null);
+    setNotice(null);
+    const failed: string[] = [];
+    const reasons: string[] = [];
+    let skipped = 0;
+    for (const email of list) {
+      const r = await attempt(inviteMember(placeId, email, inviteRole));
+      if (!r.ok) {
+        failed.push(email);
+        reasons.push(`${email}: ${errorText(r)}`);
+      } else if (r.data.emailed !== "sent") skipped += 1;
+    }
+    setBusy(null);
+    setEmails(failed.join(", "));
+    if (reasons.length > 0) setError(reasons.join(" · "));
+    const sent = list.length - failed.length;
+    if (sent > 0) {
+      setNotice(skipped > 0 ? t("general.teamInvitesNoEmail", { n: sent }) : t("general.teamInvitesSent", { n: sent }));
+      if (failed.length === 0) setInviting(false);
+      await load();
+    }
   }
 
   // An armed tap never waits forever: Escape or five quiet seconds disarm it.
@@ -164,13 +244,15 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   const manage = team?.role === "owner" || team?.role === "superadmin";
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
-  const editors = team?.members.filter((m) => m.role === "editor") ?? [];
+  const others = team?.members.filter((m) => m.role !== "owner") ?? [];
+  const you =
+    team?.role === "superadmin" ? "general.teamYouStaff"
+    : team?.role === "owner" ? "general.teamYouOwner"
+    : team?.role === "viewer" ? "general.teamYouViewer"
+    : "general.teamYouEditor";
 
   return (
-    <SettingsCard
-      title="Team"
-      sub={team ? t(team.role === "superadmin" ? "general.teamYouStaff" : team.role === "owner" ? "general.teamYouOwner" : "general.teamYouEditor") : t("general.teamAbout")}
-    >
+    <SettingsCard title="Team" sub={team ? t(you) : t("general.teamAbout")}>
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
@@ -200,7 +282,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
         ) : null}
         {team && !owner ? <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
-          <Person m={owner}>
+          <Person m={owner} role={<TagBox strong>{ROLE_LABEL.owner}</TagBox>}>
             {staff && revokeOwner ? (
               <button
                 type="button"
@@ -214,121 +296,196 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
             ) : null}
           </Person>
         ) : null}
-        {editors.map((m) => (
-          <Person key={m.id} m={m}>
-            {manage ? (
-              <>
-                <button
-                  type="button"
-                  disabled={busy !== null || !m.live}
-                  onClick={() => twoTap(`own:${m.id}`, () => transferOwner(placeId, m.id))}
-                  onBlur={disarm(`own:${m.id}`)}
-                  className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
-                >
-                  {confirm === `own:${m.id}` ? "Tap to confirm" : "Make owner"}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${m.name ?? m.email ?? "editor"}`}
-                  disabled={busy !== null}
-                  onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
-                  onBlur={disarm(`rm:${m.id}`)}
-                  className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
-                >
-                  {confirm === `rm:${m.id}` ? "Tap to confirm" : "Remove"}
-                </button>
-              </>
-            ) : null}
-          </Person>
-        ))}
+        {others.map((m) => {
+          const name = m.name ?? m.email ?? "member";
+          return (
+            <Person
+              key={m.id}
+              m={m}
+              role={
+                manage ? (
+                  <select
+                    aria-label={`${name}'s role`}
+                    value={m.role}
+                    disabled={busy !== null}
+                    onChange={(e) => void run(`role:${m.id}`, () => setMemberRole(placeId, m.id, e.target.value as InviteRole))}
+                    className={ROLE_SELECT}
+                  >
+                    {INVITE_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABEL[r]}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <TagBox strong>{ROLE_LABEL[m.role]}</TagBox>
+                )
+              }
+            >
+              {manage ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy !== null || !m.live}
+                    onClick={() => twoTap(`own:${m.id}`, () => transferOwner(placeId, m.id))}
+                    onBlur={disarm(`own:${m.id}`)}
+                    className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
+                  >
+                    {confirm === `own:${m.id}` ? "Tap to confirm" : "Make owner"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${name}`}
+                    disabled={busy !== null}
+                    onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
+                    onBlur={disarm(`rm:${m.id}`)}
+                    className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
+                  >
+                    {confirm === `rm:${m.id}` ? "Tap to confirm" : "Remove"}
+                  </button>
+                </>
+              ) : null}
+            </Person>
+          );
+        })}
         {team?.invites.map((i) => (
           <li key={i.id} className={ROW}>
             <div className="flex min-w-0 flex-1 items-start gap-3">
-              <Initial text={i.email} />
+              <Initial text={i.email} dashed />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-all">{i.email}</p>
                 <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at, undefined, language) })}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <StatusBox label="Invited" color="amber" />
-                </div>
               </div>
             </div>
-            {manage ? (
-              <div className={ACTIONS}>
-                <button
-                  type="button"
-                  aria-label={`Cancel the invite for ${i.email}`}
-                  disabled={busy !== null}
-                  onClick={() => twoTap(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
-                  onBlur={disarm(`inv:${i.id}`)}
-                  className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
-                >
-                  {confirm === `inv:${i.id}` ? "Tap to confirm" : "Cancel"}
-                </button>
-              </div>
-            ) : null}
+            <div className={ACTIONS}>
+              <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>
+              <StatusBox label="Invited" color="amber" />
+              {manage ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Send the invite to ${i.email} again`}
+                    disabled={busy !== null}
+                    onClick={async () => {
+                      if (await run(`resend:${i.id}`, () => inviteMember(placeId, i.email, i.role, true))) {
+                        setNotice(t("general.teamResent", { email: i.email }));
+                      }
+                    }}
+                    className={QUIET}
+                  >
+                    {busy === `resend:${i.id}` ? "Sending…" : "Resend"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Cancel the invite for ${i.email}`}
+                    disabled={busy !== null}
+                    onClick={() => twoTap(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
+                    onBlur={disarm(`inv:${i.id}`)}
+                    className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
+                  >
+                    {confirm === `inv:${i.id}` ? "Tap to confirm" : "Cancel"}
+                  </button>
+                </>
+              ) : null}
+            </div>
           </li>
         ))}
         {team ? (
           <SettingsRow
-            label="Editors"
+            label="Members"
             action={
               manage && !inviting ? (
                 <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => setInviting(true)}>
-                  Invite editor
+                  Add member
                 </button>
               ) : null
             }
           >
             {inviting ? (
               <form
-                onSubmit={async (e) => {
+                onSubmit={(e) => {
                   e.preventDefault();
-                  if (!email.trim()) return;
-                  if (await run("invite", () => inviteEditor(placeId, email.trim()))) {
-                    setEmail("");
-                    setInviting(false);
-                  }
+                  void sendInvites();
                 }}
-                className="flex flex-wrap items-center gap-2"
+                className="flex flex-col gap-3"
               >
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type="text"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={emails}
+                  onChange={(e) => setEmails(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setInviting(false);
                   }}
                   // The field opens on the owner's own tap: take the focus.
                   ref={(el) => el?.focus()}
-                  placeholder="Their Google email"
-                  aria-label="Editor's Google email"
+                  placeholder={t("general.teamEmailsPlaceholder")}
+                  aria-label="Their Google emails"
                   // 16 px on a phone, so iOS does not zoom into the field.
-                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-4 text-base sm:max-w-80 sm:text-sm")}
+                  className={cn(INPUT_BASE, "h-10 w-full min-w-0 px-4 text-base sm:text-sm")}
                 />
-                <Button type="submit" pending={busy === "invite"} disabled={busy !== null || !email.trim()}>
-                  {busy === "invite" ? "Inviting…" : "Invite"}
-                </Button>
-                <button
-                  type="button"
-                  className={ROW_ACTION_CLASS}
-                  disabled={busy !== null}
-                  onClick={() => {
-                    setInviting(false);
-                    setEmail("");
-                  }}
-                >
-                  Cancel
-                </button>
+                <div role="radiogroup" aria-label="Role" className="flex flex-col gap-2 sm:flex-row">
+                  {INVITE_ROLES.map((r) => (
+                    <label
+                      key={r}
+                      className={cn(
+                        "flex flex-1 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3",
+                        inviteRole === r ? "border-foreground bg-muted/40" : "border-border",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="invite-role"
+                        value={r}
+                        checked={inviteRole === r}
+                        onChange={() => setInviteRole(r)}
+                        className="accent-foreground mt-1"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{ROLE_LABEL[r]}</span>
+                        <span className="text-muted-foreground block">{t(`general.teamRole_${r}`)}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="submit" pending={busy === "invite"} disabled={busy !== null || splitEmails(emails).length === 0}>
+                    {busy === "invite"
+                      ? "Sending…"
+                      : splitEmails(emails).length > 1
+                        ? `Send ${splitEmails(emails).length} invites`
+                        : "Send invite"}
+                  </Button>
+                  <button
+                    type="button"
+                    className={ROW_ACTION_CLASS}
+                    disabled={busy !== null}
+                    onClick={() => {
+                      setInviting(false);
+                      setEmails("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <span className="text-muted-foreground text-[0.8125rem]">{t("general.teamLinkDays")}</span>
+                </div>
               </form>
             ) : (
               <span className="text-muted-foreground">
-                {editors.length + team.invites.length === 0
+                {others.length + team.invites.length === 0
                   ? t("general.teamNoEditors")
-                  : t("general.teamEditorsCount", { n: editors.length + team.invites.length })}
+                  : t("general.teamEditorsCount", { n: others.length + team.invites.length })}
               </span>
             )}
           </SettingsRow>
+        ) : null}
+        {team && notice ? (
+          <li className={ROW_PAD}>
+            <p role="status" className="bg-status-green text-status-green-foreground rounded-xl px-4 py-3 text-sm">
+              {notice}
+            </p>
+          </li>
         ) : null}
         {team && error ? (
           <li className={ROW_PAD}>

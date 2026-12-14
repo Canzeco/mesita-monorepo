@@ -1,12 +1,13 @@
 // Supabase Edge Function — business-team-get
 //
-// MESITA-3120. A place's team for Settings: the owner, the editors and (for
-// the owner and Mesita staff) the open invites. Any member may read it.
+// MESITA-3120, MESITA-6944. A place's team for the Team card: the owner, the
+// editors, the viewers and (for the owner and Mesita staff) the open invites
+// with the role each becomes. Any member may read it.
 // Teams are per place; there is no organization layer above places.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, role, members: [{ id, name, email, role, live,
-//   expires_at, me }], invites: [{ id, email, created_at }] }
+//   expires_at, me }], invites: [{ id, email, role, created_at }] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -14,6 +15,8 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
 import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess, shapeOwners } from "../_shared/business/place-access.ts";
+
+const ROLE_ORDER: Record<string, number> = { owner: 0, editor: 1, viewer: 2 };
 
 serveJson("business-team-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -44,9 +47,9 @@ serveJson("business-team-get", async (req) => {
   const lookupError = lookups.find((e) => e !== null);
   if (lookupError) return json({ ok: false, error: `member_email: ${lookupError}` }, 500);
 
-  let invites: Array<{ id: string; email: string; created_at: string }> = [];
+  let invites: Array<{ id: string; email: string; role: "editor" | "viewer"; created_at: string }> = [];
   if (canManage(access.role)) {
-    const inv = await admin.from("place_invites").select("id, email, created_at").eq("place_id", placeId)
+    const inv = await admin.from("place_invites").select("id, email, role, created_at").eq("place_id", placeId)
       .is("accepted_at", null).is("revoked_at", null)
       .gt("created_at", new Date(Date.now() - INVITE_DAYS * 86_400_000).toISOString()).order("created_at", { ascending: true });
     if (inv.error) return json({ ok: false, error: inv.error.message }, 500);
@@ -63,7 +66,8 @@ serveJson("business-team-get", async (req) => {
       expires_at: o.expires_at,
       me: o.consumer_id === user.id,
     }))
-    .sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
+    // The owner, then editors, then viewers; each group oldest first.
+    .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 
   return json({ ok: true, role: access.role, members, invites });
 });

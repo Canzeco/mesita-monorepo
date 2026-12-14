@@ -44,7 +44,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, canManage, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey, MONITOR_KINDS } from "../_shared/business/monitor.ts";
 import { listMonitor } from "../_shared/business/monitor-list.ts";
@@ -75,8 +75,12 @@ serveJson("business-place-monitor-list", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, b.place_id);
   if (access instanceof Response) return access;
-  if (!canManage(access.role)) {
-    return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
+  // MESITA-6944: visits are every member's; vouchers and gifts an editor's
+  // too; payments and credits stay the owner's.
+  if (b.kind === "payments" || b.kind === "credits") {
+    if (!canManage(access.role)) return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
+  } else if (b.kind !== "visits" && !canEdit(access.role)) {
+    return viewerRefused("Viewers don't see these");
   }
 
   return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);

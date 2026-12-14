@@ -53,7 +53,8 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   const lng = languageOn ? locale : "en";
   const router = useRouter();
   const role = useFramePlace(placeId).data?.role ?? null;
-  const canAccept = role === "owner" || role === "superadmin";
+  // Owners and editors accept; a viewer sees Accept greyed (MESITA-6944).
+  const canAccept = role === "owner" || role === "editor" || role === "superadmin";
   const now = useNow();
 
   // The live list, and the latest ended bids so a bid that just left has its ticket.

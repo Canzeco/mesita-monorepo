@@ -18,6 +18,8 @@ export type Email = {
   to: string;
   subject: string;
   text: string;
+  /** An HTML body beside `text`, for mail apps that show it (MESITA-6944). */
+  html?: string;
   /** Same key, same email: the provider sends a repeat once (24 h window). */
   idempotencyKey?: string;
 };
@@ -49,7 +51,13 @@ export async function sendEmail(email: Email, deps: EmailDeps = {}): Promise<Ema
     const res = await (deps.fetchFn ?? fetch)(RESEND_URL, {
       method: "POST",
       headers,
-      body: JSON.stringify({ from, to: [email.to], subject: email.subject, text: email.text }),
+      body: JSON.stringify({
+        from,
+        to: [email.to],
+        subject: email.subject,
+        text: email.text,
+        ...(email.html ? { html: email.html } : {}),
+      }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const body = await res.json().catch(() => null) as { id?: unknown; message?: unknown } | null;

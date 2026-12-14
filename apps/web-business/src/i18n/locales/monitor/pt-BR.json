@@ -61,5 +61,7 @@
   "lockedCta": "Configurar pagamentos",
   "owedNote": "crédito que os clientes têm aqui",
   "availableNote": "pronto para enviar",
-  "pendingNote": "ainda em processamento"
+  "pendingNote": "ainda em processamento",
+  "viewerOnlyTitle": "Leitores não veem isto.",
+  "viewerOnlyBody": "Peça ao dono para fazer de você editor."
 }

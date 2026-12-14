@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 /** A super-admin's approve, reject or revoke (business-verification-decide):
  *  one RPC under the place's verification lock that also writes the audit row
  *  (MESITA-6170). Revoking an owner promotes `successorId`, or the oldest live
- *  editor, and revokes the place's open invites. Answers jsonb {ok, code, ...}. */
+ *  editor (else viewer), and revokes the place's open invites. Answers jsonb {ok, code, ...}. */
 export async function decideVerificationRpc(
   admin: SupabaseClient,
   a: {
@@ -33,18 +33,33 @@ export async function decideVerificationRpc(
   });
 }
 
-/** The owner (or staff) removes an editor (business-member-remove). Only a
- *  live editor of this place is touched: an editor made owner in the meantime
- *  (business-owner-transfer) is no longer one, so no row comes back and the
- *  caller answers 409. */
+/** The owner (or staff) removes an editor or a viewer (business-member-remove).
+ *  Only a live non-owner seat of this place is touched: a member made owner in
+ *  the meantime (business-owner-transfer) is no longer one, so no row comes
+ *  back and the caller answers 409. */
 export async function revokeMember(admin: SupabaseClient, managerId: string, placeId: string, revokedBy: string, now: string) {
   return await admin.from("place_members")
     .update({ revoked_at: now, revoked_by: revokedBy, updated_at: now })
     .eq("id", managerId)
     .eq("place_id", placeId)
-    .eq("role", "editor")
+    .in("role", ["editor", "viewer"])
     .is("revoked_at", null)
     .select("id")
+    .maybeSingle();
+}
+
+/** The owner (or staff) makes a member an editor or a viewer
+ *  (business-member-role-set, MESITA-6944). Only a live non-owner seat is
+ *  touched, so the owner's row never changes here and a member handed the
+ *  place in the meantime answers no row (the caller's 409). */
+export async function setMemberRole(admin: SupabaseClient, managerId: string, placeId: string, role: "editor" | "viewer", now: string) {
+  return await admin.from("place_members")
+    .update({ role, updated_at: now })
+    .eq("id", managerId)
+    .eq("place_id", placeId)
+    .in("role", ["editor", "viewer"])
+    .is("revoked_at", null)
+    .select("id, role")
     .maybeSingle();
 }
 

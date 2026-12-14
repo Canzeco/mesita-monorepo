@@ -10,7 +10,7 @@ Every level, date, amount and count comes from `business-premier-get`. Sentences
 
 ## Who may buy
 
-Only the owner. An editor (or anyone every plan refuses as `owner_only`) sees the plan and "Only the owner manages the plan." with no button.
+Only the owner. An editor or a viewer (or anyone every plan refuses as `owner_only`) sees the plan and "Only the owner manages the plan." with no button.
 
 ## Three modes
 

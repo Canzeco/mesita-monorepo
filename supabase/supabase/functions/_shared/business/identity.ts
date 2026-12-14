@@ -21,7 +21,7 @@ type PlaceState = "owner" | "expired" | "pending" | "rejected";
 export type BusinessPlace = {
   place_id: string;
   state: PlaceState;
-  role: "owner" | "editor" | null;
+  role: "owner" | "editor" | "viewer" | null;
   method: string | null;
   expires_at: string | null;
   decision_note: string | null;
@@ -40,7 +40,7 @@ export async function listBusinessPlaces(
   const places: Array<{
     place_id: string;
     state: PlaceState;
-    role: "owner" | "editor" | null;
+    role: "owner" | "editor" | "viewer" | null;
     method: string | null;
     expires_at: string | null;
     decision_note: string | null;

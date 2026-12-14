@@ -66,7 +66,7 @@ The place's waiting claim requests and reports from the claim window, with a cou
 
 ## Team
 
-The same Team card as General's (`components/team/TeamCard.tsx`): the owner, the editors and **Invite editor**, plus staff's **Revoke** of the owner (`business-verification-decide` with `revoke`; the oldest live editor, or a named one, is promoted). For staff its subtitle reads "Mesita staff. Editors change the profile; the owner runs the team." See [Managers](../managers/README.md).
+The same Team card as General's (`components/team/TeamCard.tsx`): the owner, the members with their roles and **Add member**, plus staff's **Revoke** of the owner (`business-verification-decide` with `revoke`; a named member, else the oldest live editor, else the oldest viewer, is promoted). For staff its subtitle reads "Mesita staff. Editors change the profile; the owner runs the team." See [Managers](../managers/README.md).
 
 ## Vectors
 

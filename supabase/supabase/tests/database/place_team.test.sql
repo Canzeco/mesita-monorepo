@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(18);
+select plan(22);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
@@ -87,6 +87,32 @@ select ok(
   'the sole owner''s open invites leave with them'
 );
 select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'not_found', 'leaving twice finds nothing');
+
+-- Viewers (MESITA-6944): an invite carries its role, and the owner can hand
+-- the place to a viewer, who becomes the owner while the old owner edits.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d6944');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000d6944');
+insert into public.places (id, slug, status, content_status, currency, name) values
+  ('00000000-0000-4000-8000-000000006944', 'mesita-6944-probe', 'active', 'generating', 'MXN', 'Viewer Probe');
+select place_verification_approve('00000000-0000-4000-8000-000000006944', '00000000-0000-4000-8000-0000000a3120', 'review', 365);
+insert into public.place_invites (place_id, email, invited_by, role)
+values ('00000000-0000-4000-8000-000000006944', 'watch@example.com', '00000000-0000-4000-8000-0000000a3120', 'viewer');
+select is(place_invite_accept('watch@example.com', '00000000-0000-4000-8000-0000000d6944'), 1, 'a viewer invite is taken');
+select is(
+  (select role || '/' || method from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null),
+  'viewer/invite', 'an accepted viewer invite is a viewer row'
+);
+select is(
+  place_transfer_owner('00000000-0000-4000-8000-000000006944',
+    (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null)) ->> 'ok',
+  'true', 'the owner can hand the place to a viewer'
+);
+-- A second statement: one statement reads the rows as they were before it.
+select is(
+  (select string_agg(role, ',' order by consumer_id) from public.place_members
+    where place_id = '00000000-0000-4000-8000-000000006944' and revoked_at is null),
+  'editor,owner', 'after the handover the old owner is an editor and the viewer the owner'
+);
 
 -- An invite to a deleted place is never taken (MESITA-6604): the place was
 -- archived after the invite went out, so signing in seats nobody.

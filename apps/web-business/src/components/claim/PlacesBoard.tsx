@@ -23,6 +23,7 @@ import type { MyPlace, MyPlaceState } from "@/lib/business-api";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
 import { claimHref, placeTabHref } from "@/lib/routes";
+import { roleLabel } from "@/lib/roles";
 
 const STATE_KEY: Record<MyPlaceState, string> = {
   owner: "places.stateOwner",
@@ -61,7 +62,7 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
     : mine
       ? { id: mine.place_id, name: mine.name, photo: mine.photo, role: mine.role }
       : null;
-  const roleLine = selected?.role === "owner" ? "Owner" : selected?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
+  const roleLine = roleLabel(selected?.role) ?? (isSuperAdmin ? "Mesita staff" : null);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">

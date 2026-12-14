@@ -36,6 +36,7 @@ A reservation's news reaches a guest by phone only when they chose **App + call*
 
 `_shared/integrations/email/email.ts` is the one email sender (Resend). It sends nothing until both `EMAIL_API_KEY` and `EMAIL_FROM` are set, and never throws.
 
+- **Live:** a team invite. When the owner adds a member, the invited Google address gets one email with a link to `business.mesita.ai/join/<invite id>`, in a language picked from the place's currency, one per invite or Resend (`_shared/business/invite-email.ts`, [Invites](../managers/invites.md)).
 - **Live:** after an admin approves or rejects a credit line, the owner gets one email at the address on the request (`_shared/admin/credit-line-notify.ts`), in a language picked from the line's currency, one per decision ([Credit lines](../credit-lines/README.md)).
 - **Waiting:** when a Premier renewal fails and the place's owner is not the payer, a row goes to `premier_owner_emails`, an outbox. Nothing drains it yet, so those rows wait with `emailed_at` null.
 - Stripe sends its own receipts and renewal emails to its customer, the payer.

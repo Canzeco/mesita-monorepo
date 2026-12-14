@@ -491,12 +491,14 @@ export function MonitorEmpty({ text }: { text: string }) {
 export function MonitorError({ code, error, retryHref }: { code?: string | null; error: string; retryHref: string }) {
   const t = useT();
   const owner = code === "owner_only" || code === "forbidden";
+  // MESITA-6944: a viewer sees views and visits; the rest says so quietly.
+  const viewer = code === "viewer_only";
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      {owner ? (
+      {owner || viewer ? (
         <Card>
-          <p className="font-semibold">{t("monitor.ownerOnlyTitle")}</p>
-          <p className="text-muted-foreground mt-1 text-sm">{t("monitor.ownerOnlyBody")}</p>
+          <p className="font-semibold">{t(viewer ? "monitor.viewerOnlyTitle" : "monitor.ownerOnlyTitle")}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{t(viewer ? "monitor.viewerOnlyBody" : "monitor.ownerOnlyBody")}</p>
         </Card>
       ) : (
         <LoadFailed title={t("monitor.failedTitle")} message={monitorErrorText(t, { error, code })} retryHref={retryHref} />

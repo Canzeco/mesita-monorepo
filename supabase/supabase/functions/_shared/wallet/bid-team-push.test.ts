@@ -63,7 +63,7 @@ function fakeAdmin(opts: { bid: TeamBid | (() => TeamBid); claim: boolean; flags
     place_members: () => [
       { consumer_id: "m1", role: "owner", notify: {} },
       { consumer_id: "m2", role: "owner", notify: { new_bid: false } },
-      { consumer_id: "m3", role: "editor", notify: {} },
+      { consumer_id: "m3", role: "viewer", notify: {} },
     ],
     super_admins: () => (opts.staff ?? []).map((user_id) => ({ user_id })),
     consumer_push_tokens: () => [{ consumer_id: "m1", token: "ExponentPushToken[m1]", locale: "en" }],
@@ -160,26 +160,27 @@ Deno.test("flag on: the due row is sent once", async () => {
   assertEquals(sent.length, 1);
 });
 
-// MESITA-6771 (auth): only a seat that can accept hears a bid. An editor
-// would open the app and hit 403 owner_only.
-Deno.test("recipients: the owner with New bid on; never an editor, the switched-off seat or the bidder", () => {
+// MESITA-6771, MESITA-6944 (auth): only a seat that can accept hears a bid.
+// A viewer would open the app and hit 403 viewer_only.
+Deno.test("recipients: the owner and editors with New bid on; never a viewer, the switched-off seat or the bidder", () => {
   const rows = [
     { consumer_id: "owner", role: "owner", notify: {} },
     { consumer_id: "editor", role: "editor", notify: {} },
+    { consumer_id: "viewer", role: "viewer", notify: {} },
     { consumer_id: "quiet", role: "owner", notify: { new_bid: false } },
     { consumer_id: "bidder", role: "owner", notify: {} },
     { consumer_id: null, role: "owner", notify: {} },
   ];
-  assertEquals(bidRecipientsFrom(rows, new Set(), "bidder"), ["owner"]);
+  assertEquals(bidRecipientsFrom(rows, new Set(), "bidder"), ["owner", "editor"]);
 });
 
-Deno.test("recipients: Mesita staff on an editor seat can accept, so it hears the bid", () => {
-  const rows = [{ consumer_id: "staff", role: "editor", notify: {} }, { consumer_id: "editor", role: "editor", notify: {} }];
+Deno.test("recipients: Mesita staff on a viewer seat can accept, so it hears the bid", () => {
+  const rows = [{ consumer_id: "staff", role: "viewer", notify: {} }, { consumer_id: "viewer", role: "viewer", notify: {} }];
   assertEquals(bidRecipientsFrom(rows, new Set(["staff"]), null), ["staff"]);
-  assertEquals(bidRecipientsFrom([{ consumer_id: "staff", role: "editor", notify: { new_bid: false } }], new Set(["staff"]), null), []);
+  assertEquals(bidRecipientsFrom([{ consumer_id: "staff", role: "viewer", notify: { new_bid: false } }], new Set(["staff"]), null), []);
 });
 
-Deno.test("teamRecipients reads the seats and leaves out an editor who is not staff", async () => {
+Deno.test("teamRecipients reads the seats and leaves out a viewer who is not staff", async () => {
   assertEquals(await teamRecipients(fakeAdmin({ bid: bid(), claim: true }).admin, "p1", null), ["m1"]);
   assertEquals(await teamRecipients(fakeAdmin({ bid: bid(), claim: true, staff: ["m3"] }).admin, "p1", null), ["m1", "m3"]);
 });

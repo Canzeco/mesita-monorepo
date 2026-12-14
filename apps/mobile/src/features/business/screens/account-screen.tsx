@@ -9,7 +9,7 @@ import { LanguageRow } from "@/features/settings";
 import { openOtherApp } from "@/lib/other-app";
 import { businessColors as colors, space } from "@/theme";
 
-import { placeRoot } from "../access/menu";
+import { placeRoot, ROLE_LABEL } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -17,9 +17,11 @@ import { Pill } from "../components/pill";
 import { FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
 import { guardLeave } from "../profile/leave";
 
+const ORDER = { owner: 0, editor: 1, viewer: 2 } as const;
+
 /** ACCOUNT (web-business account/page.tsx, MESITA-6782): the Google account
  *  you sign in with, Sign out and, while `business_language` is on, the
- *  Language; your places, each Owner or Editor with Open (MESITA-6720);
+ *  Language; your places, each Owner, Editor or Viewer with Open (MESITA-6720);
  *  the Mesita app, which opens the guest's app (docs/mobile-app/two-apps.md);
  *  Delete account, which the stores ask of an app you can sign up in. A
  *  failed read still draws the card ("Signed in"), so Sign out is always
@@ -32,7 +34,8 @@ export function AccountScreen() {
   const [leaving, setLeaving] = useState(false);
   const mine = (identity.data?.places ?? [])
     .filter((p) => p.state === "owner")
-    .sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
+    // Owner first, then editor, then viewer (MESITA-6944).
+    .sort((a, b) => ORDER[a.role ?? "viewer"] - ORDER[b.role ?? "viewer"]);
   // The guest's app, else mesita.ai; a Profile draft asks first (MESITA-6369).
   const toMesita = () => guardLeave(t, () => void openOtherApp("/", "https://mesita.ai"));
   return (
@@ -87,7 +90,7 @@ export function AccountScreen() {
                       {name}
                     </Text>
                     <Text role="voucherNote" tone="muted">
-                      {p.role === "owner" ? "Owner" : "Editor"}
+                      {ROLE_LABEL[p.role ?? "viewer"]}
                     </Text>
                   </View>
                   <Pill label="Open" hint={`Open ${name}`} onPress={() => router.push(placeRoot(p.place_id) as Href)} />

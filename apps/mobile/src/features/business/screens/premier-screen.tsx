@@ -142,7 +142,7 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
 function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string }) {
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
-  const ownerOnly = Boolean(shop) && (data.role === "editor" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
+  const ownerOnly = Boolean(shop) && (data.role === "editor" || data.role === "viewer" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
   const offered = packs.filter((p) => p.available);
   const noRefund = shop?.noRefund ? (lng === "es-MX" && shop.noRefund.es ? shop.noRefund.es : shop.noRefund.en) : "";
   const currency = packs[0]?.currency ?? catalog[0]?.currency ?? "USD";

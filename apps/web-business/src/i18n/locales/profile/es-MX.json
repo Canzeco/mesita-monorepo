@@ -48,5 +48,6 @@
   "reviewCount_many": "{{n}} reseñas",
   "reviewsShort_many": "{{n}} reseñas",
   "followersWord_many": "seguidores",
-  "linksSubtitle": "Dónde te encuentran los clientes fuera de Mesita."
+  "linksSubtitle": "Dónde te encuentran los clientes fuera de Mesita.",
+  "viewerNote": "Aquí eres lector: ves el perfil. El dueño o un editor lo cambian."
 }

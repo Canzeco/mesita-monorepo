@@ -36,7 +36,7 @@ serveJson("business-place-leave", async (req) => {
   const { data, error } = await admin.rpc("place_member_leave", { p_place_id: placeId, p_consumer_id: user.id });
   if (error) return json({ ok: false, error: error.message }, 500);
   if (data === "transfer_first") {
-    return json({ ok: false, code: "transfer_first", error: "Make an editor the owner before you leave" }, 409);
+    return json({ ok: false, code: "transfer_first", error: "Make someone else on the team the owner before you leave" }, 409);
   }
   if (data !== "left") return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
   await recordTeamChange(admin, {
