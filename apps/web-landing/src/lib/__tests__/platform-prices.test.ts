@@ -52,7 +52,7 @@ describe("the landing's prices", () => {
     expect(usd("premier_max_cents")).toBe("US$1,000");
     expect(usd("premier_max_cents", "es-MX")).toBe("US$1,000");
     expect(usd("premier_max_cents", "pt-BR")).toBe("US$1.000");
-    expect(usd("place_create_cents")).toBe("US$50");
+    expect(usd("place_create_cents")).toBe("US$20");
     expect(usdMonthly("premier_pro_cents")).toBe("US$16.67");
     expect(usdMonthly("premier_pro_cents", "pt-BR")).toBe("US$16,67");
   });

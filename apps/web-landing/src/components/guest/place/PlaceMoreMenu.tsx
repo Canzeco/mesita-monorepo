@@ -61,7 +61,7 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
         </li>
         <li>
           <a href={businessClaimHref(place.id)} target="_blank" rel="noopener" onClick={close} className={ROW}>
-            <span className={`${TILE} bg-[#fef2f4] text-[#940543]`}>
+            <span className={`${TILE} bg-[#f2f2f0] text-[#171717]`}>
               <Store className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">

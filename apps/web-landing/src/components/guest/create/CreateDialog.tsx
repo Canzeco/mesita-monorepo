@@ -10,6 +10,7 @@ import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { PRIMARY_INK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759, design C2 "Two cards"): the place, then
 // Create and Create + Premier side by side (stacked on a phone), a referral
@@ -81,7 +82,7 @@ export function CreateDialog({
   return (
     <div className="flex min-h-0 flex-col gap-5 overflow-y-auto bg-white p-5 text-left text-[#141414] md:gap-[22px] md:p-7" data-create-preview>
       <div className="flex items-start gap-4 md:gap-[18px]">
-        <div className="relative size-20 shrink-0 overflow-hidden rounded-[14px] bg-[#f3f3f3] md:size-[120px]">
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-[14px] bg-[#f3f3f3] md:size-[96px]">
           {preview?.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -100,9 +101,9 @@ export function CreateDialog({
           type="button"
           onClick={onClose}
           aria-label={t("guest.addPlace.close")}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#f2f2f2] outline-none focus-visible:ring-2"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition outline-none hover:bg-[#e8e8e5] focus-visible:ring-2"
         >
-          <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+          <X className="size-[18px]" strokeWidth={2.2} aria-hidden />
         </button>
       </div>
 
@@ -124,7 +125,7 @@ export function CreateDialog({
             name={t("guest.create.choice.premier")}
             listCents={premier.totalCents}
             chargeCents={charge(premier.totalCents)}
-            sub={t("guest.create.choice.premierSum", { place: usd(premier.totalCents - premier.planCents), plan: usd(premier.planCents) })}
+            sub={t("guest.create.choice.premierSum")}
             items={["all", "first", premier.renews ? "renews" : "once"].map((k) => t(`guest.create.choice.premierGets.${k}`))}
           />
         </div>
@@ -142,13 +143,13 @@ export function CreateDialog({
           type="button"
           disabled={paying || code.checking}
           onClick={() => void pay()}
-          className="inline-flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-full bg-[#141414] px-6 text-[17px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 disabled:opacity-50"
+          className={PRIMARY_INK}
           data-create-pay
         >
           {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
           {listCents !== null ? t("guest.addPlace.pay", { price: usd(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
         </button>
-        <p className="text-center text-[14px] leading-[1.45] text-[#5d5d5d]">{t("guest.addPlace.stripe")}</p>
+        <p className="text-center text-[12.5px] leading-[1.45] text-[#5c5c5c]">{t("guest.addPlace.stripe")}</p>
       </div>
     </div>
   );
@@ -178,14 +179,14 @@ function PlanCard({
   return (
     <label
       className={cn(
-        "flex cursor-pointer flex-col gap-3.5 rounded-[16px] border-2 p-4 transition has-[:focus-visible]:ring-2 md:p-5",
-        on ? (premier ? "border-[#940543] bg-[#fdf5f8]" : "border-[#141414]") : "border-[#e5e5e5]",
+        "flex cursor-pointer flex-col gap-3.5 rounded-[18px] border-2 p-4 transition has-[:focus-visible]:ring-2 md:p-5",
+        on ? "border-[#171717] bg-[#f2f2f0]" : "border-[#ececea] bg-white",
       )}
     >
       <span className="flex items-center gap-2 text-[17px] font-bold">
-        {premier ? <Crown className="h-[18px] w-[18px] shrink-0 text-[#940543]" strokeWidth={2.2} aria-hidden /> : null}
+        {premier ? <Crown className="h-[18px] w-[18px] shrink-0 text-[#171717]" strokeWidth={2.2} aria-hidden /> : null}
         <span className="flex-1">{name}</span>
-        <input type="radio" name="create-plan" checked={on} onChange={onPick} className="size-5 shrink-0 accent-[#141414] outline-none" />
+        <input type="radio" name="create-plan" checked={on} onChange={onPick} className="size-5 shrink-0 accent-[#171717] outline-none" />
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="flex items-baseline gap-2">
@@ -197,7 +198,7 @@ function PlanCard({
       <span role="list" className="flex flex-col gap-2">
         {items.map((line) => (
           <span role="listitem" key={line} className="flex gap-2 text-[15px] leading-[1.4]">
-            <Check className={cn("mt-0.5 h-4 w-4 shrink-0", premier && "text-[#940543]")} strokeWidth={2.6} aria-hidden />
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
             <span>{line}</span>
           </span>
         ))}

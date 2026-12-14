@@ -42,7 +42,6 @@ export default function Route() {
       }}
       menuOpen={menuOpen}
       onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
-      onReferrals={() => router.push("/me/partners")}
       tables={tables}
       // Social is a chip: the feed under Home's own header and strip.
       social={

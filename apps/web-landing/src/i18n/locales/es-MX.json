@@ -424,7 +424,7 @@
         "create": "Agregar",
         "premier": "Agregar + Premier",
         "once": "una sola vez",
-        "premierSum": "{{place}} + {{plan}} por un año",
+        "premierSum": "El lugar y un año de Premier",
         "createGets": {
           "built": "Una IA arma su perfil con información de la web",
           "facts": "Fotos, horario, reseñas y precios",
@@ -455,7 +455,7 @@
       "yourBonus": "Tu bono",
       "starts": "Empieza en 50% y baja hasta 20%",
       "now": "Ahora",
-      "later": "15 min",
+      "later": "1 hora",
       "send": "Manda tu oferta",
       "sendLine": "Elige MX$200, MX$500 o MX$1,000 y de 2 a 10 lugares",
       "compete": "Los lugares compiten",

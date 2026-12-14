@@ -5,7 +5,7 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 ## The bid in ten lines
 
 1. A guest picks MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at places in dollars; one currency per bid) and 2 to 10 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
-2. The bid is **Live** for 1 hour. Its bonus starts at 50%, falls 2 points a minute to 20% at minute 15, and stays at 20% for the last 45 minutes.
+2. The bid is **Live** for 1 hour. Its bonus starts at 50% and falls 1 point every 2 minutes, reaching 20% as the hour ends (MESITA-6953).
 3. The owner and editors of each picked place are pushed three times: at the start, at 35% (minute 7:30) and with 5 minutes left.
 4. The first place whose Accept (by its owner or an editor) goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
 5. Only then is the guest's card charged, on the winning place's own Stripe account.

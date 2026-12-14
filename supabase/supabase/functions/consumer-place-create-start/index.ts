@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-place-create-start
 //
-// MESITA-5180: a signed-in guest pays to add a NEW place to Mesita (US$50 by
+// MESITA-5180: a signed-in guest pays to add a NEW place to Mesita (US$20 by
 // default, Configurations › Creation). Checks in order: signed in (no
 // anonymous guest), the input, "guests may add places" (create_on_open), a
 // place Mesita already holds (opens it free, no row), charging on (else

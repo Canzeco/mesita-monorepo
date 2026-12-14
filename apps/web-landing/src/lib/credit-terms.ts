@@ -26,13 +26,14 @@ export const VOUCHERS: Record<
 /** The amounts a guest can bid. */
 export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
 
-/** A bid's bonus: where it starts, its floor, its fall each minute, and the
- *  minutes it then stays at the floor: one hour in all (MESITA-6777). */
+/** A bid's bonus: where it starts, its floor, its fall each minute (1 point
+ *  every 2 minutes), and the minutes it then stays at the floor (none): one
+ *  hour in all, 20% as it ends (MESITA-6777, MESITA-6953). */
 export const BID_BONUS = {
   start_bps: 5000,
   floor_bps: 2000,
-  decay_bps_per_min: 200,
-  hold_min: 45,
+  decay_bps_per_min: 50,
+  hold_min: 0,
 } as const;
 
 /** The minutes the bonus falls: from its start to its floor. */

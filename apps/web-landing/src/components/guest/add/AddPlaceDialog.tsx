@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, MapPin, X } from "lucide-react";
+import { AlertCircle, Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
 
 import { openApp } from "@/lib/anonymous";
 import {
@@ -18,6 +18,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
+import { GHOST, IconTile, PRIMARY_INK } from "../modal/parts";
 import { ADD_PLACE_EVENT } from "./open-add-place";
 
 // ADD A PLACE ON THE WEB (MESITA-6500's dialog, the design canvas's
@@ -44,13 +45,13 @@ type Step =
   | { kind: "pay"; row: AddSuggestion }
   | { kind: "back"; rowId: string; name: string | null; failed: boolean; building?: boolean; slow?: boolean };
 
-const FIELD =
-  "border-border focus:border-foreground h-12 w-full rounded-xl border bg-card px-4 text-base outline-none transition md:text-[15px]";
 // 16px on a phone (MESITA-6848): iOS zooms the page into any field under it.
-const PRIMARY =
-  "bg-foreground text-background flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-50";
-const SECONDARY =
-  "bg-fill text-foreground flex h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold transition active:scale-[0.98]";
+const FIELD =
+  "h-[52px] w-full rounded-[14px] border-2 border-[#dcdcd8] bg-white px-4 text-base text-[#171717] outline-none transition focus:border-[#171717] md:text-[15px]";
+// The modal parts' buttons (MESITA-6950): wine for the step forward, grey
+// for back or close.
+const PRIMARY = PRIMARY_INK;
+const SECONDARY = GHOST;
 
 export function AddPlaceDialog() {
   const t = useT();
@@ -259,18 +260,20 @@ export function AddPlaceDialog() {
         type="button"
         aria-label={t("guest.addPlace.close")}
         tabIndex={-1}
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
         onClick={close}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t("guest.addPlace.title")}
-        className="bg-card text-card-foreground relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-xl p-6 shadow-xl md:max-w-[520px] md:rounded-xl md:p-7"
+        className="relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-[24px] bg-white p-6 text-[#171717] shadow-[0_24px_64px_rgba(0,0,0,0.35)] md:max-w-[460px] md:rounded-[24px]"
       >
         <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 className="text-[22px] leading-tight font-bold tracking-tight">
+          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+            <StepTile step={shownStep} />
+            <div className="flex flex-col gap-1.5">
+            <h2 className="text-2xl leading-7 font-extrabold tracking-[-0.02em]">
               {shownStep.kind === "onMesita"
                 ? t("guest.addPlace.onMesitaTitle", {
                     name: shownStep.row.mainText,
@@ -287,7 +290,7 @@ export function AddPlaceDialog() {
                         }).trim()
                     : t("guest.addPlace.title")}
             </h2>
-            <p className="text-muted-foreground text-sm leading-snug">
+            <p className="text-[15px] leading-[22px] text-[#5c5c5c]">
               {shownStep.kind === "onMesita" || shownStep.kind === "pay"
                 ? (shownStep.row.secondaryText ?? "")
                 : shownStep.kind === "back"
@@ -296,14 +299,15 @@ export function AddPlaceDialog() {
                     : t("guest.addPlace.backLine")
                   : t("guest.addPlace.line")}
             </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={close}
             aria-label={t("guest.addPlace.close")}
-            className="bg-fill flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition hover:bg-[#e8e8e5]"
           >
-            <X aria-hidden className="h-4 w-4" strokeWidth={2.25} />
+            <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
           </button>
         </div>
 
@@ -319,12 +323,12 @@ export function AddPlaceDialog() {
                 value={term}
                 onChange={(e) => look(e.target.value)}
                 placeholder={t("guest.addPlace.placeholder")}
-                className={cn(FIELD, "border-foreground border-[1.5px]")}
+                className={FIELD}
               />
             </label>
             {rows.length > 0 && (
               <ul
-                className="border-border flex flex-col overflow-hidden rounded-xl border"
+                className="flex flex-col"
                 role="list"
               >
                 {rows.map((row, i) => (
@@ -334,28 +338,31 @@ export function AddPlaceDialog() {
                       disabled={busy}
                       onClick={() => void pick(row)}
                       className={cn(
-                        "hover:bg-fill flex w-full items-center gap-3 px-4 py-3 text-left transition disabled:opacity-60",
-                        i > 0 && "border-border border-t",
+                        "flex w-full items-center gap-3 rounded-xl px-1 py-3 text-left transition hover:bg-[#f6f6f4] disabled:opacity-60",
+                        i > 0 && "border-t border-[#ececea]",
                       )}
                     >
-                      <MapPin
-                        aria-hidden
-                        className="text-primary h-5 w-5 shrink-0"
-                        strokeWidth={2.25}
-                      />
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f3f3f1]">
+                        <MapPin aria-hidden className="size-[18px]" strokeWidth={2} />
+                      </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[15px] font-semibold">
+                        <span className="truncate text-[15px] font-bold">
                           {row.mainText}
                         </span>
                         {row.secondaryText && (
-                          <span className="text-muted-foreground truncate text-[13px]">
+                          <span className="truncate text-[13px] text-[#5c5c5c]">
                             {row.secondaryText}
                           </span>
                         )}
                       </span>
-                      {row.mesita && (
-                        <span className="text-muted-foreground shrink-0 text-xs font-semibold">
+                      {row.mesita ? (
+                        <span className="shrink-0 rounded-full bg-[#e6f9ef] px-2.5 py-1.5 text-[12.5px] font-bold text-[#0f8a4b]">
                           {t("guest.addPlace.onMesita")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#171717] px-3 py-1.5 text-[12.5px] font-bold text-white">
+                          <Sparkles aria-hidden className="size-3" strokeWidth={2.4} />
+                          {t("guest.nav.addPlace")}
                         </span>
                       )}
                     </button>
@@ -393,11 +400,11 @@ export function AddPlaceDialog() {
           </div>
         ) : shownStep.kind === "pay" ? (
           <div className="flex flex-col gap-3">
-            <div className="border-border flex items-baseline justify-between border-y py-3">
-              <span className="text-[15px]">{t("guest.addPlace.payLine")}</span>
-              <span className="text-lg font-bold">{price ?? "—"}</span>
+            <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-[#f6f6f4] px-4 py-3.5">
+              <span className="text-[15px] text-[#5c5c5c]">{t("guest.addPlace.payLine")}</span>
+              <span className="text-[26px] font-extrabold tracking-[-0.02em]">{price ?? "—"}</span>
             </div>
-            <p className="text-muted-foreground text-[13px] leading-snug">
+            <p className="text-center text-[12.5px] leading-snug text-[#5c5c5c]">
               {t("guest.addPlace.stripe")}
             </p>
             <button
@@ -425,27 +432,45 @@ export function AddPlaceDialog() {
               {t("guest.addPlace.close")}
             </button>
           ) : shownStep.slow ? (
-            <p role="status" className="text-muted-foreground text-[15px]">
+            <p role="status" className="rounded-2xl bg-[#f6f6f4] px-4 py-3.5 text-[15px] text-[#5c5c5c]">
               {t("guest.addPlace.buildingSlow")}
             </p>
           ) : shownStep.building ? (
-            <p role="status" className="text-muted-foreground flex items-center gap-2 text-[15px]">
-              <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
+            <p role="status" className="flex items-center gap-2.5 rounded-2xl bg-[#f6f6f4] px-4 py-3.5 text-[15px] font-semibold">
+              <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-[#171717]" />
               {t("guest.addPlace.building")}
             </p>
           ) : (
-            <div className="bg-fill h-1.5 overflow-hidden rounded-full">
-              <div className="bg-foreground h-full w-1/3 animate-pulse rounded-full" />
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#efefec]">
+              <div className="h-full w-1/3 animate-pulse rounded-full bg-[#171717]" />
             </div>
           )
         ) : null}
 
         {error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-sm font-semibold text-[#b3131f]">
             {error}
           </p>
         )}
       </div>
     </div>
   );
+}
+
+/** The step's tile (MESITA-6950): a sparkle to find and pay, a green check
+ *  when the place is there or paid, a red alert when it was not added. */
+function StepTile({ step }: { step: Step }) {
+  if (step.kind === "back" && step.failed)
+    return (
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#fdecec] text-[#b3261e]">
+        <AlertCircle aria-hidden className="size-6" strokeWidth={2} />
+      </span>
+    );
+  if (step.kind === "onMesita" || step.kind === "back")
+    return (
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#e6f9ef] text-[#0f8a4b]">
+        <Check aria-hidden className="size-6" strokeWidth={2.6} />
+      </span>
+    );
+  return <IconTile Icon={Sparkles} />;
 }
