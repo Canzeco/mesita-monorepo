@@ -885,7 +885,7 @@
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "usernameLabel": "Usuario de Instagram",
       "verified": "@{{handle}} está verificado",
-      "verifyOff": "La verificación aún no está disponible. Tu usuario quedó guardado.",
+      "verifyOff": "La verificación llega pronto. Tu usuario quedó guardado y se ve en tu perfil público.",
       "waiting": "Esperando tu mensaje…",
       "wrongAccount": "Ese mensaje vino de otra cuenta. Envía el código desde @{{handle}} o edita tu usuario.",
       "markVerified": "Verificado en Mesita",

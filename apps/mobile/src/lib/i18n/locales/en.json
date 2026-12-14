@@ -880,7 +880,7 @@
       "saveFailed": "Couldn't save. Try again.",
       "usernameLabel": "Instagram username",
       "verified": "@{{handle}} is verified",
-      "verifyOff": "Verification isn't available yet. Your handle is saved.",
+      "verifyOff": "Verification is coming soon. Your handle is saved and shows on your public profile.",
       "waiting": "Waiting for your message…",
       "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle.",
       "markVerified": "Verified on Mesita",
