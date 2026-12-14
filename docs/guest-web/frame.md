@@ -45,7 +45,7 @@ Every modal of the frame shares one look (MESITA-6946, Pato on the Design canvas
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon (MESITA-6828). Referrals is this modal; there is no Referrals page (MESITA-6900). The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet in Bids' blue `#2563EB`, the one exception to the black modals (MESITA-6955, Pato: "bids must actually be blue"): a blue Coming soon tag over the head, a blue box with the bonus falling from 50% to 20% over 15 minutes in white, five numbered steps and a blue Got it.
+**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet in Bids' blue `#2563EB`, the one exception to the black modals (MESITA-6955, Pato: "bids must actually be blue"): a blue Coming soon tag over the head, a blue box with the bonus falling in one straight line from 50% now to 20% at 1 hour in white (MESITA-6953), five numbered steps and a blue Got it.
 
 ## The place modal
 

@@ -14,10 +14,9 @@ const STEPS = [
   ["bids.soon.none", "bids.soon.noneLine"],
 ] as const;
 
-// The bonus falls from 50% to 20% over 15 minutes, then holds until the bid
-// ends at 1 hour: a quarter of the line falls, the rest is flat.
-const ELBOW = 8 + 310 * 0.25;
-const LINE = `M8 28 L${ELBOW} 84 L318 84`;
+// The bonus falls in one straight line from 50% to 20%, 1 point every 2
+// minutes, over the bid's whole hour (MESITA-6953).
+const LINE = "M8 28 L318 84";
 
 /** BID CREDITS IS COMING SOON (MESITA-6839): the How it works page in words,
  *  with no server read, since bids are off at launch. Got it returns. */

@@ -2,8 +2,8 @@
 // or MX$1,000 (in the USA US$20, 50, 100, 200 or 500: the places' currency,
 // MESITA-6773, bid-amounts.ts) for credits and sends it to the places they pick (pull only:
 // places never push offers; at least two places, MESITA-6646). The bonus
-// starts at 50% and falls 2 points a minute down to 20%, then stays there:
-// it lives 1 hour, 15 minutes of fall and 45 at 20% (bid_config; MESITA-6777). A place
+// starts at 50% and falls 1 point every 2 minutes down to 20%, which it
+// reaches as the bid ends at 1 hour (bid_config; MESITA-6777, MESITA-6953). A place
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
@@ -213,7 +213,7 @@ async function readRules(admin: SupabaseClient) {
     // MESITA-6773: the amounts in each currency bids are on in; a bid's
     // currency is its places'.
     amounts_by_currency: Object.fromEntries(Object.entries(BID_AMOUNTS_BY_CURRENCY).map(([c, list]) => [c, [...list]])),
-    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 200, hold_min: 45, min_places: 2, max_places: 10 }),
+    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 50, hold_min: 0, min_places: 2, max_places: 10 }),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
