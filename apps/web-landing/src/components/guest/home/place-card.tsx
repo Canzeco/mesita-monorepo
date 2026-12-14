@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, Lock, Share2, Smartphone } from "lucide-react";
+import { Heart, Lock, Share2 } from "lucide-react";
 import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import type { Place } from "@/lib/api/places";
@@ -147,9 +147,3 @@ export function OffLock({ className }: { className?: string }) {
   return <Lock className={cn("mr-1.5 h-3.5 w-3.5 shrink-0", className)} strokeWidth={2.25} aria-hidden />;
 }
 
-/** THE SMALL PHONE MARK (MESITA-6431): Reserve and Buy Credits, which the web
- *  cannot do, stay visible with this mark and open /app. Like lost it
- *  (MESITA-6665, Pato: "in like remove the phone icon"). */
-export function AppMark({ className }: { className?: string }) {
-  return <Smartphone className={cn("h-3 w-3 shrink-0 opacity-70", className)} strokeWidth={2.25} aria-hidden />;
-}

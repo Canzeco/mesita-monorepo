@@ -4,7 +4,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 ## From `md`: the top menu
 
-`components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#ebebeb` hairline under it (MESITA-6879, Pato: "for the web app better just Mesita (Discover) (Get App), better a top menu"; it replaced the 244px side menu of MESITA-6673…6877). It is the same on every guest route, `/business` included.
+`components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#d4d4d4` border under it, darker than the page's hairlines so the bar reads as its own band (MESITA-6883; MESITA-6879, Pato: "for the web app better just Mesita (Discover) (Get App), better a top menu"; it replaced the 244px side menu of MESITA-6673…6877). It is the same on every guest route, `/business` included.
 
 - **All three items sit together in the bar's centre** (MESITA-6881, Pato: "center the items"): first the white M on a rounded wine `#940543` tile, the guest app icon's tile, and the word Mesita: a link to `/`.
 - **Then two items**, alike, an icon and a word, no fill:

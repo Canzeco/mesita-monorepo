@@ -72,7 +72,7 @@ export function TopBar() {
 
   return (
     <header
-      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#ebebeb] bg-white px-8 text-[#141414] md:flex"
+      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#d4d4d4] bg-white px-8 text-[#141414] md:flex"
       data-guest-top-bar
     >
       <Link
