@@ -57,7 +57,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Discount Credits",
-    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits, coming soon: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls steadily to ${BID.floor} over ${BID.fall} minutes. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls steadily to ${BID.floor} over ${BID.fall} minutes. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
 ];
 
@@ -71,7 +71,7 @@ export const PLACE_SOLUTIONS: Solution[] = [
   },
   {
     name: "Prepaid Sales",
-    body: "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. The place chooses which vouchers to sell, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up.",
+    body: "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. A guest can also bid: they offer to prepay at the places they pick, and the first place to accept gets the money. The place chooses which vouchers to sell and whether to take bids, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up.",
   },
 ];
 
@@ -90,7 +90,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita charges no fee on vouchers or bills; the place pays Stripe’s card fee. The money goes straight to the place; Mesita never holds it.",
+    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita charges no fee on vouchers or bills, only 10% on a bid it brings; the place pays Stripe’s card fee. The money goes straight to the place; Mesita never holds it.",
   },
   {
     name: "Credits",

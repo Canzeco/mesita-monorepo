@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
-import { CirclePlus, Compass, Smartphone } from "lucide-react";
+import { CirclePlus, Compass, Store } from "lucide-react";
+import { Yum } from "./icons/yum";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE PHONE BAR'S THREE ITEMS (MESITA-6826, Pato 2026-12-13: "in the guest
+// THE PHONE BAR'S FOUR ITEMS (three until MESITA-6886) (MESITA-6826, Pato 2026-12-13: "in the guest
 // version in the bottom menu i want three things. (create, discover, app) in
-// web version"): Discover · Create · Get App since MESITA-6886, as the wide top menu has
+// web version"): Discover · Create · Consumer App · Business App since MESITA-6886, as the wide top menu has
 // (shell/TopBar). App opens /app, the Consumers page with Get the app's QR;
 // the web never signs anyone in.
 
@@ -26,7 +27,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home" },
   // Create and Get App (MESITA-6886, Pato: "Mesita. Discover. Create. Get
   // App."): Referrals lives inside the Create page, both apps inside Get App
-  // (/app). The wide top menu has the same three.
+  // (/app). The wide top menu has the same four.
   { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
-  { href: routeHref("app"), Icon: Smartphone, labelKey: "guest.nav.getApp", tab: "app" },
+  // Consumer App and Business App (MESITA-6886, canvas G): the two apps' pages.
+  { href: routeHref("app"), Icon: Yum, labelKey: "guest.nav.consumerApp", tab: "app" },
+  { href: routeHref("business"), Icon: Store, labelKey: "guest.nav.businessApp", tab: "business" },
 ];

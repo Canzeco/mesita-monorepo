@@ -3,23 +3,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CirclePlus, Compass, Smartphone, type LucideIcon } from "lucide-react";
+import { CirclePlus, Compass, Store, type LucideIcon } from "lucide-react";
+import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
 
 // THE WIDE TOP MENU (MESITA-6886, Pato 2026-12-13: "don't include mini shit.
-// use top menu. Mesita. Discover. Create. Get App."; it replaces the side
+// use top menu"; then "Discover, Create, Consumer App, Business App. FOUR
+// ITEMS", canvas F and G; it replaces the side
 // menu of MESITA-6884). From md (768px) up, a 72px white bar across the
-// window, sticky, its four items together in the centre:
+// window, sticky, Mesita and the four items together in the centre:
 //
-//            [M] Mesita   ◎ Discover   ⊕ Create   ▯ Get App
+//     [M] Mesita   ◎ Discover   ⊕ Create   ☺ Consumer App   ⌂ Business App
 //
 // Plain links, no dropdowns and no sub-rows: Referrals lives inside the
-// Create page, and both apps inside Get App (/app). The page you are on is
+// Create page. The page you are on is
 // bold with a thicker icon. Below md the phone header and the bottom bar
-// (the same three items, nav-items.ts) stay.
+// (the same four items, nav-items.ts) stay.
 const ITEM =
   "flex h-11 items-center gap-2 rounded-full px-4 text-base whitespace-nowrap transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]";
 
@@ -36,7 +38,6 @@ export function TopBar() {
   const t = useT();
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
-  const getApp = isAtRoute(pathname, routeHref("app")) || isAtRoute(pathname, routeHref("business"));
   return (
     <header
       className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#d4d4d4] bg-white px-8 text-[#141414] md:flex"
@@ -56,7 +57,8 @@ export function TopBar() {
       <nav aria-label={t("guest.nav.label")} className="flex items-center gap-1">
         <Item icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={lit === "home" || lit === "search"} />
         <Item icon={CirclePlus} label={t("guest.nav.create")} href={routeHref("create")} on={lit === "create"} />
-        <Item icon={Smartphone} label={t("guest.nav.getApp")} href={routeHref("app")} on={getApp} />
+        <Item icon={Yum} label={t("guest.nav.consumerApp")} href={routeHref("app")} on={isAtRoute(pathname, routeHref("app"))} />
+        <Item icon={Store} label={t("guest.nav.businessApp")} href={routeHref("business")} on={isAtRoute(pathname, routeHref("business"))} />
       </nav>
     </header>
   );

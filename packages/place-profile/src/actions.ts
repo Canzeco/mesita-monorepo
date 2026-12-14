@@ -66,9 +66,6 @@ export type PlaceActions = {
    *  a bonus (MESITA-6542). Drawn only where the place read's `bids` is true
    *  (MESITA-6568); absent there, the button is drawn and inert. */
   onBidCredits?: () => void;
-  /** Bids are coming soon (MESITA-6839): Bid Credits is drawn at every place
-   *  with a "Coming soon" tag, whatever the place read's `bids` says. */
-  bidsSoon?: string;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).

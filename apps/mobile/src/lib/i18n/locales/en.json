@@ -1836,26 +1836,6 @@
       "none": "If no place accepts",
       "noneLine": "You pay nothing and the bid is canceled",
       "gotIt": "Got it"
-    },
-    "soon": {
-      "soon": "Coming soon",
-      "title": "Bid Credits is coming soon",
-      "lede": "Name your amount and let places compete for it. The first place to accept wins.",
-      "yourBonus": "Your bonus",
-      "starts": "Starts at 50% and drops to 20%",
-      "now": "Now",
-      "later": "15 min",
-      "send": "Send your bid",
-      "sendLine": "Pick MX$200, MX$500 or MX$1,000 and 2 to 10 places",
-      "compete": "Places compete",
-      "competeLine": "The sooner a place accepts, the bigger your bonus",
-      "credits": "You get your credits",
-      "creditsLine": "Your card is charged only when a place accepts",
-      "bonus": "Your bonus lands",
-      "bonusLine": "1 hour after the place accepts",
-      "none": "If no place accepts",
-      "noneLine": "You pay nothing; the bid ends after 1 hour",
-      "gotIt": "Got it"
     }
   },
   "guest": {

@@ -12,7 +12,9 @@
       "business": "Negócio",
       "referrals": "Referrals",
       "create": "Criar",
-      "consumer": "Usuário"
+      "consumer": "Usuário",
+      "consumerApp": "App de usuário",
+      "businessApp": "App de negócio"
     },
     "getApp": {
       "title": "Baixe os apps da Mesita",
@@ -134,8 +136,7 @@
       "gift": "Presente",
       "referral": "Código de Referrals",
       "create": "Crie um lugar",
-      "referrals": "Referrals",
-      "bids": "Bid Credits"
+      "referrals": "Referrals"
     },
     "referralsDialog": {
       "deal": "Traga restaurantes com seu código. Eles pagam 20% menos, você recebe 50% do primeiro ano de Premier deles.",
@@ -432,26 +433,6 @@
         "remove": "Remover",
         "failed": "Não foi possível verificar o código. Tente de novo."
       }
-    },
-    "bidsSoon": {
-      "soon": "Em breve",
-      "title": "Bid Credits chega em breve",
-      "lede": "Você escolhe o valor e os lugares competem por ele. Ganha o primeiro que aceitar.",
-      "yourBonus": "Seu bônus",
-      "starts": "Começa em 50% e cai até 20%",
-      "now": "Agora",
-      "later": "15 min",
-      "send": "Envie sua oferta",
-      "sendLine": "Escolha MX$200, MX$500 ou MX$1.000 e de 2 a 10 lugares",
-      "compete": "Os lugares competem",
-      "competeLine": "Quanto antes um lugar aceita, maior o seu bônus",
-      "credits": "Você recebe seus créditos",
-      "creditsLine": "Seu cartão só é cobrado quando um lugar aceita",
-      "bonus": "Seu bônus chega",
-      "bonusLine": "1 hora depois que o lugar aceita",
-      "none": "Se nenhum lugar aceitar",
-      "noneLine": "Você não paga nada; a oferta termina em 1 hora",
-      "gotIt": "Entendi"
     }
   },
   "home": {

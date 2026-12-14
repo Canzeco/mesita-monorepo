@@ -4,12 +4,13 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 ## From `md`: the top menu
 
-`components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#d4d4d4` border under it (MESITA-6886, Pato: "don't include mini shit. use top menu. Mesita. Discover. Create. Get App."; it replaced MESITA-6884's side menu). It is the same on every guest route, `/business` included. Its four items sit together in the bar's centre, plain links with no dropdowns and no sub-rows:
+`components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#d4d4d4` border under it (MESITA-6886, Pato: "don't include mini shit. use top menu", then "Discover, Create, Consumer App, Business App. FOUR ITEMS" (canvas F and G); it replaced MESITA-6884's side menu). It is the same on every guest route, `/business` included. Mesita and the four items sit together in the bar's centre, plain links with no dropdowns and no sub-rows:
 
 - **Mesita**, the white M on a rounded wine `#940543` tile and the word: a link to `/`;
 - **Discover** (a compass), a link to `/`;
 - **Create** (a plus in a circle), a link to `/create`, which holds Referrals too (below);
-- **Get App** (a phone), a link to `/app`, which holds both apps, Consumer and Business; lit on `/app` and `/business`.
+- **Consumer App** (the hungry smile, `icons/yum.ts`), a link to `/app`;
+- **Business App** (a shop), a link to `/business`, its own tab in `routes.ts`.
 
 The page you are on is bold with a thicker icon (`use-lit-tab.ts`, reading `routes.ts`). Terms and Privacy are on the photo pages, not in the menu.
 
@@ -20,7 +21,7 @@ The Add a place modal opens from `/business` and Discover. A page that fills the
 
 ## Below `md`: the phone frame
 
-One column that copies the phone app. Each page draws its own header. Every guest page but the place shares **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`, MESITA-6847): a white 56px band with the wine M tile and the word Mesita (a link to `/`), and on Discover the city button at its right. The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has three items, the top menu's own (MESITA-6886): **Discover** (`/`, the compass; the Mesita mark until MESITA-6847), **Create** (`/create`, a plus in a circle, with Referrals inside; `/referrals` lights it) and **Get App** (`/app`, which on a phone holds both apps' cards, Consumers and Business) (MESITA-6826 had three, Discover · Create · App; Discover first since MESITA-6843); the lit one is an ink circle with a white icon and a short bar above it. The phone app's signed-out bar is its twin with **Sign** in App's place ([Routing](../mobile-app/routing.md)). It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen). It also steps aside while the keyboard is up (`use-keyboard-open.ts`, MESITA-6848): while a field that takes typing has focus, or while the visual viewport is more than 150px shorter than the window. Every text field is 16px on a phone, so iOS does not zoom the page on focus, and the page never zooms on a phone (MESITA-6849): the guest viewport says `maximum-scale=1, user-scalable=no`, `touch-action: manipulation` on the shell stops double-tap zoom, and `NoPageZoom.tsx` cancels iOS Safari's pinch anywhere outside `[data-map-zoom]` (the Discover map, which still pinches); under 400px the place cards' Reserve and Discounts drop their icons so both words fit.
+One column that copies the phone app. Each page draws its own header. Every guest page but the place shares **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`, MESITA-6847): a white 56px band with the wine M tile and the word Mesita (a link to `/`), and on Discover the city button at its right. The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has four items, the top menu's own (MESITA-6886): **Discover** (`/`, the compass), **Create** (`/create`, a plus in a circle, with Referrals inside; `/referrals` lights it), **Consumer App** (`/app`, the hungry smile) and **Business App** (`/business`, a shop) (MESITA-6826 had three, Discover · Create · App; Discover first since MESITA-6843); the lit one is an ink circle with a white icon and a short bar above it. The phone app's signed-out bar is its twin with **Sign** in App's place ([Routing](../mobile-app/routing.md)). It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen). It also steps aside while the keyboard is up (`use-keyboard-open.ts`, MESITA-6848): while a field that takes typing has focus, or while the visual viewport is more than 150px shorter than the window. Every text field is 16px on a phone, so iOS does not zoom the page on focus, and the page never zooms on a phone (MESITA-6849): the guest viewport says `maximum-scale=1, user-scalable=no`, `touch-action: manipulation` on the shell stops double-tap zoom, and `NoPageZoom.tsx` cancels iOS Safari's pinch anywhere outside `[data-map-zoom]` (the Discover map, which still pinches); under 400px the place cards' Reserve and Discounts drop their icons so both words fit.
 
 ## White bands
 
@@ -39,7 +40,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). Referrals is a block of the Create page (and `/referrals`), not this modal. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-The place screen's own app buttons (Like, Reserve, Buy Credits) do not use these modals: they open the `/app` page with a full load; Bid Credits, coming soon, opens `/bids` ([A place on the web](place.md)).
+The place screen's own app buttons (Like, Reserve, Buy Credits, Bid Credits) do not use these modals: they open the `/app` page with a full load ([A place on the web](place.md)).
 
 ## The place modal
 
