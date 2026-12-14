@@ -130,7 +130,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           aria-hidden
           className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]"
         />
-        <h1 className="text-[36px] leading-[1.02] font-extrabold tracking-[-0.045em] text-balance md:text-[48px] lg:text-[56px]">
+        <h1 className="text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:text-[48px] lg:text-[56px]">
           <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
         </h1>
       </section>
