@@ -66,7 +66,10 @@ export function PhoneMesitaHeader({
   return (
     <header
       className={cn(
-        "guest-web sticky top-0 z-40 flex shrink-0 items-center justify-between gap-3 bg-[#940543] pr-3 pl-4 text-white md:hidden",
+        "guest-web sticky top-0 z-40 flex shrink-0 items-center gap-3 bg-[#940543] pr-3 pl-4 text-white md:hidden",
+        // Centred (MESITA-6927, Pato: "header text white, and centralized");
+        // with a control at the right (Discover's city), the mark stays left.
+        children ? "justify-between" : "justify-center",
         HEADER_BAND_HEIGHT,
         className,
       )}
