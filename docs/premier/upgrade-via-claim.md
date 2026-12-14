@@ -1,6 +1,6 @@
 # Upgrade through the claim
 
-With subscriptions, only a place's verified owner changes its tier, so Upgrade on an unclaimed place starts the claim and, once it is verified, continues into plan choice and payment on one tracked **flow**. Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Each step of the flow is counted in the `upgrade` funnel, which Admin › Pricing reads. **Behind the `premier_subscriptions` flag, off in production**: off, an unclaimed place's Upgrade still sells a one-time year to any signed-in guest, and only Home's Upgrade your place goes through the claim. The claim itself is [Verifications](../verifications/README.md).
+With subscriptions, only a place's verified owner changes its tier, so Upgrade on an unclaimed place starts the claim and, once it is verified, continues into plan choice and payment on one tracked **flow**. Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Each step of the flow is counted in the `upgrade` funnel, which Admin › Payments reads. **Behind the `premier_subscriptions` flag, off in production**: off, an unclaimed place's Upgrade still sells a one-time year to any signed-in guest, and only Home's Upgrade your place goes through the claim. The claim itself is [Verifications](../verifications/README.md).
 
 ## The press
 
@@ -28,7 +28,7 @@ A flow is accepted only when it was minted for the same signed-in user on the sa
 
 ## In Admin
 
-Admin › Pricing › **Add and upgrade funnels** reads this funnel and the add funnel through `admin-pricing-funnel`, super-admins only (anyone else 403, nothing read), counted on every load from the raw rows:
+Admin › Payments › **Add and upgrade funnels** reads this funnel and the add funnel through `admin-pricing-funnel`, super-admins only (anyone else 403, nothing read), counted on every load from the raw rows:
 
 - **By flow, 30 days.** Of the flows whose first step (`add_started`, `upgrade_started`) is in the last 30 days, how many reached each step, and that as a share of those started. A flow started earlier is left out, its later steps too. Paged by id past PostgREST's 1,000 rows; past 50,000 the counts are a floor (`capped`).
 - **Waiting at the claim.** Those upgrade flows with `claim_started` and no `claim_verified`, longest waiting first (at most 100 listed, all counted): the place (opening in the Business app), when the claim started and how long it has waited.

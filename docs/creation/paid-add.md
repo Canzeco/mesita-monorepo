@@ -5,7 +5,7 @@ While **Charge to add a place** is on, a guest who adds a place that is **not ye
 ## The price and the switches
 
 - **Charge to add a place** (`enrichConsumerCreatePaid`) and **Starts per hour per IP** (`enrichConsumerCreateStartsPerIpHour`) live on Admin › Configurations › Creation ([the Creation page](creation-page.md)).
-- The price is Admin › Pricing's `platform_prices.place_create_cents`, US$10 since migration `20270131160000` (US$1 before), one US$ price for every country ([Pricing](../pricing/README.md)). Nothing looks up a country to price the add: the pricing read takes no place and ignores a sent `google_place_id`.
+- The price is Admin › Payments' `platform_prices.place_create_cents`, US$10 since migration `20270131160000` (US$1 before), one US$ price for every country ([Pricing](../pricing/README.md)). Nothing looks up a country to price the add: the pricing read takes no place and ignores a sent `google_place_id`.
 - The checkout start reads the prices strictly: a failed read or a missing row answers 503 `prices_unavailable` and opens nothing, never a seed price. Every start logs `place_create_priced` with the amounts charged.
 - The money settings load strictly too (`loadEnrichmentConfigStrict`): a failed read fails closed.
 

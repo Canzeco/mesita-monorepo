@@ -31,8 +31,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Deep Enrich run. [Configurations](configurations.md)
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Configurations](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Configurations](configurations.md)
-- Offers (`/payments-config`): what every place sells, the money switches, checkout copy, sales and money issues. [Configurations](configurations.md), [Money and Notifications](money-and-notifications.md)
-- Pricing (`/pricing`): every price on the platform. [Configurations](configurations.md)
+- Payments (`/payments`): every price on the platform, what every place sells, the money switches, checkout copy, sales, money issues, the add and upgrade funnels. [Configurations](configurations.md), [Money and Notifications](money-and-notifications.md)
 
 **System**
 

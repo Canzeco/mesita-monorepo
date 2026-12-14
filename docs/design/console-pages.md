@@ -24,8 +24,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Deep Enrich on one page |
 | `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
 | `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: call cost, retries |
-| `/payments-config` | Offers (Configurations) | `(app)/payments-config` | page | The offers every place sells and their numbers |
-| `/pricing` | Pricing (Configurations) | `(app)/pricing` | page | Every price on the platform, set by hand |
+| `/payments` | Payments (Configurations) | `(app)/payments` | page | Every price on the platform, the offers every place sells and the money rules |
 | `/manage-database` | Database (System) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
 | `/notifications` | Notifications (System) | `(app)/notifications` | page | The push switches |
 | `/security` | Limits (System) | `(app)/security` | page | The abuse limits and their hits, suspended guests, the last closed tickets |
@@ -40,7 +39,8 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/enricher-config/updating` | — | `(app)/enricher-config/updating` | redirect | to Updation |
 | `/general-config` | — | `(app)/general-config` | redirect | to `/models-config` |
 | `/manage-multiple/[...slug]` | — | `(app)/manage-multiple/[...slug]` | redirect | to `/manage-multiple` |
-| `/payments-config/credits-limit` | — | `(app)/payments-config/credits-limit` | redirect | to `/credit-lines?tab=all` |
+| `/payments-config/credits-limit` | — | `next.config.ts` | redirect | to `/credit-lines?tab=all` |
+| `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
 
 ## Mesita Business
 

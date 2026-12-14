@@ -7,7 +7,7 @@ Admin › Configurations › **Creation** (`/enricher-config/creation`; bare `/e
 - **Models** — one line linking to Admin › Models, where each AI job's model is set. It copies nothing ([channels, sources and models](../enrichment/channels-sources-models.md)).
 - **Create** — the card for the Create function. Its header says it awaits steps 0, 1, 7 and 8 and costs little (Google calls and one prompt). It shows when Create starts (a person adds a place; Discovery's place rules decide whether the add is allowed), when it stops (`CLOSED_PERMANENTLY` refused before any row), the step chips (Seed stays on this page; chips 1, 7 and 8 jump to their rows in Updation's Deep Enrich card) and a live cost estimate for one place (published vendor rates, not a bill). Then the knobs:
   - **Create the profile on open · consumer app** and **· admin app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
-  - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Pricing.
+  - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Payments.
   - **Guest previews per day** — how many new places one guest may preview on the Add sheet in 24 hours. It counts previews, never adds.
   - **Minimum Google reviews · guests** — consumer app only; under it a guest sees the preview but Generate is off.
   - **Allow places outside Atlas's Google categories · every app** — off, Create refuses a place whose main Google category Atlas does not allow; on, it lands on Undefined.

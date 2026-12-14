@@ -22,7 +22,7 @@ This rule cannot live in Stripe's Customer Portal, so the toggle is Mesita's and
 | `tier` | 1 Pro, 2 Max (the row's own tier, not an operator override) |
 | `status` | `active` or `past_due` (the last payment failed; the tier holds through Stripe's retries) |
 | `renews`, `period_end` | renewal on, and the renewal date (or the last day when renewal is off) |
-| `price_cents`, `currency` | the tier's yearly price from Admin › Pricing (`premierPackCents`) |
+| `price_cents`, `currency` | the tier's yearly price from Admin › Payments (`premierPackCents`) |
 | `payer` | `you` or `guest`, never a name |
 | `can_toggle`, `can_turn_on` | the caller holds the live owner seat; and pays it too |
 | `upgrade` | `available` for the owner who pays a Pro, `past_due` while the card failed, else null |

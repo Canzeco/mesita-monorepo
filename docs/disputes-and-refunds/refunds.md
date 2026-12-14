@@ -15,7 +15,7 @@ Nothing refunds automatically.
 
 ## Where staff refund
 
-- **Money issues.** A purchase or bill payment listed on Admin › Configurations › Offers › Money issues has **Refund** there ([Money issues](money-issues.md)). It calls `admin-payment-refund`, the only refund door, with `{ kind: "purchase" | "payment", id }`, and refunds in full.
+- **Money issues.** A purchase or bill payment listed on Admin › Configurations › Payments › Money issues has **Refund** there ([Money issues](money-issues.md)). It calls `admin-payment-refund`, the only refund door, with `{ kind: "purchase" | "payment", id }`, and refunds in full.
 - **A closed place's statement.** Each guest row has Refund, which also covers a partly spent purchase ([The closure refund](../closure/closure-refund.md)).
 
 An ordinary, healthy purchase appears on no Admin screen with a Refund button. The server would accept its id, but no screen sends one.

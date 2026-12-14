@@ -16,7 +16,7 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog, size rul
 
 ## Sizes, in order
 
-- The catalog is US$1,000, US$10,000 and US$100,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Pricing shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000, US$10,000 or US$100,000").
+- The catalog is US$1,000, US$10,000 and US$100,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Payments shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000, US$10,000 or US$100,000").
 - A place asks for US$1,000 first. US$10,000 opens once the place holds a US$1,000 line from the catalog that Mesita approved and the owner accepted, and US$100,000 once it holds such a US$10,000 one. An approved line the owner never accepted opens nothing. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
 - An ended line still counts as held, on purpose: a place that once held a size has shown it can carry it. A carried-over (`legacy`) or granted (`manual`) line opens nothing. Several lines of one size are allowed. Lines of another size signed earlier stay as they are.
 - The catalog marks each option open or closed for the place, with a `closed_code`: `needs_smaller` (the size below must be approved first) or `lines_unread` (the place's lines could not be read; only the first size stays open). The console writes the sentence in the owner's language from the code; the server's English `closed_reason` is for the wire only.
@@ -47,7 +47,7 @@ It also stores the preview it was sent at: `fx_rate`, `fx_date`, `fx_source` (`e
 
 ## Exchange rates
 
-`_shared/business/fx.ts` reads ECB reference rates and stores each in `fx_daily_rates`, once per ECB date, never edited. It never guesses: a failed fetch is 503 `fx_unavailable`, a rate more than five days old is 503 `fx_stale`, and an implausible rate is refused. A request names the rate date it showed (`fx_date`); when the day's rate has moved on it answers `rate_changed` ("The rate changed to …. Review and send again"). A currency the ECB does not publish answers `currency_unsupported` ("Credit lines aren't available in (currency) yet"). There is no configured rate: Admin › Configurations › Offers shows the day's ECB rates read-only.
+`_shared/business/fx.ts` reads ECB reference rates and stores each in `fx_daily_rates`, once per ECB date, never edited. It never guesses: a failed fetch is 503 `fx_unavailable`, a rate more than five days old is 503 `fx_stale`, and an implausible rate is refused. A request names the rate date it showed (`fx_date`); when the day's rate has moved on it answers `rate_changed` ("The rate changed to …. Review and send again"). A currency the ECB does not publish answers `currency_unsupported` ("Credit lines aren't available in (currency) yet"). There is no configured rate: Admin › Configurations › Payments shows the day's ECB rates read-only.
 
 ## Refusals
 
