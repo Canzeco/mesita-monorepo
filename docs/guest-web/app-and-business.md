@@ -37,7 +37,7 @@ They sit outside the guest group and answer in both switch states.
 
 - `/pricing` is [Plans and prices](../pricing/plans-and-prices-page.md).
 - **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Promoted", which means a paid placement. Both are English only.
-- The site's share card, "Enjoy more and pay less." (MESITA-6851), is `app/opengraph-image.tsx`, drawn at build time.
+- The site's share card, "Enjoy more and pay less." (MESITA-6851), is [Link previews › The site's card](../links/previews.md#the-sites-card).
 
 ## The older landing
 
