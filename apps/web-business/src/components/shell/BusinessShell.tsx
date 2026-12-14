@@ -8,12 +8,12 @@
 //            <role>          itself the switch (MESITA-6852, no pill): a 40px
 //                            photo, the name on one line, the role, an up-down
 //                            caret; it opens /places, your places and a search
-//   Bids · Activity · Profile · Premier · Payments · General · Admin
-//     one flat list again (Pato, 2026-12-13, MESITA-6878, undoing
-//     MESITA-6846's titled groups). Bids: the bids live now, behind the
-//     `bids` flag, their number in a wine dot. Activity: Customers, Views,
-//     Visits, Vouchers, (Bids), Gifts, Payouts and Card payments as one row
-//     lit on any of them; the page's tabs move between them.
+//   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
+//   ACTIVITY  Customers · Views · Visits · Vouchers · (Bids) · Gifts · Payouts
+//   MANAGE    Profile · Premier · Payments · General · Admin
+//     two titled groups (Pato, 2026-12-13, MESITA-6846), one row per page;
+//     Activity's past Bids only with the `bids` flag. Card payments has no
+//     row (links reach it) and lights Payouts.
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then; the money
 //     pages stay locked until payments are on (MESITA-6729).
@@ -57,7 +57,6 @@ import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import {
   CaretUpDownIcon,
-  ChartBarIcon,
   ListIcon,
   PlusIcon,
   StorefrontIcon,
@@ -70,7 +69,6 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
-  MONITOR_TABS,
   PLACES,
   placeIdFromPathname,
   placeTabFromPathname,
@@ -156,21 +154,29 @@ function menu(
     switcher,
     add,
     place: {
-      // Pato, 2026-12-13 (MESITA-6878, the phone's twin, undoing
-      // MESITA-6846's Activity and Manage groups): one flat list, Bids ·
-      // Activity · Profile · Premier · Payments · General, then Admin. Every
-      // page shows even when its capability is off (MESITA-4732). Reviews
-      // lives inside Profile (MESITA-3393).
+      // Pato, 2026-12-13 (MESITA-6846, the phone's twin): Activity and
+      // Manage, titled; every page shows even when its capability is off
+      // (MESITA-4732). Reviews lives inside Profile (MESITA-3393).
       sections: [
+        ...(bids.on ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: bids.live }] }] : []),
         {
-          key: "main",
-          label: null,
+          key: "activity",
+          label: "Activity",
           rows: [
-            // Bids first, where a place opens (MESITA-6781), with how many are live.
-            ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-            // Activity: its pages as one row (MESITA-6731), lit on any of
-            // them, opening Customers; the page's tabs move between them.
-            { ...lit("customers", MONITOR_TABS), key: "performance", label: "Activity", icon: ChartBarIcon },
+            tab("customers"),
+            tab("views"),
+            tab("visits"),
+            tab("vouchers"),
+            ...(bids.on ? [tab("past-bids")] : []),
+            tab("gifts"),
+            // Card payments (/money) has no row; links reach it and Payouts lights.
+            lit("payouts", ["payouts", "money"]),
+          ],
+        },
+        {
+          key: "manage",
+          label: "Manage",
+          rows: [
             tab("profile"),
             tab("premier"),
             // Payments, one row whether or not the place is onboarded

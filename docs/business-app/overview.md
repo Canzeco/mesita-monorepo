@@ -12,9 +12,10 @@ The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; Pro
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: one line, the current place's round photo, its name, your role (Owner, Editor or Mesita staff) and an up-down caret. The whole card is the switch and opens `/places` (MESITA-6852, Pato's pick A; a separate Switch place pill before, MESITA-6720).
-- **One flat list** (Pato, 2026-12-13, MESITA-6878; two titled groups, Activity and Manage, for a few hours under MESITA-6846): **Bids · Activity · Profile · Premier · Payments · General**, then **Admin** for Mesita super-admins only.
-  - **Bids** (the live ones, with a wine count) only while the `bids` flag is on.
-  - **Activity** is one row lit on any of its pages (Customers · Views · Visits · Vouchers · Bids, the past ones, with its flag · Gifts · Payouts · Card payments) and opens Customers; the pills at the top of the page move between them.
+- **Two titled groups** (Pato, 2026-12-13, MESITA-6846; one flat list before, MESITA-6731), one row per page:
+  - **Activity**: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones, `/past-bids`) after Vouchers while the `bids` flag is on.
+  - **Manage**: Profile · Premier · Payments · General, and **Admin** for Mesita super-admins only.
+  - Above both, **Bids** (the live ones) while the `bids` flag is on.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **The Activity pages** each wear their own name in the header, with the period picker under it ([Activity](monitor.md)). Card payments (`/money`) has no row; links reach it, and Payouts lights.
   - **Payments** wears a blue **Complete** box while the payments onboarding is unfinished (payments off, or no credit line yet; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.

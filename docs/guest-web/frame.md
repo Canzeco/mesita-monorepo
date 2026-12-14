@@ -40,7 +40,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). Referrals is a card on the Create page that opens `/referrals`, not this modal. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-The place screen's own app buttons (Like, Reserve, Buy Credits, Bid Credits) do not use these modals: they open the `/app` page with a full load ([A place on the web](place.md)).
+The place screen's own app buttons (Like, Reserve, Buy Credits) do not use these modals: they open the `/app` page with a full load; Bid Credits, coming soon, opens its own How it works modal (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)).
 
 ## The place modal
 

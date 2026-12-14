@@ -1847,6 +1847,26 @@
       "none": "Se nenhum lugar aceitar",
       "noneLine": "Você não paga nada e o lance é cancelado",
       "gotIt": "Entendi"
+    },
+    "soon": {
+      "soon": "Em breve",
+      "title": "Bid Credits chega em breve",
+      "lede": "Você escolhe o valor e os lugares competem por ele. Ganha o primeiro que aceitar.",
+      "yourBonus": "Seu bônus",
+      "starts": "Começa em 50% e cai até 20%",
+      "now": "Agora",
+      "later": "15 min",
+      "send": "Envie sua oferta",
+      "sendLine": "Escolha MX$200, MX$500 ou MX$1.000 e de 2 a 10 lugares",
+      "compete": "Os lugares competem",
+      "competeLine": "Quanto antes um lugar aceita, maior o seu bônus",
+      "credits": "Você recebe seus créditos",
+      "creditsLine": "Seu cartão só é cobrado quando um lugar aceita",
+      "bonus": "Seu bônus chega",
+      "bonusLine": "1 hora depois que o lugar aceita",
+      "none": "Se nenhum lugar aceitar",
+      "noneLine": "Você não paga nada; a oferta termina em 1 hora",
+      "gotIt": "Entendi"
     }
   },
   "guest": {
