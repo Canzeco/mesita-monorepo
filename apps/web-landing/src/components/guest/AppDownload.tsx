@@ -12,7 +12,13 @@ import {
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { useT } from "@/i18n/useT";
-import { APP_STORE_URL, LIVE_STORES, PLAY_STORE_URL } from "@/lib/app-stores";
+import {
+  APP_STORE_URL,
+  BUSINESS_APP_STORE_URL,
+  BUSINESS_PLAY_STORE_URL,
+  LIVE_STORES,
+  PLAY_STORE_URL,
+} from "@/lib/app-stores";
 import { AppQr } from "./AppQr";
 import { PhotoPage } from "./PhotoPage";
 
@@ -84,23 +90,29 @@ function StoreBox({
 }
 
 /** The two stores, for the app modals' plum top (AppDialogs, MESITA-6664). */
-export function StoreBoxes({ className }: { className?: string }) {
+export function StoreBoxes({
+  className,
+  app = "mesita",
+}: {
+  className?: string;
+  /** Which app's stores: Mesita (the guest's) or Mesita Business (MESITA-6841). */
+  app?: "mesita" | "business";
+}) {
   const t = useT();
+  const business = app === "business";
+  const ios = business ? BUSINESS_APP_STORE_URL : APP_STORE_URL;
+  const play = business ? BUSINESS_PLAY_STORE_URL : PLAY_STORE_URL;
   return (
     <div className={className}>
       <StoreBox
-        name={t("guest.apps.iphone")}
-        line={t(
-          APP_STORE_URL ? "guest.apps.appStore" : "guest.apps.appStoreLine",
-        )}
-        href={APP_STORE_URL || undefined}
+        name={t(business ? "guest.apps.businessIphone" : "guest.apps.iphone")}
+        line={t(ios ? "guest.apps.appStore" : "guest.apps.appStoreLine")}
+        href={ios || undefined}
       />
       <StoreBox
-        name={t("guest.apps.android")}
-        line={t(
-          PLAY_STORE_URL ? "guest.apps.playStore" : "guest.apps.playStoreLine",
-        )}
-        href={PLAY_STORE_URL || undefined}
+        name={t(business ? "guest.apps.businessAndroid" : "guest.apps.android")}
+        line={t(play ? "guest.apps.playStore" : "guest.apps.playStoreLine")}
+        href={play || undefined}
       />
     </div>
   );
