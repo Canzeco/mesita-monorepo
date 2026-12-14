@@ -606,11 +606,6 @@
       "placeTitle": "Adicione seu lugar",
       "refTitle": "Ganhe 50%",
       "refLine": "Conhece restaurantes fora do Mesita?"
-    },
-    "cityLock": {
-      "title": "Nearby e Popular precisam da sua localização.",
-      "useHere": "Usar localização atual",
-      "notNow": "Agora não"
     }
   },
   "notifications": {

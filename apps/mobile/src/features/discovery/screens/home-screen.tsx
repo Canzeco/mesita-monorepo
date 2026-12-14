@@ -1,5 +1,4 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import * as Location from "expo-location";
 import {
   useRef,
   useState,
@@ -7,7 +6,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  Alert,
   LayoutAnimation,
   Pressable,
   RefreshControl,
@@ -39,16 +37,17 @@ import { HomeBanner } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
 import { cityOf, cityRadiusKm } from "../cities";
-import { findDevice, HERE } from "../device";
 import {
-  LENSES,
+  CITY_BAR,
+  POINT_BAR,
   cityQuestionOf,
   homeChips,
   questionKey,
   questionOf,
   type Chip,
+  type BarKey,
   type ChipKey,
-  type Lens,
+  type Segment,
 } from "../families";
 import { useActiveLocation } from "../location-context";
 import { useSharePlace } from "../share-place";
@@ -95,38 +94,17 @@ const keepStripX = (x: number) => {
 };
 
 export function HomeScreen(nav: Nav) {
-  const { location, choose, lens, selectLens, rankLens, chip, selectChip } =
+  const { location, lens, selectLens, rankLens, chip, selectChip } =
     useActiveLocation();
   const onSocial = lens === "social";
   // A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): with a city
   // picked, Home ranks the city's circle with the Map and City lanes, from
-  // the city's centre, and Nearby and Popular are locked ("Popular is not
-  // that algorithm; block them"). Current location ranks as before: the
+  // the city's centre, and the bar reads Places · Social (MESITA-6945). Current location ranks as before: the
   // lens times the family (MESITA-5176). Social asks nothing.
   const city = cityOf(location);
   const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(rankLens, chip);
   const from = city && location ? { ...location, lat: city.lat, lng: city.lng } : (location ?? null);
   const catalog = useCatalog(from, question, !onSocial);
-  const t = useT();
-  // The way back to Nearby: Current location in one tap. Permission is asked
-  // here, at the tap; refused or no fix, the Location page says why.
-  const switchToHere = async () => {
-    try {
-      const now = await Location.getForegroundPermissionsAsync();
-      const granted = now.granted || (await Location.requestForegroundPermissionsAsync()).granted;
-      if (!granted) return nav.onChooseLocation();
-      const { coords } = await findDevice();
-      choose({ lat: coords.latitude, lng: coords.longitude, name: HERE });
-      selectLens("nearby");
-    } catch {
-      nav.onChooseLocation();
-    }
-  };
-  const onLocked = () =>
-    Alert.alert(t("home.cityLock.title"), undefined, [
-      { text: t("home.cityLock.notNow"), style: "cancel" },
-      { text: t("home.cityLock.useHere"), onPress: () => void switchToHere() },
-    ]);
   const made = useCreatedPlaceIds();
   const saved = useSaved();
   const toggle = useToggleSaved();
@@ -176,12 +154,13 @@ export function HomeScreen(nav: Nav) {
           if (key !== chip || onSocial) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
           selectChip(key);
         }}
-        lens={city && !onSocial ? null : lens}
-        locked={city ? CITY_LOCKED : NONE_LOCKED}
-        onLocked={onLocked}
+        segments={city ? CITY_BAR : POINT_BAR}
+        lens={city && !onSocial ? "places" : lens}
         onLens={(next) => {
-          trackEvent("home_mode_view", { mode: LENSES.find((l) => l.key === next)?.label ?? next });
-          selectLens(next);
+          trackEvent("home_mode_view", { mode: [...CITY_BAR, ...POINT_BAR].find((l) => l.key === next)?.label ?? next });
+          // Places is a city's list: it remembers no lens, so a later point
+          // opens on Nearby (MESITA-6945).
+          selectLens(next === "places" ? "nearby" : next);
         }}
         listKey={questionKey(question)}
         isSaved={isSaved}
@@ -224,9 +203,6 @@ export function HomeScreen(nav: Nav) {
   );
 }
 
-/** Locked while a city is picked (MESITA-6912). */
-const CITY_LOCKED: readonly Lens[] = ["nearby", "popular"];
-const NONE_LOCKED: readonly Lens[] = [];
 
 type ViewProps = Nav & {
   state: HomeState;
@@ -236,12 +212,12 @@ type ViewProps = Nav & {
   chip: ChipKey;
   onChip: (key: ChipKey) => void;
   /** The top bar's segment (MESITA-5176). */
-  /** The lit segment; null with a city picked (its list is no lens). */
-  lens: Lens | null;
-  onLens: (lens: Lens) => void;
-  /** Segments shown locked (MESITA-6912); a tap calls `onLocked`. */
-  locked?: readonly Lens[];
-  onLocked?: () => void;
+  /** The bar's segments: Places · Social with a city, Nearby · Popular ·
+   *  Social with a point (MESITA-6945). */
+  segments: readonly Segment[];
+  /** The lit segment: Places for a city's list. */
+  lens: BarKey;
+  onLens: (key: BarKey) => void;
   /** The list's identity (the question): a change remounts it at the top. */
   listKey: string;
   isSaved: (id: string) => boolean;
@@ -275,7 +251,7 @@ export function HomeView(props: ViewProps) {
   // "if i am in nearby and i click nearby, scroll to the top"); another
   // segment's list already opens at its top (listKey remounts it).
   const listRef = useRef<FlashListRef<CatalogPlace>>(null);
-  const onLens = (lens: Lens) => {
+  const onLens = (lens: BarKey) => {
     if (lens === props.lens)
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
     else props.onLens(lens);
@@ -349,7 +325,7 @@ export function HomeView(props: ViewProps) {
       {point ? (
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
-          <LensBar chosen={props.lens} onSelect={onLens} locked={props.locked} onLocked={props.onLocked} />
+          <LensBar segments={props.segments} chosen={props.lens} onSelect={onLens} />
           {strip ? (
             <View
               style={familiesHidden ? styles.folded : null}
