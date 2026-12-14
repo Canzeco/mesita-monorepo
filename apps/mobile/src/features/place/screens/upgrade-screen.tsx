@@ -18,7 +18,6 @@ import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-c
 import {
   currentPlan,
   getBoost,
-  ownerManaged,
   packPrice,
   placeNoRefund,
   planDate,
@@ -141,10 +140,10 @@ export function UpgradeScreen({
 
   if (place.isPending || (boost.isPending && !boost.isError)) return <Skeleton style={styles.fill} />;
 
-  // SOMEONE ELSE'S PLACE (MESITA-5730/5900): no Buy. The owner is claimed
-  // only when the plans read agrees; a failed seat read says so plainly.
+  // Anyone may buy for any place, claimed or not (MESITA-6931): the server
+  // answers can_upgrade true for every viewer. False only from an older
+  // server: say so plainly, never that the owner manages it.
   if (!canUpgrade) {
-    if (data && ownerManaged(data)) return <Notice title={t("upgrade.ownerManagesTitle")} line={t("upgrade.ownerManagesLine")} />;
     return <Notice title={t("upgrade.unknownTitle")} line={t("upgrade.unknownLine")} action={t("upgrade.tryAgain")} onAction={() => void Promise.all([place.refetch(), boost.refetch()])} />;
   }
 
@@ -197,14 +196,13 @@ export function UpgradeScreen({
     }
   };
 
-  const unowned = data?.owner === "none";
   const messages = data && !plans ? statusLines(data, t, locale) : [];
   if (data && !data.signed_in) messages.push(t("upgrade.signIn"));
   const busy = confirming || starting !== null;
 
   return (
     <ScrollView contentContainerStyle={styles.page} testID="upgrade">
-      <Text role="small" tone="muted">{unowned ? `${t("upgrade.lead")} ${t("upgrade.anyone")}` : t("upgrade.lead")}</Text>
+      <Text role="small" tone="muted">{`${t("upgrade.lead")} ${t("upgrade.anyone")}`}</Text>
       {confirming ? (
         <View style={styles.info}>
           <Spinner />

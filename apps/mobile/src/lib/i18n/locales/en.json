@@ -1640,8 +1640,6 @@
   "upgrade": {
     "lead": "Show this place more on Mesita.",
     "anyone": "Anyone can buy this for it.",
-    "ownerManagesTitle": "The owner manages this plan",
-    "ownerManagesLine": "This place has an owner, who manages its plan from Mesita Business.",
     "signIn": "Sign in to upgrade this place.",
     "yourPlan": "Your plan",
     "until": "Until {{date}}",
