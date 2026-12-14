@@ -2,12 +2,14 @@
 
 import {
   Banknote,
+  ChevronRight,
   Compass,
   Gift,
   Globe,
   type LucideIcon,
   MapPin,
   Phone,
+  Plus,
   Tag,
 } from "lucide-react";
 import Image from "next/image";
@@ -185,6 +187,29 @@ export function AppListing({ kind }: { kind: Kind }) {
             </a>
           )}
         </div>
+
+        {/* Business only ("add a shortcut to add to mesita"): a place not
+            on Mesita yet goes straight to /add (MESITA-6896). */}
+        {consumer ? null : (
+          <Link
+            href="/add"
+            data-business-add
+            className="mt-3 flex items-center gap-3 rounded-2xl bg-[#940543]/[0.07] px-3.5 py-3 outline-none transition hover:bg-[#940543]/[0.12] focus-visible:ring-2 focus-visible:ring-[#940543] md:mt-0 md:px-5 md:py-4"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#940543] text-white md:size-11">
+              <Plus aria-hidden className="size-5" strokeWidth={2.4} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[15px] font-bold md:text-base">
+                {t("guest.apps.listing.addTitle")}
+              </span>
+              <span className="text-[13px] leading-snug text-[#5c5c5c] md:text-sm">
+                {t("guest.apps.listing.addLine")}
+              </span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-[#940543]" strokeWidth={2.4} />
+          </Link>
+        )}
 
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
             the QR to this page, the scan line, Terms and Privacy beside it.
