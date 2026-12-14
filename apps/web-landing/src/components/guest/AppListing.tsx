@@ -216,28 +216,15 @@ export function AppListing({ kind }: { kind: Kind }) {
         )}
 
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
-            the QR to this page, the scan line, Terms and Privacy beside it.
-            A phone shows neither ("in narrow view, don't mention terms"). */}
+            the QR to this page and the scan line; no Terms or Privacy (MESITA-6915).
+            A phone shows no QR. */}
         <div className="hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4">
           <AppQr
             size={96}
             value={consumer ? APP_URL : "https://mesita.ai/business"}
             className="shrink-0 rounded-[14px] border-[#ebebeb] p-2"
           />
-          <div className="flex flex-col gap-1">
-            <p className="text-[15px] font-semibold">{t("guest.apps.scan")}</p>
-            <nav aria-label={t("guest.apps.mesita")} className="flex gap-5">
-              {(["terms", "privacy"] as const).map((page) => (
-                <Link
-                  key={page}
-                  href={`/${page}`}
-                  className="flex min-h-8 items-center text-[13px] text-[#666666] outline-none hover:text-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414]"
-                >
-                  {t(`guest.apps.${page}`)}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          <p className="text-[15px] font-semibold">{t("guest.apps.scan")}</p>
         </div>
       </div>
     </main>

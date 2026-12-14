@@ -22,7 +22,18 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 ## A referral link, `/r/<CODE>`
 
-`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous, with no read and no write. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the `/app` page below. It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
+`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous and writes nothing; the page itself reads nothing. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the `/app` page below. It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
+
+**The code's link card** (MESITA-6906) is `/og/referral/<CODE>.jpg` (`app/og/referral/[file]/route.tsx`, drawn through `lib/og-draw.ts` and `sharp`, cached an hour): Mesita's wine edge to edge, the logo, the code large on a white ticket, and "20% off adding your restaurant to Mesita". It carries no referrer name or photo. `lib/referral-link-card.ts` writes the page's title ("Code PATO: 20% off adding your restaurant to Mesita") and description; like the card, they stay English, and the tab's title follows the request's language.
+
+Only the link tags and the image ask the server whether the code is live: the anonymous check `/add` makes (`consumer-place-create-anonymous-get` with `partner_code`), run on the server with a 4-second wait, its answer kept ten minutes, because the check counts ten a day for an address and the server's address is shared.
+
+| The check says | Link tags and image |
+| --- | --- |
+| The code is live | The code's card, with the server's percent |
+| Unknown, ended or expired, or codes are off | The site's own card, `/opengraph-image`, and the site's title |
+| Nothing (a failure, a late answer, the limit) | The code's card with 20%, the twin of the server's `PARTNER_DISCOUNT_PERCENT` (a test fails when they differ): a chat app keeps a link's first preview, and the page shows the code with no read anyway |
+| A string that could never be a code | The site's own card |
 
 ## Every other app-only address
 
