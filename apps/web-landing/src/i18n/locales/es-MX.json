@@ -307,7 +307,7 @@
           },
           "premier": {
             "name": "Premier",
-            "line": "Tu plan y su fecha de fin. Premier pone tu lugar primero en el mapa."
+            "line": "Tu plan y su fecha de fin. Premier muestra tu lugar más arriba, marcado como Promocionado."
           },
           "payments": {
             "name": "Payments",
@@ -368,7 +368,7 @@
     },
     "create": {
       "title": "Crea un lugar.",
-      "lede": "Escribe su nombre. Una IA lee toda la web y arma su perfil en segundos.",
+      "lede": "Escribe su nombre. Una IA arma su perfil con toda la web en segundos, y cualquier usuario de Mesita en el mundo puede encontrarlo.",
       "placeholder": "Nombre del restaurante, café o bar",
       "go": "Crear",
       "aiPill": "Hecho con IA",
@@ -415,7 +415,7 @@
         },
         "premierGets": {
           "all": "Todo lo de Crear",
-          "first": "Primero en el mapa por un año",
+          "first": "Aparece más arriba por un año, marcado como Promocionado",
           "once": "Se paga una vez, no se renueva",
           "renews": "Se renueva cada año; apágalo cuando quieras"
         }

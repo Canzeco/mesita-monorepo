@@ -6,10 +6,10 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 
 `src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Create a place" and the canonical is `/create`. Since MESITA-6836 (Pato: "make a better design for this. responsive too") it is a photo page like Consumers, Businesses and Referrals: a street of small restaurants, cafés and bars at dusk (`public/guest/create.webp`, a generated picture) fills the window and falls to black at the foot, where everything sits in white. On a phone the word Mesita sits on the photo and the bottom bar shows, Create lit (Create is its first tab, MESITA-6826):
 
-- the title "Create a place." and the line "Type its name. An AI reads the whole web and builds its profile in seconds.";
+- the title "Create a place." and the line "Type its name. An AI builds its profile from the whole web in seconds, and every Mesita user around the world can find it." (MESITA-6864);
 - one big field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a wine **Create** button: one white pill from `md`, the field and a full-width button stacked on a phone;
 - the results, in a white card under the field: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more (MESITA-6745);
-- under it, until the visitor types, six glass chips of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
+- under it, until the visitor types, six plain white words, each with a small check, of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact (MESITA-6864: no border or fill, so they never read as buttons);
 - from `lg` (below it the field takes the width, MESITA-6838), three steps as one dark glass row under the chips: **The AI builds it**, **Everyone finds it**, **The owner claims it**.
 
 From `md` all of it sits centred on the photo, the words centred over the bar, under an even dark shade (MESITA-6841, Pato: "keep the bar centered"); a phone keeps it at the foot, by the thumb.

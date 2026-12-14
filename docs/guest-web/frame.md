@@ -43,7 +43,7 @@ The place screen's own app buttons (Like, Reserve, Buy Credits) do not use these
 
 ## The place modal
 
-A place opened from a card, or a pasted `/place/<slug>`, is from `md` a white panel centred over a dark scrim (`overlay/SlideOverShell.tsx`), up to 440px wide and 880px tall. The page under it (Discover's map, or the card grid) does not move. The scrim, Escape or the place's Back closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell and its bottom bar.
+A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain white modal centred over a light dim (`overlay/SlideOverShell.tsx`), up to 440px wide and 880px tall. It appears and closes at once, with no slide, scale or fade, and the page under it (Discover's map, or the card grid) stays sharp, never blurred, and does not move (MESITA-6864). The scrim, Escape or the place's Back closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell and its bottom bar.
 
 ## Add a place
 

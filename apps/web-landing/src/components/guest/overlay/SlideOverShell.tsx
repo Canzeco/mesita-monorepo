@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { goBack } from "../place/nav";
 import { useOverlayFocus } from "./focus";
-import { OVERLAY_BACKDROP_CLASS, OVERLAY_EASE, useOverlayPresence } from "./overlay-presence";
+import { useOverlayPresence } from "./overlay-presence";
 
 // THE PLACE MODAL (MESITA-6563, Round 4; Pato: "the selected place must be a
 // modal centered appearing on top of screen, dark in order to not move the
@@ -90,10 +90,15 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   const tablet = useIsTablet();
   const active = onPlaceRoute && tablet;
   const exit = useCallback(() => goBack(router, "/"), [router]);
-  const { open, requestClose } = useOverlayPresence(exit, { active });
-  const panelRef = useOverlayFocus(open && tablet, { handOn: true });
+  // Escape still closes it (the presence hook's key listener).
+  useOverlayPresence(exit, { active });
+  const panelRef = useOverlayFocus(active, { handOn: true });
   const titleId = useId();
-  const context = useMemo(() => ({ close: tablet ? requestClose : null, titleId }), [tablet, requestClose, titleId]);
+  // A PLAIN MODAL (MESITA-6864, Pato: "just put a simple modal, don't close
+  // nor open anything … what is the background dying"): no slide, scale or
+  // fade; the page behind stays sharp under a light dim, and a click outside
+  // or Back closes it at once.
+  const context = useMemo(() => ({ close: tablet ? exit : null, titleId }), [tablet, exit, titleId]);
 
   return (
     <div
@@ -107,8 +112,8 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         type="button"
         aria-label={t("guest.slideOver.close")}
         tabIndex={-1}
-        onClick={requestClose}
-        className={cn(OVERLAY_BACKDROP_CLASS, "hidden bg-black/60 md:block", open ? "opacity-100" : "opacity-0")}
+        onClick={exit}
+        className="absolute inset-0 hidden cursor-default bg-black/30 md:block"
       />
       <div
         role={tablet ? "dialog" : undefined}
@@ -119,9 +124,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
           "contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:rounded-[12px] md:bg-white md:shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:outline-none",
-          "md:transition md:duration-300 motion-reduce:transition-none",
-          OVERLAY_EASE,
-          open ? "md:-translate-y-1/2 md:scale-100 md:opacity-100" : "md:-translate-y-[46%] md:scale-[0.97] md:opacity-0",
+          "md:-translate-y-1/2",
         )}
       >
         <SlideOverContext.Provider value={context}>{children}</SlideOverContext.Provider>
