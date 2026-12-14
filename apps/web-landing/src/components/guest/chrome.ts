@@ -17,11 +17,12 @@ export const HEADER_BAND_HEIGHT = "h-14";
 export const HOME_WORDMARK_CLASS =
   "font-wordmark text-foreground shrink-0 text-3xl leading-none font-bold tracking-[-0.03em] whitespace-nowrap select-none";
 
-/** The browser's theme-color on every guest page: white since MESITA-6686
+/** The browser's theme-color on every guest page: wine again since
+ *  MESITA-6921 (the phone header went wine); white MESITA-6686 to 6921
  *  (Pato: "remove the stupid wine color header"; wine #940543 since
  *  MESITA-6651), so a phone's browser chrome and an installed app's title bar
  *  run into the white bands (`.guest-dark` in globals.css). */
-export const GUEST_PINK = "#ffffff";
+export const GUEST_PINK = "#940543";
 
 /** THE WIDE TOP MENU (MESITA-6886, in place of MESITA-6884's side menu):
  *  from md a 72px bar runs across the window's top (shell/TopBar), so a page

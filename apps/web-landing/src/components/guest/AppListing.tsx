@@ -16,6 +16,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
+import { PhoneMesitaHeader } from "./BrandHeader";
 import {
   APP_STORE_URL,
   BUSINESS_APP_STORE_URL,
@@ -34,7 +35,7 @@ import { APP_URL, AppQr } from "./AppQr";
 // it runs), what it does in a hairline grid (2×2 for consumers, two side by
 // side for business) and the black store buttons over a hairline, then the
 // bottom bar. One screen that never scrolls ("make it not scrollable"):
-// the photo gives up the room the rest needs. No Mesita header ("remove the header").
+// the photo gives up the room the rest needs. The wine Mesita header tops it (MESITA-6921).
 // From md: two halves under the top menu, the photo (a rounded card, the
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
@@ -116,6 +117,8 @@ export function AppListing({ kind }: { kind: Kind }) {
       className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid md:h-[calc(100dvh-72px)] md:grid-cols-2 md:gap-12 md:px-10 md:py-8 lg:gap-16 lg:px-20"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
+      {/* The phone's wine Mesita header, as on every guest page (MESITA-6921). */}
+      <PhoneMesitaHeader />
       {/* THE PHOTO, the slogan on it and nothing else ("I like the idea of a
           clean image"): friends under the Cerro de la Silla, or a chef-owner
           in his busy restaurant. */}
