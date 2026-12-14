@@ -19,7 +19,7 @@ import { type SaveAddressBody, saveAddress } from "../_shared/consumers/saved-ad
 
 const FN = "consumer-saved-address-save";
 
-serveJson(FN, async (req) => {
+serveJson("consumer-saved-address-save", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
   const bodyRes = await readJson<SaveAddressBody>(req);

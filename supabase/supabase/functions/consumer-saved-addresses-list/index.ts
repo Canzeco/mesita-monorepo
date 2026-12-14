@@ -13,7 +13,7 @@ import { listSavedAddresses } from "../_shared/consumers/saved-addresses.ts";
 
 const FN = "consumer-saved-addresses-list";
 
-serveJson(FN, async (req) => {
+serveJson("consumer-saved-addresses-list", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
   return await listSavedAddresses({ admin: ctx.admin, consumerId: ctx.user.id, fn: FN });
