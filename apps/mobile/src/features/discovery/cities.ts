@@ -12,7 +12,7 @@ import { DISTRITO_TEC, type ActiveLocation } from "./model";
 // "just mention the place and its a shortcut to teleport there"). Grouped by
 // continent (MESITA-6562): North America, Europe and Asia (no China: Mesita
 // is blocked there); the Location page heads each country with its flag
-// (MESITA-6959). A fixed list of city
+// (MESITA-6959) and puts it on every city (MESITA-6972, components/flag.tsx). A fixed list of city
 // centres: picking one flies the map there and the map loads that area as
 // any move does. No counts: nothing here asks the backend.
 
@@ -69,7 +69,7 @@ export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): {
 export type CountryId = "mx" | "us" | "ca" | "gb" | "fr" | "es" | "it" | "de" | "nl" | "pt" | "jp" | "kr" | "sg" | "id" | "ae";
 
 export type Country = {
-  /** ISO 3166-1 alpha-2, lower case: its flag is flagOf(id). */
+  /** ISO 3166-1 alpha-2, lower case: its flag is FLAG_SVG[id] (flag-svgs.ts). */
   id: CountryId;
   /** i18n key of the country's name. */
   labelKey: string;
@@ -174,11 +174,6 @@ export const CONTINENTS: Continent[] = [
     ],
   },
 ];
-
-/** A country's flag emoji, from its two letters' regional indicators. */
-export function flagOf(id: CountryId): string {
-  return String.fromCodePoint(...[...id.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
 
 /** Every city in drawing order, with the country it belongs to. */
 export const ALL_CITIES: { city: City; country: Country }[] = CONTINENTS.flatMap((k) =>

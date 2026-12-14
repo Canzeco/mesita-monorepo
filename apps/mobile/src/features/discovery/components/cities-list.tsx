@@ -2,10 +2,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space, text } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { CONTINENTS, flagOf, type City, type Country } from "../cities";
+import { CONTINENTS, type City, type Country, type CountryId } from "../cities";
 import { type Point } from "../model";
+import { Flag } from "./flag";
 import { LocationCard } from "./location-card";
 
 /** Every country in the list's order (Mexico, the United States, Canada,
@@ -35,12 +36,13 @@ export function orderedCountries(from: Point | null): Country[] {
   return [COUNTRIES[lead], ...COUNTRIES.filter((_, i) => i !== lead)];
 }
 
-/** Rows of three, the last padded so its cells keep the same width. */
-function rowsOf3(cities: City[]): (City | null)[][] {
+/** Rows of two (three until MESITA-6972: a flag and "San Francisco" need
+ *  the width), the last padded so its cells keep the same width. */
+function rowsOf2(cities: City[]): (City | null)[][] {
   const rows: (City | null)[][] = [];
-  for (let i = 0; i < cities.length; i += 3) {
-    const row: (City | null)[] = cities.slice(i, i + 3);
-    while (row.length < 3) row.push(null);
+  for (let i = 0; i < cities.length; i += 2) {
+    const row: (City | null)[] = cities.slice(i, i + 2);
+    while (row.length < 2) row.push(null);
     rows.push(row);
   }
   return rows;
@@ -48,7 +50,8 @@ function rowsOf3(cities: City[]): (City | null)[][] {
 
 /** THE CITIES CARD (MESITA-6940, MESITA-6959): every city at once, under
  *  its country (Pato, 2026-12-14: the flag in a small circle, the country's
- *  name and how many cities), three to a row with no colours. A city is a
+ *  name and how many cities), two to a row, each city wearing its country's
+ *  flag like the guest web's chips (MESITA-6972). A city is a
  *  pre-saved circle (Pato: "cities are basically pre-saved circles"), so
  *  picking one ranks over its circle. */
 export function CitiesList({ cityId, from, onPick }: { cityId: string | null; from: Point | null; onPick: (city: City) => void }) {
@@ -62,9 +65,7 @@ export function CitiesList({ cityId, from, onPick }: { cityId: string | null; fr
         {orderedCountries(from).map((country) => (
           <View key={country.id} style={styles.block}>
             <View style={styles.head} accessibilityRole="header">
-              <View style={styles.flag} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                <Text style={styles.flagGlyph}>{flagOf(country.id)}</Text>
-              </View>
+              <Flag country={country.id} size={26} />
               <Text role="label" numberOfLines={1} style={styles.country}>
                 {t(country.labelKey)}
               </Text>
@@ -72,11 +73,11 @@ export function CitiesList({ cityId, from, onPick }: { cityId: string | null; fr
                 {country.cities.length}
               </Text>
             </View>
-            {rowsOf3(country.cities).map((row) => (
+            {rowsOf2(country.cities).map((row) => (
               <View key={row[0]?.id} style={styles.row}>
                 {row.map((city, i) =>
                   city ? (
-                    <CityCell key={city.id} city={city} chosen={city.id === cityId} onPress={() => onPick(city)} />
+                    <CityCell key={city.id} city={city} country={country.id} chosen={city.id === cityId} onPress={() => onPick(city)} />
                   ) : (
                     <View key={`gap-${i}`} style={styles.cell} />
                   ),
@@ -90,7 +91,7 @@ export function CitiesList({ cityId, from, onPick }: { cityId: string | null; fr
   );
 }
 
-function CityCell({ city, chosen, onPress }: { city: City; chosen: boolean; onPress: () => void }) {
+function CityCell({ city, country, chosen, onPress }: { city: City; country: CountryId; chosen: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -100,7 +101,8 @@ function CityCell({ city, chosen, onPress }: { city: City; chosen: boolean; onPr
       style={({ pressed }) => [styles.cell, styles.city, chosen && styles.cityOn, pressed && pressedStyle]}
       testID={`city-${city.id}`}
     >
-      <Text role="label" tone={chosen ? "onInk" : "ink"} numberOfLines={2} style={styles.name}>
+      <Flag country={country} />
+      <Text role="label" tone={chosen ? "onInk" : "ink"} numberOfLines={1} style={styles.name}>
         {city.name}
       </Text>
     </Pressable>
@@ -112,9 +114,6 @@ const styles = StyleSheet.create({
   blocks: { gap: space.md },
   block: { gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs, paddingBottom: 2 },
-  // The flag clipped to a circle on the grey (Pato, 2026-12-14).
-  flag: { width: 26, height: 26, borderRadius: 13, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
-  flagGlyph: { ...text["2xl"], textAlign: "center" },
   country: { flex: 1, minWidth: 0 },
   row: { flexDirection: "row", gap: 6 },
   cell: { flex: 1, minWidth: 0 },
@@ -122,6 +121,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
+    gap: space.sm,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
     borderRadius: radius.md,
