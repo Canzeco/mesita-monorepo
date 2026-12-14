@@ -14,10 +14,10 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 | Popular Inorganic | `popularPremier` | Home Popular's ad slots |
 | Map Organic | `map` | the Map |
 | Map Inorganic | `mapPremier` | the Map's ad slots |
-| Buy Credits Inorganic | `credits` | the Buy Credits list (batch only) |
-| Pay Bill Inorganic | `pay` | the Pay Bill list (batch only) |
+| Buy Credits Inorganic | `credits` | the Buy Credits list |
+| Pay Bill Inorganic | `pay` | the Pay Bill list |
 
-**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it. The shape of the defaults: Nearby Organic has a short Half distance and a steep Distance exponent and weighs Timing heavily, so it answers "right here, open now". Popular Organic and Map Organic have a long Half distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order.
+**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it. The shape of the defaults: Nearby Organic has a short Half distance and a steep Distance exponent and weighs Timing heavily, so it answers "right here, open now". Popular Organic and Map Organic have a long Half distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Payments exponent, so a nearby place that sells more leads.
 
 **Bounds** (`RECIPE_BOUNDS`) cap every number; a stored value outside a bound reads clamped, and the admin save refuses it. The batch size is at most `LANE_BATCH_MAX` = 50, so one weave stays within one 100-id fill.
 
@@ -26,9 +26,24 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 - Premier exponent 0 on the Organic lanes (`isOrganicRow`), so a plan never moves an organic list.
 - Payments exponent 0 on every Home and Map lane (`offersOpen`).
 - No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
-- Only the batch size on Buy Credits and Pay Bill (`laneScoreWired`). Those two lists are not scored: Pay Bill puts places that can take the bill first and Buy Credits puts places selling a voucher first, then each keeps the nearest-first order (`orderForDoor` in `_shared/bills/pay-places.ts`). See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
+- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Payments exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
 
 **Which lanes a caller reads** (`recipeFor`): `nearby` reads Nearby Organic and Nearby Inorganic; `popular`, or no mode, reads Popular Organic and Popular Inorganic; `map` reads Map Organic and Map Inorganic with Proximity removed. The Chat Agent reads Nearby Organic alone (no Premier boost, no Inorganic lane).
+
+## The two payment lanes
+
+Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Each page is one list of every active place, read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
+
+**Score = Premier × Payments × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Payments is (1 + payment points)^Payments exponent.
+
+The order of a page (`orderForDoor` in `_shared/bills/pay-places.ts`):
+
+1. On Pay Bill only, places where Pay Bill is on come before places where it is off.
+2. Places where this guest already holds credit come first.
+3. The score, highest first.
+4. Ties keep the nearest place first, then the name.
+
+With no location, Proximity is left out and the rest of the score still orders the list. The phone's in-list search and older builds ask with no page; they get every place nearest first, unscored. See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
 
 ## Organic and Inorganic
 
@@ -45,7 +60,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 - **Home Popular** = Popular Organic + Popular Inorganic.
 - **Map** = Map Organic + Map Inorganic, with no Proximity in the score (the ring on screen is the distance).
 
-A family chip narrows the chosen feed through the Family gate; it is not a lane of its own. Buy Credits and Pay Bill are lanes but not feeds: nothing weaves them.
+A family chip narrows the chosen feed through the Family gate; it is not a lane of its own. Buy Credits and Pay Bill are lanes but not feeds: nothing weaves them ([the two payment lanes](#the-two-payment-lanes)).
 
 ## The weave
 
