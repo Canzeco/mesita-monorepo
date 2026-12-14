@@ -65,9 +65,10 @@ function AndroidMark() {
 }
 
 // Black, white words; 58px with larger words from md ("the buttons to
-// small").
+// small"). Three on a phone (Business) take 15px words and tighter gaps,
+// so "Android" fits at 375px (MESITA-6893).
 const BUTTON =
-  "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#141414] px-3 shadow-[0_2px_8px_rgba(0,0,0,0.18)] text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 md:h-[58px] md:text-lg";
+  "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#141414] px-2 shadow-[0_2px_8px_rgba(0,0,0,0.18)] text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 [.three_&]:text-[15px] md:[.three_&]:text-lg active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 md:h-[58px] md:text-lg";
 
 function Store({ href, icon, label }: { href: string | null; icon: ReactNode; label: string }) {
   const inner = (
@@ -165,7 +166,7 @@ export function AppListing({ kind }: { kind: Kind }) {
         </ul>
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing"). */}
-        <div className="flex gap-2 border-t border-[#ebebeb] pt-3.5 md:gap-3 md:border-0 md:pt-0">
+        <div className={`flex border-t border-[#ebebeb] pt-3.5 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}>
           <Store
             href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
             icon={<AppleMark />}
