@@ -1,5 +1,6 @@
 import * as Location from "expo-location";
 
+import { migrateStoredChoice } from "./cities";
 import { findDevice } from "./device";
 
 jest.mock("expo-location", () => ({
@@ -34,4 +35,10 @@ test("a phone with no fix answers with the last place it knew, or fails, never s
   await jest.advanceTimersByTimeAsync(10_000);
   finish({ coords: { latitude: 3, longitude: 4 } });
   expect((await late).coords.latitude).toBe(3);
+});
+
+test("a guest who chose Ciudad de México keeps it as Mexico City, never reset to Monterrey (MESITA-6940)", () => {
+  const kept = migrateStoredChoice({ lat: 19.4326, lng: -99.1332, name: "Ciudad de México" });
+  expect(kept).toEqual({ now: { lat: 19.4326, lng: -99.1332, name: "Mexico City" }, changed: true, upgrade: false });
+  expect(migrateStoredChoice(kept.now).changed).toBe(false);
 });

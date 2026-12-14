@@ -37,7 +37,6 @@ export const OWN_TOP_BAND = {
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",
   // The floating windows.
   "categories.tsx": "components/window.tsx",
-  "location.tsx": "components/window.tsx",
   // A place and its Offers; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",
   "reserve/[placeId].tsx": "components/task-header.tsx",

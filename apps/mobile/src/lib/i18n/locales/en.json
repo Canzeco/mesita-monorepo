@@ -525,8 +525,8 @@
       "failedHint": "Your device couldn't find you. Turn on Location Services, then tap Use my location.",
       "searching": "Searching…",
       "shareHint": "Tap to share where you are",
-      "cityHint": "Places near the city's centre come first.",
-      "saved": "Saved",
+      "cityHint": "Saved for you: each one is a circle over the whole city.",
+      "saved": "Saved addresses",
       "saveAddress": "Save an address",
       "back": "Back",
       "addressLabel": "Address",
@@ -546,7 +546,11 @@
         "work": "Work",
         "hotel": "Hotel",
         "other": "Other"
-      }
+      },
+      "cardCurrent": "Current location",
+      "cardCities": "Cities",
+      "lensPoint": "Nearby · Popular · Social",
+      "lensCity": "Places · Social"
     },
     "social": {
       "unavailable": "Social is not available.",
@@ -1920,7 +1924,8 @@
         "sg": "Singapore",
         "in": "India",
         "kr": "South Korea",
-        "ae": "United Arab Emirates"
+        "ae": "United Arab Emirates",
+        "id": "Indonesia"
       }
     }
   },

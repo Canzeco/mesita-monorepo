@@ -1,6 +1,6 @@
 # Saved addresses and naming a point
 
-**Saved addresses** are a signed-in guest's Home, Work, Hotel and Other, kept on the server so they follow the guest to every phone (MESITA-6914, 2026-12-14). The phone's Location window lists them under Current location and above the cities ([Mobile app › Location](../mobile-app/home-search-cards.md#location)). A saved address is a **point**: picked, Home, Search and Social rank around it exactly as around Current location, Nearby included. The guest web has none: it is signed out and picks a city.
+**Saved addresses** are a signed-in guest's Home, Work, Hotel and Other, kept on the server so they follow the guest to every phone (MESITA-6914, 2026-12-14). The phone's Location page shows them in their own card, between Current location and the cities ([Mobile app › Location](../mobile-app/home-search-cards.md#location)). A saved address is a **point**: picked, Home, Search and Social rank around it exactly as around Current location, Nearby included. The guest web has none: it is signed out and picks a city.
 
 **`consumer-geocode-reverse`** turns a point into a place name, for the Current location row.
 
@@ -15,7 +15,7 @@
 
 ## Naming a point: `consumer-geocode-reverse`
 
-The phone's Location window calls it to name the area under Current location (`reverseGeocodeHere` in `apps/mobile/src/features/discovery/api.ts`), so the row reads "Current location · Tecnológico". mesita.ai never calls it, because every web visitor is signed out and the anonymous gate keeps it quiet; a point picked on the web map reads "Pinned spot".
+The phone's Location page calls it to name the area under Current location (`reverseGeocodeHere` in `apps/mobile/src/features/discovery/api.ts`), so the row reads "Current location · Tecnológico". mesita.ai never calls it, because every web visitor is signed out and the anonymous gate keeps it quiet; a point picked on the web map reads "Pinned spot".
 
 **Request**: `POST { lat, lng }`. The point is snapped to 3 decimals (about 110 m) and the answer filtered to neighbourhood, sublocality and locality. The `pin` precision, which named a retired saved pin at about 11 m, is gone; a body with any `precision` answers `bad_precision`.
 

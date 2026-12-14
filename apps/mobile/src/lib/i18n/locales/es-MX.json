@@ -527,8 +527,8 @@
       "failedHint": "Tu dispositivo no pudo encontrarte. Activa la Localización y luego toca Use my location.",
       "searching": "Buscando…",
       "shareHint": "Toca para compartir dónde estás",
-      "cityHint": "Primero, los lugares cerca del centro de la ciudad.",
-      "saved": "Guardadas",
+      "cityHint": "Guardadas para ti: cada una es un círculo sobre toda la ciudad.",
+      "saved": "Direcciones guardadas",
       "saveAddress": "Guardar una dirección",
       "back": "Atrás",
       "addressLabel": "Dirección",
@@ -548,7 +548,11 @@
         "work": "Trabajo",
         "hotel": "Hotel",
         "other": "Otra"
-      }
+      },
+      "cardCurrent": "Ubicación actual",
+      "cardCities": "Ciudades",
+      "lensPoint": "Nearby · Popular · Social",
+      "lensCity": "Places · Social"
     },
     "social": {
       "unavailable": "Social no está disponible.",
@@ -1931,7 +1935,8 @@
         "sg": "Singapur",
         "in": "India",
         "kr": "Corea del Sur",
-        "ae": "Emiratos Árabes Unidos"
+        "ae": "Emiratos Árabes Unidos",
+        "id": "Indonesia"
       }
     }
   },

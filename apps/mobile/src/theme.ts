@@ -245,6 +245,10 @@ export const colors = {
 
   /** The mark, and nothing else. */
   brand: BRAND.pink,
+  /** The Location page's lens pill (MESITA-6940): which lenses a choice
+   *  gives, pink words on a pink wash. */
+  lensPill: "#fff0f6",
+  lensPillInk: "#c2005a",
   /** The Loyalty Card's gradient (the web's --brand-pink-500/-800, a bank
    *  card, MESITA-4353): brand pink to a deep wine pink. */
   cardGradientStart: BRAND.pink,
@@ -419,34 +423,28 @@ export const bandColors: Palette = {
   danger: colors.onWineDanger,
 };
 
-/** The Location window's city list (MESITA-6569): one colour per country,
- *  the circle behind each city's white mark. Copied in cities.ts order from
- *  apps/web-landing/src/lib/cities.ts, where a change starts. */
+/** The Location page's city dots (MESITA-6940, Pato 2026-12-14: "green for
+ *  mexico, blue for united states, red for canada"; Europe "orange", Asia
+ *  "yellow"): one colour per country in North America, one per region in
+ *  Europe and Asia. */
+const EUROPE_ORANGE = "#d0611a";
+const ASIA_YELLOW = "#e0a800";
 export const countryColors = {
+  mx: "#2e7d4f",
   us: "#2f5fb3",
   ca: "#c0392b",
-  mx: "#2e7d4f",
-  gb: "#5b3fa0",
-  fr: "#1f5fbf",
-  it: "#237a45",
-  de: "#333333",
-  es: "#c0392b",
-  nl: "#d0611a",
-  ch: "#0f7c8c",
-  ie: "#5f8a1f",
-  tr: "#b3266b",
-  pl: "#7a4b2a",
-  pt: "#8a6d0f",
-  ng: "#237a45",
-  za: "#1f5fbf",
-  eg: "#8a6d0f",
-  ke: "#333333",
-  ma: "#b3266b",
-  jp: "#c0392b",
-  sg: "#d0611a",
-  in: "#237a45",
-  kr: "#1f5fbf",
-  ae: "#5b3fa0",
+  gb: EUROPE_ORANGE,
+  fr: EUROPE_ORANGE,
+  es: EUROPE_ORANGE,
+  it: EUROPE_ORANGE,
+  de: EUROPE_ORANGE,
+  nl: EUROPE_ORANGE,
+  pt: EUROPE_ORANGE,
+  jp: ASIA_YELLOW,
+  kr: ASIA_YELLOW,
+  sg: ASIA_YELLOW,
+  id: ASIA_YELLOW,
+  ae: ASIA_YELLOW,
 } as const;
 export type CountryId = keyof typeof countryColors;
 

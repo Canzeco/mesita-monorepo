@@ -109,7 +109,7 @@ export function HomeScreen(nav: Nav) {
   const catalog = useCatalog(from, question, !onSocial);
   const t = useT();
   // The way back to Nearby: Current location in one tap. Permission is asked
-  // here, at the tap; refused or no fix, the Location window says why.
+  // here, at the tap; refused or no fix, the Location page says why.
   const switchToHere = async () => {
     try {
       const now = await Location.getForegroundPermissionsAsync();
