@@ -166,15 +166,15 @@ describe("coerceConfig", () => {
     const cfg = coerceConfig({
       social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
     });
-    expect(cfg.social).toEqual({ latestEvents: 100, halfLifeHours: 48, followerCap: 10_000, unknownFollowers: 100 });
+    expect(cfg.social).toEqual({ latestEvents: 100, halfLifeHours: 48, followerCap: 10_000, unknownFollowers: 100, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
     expect(coerceConfig({ social: { latestEvents: 9999 } }).social.latestEvents).toBe(500);
     // The three likes ranking parameters are kept, clamped to the server's bounds (MESITA-5693).
     expect(
       coerceConfig({ social: { latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    ).toEqual({ latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 });
+    ).toEqual({ latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
     expect(
       coerceConfig({ social: { halfLifeHours: 0, followerCap: 99_000_000, unknownFollowers: -4 } }).social,
-    ).toEqual({ latestEvents: 100, halfLifeHours: 1, followerCap: 10_000_000, unknownFollowers: 0 });
+    ).toEqual({ latestEvents: 100, halfLifeHours: 1, followerCap: 10_000_000, unknownFollowers: 0, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
   });
 
   it("coerceConfig drops the retired Search-bar family switches (MESITA-2767)", () => {
