@@ -16,9 +16,9 @@ import { isAtRoute, routeHref } from "../routes";
 // menu of MESITA-6673…6877). From md (768px) up, a 72px white bar across the
 // window, sticky:
 //
-//   [M] Mesita                         (◎ Discover)  [▯ Get App ▾]
-//                                                     ├ Mesita for Consumers
-//                                                     └ Mesita for Business
+//            [M] Mesita   ◎ Discover   ▯ Get App ▾      (centred, MESITA-6881)
+//                                        ├ Mesita for Consumers
+//                                        └ Mesita for Business
 //
 // The tile and word link Discover. Get App opens a small menu with the two
 // apps' pages, /app and /business. Create and Referrals left the wide menu
@@ -72,7 +72,7 @@ export function TopBar() {
 
   return (
     <header
-      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-between border-b border-[#ebebeb] bg-white px-8 text-[#141414] md:flex"
+      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#ebebeb] bg-white px-8 text-[#141414] md:flex"
       data-guest-top-bar
     >
       <Link
@@ -99,19 +99,24 @@ export function TopBar() {
           {t("guest.nav.discover")}
         </Link>
         <div ref={box} className="relative" data-menu-get-app>
+          {/* A plain item like Discover, no black pill (MESITA-6881, Pato:
+              "get app must not be black special button"). */}
           <button
             type="button"
             aria-expanded={open}
             aria-haspopup="true"
             onClick={() => setOpen((v) => !v)}
-            className="flex h-11 items-center gap-2 rounded-full bg-[#141414] px-[18px] text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+            className={cn(
+              "flex h-11 items-center gap-2 rounded-full px-4 text-base transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]",
+              consumers || business ? "font-bold" : "font-normal",
+            )}
           >
-            <Smartphone className="size-5" strokeWidth={2.2} aria-hidden />
+            <Smartphone className="size-[22px]" strokeWidth={consumers || business ? 2.4 : 1.8} aria-hidden />
             {t("guest.nav.getApp")}
             <ChevronDown className={cn("size-4 transition", open && "rotate-180")} strokeWidth={2.4} aria-hidden />
           </button>
           {open ? (
-            <div className="absolute top-[54px] right-0 flex w-[340px] flex-col gap-1 rounded-2xl border border-[#ebebeb] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+            <div className="absolute top-[54px] left-1/2 flex w-[340px] -translate-x-1/2 flex-col gap-1 rounded-2xl border border-[#ebebeb] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
               {apps.map(({ href, Icon, tile, title, line, on }) => (
                 <Link
                   key={href}
