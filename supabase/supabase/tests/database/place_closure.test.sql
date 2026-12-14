@@ -176,9 +176,12 @@ select ok(
   'both of Mesita''s switches are off in the same transaction, with the admin-place-offers-set stamp');
 
 select is(
-  (select public.place_vouchers_on(s.admin_vouchers_off, s.voucher_200, s.voucher_1000, s.voucher_5000)
+  (select public.place_payment_points(
+            coalesce(s.prepayments, false) and not coalesce(s.admin_vouchers_off, false) and coalesce(s.voucher_200, false),
+            coalesce(s.prepayments, false) and not coalesce(s.admin_vouchers_off, false) and coalesce(s.voucher_5000, false),
+            false)
      from public.place_settings s where s.place_id = '00000000-0000-4000-8000-000000015579'),
-  0, 'no voucher sells at the closed place, whatever the owner''s switches (place_vouchers_on reads the switch)');
+  0, 'no voucher sells at the closed place, whatever the owner''s switches (the lanes read Mesita''s switch before counting payment points)');
 
 select is(public.admin_close_place('00000000-0000-4000-8000-000000015579', '00000000-0000-4000-8000-0000000a5579', 'Again') ->> 'code',
   'already_closed', 'a second close is refused');
