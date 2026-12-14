@@ -13,7 +13,7 @@ import { businessColors as colors, radius, space, type as roles, weight } from "
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
 // (MESITA-6536, MESITA-6782): the word; the place
-// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); then the rows in two titled
+// as one card one step lighter that is itself the switch (MESITA-6852: no Switch place pill); then the rows in two titled
 // groups, Activity and Manage (Pato, 2026-12-13, MESITA-6846), the open page a soft grey pill; at the foot one
 // Account row (MESITA-6720) wearing the account's photo or initials, where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
@@ -88,28 +88,26 @@ export function SideMenu({ open, onClose, onWordmark, place, sections, account }
           <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.onInk} />
         </Pressable>
         <ScrollView style={styles.groups} contentContainerStyle={styles.groupsInner} showsVerticalScrollIndicator={false}>
-          <View accessibilityRole="none" accessibilityLabel="Place" style={styles.placeCard}>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={place.hasPlace ? `${place.name}, switch place` : "Places"}
-              accessibilityState={{ selected: place.active }}
-              onPress={close(place.onPress)}
-              style={({ pressed }) => [styles.placeHead, pressed && styles.pressed]}
-            >
-              <PlacePhoto photo={place.photo} size={52} />
-              <View style={styles.placeText}>
-                <Text role="strong" numberOfLines={2} style={styles.onInk}>
-                  {place.name}
-                </Text>
-                <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
-                  {place.role ?? "Places"}
-                </Text>
-              </View>
-            </Pressable>
-            <View style={styles.placePills}>
-              <Pill icon="arrow-left-right" label="Switch place" active={place.active} onPress={close(place.onPress)} />
+          {/* The place is one card, the switch itself (Pato's pick A, 2026-12-13, MESITA-6852):
+              photo, name, role, and the up-down chevron that says it changes. */}
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={place.hasPlace ? `${place.name}, switch place` : "Places"}
+            accessibilityState={{ selected: place.active }}
+            onPress={close(place.onPress)}
+            style={({ pressed }) => [styles.placeCard, pressed && styles.pressed]}
+          >
+            <PlacePhoto photo={place.photo} size={40} />
+            <View style={styles.placeText}>
+              <Text role="strong" numberOfLines={1} style={styles.onInk}>
+                {place.name}
+              </Text>
+              <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
+                {place.role ?? "Places"}
+              </Text>
             </View>
-          </View>
+            <Icon name="chevrons-up-down" size={18} color={colors.onMenuSoft} strokeWidth={2} />
+          </Pressable>
           {sections.map((section) => (
             <View key={section.key} style={styles.group} accessibilityRole="none" accessibilityLabel={section.label ?? undefined}>
               {section.label ? (
@@ -130,24 +128,6 @@ export function SideMenu({ open, onClose, onWordmark, place, sections, account }
         </View>
       </Animated.View>
     </Modal>
-  );
-}
-
-/** A pill inside the ink place card. */
-function Pill({ icon, label, active = false, onPress }: { icon: IconName; label: string; active?: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.inkPill, pressed && styles.pressed]}
-    >
-      <Icon name={icon} size={18} color={colors.onInk} strokeWidth={2} />
-      <Text role="label" numberOfLines={1} style={styles.onInk}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -221,21 +201,8 @@ const styles = StyleSheet.create({
   wordmark: { flexDirection: "row", alignItems: "center", height: 40, paddingHorizontal: space.md, marginBottom: 20, alignSelf: "flex-start" },
   groups: { flex: 1 },
   groupsInner: { gap: 2, paddingVertical: 2 },
-  placeCard: { gap: space.md, padding: 14, borderRadius: radius["2xl"], backgroundColor: colors.menuCard },
-  placeHead: { flexDirection: "row", alignItems: "center", gap: space.md },
+  placeCard: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 10, paddingHorizontal: space.md, borderRadius: radius["2xl"], backgroundColor: colors.menuCard },
   placeText: { flex: 1, minWidth: 0, gap: 2 },
-  placePills: { flexDirection: "row", gap: space.sm },
-  inkPill: {
-    flex: 1,
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: space.md,
-    borderRadius: radius.full,
-    backgroundColor: colors.menuPill,
-  },
   onInk: { color: colors.onInk },
   onInkSoft: { color: colors.onMenuSoft },
   group: { marginTop: 20, gap: 2 },

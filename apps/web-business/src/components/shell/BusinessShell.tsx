@@ -4,10 +4,10 @@
 // the phone's dark menu since MESITA-6555, mirroring MESITA-6536):
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
-//   ┌ <photo> <place>      — the place card, one step lighter than the menu:
-//   │         <role>         a 52px photo, the name on up to two lines, the
-//   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
-//   └                        places and a search that finds or creates one
+//   [<photo> <place> ⇅]  — the place card, one step lighter than the menu and
+//            <role>          itself the switch (MESITA-6852, no pill): a 40px
+//                            photo, the name on one line, the role, an up-down
+//                            caret; it opens /places, your places and a search
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
 //   ACTIVITY  Customers · Views · Visits · Vouchers · (Bids) · Gifts · Payouts
 //   MANAGE    Profile · Premier · Payments · General · Admin
@@ -56,7 +56,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArrowsLeftRightIcon,
+  CaretUpDownIcon,
   ListIcon,
   PlusIcon,
   StorefrontIcon,
@@ -197,47 +197,36 @@ function menu(
   };
 }
 
-/** The place card (MESITA-6555, the phone's from MESITA-6536): one step
- *  lighter than the menu (the phone's meHeroAvatar #2a2a2a), the current
- *  place by a 52px photo, its name and your role; under it one pill,
- *  Switch place (/places, MESITA-6720). */
-const PILL =
-  "flex h-11 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-foreground transition-colors";
-
+/** The place card (MESITA-6555; one card that switches since MESITA-6852,
+ *  Pato's pick A): one step lighter than the menu, the current place by a
+ *  40px photo, its name and your role, and an up-down caret; the whole card
+ *  opens /places. */
 function PlaceCard({ s }: { s: Switcher }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-(--rail-card) p-3.5">
-      <Link
-        href={s.href}
-        title={s.hasPlace ? `${s.name}: switch place` : "Places"}
-        aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
-        aria-current={s.active ? "page" : undefined}
-        className="flex items-center gap-3 rounded-xl"
-      >
-        {s.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.photo} alt="" className="size-13 shrink-0 rounded-xl object-cover" />
-        ) : (
-          <span className="bg-muted text-foreground flex size-13 shrink-0 items-center justify-center rounded-xl">
-            <StorefrontIcon size={24} aria-hidden />
-          </span>
-        )}
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="line-clamp-2 text-base leading-tight font-semibold text-foreground">{s.name}</span>
-          <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
+    <Link
+      href={s.href}
+      title={s.hasPlace ? `${s.name}: switch place` : "Places"}
+      aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
+      aria-current={s.active ? "page" : undefined}
+      className={cn(
+        "flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors",
+        s.active ? "bg-foreground/30" : "bg-(--rail-card) hover:bg-(--rail-pill)",
+      )}
+    >
+      {s.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={s.photo} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          <StorefrontIcon size={20} aria-hidden />
         </span>
-      </Link>
-      {/* One pill (MESITA-6720, Pato: "just call it Switch Place"): the
-          Places page lists your places and finds or creates any other. */}
-      <Link
-        href={PLACES}
-        aria-current={s.active ? "page" : undefined}
-        className={cn(PILL, s.active ? "bg-foreground/30" : "bg-(--rail-pill) hover:bg-foreground/30")}
-      >
-        <ArrowsLeftRightIcon size={18} className="shrink-0" aria-hidden />
-        <span className="truncate">Switch place</span>
-      </Link>
-    </div>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-foreground truncate text-[0.9375rem] leading-tight font-semibold">{s.name}</span>
+        <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
+      </span>
+      <CaretUpDownIcon size={18} className="text-muted-foreground shrink-0" aria-hidden />
+    </Link>
   );
 }
 

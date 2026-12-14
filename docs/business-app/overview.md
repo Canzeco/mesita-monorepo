@@ -11,7 +11,7 @@ The phone app has a Business side that is a functional twin of this console: the
 The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; Profile adds a row of pills under its header, and the Activity pages the period picker. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
-- **The place card**: the current place's photo, its name on up to two lines and your role (Owner, Editor or Mesita staff). The card opens `/places`. Under it one pill, **Switch place** (`/places`, MESITA-6720).
+- **The place card**: one line, the current place's round photo, its name, your role (Owner, Editor or Mesita staff) and an up-down caret. The whole card is the switch and opens `/places` (MESITA-6852, Pato's pick A; a separate Switch place pill before, MESITA-6720).
 - **Two titled groups** (Pato, 2026-12-13, MESITA-6846; one flat list before, MESITA-6731), one row per page:
   - **Activity**: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones, `/past-bids`) after Vouchers while the `bids` flag is on.
   - **Manage**: Profile · Premier · Payments · General, and **Admin** for Mesita super-admins only.
