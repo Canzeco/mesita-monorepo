@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  CircleCheck,
-  Loader2,
-  Rocket,
-} from "lucide-react";
+import { Check, CircleCheck, Crown, Loader2 } from "lucide-react";
 import { usePlaceProfileLocale, type PlaceDetail } from "@mesita/place-profile";
 
 import {
@@ -22,6 +18,7 @@ import {
 import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
 
+import { PRIMARY_INK, PRIMARY_WINE } from "../modal/parts";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
 import {
@@ -39,7 +36,9 @@ import {
 // Any place is sold here, claimed or not (MESITA-6931, Pato 2026-12-14:
 // "anyone can upgrade a place, even if they don't own the place"); a place
 // with Premier running gets one more year after the current one. The page
-// is reached from the place's dots menu only.
+// is reached from the place's dots menu only. The look is the Design
+// canvas's (MESITA-6949): a wine hero, the price large, the perk as a check,
+// a 52px wine Continue; presentation only.
 
 const usd = (cents: number) =>
   `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
@@ -294,57 +293,53 @@ function UpgradeBody({
       ) : null}
 
       <>
-        <div className="flex flex-col gap-1">
-          <p className="text-foreground text-xl font-bold">
-            {t("upgradeLead")}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            {t("upgradeAnyone")}
-          </p>
-        </div>
-
         <div
-          className="border-border bg-card flex flex-col gap-3 rounded-xl border p-4"
+          className="flex flex-col gap-3 overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,#47071f,#940543)] p-5 text-white"
           data-place-upgrade-plan
         >
-          <div className="flex items-start gap-3">
-            <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-              <Rocket className="h-5 w-5" strokeWidth={2} aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-foreground text-base font-semibold">
-                {t("upgradePlan")}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                {t("upgradePerk")}
-              </p>
-            </div>
-          </div>
-          {pack ? (
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span
-                className="text-foreground text-3xl font-extrabold tracking-tight"
-                data-place-upgrade-price
-              >
-                {usd(code.charge(pack.priceCents))}
-              </span>
-              {code.charge(pack.priceCents) !== pack.priceCents ? (
-                <s className="text-muted-foreground text-base font-semibold">
-                  {usd(pack.priceCents)}
-                </s>
-              ) : null}
-              <span className="text-muted-foreground text-sm">
-                {t("upgradeForYear")}
-              </span>
-            </p>
-          ) : null}
-          {view.level > 0 && view.until ? (
-            <p className="text-muted-foreground text-sm">
-              {t("upgradeNow", { date: day(view.until) })}
-              {pack?.available ? ` ${t("upgradeAfter")}` : ""}
-            </p>
-          ) : null}
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/15 px-2.5 py-1 text-[12.5px] font-bold">
+            <Crown className="size-3.5" strokeWidth={2.2} aria-hidden />
+            {t("upgradePlan")}
+          </span>
+          <p className="text-[26px] leading-[30px] font-extrabold tracking-[-0.02em]">
+            {t("upgradeLead")}
+          </p>
+          <p className="text-[14.5px] text-white/85">{t("upgradeAnyone")}</p>
         </div>
+
+        {pack ? (
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span
+              className="text-[34px] font-extrabold tracking-[-0.03em] text-[#171717]"
+              data-place-upgrade-price
+            >
+              {usd(code.charge(pack.priceCents))}
+            </span>
+            {code.charge(pack.priceCents) !== pack.priceCents ? (
+              <s className="text-base font-semibold text-[#5c5c5c]">
+                {usd(pack.priceCents)}
+              </s>
+            ) : null}
+            <span className="text-[15px] text-[#5c5c5c]">
+              {t("upgradeForYear")}
+            </span>
+          </p>
+        ) : null}
+        <ul className="flex flex-col gap-2">
+          <li className="flex items-start gap-2.5 text-sm leading-5 text-[#171717]">
+            <Check className="mt-0.5 size-4 shrink-0 text-[#940543]" strokeWidth={2.6} aria-hidden />
+            {t("upgradePerk")}
+          </li>
+          {view.level > 0 && view.until ? (
+            <li className="flex items-start gap-2.5 text-sm leading-5 text-[#171717]">
+              <Check className="mt-0.5 size-4 shrink-0 text-[#940543]" strokeWidth={2.6} aria-hidden />
+              <span>
+                {t("upgradeNow", { date: day(view.until) })}
+                {pack?.available ? ` ${t("upgradeAfter")}` : ""}
+              </span>
+            </li>
+          ) : null}
+        </ul>
 
         {pack && pack.available ? (
           <>
@@ -364,7 +359,7 @@ function UpgradeBody({
                 type="button"
                 disabled={paying || code.checking}
                 onClick={() => void pay()}
-                className="inline-flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-full bg-[#940543] px-6 text-[17px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 disabled:opacity-50"
+                className={PRIMARY_WINE}
                 data-place-upgrade-pay
               >
                 {paying ? (
@@ -372,28 +367,28 @@ function UpgradeBody({
                 ) : null}
                 {t("upgradePay", { price: usd(code.charge(pack.priceCents)) })}
               </button>
-              <p className="text-muted-foreground text-center text-sm">
+              <p className="text-center text-[12.5px] leading-[18px] text-[#5c5c5c]">
                 {t("upgradeStripe")}
               </p>
             </div>
           </>
         ) : (
           <p
-            className="border-border bg-card text-muted-foreground rounded-xl border px-4 py-4 text-center text-sm"
+            className="rounded-2xl bg-[#f6f6f4] px-4 py-4 text-center text-sm text-[#5c5c5c]"
             role="status"
           >
             {t(REFUSED[pack?.code ?? ""] ?? "upgradeClosed")}
           </p>
         )}
 
-        <p className="text-muted-foreground text-xs leading-relaxed">
+        <p className="text-center text-xs leading-relaxed text-[#5c5c5c]">
           {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
         </p>
 
         {purchase ? (
           <a
             href={placePath(placeRef)}
-            className="text-foreground self-center text-sm font-semibold underline underline-offset-4"
+            className={PRIMARY_INK}
           >
             {t("upgradeBackToPlace", { place: place.name })}
           </a>
@@ -419,8 +414,8 @@ function PurchaseNote({
       role="status"
       className={
         good
-          ? "flex items-start gap-3 rounded-xl bg-[#eaf6ef] px-4 py-3 text-[#0b6b39]"
-          : "border-border bg-card text-foreground flex items-start gap-3 rounded-xl border px-4 py-3"
+          ? "flex items-start gap-3 rounded-2xl bg-[#e6f9ef] px-4 py-4 text-[#0b6b39]"
+          : "flex items-start gap-3 rounded-2xl bg-[#f6f6f4] px-4 py-4 text-[#171717]"
       }
       data-place-upgrade-purchase
     >
@@ -434,7 +429,7 @@ function PurchaseNote({
         />
       ) : null}
       <div className="min-w-0 flex-1">
-        {title ? <p className="text-base font-bold">{title}</p> : null}
+        {title ? <p className="text-lg font-extrabold tracking-[-0.01em]">{title}</p> : null}
         <p className="text-sm">{line}</p>
       </div>
     </div>
