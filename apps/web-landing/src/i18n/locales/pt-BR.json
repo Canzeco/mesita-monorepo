@@ -16,11 +16,11 @@
       "businesses": "Negócios"
     },
     "getApp": {
-      "title": "Baixe o app da Mesita",
+      "title": "Baixe os apps da Mesita",
       "close": "Fechar",
       "button": "Baixe o app",
       "qr": "QR code para mesita.ai/app",
-      "both": "Um só app para usuários e negócios.",
+      "both": "Dois apps: um para sair, outro para gerenciar seu lugar.",
       "scan": "Escaneie com o celular."
     },
     "gift": {
@@ -190,7 +190,9 @@
           "body": "Envie a um amigo crédito em qualquer lugar por um link. Ele paga a refeição."
         },
         "getLine": "Encontre, reserve, economize e presenteie pelo celular."
-      }
+      },
+      "businessIphone": "Mesita Business para iPhone",
+      "businessAndroid": "Mesita Business para Android"
     },
     "addPlace": {
       "title": "Crie um lugar no Mesita",
@@ -275,26 +277,14 @@
         }
       },
       "mechanisms": {
-        "title": "Credit Mechanisms",
-        "lede": "Duas formas de o crédito chegar aos seus clientes. Ele só é gasto no seu lugar e nunca expira.",
-        "ledeBids": "Três formas de o crédito chegar aos seus clientes. Ele só é gasto no seu lugar e nunca expira.",
         "vouchers": {
-          "name": "Vouchers",
-          "tag": "Você ativa",
-          "line": "Os clientes pagam e ficam com mais. O Mesita define o bônus; você ativa ou desativa cada tamanho.",
-          "body": "Um voucher Small custa {{smallPrice}} e traz {{smallCredit}} para gastar no seu lugar; um Big custa {{bigPrice}} e traz {{bigCredit}}. A Mesita define o bônus e você ativa ou desativa cada tamanho."
+          "name": "Vouchers"
         },
         "bids": {
-          "name": "Bids",
-          "tag": "Você aceita",
-          "line": "Um cliente oferece pagar adiantado nos lugares que escolhe. O primeiro a aceitar recebe o dinheiro.",
-          "body": "O cliente escolhe um valor de {{min}} a {{max}}. O bônus começa em {{start}} e cai para {{floor}} em {{fall}} minutos: quanto antes você aceitar, mais o cliente ganha. Se nenhum lugar aceitar em {{minutes}} minutos, nada é cobrado."
+          "name": "Bids"
         },
         "gifts": {
-          "name": "Gifts",
-          "tag": "Os clientes compartilham",
-          "line": "Um cliente envia crédito do seu lugar a um amigo, que vem gastar.",
-          "body": "O amigo abre um link de uso único e o crédito é dele. Você deve exatamente o mesmo, só que a um cliente novo, que vem à sua mesa com dinheiro que você já tem."
+          "name": "Gifts"
         }
       },
       "modules": {

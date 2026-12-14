@@ -32,7 +32,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
-| `app` | Get App in the menu | "Get the Mesita app", "One app for consumers and businesses." and a row for each side: what it does for **Consumers** and for **Businesses** | The QR to `mesita.ai/app` and "scan" line, from `md` only |
+| `app` | Get App in the menu | "Get the Mesita apps", "Two apps: one to go out, one to run your place." and two sections (MESITA-6841): **Mesita · Consumers** and **Mesita Business · Businesses**, each its line and its own iPhone and Android boxes. Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules as Mesita's ([The app pages](app-and-business.md)); the other cards show only Mesita's stores | The QR to `mesita.ai/app` and "scan" line, from `md` only |
 | `referrals` | Nothing on the web since MESITA-6741 deleted the card grid; `/referrals` is the page | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of their Premier | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |

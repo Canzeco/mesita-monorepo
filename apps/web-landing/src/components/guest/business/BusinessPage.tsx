@@ -5,16 +5,7 @@ import { PhotoPage } from "@/components/guest/PhotoPage";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
 import { LIVE_STORES } from "@/lib/app-stores";
-import {
-  BID_AMOUNTS_CENTS,
-  BID_BONUS,
-  bidFallMinutes,
-  bidMinutes,
-  mxn,
-  pct,
-  voucherCreditCents,
-  VOUCHERS,
-} from "@/lib/credit-terms";
+import { mxn, voucherCreditCents, VOUCHERS } from "@/lib/credit-terms";
 import {
   bidFeePct,
   usd,
@@ -33,13 +24,12 @@ import {
 //                ("No bank, no loan, no equity." and the countries), image
 //   how it works white: three numbered columns, the money's path
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
-//   #mechanisms  white: Credit Mechanisms, Vouchers · Bids · Gifts
 //   #modules     grey: Business Modules, six tiles
 //   #pricing     white: Business Pricing, Business Free · Business Premier
 //   #app         grey: Download the App, the QR in a pink box
 //   close        white: an ink card, "Get cash before the meal."
 //
-// It narrows in three steps: under 1000px the hero, the mechanisms, the
+// It narrows in three steps: under 1000px the hero, the
 // modules and the app band stack; under 860px the two-card rows do; under
 // 700px the type and the padding shrink.
 //
@@ -207,44 +197,6 @@ function Solution({
   );
 }
 
-/** One Credit Mechanism: who acts (the pink tag), then plain text
- *  (MESITA-6719, Pato: "write in normal text inside boxes"). */
-function Mechanism({
-  emoji,
-  name,
-  tag,
-  line,
-  body,
-}: {
-  emoji: string;
-  name: string;
-  tag: string;
-  line: string;
-  body: string;
-}) {
-  return (
-    <div
-      className="flex flex-col gap-4 rounded-[12px] p-6 min-[700px]:p-8"
-      style={{ background: GREY }}
-    >
-      <div className="flex flex-wrap items-center gap-3.5">
-        <span
-          className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-white text-[28px]"
-          aria-hidden
-        >
-          {emoji}
-        </span>
-        <span className="min-w-0 flex-1 text-[28px] font-extrabold tracking-[-0.02em]">
-          {name}
-        </span>
-        <Chip className="shrink-0 bg-[#ffe4ec] text-[#bb0056]">{tag}</Chip>
-      </div>
-      <p className="text-[17px] leading-[1.55] text-[#3a3a3a]">{line}</p>
-      <p className="text-[17px] leading-[1.55] text-[#3a3a3a]">{body}</p>
-    </div>
-  );
-}
-
 type Module = { emoji: string; name: string; line: string };
 
 /** The console's modules, one tile each (MESITA-6829, Pato 2026-12-13: the
@@ -358,21 +310,6 @@ export function BusinessPage() {
   const bidFee = bidFeePct();
   const money = (cents: number) => mxn(cents, locale);
 
-  const voucherBody = k("mechanisms.vouchers.body", {
-    smallPrice: money(VOUCHERS.small.price_cents),
-    smallCredit: money(voucherCreditCents("small")),
-    bigPrice: money(VOUCHERS.big.price_cents),
-    bigCredit: money(voucherCreditCents("big")),
-  });
-  const bidBody = k("mechanisms.bids.body", {
-    min: money(BID_AMOUNTS_CENTS[0]),
-    max: money(BID_AMOUNTS_CENTS[BID_AMOUNTS_CENTS.length - 1]),
-    start: pct(BID_BONUS.start_bps),
-    floor: pct(BID_BONUS.floor_bps),
-    fall: String(bidFallMinutes()),
-    minutes: String(bidMinutes()),
-  });
-
   const steps = [
     {
       name: k("how.buy.name"),
@@ -480,41 +417,6 @@ export function BusinessPage() {
               ]}
               color="#e10069"
               lineColor="#ffe0ee"
-            />
-          </div>
-        </Band>
-
-        {/* CREDIT MECHANISMS (white): how credit reaches a guest. */}
-        <Band id="mechanisms">
-          <Head
-            title={k("mechanisms.title")}
-            lede={k(BIDS_ON ? "mechanisms.ledeBids" : "mechanisms.lede")}
-          />
-          <div
-            className={`mt-12 grid gap-6 ${BIDS_ON ? "min-[1000px]:grid-cols-3" : "min-[1000px]:grid-cols-2"}`}
-          >
-            <Mechanism
-              emoji="🎟️"
-              name={k("mechanisms.vouchers.name")}
-              tag={k("mechanisms.vouchers.tag")}
-              line={k("mechanisms.vouchers.line")}
-              body={voucherBody}
-            />
-            {BIDS_ON ? (
-              <Mechanism
-                emoji="🙋"
-                name={k("mechanisms.bids.name")}
-                tag={k("mechanisms.bids.tag")}
-                line={k("mechanisms.bids.line")}
-                body={bidBody}
-              />
-            ) : null}
-            <Mechanism
-              emoji="🎁"
-              name={k("mechanisms.gifts.name")}
-              tag={k("mechanisms.gifts.tag")}
-              line={k("mechanisms.gifts.line")}
-              body={k("mechanisms.gifts.body")}
             />
           </div>
         </Band>

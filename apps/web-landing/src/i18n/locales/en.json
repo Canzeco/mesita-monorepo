@@ -16,11 +16,11 @@
       "businesses": "Businesses"
     },
     "getApp": {
-      "title": "Get the Mesita app",
+      "title": "Get the Mesita apps",
       "close": "Close",
       "button": "Get the app",
       "qr": "QR code to mesita.ai/app",
-      "both": "One app for consumers and businesses.",
+      "both": "Two apps: one to go out, one to run your place.",
       "scan": "Scan with your phone."
     },
     "gift": {
@@ -190,7 +190,9 @@
           "body": "Send a friend credit at any place as a link. It pays for their meal."
         },
         "getLine": "Find, book, save and gift from your phone."
-      }
+      },
+      "businessIphone": "Mesita Business for iPhone",
+      "businessAndroid": "Mesita Business for Android"
     },
     "addPlace": {
       "title": "Create a place on Mesita",
@@ -275,26 +277,14 @@
         }
       },
       "mechanisms": {
-        "title": "Credit Mechanisms",
-        "lede": "Two ways credit reaches your guests. It spends only at your place, and it never expires.",
-        "ledeBids": "Three ways credit reaches your guests. It spends only at your place, and it never expires.",
         "vouchers": {
-          "name": "Vouchers",
-          "tag": "You switch on",
-          "line": "Guests pay, and hold more. Mesita sets the bonus; you turn each size on or off.",
-          "body": "A Small voucher costs {{smallPrice}} and holds {{smallCredit}} to spend at your place; a Big one costs {{bigPrice}} and holds {{bigCredit}}. Mesita sets the bonus, and you turn each size on or off."
+          "name": "Vouchers"
         },
         "bids": {
-          "name": "Bids",
-          "tag": "You accept",
-          "line": "A guest offers to prepay at the places they pick. The first to accept gets the money.",
-          "body": "The guest names an amount from {{min}} to {{max}}. The bonus starts at {{start}} and falls to {{floor}} over {{fall}} minutes, so the sooner you accept, the more the guest gets. If no place accepts within {{minutes}} minutes, nothing is charged."
+          "name": "Bids"
         },
         "gifts": {
-          "name": "Gifts",
-          "tag": "Guests share",
-          "line": "A guest sends credit at your place to a friend, who comes in to spend it.",
-          "body": "The friend opens a one-time link and the credit is theirs. You owe exactly the same amount, only to a new guest, who comes to your table on money you already have."
+          "name": "Gifts"
         }
       },
       "modules": {

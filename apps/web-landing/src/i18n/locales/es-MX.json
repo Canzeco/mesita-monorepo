@@ -16,11 +16,11 @@
       "businesses": "Negocios"
     },
     "getApp": {
-      "title": "Consigue la app de Mesita",
+      "title": "Consigue las apps de Mesita",
       "close": "Cerrar",
       "button": "Descarga la app",
       "qr": "Código QR a mesita.ai/app",
-      "both": "Una sola app para usuarios y negocios.",
+      "both": "Dos apps: una para salir, otra para administrar tu lugar.",
       "scan": "Escanéalo con tu teléfono."
     },
     "gift": {
@@ -190,7 +190,9 @@
           "body": "Envía a un amigo crédito en cualquier lugar con un link. Paga su comida."
         },
         "getLine": "Encuentra, reserva, ahorra y regala desde tu teléfono."
-      }
+      },
+      "businessIphone": "Mesita Business para iPhone",
+      "businessAndroid": "Mesita Business para Android"
     },
     "addPlace": {
       "title": "Crea un lugar en Mesita",
@@ -275,26 +277,14 @@
         }
       },
       "mechanisms": {
-        "title": "Credit Mechanisms",
-        "lede": "Dos formas en que el crédito llega a tus invitados. Solo se gasta en tu lugar y nunca vence.",
-        "ledeBids": "Tres formas en que el crédito llega a tus invitados. Solo se gasta en tu lugar y nunca vence.",
         "vouchers": {
-          "name": "Vouchers",
-          "tag": "Tú los prendes",
-          "line": "Los invitados pagan y tienen más. Mesita fija el bono; tú prendes o apagas cada tamaño.",
-          "body": "Un voucher Small cuesta {{smallPrice}} y trae {{smallCredit}} para gastar en tu lugar; uno Big cuesta {{bigPrice}} y trae {{bigCredit}}. Mesita fija el bono y tú prendes o apagas cada tamaño."
+          "name": "Vouchers"
         },
         "bids": {
-          "name": "Bids",
-          "tag": "Tú aceptas",
-          "line": "Un invitado ofrece pagar por adelantado en los lugares que elige. El primero en aceptar recibe el dinero.",
-          "body": "El invitado elige un monto de {{min}} a {{max}}. El bono empieza en {{start}} y baja a {{floor}} en {{fall}} minutos: entre antes aceptes, más recibe el invitado. Si ningún lugar acepta en {{minutes}} minutos, no se cobra nada."
+          "name": "Bids"
         },
         "gifts": {
-          "name": "Gifts",
-          "tag": "Los invitados comparten",
-          "line": "Un invitado le manda crédito de tu lugar a un amigo, que llega a gastarlo.",
-          "body": "El amigo abre un enlace de un solo uso y el crédito es suyo. Debes exactamente lo mismo, solo que a un invitado nuevo, que llega a tu mesa con dinero que ya tienes."
+          "name": "Gifts"
         }
       },
       "modules": {

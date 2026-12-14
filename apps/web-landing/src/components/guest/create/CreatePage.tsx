@@ -141,7 +141,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-dvh"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-dvh md:justify-center"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -159,7 +159,7 @@ export function CreatePage() {
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.78)_32%,rgba(0,0,0,0.2)_62%,rgba(0,0,0,0)_76%)] md:bg-[linear-gradient(to_top,rgba(0,0,0,0.88),rgba(0,0,0,0.7)_30%,rgba(0,0,0,0)_66%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.78)_32%,rgba(0,0,0,0.2)_62%,rgba(0,0,0,0)_76%)] md:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72),rgba(0,0,0,0.42)_70%)]"
       />
       <div
         aria-hidden
@@ -174,13 +174,15 @@ export function CreatePage() {
         <Wordmark className="text-[28px] text-white" />
       </header>
       {/* White lives here, not on <main>: .guest-web sets ink on its own
-          element and wins there (MESITA-6838). */}
-      <div className="flex items-end justify-between gap-14 px-5 pt-40 pb-6 text-white md:p-10 lg:p-14">
-        <div className="flex w-full max-w-[760px] min-w-0 flex-col gap-3 md:gap-5">
+          element and wins there (MESITA-6838). From md the words, the bar
+          and the chips sit centred on the photo, the steps one row under
+          them (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
+      <div className="flex flex-col gap-10 px-5 pt-40 pb-6 text-white md:items-center md:p-10 md:text-center lg:gap-12 lg:p-14">
+        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-3 md:items-center md:gap-5">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
             {t("guest.create.title")}
           </h1>
-          <p className="max-w-[620px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
+          <p className="max-w-[640px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
             {t("guest.create.lede")}
           </p>
           <form
@@ -290,7 +292,7 @@ export function CreatePage() {
             </div>
           ) : (
             <ul
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap gap-2 md:justify-center"
               aria-label={t("guest.create.gathersLabel")}
             >
               {GATHERS.map((k) => (
@@ -304,18 +306,17 @@ export function CreatePage() {
             </ul>
           )}
         </div>
-        {/* From lg the three steps sit at the right, where the QR sits on
-            the other photo pages. */}
+        {/* From lg the three steps are one row under the bar. */}
         <ol
-          className="hidden w-[300px] shrink-0 rounded-[16px] border border-white/20 bg-black/45 px-5 py-1.5 backdrop-blur-md lg:block"
+          className="hidden w-full max-w-[960px] grid-cols-3 rounded-[16px] border border-white/20 bg-black/45 text-left backdrop-blur-md lg:grid"
           data-create-uvps
         >
           {STEPS.map((key, i) => (
             <li
               key={key}
               className={cn(
-                "flex gap-3.5 py-3.5",
-                i > 0 && "border-t border-white/15",
+                "flex gap-3.5 px-6 py-5",
+                i > 0 && "border-l border-white/15",
               )}
             >
               <span className="w-6 shrink-0 text-[13px] font-bold text-[#ff9ecb]">

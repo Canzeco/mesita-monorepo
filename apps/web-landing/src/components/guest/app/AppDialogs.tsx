@@ -19,7 +19,8 @@ export function AppDialogs() {
   const kind = open?.kind ?? null;
   const place = open?.place ?? "";
   useEffect(() => {
-    const on = (e: Event) => setOpen((e as CustomEvent<AppDialogDetail>).detail);
+    const on = (e: Event) =>
+      setOpen((e as CustomEvent<AppDialogDetail>).detail);
     window.addEventListener(APP_DIALOG_EVENT, on);
     return () => window.removeEventListener(APP_DIALOG_EVENT, on);
   }, []);
@@ -44,17 +45,22 @@ export function AppDialogs() {
         : t("guest.getApp.both");
   return (
     <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
-      <div className="flex min-h-0 flex-col overflow-y-auto" data-app-dialog={kind ?? undefined}>
+      <div
+        className="flex min-h-0 flex-col overflow-y-auto"
+        data-app-dialog={kind ?? undefined}
+      >
         <div className="flex flex-col gap-4 bg-[var(--brand-pink-950)] p-5 text-white">
           <div className="flex items-start gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               {referrals ? (
-                <p className="text-[13px] font-semibold text-white/85">{t("home.banner.refEyebrow")}</p>
+                <p className="text-[13px] font-semibold text-white/85">
+                  {t("home.banner.refEyebrow")}
+                </p>
               ) : null}
-              <h2 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em]">{title}</h2>
-              <p className="text-[15px] leading-[1.4] text-white/85">
-                {line}
-              </p>
+              <h2 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em]">
+                {title}
+              </h2>
+              <p className="text-[15px] leading-[1.4] text-white/85">{line}</p>
             </div>
             <button
               type="button"
@@ -65,34 +71,75 @@ export function AppDialogs() {
               <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
             </button>
           </div>
-          {/* ONE APP FOR BOTH (MESITA-6804, Pato 2026-12-12: "in get app also
-              mention that the app is for both business and consumers"). */}
+          {/* TWO APPS (MESITA-6841, Pato 2026-12-13: "for get app create two
+              sections, consumer app and business app"): Mesita, the guest's,
+              then Mesita Business, each its name, its line and its own two
+              stores. The reserve, discounts and referrals cards keep only
+              Mesita's stores. */}
           {kind === "app" ? (
-            <ul role="list" className="flex flex-col gap-3" data-app-sides>
+            <div className="flex flex-col gap-5" data-app-sides>
               {(
                 [
-                  { key: "consumers", Icon: UserRound, line: "iphoneLine" },
-                  { key: "businesses", Icon: Store, line: "businessLine" },
+                  {
+                    app: "mesita",
+                    Icon: UserRound,
+                    name: "consumers",
+                    line: "iphoneLine",
+                  },
+                  {
+                    app: "business",
+                    Icon: Store,
+                    name: "businesses",
+                    line: "businessLine",
+                  },
                 ] as const
-              ).map(({ key, Icon, line }) => (
-                <li key={key} className="flex items-center gap-3">
-                  <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-[15px] font-bold">{t(`guest.nav.${key}`)}</span>
-                    <span className="text-[13px] leading-[1.4] text-white/85">{t(`guest.apps.${line}`)}</span>
-                  </span>
-                </li>
+              ).map(({ app, Icon, name, line }) => (
+                <section
+                  key={app}
+                  className="flex flex-col gap-2.5"
+                  data-app-side={app}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon
+                      className="h-[22px] w-[22px] shrink-0"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-[15px] font-bold">
+                        {t(
+                          app === "business"
+                            ? "guest.apps.business"
+                            : "guest.apps.mesita",
+                        )}
+                        <span className="font-semibold text-white/70">
+                          {" "}
+                          · {t(`guest.nav.${name}`)}
+                        </span>
+                      </span>
+                      <span className="text-[13px] leading-[1.4] text-white/85">
+                        {t(`guest.apps.${line}`)}
+                      </span>
+                    </span>
+                  </div>
+                  <StoreBoxes app={app} className="grid gap-2" />
+                </section>
               ))}
-            </ul>
-          ) : null}
-          <StoreBoxes className="grid gap-2" />
+            </div>
+          ) : (
+            <StoreBoxes className="grid gap-2" />
+          )}
         </div>
         {referrals ? (
-          <p className="text-foreground p-5 text-[15px] leading-[1.4]">{t("guest.referralsDialog.where")}</p>
+          <p className="text-foreground p-5 text-[15px] leading-[1.4]">
+            {t("guest.referralsDialog.where")}
+          </p>
         ) : (
           <div className="hidden flex-col items-center gap-3 p-5 text-center md:flex">
             <AppQr size={148} />
-            <p className="text-muted-foreground text-sm">{t("guest.apps.scan")}</p>
+            <p className="text-muted-foreground text-sm">
+              {t("guest.apps.scan")}
+            </p>
           </div>
         )}
       </div>

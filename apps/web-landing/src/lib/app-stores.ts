@@ -39,6 +39,17 @@ export const PLAY_STORE_URL = storeUrl(
   process.env.NEXT_PUBLIC_PLAY_STORE_URL,
 );
 
+/** Mesita Business's two store addresses (MESITA-6841; the apps split in
+ *  MESITA-6832): the same rules, their own env values. */
+export const BUSINESS_APP_STORE_URL = storeUrl(
+  "appStore",
+  process.env.NEXT_PUBLIC_BUSINESS_APP_STORE_URL,
+);
+export const BUSINESS_PLAY_STORE_URL = storeUrl(
+  "playStore",
+  process.env.NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL,
+);
+
 /** The stores the guest app is live in, App Store first; empty until launch. */
 export const LIVE_STORES: readonly LiveStore[] = [
   ...(APP_STORE_URL ? [{ id: "appStore" as const, href: APP_STORE_URL }] : []),
