@@ -105,6 +105,7 @@ import type { City } from "@/lib/cities";
 import { CityChips, SearchCities } from "./SearchCities";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
+import { CreateBar } from "./CreateBar";
 import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { useWide } from "../use-wide";
@@ -701,6 +702,7 @@ export function SearchClient({
         >
           <SearchHeader
             chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
+            under={querying ? null : <CreateBar />}
             bar={
               <SearchBar
                 query={query}
