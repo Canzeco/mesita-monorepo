@@ -60,7 +60,8 @@ export const ROUTE_MAP = {
   // (MESITA-6826, Pato: "the menu must be at the bottom").
   business: row("/business", "app", "page", "app"),
   // Referrals (MESITA-6712): its own page, no longer only a modal.
-  referrals: row("/referrals", "app", "page", "app", false),
+  // The bar shows here too (MESITA-6848): without it a phone had no way out.
+  referrals: row("/referrals", "app", "page", "app"),
   // Bid Credits is coming soon (MESITA-6839): a place's Bid Credits opens it.
   bids: row("/bids", "home", "page", "home", false),
   // Create (MESITA-6706): one big field that opens Add a place. The phone

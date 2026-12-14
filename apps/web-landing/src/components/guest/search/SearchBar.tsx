@@ -82,7 +82,7 @@ export function SearchBar({
         autoCorrect="off"
         autoComplete="off"
         spellCheck={false}
-        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} outline-none md:pl-2.5 md:text-[15px] md:font-normal`}
+        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} text-base outline-none md:pl-2.5 md:text-[15px] md:font-normal`}
       />
       {showClear && (
         <button
