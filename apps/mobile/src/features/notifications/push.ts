@@ -25,14 +25,17 @@
 // A tapped push opens Notifications (useOpenTappedPush); the push carries no
 // link (_shared/notifications/push.ts). A bid push to a place's team
 // (MESITA-6545) carries its place and bid ids instead, and opens Business ›
-// Bids on that bid (tappedPushPath).
+// Bids on that bid (tappedPushPath). Each app opens its own pages in place
+// and the other app's in that app (tapOpens, docs/mobile-app/two-apps.md).
+// Mesita Business registers any signed-in account: a place's owner need not
+// have finished the guest profile (MESITA-6840).
 
 import { useLocales } from "expo-localization";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { businessWebUrl, openOtherApp } from "@/lib/other-app";
+import { businessWebUrl, openOtherApp, thisApp } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
 
@@ -132,7 +135,8 @@ export function usePhoneLanguages(): string {
     .join(",");
 }
 
-/** Root layout: keeps a member's token on the server for as long as the app runs. */
+/** Root layout: keeps a member's token on the server for as long as the app
+ *  runs. Mesita passes a member; Mesita Business any signed-in account. */
 export function useRegisterPush(member: boolean): void {
   const languages = usePhoneLanguages();
   useEffect(() => {
@@ -202,6 +206,15 @@ export function tappedPushPath(data: unknown): string {
   return "/me/notifications";
 }
 
+/** Whether a tapped push's page is this app's, or the other app's with the
+ *  web page to show when that app is not installed (MESITA-6840). The guest
+ *  web has no Me pages, so a guest's push falls back to the site's home. */
+export function tapOpens(path: string, app: "consumer" | "business"): { here: true } | { here: false; web: string } {
+  const businessPage = path.startsWith("/business/");
+  if (businessPage === (app === "business")) return { here: true };
+  return { here: false, web: businessPage ? businessWebUrl(path) : "https://mesita.ai" };
+}
+
 /** Root layout: a tapped push opens where tappedPushPath says (Notifications,
  *  or Business › Bids for a team's bid push), from a running app or a cold
  *  start, once `ready` (a member, the navigator up). */
@@ -243,8 +256,10 @@ export function useOpenTappedPush(ready: boolean): void {
     if (!ready || !pending.current) return;
     const path = pending.current;
     pending.current = null;
-    // A team's bid push is Mesita Business's page (docs/mobile-app/two-apps.md).
-    if (path.startsWith("/business/")) void openOtherApp(path, businessWebUrl(path));
-    else router.push(path as Parameters<typeof router.push>[0]);
+    // A team's bid push is Mesita Business's page, a guest's push Mesita's
+    // (docs/mobile-app/two-apps.md): in place, or in the other app.
+    const opens = tapOpens(path, thisApp);
+    if (opens.here) router.push(path as Parameters<typeof router.push>[0]);
+    else void openOtherApp(path, opens.web);
   }, [ready, taps, router]);
 }

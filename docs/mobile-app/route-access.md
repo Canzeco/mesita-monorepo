@@ -1,6 +1,6 @@
 # Routing: who may open what
 
-The file tree says which screens exist; two layouts say who may enter them. The app is always in exactly one **gate**, and inside the open gate every root screen belongs to one of four **groups** (everyone, anonymous only, members only, signed in). Both are read from the `auth` feature. The tree itself and where tasks land are [Routing](routing.md).
+The file tree says which screens exist; two layouts say who may enter them. The app is always in exactly one **gate**, and inside the open gate every root screen belongs to one of three **groups** (everyone, anonymous only, members only). Both are read from the `auth` feature. The tree itself and where tasks land are [Routing](routing.md).
 
 ## The gates
 
@@ -28,7 +28,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 
 | Group | Routes |
 | --- | --- |
-| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Upgrade, `place/_layout` walls Find your place, all to sign-in; Create a place needs no account), `categories`, `location`, `kit`. Pay and Me show a sign-in invitation in place for an anonymous visitor |
+| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Upgrade, `place/_layout` walls Find your place, all to sign-in; Create a place needs no account), `categories`, `location`. Pay and Me show a sign-in invitation in place for an anonymous visitor |
 | Anonymous only | `sign-in`, `welcome` |
 | Members only | `reserve`, `reservations`, `social`, `wallet` |
 
@@ -40,13 +40,24 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
   <Stack.Protected guard={onboarding}>{/* onboarding */}</Stack.Protected>
   <Stack.Protected guard={browsing && !signedIn}>{/* anonymous only */}</Stack.Protected>
   <Stack.Protected guard={open && member} redirectTo={signInHref}>{/* members only */}</Stack.Protected>
-  <Stack.Protected guard={browsing && signedIn} redirectTo="/sign-in">{/* signed in */}</Stack.Protected>
 </Stack>
 ```
 
 `browsing` is `open || onboarding`. `signedIn` means a session exists; `member` means an account past onboarding. Me's layout wraps every Me page but `index` (`ME_PAGES`) in `Stack.Protected guard={member}`, so a link to `/me/profile` while signed out lands on sign-in.
 
-A screen left out of the table would be open to everyone, so a jest test walks `src/app` and fails unless every root route is in exactly one group and every Me page but `index` is in `ME_PAGES`.
+A screen left out of the table would be open to everyone, so a jest test (`features/auth/rules.test.ts`) walks `src/app` and fails unless every root route is in exactly one group and every Me page but `index` is in `ME_PAGES`. It walks `src/app-business` the same way.
+
+## Mesita Business
+
+Its own layout (`src/app-business/_layout.tsx`) has the same gates and renders from `BUSINESS_ROUTE_GROUPS`:
+
+| Group | Routes |
+| --- | --- |
+| Everyone | `index` (a redirect to the frame or to Sign in), `kit` |
+| Anonymous only | `sign-in` |
+| Signed in | `business`, `delete-account` |
+
+Signed in means a session exists, a finished guest profile or not: Business has no members-only group and never asks for onboarding. A link opened signed out lands on Sign in and comes back.
 
 ## Coming back after sign-in
 

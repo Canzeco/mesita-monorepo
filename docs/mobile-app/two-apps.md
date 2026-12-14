@@ -23,10 +23,10 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 - **Signed out** it is one screen, Sign in (`features/business/screens/sign-in-screen.tsx`): the wine band, then Continue with Google (`signInAsBusiness`), and a quiet line that opens Mesita for a guest who opened the wrong app.
 - **Signed in** it is the Business frame at `/business`, the web console's twin ([The Business side](business-side.md)). An account signed in some other way meets the Google door there.
-- Its own root screens: `index` (a redirect), `sign-in`, `business/`, `delete-account` (the guest app's Delete account screen: one account, closed in either app), `update`, `suspended`, and `kit` in development and simulator builds.
+- Its own root screens, each in one group of `BUSINESS_ROUTE_GROUPS` (`features/auth/routes.ts`, [who may open what](route-access.md)): `index` (a redirect), `sign-in`, `business/`, `delete-account` (the guest app's Delete account screen: one account, closed in either app), `update`, `suspended`, and `kit` in development and simulator builds.
 - **Account** has Open Mesita (the guest app, else mesita.ai) and Delete account, which both stores ask of an app you can sign up in.
 - **Links:** `mesita-business://business/...` and a business.mesita.ai page by its web name open that page (`readBusinessLink` in `features/auth/links.ts`); a mesita.ai page opens in the browser.
-- **Push:** it registers this install like Mesita does, so a team's bid push reaches it and opens Bids; a guest's push tapped here opens Mesita.
+- **Push:** it registers this install for any signed-in account, a finished guest profile or not, so a team's bid push reaches a place's owner. A tapped bid push opens Bids on that bid, here; a guest's push tapped here opens Mesita, else mesita.ai (`tapOpens` in `features/notifications/push.ts`).
 
 ## Between the two
 
