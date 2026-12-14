@@ -181,12 +181,12 @@
         "addLine": "Agrégalo ahora. Una IA arma su perfil desde la web en segundos.",
         "consumerFor": "Para iPhone y Android.",
         "businessFor": "Para iPhone, Android y la web.",
-        "find": { "title": "Global Discovery", "line": "Los mejores y más cercanos restaurantes, cafés y bares." },
-        "book": { "title": "Reservations Agent", "line": "Un agente de voz con IA llama al lugar y reserva tu mesa." },
-        "save": { "title": "Discount Credits", "line": "Prepaga un lugar y recibe crédito extra." },
-        "gift": { "title": "Gift Credits", "line": "Envía crédito a un amigo con un enlace." },
-        "discovery": { "title": "Place Discovery", "line": "Que te encuentren cuando los invitados eligen a dónde ir." },
-        "prepaid": { "title": "Prepaid Sales", "line": "Cobra antes de la comida. Tus clientes compran crédito y lo sirves después." }
+        "find": { "title": "Global Discovery", "line": "Encuentra los mejores restaurantes, cafés y bares cerca de ti, en cualquier ciudad." },
+        "book": { "title": "Reservations Agent", "line": "Elige una hora. Una IA llama al lugar por ti y reserva tu mesa." },
+        "save": { "title": "Discount Credits", "line": "Compra crédito en un lugar que te gusta y recibe hasta 20% extra para gastar ahí." },
+        "gift": { "title": "Gift Credits", "line": "Envía a un amigo crédito en cualquier lugar con un enlace. Cubre su comida." },
+        "discovery": { "title": "Place Discovery", "line": "Los invitados cercanos ven tu lugar mientras deciden dónde comer." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Los invitados compran crédito en tu lugar por adelantado. Tú recibes el dinero hoy; ellos comen después." }
       },
       "more": {
         "eyebrow": "En la app",
