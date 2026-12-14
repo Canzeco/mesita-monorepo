@@ -1,11 +1,16 @@
 // Supabase Edge Function — consumer-activity-list
 //
-// Home › Social's feed (MESITA-2442, MESITA-2532, Pato: "is juse one person
-// one place events. list all the fucking events … uner you radious or near
-// you, just enough to odn't kill"). Everyone's events, never collapsed, newest
-// first, only places inside a fixed 15 km circle (`NO_SCREEN_RADIUS_KM`; the
-// operator's `map.radiusKm` retired in MESITA-3086) around
-// the guest's point (no point, no circle).
+// Home › Social's feed (MESITA-2442, MESITA-2532): everyone's events, one
+// per row, never collapsed.
+//
+// RANKED (MESITA-6938, Pato: "half distance de 10 y distance exponent de 3
+// sin límite de radio"): the pool is the newest Latest-events events; at a
+// point they are ordered by Recency × Proximity with no radius
+// (activity-feed.ts socialScore, Admin › Discovery's Social row); with no
+// point, newest first; with a city (`radiusKm` beside the city's centre) only
+// places inside its circle, newest first, and no distanceKm. The 15 km
+// circle is gone. The paging below is the place feed's; Home's ranked
+// pages are slices of one read (rankedFeed).
 //
 // ONE PAGE AT A TIME (MESITA-3220, Pato: "use pagination loading here in
 // social"): it walks back from `before` SCAN_ROWS events at a time until it
@@ -38,7 +43,7 @@
 // time leaves for them (MESITA-4750, MESITA-6190); the cap counts the events
 // the cursor says were delivered, not the `shown` the app sends.
 //
-// Body: { lat?, lng?, before?, place_id?, shown? }
+// Body: { lat?, lng?, radiusKm?, before?, place_id?, shown? }
 //   → { viewer: "member"|"anonymous", items: [{ placeId, kind, at, person, distanceKm, place }], next,
 //       blocked?: "private"|"minor"|"no_birth_year" }   (the viewer is private: no items, MESITA-4854)
 //   distanceKm is the guest to the PLACE (it draws the circle and is the
