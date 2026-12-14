@@ -142,7 +142,7 @@ export function PayScreen({
             accessibilityRole="button"
             accessibilityLabel={`Buy Credits. ${t("pay.tile.prepay")}`}
             onPress={() => openList("prepay")}
-            style={({ pressed }) => [styles.tile, styles.half, bidsOn && styles.square, { backgroundColor: colors.prepay }, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepay }, pressed && pressedStyle]}
           >
             <View style={[styles.mark, { backgroundColor: colors.ink }]}>
               <Text role="title" tone="prepay" style={styles.percent}>%</Text>
@@ -155,7 +155,7 @@ export function PayScreen({
               accessibilityRole="button"
               accessibilityLabel={`${t("bids.tile")}. ${t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}`}
               onPress={onBid}
-              style={({ pressed }) => [styles.tile, styles.half, styles.square, { backgroundColor: colors.bid }, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bid }, pressed && pressedStyle]}
             >
               <View style={[styles.mark, { backgroundColor: colors.paper }]}>
                 <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.bid} />
@@ -362,14 +362,13 @@ const styles = StyleSheet.create({
   live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   // The three money tiles: 183 tall, a 56 circle over a bold name and a line.
-  tile: { minHeight: 144, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
+  tile: { minHeight: 152, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
   tileBill: { backgroundColor: colors.meHero },
   billLine: { color: colors.onInk, opacity: 0.9, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   pair: { flexDirection: "row", gap: space.sm },
   half: { flex: 1 },
-  square: { aspectRatio: 1.15 },
   halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   chip: { width: 40, height: 28, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
