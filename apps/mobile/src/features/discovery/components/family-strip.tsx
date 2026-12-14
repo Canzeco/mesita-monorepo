@@ -54,7 +54,7 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false,
           {menuOpen ? (
             <Icon strokeWidth={2.5} name="x" size={16} color={colors.onInk} />
           ) : (
-            <Icon strokeWidth={2.25} name="layout-grid" size={16} color={filtered ? colors.onInk : colors.ink} />
+            <Icon strokeWidth={2.25} name="layout-grid" size={16} color={filtered ? colors.danger : colors.ink} />
           )}
         </View>
         <Text role="meta" tone="muted">
@@ -114,7 +114,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.paper,
   },
-  filtered: { borderColor: colors.danger, backgroundColor: colors.danger },
+  // A family is picked: light red with a red edge and icon, not solid red
+  // (Pato, MESITA-6978: "not completely red but kinda red").
+  filtered: { borderColor: colors.danger, borderWidth: 1.5, backgroundColor: colors.dangerSoft },
   open: { borderColor: colors.ink, backgroundColor: colors.ink },
   row: { gap: 2, paddingHorizontal: 4 },
 });
