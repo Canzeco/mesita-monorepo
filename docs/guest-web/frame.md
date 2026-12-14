@@ -1,20 +1,20 @@
 # The frame: menus, bands and modals
 
-Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. From tablet width up (`md`, 768px) the frame is a white top menu across the window and the page under it; on a phone it is the page and a bottom bar. The frame also mounts the modals any page can open: Get the app, Referrals, Reserve, Discounts, and Add a place. Phone or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
+Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. From tablet width up (`md`, 768px) the frame is a white side menu at the left and the page beside it; on a phone it is the page and a bottom bar. The frame also mounts the modals any page can open: Get the app, Referrals, Reserve, Discounts, and Add a place. Phone or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
 
-## From `md`: the top menu
+## From `md`: the side menu
 
-`components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#d4d4d4` border under it, darker than the page's hairlines so the bar reads as its own band (MESITA-6883; MESITA-6879, Pato: "for the web app better just Mesita (Discover) (Get App), better a top menu"; it replaced the 244px side menu of MESITA-6673…6877). It is the same on every guest route, `/business` included.
+`components/guest/shell/TopBar.tsx` (the file keeps an older name) draws a 244px white column down the window's left, sticky and the window's height, with a `#d4d4d4` border at its right (MESITA-6884, Pato picked it on a canvas over MESITA-6879's top bar: "A, side menu"; the border darker than the page's hairlines since MESITA-6883). It is the same on every guest route, `/business` included, and is meant to feel like Instagram's side menu.
 
-- **All three items sit together in the bar's centre** (MESITA-6881, Pato: "center the items"): first the white M on a rounded wine `#940543` tile, the guest app icon's tile, and the word Mesita: a link to `/`.
-- **Then two items**, alike, an icon and a word, no fill:
-  - **Discover** (a compass), a link to `/`, bold with a thicker icon on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`);
-  - **Get App**, a phone icon, the word and a small arrow (a black pill until MESITA-6881), bold on `/app` and `/business`, which opens a small white menu centred under it: **Mesita for Consumers** (the wine tile and the hungry smile, drawn in `icons/yum.ts`, MESITA-6874, with "Discover more and pay less."), a link to `/app`; **Mesita for Business** (the blue `#2563eb` tile and a shop, with "Liquidity that comes with future customers."), a link to `/business`; then Terms and Privacy, small and grey. The page you are on has a grey row. The menu closes on a click outside it, on Escape and when a row is picked.
-- Create and Referrals are not in the wide menu. `/referrals` is a tab on the phone's bottom bar; `/create` is a page inside Discover (MESITA-6880), opened by the Create bar on top of Discover.
+- **At the top**, the white M on a rounded wine `#940543` tile, the guest app icon's tile, and the word Mesita: a link to `/`.
+- **In the middle**, the phone bar's three items, each a 26px thin line icon and a word: **Discover** (a compass), a link to `/`; **Referrals** (a gift), a link to `/referrals`; **Get App** (a phone), a link to `/app`, with its two pages nested under it, indented, shorter and smaller: **Consumer** (the hungry smile, drawn in `icons/yum.ts`, MESITA-6874), a link to `/app`, and **Business** (a shop), a link to `/business`.
+- **At the foot**, two small grey links, Terms and Privacy.
+- **The page you are on** is bold, with a thicker icon; there is no filled pill. Referrals, Consumer and Business are lit on their own addresses, Get App on either of its two, Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
+- Create is not in the menu: `/create` is a page inside Discover (MESITA-6880), opened by the Create bar.
 
 **The Create bar** (`search/CreateBar.tsx`, MESITA-6880; the search bar's look since MESITA-6882): a second white bar floating over the map right under the search field (the same shape, height and shadow), phone and wide, reading "Create a place" with a plus and a chevron; it opens `/create` and hides while a search is typed.
 
-The Add a place modal opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's height less the bar (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `md:h-[calc(100dvh-72px)]`); the photo pages and Create are at least that tall.
+The Add a place modal opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `md:h-dvh`); the photo pages and Create are at least that tall.
 
 ## Below `md`: the phone frame
 
