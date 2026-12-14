@@ -15,12 +15,21 @@ import { pushLocaleOf } from "../notifications/push-text.ts";
  *  signed out, or whose session expired, before their unregister reached the
  *  server stops getting pushes on this phone the moment someone else signs in
  *  on it. A failed cleanup answers its error and writes nothing. */
+/** Which app registered a token (MESITA-6834): Mesita or Mesita Business. */
+export type PushApp = "consumer" | "business";
+
+/** The body's `app`, or "consumer": a build from before MESITA-6834 sends none. */
+export function pushAppOf(raw: unknown): PushApp {
+  return raw === "business" ? "business" : "consumer";
+}
+
 export async function savePushToken(
   admin: SupabaseClient,
   consumerId: string,
   installId: string,
   token: string,
   deviceLanguage: unknown = null,
+  app: PushApp = "consumer",
 ) {
   for (const [column, value] of [["install_id", installId], ["token", token]] as const) {
     const dropped = await admin
@@ -36,6 +45,7 @@ export async function savePushToken(
       install_id: installId,
       token,
       locale: pushLocaleOf(deviceLanguage),
+      app,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "consumer_id,install_id" },

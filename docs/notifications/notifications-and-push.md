@@ -6,13 +6,14 @@ A push is the phone's copy of one Me › Notifications row. Every push to a pers
 
 The phone app (`apps/mobile/src/features/notifications/push.ts`) sends this install's Expo push token to `consumer-push-register` whenever the phone already allows notifications, without a tap: when the app starts or a member signs in, when it comes back to the front (someone who just turned notifications on in Settings), when the phone's languages change, and when Expo rolls the token. The same token and languages are sent once per run. Only a member registers: an account still in onboarding is anonymous to the server. A failed registration is reported to Sentry as `push_register` with its reason.
 
-`consumer-push-register` (body `{ install_id, token, locale? }`) is the only way in, through `_shared/consumers/push-tokens.ts`, the one writer of `consumer_push_tokens`:
+`consumer-push-register` (body `{ install_id, token, locale?, app? }`) is the only way in, through `_shared/consumers/push-tokens.ts`, the one writer of `consumer_push_tokens`:
 
 - One row per person and install, with the token and the phone's language stored as `en`, `es-MX` or `pt-BR` (null when it is none of them).
+- **Each row says which app registered it** (`app`: `consumer` for Mesita, `business` for Mesita Business, from the build's `thisApp`; a build that sends none counts as `consumer`; MESITA-6834). A person with both apps has a row for each. Guest notices (reservations, credits, bills, Premier, the catch-up) go to `consumer` rows only. A team's bid push goes to the member's `business` rows, and to their `consumer` rows only while they have no `business` row, so a Business phone that has not registered since the split still hears its team (`membersDevices`, `pickTeamDevices` in `_shared/notifications/push.ts`). A `business` registration runs no guest catch-up.
 - **A phone belongs to whoever is signed in on it.** Any other person's row with this install or this token is deleted first, so someone who signed out before their unregister reached the server stops getting pushes the moment someone else signs in.
 - A person keeps their newest 10 installs; older ones are dropped.
 - A token over 200 characters is a 400. An empty token, or the test guest, writes nothing.
-- After saving, it runs the catch-up (below) in the background.
+- After saving a `consumer` row, it runs the catch-up (below) in the background.
 
 Sign-out calls `consumer-push-unregister` (`{ install_id }`), which deletes that install's row. Expo saying a token belongs to no device (`DeviceNotRegistered`) deletes it too.
 

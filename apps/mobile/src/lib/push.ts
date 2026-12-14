@@ -6,6 +6,7 @@ import { plain } from "@/lib/storage";
 
 import { deviceLanguage } from "./i18n/language";
 import { installId } from "./install";
+import { thisApp } from "./other-app";
 
 const PENDING = "mesita.push.drop";
 const none = z.object({}).passthrough();
@@ -90,6 +91,9 @@ export function registerPush(token: string, since: number = epoch): Promise<bool
         install_id: await installId(),
         token: trimmed,
         locale: deviceLanguage(getLocales().map((l) => l.languageTag)),
+        // Which app this is (MESITA-6834): guest notices reach Mesita, a
+        // place team's reach Mesita Business.
+        app: thisApp,
       },
       none,
       { mutation: true },

@@ -1,6 +1,9 @@
 // Supabase Edge Function — consumer-push-register
 //
-// The signed-in guest's own install. Body: { install_id, token, locale? }
+// The signed-in guest's own install. Body: { install_id, token, locale?, app? }
+// `app` is which app registered it (MESITA-6834): "business" for Mesita
+// Business, else "consumer". Guest pushes go to consumer installs, a place
+// team's pushes to business installs.
 // `locale` is the phone's language (MESITA-5826): stored as en, es-MX or
 // pt-BR, or null when it has no catalog; a push to this device reads in it
 // when the guest saved no language of their own.
@@ -20,7 +23,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { capPushInstalls, savePushToken } from "../_shared/consumers/push-tokens.ts";
+import { capPushInstalls, pushAppOf, savePushToken } from "../_shared/consumers/push-tokens.ts";
 import { offerUnsentPushes } from "../_shared/notifications/push.ts";
 import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
@@ -48,10 +51,14 @@ serveJson("consumer-push-register", async (req) => {
     return json({ ok: false, error: "token must be at most 200 characters" }, 400);
   }
   if (!installId || !token || testGuest) return json({ ok: true });
-  const { error } = await savePushToken(admin, user.id, installId, token, bodyRes.body.locale);
+  const app = pushAppOf(bodyRes.body.app);
+  const { error } = await savePushToken(admin, user.id, installId, token, bodyRes.body.locale, app);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   const capped = await capPushInstalls(admin, user.id);
   if (capped.error) console.error("[consumer-push-register] install_cap", capped.error.message);
+  // Guest notices only reach Mesita (MESITA-6834): a Business install has
+  // no guest catch-up.
+  if (app === "business") return json({ ok: true });
   // Reservations and credits (MESITA-5757) in one catch-up, oldest first.
   runInBackground(offerUnsentPushes(admin, user.id, [
     reservationCatchUp,

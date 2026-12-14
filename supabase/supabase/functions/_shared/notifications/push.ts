@@ -146,16 +146,18 @@ export type PushEvent = {
  *  with, as stored (a code, or null). */
 export type GuestDevice = { token: string; locale: string | null };
 
-type TokenRow = { token?: string | null; locale?: string | null };
+type TokenRow = { token?: string | null; locale?: string | null; app?: string | null };
 
-/** The guest's devices; null when they could not be read. */
+/** The guest's devices in Mesita, the guest app (MESITA-6834: a Mesita
+ *  Business install gets no guest push); null when they could not be read. */
 async function guestDevices(admin: SupabaseClient, consumerId: string): Promise<GuestDevice[] | null> {
   const tokens = await admin
     .from("consumer_push_tokens")
-    .select("token, locale")
+    .select("token, locale, app")
     .eq("consumer_id", consumerId);
   if (tokens.error) return null;
   return ((tokens.data ?? []) as TokenRow[])
+    .filter((item) => item.app !== "business")
     .map((item) => ({ token: item.token ?? "", locale: typeof item.locale === "string" ? item.locale : null }))
     .filter((device) => device.token.length > 0);
 }
@@ -263,23 +265,40 @@ export async function sendPush(admin: SupabaseClient, event: PushEvent, post: Po
 export type MemberDevices = Map<string, GuestDevice[]>;
 
 /** Every member's devices in one read; a member with none is absent. Null
- *  when the read failed. */
+ *  when the read failed.
+ *
+ *  Mesita Business first (MESITA-6834): a member's business installs, and
+ *  their Mesita installs only while they have no business install, so a
+ *  Business phone that has not registered since the apps split still hears
+ *  its team instead of nothing. */
 export async function membersDevices(admin: SupabaseClient, consumerIds: string[]): Promise<MemberDevices | null> {
   const out: MemberDevices = new Map();
   const ids = [...new Set(consumerIds)].filter((id) => id.length > 0);
   if (ids.length === 0) return out;
   const { data, error } = await admin
     .from("consumer_push_tokens")
-    .select("consumer_id, token, locale")
+    .select("consumer_id, token, locale, app")
     .in("consumer_id", ids);
   if (error) return null;
-  for (const row of (data ?? []) as (TokenRow & { consumer_id?: string | null })[]) {
+  return pickTeamDevices((data ?? []) as (TokenRow & { consumer_id?: string | null })[]);
+}
+
+/** Per member, the business installs when there is one, else every install. */
+export function pickTeamDevices(rows: (TokenRow & { consumer_id?: string | null })[]): MemberDevices {
+  const business: MemberDevices = new Map();
+  const any: MemberDevices = new Map();
+  for (const row of rows) {
     const token = row.token ?? "";
     if (!row.consumer_id || token.length === 0) continue;
-    const list = out.get(row.consumer_id) ?? [];
-    list.push({ token, locale: typeof row.locale === "string" ? row.locale : null });
-    out.set(row.consumer_id, list);
+    const device = { token, locale: typeof row.locale === "string" ? row.locale : null };
+    for (const map of row.app === "business" ? [business, any] : [any]) {
+      const list = map.get(row.consumer_id) ?? [];
+      list.push(device);
+      map.set(row.consumer_id, list);
+    }
   }
+  const out: MemberDevices = new Map();
+  for (const [id, devices] of any) out.set(id, business.get(id) ?? devices);
   return out;
 }
 
