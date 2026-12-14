@@ -12,6 +12,10 @@ import { PLACES, placeHomeHref } from "@/lib/routes";
 //   one place they run → its first page (placeHomeHref);
 //   several, none, or staff → Places, whose search claims or opens a place.
 
+// No loading.tsx here (MESITA-6867): a loading boundary makes Next stream a
+// shell first, so redirect() turns into a client hop after a "Signing you
+// in…" screen paints, on every signed-in visit to `/`. Without it the answer
+// is a plain 307 before anything draws.
 export const dynamic = "force-dynamic";
 
 export default async function PostSigninPage({

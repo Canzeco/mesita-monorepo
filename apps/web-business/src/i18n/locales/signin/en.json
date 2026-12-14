@@ -3,7 +3,5 @@
   "errorOauthFailed": "Google sign-in didn't finish. Try again.",
   "errorGoogleOnly": "Mesita Business signs in with a Google account. Sign in with Google to continue.",
   "googleOnly": "Google accounts only",
-  "signingIn": "Signing you in…",
-  "signingInSub": "Finding your places on Mesita.",
   "startFailed": "Couldn't start Google sign-in. Try again."
 }
