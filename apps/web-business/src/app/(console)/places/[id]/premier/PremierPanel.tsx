@@ -577,7 +577,7 @@ function PlanTiers({
         </p>
       ) : null}
 
-      <ul className="grid items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
+      <ul className="flex flex-col gap-4 sm:gap-6">
         <Tier
           name={t("premier.free")}
           blurb={visibility(t, 0)}

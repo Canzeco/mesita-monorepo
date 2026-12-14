@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-One masonry, one column, two from `lg` (`AdminSection.tsx`; the page is `app/(console)/places/[id]/admin/page.tsx`), cards in this order: Scores, Profile States, Place States, Special actions, Links Found, Foursquare, Rush table, Verification, Team, Vectors, Metadata. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+One full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/page.tsx`), cards in this order: Scores, Profile States, Place States, Special actions, Links Found, Foursquare, Rush table, Verification, Team, Vectors, Metadata. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 

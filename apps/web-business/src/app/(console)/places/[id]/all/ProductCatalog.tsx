@@ -28,8 +28,8 @@ import { cn } from "@/lib/utils";
 // and icon, and opens its page; Views stays out as Operations (Pato,
 // MESITA-3243); Reservations joined Current with the rail (MESITA-3853). A
 // future tile is copy only: no links, forms, dates or sign-up, so it has no
-// hover. One card of rows on a phone; tiles from `sm`, four across only from
-// `2xl`, where "Reservations Management" still fits one line.
+// hover. One card of rows at every width (MESITA-6954, Pato: "in general
+// don't use two columns"; tiles from `sm` before).
 //
 // The design pass (MESITA-5807): "available now" reads apart from "coming" at
 // every width. A current product wears an ink glyph on the grey chip and a
@@ -53,10 +53,10 @@ const FUTURE: Array<{ key: string; name: string; icon: Icon }> = [
 ];
 
 const GRID =
-  "border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border sm:grid sm:grid-cols-2 sm:gap-4 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent xl:grid-cols-3 2xl:grid-cols-4";
+  "border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border";
 
 const TILE =
-  "sm:border-border sm:bg-card flex h-full min-w-0 gap-3 px-4 py-4 sm:flex-col sm:gap-4 sm:rounded-2xl sm:border sm:p-6";
+  "flex h-full min-w-0 gap-3 px-4 py-4 sm:px-6";
 
 function SectionHead({ id, title, about, count }: { id: string; title: string; about: string; count: number }) {
   return (
@@ -96,21 +96,14 @@ export function ProductCatalog({ placeId }: { placeId: string }) {
               <li key={tab} className="min-w-0">
                 <Link
                   href={placeTabHref(placeId, tab)}
-                  className={cn(TILE, FOCUS_RING_CLASS, "group hover:bg-muted/50 sm:hover:border-foreground/20 transition")}
+                  className={cn(TILE, FOCUS_RING_CLASS, "group hover:bg-muted/50 transition")}
                 >
-                  <div className="flex shrink-0 items-start justify-between sm:w-full">
-                    <Glyph icon={icon} />
-                    <CaretRightIcon
-                      size={16}
-                      aria-hidden
-                      className="text-muted-foreground group-hover:text-foreground hidden transition sm:block"
-                    />
-                  </div>
+                  <Glyph icon={icon} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold break-words sm:text-base">{label}</p>
                     <p className="text-muted-foreground mt-0.5 text-sm break-words">{t(`all.current.${tab}`)}</p>
                   </div>
-                  <CaretRightIcon size={16} aria-hidden className="text-muted-foreground mt-3 shrink-0 sm:hidden" />
+                  <CaretRightIcon size={16} aria-hidden className="text-muted-foreground group-hover:text-foreground mt-3 shrink-0 transition" />
                 </Link>
               </li>
             );

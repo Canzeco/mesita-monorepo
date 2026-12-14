@@ -10,7 +10,6 @@ import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
 import { NotificationsCard } from "./NotificationsCard";
 import { WaiterPhonesCard } from "./WaiterPhonesCard";
-import { GENERAL_COLUMN_CLASS, GENERAL_COLUMNS_CLASS } from "./columns";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "General" };
@@ -23,8 +22,9 @@ export const metadata = { title: "General" };
 // MESITA-6301 (Pato's design review, 2026-12-07): the page is full width
 // (PlaceScroll), every card is SettingsRows' one pattern, and All products is
 // a quiet pill in the header (HeaderActions) instead of floating at the foot.
-// MESITA-6781 (Pato's canvas): two columns, the place (Reservations, Visibility,
-// Leave place) beside its people (Notifications, Team).
+// MESITA-6954 (Pato, 2026-12-14: "in general don't use two columns"): one
+// full-width column, top to bottom, Leave place last (two columns since
+// MESITA-6781).
 // MESITA-6780: Waiter phones sits under Team (#waiter-phones): the phones the
 // owner pairs with a QR, the only ones that scan guests and take payments.
 export default async function GeneralPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,32 +39,24 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
           All products
         </Link>
       </HeaderActions>
-      <div className={GENERAL_COLUMNS_CLASS}>
-        <div className={GENERAL_COLUMN_CLASS}>
-          <div id="reservations" className="flex scroll-mt-4 flex-col gap-4 sm:gap-6">
-            <ReservationsPanel />
-          </div>
-          {/* Staff without a seat have no place to leave. */}
-          {manage.role !== "superadmin" ? (
-            <div className="order-last lg:order-none">
-              <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} />
-            </div>
-          ) : null}
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <div id="reservations" className="flex scroll-mt-4 flex-col gap-4 sm:gap-6">
+          <ReservationsPanel />
         </div>
-        <div className={GENERAL_COLUMN_CLASS}>
-          {/* Your own switches; none for staff without a live seat (MESITA-6589). */}
-          {manage.notifications ? (
-            <div id="notifications" className="scroll-mt-4">
-              <NotificationsCard placeId={id} initial={manage.notifications} />
-            </div>
-          ) : null}
-          <div id="settings" className="scroll-mt-4">
-            <TeamCard placeId={id} />
+        {/* Your own switches; none for staff without a live seat (MESITA-6589). */}
+        {manage.notifications ? (
+          <div id="notifications" className="scroll-mt-4">
+            <NotificationsCard placeId={id} initial={manage.notifications} />
           </div>
-          <div id="waiter-phones" className="scroll-mt-4">
-            <WaiterPhonesCard placeId={id} />
-          </div>
+        ) : null}
+        <div id="settings" className="scroll-mt-4">
+          <TeamCard placeId={id} />
         </div>
+        <div id="waiter-phones" className="scroll-mt-4">
+          <WaiterPhonesCard placeId={id} />
+        </div>
+        {/* Staff without a seat have no place to leave. */}
+        {manage.role !== "superadmin" ? <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} /> : null}
       </div>
     </>
   );

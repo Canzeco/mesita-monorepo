@@ -4,7 +4,7 @@ General (`/places/<id>/general`) is the place's settings page: reservations and 
 
 ## Layout
 
-Full width (`PlaceScroll`). From `lg` two columns (`general/columns.ts`, MESITA-6781): the place on the left (Reservations, Visibility, Leave place), its people on the right (Notifications, Team, Waiter phones); below it one stack, Leave place last. Every card is one pattern (`SettingsRows`): a title, then hairline rows of a grey label · the value · at most one quiet pill or switch (on a phone the label and its control share the first line, the value under them). Each card keeps an anchor: `#reservations`, `#notifications`, `#settings` (Team), `#waiter-phones`. The old addresses …/reservations and …/settings redirect to their anchors.
+Full width (`PlaceScroll`), one column at every width (MESITA-6954, Pato: "in general don't use two columns"; two columns from `lg` since MESITA-6781 before): Reservations, Visibility, Notifications, Team, Waiter phones, Leave place last. Every card is one pattern (`SettingsRows`): a title, then hairline rows of a grey label · the value · at most one quiet pill or switch (on a phone the label and its control share the first line, the value under them). Each card keeps an anchor: `#reservations`, `#notifications`, `#settings` (Team), `#waiter-phones`. The old addresses …/reservations and …/settings redirect to their anchors.
 
 ## The cards, in order
 
