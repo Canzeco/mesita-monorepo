@@ -6,7 +6,7 @@ The apps by the names people use, and the tab and menu words inside each. How ea
   - **Home** — the places feed: three lenses, **Nearby · Popular · Social**, over a row of families ([Discovery](discovery.md)).
   - **Search** — the search bar (locate · the field · **Ask AI**), the map, and a chip row.
   - **Pay** — headed **Mesita**, with **Tickets** at its right. Tiles **Buy Credits** ("Prepay to Get Bonus") and **Pay Bill** ("Cash, Card, or Credits"), and **Bid Credits** ("Places compete") with the `bids` flag on; then the payment method and **Credits**, the guest's credit place by place. The route stays `/pay`.
-  - **Tickets** — the guest's visits, vouchers, bids, gifts and reservations in one list (`/me/tickets`), opened from Pay or Me. There is no Bookings page.
+  - **Tickets** — the guest's vouchers, bids, visits and gifts, one filter at a time (`/me/tickets`), opened from Pay or Me. Reservations are their own page, **Me › Reservations** (`/me/reservations`, MESITA-6959). There is no Bookings page.
   - **Me** — an ink profile card, then ten cells in pairs (`ME_TILES`): **Profile · Plan**, **Instagram · Phone**, **Notifications · Reservations**, **Liked · Tickets**, **Business · Settings**; under them one card, **Referrals**. Support (terms and privacy) is a group on Settings. [Consumers](../consumers/README.md).
   - **Business side** — the phone app's own Mesita Business, opened from Me's Business cell ([Mobile app](../mobile-app/README.md)).
 - **Mesita Business** — `business.mesita.ai` (`apps/web-business`), the place's console, one place at a time, for owners and editors. Its side menu has two groups (`BusinessShell.tsx`, names in `place-tab-meta.ts`):

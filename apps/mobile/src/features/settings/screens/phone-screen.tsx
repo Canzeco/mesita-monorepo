@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
+import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -21,19 +22,20 @@ import {
   type Profile,
 } from "@/features/auth";
 import { savePhone } from "@/features/identity";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
+import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 // ME › PHONE, ITS OWN PAGE (MESITA-5349), the web's PhonePage + PhoneCard +
-// PhoneVerify (MESITA-5295/5307/5346): one row "Phone | Add ›" or the number
-// and its pill; a tap opens Verify, Change and Remove. Optional, and never
-// shown to other guests.
+// PhoneVerify (MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
+// phone in a grey circle, the number or "No phone yet", the optional line),
+// then Add phone, or one card of rows: Verify (until verified), Change,
+// Remove. Optional, and never shown to other guests.
 
 /** A catalog key (MESITA-5833), the web's. */
 const LINE = "me.phone.line";
 const OTP_LENGTH = 6;
 
-type Mode = "view" | "open" | "edit" | "verify";
+type Mode = "view" | "edit" | "verify";
 
 /** The saved number's country, so Change starts at its dial code: the
  *  longest dial code the number starts with, the first listed on a tie (+1
@@ -53,22 +55,32 @@ function countryFromPhone(phone: string | null): CountryCode {
 }
 
 export function PhoneScreen() {
-  const t = useT();
   const profile = useMyProfile().data;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {profile ? (
         <PhoneCard profile={profile} />
       ) : (
-        <View style={[styles.card, styles.row]}>
-          <View style={styles.stacked}>
-            <Text role="small" tone="muted">Phone</Text>
-            <Skeleton style={styles.loading} />
-          </View>
-        </View>
+        <Hero>
+          <Skeleton style={styles.loading} />
+        </Hero>
       )}
-      <Text role="caption" tone="muted" style={styles.line}>{t(LINE)}</Text>
     </ScrollView>
+  );
+}
+
+/** The page's centred top: the phone in a grey circle, the title, then the
+ *  optional line. */
+function Hero({ children }: { children: ReactNode }) {
+  const t = useT();
+  return (
+    <View style={styles.hero}>
+      <View style={styles.circle}>
+        <Icon name="phone" size={32} strokeWidth={2} />
+      </View>
+      {children}
+      <Text role="small" tone="muted" style={styles.center}>{t(LINE)}</Text>
+    </View>
   );
 }
 
@@ -111,92 +123,63 @@ function PhoneCard({ profile }: { profile: Profile }) {
     setMode("view");
     setError(null);
   };
-  // No number: the row opens straight to the field.
-  const tap = () => (mode !== "view" ? close() : setMode(phone ? "open" : "edit"));
 
   return (
-    <View style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={phone ? `Phone ${phone}, ${verified ? "Verified" : "Not verified"}` : "Add a phone"}
-        accessibilityState={{ expanded: mode !== "view" }}
-        onPress={tap}
-        style={({ pressed }) => [styles.row, pressed && pressedStyle]}
-      >
-        {/* STACKED (the web's last PhoneCard, MESITA-6267): the label over
-            the value, so the number gets the card's whole width. */}
-        <View style={styles.stacked}>
-          <Text role="small" tone="muted">Phone</Text>
-          {phone ? (
-            <View style={styles.value}>
-              <Text role="strong" numberOfLines={1} style={styles.number}>{phone}</Text>
-              {verified ? <PhonePill verified /> : null}
-            </View>
-          ) : (
-            <Text tone="muted">Add</Text>
-          )}
-        </View>
-        <View style={mode !== "view" ? styles.turned : null}>
-          <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.muted} />
-        </View>
-      </Pressable>
+    <>
+      <Hero>
+        <Text role="title" numberOfLines={1} style={styles.center}>{phone ?? "No phone yet"}</Text>
+        {phone ? <PhonePill verified={verified} /> : null}
+      </Hero>
 
-      {mode === "open" && phone ? (
-        <View style={styles.panel}>
-          {!verified ? <Button label="Verify" pill onPress={() => setMode("verify")} /> : null}
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <Button label="Change" kind="grey" pill onPress={() => setMode("edit")} />
-            </View>
-            <View style={styles.half}>
-              <Button label="Remove" kind="grey" pill busy={busy} onPress={() => void write(null).then((ok) => ok && close())} />
-            </View>
-          </View>
-        </View>
+      {mode === "view" && !phone ? <Button label="Add phone" onPress={() => setMode("edit")} /> : null}
+
+      {mode === "view" && phone ? (
+        <SettingsGroup>
+          {!verified ? <SettingsRow icon="shield-check" label="Verify" onPress={() => setMode("verify")} /> : null}
+          <SettingsRow icon="pencil" label="Change" onPress={() => setMode("edit")} />
+          <SettingsRow icon="trash-2" label="Remove" onPress={() => void (busy ? null : write(null))} />
+        </SettingsGroup>
       ) : null}
 
       {mode === "edit" ? (
-        <View style={styles.panel}>
-          <View style={styles.field}>
-            <CountryChip code={code} onChange={setCode} />
-            <TextInput
-              accessibilityLabel={t("signIn.phoneLabel")}
-              value={typed}
-              onChangeText={(v) => {
-                setTyped(v);
-                setError(null);
-              }}
-              placeholder="55 1234 5678"
-              placeholderTextColor={colors.muted}
-              keyboardType="phone-pad"
-              textContentType="telephoneNumber"
-              autoComplete="tel"
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
-              style={styles.input}
-            />
+        <SettingsGroup>
+          <View style={styles.panel}>
+            <View style={styles.field}>
+              <CountryChip code={code} onChange={setCode} />
+              <TextInput
+                accessibilityLabel={t("signIn.phoneLabel")}
+                value={typed}
+                onChangeText={(v) => {
+                  setTyped(v);
+                  setError(null);
+                }}
+                placeholder="55 1234 5678"
+                placeholderTextColor={colors.muted}
+                keyboardType="phone-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                maxFontSizeMultiplier={maxFontSizeMultiplier}
+                style={styles.input}
+              />
+            </View>
+            <Button label="Save" pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
+            <Button label="Cancel" kind="grey" pill disabled={busy} onPress={close} />
           </View>
-          <Button label="Save" pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
-          <Button label="Cancel" kind="grey" pill disabled={busy} onPress={close} />
-        </View>
+        </SettingsGroup>
       ) : null}
 
       {mode === "verify" && phone ? (
-        <View style={styles.panel}>
+        <SettingsGroup>
           <PhoneVerify phone={phone} onDone={close} />
-        </View>
+        </SettingsGroup>
       ) : null}
 
-      {error ? (
-        <View style={styles.panel}>
-          <Text role="small" tone="danger">{error}</Text>
-        </View>
-      ) : null}
-    </View>
+      {error ? <Text role="small" tone="danger" style={styles.under}>{error}</Text> : null}
+    </>
   );
 }
 
-/** The web's pill: green Verified; Not verified wears none (the web's last
- *  PhoneCard). */
+/** The web's pill: green Verified, amber Not verified. */
 function PhonePill({ verified }: { verified: boolean }) {
   return <StatusBox status={verified ? { label: "Verified", tone: "green" } : { label: "Not verified", tone: "amber" }} />;
 }
@@ -260,7 +243,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
 
   return (
     <View style={styles.verify}>
-      <Text role="body" tone="muted">
+      <Text role="small" tone="muted">
         {t(sent ? "me.phone.texted" : "me.phone.willText", { digits: OTP_LENGTH, phone }).replace(/<\/?phone>/g, "")}
       </Text>
       {sent && !confirmed ? (
@@ -307,20 +290,15 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
 const styles = StyleSheet.create({
   // White, as every web Me page was (MESITA-4000).
   page: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: space.lg, gap: space.md },
-  loading: { height: 16, width: 128, borderRadius: radius.base },
-  line: { paddingHorizontal: space.xs },
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  stacked: { flex: 1, minWidth: 0, gap: 2 },
-  value: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.sm },
-  number: { flexShrink: 1 },
-  turned: { transform: [{ rotate: "90deg" }] },
-  panel: { padding: space.lg, gap: space.md, borderTopWidth: 1, borderTopColor: colors.border },
-  pair: { flexDirection: "row", gap: space.md },
-  half: { flex: 1 },
+  content: { padding: space.lg, gap: space.lg },
+  hero: { alignItems: "center", gap: space.sm, paddingTop: space.md },
+  circle: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
+  center: { textAlign: "center" },
+  loading: { height: 28, width: 160, borderRadius: radius.base },
+  under: { paddingHorizontal: space.xs },
+  panel: { gap: space.md, paddingTop: space.xs },
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.fill },
   input: { letterSpacing: 0, ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
-  verify: { gap: space.md },
+  verify: { gap: space.md, paddingTop: space.xs },
   code: { ...type.title, height: 56, borderRadius: radius.lg, backgroundColor: colors.fill, textAlign: "center", letterSpacing: 8, color: colors.ink },
 });

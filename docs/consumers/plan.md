@@ -30,8 +30,9 @@ Closing the account ends Mesita One at Stripe at once ([Closing an account](clos
 
 `apps/mobile/src/features/settings/screens/plan-screen.tsx`, on a white page:
 
-- **This month:** "{used} of {cap} reservations used", a red "Limit reached" pill at the cap, a bar and the reset day.
-- **Free** as one line, with a black Current pill when it is the plan.
-- **The Mesita One card:** its Current pill on the pink band, a white Soon pill on each perk not built yet, and the action the guest's state calls for: Upgrade (Free), Renews · Cancel (paid), Keep (cancelled), or nothing (an operator's grant, or a payment still processing).
+Two photo boxes (MESITA-6959), one blue-hour street photo (`apps/mobile/assets/plan/`): in colour behind Mesita One, washed grey behind Mesita Free.
+
+- **Mesita Free:** the name, a black Current pill when it is the plan, "3 reservations a month · US$0", then this month: "{used} of {cap} reservations used", a red "Limit reached" pill at the cap, a bar and the reset day.
+- **Mesita One:** on the colour photo, the name, its Current pill, the price a month, one line per perk (10 reservations a month, then a Soon pill on each perk not built yet), and the action the guest's state calls for: Upgrade (Free), Renews · Cancel (paid), Keep (cancelled), or nothing (an operator's grant, or a payment still processing). The Reserve flow's Mesita One step keeps the older pink-band card (`mesita-one-card.tsx`).
 - **Upgrade** opens Stripe Checkout in an auth sheet and comes back to `/me/plan?plan=<session>`. A pending payment is read again every 4 seconds, 15 times, then the page offers Check again.
 - **Premier the guest pays for places**, under the card, only when the guest has such a subscription (`consumer-premier-subscriptions-list`): see [Premier](../premier/README.md).

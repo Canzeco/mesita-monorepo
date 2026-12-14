@@ -228,6 +228,11 @@ export const colors = {
   menuScrim: "rgba(0, 0, 0, 0.4)",
   /** A photo counter sitting on the picture. */
   scrim: "rgba(0, 0, 0, 0.55)",
+  /** Me › Plan's photo boxes (MESITA-6959): the white wash over Mesita
+   *  Free's grey photo, and the two shades under Mesita One's words. */
+  photoWash: "rgba(255, 255, 255, 0.84)",
+  photoShade: "rgba(0, 0, 0, 0.25)",
+  photoShadeLow: "rgba(0, 0, 0, 0.4)",
   /** An icon's soft ground, ink at ten percent. */
   inkSoft: "rgba(23, 23, 23, 0.1)",
 
@@ -422,31 +427,6 @@ export const bandColors: Palette = {
   border: "#ffffff",
   danger: colors.onWineDanger,
 };
-
-/** The Location page's city dots (MESITA-6940, Pato 2026-12-14: "green for
- *  mexico, blue for united states, red for canada"; Europe "orange", Asia
- *  "yellow"): one colour per country in North America, one per region in
- *  Europe and Asia. */
-const EUROPE_ORANGE = "#d0611a";
-const ASIA_YELLOW = "#e0a800";
-export const countryColors = {
-  mx: "#2e7d4f",
-  us: "#2f5fb3",
-  ca: "#c0392b",
-  gb: EUROPE_ORANGE,
-  fr: EUROPE_ORANGE,
-  es: EUROPE_ORANGE,
-  it: EUROPE_ORANGE,
-  de: EUROPE_ORANGE,
-  nl: EUROPE_ORANGE,
-  pt: EUROPE_ORANGE,
-  jp: ASIA_YELLOW,
-  kr: ASIA_YELLOW,
-  sg: ASIA_YELLOW,
-  id: ASIA_YELLOW,
-  ae: ASIA_YELLOW,
-} as const;
-export type CountryId = keyof typeof countryColors;
 
 /** The place screen's five action tiles and the Reserve/Offers/Credits
  *  rows: the web's h-13 (52px) (ProfileActions.tsx; MESITA-5111). */

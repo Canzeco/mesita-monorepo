@@ -24,7 +24,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 | Gift, `mesita.ai/g/<key>` | Mesita, when a guest sends credit | The gift card, read-only, and Get the app | The gift, and **Take** |
 | Referral, `mesita.ai/r/<CODE>` | The referrer picks the code; Share adds the link | The code, Copy code, Add a place with this code, Get the app | Add a place with the code typed, from the page's `mesita://` line only |
 | Place, `mesita.ai/place/<slug>` | Share on any place card or place screen | The place's page, read-only | The place screen |
-| Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Tickets › Reservations, or that reservation |
+| Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Me › Reservations, or that reservation |
 | Table QR, `/pay/place/<id>`, `/pay/bill/<id>` | Old printed codes | "This link opens in the Mesita app." | Pay Bill, on that place or bill |
 | Invite, `mesita.ai/` | Me › Share | Discover: the map and search | Not an app address |
 

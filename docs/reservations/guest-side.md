@@ -1,6 +1,6 @@
 # The guest's side
 
-Everything a guest sees around a reservation outside the Reserve page: the Reserve button on a place, the list inside Tickets, a reservation's own page, and how those screens follow the agent's calls live. Only the phone app (`apps/mobile`) books. The guest web at mesita.ai is browse-only: its Reserve opens the app ([Guest web](../guest-web/README.md)).
+Everything a guest sees around a reservation outside the Reserve page: the Reserve button on a place, the Me › Reservations list, a reservation's own page, and how those screens follow the agent's calls live. Only the phone app (`apps/mobile`) books. The guest web at mesita.ai is browse-only: its Reserve opens the app ([Guest web](../guest-web/README.md)).
 
 The rest of the guest's side has its own topics: [The Reserve page](reserve-page.md), [The monthly cap and cancels](reservation-cap.md), [The calendar feed](calendar-feed.md), and the rows and pushes in [Notifications](../notifications/README.md).
 
@@ -12,7 +12,7 @@ The place screen (the shared `@mesita/place-profile` package, drawn on the phone
 
 ## The list
 
-A guest's reservations are the **Reservations** filter of Me › Tickets ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. There is no Bookings page: `/me/bookings`, `/me/reservations` and `/reservations` forward to the filter, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
+A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows (MESITA-6959; a Tickets filter under MESITA-6795, [Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
 
 A row says the place, the people, the day and time, and the status. It stays under **Now** until the status is final, so a confirmed table stays there through the four hours after its time and then moves to **Earlier** as Completed. A table that waits for the guest (offered times, a change the place asks) leads the list and says **Answer**.
 

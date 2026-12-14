@@ -1,8 +1,16 @@
-import { Redirect } from "expo-router";
+import { useRouter } from "expo-router";
+
+import { ReservationsScreen } from "@/features/settings/screens/reservations-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** Reservations live inside Tickets (MESITA-6795); old links land there. */
+/** Me › Reservations, its own page again (MESITA-6959). */
 export default function Route() {
-  return <Redirect href={{ pathname: "/me/tickets", params: { tab: "reservations" } }} />;
+  const router = useRouter();
+  return (
+    <ReservationsScreen
+      onReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
+      onFind={() => router.navigate("/")}
+    />
+  );
 }

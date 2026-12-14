@@ -1,0 +1,120 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { useState } from "react";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+
+import { StatusBox } from "@/components/status-box";
+import { Text } from "@/components/text";
+import { WALLET_KEY } from "@/features/wallet";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { EdgeError } from "@/lib/edge";
+import { useT } from "@/lib/i18n/useT";
+import { toast } from "@/lib/toast";
+import { colors, pressedStyle, radius, space } from "@/theme";
+
+import { GIFT_REFUSAL, takeBackGift } from "../gift";
+import type { GiftLine } from "../hub";
+import type { TicketRow } from "../ticket-rows";
+
+/** The white box of ticket rows that Tickets and Reservations draw (MESITA-6959):
+ *  what is under way under Now, the rest under Earlier. `rows` come in order. */
+export function TicketList({ rows, onOpen }: { rows: TicketRow[]; onOpen: (row: TicketRow) => void }) {
+  const t = useT();
+  const under = rows.filter((row) => row.open);
+  const earlier = rows.filter((row) => !row.open);
+  return (
+    <View style={styles.box}>
+      {under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.now")}</Text> : null}
+      {under.map((row) => (
+        <Row key={row.key} row={row} onOpen={() => onOpen(row)} />
+      ))}
+      {earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.earlier")}</Text> : null}
+      {earlier.map((row) => (
+        <Row key={row.key} row={row} onOpen={() => onOpen(row)} />
+      ))}
+    </View>
+  );
+}
+
+/** One ticket: the place's photo, what it is, where and one fact, the amount
+ *  over its one status box. A waiting gift the guest sent keeps its Take back
+ *  (MESITA-4324) under it, beside the row's button and never inside it. */
+function Row({ row, onOpen }: { row: TicketRow; onOpen: () => void }) {
+  const t = useT();
+  const gift = row.kind === "gifts" ? (row.from as GiftLine) : null;
+  return (
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[row.title, row.detail, row.amount, row.status?.label, row.asks && t("tickets.answer")].filter(Boolean).join(", ")}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.open, pressed && pressedStyle]}
+      >
+        {row.photo ? <Image source={{ uri: row.photo }} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
+        <View style={styles.words}>
+          <Text role="strong" numberOfLines={1}>{row.title}</Text>
+          <Text role="small" tone="muted" numberOfLines={1}>{row.detail}</Text>
+        </View>
+        <View style={styles.side}>
+          {row.amount ? <Text role="payLine" numberOfLines={1}>{row.amount}</Text> : null}
+          <View style={styles.state}>
+            {row.asks ? <Text role="label">{t("tickets.answer")}</Text> : null}
+            {row.status ? <StatusBox status={row.status} /> : null}
+          </View>
+        </View>
+      </Pressable>
+      {gift?.takeBack ? <TakeBack row={gift} /> : null}
+    </View>
+  );
+}
+
+function TakeBack({ row }: { row: GiftLine }) {
+  const t = useT();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const takeBack = () => {
+    Alert.alert(t("tickets.gift.takeBackAmount", { amount: row.amount }), t("tickets.gift.takeBackBody", { place: row.place }), [
+      { text: "Keep it open", style: "cancel" },
+      {
+        text: "Take it back",
+        onPress: () => {
+          setBusy(true);
+          void takeBackGift(row.id)
+            .then((back) => toast(t("pay.send.backInBalance", { amount: moneyLabel(back.amountCents, back.currency) })))
+            .catch((err: unknown) => {
+              const code = err instanceof EdgeError ? err.code : "";
+              toast(t(GIFT_REFUSAL[code] ?? "pay.send.takeBackFailed"));
+            })
+            .finally(() => {
+              setBusy(false);
+              void client.invalidateQueries({ queryKey: WALLET_KEY });
+            });
+        },
+      },
+    ]);
+  };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Take back ${row.amount}`}
+      accessibilityState={{ busy }}
+      disabled={busy}
+      onPress={takeBack}
+      style={({ pressed }) => [styles.takeBack, pressed && pressedStyle]}
+    >
+      <Text role="label">Take back</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  when: { paddingHorizontal: space.sm, paddingTop: space.md, paddingBottom: space.xs },
+  row: { borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  open: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 6, paddingRight: space.md },
+  photo: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.bone },
+  words: { flex: 1, minWidth: 0 },
+  side: { alignItems: "flex-end", gap: space.xs, maxWidth: "60%" },
+  state: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.xs },
+  takeBack: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.border },
+});

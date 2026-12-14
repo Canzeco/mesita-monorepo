@@ -2,9 +2,7 @@
 // MESITA-6940 the phone keeps its own shorter list (Pato, 2026-12-14: "Only
 // top 20 cities. only north america or europe for the moment", then Asia and
 // ten for the United States): 31 cities, no Africa, no South America. The
-// guest web keeps its own list. A country's colour lives in theme
-// countryColors (the token lint); the icons carry the phone's IconName.
-import type { CountryId } from "@/theme";
+// guest web keeps its own list. The icons carry the phone's IconName.
 
 import { HERE } from "./device";
 import { DISTRITO_TEC, type ActiveLocation } from "./model";
@@ -12,10 +10,9 @@ import { DISTRITO_TEC, type ActiveLocation } from "./model";
 // THE CITIES SHORTCUT (MESITA-6504, Pato 2026-12-09: "its not a list of
 // places, but a shortcut to the city on the map, almost as saved locations";
 // "just mention the place and its a shortcut to teleport there"). Grouped by
-// continent, one colour per country (MESITA-6562, Pato 2026-12-10: "group by
-// continent. and different color per country"): North America (the United
-// States blue, Canada red, Mexico green), Europe, Africa and Asia (no
-// China: Mesita is blocked there). A fixed list of city
+// continent (MESITA-6562): North America, Europe and Asia (no China: Mesita
+// is blocked there); the Location page heads each country with its flag
+// (MESITA-6959). A fixed list of city
 // centres: picking one flies the map there and the map loads that area as
 // any move does. No counts: nothing here asks the backend.
 
@@ -68,8 +65,11 @@ export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): {
   return { north: city.lat + dLat, south: city.lat - dLat, east: city.lng + dLng, west: city.lng - dLng };
 }
 
+/** The phone's countries, ISO 3166-1 alpha-2, lower case. */
+export type CountryId = "mx" | "us" | "ca" | "gb" | "fr" | "es" | "it" | "de" | "nl" | "pt" | "jp" | "kr" | "sg" | "id" | "ae";
+
 export type Country = {
-  /** ISO 3166-1 alpha-2, lower case; its colour is theme countryColors[id]. */
+  /** ISO 3166-1 alpha-2, lower case: its flag is flagOf(id). */
   id: CountryId;
   /** i18n key of the country's name. */
   labelKey: string;
@@ -174,6 +174,11 @@ export const CONTINENTS: Continent[] = [
     ],
   },
 ];
+
+/** A country's flag emoji, from its two letters' regional indicators. */
+export function flagOf(id: CountryId): string {
+  return String.fromCodePoint(...[...id.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
 
 /** Every city in drawing order, with the country it belongs to. */
 export const ALL_CITIES: { city: City; country: Country }[] = CONTINENTS.flatMap((k) =>

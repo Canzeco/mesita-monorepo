@@ -20,7 +20,7 @@ The phone app's Business side reads the same `business-place-monitor-list` and d
 
 - **Boxes.** Every status box on Tickets takes its label and colour from the catalog, keyed by the server's `ticket_status` (`lib/ticket-status.ts`, `components/status-box.tsx`). An answer without the field (a cached read) is read by the catalog's own mapper, so a box is never blank.
 - **The clock.** A pending table whose time came reads Expired, and a confirmed one reads Completed four hours after its time, even on a list left open.
-- **Now and Earlier.** Tickets files a reservation under Now until its status is final and under Earlier after (`isOver` in `apps/mobile/src/features/reservations/status.ts` reads the catalog's final flag), never by the colour: a Completed table is green and a Declined one red, and both are Earlier.
+- **Now and Earlier.** Me › Reservations files a reservation under Now until its status is final and under Earlier after (`isOver` in `apps/mobile/src/features/reservations/status.ts` reads the catalog's final flag), never by the colour: a Completed table is green and a Declined one red, and both are Earlier.
 - **Notes, never a second status.** Extra facts are a quiet line, not a second box. On a reservation's card: when Mesita calls next, that the place offered other times or asked for a change, that a table is being moved, who cancelled, why it ended. On a gift's line: who sent or took it (a taken gift's credit lands at once, so the phone's "Ready in" note never shows). On a visit: credit taken back or given back, and on its page why a Cancelled one ended.
 - **The Home card.** Its red button says a live table's catalog label (Pending, Calling, Confirmed) in place of Reserve.
 

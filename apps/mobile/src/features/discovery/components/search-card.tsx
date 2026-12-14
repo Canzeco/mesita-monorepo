@@ -101,12 +101,16 @@ export function AddCard({
   empty,
   filterLabel,
   onAdd,
+  compact = false,
 }: {
   /** Omitted: the box it lies in (Home's banner, MESITA-6956). */
   width?: number;
   empty: boolean;
   filterLabel: string | null;
   onAdd: () => void;
+  /** Home's half-height banner (MESITA-6959): the headline beside Add a
+   *  place on one row, no second line. Search never sets it. */
+  compact?: boolean;
 }) {
   const t = useT();
   const line =
@@ -116,8 +120,25 @@ export function AddCard({
         ? t("search.add.nothing")
         : t("search.add.notYet");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t("home.addPlace.cta")} onPress={onAdd} style={[styles.add, styles.addFill, width === undefined ? null : { width }]} testID="search-add">
-      {({ pressed }) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("home.addPlace.cta")}
+      onPress={onAdd}
+      style={[styles.add, styles.addFill, compact && styles.addCompact, width === undefined ? null : { width }]}
+      testID="search-add"
+    >
+      {({ pressed }) =>
+        compact ? (
+          <>
+            <Text style={[styles.addHead, styles.addHeadCompact]} numberOfLines={2}>
+              {t("search.add.headline")}
+            </Text>
+            <View style={[styles.addCta, styles.addCtaCompact, pressed && styles.ctaPressed]}>
+              <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
+              <Text role="label">{t("home.addPlace.cta")}</Text>
+            </View>
+          </>
+        ) : (
         <>
           <Text style={styles.addHead}>{t("search.add.headline")}</Text>
           <Text style={styles.addLine}>{line}</Text>
@@ -127,7 +148,8 @@ export function AddCard({
             <Text role="label">{t("home.addPlace.cta")}</Text>
           </View>
         </>
-      )}
+        )
+      }
     </Pressable>
   );
 }
@@ -175,6 +197,9 @@ const styles = StyleSheet.create({
   // The web's h-full min-h-0 py-3.
   addFill: { flex: 1, paddingVertical: 12 },
   addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.paper, textAlign: "center" },
+  addCompact: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
+  addHeadCompact: { flexShrink: 1, textAlign: "left" },
+  addCtaCompact: { marginTop: 0 },
   addLine: { ...text.sm, color: colors.onInkSoft, textAlign: "center" },
   addCta: {
     marginTop: 8,

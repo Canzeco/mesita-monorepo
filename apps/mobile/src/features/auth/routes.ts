@@ -25,7 +25,7 @@ export const ME_PAGES: readonly string[] = [
   "phone",
   "partners",
   "reservations",
-  // A redirect: reservations are inside Tickets (MESITA-6795).
+  // A redirect to Reservations (MESITA-6795, MESITA-6959).
   "bookings",
   "notifications",
   "tickets",

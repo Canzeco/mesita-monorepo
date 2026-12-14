@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
-import { InstagramChannelMark } from "@/components/channel-marks";
 import { Icon } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
 import { SettingsGroup } from "@/components/settings-row";
@@ -148,9 +147,11 @@ export function InstagramScreen() {
   if (!current || editing) {
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SettingsGroup title={t("me.onboarding.instagramTitle")}>
+        <Hero title={current ? `@${current}` : t("me.onboarding.instagramTitle")}>
+          {current ? null : <Text role="small" tone="muted" style={styles.center}>{t(ADD_LINE)}</Text>}
+        </Hero>
+        <SettingsGroup>
           <View style={styles.stack}>
-            {current ? null : <Text role="small" tone="muted">{t(ADD_LINE)}</Text>}
             {/* The @ is fixed (MESITA-5301): a typed or pasted "@" is dropped. */}
             <Field
               label={t("me.instagram.usernameLabel")}
@@ -161,8 +162,8 @@ export function InstagramScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            {current ? <Text role="caption" tone="muted">{t("me.instagram.newHandle", { handle: current })}</Text> : null}
-            {said ? <Text role="caption" tone="danger">{said}</Text> : null}
+            {current ? <Text role="small" tone="muted">{t("me.instagram.newHandle", { handle: current })}</Text> : null}
+            {said ? <Text role="small" tone="danger">{said}</Text> : null}
             <Button label={busy ? "Saving…" : current ? "Save" : "Continue"} busy={busy} disabled={handle.trim().length < 1} onPress={save} />
             {current ? (
               <View style={styles.pair}>
@@ -174,9 +175,9 @@ export function InstagramScreen() {
                 </View>
               </View>
             ) : null}
-            <Text role="caption" tone="muted" style={styles.center}>{t("me.instagram.noPassword")}</Text>
           </View>
         </SettingsGroup>
+        <Text role="small" tone="muted" style={styles.under}>{t("me.instagram.noPassword")}</Text>
       </ScrollView>
     );
   }
@@ -191,88 +192,108 @@ export function InstagramScreen() {
           ? t("me.instagram.codeFailed")
           : null;
 
-  // THE WEB'S LAST ME › INSTAGRAM (MESITA-6345, its InstagramModal on a white
-  // page): a "Your Instagram" panel with the mark's chip, the handle over its
-  // status (MESITA-6267, so a long handle fits) and Edit; then Verify or the
-  // off line; then a "Photo" panel with one grey button.
+  // ME › INSTAGRAM (MESITA-6959): a centred hero (the mark in a grey
+  // circle, the handle, its state), then one card of rows (Handle, Profile
+  // photo), then a small line under it; verifying follows.
+  const photo = profile && !profile.socialLock ? profile : null;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <SettingsGroup title={t("me.onboarding.instagramTitle")}>
-        <View style={styles.stack}>
-          <View style={styles.handleRow}>
-            <View style={styles.chip}>
-              <InstagramChannelMark size={18} />
-            </View>
-            <View style={styles.handle}>
-              <Text role="strong" numberOfLines={1}>{`@${current}`}</Text>
-              <View style={styles.status}>
-                <InstagramMark verified={proved} />
-                <Text role="small" tone="muted">{proved ? "Verified" : "Not verified"}</Text>
-              </View>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={12} style={styles.edit}>
-              <Text role="label" tone="muted" style={styles.underline}>Edit</Text>
-            </Pressable>
-          </View>
-          {claim ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("me.instagram.codeSpoken", { code: claim.code })}
-                // The code goes to the clipboard, as its spoken label says; it is
-                // not sent until the Instagram link opens.
-                onPress={() => {
-                  void Clipboard.setStringAsync(claim.code)
-                    .then(() => setSaid(t("me.instagram.codeCopied")))
-                    .catch(() => setSaid(t("me.instagram.copyFailed")));
-                }}
-                style={({ pressed }) => [styles.code, pressed && pressedStyle]}
-              >
-                <Text role="strong">{claim.code}</Text>
-                <Icon name="copy" size={16} />
-              </Pressable>
-              <Text role="caption" tone="muted">{t("me.instagram.pasteCode", { account: claim.account, handle: claim.handle })}</Text>
-              <Button
-                label="Send my code on Instagram"
-                icon="send"
-                onPress={() => {
-                  if (!claim.link) return;
-                  void openExternal(claim.link).then((opened) => opened && setSent(true));
-                }}
-              />
-              {sent && problem !== "wrong_account" ? (
-                <View style={styles.waiting}>
-                  <Spinner />
-                  <Text role="caption" tone="muted">{t("me.instagram.waiting")}</Text>
-                </View>
-              ) : null}
-            </>
-          ) : !proved ? (
-            <>
-              {live ? <Button label="Verify" busy={busy} onPress={start} /> : null}
-              {channel.data?.channel === "off" ? <Text role="caption" tone="muted" style={styles.center}>{t("me.instagram.verifyOff")}</Text> : null}
-            </>
-          ) : null}
-          {problemLine ? <Text role="caption" tone="danger">{problemLine}</Text> : null}
-          {said ? <Text role="caption" tone="muted">{said}</Text> : null}
+      <Hero title={`@${current}`}>
+        <View style={styles.status}>
+          <InstagramMark verified={proved} />
+          <Text role="small" tone="muted">{proved ? "Verified" : "Not verified"}</Text>
         </View>
+      </Hero>
+      <SettingsGroup>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Handle @${current}, Edit`}
+          onPress={() => setEditing(true)}
+          style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+        >
+          <Text role="label">Handle</Text>
+          <Text role="small" tone="muted" numberOfLines={1} style={styles.value}>{`@${current}`}</Text>
+          <Text role="label">Edit</Text>
+        </Pressable>
+        {photo ? <PhotoRow handle={photo.instagramHandle ?? ""} /> : null}
       </SettingsGroup>
-      {profile && !profile.socialLock ? <PhotoButton state={profile.instagramPhotoState} handle={profile.instagramHandle ?? ""} /> : null}
+      {photo ? <PhotoLine state={photo.instagramPhotoState} /> : null}
+      {claim ? (
+        <View style={styles.stack}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("me.instagram.codeSpoken", { code: claim.code })}
+            // The code goes to the clipboard, as its spoken label says; it is
+            // not sent until the Instagram link opens.
+            onPress={() => {
+              void Clipboard.setStringAsync(claim.code)
+                .then(() => setSaid(t("me.instagram.codeCopied")))
+                .catch(() => setSaid(t("me.instagram.copyFailed")));
+            }}
+            style={({ pressed }) => [styles.code, pressed && pressedStyle]}
+          >
+            <Text role="strong">{claim.code}</Text>
+            <Icon name="copy" size={16} />
+          </Pressable>
+          <Text role="small" tone="muted">{t("me.instagram.pasteCode", { account: claim.account, handle: claim.handle })}</Text>
+          <Button
+            label="Send my code on Instagram"
+            icon="send"
+            onPress={() => {
+              if (!claim.link) return;
+              void openExternal(claim.link).then((opened) => opened && setSent(true));
+            }}
+          />
+          {sent && problem !== "wrong_account" ? (
+            <View style={styles.waiting}>
+              <Spinner />
+              <Text role="small" tone="muted">{t("me.instagram.waiting")}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : !proved ? (
+        <>
+          {live ? <Button label="Verify" busy={busy} onPress={start} /> : null}
+          {channel.data?.channel === "off" ? <Text role="small" tone="muted" style={styles.center}>{t("me.instagram.verifyOff")}</Text> : null}
+        </>
+      ) : null}
+      {problemLine ? <Text role="small" tone="danger" style={styles.under}>{problemLine}</Text> : null}
+      {said ? <Text role="small" tone="muted" style={styles.under}>{said}</Text> : null}
     </ScrollView>
   );
 }
 
-/** The photo yes as one button (MESITA-5301), the web's PhotoButton: each
- *  tap says yes again; the server copies it at the next DM check. A tap asks
- *  first, and the server takes one yes an hour (MESITA-5342). */
-function PhotoButton({ state, handle }: { state: Profile["instagramPhotoState"]; handle: string }) {
+/** The page's centred top: the Instagram mark in a grey circle (no colour),
+ *  the title large, then what sits under it. */
+function Hero({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <View style={styles.hero}>
+      <View style={styles.circle}>
+        <Icon name="instagram" size={32} strokeWidth={2} />
+      </View>
+      <Text role="title" numberOfLines={1} style={styles.center}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** The line under the card, the catalogs' me.instagram.photoLine, one per
+ *  state the server sends (MESITA-5941); "off" has none. */
+function PhotoLine({ state }: { state: Profile["instagramPhotoState"] }) {
+  const t = useT();
+  const shown = state ?? "not_live";
+  if (shown === "off") return null;
+  return <Text role="small" tone="muted" style={styles.under}>{t(`me.instagram.photoLine.${shown}`)}</Text>;
+}
+
+/** The photo yes as one row (MESITA-5301, MESITA-6959), the web's
+ *  PhotoButton: each tap says yes again; the server copies it at the next DM
+ *  check. A tap asks first, and the server takes one yes an hour
+ *  (MESITA-5342). */
+function PhotoRow({ handle }: { handle: string }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
-  // The line under the button is the catalogs' me.instagram.photoLine, one
-  // per state the server sends (MESITA-5941); "off" has none.
-  const shown = state ?? "not_live";
-  const line = shown === "off" ? null : t(`me.instagram.photoLine.${shown}`);
   const save = () => {
     setAsking(false);
     setBusy(true);
@@ -287,13 +308,21 @@ function PhotoButton({ state, handle }: { state: Profile["instagramPhotoState"];
       .finally(() => setBusy(false));
   };
   return (
-    <SettingsGroup title={t("me.instagram.photoTitle")}>
-      <View style={styles.stack} testID="instagram-photo">
-        <Button kind="grey" icon="instagram" label={t("me.instagram.useButton")} busy={busy} onPress={() => !busy && setAsking(true)} />
-        {line ? <Text role="caption" tone="muted" style={styles.center}>{line}</Text> : null}
-        <InstagramPhotoAsk handle={handle} open={asking} onConfirm={save} onCancel={() => setAsking(false)} />
-      </View>
-    </SettingsGroup>
+    <View testID="instagram-photo">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("me.instagram.useButton")}
+        accessibilityState={{ busy }}
+        disabled={busy}
+        onPress={() => !busy && setAsking(true)}
+        style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      >
+        <Text role="label">Profile photo</Text>
+        <Text role="small" tone="muted" numberOfLines={1} style={styles.value}>{t("me.instagram.useButton")}</Text>
+        {busy ? <Spinner /> : <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.muted} />}
+      </Pressable>
+      <InstagramPhotoAsk handle={handle} open={asking} onConfirm={save} onCancel={() => setAsking(false)} />
+    </View>
   );
 }
 
@@ -301,16 +330,16 @@ const styles = StyleSheet.create({
   // White, as every web Me page was (MESITA-4000).
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: space.lg, gap: space.lg },
-  stack: { gap: space.md, paddingTop: space.xs },
-  handleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  chip: { width: 36, height: 36, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  handle: { flex: 1, minWidth: 0, gap: 2 },
+  hero: { alignItems: "center", gap: space.sm, paddingTop: space.md },
+  circle: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
+  stack: { gap: space.md },
+  row: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.md },
+  value: { flex: 1, minWidth: 0, textAlign: "right" },
   status: { flexDirection: "row", alignItems: "center", gap: 6 },
-  edit: { minHeight: 44, justifyContent: "center" },
-  underline: { textDecorationLine: "underline" },
   code: { minHeight: 48, flexDirection: "row", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   waiting: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   center: { textAlign: "center" },
+  under: { paddingHorizontal: space.xs },
   pair: { flexDirection: "row", gap: space.sm },
   half: { flex: 1 },
 });

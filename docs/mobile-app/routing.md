@@ -43,14 +43,15 @@ src/app/
       receipt.tsx             a paid bill (no bar)
       bid.tsx                 Bid Credits: send a bid, the live bid
       bid-how.tsx             How it works, from Bid Credits
+      bid-soon.tsx            Bid Credits while bids are off: a pushed page, never a sheet (MESITA-6959)
       add-card.tsx            Add card from a bid: Me's screen, so Back returns to the bid
       gift/[token].tsx        a gift link
     me/
       _layout.tsx             Me's stack
       index.tsx               Me; Reservations is a tile (MESITA-6716)
-      profile plan instagram phone notifications tickets saved settings partners
+      profile plan instagram phone notifications reservations tickets saved settings partners
       visit credit gift bid refunds card saved-card add-card contact integrations share delete
-      bookings.tsx reservations.tsx   redirect to /me/tickets?tab=reservations
+      bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx  suspended.tsx
@@ -58,11 +59,11 @@ src/app/
   place/
     add.tsx  add-done.tsx                     Add a place and its Checkout return
     upgrade.tsx                               Find your place
-    [id]/ index menu contact offers upgrade
+    [id]/ index menu contact offers upgrade bid-soon
   reserve/                                    modal task, members only
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its modal and guard apply
     [placeId].tsx                             one screen
-  reservations/ index.tsx (→ /me/tickets?tab=reservations), [id]/ index reschedule
+  reservations/ index.tsx (→ /me/reservations), [id]/ index reschedule
   social/ person report
   wallet/
     send.tsx                                  pick a place, then send
