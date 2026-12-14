@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(190);
+select plan(191);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1498,8 +1498,8 @@ select is(
 select is(
   (select array_agg(enumlabel::text order by enumsortorder) from pg_enum
     where enumtypid = 'public.place_state'::regtype),
-  array['active', 'paused', 'archived'],
-  'place_state is active / paused / archived (lead and the review labels are gone)'
+  array['active', 'paused', 'archived', 'building'],
+  'place_state is active / paused / archived / building (a new place builds hidden, MESITA-6926)'
 );
 
 select is(
@@ -1765,7 +1765,7 @@ select ok(
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000002804', 'mesita-2804-enriched', 'active', 'generating', 'USD', 'Unstick Enriched Probe'),
-  ('00000000-0000-4000-8000-000000002805', 'mesita-2804-never', 'active', 'generating', 'USD', 'Unstick Never Probe');
+  ('00000000-0000-4000-8000-000000002805', 'mesita-2804-never', 'building', 'generating', 'USD', 'Unstick Never Probe');
 update public.place_google set google_name = 'Unstick Enriched Probe' where place_id = '00000000-0000-4000-8000-000000002804';
 update public.place_enrichment set enriched_at = now() - interval '3 days' where place_id = '00000000-0000-4000-8000-000000002804';
 update public.place_google set google_name = 'Unstick Never Probe' where place_id = '00000000-0000-4000-8000-000000002805';
@@ -1811,8 +1811,13 @@ select is(
 );
 select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
-  'failed',
-  'a stuck place never enriched goes to failed'
+  'ready',
+  'a stuck place never enriched goes back to ready on its quick profile (MESITA-6926)'
+);
+select is(
+  (select status::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
+  'active',
+  'a stuck first build is published: a new place is never left hidden (MESITA-6926)'
 );
 select is(
   (select count(*)::int from public.place_enrichment_runs
