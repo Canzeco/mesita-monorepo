@@ -10,7 +10,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 
 | Address | Page | Who | What it is |
 |---|---|---|---|
-| `/` | Landing and sign-in | everyone | What Mesita does for a place; Sign in with Google |
+| `/` | Sign-in | everyone | Sign in with Google, no landing (MESITA-6857) |
 | `/places` | Places | signed in | Your places, the one you are working on, Add a place |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
