@@ -3,158 +3,140 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Compass, Smartphone, Store } from "lucide-react";
+import { Compass, Gift, Smartphone, Store, type LucideIcon } from "lucide-react";
 import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
 
-// THE WIDE TOP MENU (MESITA-6879, Pato 2026-12-13: "for the web app better
-// just Mesita (Discover) (Get App), better a top menu"; it replaces the side
-// menu of MESITA-6673…6877). From md (768px) up, a 72px white bar across the
-// window, sticky:
+// THE WIDE SIDE MENU (MESITA-6673, Pato 2026-12-11: "make mesita web a
+// lateral menu again. it looks far cleaner for web"; it replaces MESITA-6611's
+// top bar). From md (768px) up, a 220px white column (MESITA-6682, Pato: the
+// wine "gives me fatigue … keep the all white"; it was wine #940543)
+// down the window's left, sticky, the window's height, on every route
+// (/business too):
 //
-//            [M] Mesita   ◎ Discover   ▯ Get App ▾      (centred, MESITA-6881)
-//                                        ├ Mesita for Consumers
-//                                        └ Mesita for Business
+//   ⌂ Mesita
+//   (Home)
+//    Search
+//    Business
+//   ...
+//   [App]
 //
-// The tile and word link Discover. Get App opens a small menu with the two
-// apps' pages, /app and /business. Create and Referrals left the wide menu
-// (their pages stay; the phone's bottom bar keeps all four). Below md the
-// phone header and the bottom bar stay.
+// The white mark and "Mesita" link Home. MESITA-6681 (Pato: "use icons in
+// home search and business. do this: Home Search / Business Referrals Add
+// Place Get App"): every row has its icon, in two groups split by a gap:
+// Discover (MESITA-6683: Home and Search merged), then Business, Referrals
+// (the Referrals modal) and Get the app (the Get the app modal); Add a place
+// left the menu in MESITA-6686 (it stays on /business).
+// THE MENU SINCE MESITA-6706 (Pato 2026-12-11): two groups split by a gap,
+// Create (/create, one big field that opens Add a place) · Discover, then
+// Consumers (/app, the apps page) · Businesses (/business) · Referrals (the
+// Referrals modal); a Get App button (the Get the app modal) at the foot.
+// MESITA-6843 (Pato 2026-12-13): Discover · Create, then Consumer · Business
+// · Referrals, singular, and the foot button reads App.
+// BACK SINCE MESITA-6884 (Pato 2026-12-13 picked the side menu over
+// MESITA-6879's top bar): Discover · Referrals · Get App, with Consumer and
+// Business nested under Get App, the phone bar's items (Create is a bar on
+// Discover, MESITA-6880); a #d4d4d4 border at its right (MESITA-6883).
+// The lit row is white with wine words. Below md the phone header and the
+// bottom bar stay, and /business its own wrapping header.
+const ITEM =
+  "flex h-[52px] w-full items-center gap-4 rounded-[10px] px-3 text-base whitespace-nowrap text-[#141414] transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]";
+// INSTAGRAM'S FEEL (MESITA-6690, Pato: "the lateral menu must feel like the
+// instagram lateral menu"): no filled pill; the page you are on is bold
+// with a thicker, filled-in icon, the rest regular with thin icons.
+const ITEM_ON = "font-bold";
+const ITEM_OFF = "font-normal";
+
+function Row({
+  icon: Icon,
+  label,
+  on = false,
+  href,
+  onOpen,
+  sub = false,
+}: {
+  icon: LucideIcon;
+  label: string;
+  on?: boolean;
+  href?: string;
+  onOpen?: () => void;
+  /** A nested row, under Get App: shorter, smaller (MESITA-6877). */
+  sub?: boolean;
+}) {
+  const inner = (
+    <>
+      <Icon className={sub ? "h-[22px] w-[22px] shrink-0" : "h-[26px] w-[26px] shrink-0"} strokeWidth={on ? 2.4 : 1.8} aria-hidden />
+      <span className="truncate">{label}</span>
+    </>
+  );
+  const className = cn(ITEM, sub && "h-11 text-[15px]", on ? ITEM_ON : ITEM_OFF);
+  if (href && !onOpen)
+    return (
+      <Link href={href} aria-current={on ? "page" : undefined} className={className}>
+        {inner}
+      </Link>
+    );
+  return (
+    <button type="button" onClick={onOpen} className={className}>
+      {inner}
+    </button>
+  );
+}
+
 export function TopBar() {
   const t = useT();
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
-  const consumers = isAtRoute(pathname, routeHref("app"));
   const business = isAtRoute(pathname, routeHref("business"));
-  const discover = lit === "home" || lit === "search";
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  // The Get App menu closes on a click outside it and on Escape.
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
-
-  const apps = [
-    {
-      href: routeHref("app"),
-      Icon: Yum,
-      tile: "bg-[#940543]",
-      title: t("guest.apps.forConsumers"),
-      line: t("guest.apps.consumerLine"),
-      on: consumers,
-    },
-    {
-      href: routeHref("business"),
-      Icon: Store,
-      tile: "bg-[#2563eb]",
-      title: t("guest.apps.forBusinesses"),
-      line: t("guest.apps.businessLine"),
-      on: business,
-    },
-  ];
-
+  const consumers = isAtRoute(pathname, routeHref("app"));
   return (
-    <header
-      className="guest-web sticky top-0 z-40 hidden h-[72px] w-full shrink-0 items-center justify-center gap-6 border-b border-[#d4d4d4] bg-white px-8 text-[#141414] md:flex"
+    <aside
+      className="guest-web sticky top-0 hidden h-dvh w-[244px] shrink-0 flex-col border-r border-[#d4d4d4] bg-white px-3 pt-7 pb-6 text-[#141414] md:flex"
       data-guest-top-bar
     >
       <Link
         href={routeHref("home")}
-        className="flex items-center gap-2.5 rounded-lg p-1 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        className="flex w-fit items-center gap-2.5 rounded-lg p-1.5 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
         data-home-wordmark
       >
-        {/* The white M on the guest app's wine tile (MESITA-6755). */}
+        {/* The white M on the guest app's wine tile, the same tile as its app
+            icon (MESITA-6755, Pato: "put mesita M logo inside a background"). */}
         <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#940543]">
           <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
         </span>
+        {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
         <span className="font-extrabold">Mesita</span>
       </Link>
-      <nav aria-label={t("guest.nav.label")} className="flex items-center gap-2">
-        <Link
-          href={routeHref("home")}
-          aria-current={discover ? "page" : undefined}
-          className={cn(
-            "flex h-11 items-center gap-2 rounded-full px-4 text-base transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]",
-            discover ? "font-bold" : "font-normal",
-          )}
-        >
-          <Compass className="size-[22px]" strokeWidth={discover ? 2.4 : 1.8} aria-hidden />
-          {t("guest.nav.discover")}
-        </Link>
-        <div ref={box} className="relative" data-menu-get-app>
-          {/* A plain item like Discover, no black pill (MESITA-6881, Pato:
-              "get app must not be black special button"). */}
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-haspopup="true"
-            onClick={() => setOpen((v) => !v)}
-            className={cn(
-              "flex h-11 items-center gap-2 rounded-full px-4 text-base transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]",
-              consumers || business ? "font-bold" : "font-normal",
-            )}
-          >
-            <Smartphone className="size-[22px]" strokeWidth={consumers || business ? 2.4 : 1.8} aria-hidden />
-            {t("guest.nav.getApp")}
-            <ChevronDown className={cn("size-4 transition", open && "rotate-180")} strokeWidth={2.4} aria-hidden />
-          </button>
-          {open ? (
-            <div className="absolute top-[54px] left-1/2 flex w-[340px] -translate-x-1/2 flex-col gap-1 rounded-2xl border border-[#ebebeb] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
-              {apps.map(({ href, Icon, tile, title, line, on }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setOpen(false)}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3.5 rounded-xl p-3 transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]",
-                    on && "bg-[#f5f5f5]",
-                  )}
-                >
-                  <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl text-white", tile)}>
-                    <Icon className="size-6" strokeWidth={2} aria-hidden />
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-base font-bold">{title}</span>
-                    <span className="text-sm text-[#5c5c5c]">{line}</span>
-                  </span>
-                </Link>
-              ))}
-              {/* Terms and Privacy, small, under the two apps (they sat at
-                  the side menu's foot, MESITA-6804). */}
-              <div className="flex justify-center gap-5 pt-1">
-                {(["terms", "privacy"] as const).map((page) => (
-                  <Link
-                    key={page}
-                    href={`/${page}`}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center rounded text-[13px] text-[#666666] outline-none hover:text-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414]"
-                  >
-                    {t(`guest.apps.${page}`)}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : null}
+      {/* THE MENU SINCE MESITA-6877 (Pato 2026-12-13: "the menu must say
+          Discover, Create, Referrals, Get App (Get App must contain both the
+          landing page for businesses and for consumers, but kinda nested)";
+          "remove the get app black button below"): four rows in the menu's
+          middle, Get App's two pages indented under it. */}
+      <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
+        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={lit === "home" || lit === "search"} />
+        <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
+        <Row icon={Smartphone} label={t("guest.nav.getApp")} href={routeHref("app")} on={consumers || business} />
+        <div className="flex flex-col gap-0.5 pl-6" data-menu-get-app>
+          {/* A hungry smile for Consumer (MESITA-6874). */}
+          <Row icon={Yum} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} sub />
+          <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} sub />
         </div>
       </nav>
-    </header>
+      {/* Terms and Privacy left the Consumers page for here (MESITA-6804). */}
+      <div className="-mb-3 flex justify-center gap-5">
+        {(["terms", "privacy"] as const).map((page) => (
+          <Link
+            key={page}
+            href={`/${page}`}
+            className="flex min-h-11 items-center rounded text-[13px] text-[#666666] outline-none hover:text-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414]"
+          >
+            {t(`guest.apps.${page}`)}
+          </Link>
+        ))}
+      </div>
+    </aside>
   );
 }

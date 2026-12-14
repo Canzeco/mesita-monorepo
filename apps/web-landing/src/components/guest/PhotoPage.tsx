@@ -87,7 +87,7 @@ export function PhotoPage({
           embedded
             ? "min-h-[560px]"
             : bar
-              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100dvh-72px)]"
+              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-dvh"
               : "min-h-dvh",
         )}
       >
