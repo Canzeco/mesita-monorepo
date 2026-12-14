@@ -4,13 +4,14 @@ import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
 
 import { PaletteProvider } from "@/components/palette";
 import { SideMenu, type MenuItem } from "@/components/side-menu";
+import { useAuthMetadata } from "@/features/auth";
 import { Spinner } from "@/components/spinner";
 import { TopBar } from "@/components/top-bar";
 import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, isPerformance, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
@@ -91,7 +92,13 @@ function Frame({ children }: { children: ReactNode }) {
   // MESITA-6729: the money pages lock until Stripe charges and the Credit
   // Account is signed; Payments wears "Complete" until onboarding is done.
   const locked = read ? !paymentsOn(read.onboarding) : false;
+  // The Account row's face (MESITA-6846): Google's photo, else the initials
+  // of Google's name or of the email.
+  const meta = useAuthMetadata();
+  const text = (k: string) => (typeof meta?.[k] === "string" && meta[k] ? (meta[k] as string) : null);
+  const face = { photo: text("avatar_url") ?? text("picture"), initials: initialsOf(text("full_name") ?? text("name"), data?.email ?? text("email")) };
   const menu = menuOf({
+    face,
     pathname,
     placeId,
     place: current,
@@ -157,7 +164,7 @@ function Frame({ children }: { children: ReactNode }) {
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
-        rows={menu.rows.map(item)}
+        sections={menu.sections.map((sec) => ({ key: sec.key, label: sec.label, rows: sec.rows.map(item) }))}
         account={item(menu.account)}
       />
     </View>
