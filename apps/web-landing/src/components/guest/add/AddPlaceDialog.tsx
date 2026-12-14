@@ -29,16 +29,20 @@ import { ADD_PLACE_EVENT } from "./open-add-place";
 // (`?place_create=<row>`), the dialog waits for the place, made with no
 // owner, and opens it; it is claimed later. Mounted once in the shell;
 // opened by openAddPlace().
+// MESITA-6926: a new place is building until its first build ends (about two
+// minutes): the dialog says "Building the profile…" and keeps asking every
+// 3 s; after 5 minutes it says the place will appear shortly.
 
 const LOOKUP_REST_MS = 250;
-const POLL_MS = 2500;
+const POLL_MS = 3000;
+const BUILD_WAIT_MS = 5 * 60_000;
 
 type Step =
   | { kind: "closed" }
   | { kind: "find" }
   | { kind: "onMesita"; row: AddSuggestion }
   | { kind: "pay"; row: AddSuggestion }
-  | { kind: "back"; rowId: string; name: string | null; failed: boolean };
+  | { kind: "back"; rowId: string; name: string | null; failed: boolean; building?: boolean; slow?: boolean };
 
 const FIELD =
   "border-border focus:border-foreground h-12 w-full rounded-xl border bg-card px-4 text-base outline-none transition md:text-[15px]";
@@ -109,10 +113,24 @@ export function AddPlaceDialog() {
   useEffect(() => {
     if (!backRow) return;
     let stop = false;
+    let buildStarted: number | null = null;
     const tick = async () => {
       try {
         const pay = await addPayment(browserSupabase(), backRow);
         if (stop) return;
+        if (pay.status === "created" && pay.place?.building) {
+          // Made, still building (MESITA-6926): wait, then say it is coming.
+          buildStarted ??= Date.now();
+          const slow = Date.now() - buildStarted >= BUILD_WAIT_MS;
+          setStep((s) =>
+            s.kind === "back" && s.rowId === backRow
+              ? { ...s, name: pay.name, building: true, slow }
+              : s,
+          );
+          if (slow) return;
+          if (!stop) setTimeout(() => void tick(), POLL_MS);
+          return;
+        }
         if (pay.status === "created" && pay.place) {
           close();
           router.push(placeHref(pay.place.slug || pay.place.id));
@@ -213,6 +231,11 @@ export function AddPlaceDialog() {
     setBusy(false);
     if (answer.kind === "free") {
       openApp();
+      return;
+    }
+    if (answer.kind === "exists" && answer.building) {
+      // Another add is building it (MESITA-6926): it opens in about two minutes.
+      setError(t("guest.addPlace.buildingSlow"));
       return;
     }
     if (answer.kind === "exists") {
@@ -401,6 +424,15 @@ export function AddPlaceDialog() {
             <button type="button" onClick={close} className={SECONDARY}>
               {t("guest.addPlace.close")}
             </button>
+          ) : shownStep.slow ? (
+            <p role="status" className="text-muted-foreground text-[15px]">
+              {t("guest.addPlace.buildingSlow")}
+            </p>
+          ) : shownStep.building ? (
+            <p role="status" className="text-muted-foreground flex items-center gap-2 text-[15px]">
+              <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
+              {t("guest.addPlace.building")}
+            </p>
           ) : (
             <div className="bg-fill h-1.5 overflow-hidden rounded-full">
               <div className="bg-foreground h-full w-1/3 animate-pulse rounded-full" />

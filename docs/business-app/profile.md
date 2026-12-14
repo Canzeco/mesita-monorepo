@@ -34,6 +34,6 @@ The **Links** box has one row per link, the field with its number under it and O
 
 **Reviews** is the last box, read-only, for the whole team. It shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
 
-## Enriching
+## Building
 
-While the place's `content_state` is generating, the page header wears an **Enriching** tag. How a profile is filled is [Enrichment](../enrichment/README.md).
+A new place is built before anyone sees it ([Create](../creation/create.md)); there is no in-progress tag on the page. How a profile is filled is [Enrichment](../enrichment/README.md).

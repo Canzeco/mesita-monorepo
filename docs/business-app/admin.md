@@ -18,10 +18,9 @@ How popular Mesita thinks the place is, in the Popular Organic lane, without Pre
 
 What Google and Mesita say about the place's profile (`StateCard.tsx`). Read-only; the writes are Special actions.
 
-- **Created**: the row carries Google's place id (`google_place_id`), so the pipeline has something to start from. False means nothing can enrich the place until one lands.
+- **Created**: the row carries Google's place id (`google_place_id`), so the pipeline has something to start from. False means nothing can build the place until one lands.
 - **Pulsing**: Google's own word on the business, `business_state`, with the day Mesita last heard it. OPERATIONAL is true ("Open and trading"); CLOSED_TEMPORARILY and CLOSED_PERMANENTLY are false, and a closed status disables the place on Mesita by trigger. Google saying OPERATIONAL again does not re-enable it; Enable is staff's. A Fast Update refreshes it.
-- **Enriching**: an Enrich run is in flight (`content_state = generating`). Nothing is saved until it finishes.
-- **Enriched**: an Enrich run completed (`enriched_at`, with its date). A live run shows Enriching instead.
+- **Enriched**: a build completed (`enriched_at`, with its date): Create's own, or a later Rebuild. False means the place is live on Create's quick profile because its first build failed; its next view retries.
 - **Premier**: the paid plan, from `places.boost_tier`; the chip is Off or the plan. Guests buy it from the place's ⋯ menu; see [Premier](../premier/README.md).
 - **Disabled**: guests cannot reach the place. True when `places.state` is not `active`: no guest surface resolves it and it leaves the discovery pool. False reads "Enabled — on every consumer surface, and in the discovery pool."
 

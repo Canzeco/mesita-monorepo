@@ -4,7 +4,7 @@
 //   0 Seed → 1 Details → 2 Serp → 3 Links → 4 Social
 //     → 5 Reviews → 6 Images → 7 Description → 8 Vectors
 //   CREATE runs 0–8, the whole pipeline (MESITA-6926).
-//   REBUILD (flow id `enrich`) runs 1–8 again, on unclaimed places only.
+//   REBUILD (flow id `enrich`) runs 1–8 again, only on places with no owner.
 //
 // THE NUMBER IS THE LADDER'S, NOT THE FLOW'S. This file used to number each
 // flow from 1 by position, so `details` was chip 3 on Create and chip 2 on

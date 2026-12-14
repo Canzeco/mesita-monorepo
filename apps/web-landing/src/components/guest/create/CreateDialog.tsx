@@ -72,7 +72,8 @@ export function CreateDialog({
     if (answer.kind === "free") {
       onClose();
       openApp();
-    } else if (answer.kind === "exists") onOpenPlace(placeHref(answer.slug || answer.id));
+    } else if (answer.kind === "exists" && answer.building) setError(t("guest.addPlace.buildingSlow"));
+    else if (answer.kind === "exists") onOpenPlace(placeHref(answer.slug || answer.id));
     else if (answer.kind === "code") code.reject(answer.message);
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };

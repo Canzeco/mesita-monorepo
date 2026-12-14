@@ -42,11 +42,11 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 **The row.**
 
 - First column: a pill, green **Mesita** when Mesita holds the place, muted **Google only** when it does not. Google only is not a failure. Under 640 px the pill moves into the Place cell.
-- Then the place's general states (Created, Pulsing, Enriching, Enriched, Disabled, Deleted), its **Premier** tier as a chip (Off · Pro · Max), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
-- At the row end: a Mesita row has **Open** and **Enrich**; a Google-only row has **Create**, and gains Open and Enrich once Mesita holds it.
+- Then the place's general states (Building, Pulsing, Rebuilding, Built, Disabled, Deleted), its **Premier** tier as a chip (Off · Pro · Max), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
+- At the row end: a Mesita row has **Open** and **Rebuild**; a Google-only row has **Create**, and gains Open and Rebuild once Mesita holds it.
 - 50 rows a page, with Previous · "1–50 of N" · Next under the table.
 
-**Enrich** runs the full Enricher, paid, and asks first every time (an already enriched place says so in the confirm). The row then reads Enriching until a fresh catalogue read says otherwise.
+**Rebuild** runs the whole build again, paid, on a place with no owner, and asks first every time (an already built place says so in the confirm). The row then reads Rebuilding until a fresh catalogue read says otherwise.
 
 **Create on open.** A Google-only row's name links to Google Maps, unless Configurations › Creation › "Create the profile on open · admin app" is on. Then the name creates the place and opens it (`admin-place-create` with `onOpen: true`, refused 403 `create_on_open_off` when the switch is off). The Create button is never gated.
 

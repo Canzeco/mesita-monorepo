@@ -125,6 +125,11 @@ export const UPDATION_FAQS: readonly Faq[] = [
           Rebuild runs only on places with no owner. It rewrites the text, photos and links. It never overwrites
           a field a person pinned by hand.
         </p>
+        <p>
+          &quot;Owner&quot; means a verified owner on the place&apos;s team today. A claim Mesita has not approved yet is
+          not an owner, so Rebuild still runs. If the owner leaves the place (they must, before they can delete
+          their account), it has no owner again and Rebuild runs again.
+        </p>
       </>
     ),
   },
