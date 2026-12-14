@@ -18,7 +18,7 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 **The token is a secret.** The read runs on the server, nothing logs the token, no analytics event fires, `next.config.ts` sends `no-store` and `no-referrer` for `/g/*`, and the page is `noindex`.
 
-**The gift's link card** is `/og/gift/<token>.jpg` (`app/og/gift/[file]/route.tsx`, drawn through `lib/og-draw.ts` and `sharp`, cached 300 seconds): an ink panel with the amount, the place and the sender, and the place's photo at the right. A claimed gift's card says Claimed and strikes the amount. Its words stay English, because a crawler has no language. A gone or taken-back link, a failed read, or a place with no photo gets the site's own card, `/opengraph-image`. `lib/gift-link-card.ts` writes the page's title and description.
+**The gift's link card,** what a chat shows for the link, is [Link previews › A gift](../links/previews.md#a-gift).
 
 ## A referral link, `/r/<CODE>`
 

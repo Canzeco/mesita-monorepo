@@ -95,7 +95,7 @@ export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "pop
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
-/** Home and Map keep Offers exponent at 0. Pay and Prepay edit it. */
+/** Home and Map keep Payments exponent (stored as `offersExp`) at 0. Pay and Prepay edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
 /** MESITA-5155: Buy Credits and Pay Bill rank by `payPlaces` and

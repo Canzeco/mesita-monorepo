@@ -151,10 +151,6 @@ export type CommissionPurchase = {
   status: string;
   /** A place-creation payment's plan_status (none for Premier). */
   plan_status: string | null;
-  /** MESITA-6698: the part of the charge that is not Premier (an add's
-   *  place line, US$10), in the charge's own Stripe units. It never earns a
-   *  commission. 0 or absent for a Premier purchase. */
-  excluded_amount?: number;
 };
 
 /** A premier_refill_purchases row → CommissionPurchase. */
@@ -186,14 +182,10 @@ export function fromPlaceCreate(p: {
   stripe_charge_id: string | null;
   status: string;
   plan_status?: string | null;
-  place_amount_cents?: number | null;
-  amount_cents?: number | null;
 }): CommissionPurchase {
+  // MESITA-6902: the whole charge earns, the place's own line too (it earned
+  // nothing from MESITA-6698 until then).
   return {
-    // MESITA-6698: adding a place pays the referrer nothing; only the
-    // Premier part of the charge is commissioned. A row with no split (an
-    // older row that stored the total as the place) excludes it all.
-    excluded_amount: toStripeAmount(p.place_amount_cents ?? p.amount_cents ?? 0, PLACE_CREATE_CHARGE_CURRENCY),
     kind: "place_create",
     id: p.id,
     partner_code: p.partner_code ?? null,
@@ -208,9 +200,7 @@ export function fromPlaceCreate(p: {
 const REFILL_TABLE = "premier_refill_purchases";
 const REFILL_COLUMNS = "id, partner_code, livemode, stripe_payment_intent_id, status";
 const PLACE_TABLE = "place_creation_payments";
-const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status, plan_status, place_amount_cents, amount_cents";
-/** The currency an add charges in (place-create-payment.ts PLACE_CREATE_CURRENCY). */
-const PLACE_CREATE_CHARGE_CURRENCY = "usd";
+const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status, plan_status";
 
 /** Where a purchase stands for its commission. Pure.
  *    due   the purchase is final: the transfer is made
@@ -257,13 +247,12 @@ async function readCommission(admin: SupabaseClient, kind: PartnerPurchaseKind, 
 export type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
 
 /** A charge (its balance_transaction expanded) → ChargeFacts. The amount is
- *  the balance transaction's gross, less the part refunded and less
- *  `excluded` (the part that is not Premier, in the charge's own units;
- *  MESITA-6698), pro rata in the settlement currency. A refund comes off the
- *  Premier part first (an add refunds its plan's part). The gross, never the
- *  net: Stripe's fee comes out of Mesita's half. Throws when the charge is
- *  not paid or has no balance transaction yet (the cron tries again). Pure. */
-export function factsOfCharge(ch: Record<string, unknown>, excluded = 0): ChargeFacts {
+ *  the balance transaction's gross, less the part refunded, pro rata in the
+ *  settlement currency. Every line of the charge earns: an add's place line
+ *  and its Premier line alike (MESITA-6902). The gross, never the net:
+ *  Stripe's fee comes out of Mesita's half. Throws when the charge is not
+ *  paid or has no balance transaction yet (the cron tries again). Pure. */
+export function factsOfCharge(ch: Record<string, unknown>): ChargeFacts {
   const chargeId = typeof ch.id === "string" ? ch.id : "";
   if (!chargeId || ch.paid !== true || ch.status !== "succeeded") throw new Error(`charge ${chargeId} is not paid`);
   const charged = Number(ch.amount_captured ?? ch.amount);
@@ -277,7 +266,7 @@ export function factsOfCharge(ch: Record<string, unknown>, excluded = 0): Charge
     throw new Error(`charge ${chargeId}: balance transaction ${btAmount} ${currency}`);
   }
   const settled = fromStripeAmount(btAmount, currency);
-  const earning = Math.max(0, charged - refunded - Math.max(0, excluded));
+  const earning = Math.max(0, charged - refunded);
   const kept = earning >= charged ? settled : earning <= 0 ? 0 : Math.round((settled * earning) / charged);
   return { chargeId, amountCents: kept, currency };
 }
@@ -293,12 +282,12 @@ export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Pr
     });
     if (pi.status !== "succeeded") throw new Error(`payment_intent ${p.payment_intent_id} is ${String(pi.status)}`);
     const latest = pi.latest_charge;
-    if (latest && typeof latest === "object") return factsOfCharge(latest as Record<string, unknown>, p.excluded_amount ?? 0);
+    if (latest && typeof latest === "object") return factsOfCharge(latest as Record<string, unknown>);
     const chargeId = typeof latest === "string" ? latest : p.charge_id;
     if (!chargeId) throw new Error(`payment_intent ${p.payment_intent_id}: no charge`);
-    return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE), p.excluded_amount ?? 0);
+    return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE));
   }
-  if (p.charge_id) return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`, EXPAND_BALANCE), p.excluded_amount ?? 0);
+  if (p.charge_id) return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`, EXPAND_BALANCE));
   throw new Error("no payment to read");
 }
 
@@ -331,9 +320,7 @@ export async function recordCommission(
     return null;
   }
 
-  // MESITA-6698: a purchase read without its split (the sweep's) reads it now.
-  const excluded = p.excluded_amount ?? (await excludedOf(admin, { purchase_kind: p.kind, purchase_id: p.id }));
-  const charge = await chargeFacts(stripe, { ...p, excluded_amount: excluded });
+  const charge = await chargeFacts(stripe, p);
   const { error } = await admin.from("partner_commissions").upsert({
     partner_id: partnerId,
     code: p.partner_code,
@@ -566,7 +553,7 @@ async function sendLeased(
     } else {
       // The charge as it stands now: a part refunded since the row was
       // written (a place's plan that could not start) is not commissioned.
-      const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE), await excludedOf(admin, row));
+      const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE));
       const owed = commissionCents(now.amountCents);
       if (now.amountCents !== row.amount_paid_cents || now.currency !== row.currency || owed !== row.commission_cents) {
         // A netting made for the old amount goes back to its debts first.
@@ -1012,7 +999,7 @@ export async function takeBackCommission(
   let want = row.commission_cents;
   if (why === "refund") {
     if (!row.stripe_charge_id) throw new Error(`commission ${row.id}: no charge`);
-    const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE), await excludedOf(admin, row));
+    const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE));
     if (now.currency !== row.currency) throw new Error(`commission ${row.id}: charge settles in ${now.currency}, row in ${row.currency}`);
     want = refundTakeBackCents(row, now.amountCents);
   }
@@ -1028,15 +1015,6 @@ export async function takeBackCommission(
 export const BACKFILL_DAYS = 30;
 
 export type SyncCounts = { recorded: number; transferred: number; voided: number; waiting: number; failed: number };
-
-/** MESITA-6698: the part of a commission row's charge that never earns (an
- *  add's place line), read from its purchase; 0 for Premier. Throws on a
- *  failed read. */
-async function excludedOf(admin: SupabaseClient, row: Pick<CommissionRow, "purchase_kind" | "purchase_id">): Promise<number> {
-  if (row.purchase_kind !== "place_create") return 0;
-  const p = await readPurchase(admin, "place_create", row.purchase_id);
-  return p?.excluded_amount ?? 0;
-}
 
 /** The purchase a commission row is for, read now; null when it is gone. */
 async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id: string): Promise<CommissionPurchase | null> {

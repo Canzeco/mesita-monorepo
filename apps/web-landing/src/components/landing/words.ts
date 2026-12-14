@@ -1,5 +1,5 @@
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
-import { usd } from "@/lib/platform-prices";
+import { usd, usdMonthly } from "@/lib/platform-prices";
 import {
   BID,
   bidAmounts,
@@ -65,7 +65,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: por ${usd("premier_pro_cents", "es-MX")} al año (US$10 al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
+    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: por ${usd("premier_pro_cents", "es-MX")} al año (${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
   },
   {
     name: "Reservations",
@@ -171,7 +171,7 @@ const EN = {
         who: "For restaurants",
         plans: [
           { name: "Free", price: "US$0", what: "Your profile, claimed and edited by you." },
-          { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: "Shows up higher on Home and the Map, marked Promoted. US$10 a month, charged yearly." },
+          { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: `Shows up higher on Home and the Map, marked Promoted. ${usdMonthly("premier_pro_cents")} a month, charged yearly.` },
         ],
       },
       {
@@ -280,7 +280,7 @@ const ES: LandingWords = {
         who: "Para restaurantes",
         plans: [
           { name: "Free", price: "US$0", what: "Tu perfil, reclamado y editado por ti." },
-          { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: "Aparece más arriba en Home y en el mapa, marcado Promocionado. US$10 al mes, cobrado al año." },
+          { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: `Aparece más arriba en Home y en el mapa, marcado Promocionado. ${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año.` },
         ],
       },
       {

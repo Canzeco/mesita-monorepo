@@ -48,7 +48,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Stars × Foursquare × Offers × Timing × Proximity
+          Score = Premier × Google × Stars × Foursquare × Payments × Timing × Proximity
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
@@ -82,13 +82,13 @@ export const RANKING_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What do Offers do to the score?",
+    q: "What do Payments do to the score?",
     a: (
       <p>
-        Offers = offer points ^ Offers exponent. The points are how many vouchers the place has on: Small,
+        Payments = payment points ^ Payments exponent. The points are how many vouchers the place has on: Small,
         Medium and Big. Exponent 0 means × 1;
         above 0 with no points, the score is 0. Home and the Map stay at 0. Buy Credits and Pay Bill show the
-        field but are Not wired: neither reads a score, so Offers exponent changes nothing there.
+        field but are Not wired: neither reads a score, so Payments exponent changes nothing there.
       </p>
     ),
   },

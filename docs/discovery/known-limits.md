@@ -11,7 +11,7 @@ What Discovery does not do today, and the traps an operator or a developer meets
 - **The order stops at 1,000 ids** (`CATALOG_ORDER_CAP`) and says so (`summary.capped`).
 - **Families are stored per place** (`family_keys`), not read from Google's live types, so a place's families change only when its profile is re-enriched or edited.
 - **Timing ignores holidays** and special closures: the Rush table is a normal week.
-- **Offers ranks nothing**: every lane that could read it is locked or unscored ([The score › Offers](the-score.md#offers)).
+- **Payments ranks nothing**: every lane that could read it is locked or unscored ([The score › Payments](the-score.md#payments)).
 
 ## Pipelines
 

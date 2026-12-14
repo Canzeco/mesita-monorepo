@@ -1,7 +1,7 @@
 "use client";
 
-// Add and claim's tier step (MESITA-6478; MESITA-6697): "Add place" (US$10)
-// and "Add place with Premier" (US$130) before payment, a referral code off
+// Add and claim's tier step (MESITA-6478; MESITA-6697): "Add place" (US$50)
+// and "Add place with Premier" (US$250) before payment, a referral code off
 // either one (MESITA-6759), the server's pick first, as the phone's Add a place card shows it
 // (apps/mobile paid-add-card.tsx). Each row is the server's total; Pro and
 // Max say when and at what they renew. Choosing a tier grants no control of
@@ -17,7 +17,7 @@ export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Add place", 1: "Add pl
 // The names on screen come from `add.tiers.name.*` (MESITA-6697); TIER_NAME is
 // the English fallback for other readers.
 
-/** "US$10": dollars, never a bare "$" (it reads as pesos). */
+/** "US$50": dollars, never a bare "$" (it reads as pesos). */
 export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
 
 /** The option picked first: the server's recommended (Standard), else the first. */

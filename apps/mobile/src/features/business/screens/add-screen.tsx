@@ -49,7 +49,7 @@ const BUSINESS_ADD_PATH = "/business/add";
 const RETURN_POLL_MS = 2_000;
 const RETURN_POLL_FOR_MS = 30_000;
 const TIER_NAME = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" } as const;
-/** "US$10": dollars, never a bare "$" (it reads as pesos). */
+/** "US$50": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;
 
