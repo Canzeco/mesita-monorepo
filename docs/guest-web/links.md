@@ -50,7 +50,9 @@ Only the link tags and the image ask the server whether the code is live: the an
 - `APPLE_TEAM_ID` (ten capitals and digits);
 - `ANDROID_CERT_SHA256` (colon-separated SHA-256 fingerprints, comma-separated for the upload key and Play's signing key).
 
-Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/me/tickets`, `/me/tickets/*`, `/me/partners`, `/me/referrals`), the same prefixes `apps/mobile/app.config.ts` declares. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
+Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/g/*`, `/me/tickets`, `/me/tickets/*`, `/me/partners`, `/me/referrals`), the same prefixes `apps/mobile/app.config.ts` declares. A referral link, `/r/<CODE>`, is left out on purpose: it opens the web. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
+
+Both values are set on the project's production environment (MESITA-6907): the Apple Team ID of the developer account, and the SHA-256 of the one Android keystore EAS signs every build with. When Google Play starts signing the store build with its own key, that key's SHA-256 is added after a comma, or links stop opening the Play build. What each phone does with the files is [Routing › Incoming links](../mobile-app/routing.md#incoming-links).
 
 ## `/app/return`
 

@@ -8,15 +8,17 @@
 // null and the route answers 404, so nothing wrong is ever published.
 //
 // The app is the store app, com.mesita.consumer (apps/mobile app.config.ts,
-// preview and production). Three kinds of address open it, the same ones
-// app.config.ts lists for Android: a place page, a ticket, Me › Referrals.
-// Apple caches the file for a day or more, so the list holds stable prefixes.
+// preview and production). Four kinds of address open it, the same ones
+// app.config.ts lists for Android: a place page, a gift (MESITA-6907), a
+// ticket, Me › Referrals. A referral link, /r/<CODE>, is not one: it opens
+// the web (decided, MESITA-6907). Apple caches the file for a day or more, so
+// the list holds stable prefixes.
 
 const APP_ID = "com.mesita.consumer";
 
 /** The addresses the app takes, as Apple's components and Android's
  *  pathPattern prefixes (apps/mobile app.config.ts APP_LINK_PATHS). */
-export const APP_LINK_PATHS = ["/place/*", "/me/tickets", "/me/tickets/*", "/me/partners", "/me/referrals"] as const;
+export const APP_LINK_PATHS = ["/place/*", "/g/*", "/me/tickets", "/me/tickets/*", "/me/partners", "/me/referrals"] as const;
 
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;

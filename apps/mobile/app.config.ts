@@ -68,18 +68,24 @@ const mapsKeys = {
 // the build carries the Apple Pay entitlement and the app offers Apple Pay.
 const appleMerchantId = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() ?? "";
 
-// APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a ticket or
-// Me › Referrals opens this app when it is installed. The same prefixes as
-// the site's association files (apps/web-landing lib/app-association.ts
-// APP_LINK_PATHS); the site serves them only once the Apple Team ID and the
-// Android fingerprint are set (MESITA-5843). iOS does not declare them yet
-// (MESITA-6761): Associated Domains needs a new Apple provisioning profile,
-// made at an Apple sign-in, and the links cannot work before MESITA-5843.
-// Add `associatedDomains: ["applinks:mesita.ai"]` to `ios` then. The store app only: the
-// development client has its own id, which the files do not name. Takes
-// effect in the next native build.
+// APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a gift
+// (MESITA-6907), a ticket or Me › Referrals opens this app when it is
+// installed. The same prefixes as the site's association files
+// (apps/web-landing lib/app-association.ts APP_LINK_PATHS), which mesita.ai
+// serves since MESITA-6907. A referral link, /r/<CODE>, stays out: it opens
+// the web (decided). The store app only: the development client has its own
+// id, which the files do not name. Takes effect in the next native build.
+//
+// iOS does not declare them yet (MESITA-6761, MESITA-6907). Associated
+// Domains is a capability the provisioning profile must carry, and the one
+// EAS holds was made before the app ever asked for it; EAS renews a profile
+// only while signed in to Apple, and a build run with --non-interactive is
+// not. Declared here before that, every iOS build fails at signing. So the
+// line `associatedDomains: ["applinks:mesita.ai"]` goes into `ios` (when
+// `appLinks`) in the same change as the one iOS build Pato signs in to Apple
+// for (docs/mobile-app/routing.md, "App links").
 const APP_LINK_HOST = "mesita.ai";
-const APP_LINK_PATHS = ["/place/", "/me/tickets", "/me/partners", "/me/referrals"];
+const APP_LINK_PATHS = ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"];
 const appLinks = !business && name !== "development";
 
 // Each app is its own EAS project. Mesita Business's id is written here once
