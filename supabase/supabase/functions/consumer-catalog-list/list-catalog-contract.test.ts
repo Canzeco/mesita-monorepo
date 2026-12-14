@@ -27,7 +27,8 @@ Deno.test("list-catalog: one pool from the shared engine", () => {
   assertEquals(src.includes("buildCatalogRails"), false);
   assert(src.includes('wire: "unified"'));
   // The answer names the page size and no radius (MESITA-2909, MESITA-2914).
-  assert(src.includes("location: { kind: location.kind },"));
+  // A picked city names its circle (MESITA-6912); Nearby and Popular none.
+  assert(src.includes('location: city ? { kind: "city", radiusKm: cityRadiusKm } : { kind: location.kind },'));
   assertEquals(src.includes("operatorRadiusKm"), false);
   assert(src.includes("pageSize: pool.summary.pageSize"));
   assertEquals(src.includes("googleCalls"), false);
@@ -58,7 +59,9 @@ Deno.test("list-catalog: Right Now, Universal and predicates are gone", () => {
 Deno.test("list-catalog: no radius at all, the whole catalog; no guest review stop (MESITA-2909)", () => {
   assertEquals(src.includes("requestRadiusKm"), false);
   // The pool reads with no centre and no box (catalog-pool.test.ts pins it).
-  assertEquals(src.includes("radiusKm:"), false);
+  // The one radius is a picked city's circle (MESITA-6912), read only with
+  // rankMode "city" and ranked by the Map's SQL.
+  assertEquals(src.replaceAll("radiusKm: cityRadiusKm", "").includes("radiusKm:"), false);
   assertEquals(src.includes("center: {"), false);
   assertEquals(src.includes("nearbyDecision.radiusKm"), false);
   assertEquals(src.includes("NEARBY_RADIUS_KM"), false);

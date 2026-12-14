@@ -75,7 +75,11 @@ export function homeChips(): readonly Chip[] {
   });
 }
 
-export type Question = { rankMode: RankLens; familyKeys: string[] };
+/** What Home asks: a lens, or a picked city (MESITA-6912), which ranks with
+ *  the Map and City lanes over its circle of `radiusKm`. */
+export type Question =
+  | { rankMode: RankLens; familyKeys: string[] }
+  | { rankMode: "city"; familyKeys: string[]; radiusKm: number };
 
 /** A chip's families: none for a special (every family), else its own. */
 export function familiesOf(key: ChipKey): string[] {
@@ -86,6 +90,11 @@ export function familiesOf(key: ChipKey): string[] {
  *  "family" since MESITA-5176. */
 export function questionOf(lens: RankLens, key: ChipKey): Question {
   return { rankMode: lens, familyKeys: familiesOf(key) };
+}
+
+/** A picked city's question (MESITA-6912): no lens, the city's circle. */
+export function cityQuestionOf(radiusKm: number, key: ChipKey): Question {
+  return { rankMode: "city", familyKeys: familiesOf(key), radiusKm };
 }
 
 /** One list per question, the web's modeKey: the family is in it for both

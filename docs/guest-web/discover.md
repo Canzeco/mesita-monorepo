@@ -43,11 +43,11 @@ The modals are described in [The frame](frame.md#the-app-modals). Buying credits
 
 ## Picking a city
 
-The list is fixed in `lib/cities.ts`: 56 cities under five continents (North America, South America, Europe, Africa, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
+The list is fixed in `lib/cities.ts`, each city a centre and a radius: 56 cities under five continents (North America, South America, Europe, Africa, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
 
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, centred over a dimmed window. A tab per continent, then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
 
-A pick centres the map on the city at zoom 11 and loads that area. The field, the city menu and the city button then name the city until the visitor moves the map. A pick is not saved on the device.
+A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm` in `lib/cities.ts`, 25 km unless the city names a wider one: Los Angeles 40, Houston 35, Ciudad de México 30). The load sends the circle's box (`cityCircleBox`), sized so the server's ring is the circle, so the Map and City lanes rank the whole city whatever the screen's shape. A later pan is the usual view load. The field, the city menu and the city button then name the city until the visitor moves the map. A pick is not saved on the device.
 
 ## Where the map opens
 
@@ -75,6 +75,10 @@ The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers
 - **The clear window** (`sight-frame.ts`): the field and the city menu at the top, and the carousel at the foot on a phone, cover parts of the map. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
 
 The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key the page shows a plain "The map isn't available" fallback and the cards still load from Distrito Tec or the stored city.
+
+## No Nearby and no Popular
+
+The web has neither: Discover is the map, ranked by the Map and City lanes, so a picked city is already ranked the way the phone ranks one ([Discovery › Home feed](../discovery/home-feed.md#a-picked-city)).
 
 ## No filters
 

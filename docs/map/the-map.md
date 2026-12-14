@@ -12,6 +12,10 @@ How `consumer-places-list` turns the visible map into ranked pins and dots. The 
 - A GET is 405. A POST without `google: true`, or without a valid centre, is 400 `web_search_only` (or `invalid_nearby` for a broken point). A sent `minReviews`, `prefer` or `placesScope` is ignored.
 - The endpoint is open: signed-out visitors get the same answer.
 
+## A picked city
+
+The Map's rank is also how a picked city is ranked (MESITA-6912). On Search and the guest web's Discover a city pick sends the box around the city's circle, sized so R is the city's radius. Home's list of a picked city calls the same `map_rank_lanes` through `consumer-catalog-list` ([Home feed › A picked city](../discovery/home-feed.md#a-picked-city)). The admin calls the two lanes **Map and City Organic** and **Map and City Inorganic**.
+
 ## The screen radius
 
 **R** (`screenRadiusKm(bounds, cross)`) is the distance from the cross to the **nearest** edge of the visible map, × 0.9 (`SCREEN_RING_INSET`, so the ring never touches the border), and never under 0.05 km. It has no ceiling: however far out the guest zooms, the search is the ring they see; past a pole or around the globe the box spans every longitude (`nearbyBbox`). With no bounds (no view yet, or a view across the dateline) the server uses the centre inside a fixed 15 km (`NO_SCREEN_RADIUS_KM`).
@@ -24,7 +28,7 @@ One call to `map_rank_lanes` (STABLE, service role only, no row cap), the boxed 
 
 1. Read every active, ready place in the box around the cross (west > east wraps the antimeridian).
 2. Apply the Radius gate (distance from the cross ≤ R), the Family gate and the Active check.
-3. Score each survivor twice: with the Map Organic row (Premier exponent 0) and the Map Inorganic row (with the Premier boost). Ties break by id.
+3. Score each survivor twice: with the Map and City Organic row (Premier exponent 0) and the Map and City Inorganic row (with the Premier boost). Ties break by id.
 4. Answer `{read, ranked, ids, inorganic, premier, points}`: `read` is the rows in the box before the gates; `ranked` the places past them; each lane's first `p_limit` ids; the Pro and Max ids among them; and `points` (id → lat, lng) for the dots.
 
 `p_limit` (`mapRankLimit`) is 2 × the larger of Most pins shown and Most marks shown, plus 50, deep enough that the woven order's first marks are exactly what full lanes would give.

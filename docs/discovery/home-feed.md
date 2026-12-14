@@ -1,6 +1,6 @@
 # The Home feed
 
-Home's list of places is the **Catalog pipeline**: every ready Mesita place, ranked from one point in one of two modes, **Nearby** or **Popular**, and re-shuffled on every reload so the guest keeps seeing new places. It is served by `consumer-catalog-list` to the phone and to mesita.ai, with the logic in `_shared/discovery/catalog-list.ts`, `catalog-request.ts`, `area-pipeline.ts` (`selectCatalogPool`, `selectCatalogFill`) and `area-score.ts`. It calls no Google and writes no row. The lanes and the weave are [Lanes and feeds](lanes-and-feeds.md); the score is [The score](the-score.md). How the phone draws the cards is [Mobile app › Home, Search and the place cards](../mobile-app/home-search-cards.md).
+Home's list of places is the **Catalog pipeline**: every ready Mesita place, ranked from one point in one of two modes, **Nearby** or **Popular**, or, when the guest picked a city, that city's circle ranked as the Map ranks it ([A picked city](#a-picked-city)), and re-shuffled on every reload so the guest keeps seeing new places. It is served by `consumer-catalog-list` to the phone and to mesita.ai, with the logic in `_shared/discovery/catalog-list.ts`, `catalog-request.ts`, `area-pipeline.ts` (`selectCatalogPool`, `selectCatalogFill`) and `area-score.ts`. It calls no Google and writes no row. The lanes and the weave are [Lanes and feeds](lanes-and-feeds.md); the score is [The score](the-score.md). How the phone draws the cards is [Mobile app › Home, Search and the place cards](../mobile-app/home-search-cards.md).
 
 ## What is ranked
 
@@ -25,6 +25,15 @@ The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, we
 - `places` are the first page's cards. Each carries `area`, its score breakdown, in full only while the score overlay is on (otherwise cut to `{ familyKeys, source }`), and `ad: true` on a Pro or Max place in an ad slot.
 - `preShuffle` maps each first-page id to its rank before the shuffle, only while the overlay is on.
 - `updatedAt` is the config row's stamp; when it changes, the apps drop their cached orders.
+
+## A picked city
+
+A city is not a point (Pato, 2026-12-14, MESITA-6912): measuring distance to a city's centre helps nobody, and Popular is not the algorithm for an area either. So a city is its centre and a circle that covers it, and Home ranks that circle with the Map's algorithm and the **Map and City** lanes (`map`, `mapPremier`, no Proximity). No new backend: the rank is the Map's own `map_rank_lanes`.
+
+- `POST { lat, lng, rankMode: "city", radiusKm, familyKeys? }`: `lat, lng` is the city's centre, `radiusKm` its circle (1 to 100 km, else 400 `city_radius_invalid`). The circle comes from the apps' city list ([Mobile app](../mobile-app/home-search-cards.md#location)).
+- `selectCityPool` (`area-pipeline.ts`) calls `map_rank_lanes` over the circle, as deep as the 1,000-id cap, weaves the two lanes with `weaveMap` and cuts on a weave boundary. **No shuffle**: the Map has no Temperature, so a reload gives the same order; `seen` and the seed are ignored.
+- The cards are scored with no point, so no card carries a distance from the city's centre. A fill sends `rankMode: "city"` and its `laneOf` (`map`, `mapPremier`); it scores with those rows.
+- The answer has the rank's shape with `location: { kind: "city", radiusKm }`; `weaves[0]`, the first page, is the Map and City Organic batch with its ad slots.
 
 ## A fill
 

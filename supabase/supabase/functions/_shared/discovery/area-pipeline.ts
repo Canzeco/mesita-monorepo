@@ -206,8 +206,9 @@ export type AreaPoolDeps<T extends PoolRow> = {
    *  choose. */
   surface: AreaSurface;
   /** The Catalog's mode (MESITA-4454): which recipe rows score. Absent =
-   *  popular. The Map reads its own rows. */
-  mode?: RankMode;
+   *  popular. The Map reads its own rows; a picked city's Home list scores
+   *  with them too (`map`, MESITA-6912). */
+  mode?: RankMode | "map";
   /** A Catalog fill's ad-slot ids (M-c): scored with the mode's Inorganic
    *  row and marked `ad`. */
   adIds?: readonly string[];
@@ -914,7 +915,8 @@ export async function selectCatalogFill<T extends PoolRow>(
   deps: RankedPoolDeps<T> & {
     location: AreaLocation;
     ids: readonly string[];
-    mode?: RankMode;
+    /** `map` for a picked city's list (MESITA-6912). */
+    mode?: RankMode | "map";
     adIds?: readonly string[];
     /** id → its woven lane (MESITA-4517). */
     laneOf?: Readonly<Record<string, RecipeRow>>;
@@ -966,6 +968,95 @@ export async function selectCatalogFill<T extends PoolRow>(
       chunks: cards.chunks,
       ads: places.filter((p) => p.ad === true).length,
     },
+  };
+}
+
+/**
+ * A PICKED CITY'S HOME LIST (Pato, 2026-12-14, MESITA-6912: "a city is not a
+ * point"): the Map's rank over the city's circle, paged like Home. One
+ * `map_rank_lanes` call (the Map's SQL, no new backend) ranks every gated
+ * place within `radiusKm` of the city's centre in the Map and City lanes
+ * (`map`, `mapPremier`, no Proximity); `weaveMap` weaves them as the Map
+ * does; the order is cut at CATALOG_ORDER_CAP on a weave boundary and NOT
+ * shuffled (the Map has no Temperature). The first weave's cards come back
+ * scored with no point, so no card carries a distance from the city's
+ * centre; Home fills the rest with `selectCatalogFill` and mode `map`.
+ */
+export async function selectCityPool<T extends PoolRow>(
+  deps: RankedPoolDeps<T> & {
+    /** `map_rank_lanes`. */
+    rankMap: CatalogRankRpc;
+    center: LatLng;
+    radiusKm: number;
+  },
+): Promise<CatalogPool> {
+  const [growth, answer] = await Promise.all([
+    deps.growthBases
+      ? fetchGrowthTerms(deps.growthBases, deps.cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS)
+      : Promise.resolve(undefined),
+    (async () => {
+      const args = { ...mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families), p_limit: CATALOG_ORDER_CAP };
+      const { data, error } = await deps.rankMap(args);
+      if (error) throw new CatalogReadError(1, 0, error.code ?? null, error.message);
+      return (data ?? {}) as Record<string, unknown>;
+    })(),
+  ]);
+  const premier = ids(answer.premier);
+  const paid = new Set(premier);
+  const organicIds = ids(answer.ids);
+  const woven = weaveMap(organicIds, ids(answer.inorganic), deps.cfg);
+  const ranked = woven.order.length;
+  const capped = ranked > CATALOG_ORDER_CAP;
+  const cut = cutAtWeave(woven.order, woven.weaves, CATALOG_ORDER_CAP);
+  const keep = new Set(cut.order);
+  const adIds = woven.adIds.filter((id) => paid.has(id) && keep.has(id));
+  const laneOf = Object.fromEntries(
+    Object.entries(woven.laneOf).filter(([id]) => keep.has(id)),
+  ) as Record<string, RecipeRow>;
+  const weaves = cut.weaves;
+  const order = cut.order;
+  const page = weaves[0] ?? 0;
+  const kept = order.slice(0, page);
+  const ads = new Set(adIds);
+  const byLane: Record<string, number> = {};
+  for (const k of Object.values(laneOf)) byLane[k] = (byLane[k] ?? 0) + 1;
+  const filled = await selectCatalogFill({
+    ...deps,
+    location: { kind: "none" },
+    mode: "map",
+    adIds,
+    laneOf,
+    ids: kept,
+    growth,
+  });
+  return {
+    places: filled.places,
+    summary: {
+      read: typeof answer.read === "number" ? answer.read : organicIds.length,
+      ranked,
+      returned: filled.places.length,
+      surface: "catalog",
+      halfKm: null,
+      placesShown: null,
+      pageSize: page,
+      ads: filled.places.filter((p) => p.ad === true).length,
+      total: ranked,
+      capped,
+      chunks: filled.summary.chunks,
+      missing: kept.length - filled.places.length,
+    },
+    order,
+    adIds,
+    preShuffle: Object.fromEntries(kept.map((id, i) => [id, i + 1])),
+    lanes: {
+      organic: organicIds.length,
+      premier: premier.length,
+      inorganicTotal: count(answer.inorganic_total),
+      adsFirstPage: kept.filter((id) => ads.has(id)).length,
+      byLane,
+    },
+    laneOf,
+    weaves,
   };
 }
 

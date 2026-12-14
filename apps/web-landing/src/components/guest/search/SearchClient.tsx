@@ -81,7 +81,7 @@ import {
   type CameraIntent,
   type SelectionSource,
 } from "./camera-intent";
-import { apiFetchNearbyCatalog, type MapDot } from "./catalog-api";
+import { apiFetchNearbyCatalog, type MapBounds, type MapDot } from "./catalog-api";
 import { filterByName, MIN_QUERY } from "./name-filter";
 import {
   RAIL_LEAD_PAGES,
@@ -92,7 +92,7 @@ import {
 import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
 import {
   boxAtSight,
-  boxAtZoom,
+  boxBounds,
   catalogIsStale,
   defaultRailSelection,
   railCenterIndex,
@@ -101,7 +101,7 @@ import {
   viewportSight,
   withDistances,
 } from "./search-utils";
-import type { City } from "@/lib/cities";
+import { cityCircleBox, type City } from "@/lib/cities";
 import { CityChips, SearchCities } from "./SearchCities";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
@@ -292,7 +292,13 @@ export function SearchClient({
 
   // A load asks for the centre AND the visible map (MESITA-2499).
   const loadAt = useCallback(
-    async (nextCenter: Coords, box: ViewportBox | null) => {
+    async (
+      nextCenter: Coords,
+      box: ViewportBox | null,
+      /** Exact bounds to send, past the clear-window trim: a city's circle
+       *  (MESITA-6912). */
+      exact?: MapBounds | null,
+    ) => {
       lastFetchedCenter.current = nextCenter;
       lastLoadAtRef.current = Date.now();
       lastReloadBoxRef.current = box;
@@ -304,7 +310,7 @@ export function SearchClient({
         const result = await apiFetchNearbyCatalog(
           supabase,
           nextCenter,
-          sightBounds(box),
+          exact ?? sightBounds(box),
           filters.familyKeys,
         );
         if (gen !== viewportGen.current) return;
@@ -447,27 +453,20 @@ export function SearchClient({
     ),
   );
 
-  // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city's centre
-  // and the map loads there, as the location disc does.
-  const CITY_ZOOM = 11;
+  // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city and the
+  // map loads it. A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): the
+  // camera frames the city's circle and the load sends that circle's box, so
+  // the Map and City lanes rank exactly the city. A later pan is the Map's
+  // usual view load.
   const jumpToCity = useCallback(
     (next: City) => {
       pickedRef.current = true;
       setCity(next);
       const at = { lat: next.lat, lng: next.lng };
-      // A WHOLE CITY IN VIEW (MESITA-6518, Pato: "when I select a city, add a
-      // far bigger zoom out"): level 11, not the street level 14.
-      askCamera({ kind: "center", ...at, zoom: CITY_ZOOM });
+      const circle = cityCircleBox(next);
+      askCamera({ kind: "fit", bounds: circle });
       clearPendingReload();
-      // Load the view the map is about to show, not the old one's span.
-      const frame = document
-        .querySelector("[data-search-grid]")
-        ?.getBoundingClientRect();
-      const box =
-        frame && frame.width > 0 && frame.height > 0
-          ? boxAtSight(boxAtZoom(at, CITY_ZOOM, frame.width, frame.height), at)
-          : boxAtSight(lastBoxRef.current, at);
-      void loadAt(at, box);
+      void loadAt(at, circle, boxBounds(circle));
     },
     [askCamera, clearPendingReload, loadAt],
   );
