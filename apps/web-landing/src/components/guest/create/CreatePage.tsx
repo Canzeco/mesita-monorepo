@@ -141,7 +141,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] text-white md:min-h-dvh"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-dvh"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -173,7 +173,9 @@ export function CreatePage() {
       >
         <Wordmark className="text-[28px] text-white" />
       </header>
-      <div className="flex items-end justify-between gap-14 px-5 pt-40 pb-6 md:p-10 lg:p-14">
+      {/* White lives here, not on <main>: .guest-web sets ink on its own
+          element and wins there (MESITA-6838). */}
+      <div className="flex items-end justify-between gap-14 px-5 pt-40 pb-6 text-white md:p-10 lg:p-14">
         <div className="flex w-full max-w-[760px] min-w-0 flex-col gap-3 md:gap-5">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
             {t("guest.create.title")}
@@ -302,10 +304,10 @@ export function CreatePage() {
             </ul>
           )}
         </div>
-        {/* From md the three steps sit at the right, where the QR sits on
+        {/* From lg the three steps sit at the right, where the QR sits on
             the other photo pages. */}
         <ol
-          className="hidden w-[300px] shrink-0 rounded-[16px] border border-white/20 bg-black/45 px-5 py-1.5 backdrop-blur-md md:block"
+          className="hidden w-[300px] shrink-0 rounded-[16px] border border-white/20 bg-black/45 px-5 py-1.5 backdrop-blur-md lg:block"
           data-create-uvps
         >
           {STEPS.map((key, i) => (
