@@ -11,7 +11,16 @@ export const APP_URL = "https://mesita.ai/app";
 
 /** The QR to mesita.ai/app: ink on a white tile with a hairline, as the
  *  phone app draws a code. */
-export function AppQr({ size = 168, className }: { size?: number; className?: string }) {
+export function AppQr({
+  size = 168,
+  className,
+  value = APP_URL,
+}: {
+  size?: number;
+  className?: string;
+  /** Another page we own (the Business App's QR reads /business). */
+  value?: string;
+}) {
   const t = useT();
   return (
     <div
@@ -19,7 +28,7 @@ export function AppQr({ size = 168, className }: { size?: number; className?: st
       data-app-qr
     >
       <QRCodeSVG
-        value={APP_URL}
+        value={value}
         size={size}
         level="M"
         bgColor="#ffffff"
