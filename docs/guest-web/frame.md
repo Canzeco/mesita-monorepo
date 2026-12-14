@@ -10,17 +10,17 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **In the middle**, five rows in one group, each a 26px thin line icon and a word:
   - **Create** (AI sparkles), a link to `/create` ([Add a place](add-a-place.md));
   - **Discover** (a compass), a link to `/`;
-  - **Consumers** (a person), a link to `/app`;
-  - **Businesses** (a shop), a link to `/business`;
+  - **Consumer** (a person), a link to `/app`;
+  - **Business** (a shop), a link to `/business`;
   - **Referrals** (a gift), a link to `/referrals`.
-- **At the foot**, a black **Get App** button with a phone icon (MESITA-6746), which opens the Get the app modal, and under it two small grey links, Terms and Privacy.
-- **The page you are on** is bold, with a thicker icon; there is no filled pill. Create, Consumers, Businesses and Referrals are lit on their own addresses; Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
+- **At the foot**, a black **App** button with a phone icon (MESITA-6746; it read Get App until MESITA-6843), which opens the Get the app modal, and under it two small grey links, Terms and Privacy.
+- **The page you are on** is bold, with a thicker icon; there is no filled pill. Create, Consumer, Business and Referrals are lit on their own addresses; Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
 
 The Add a place modal is not in the menu; it opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`).
 
 ## Below `md`: the phone frame
 
-One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has three items, **Create** (`/create`, the sparkles), **Discover** (`/`, the Mesita mark) and **App** (`/app`, the Consumers page with Get the app's QR) (MESITA-6826); the lit one is an ink circle with a white icon and a short bar above it. The phone app's signed-out bar is its twin with **Sign** in App's place ([Routing](../mobile-app/routing.md)). It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen), and on `/referrals`.
+One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has three items, **Discover** (`/`, the Mesita mark), **Create** (`/create`, the sparkles) and **App** (`/app`, the Consumers page with Get the app's QR) (MESITA-6826; Discover first since MESITA-6843); the lit one is an ink circle with a white icon and a short bar above it. The phone app's signed-out bar is its twin with **Sign** in App's place ([Routing](../mobile-app/routing.md)). It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen), and on `/referrals`.
 
 ## White bands
 
@@ -32,7 +32,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
-| `app` | Get App in the menu | "Get the Mesita apps", "Two apps: one to go out, one to run your place." and two sections (MESITA-6841): **Mesita · Consumers** and **Mesita Business · Businesses**, each its line and its own iPhone and Android boxes. Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules as Mesita's ([The app pages](app-and-business.md)); the other cards show only Mesita's stores | The QR to `mesita.ai/app` and "scan" line, from `md` only |
+| `app` | App in the menu | "Get the Mesita apps", "Two apps: one to go out, one to run your place." and two sections (MESITA-6841): **Mesita · Consumers** and **Mesita Business · Businesses**, each its line and its own iPhone and Android boxes. Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules as Mesita's ([The app pages](app-and-business.md)); the other cards show only Mesita's stores | The QR to `mesita.ai/app` and "scan" line, from `md` only |
 | `referrals` | Nothing on the web since MESITA-6741 deleted the card grid; `/referrals` is the page | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of their Premier | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |

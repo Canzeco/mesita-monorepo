@@ -8,12 +8,10 @@
       "addPlace": "Criar",
       "discover": "Descobrir",
       "addAPlace": "Criar um lugar",
-      "business": "Business",
+      "business": "Negócio",
       "referrals": "Referrals",
-      "getApp": "Baixar app",
       "create": "Criar",
-      "consumers": "Usuários",
-      "businesses": "Negócios"
+      "consumer": "Usuário"
     },
     "getApp": {
       "title": "Baixe os apps da Mesita",

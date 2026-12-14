@@ -4,7 +4,7 @@ Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages:
 
 ## `/app`
 
-`src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
+`src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumer row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
 
 It opens on one photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Referrals and the head of Businesses share. The photo is the window's height. Friends at dinner (`public/guest/consumers.webp`, a generated picture) fill it and fall to black at the foot, where the words sit in white:
 
@@ -31,7 +31,7 @@ Nothing for places and no Referrals sit on this page. Under a link's hand-off (`
 
 `components/guest/business/BusinessPage.tsx`, Mesita Business's pitch to restaurants, cafés and bars. It sells liquidity, a guest paying today for meals later, and never says "instant". Its words are the `guest.business.*` keys in three languages; product, plan and module names (Mesita Business, Place Discovery, Business Free, Business Premier, Bids, Activity, Profile…) stay English, and "Claim" is kept as the phone says it ("Haz Claim de tu lugar"). `/about` answers 308 here (`next.config.ts`). What the business side does is [Business app](../business-app/README.md).
 
-- **Below `md` only**, a sticky wine header (`#940543`): the white mark and Mesita (a link to `/`), nothing else. The menu is the phone's bottom bar, Create · Discover · App with App lit, as on every guest page (MESITA-6826, Pato: "the menu must be at the bottom"). From `md` the side menu replaces both.
+- **Below `md` only**, a sticky wine header (`#940543`): the white mark and Mesita (a link to `/`), nothing else. The menu is the phone's bottom bar, Discover · Create · App with App lit, as on every guest page (MESITA-6826, Pato: "the menu must be at the bottom"). From `md` the side menu replaces both.
 - **The hero** (MESITA-6831, Pato: "this must also be full background"): the Consumers photo page, so the three side-menu pages look alike. `public/business/hero.webp` (a café owner opening the door to guests, generated) fills the window and falls to black at the foot, where "Liquidity that comes with future customers." and the lede sit in white; App Store and Google Play buttons once a store is live, the QR from `md`, and on a phone the word Mesita on the photo instead of the old pink bar. The page scrolls on into the white bands below. Create is the side menu's and the phone bar's; Claim is the closing card's. It replaced a split hero (words and two buttons left, the picture right).
 - **How it works** (white, over a hairline): "Cash today. Guests tomorrow." and three plain numbered columns: a guest prepays (a Big voucher's price and credit), you get the money now (what the place keeps, less Stripe's card fee), they come back (repaid in meals, spends only at the place, never expires).
 - **Business Solutions** (`#solutions`): Place Discovery and Prepaid Sales, each a promise with ticks and chips.
