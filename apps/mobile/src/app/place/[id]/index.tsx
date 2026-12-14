@@ -5,6 +5,7 @@ import { useGate, useMemberPush, useRequireAccount } from "@/features/auth";
 import { useActiveLocation, useSaved, useSharePlace, useToggleSaved, type CatalogPlace } from "@/features/discovery";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 import { useLiveTables, whenLine } from "@/features/reservations";
+import { BIDS_SOON } from "@/features/pay";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -47,7 +48,8 @@ export default function Route() {
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed } : null}
       onReserve={() => memberPush(`/reserve/${encodeURIComponent(placeId)}`)}
       onOffers={() => go("offers")}
-      onBid={() => memberPush("/pay/bid")}
+      // Coming soon needs no account (MESITA-6839).
+      onBid={() => (BIDS_SOON ? router.push("/pay/bid-soon") : memberPush("/pay/bid"))}
       onUpgrade={() => memberPush(`/place/${encodeURIComponent(placeId)}/upgrade`)}
       // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
       // Offers goes (MESITA-5142).
