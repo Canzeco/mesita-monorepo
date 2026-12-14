@@ -46,6 +46,21 @@ export function isPlaceListed(state: unknown): boolean {
   return typeof state === "string" && LISTED_STATES.includes(state);
 }
 
+/** A new place while its first build runs (MESITA-6926): Create seeds it
+ *  `building`, guests never see it (it is not `active`), and the build's end
+ *  (a commit, a stop, a refused start or the hourly sweep) turns it `active`. */
+export const BUILDING_STATE = "building";
+
+export function isPlaceBuilding(state: unknown): boolean {
+  return state === BUILDING_STATE;
+}
+
+/** The add doors open a held place that is listed or still building: the
+ *  adder waits for the build, nobody else sees it until it lands. */
+export function isPlaceOpenable(state: unknown): boolean {
+  return isPlaceListed(state) || isPlaceBuilding(state);
+}
+
 /** Delete wrote `archived` (admin-place-delete): terminal, so Enable refuses
  *  it (MESITA-4909). */
 export function isPlaceDeleted(state: unknown): boolean {

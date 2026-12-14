@@ -223,10 +223,14 @@ export function placeRequestState(input: {
   };
 }
 
-export async function loadRequestThreshold(
-  admin: SupabaseClient,
-): Promise<number> {
-  return (await loadEnrichmentConfig(admin)).enrichRequestThreshold;
+/** Create runs the first build (MESITA-6926), so the first-after is always 0:
+ *  a view only retries a first build that failed, and Rebuild repeats at
+ *  views M, 2M… There is no setting for it. */
+export const FIRST_BUILD_AT_CREATE = 0;
+
+/** The views threshold the place readers report: always FIRST_BUILD_AT_CREATE. */
+export function loadRequestThreshold(_admin: SupabaseClient): Promise<number> {
+  return Promise.resolve(FIRST_BUILD_AT_CREATE);
 }
 
 export async function applyPlaceRequest(
@@ -259,7 +263,7 @@ export async function applyPlaceRequest(
   }
 
   const config = await loadEnrichmentConfig(admin);
-  const threshold = config.enrichRequestThreshold;
+  const threshold = FIRST_BUILD_AT_CREATE;
   const contentState = (place as { content_state?: unknown }).content_state;
   const enrichedAt = (place as { enriched_at?: unknown }).enriched_at;
   const existingCount = Number((place as { request_count?: unknown }).request_count) || 0;

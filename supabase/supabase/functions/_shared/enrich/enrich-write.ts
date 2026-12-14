@@ -15,6 +15,7 @@ import { fillAtlasProfile } from "./synthesize-profile.ts";
 import { withoutFoundFlags } from "../places/profile-patch-found.ts";
 import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
+import { publishBuiltPlace } from "./publish.ts";
 import { enrichStepOutcomes } from "./steps.ts";
 import { readRunCost, recordRunCost, succeededRunRecorded } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -63,6 +64,9 @@ export async function writeEnrichment(
       content_state: (data?.content_state ?? null) as string | null,
       enriched_at: (data?.enriched_at ?? null) as string | null,
     });
+    // A first build that failed still publishes the place: Create wrote its
+    // door profile before the build started (MESITA-6926).
+    await publishBuiltPlace(admin, stop.placeId);
     if (!next) {
       return json({ ok: true, placeId: stop.placeId, content_state: data?.content_state ?? null });
     }
@@ -207,6 +211,7 @@ export async function writeEnrichment(
     }),
   );
   await recordRunCost(admin, commit.placeId, runCost, "succeeded");
+  await publishBuiltPlace(admin, commit.placeId);
   return json({ ok: true, placeId: commit.placeId, content_state: "ready" });
 }
 
@@ -231,6 +236,7 @@ async function keepPreviousProfile(admin: SupabaseClient, placeId: string): Prom
       selectMode: "maybeSingle",
     });
   }
+  await publishBuiltPlace(admin, placeId);
   return json({
     ok: false,
     error: "The profile changed during enrichment. The previous profile was kept.",

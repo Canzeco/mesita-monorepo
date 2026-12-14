@@ -14,7 +14,7 @@ import {
   PLACE_NOT_LISTED_CODE,
   placeNotListedBody,
 } from "./create-place.ts";
-import { isPlaceListed } from "./place-state.ts";
+import { isPlaceOpenable } from "./place-state.ts";
 import { type PlaceOpenRecord, recordPlaceOpen } from "./place-open-events.ts";
 
 /** One place_open_events line for this open (business, consumer). */
@@ -72,7 +72,7 @@ export async function handleCreatePlace<S>(
   // Get: a place Mesita holds opens without spending quota or Google money.
   if (options.lookup) {
     const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
-    if (existing && !isPlaceListed(existing.state)) {
+    if (existing && !isPlaceOpenable(existing.state)) {
       // Paused or archived: not opened as existing (MESITA-6182).
       const answer = log!({ outcome: "refused", placeId: placeIdOf(existing), code: "place_not_listed" });
       if (options.lookup === "background") runInBackground(answer);
@@ -103,7 +103,7 @@ export async function handleCreatePlace<S>(
     if (log) {
       // Lost the unique-index race to a concurrent open: that row is the answer.
       const raced = existingFromDuplicate(created);
-      if (raced && !isPlaceListed(raced.state)) {
+      if (raced && !isPlaceOpenable(raced.state)) {
         await log({ outcome: "refused", placeId: placeIdOf(raced), code: "place_not_listed" });
         if (options.onVerdictRefused) await options.onVerdictRefused(state);
         return json(placeNotListedBody(raced), 409);

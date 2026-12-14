@@ -56,13 +56,11 @@ export type EnrichmentConfig = {
   enrichDiscoverFacebookN: number;
   enrichDiscoverOpentableN: number;
   enrichDiscoverUbereatsN: number;
-  /** Deep Enrich's FIRST AFTER N views: the first run starts when
-   *  request_count reaches this. */
-  enrichRequestThreshold: number;
   /**
-   * Deep Enrich THEN EVERY M VIEWS (MESITA-3934): after the first run, again
-   * each time the count is the first-after plus a multiple of M. Only on a
-   * place with no owner (enrich-start.ts). 0 = never again.
+   * Rebuild EVERY M VIEWS (MESITA-3934, MESITA-6926): Create runs the first
+   * build, then the same pipeline runs again at views M, 2M… Only on a place
+   * with no owner (enrich-start.ts). 0 = never again. There is no first-after:
+   * the stored `enrichRequestThreshold` key is retired and ignored.
    */
   enrichEveryViews: number;
   /** Fast Update on/off (MESITA-5288). Off, neither views nor a create run it. */
@@ -208,8 +206,7 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichDiscoverFacebookN: 5,
   enrichDiscoverOpentableN: 3,
   enrichDiscoverUbereatsN: 2,
-  enrichRequestThreshold: 10, // MESITA-2653: Pato, "set it to 10"
-  enrichEveryViews: 300, // MESITA-3934: Deep Enrich again, a paid Render run
+  enrichEveryViews: 300, // MESITA-3934: Rebuild, a paid Render run
   updateFirstAfterViews: 10,
   updateEveryViews: 10, // MESITA-2997: Pato, "every 10 visits"
   reviewsUpdateFirstAfterViews: 50,
@@ -285,7 +282,6 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
     enrichDiscoverFacebookN: intIn(r.enrichDiscoverFacebookN, 0, 10, d.enrichDiscoverFacebookN),
     enrichDiscoverOpentableN: intIn(r.enrichDiscoverOpentableN, 0, 10, d.enrichDiscoverOpentableN),
     enrichDiscoverUbereatsN: intIn(r.enrichDiscoverUbereatsN, 0, 10, d.enrichDiscoverUbereatsN),
-    enrichRequestThreshold: intIn(r.enrichRequestThreshold, 0, 100, d.enrichRequestThreshold),
     enrichEveryViews: intIn(r.enrichEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.enrichEveryViews),
     updateEveryViews: intIn(r.updateEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.updateEveryViews),
     reviewsUpdateEveryViews: intIn(r.reviewsUpdateEveryViews, 0, UPDATE_EVERY_VIEWS_MAX, d.reviewsUpdateEveryViews),

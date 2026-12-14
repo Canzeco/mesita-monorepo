@@ -65,12 +65,14 @@ import { humanizeCategorySlug } from "../core/parse-utils.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { anyAtCreate, runUpdationAtCreate, updationAtCreate } from "./updation-at-create.ts";
+import { startEnrichment } from "../enrich/enrich-start.ts";
+import { publishBuiltPlace } from "../enrich/publish.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { runInBackground } from "../core/background.ts";
 import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
 import { readPlaces } from "./place-read.ts";
-import { isPlaceListed } from "./place-state.ts";
+import { BUILDING_STATE, isPlaceOpenable } from "./place-state.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response
  *  already in hand. Found is true because Details answered; a listing with
@@ -98,14 +100,13 @@ export type CreatedPlace = {
   state: string;
 };
 
-// The `enrichment` block every create response carries. `enrichmentTriggered`
-// is true when Deep Enrich's first-after is 0 and Create started it at
-// create (updation-at-create.ts); `enrichmentError` is always null; the
-// shape stays for the admin client's read.
+// The `enrichment` block every create response carries. `building` is true
+// while the place's first build runs (MESITA-6926): the place answers state
+// `building` and opens once it is `active`. False when the build could not
+// start, so Create published the door profile at once.
 export type EnrichmentSummary = {
   photoCount: number;
-  enrichmentTriggered: boolean;
-  enrichmentError: string | null;
+  building: boolean;
 };
 
 export type CreatePlaceOutcome =
@@ -133,8 +134,7 @@ export function openedExistingPlace(
     place: existing,
     enrichment: {
       photoCount: 0,
-      enrichmentTriggered: false,
-      enrichmentError: null,
+      building: existing.state === BUILDING_STATE,
     },
   };
 }
@@ -211,7 +211,7 @@ export async function createMinimalPlace(opts: {
   // place_profiles BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
   const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
-  if (existing && !isPlaceListed(existing.state)) {
+  if (existing && !isPlaceOpenable(existing.state)) {
     return { ok: false, status: 409, body: placeNotListedBody(existing) };
   }
   if (existing) {
@@ -356,9 +356,9 @@ export async function createMinimalPlace(opts: {
       : null,
   };
 
-  // ── 2) Persist the minimal rows (in-process). The mint lands 'ready' with
-  // enriched_at null — the ugly profile is viewable; Enriched stays no until
-  // an Enricher run finishes. ──
+  // ── 2) Persist the rows (in-process). The mint lands `building` (MESITA-6926):
+  // no guest sees it until its first build ends, below. content_state is
+  // ready so the build's claim can take it. ──
   // The first Google photo is mirrored after the insert; its short-lived URL
   // never lands on the row (MESITA-6204), so the insert carries no photos then.
   const firstPhoto = Array.isArray(place.photos) ? place.photos[0] : null;
@@ -366,6 +366,7 @@ export async function createMinimalPlace(opts: {
   if (typeof firstPhoto === "string" && firstPhoto && supabaseUrl) place.photos = [];
   const saveRes = await savePlaceData(admin, place, "ready", {
     creationPaymentId: opts.creationPaymentId,
+    placeState: BUILDING_STATE,
   });
   if (!saveRes.ok) {
     return { ok: false, status: saveRes.status, body: saveRes.body };
@@ -504,29 +505,38 @@ export async function createMinimalPlace(opts: {
     console.error(`[${callerName}/on-create] door:`, err);
   }
 
-  // No Enricher seed here unless Deep Enrich's first-after is 0 (below);
-  // otherwise views or a later admin Enrich call start it.
+  // ── THE BUILD (MESITA-6926): Create runs the whole pipeline. The door
+  // profile above is the fallback a failed build publishes; the Render run
+  // (steps 1–8) replaces it and turns the place active when it lands
+  // (enrich-write.ts → publishBuiltPlace). Started after the door's writes, so
+  // the run's version stamp is taken from the finished door profile.
+  const build = await startEnrichment(admin, { placeIds: [saved.place_id], trigger: "on_create" });
+  if (!build.ok) {
+    console.error(`[${callerName}/build] ${saved.place_id} did not start (${build.status}): ${build.error}`);
+    await publishBuiltPlace(admin, saved.place_id);
+  }
+
   // One Foursquare branch match, after the place exists, without holding
   // the create response. A missing secret skips it. Deep Update retries a
-  // place that is still unmatched.
+  // place that is still unmatched. It writes place_foursquare, never the
+  // places row the build's stamp guards.
   if (foursquareServiceKey()) {
     deferFoursquare(syncFoursquare(admin, saved.place_id));
   }
   // Updation's "First after 0 views" levels run now, past the response
-  // (MESITA-5285).
+  // (MESITA-5285), unless the build started: no Update runs mid-build.
   const atCreate = updationAtCreate(creation);
-  if (anyAtCreate(atCreate)) {
+  if (!build.ok && anyAtCreate(atCreate)) {
     runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName, {
       googlePlaceId: String(place.google_place_id ?? ""),
       reviewPatch: googleReviewsAtCreate(basicsRes.basics),
     }));
   }
   // Visiting hours (MESITA-5363, Pato: "it should also be run on creation"):
-  // a new place gets its table now, not at its first Deep Update (50 views
-  // away): one Apify Google run for Popular Times, else the AI estimate.
-  // A Deep Update at create builds it itself, unless Deep Enrich starts and
-  // skips it.
-  if (!atCreate.deepUpdate || atCreate.deepEnrich) {
+  // a new place gets its table now (one Apify Google run for Popular Times,
+  // else the AI estimate), unless a Deep Update at create builds it itself.
+  // The build does not make it; it writes place_enrichment.
+  if (build.ok || !atCreate.deepUpdate) {
     runInBackground(
       buildVisitingHours(admin, saved.place_id, { fetchGoogle: true, allowModel: true }).then((source) =>
         console.log(`[${callerName}/visiting-hours] ${saved.place_id} source=${source}`)
@@ -539,12 +549,11 @@ export async function createMinimalPlace(opts: {
       id: saved.place_id,
       slug: saved.slug,
       name: saved.name,
-      state: saved.state,
+      state: build.ok ? BUILDING_STATE : "active",
     },
     enrichment: {
       photoCount: Array.isArray(place.photos) ? place.photos.length : 0,
-      enrichmentTriggered: atCreate.deepEnrich,
-      enrichmentError: null,
+      building: build.ok,
     },
   };
 }

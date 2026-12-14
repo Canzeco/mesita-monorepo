@@ -73,7 +73,6 @@ type Body = {
   discoverFacebookN?: number;
   discoverOpentableN?: number;
   discoverUbereatsN?: number;
-  requestThreshold?: number;
   updateEveryViews?: number;
   reviewsUpdateEveryViews?: number;
   updateFirstAfterViews?: number;
@@ -286,13 +285,6 @@ export async function writeEnricherSection(
     const n = intInRange(body.discoverUbereatsN, 0, 10);
     if (n === null) return jsonError("discoverUbereatsN must be an integer 0-10", 400);
     next.enrichDiscoverUbereatsN = n;
-    blobTouched = true;
-  }
-
-  if (body.requestThreshold !== undefined) {
-    const n = intInRange(body.requestThreshold, 0, 100);
-    if (n === null) return jsonError("requestThreshold must be an integer 0-100", 400);
-    next.enrichRequestThreshold = n;
     blobTouched = true;
   }
 

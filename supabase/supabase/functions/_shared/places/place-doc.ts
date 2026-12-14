@@ -257,7 +257,7 @@ export type PlaceRow = {
   created_at: string;
   updated_at: string;
   slug: string;
-  state: "active" | "paused" | "archived";
+  state: "active" | "paused" | "archived" | "building";
   content_state: "generating" | "ready" | "failed";
   currency: string;
   // `selected` (Mesita Selected, MESITA-2707) is no longer written or read
@@ -486,7 +486,7 @@ const PLACE_NOTNULL_STRING_KEYS = new Set<string>(["slug", "currency"]);
 // The live enums still carry lead / pending_review / pending_verification and
 // queued until the profiles-view migration drops them; no writer sends one, so
 // the door refuses them now (MESITA-2144).
-const STATE_VALUES = new Set(["active", "paused", "archived"]);
+const STATE_VALUES = new Set(["active", "paused", "archived", "building"]);
 const CONTENT_STATE_VALUES = new Set(["generating", "ready", "failed"]);
 
 function checkPlaceField(key: string, v: unknown): string | null {
