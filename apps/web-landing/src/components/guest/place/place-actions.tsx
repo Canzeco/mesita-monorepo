@@ -12,7 +12,8 @@ import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
 import { usePlaceCopy } from "./copy";
 import { placeContactPath, placeMenuPath, placePath } from "./place-links";
-import { shareOrCopy } from "./share";
+import { canShareNatively, shareOrCopy } from "./share";
+import { ShareModal } from "./ShareModal";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
@@ -67,9 +68,16 @@ export function useGuestPlaceActions(
     return () => clearTimeout(timer);
   }, [flash]);
 
+  // The OS share sheet where there is one; else the Share modal (MESITA-6948).
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const onShare = useCallback(() => {
     const url = new URL(placePath(placeRef), window.location.origin).toString();
-    void shareOrCopy({ title: place.name, url }, url).then((outcome) => {
+    const data = { title: place.name ?? undefined, url };
+    if (!canShareNatively(data)) {
+      setShareUrl(url);
+      return;
+    }
+    void shareOrCopy(data, url).then((outcome) => {
       if (outcome === "copied") setFlash(t("linkCopied"));
       else if (outcome === "failed") setFlash(t("shareFailed"));
     });
@@ -77,8 +85,9 @@ export function useGuestPlaceActions(
 
   const actions: PlaceActions = {
     // No phone marks or "Opens in the Mesita app" line (MESITA-6883): an
-    // app-only tap opens the Get the app modal.
-    onSave: () => openAppDialog("app"),
+    // app-only tap opens the Get the app modal; Like asks for the app by the
+    // place's name (MESITA-6946).
+    onSave: () => openAppDialog("like", place.name ?? undefined),
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
@@ -101,6 +110,7 @@ export function useGuestPlaceActions(
   const sheets = (
     <>
       <MapsLeaveModal url={mapsAsk} placeName={place.name ?? null} onClose={() => setMapsAsk(null)} />
+      <ShareModal url={shareUrl} placeName={place.name ?? null} onClose={() => setShareUrl(null)} />
       <PlaceFlash text={flash} />
     </>
   );

@@ -2,8 +2,8 @@
 
 // Server actions for Edition (MESITA-6908). Thin wrappers over the `edition`
 // section of admin-config-get / admin-config-update, which read and write
-// app_config.edition_config. The read also carries the ranges, the category
-// list and the refusals trail. No client ever touches the DB.
+// app_config.edition_config. The read also carries the ranges and the
+// category list. No client ever touches the DB.
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
@@ -11,21 +11,18 @@ import {
   coerceCategories,
   coerceConfig,
   coerceLimits,
-  coerceRefusals,
   type EditionCategory,
   type EditionConfig,
   type EditionLimits,
-  type EditionRefusals,
 } from "./catalog";
 
-type Wire = { config: unknown; updatedAt: string | null; limits?: unknown; categories?: unknown; refusals?: unknown };
+type Wire = { config: unknown; updatedAt: string | null; limits?: unknown; categories?: unknown };
 
 export type EditionLoad = ActionResult<{
   config: EditionConfig;
   updatedAt: string | null;
   limits: EditionLimits;
   categories: EditionCategory[];
-  refusals: EditionRefusals;
 }>;
 
 export async function getEditionConfig(): Promise<EditionLoad> {
@@ -37,7 +34,6 @@ export async function getEditionConfig(): Promise<EditionLoad> {
     updatedAt: r.data.updatedAt ?? null,
     limits: coerceLimits(r.data.limits),
     categories: coerceCategories(r.data.categories),
-    refusals: coerceRefusals(r.data.refusals),
   };
 }
 

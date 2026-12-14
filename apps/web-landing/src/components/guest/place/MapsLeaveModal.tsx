@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowUpRight, MapPin } from "lucide-react";
+import { GHOST, IconTile, PRIMARY_INK } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 
@@ -43,26 +45,30 @@ export function MapsLeaveModal({
   const t = usePlaceCopy();
   return (
     <PlaceDialog open={url !== null} onClose={onClose} ariaLabel={t("mapsTitle")}>
-      <div className="flex flex-col gap-2 px-6 pt-6 pb-4 text-center">
-        <p className="text-foreground text-lg font-semibold">{t("mapsTitle")}</p>
-        <p className="text-muted-foreground text-sm">
-          {placeName ? t("mapsLeaveTo", { place: placeName }) : t("mapsLeave")}
-        </p>
-      </div>
-      <div className="flex flex-col gap-2 px-4 pb-4">
-        <button
-          type="button"
-          className="bg-foreground text-background h-12 rounded-xl text-base font-semibold"
-          onClick={() => {
-            if (url) window.open(url, "_blank", "noopener,noreferrer");
-            onClose();
-          }}
-        >
-          {t("mapsOpen")}
-        </button>
-        <button type="button" className="text-muted-foreground h-11 text-base font-semibold" onClick={onClose}>
-          {t("notNow")}
-        </button>
+      <div className="flex flex-col gap-4 p-6">
+        <IconTile Icon={MapPin} />
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("mapsTitle")}</p>
+          <p className="text-[15px] leading-[22px] text-[#5c5c5c]">
+            {placeName ? t("mapsLeaveTo", { place: placeName }) : t("mapsLeave")}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className={PRIMARY_INK}
+            onClick={() => {
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
+              onClose();
+            }}
+          >
+            {t("mapsOpen")}
+            <ArrowUpRight aria-hidden className="size-[18px]" strokeWidth={2.1} />
+          </button>
+          <button type="button" className={GHOST} onClick={onClose}>
+            {t("notNow")}
+          </button>
+        </div>
       </div>
     </PlaceDialog>
   );

@@ -18,7 +18,7 @@ import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
 import { HomeView, type HomeState } from "@/features/discovery/screens/home-screen";
-import { homeChips } from "@/features/discovery/families";
+import { homeChips, POINT_BAR } from "@/features/discovery/families";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
 import { PartnersView } from "@/features/settings/screens/partners-screen";
 
@@ -49,7 +49,7 @@ const home: HomeState[] = [
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(
-    <HomeView state={state} location="Roma" chips={homeChips()} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
+    <HomeView state={state} location="Roma" chips={homeChips()} chip="all" onChip={nothing} segments={POINT_BAR} lens="nearby" onLens={nothing} listKey="nearby:"
       isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} loadingMore={false} moreFailed={false} onMore={nothing} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
       onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onMenu={nothing} onAdd={nothing} onReferrals={nothing} />,
   );

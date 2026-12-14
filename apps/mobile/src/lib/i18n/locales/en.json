@@ -604,11 +604,6 @@
       "placeTitle": "Add your place",
       "refTitle": "Earn 50%",
       "refLine": "Know restaurants not on Mesita?"
-    },
-    "cityLock": {
-      "title": "Nearby and Popular need your location.",
-      "useHere": "Use current location",
-      "notNow": "Not now"
     }
   },
   "notifications": {

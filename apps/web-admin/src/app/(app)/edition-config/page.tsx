@@ -1,11 +1,10 @@
 import { ConfigPageLayout } from "@/components/admin-ui";
 import { getEditionConfig } from "./actions";
-import { DEFAULT_CONFIG, DEFAULT_LIMITS, NO_REFUSALS } from "./catalog";
+import { DEFAULT_CONFIG, DEFAULT_LIMITS } from "./catalog";
 import { EditionClient } from "./EditionClient";
 
 // Edition (MESITA-6908): the rules for what a person changes by hand. Safety
-// checks on uploaded photos and typed text, the kinds they refuse, the photo
-// limits, then what the checks refused.
+// checks on uploaded photos and typed text, the kinds they refuse, the limits.
 export const dynamic = "force-dynamic";
 
 export default async function EditionConfigPage() {
@@ -13,7 +12,7 @@ export default async function EditionConfigPage() {
   return (
     <ConfigPageLayout
       title="Edition"
-      description="The rules for what a person changes by hand: a place's photos and profile from Business, and a guest's own profile. Nothing here touches Create or Updation."
+      description="The rules for what a person changes by hand."
     >
       <EditionClient
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
@@ -21,7 +20,6 @@ export default async function EditionConfigPage() {
         loadError={res.ok ? null : res.error}
         initialLimits={res.ok ? res.limits : DEFAULT_LIMITS}
         initialCategories={res.ok ? res.categories : []}
-        initialRefusals={res.ok ? res.refusals : NO_REFUSALS}
       />
     </ConfigPageLayout>
   );

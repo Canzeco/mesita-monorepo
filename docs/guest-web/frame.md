@@ -27,20 +27,25 @@ One column that copies the phone app. Each page draws its own header. Every gues
 
 Every guest header band and the phone header wear the `.guest-dark` class from `src/app/globals.css`. Despite its name it makes a band white with ink words, grey muted words and a hairline edge. The guest layout sets the browser's `theme-color` to wine (`GUEST_PINK` in `chrome.ts`, white MESITA-6686 to MESITA-6921), so a phone browser's chrome and an installed app's title bar run into the wine header and menus. `.guest-web` sets ink on its own element and wins over a utility there, so each menu item names its white itself. The one coloured header left is `/business`'s phone header, wine `#940543` ([The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)).
 
+## The modals' look
+
+Every modal of the frame shares one look (MESITA-6946, Pato on the Design canvas's Modals row: "now build all the modals in the guest app"; the place modal itself stays as it was): `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a wine top), the pink icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, wine, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on pink discs. Escape or a click outside closes any of them.
+
 ## The app modals
 
-`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`. It is one floating card (`home/LocalDialog`): a plum top (`--brand-pink-950`) holding the title, one line, a close button and the two store boxes (Mesita for iPhone, Mesita for Android, from `AppDownload.tsx`), then a white foot. Escape or a click outside closes it.
+`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`.
 
-| Kind | Opened by | Title and line | Foot |
-| --- | --- | --- | --- |
-| `app` | App in the menu | "Get the Mesita apps", "Two apps: one to go out, one to run your place." and two sections (MESITA-6841): **Mesita · Consumer App** (line: "Discover more and pay less.") and **Mesita Business · Business App** (the menu's names, MESITA-6930; the keys they read had gone, so raw keys showed), each its line and its own iPhone and Android boxes. Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules as Mesita's ([The app pages](app-and-business.md)); the other cards show only Mesita's stores | The QR to `mesita.ai/app` and "scan" line, from `md` only |
-| `referrals` | Add's Referrals pill (MESITA-6900), and `/add?referrals`, where `/referrals` now lands | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of what they pay, to be added and for their first year of Premier (MESITA-6917) | "Your code lives in the Mesita app, under Referrals." |
-| `reserve` | A card's black Reserve | "Reserve at {place} in the app" | The QR, from `md` |
-| `discounts` | A card's black Discounts | "Discounts at {place} are in the app" | The QR, from `md` |
+| Kind | Opened by | What it shows |
+| --- | --- | --- |
+| `app` | The store buttons of `/app` and `/business` before launch | The head ("Get the Mesita apps", "Two apps: one to go out, one to run your place."), then a card per app (MESITA-6841): **Mesita · Consumer App** ("Discover more and pay less.") and **Mesita Business · Business App** (the menu's names, MESITA-6930), each a wine tile and its own store pills; Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules ([The app pages](app-and-business.md)). Then the QR row |
+| `referrals` | Add's Referrals pill (MESITA-6900), and `/add?referrals`, where `/referrals` lands | A wine top: Referrals, "Earn 50%", and the deal (restaurants brought with your code pay 20% less and you get 50% of what they pay, MESITA-6917). Then three steps (Share your code · They add their place · You earn 50%), "Your code lives in the Mesita app, under Referrals." and the store pills |
+| `reserve` | Reserve on a card, a Search row or a place | A wine top with the place's name and a calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations Agent** (its `/app` listing words), the store pills, the QR row |
+| `discounts` | Discounts on a card or a Search row; a place's Buy Credits and Credits | The same with a percent tile, "Discounts at {place} are in the app" and **Discount Credits** |
+| `like` | A place's Like (MESITA-6946; it opened `app` before) | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Global Discovery** |
 
-Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). Referrals is this modal, opened from the pill on the Add page; there is no Referrals page (MESITA-6900). The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
+Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon (MESITA-6828). Referrals is this modal; there is no Referrals page (MESITA-6900). The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-The place screen's own app buttons (Like, Reserve, Buy Credits) do not use these modals: they open the `/app` page with a full load; Bid Credits, coming soon, opens its own How it works modal (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)).
+**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet: a Coming soon tag over the head, a black box with the bonus falling from 50% to 20% over 15 minutes in pink, five numbered steps and a black Got it.
 
 ## The place modal
 

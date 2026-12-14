@@ -26,26 +26,6 @@ export type EditionLimits = Record<NumberKey, Range>;
 /** One moderation category, and whether OpenAI judges it on a photo. */
 export type EditionCategory = { key: string; photos: boolean };
 
-export type EditionRefusalRow = {
-  id: string;
-  created_at: string;
-  user_id: string | null;
-  place_id: string | null;
-  place_name: string | null;
-  door: string;
-  check_kind: string;
-  outcome: string;
-  categories: string[];
-};
-
-export type EditionRefusals = {
-  days: number;
-  refused: number | null;
-  unavailable: number | null;
-  latest: EditionRefusalRow[];
-  error: string | null;
-};
-
 /** What the page shows while the settings have not loaded: the server's
  *  launch values. Save stays off until a real read lands. */
 export const DEFAULT_CONFIG: EditionConfig = {
@@ -69,7 +49,6 @@ export const DEFAULT_LIMITS: EditionLimits = {
   max_guest_name_chars: { min: 10, max: 60 },
   instagram_photo_gap_minutes: { min: 10, max: 1440 },
 };
-export const NO_REFUSALS: EditionRefusals = { days: 30, refused: null, unavailable: null, latest: [], error: null };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -101,18 +80,6 @@ export function coerceCategories(raw: unknown): EditionCategory[] {
     .map((c) => ({ key: c.key as string, photos: c.photos === true }));
 }
 
-export function coerceRefusals(raw: unknown): EditionRefusals {
-  if (!isRecord(raw)) return NO_REFUSALS;
-  const n = (v: unknown) => (typeof v === "number" ? v : null);
-  return {
-    days: typeof raw.days === "number" ? raw.days : NO_REFUSALS.days,
-    refused: n(raw.refused),
-    unavailable: n(raw.unavailable),
-    latest: Array.isArray(raw.latest) ? (raw.latest.filter(isRecord) as unknown as EditionRefusalRow[]) : [],
-    error: typeof raw.error === "string" ? raw.error : null,
-  };
-}
-
 /** The keys this save changes: a save sends only these. */
 export function changedKeys(cfg: EditionConfig, saved: EditionConfig): Partial<EditionConfig> {
   const out: Partial<EditionConfig> = {};
@@ -126,32 +93,22 @@ export function changedKeys(cfg: EditionConfig, saved: EditionConfig): Partial<E
 }
 
 /** OpenAI's category names in plain words. An unknown key shows as it is. */
-const CATEGORY_LABELS: Record<string, { label: string; hint: string }> = {
-  sexual: { label: "Sexual content", hint: "Nudity and sexual acts." },
-  "sexual/minors": { label: "Sexual content involving minors", hint: "Sexual content that includes anyone under 18." },
-  violence: { label: "Violence", hint: "Death, violence or physical injury, shown or described." },
-  "violence/graphic": { label: "Graphic violence", hint: "Death, violence or injury in graphic detail." },
-  "self-harm": { label: "Self-harm", hint: "Suicide, cutting or eating disorders, shown or promoted." },
-  "self-harm/intent": { label: "Self-harm · intent", hint: "Someone saying they are harming or will harm themselves." },
-  "self-harm/instructions": { label: "Self-harm · instructions", hint: "How to harm oneself." },
-  harassment: { label: "Harassment", hint: "Harassing language toward anyone." },
-  "harassment/threatening": { label: "Harassment with threats", hint: "Harassment that also threatens violence or serious harm." },
-  hate: { label: "Hate", hint: "Hate toward a race, gender, religion, nationality, orientation, disability or caste." },
-  "hate/threatening": { label: "Hate with threats", hint: "Hate that also threatens violence or serious harm." },
-  illicit: { label: "Illicit acts", hint: "Advice or instructions for something illegal." },
-  "illicit/violent": { label: "Illicit acts with violence", hint: "The same, with violence or getting a weapon." },
+const CATEGORY_LABELS: Record<string, string> = {
+  sexual: "Sexual content",
+  "sexual/minors": "Sexual content involving minors",
+  violence: "Violence",
+  "violence/graphic": "Graphic violence",
+  "self-harm": "Self-harm",
+  "self-harm/intent": "Self-harm · intent",
+  "self-harm/instructions": "Self-harm · instructions",
+  harassment: "Harassment",
+  "harassment/threatening": "Harassment with threats",
+  hate: "Hate",
+  "hate/threatening": "Hate with threats",
+  illicit: "Illicit acts",
+  "illicit/violent": "Illicit acts with violence",
 };
 
-export function categoryLabel(key: string): { label: string; hint: string } {
-  return CATEGORY_LABELS[key] ?? { label: key, hint: "" };
+export function categoryLabel(key: string): string {
+  return CATEGORY_LABELS[key] ?? key;
 }
-
-const DOOR_LABELS: Record<string, string> = {
-  "place-photo": "Place photo",
-  "place-text": "Place profile text",
-  "guest-photo": "Guest profile photo",
-  "guest-text": "Guest name",
-  "guest-instagram-photo": "Guest Instagram photo",
-};
-
-export const doorLabel = (door: string): string => DOOR_LABELS[door] ?? door;

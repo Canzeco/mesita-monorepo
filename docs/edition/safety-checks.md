@@ -35,7 +35,7 @@ On a photo OpenAI judges sexual content, violence, graphic violence and the thre
 
 ## The trail
 
-Each refused or unchecked edit leaves one row in `edition_refusals` (EF-only): when, the account, the place (none for a guest), the door, the check (photo or text), the outcome (`refused` or `unavailable`) and the kinds. Never the photo or the text. The `edition` section's read counts the last 30 days and lists the newest 20 for the Edition page.
+Each refused or unchecked edit leaves one row in `edition_refusals` (EF-only): when, the account, the place (none for a guest), the door, the check (photo or text), the outcome (`refused` or `unavailable`) and the kinds. Never the photo or the text. No page shows it: a Configurations page never holds a log (MESITA-6947). The `edition` section's read still returns the counts and the newest 20; the page ignores them.
 
 ## Testing
 

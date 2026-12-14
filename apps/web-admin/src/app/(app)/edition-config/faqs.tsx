@@ -48,8 +48,7 @@ export const EDITION_FAQS: readonly Faq[] = [
     a: (
       <p>
         The edit is refused and the person is asked to try again. An unchecked photo or text is never let through.
-        Each of these shows under Refusals as “Could not be checked”; many in a row mean the check itself needs a
-        look. Turning a check off lets edits through unchecked until it is back.
+        Turning a check off lets edits through unchecked until it is back.
       </p>
     ),
   },
@@ -58,7 +57,7 @@ export const EDITION_FAQS: readonly Faq[] = [
     a: <p>No. OpenAI does not charge for its moderation endpoint. It adds about a second to an upload or a save.</p>,
   },
   {
-    q: "Why do some kinds say Text only?",
+    q: "Why are photos judged for only some kinds?",
     a: (
       <p>
         OpenAI judges a photo for sexual content, violence and self-harm. Harassment, hate, illicit acts and sexual
