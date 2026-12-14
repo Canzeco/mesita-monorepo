@@ -14,15 +14,15 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 
 ## The eight cells
 
-`ME_TILES`, in Pato's pairs (MESITA-6959): Profile · Instagram, Liked · Reservations, Notifications · Tickets, Business · Settings. Plan left with Mesita One ([Plan](plan.md)); Phone is a row inside Profile.
+`ME_TILES`, in Pato's pairs (MESITA-6959): Profile · Instagram, Liked · Notifications, Reservations · Tickets, Business · Settings (Notifications and Reservations swapped, MESITA-6963). Plan left with Mesita One ([Plan](plan.md)); Phone is a row inside Profile.
 
 | Cell | Opens |
 | --- | --- |
 | Profile | `/me/profile`, [Me › Profile](profile.md); its Phone row opens `/me/phone`, [The phone number](../sign-in/phone-number.md) |
 | Instagram | `/me/instagram` |
 | Liked | `/me/saved`, the places the guest liked |
-| Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
 | Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
+| Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
 | Tickets | `/me/tickets`, [Tickets](../tickets/README.md) |
 | Business | `/business`, [the app's own Business side](../mobile-app/business-side.md) |
 | Settings | `/me/settings` |

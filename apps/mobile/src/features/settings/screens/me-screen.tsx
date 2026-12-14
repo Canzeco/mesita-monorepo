@@ -43,7 +43,8 @@ export type MeNav = {
 type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
 
 /** THE GRID IS EIGHT CELLS IN PATO'S PAIRS (MESITA-6959, 2026-12-14):
- *  Profile · Instagram, Liked · Reservations, Notifications · Tickets,
+ *  Profile · Instagram, Liked · Notifications, Reservations · Tickets
+ *  (swapped in MESITA-6963),
  *  Business · Settings. Plan left with Mesita One (MESITA_ONE_ON); Phone is
  *  a row inside Profile. Reservations opens its own page; Business is a cell now, opening the Mesita Business app
  *  (or its web when it is not installed). Referrals is the one box under the grid. */
@@ -51,8 +52,8 @@ export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onSaved", label: "Liked", icon: "heart" },
-  { key: "onReservations", label: "Reservations", icon: "calendar-check" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
+  { key: "onReservations", label: "Reservations", icon: "calendar-check" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
   { key: "onBusiness", label: "Business", icon: "store" },
   { key: "onSettings", label: "Settings", icon: "settings" },
