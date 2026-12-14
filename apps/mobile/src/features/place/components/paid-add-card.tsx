@@ -9,7 +9,7 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { createPlace } from "../api";
+import { createPlace, waitPlaceBuilt } from "../api";
 import { usePartnerCode } from "../partner-code";
 import { useAddPricing } from "../queries";
 import {
@@ -114,6 +114,8 @@ function Card({
       return;
     }
     if (answer.kind === "exists") {
+      // Still building (MESITA-6926): wait for it, then open it.
+      if (answer.building) await waitPlaceBuilt(target.gid);
       onClose();
       onOpen(answer.placeId);
       return;
@@ -122,6 +124,7 @@ function Card({
       try {
         const made = await createPlace(target.gid);
         if (made.kind === "opened") {
+          if (made.building) await waitPlaceBuilt(target.gid);
           onClose();
           onOpen(made.id);
           return;

@@ -251,11 +251,6 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     created_label: createdLabel,
     updated_label: updatedLabel,
     last_updated_label: updatedLabel,
-    // Enrichment still in flight for the WHOLE pipeline (research → analysis →
-    // contents). places.content_state stays 'generating' until the contents
-    // stage lands 'ready' — never clear Enriching after research alone
-    // (MESITA-453). 'ready'/'failed' both read as done.
-    is_enriching: row.content_state === "generating",
     is_profile_ready: row.is_profile_ready === true ||
       row.content_state === "ready",
     is_enriched: row.is_enriched === true ||
@@ -265,17 +260,6 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     request_count: num(row.request_count) ?? 0,
     request_threshold: num(row.request_threshold) ?? DEFAULT_REQUEST_THRESHOLD,
     requested: row.requested === true,
-    request_lifecycle:
-      row.request_lifecycle === "requested" ||
-        row.request_lifecycle === "enriched" ||
-        row.request_lifecycle === "listed"
-        ? row.request_lifecycle
-        : row.is_enriched === true ||
-            (typeof row.enriched_at === "string" && row.enriched_at.trim() !== "")
-          ? "enriched"
-          : (num(row.request_count) ?? 0) > 0
-            ? "requested"
-            : "listed",
 
     photos,
     profilePhoto:

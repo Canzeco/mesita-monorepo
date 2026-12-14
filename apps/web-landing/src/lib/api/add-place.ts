@@ -201,7 +201,8 @@ export async function checkAddCode(client: SupabaseClient, code: string, listCen
 }
 
 export type StartAnswer =
-  | { kind: "exists"; id: string; slug: string }
+  /** `building`: another add is still building it (MESITA-6926), so it is not open yet. */
+  | { kind: "exists"; id: string; slug: string; building?: boolean }
   | { kind: "checkout"; url: string }
   | { kind: "free" }
   /** The referral code was refused: its sentence goes under the field. */
@@ -216,7 +217,7 @@ export async function startAdd(
   try {
     const res = await invokeAddEF<{
       exists?: boolean;
-      place?: { id?: unknown; slug?: unknown };
+      place?: { id?: unknown; slug?: unknown; building?: unknown };
       url?: unknown;
     }>(client, "consumer-place-create-anonymous-start", {
       google_place_id: input.googlePlaceId,
@@ -230,6 +231,7 @@ export async function startAdd(
         kind: "exists",
         id: res.place.id,
         slug: str(res.place.slug) ?? "",
+        ...(res.place.building === true ? { building: true } : {}),
       };
     }
     if (typeof res.url === "string" && res.url.startsWith("https://"))
@@ -262,7 +264,8 @@ export type AddPayment = {
     | "expired"
     | "disputed";
   name: string | null;
-  place: { id: string; slug: string } | null;
+  /** `building` while its first build runs (MESITA-6926): the dialog waits. */
+  place: { id: string; slug: string; building?: boolean } | null;
 };
 
 /** One payment's state, back from Stripe. `cancel` ends an unpaid Checkout. */

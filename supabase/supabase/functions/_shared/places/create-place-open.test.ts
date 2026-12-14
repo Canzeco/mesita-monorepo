@@ -10,7 +10,8 @@ Deno.test("an existing row opens as a 200 with created: false", () => {
   assertEquals(out.ok, true);
   assertEquals(out.created, false);
   assertEquals(out.place, row);
-  assertEquals(out.enrichment.enrichmentTriggered, false);
+  assertEquals(out.enrichment.building, false);
+  assertEquals(openedExistingPlace({ ...row, state: "building" }).enrichment.building, true);
 });
 
 Deno.test("the shared core's duplicate verdict yields the row it found", () => {

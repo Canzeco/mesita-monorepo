@@ -35,22 +35,8 @@ export function GenerateSteps({ t }: { t: BusinessT }) {
   );
 }
 
-/** "Enriching": Mesita is still writing the profile. */
-export function EnrichingTag({ t }: { t: BusinessT }) {
-  return (
-    <View style={styles.tag}>
-      <View style={styles.dot} />
-      <Text role="tag" tone="statusAmberInk">
-        {t("profile.enriching")}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: space.sm },
   bars: { flexDirection: "row", gap: 4 },
   bar: { width: 24, height: 4, borderRadius: 2 },
-  tag: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.statusAmber },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.statusAmberInk },
 });

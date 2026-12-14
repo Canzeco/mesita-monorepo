@@ -109,9 +109,9 @@ Deno.test("a list starts enrich multiple places", () => {
   });
 });
 
-Deno.test("a refused start turns enriching off: ready when enriched before, failed when never", () => {
+Deno.test("a refused start turns enriching off: ready, enriched or not (MESITA-6926)", () => {
   assertEquals(contentStateAfterRefusal({ content_state: "generating", enriched_at: "2026-10-01T00:00:00Z" }), "ready");
-  assertEquals(contentStateAfterRefusal({ content_state: "generating", enriched_at: null }), "failed");
+  assertEquals(contentStateAfterRefusal({ content_state: "generating", enriched_at: null }), "ready");
   assertEquals(contentStateAfterRefusal({ content_state: "ready", enriched_at: null }), null);
 });
 
@@ -326,7 +326,7 @@ Deno.test("a place with a live owner is never enriched (MESITA-3934)", () => {
 });
 
 // A start that fails after the claim gives every claimed place back, on a
-// refusal and on a thrown fetch alike (never enriched: failed).
+// refusal and on a thrown fetch alike (never enriched: ready, MESITA-6926).
 Deno.test("a Render refusal or a thrown fetch frees every claimed place", async () => {
   for (const fetchImpl of [
     () => Promise.resolve(new Response("nope", { status: 500 })),
@@ -341,7 +341,7 @@ Deno.test("a Render refusal or a thrown fetch frees every claimed place", async 
     });
     assertEquals(started.ok ? null : started.status, 502);
     assertEquals(released.map((r) => r.id).sort(), ["place-1", "place-3"]);
-    assertEquals(released.every((r) => r.content_state === "failed"), true);
+    assertEquals(released.every((r) => r.content_state === "ready"), true);
   }
 });
 

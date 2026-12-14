@@ -21,7 +21,7 @@ import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { Box } from "../components/box";
 import { ClaimForm } from "../components/claim-form";
-import { EnrichingTag, GenerateSteps } from "../components/generate-steps";
+import { GenerateSteps } from "../components/generate-steps";
 import { OnboardingSteps } from "../components/onboarding-steps";
 import { PageHead } from "../components/page-head";
 import { YourPlaces } from "./places-screen";
@@ -48,6 +48,10 @@ const CREATE_ERROR_KEY: Record<string, string> = { account_deleted: "search.acco
 const BUSINESS_ADD_PATH = "/business/add";
 const RETURN_POLL_MS = 2_000;
 const RETURN_POLL_FOR_MS = 30_000;
+// MESITA-6926: a new place builds for about two minutes; the sheet asks again
+// every 3 s and, after 5 minutes, says it will appear shortly.
+const BUILD_POLL_MS = 3_000;
+const BUILD_WAIT_MS = 5 * 60_000;
 const TIER_NAME = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" } as const;
 /** "US$50": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
@@ -74,7 +78,9 @@ export function AddScreen() {
   const [adding, setAdding] = useState<string | null>(null);
   const [picked, setPicked] = useState<FoundPlace | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
-  const [claiming, setClaiming] = useState<{ place: ClaimablePlace; added: boolean; enriching: boolean } | null>(null);
+  const [claiming, setClaiming] = useState<{ place: ClaimablePlace; added: boolean } | null>(null);
+  // MESITA-6926: the added place's first build is running; the sheet waits.
+  const [building, setBuilding] = useState(false);
   // MESITA-6478: the tier step (undefined: not read for this sheet; null: the
   // free add), the picked plan, and what the paid add's status says.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
@@ -140,8 +146,28 @@ export function AddScreen() {
   async function openClaimOf(placeId: string, added: boolean) {
     const hit = (await findPlaces({ placeId }).catch(() => []))[0];
     setPicked(null);
-    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added, enriching: false });
+    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added });
     else router.push(claimHref(placeId) as Href);
+  }
+
+  /** Waits while the place builds, asking the get-or-create door again
+   *  (MESITA-6926). False when it gave up: the sheet says it comes shortly. */
+  async function waitBuilt(googlePlaceId: string): Promise<boolean> {
+    setBuilding(true);
+    const since = Date.now();
+    try {
+      for (;;) {
+        await new Promise((done) => setTimeout(done, BUILD_POLL_MS));
+        const again = await createPlace(googlePlaceId).catch(() => null);
+        if (again && !again.building) return true;
+        if (Date.now() - since >= BUILD_WAIT_MS) {
+          note(t("add.buildingSlow"));
+          return false;
+        }
+      }
+    } finally {
+      setBuilding(false);
+    }
   }
 
   /** The paid add: Checkout in the system sheet, then its status until the place exists. */
@@ -149,19 +175,30 @@ export function AddScreen() {
     const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, plan: plan ?? firstPlan(t2), returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId, partnerCode: partner.applied?.code ?? null });
     if (started.kind === "free") return "free";
     if (started.kind === "exists") {
+      if (started.building && !(await waitBuilt(p.google_place_id))) return "done";
       await openClaimOf(started.placeId, false);
       return "done";
     }
     const end = await openCheckout(started.url, BUSINESS_ADD_PATH);
     const cancelled = end.kind !== "returned" || end.params.cancel === "1";
     const since = Date.now();
+    let buildSince: number | null = null;
     for (;;) {
       let status: PaidAddStatus | null = null;
       let placeId: string | null = null;
+      let placeBuilding = false;
       try {
-        ({ status, placeId } = await getPaidAdd(started.rowId, cancelled));
+        ({ status, placeId, building: placeBuilding } = await getPaidAdd(started.rowId, cancelled));
       } catch {
         // a dropped read asks again below
+      }
+      if (status === "created" && placeId && placeBuilding) {
+        // Created, still building (MESITA-6926): keep asking.
+        buildSince ??= Date.now();
+        if (Date.now() - buildSince >= BUILD_WAIT_MS) return note(t("add.buildingSlow"));
+        setPayNote(t("add.building"));
+        await new Promise((done) => setTimeout(done, BUILD_POLL_MS));
+        continue;
       }
       if (status === "created" && placeId) {
         setPayNote(null);
@@ -190,9 +227,10 @@ export function AddScreen() {
       if (tiers && (await payAndAdd({ ...p, google_place_id: p.google_place_id }, tiers)) === "done") return;
       const made = await createPlace(p.google_place_id);
       session.current = null;
+      if (made.building && !(await waitBuilt(p.google_place_id))) return;
       const hit = (await findPlaces({ placeId: made.placeId }).catch(() => []))[0];
       setPicked(null);
-      if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: made.created, enriching: made.enriching });
+      if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: made.created });
       else router.push(claimHref(made.placeId) as Href);
     } catch (e) {
       const refused = partnerRefusalOf(e);
@@ -291,7 +329,7 @@ export function AddScreen() {
                 const place = p as ClaimablePlace;
                 const sub = p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : (p.address ?? "");
                 return (
-                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={sub} onPress={() => setClaiming({ place, added: false, enriching: false })}>
+                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={sub} onPress={() => setClaiming({ place, added: false })}>
                     <Tag label={p.claimed_by && !p.mine ? "Claimed" : "Claim"} />
                   </Row>
                 );
@@ -324,6 +362,7 @@ export function AddScreen() {
             place={picked}
             t={t}
             adding={adding === picked.google_place_id}
+            building={building}
             error={addError}
             tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers), onPlan: setPlan, partner } : null}
             payNote={payNote}
@@ -344,7 +383,6 @@ export function AddScreen() {
                 <Text role="caption" tone="muted">
                   {t("claim.eyebrow")}
                 </Text>
-                {claiming.enriching ? <EnrichingTag t={t} /> : null}
               </View>
               <Text role="heading" style={styles.center}>
                 {claiming.place.name ?? unnamed}
@@ -357,7 +395,7 @@ export function AddScreen() {
             </View>
             {claiming.added ? (
               <Text role="small" tone="muted" style={styles.center}>
-                {t(claiming.enriching ? "claim.addedEnriching" : "claim.added", { name: claiming.place.name ?? t("claim.yourPlace") })}
+                {t("claim.added", { name: claiming.place.name ?? t("claim.yourPlace") })}
               </Text>
             ) : null}
             <ClaimForm place={claiming.place} t={t} />
@@ -372,6 +410,7 @@ function AddBody({
   place,
   t,
   adding,
+  building,
   error,
   onConfirm,
   onClose,
@@ -381,6 +420,8 @@ function AddBody({
   place: FoundPlace;
   t: BusinessT;
   adding: boolean;
+  /** The place was added and its first build runs (MESITA-6926). */
+  building: boolean;
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
@@ -465,7 +506,14 @@ function AddBody({
             {error}
           </Text>
         ) : null}
-        {adding && tierStep ? (
+        {adding && building ? (
+          <View style={styles.addingBox}>
+            <Spinner size="sm" />
+            <Text role="small" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
+              {t("add.building")}
+            </Text>
+          </View>
+        ) : adding && tierStep ? (
           <View style={styles.addingBox}>
             <Spinner size="sm" />
             <Text role="small" tone="muted" style={styles.center} accessibilityLiveRegion="polite">

@@ -216,10 +216,10 @@ function ActionRow({ name, detail, note, children }: { name: string; detail: str
 function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => Promise<void> }) {
   const [busy, setBusy] = useState<Key | null>(null);
   const [note, setNote] = useState<{ key: Key; ok: boolean; text: string } | null>(null);
-  // An Enrich this card started stays started until the screen remounts.
+  // A Rebuild this card started stays started until the screen remounts.
   const [enrichStarted, setEnrichStarted] = useState(false);
   const listed: boolean | "unknown" = typeof place.state === "string" && place.state !== "" ? place.state === "active" : "unknown";
-  const enriching = enrichStarted || place.content_state === "generating";
+  const rebuilding = enrichStarted || place.content_state === "generating";
   const enriched = typeof place.enriched === "boolean" ? place.enriched : typeof place.enriched_at === "string" && place.enriched_at.trim() !== "";
   const hasGoogle = typeof place.google_place_id === "string" && place.google_place_id.trim() !== "";
   const noteFor = (...keys: Key[]) => (note && keys.includes(note.key) ? note : null);
@@ -235,22 +235,22 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
     setNote(r.ok ? { key, ok: true, text: done } : { key, ok: false, text: r.error });
   }
 
-  const startEnrich = () => void run("enrich", () => enrichPlace(place.id), "Started. The profile is written once the run finishes.");
+  const startEnrich = () => void run("enrich", () => enrichPlace(place.id), "Started. The profile is replaced once the run finishes.");
   const label = (key: Key, idle: string, working: string) => (busy === key ? working : idle);
   const off = busy !== null;
 
   return (
     <SectionCard icon="zap" title="Special actions" subtitle="What Mesita runs on this place.">
-      <ActionRow name="Enrich" detail="The whole Enricher run: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
+      <ActionRow name="Rebuild" detail="The whole build again: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
         <Pill
           primary
-          label={enriching ? "Enriching…" : label("enrich", "Enrich", "Starting…")}
+          label={rebuilding ? "Rebuilding…" : label("enrich", "Rebuild", "Starting…")}
           onPress={() => {
-            if (off || enriching || !hasGoogle) return;
+            if (off || rebuilding || !hasGoogle) return;
             if (!enriched) return startEnrich();
-            Alert.alert("Run Enrich again?", "This place is already enriched. A new run replaces what it finds.", [
+            Alert.alert("Rebuild this place?", "This place is already built. A new run replaces what it finds.", [
               { text: "Cancel", style: "cancel" },
-              { text: "Enrich", onPress: startEnrich },
+              { text: "Rebuild", onPress: startEnrich },
             ]);
           }}
         />

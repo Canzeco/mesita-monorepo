@@ -40,8 +40,6 @@ export type PlaceProfileCatalogKey =
   // longer text are translated); the place's own data (name, menu, reviews,
   // description) is never translated. A key missing in one locale fails
   // `place-profile · typecheck`, the Record below being total.
-  | "noOverviewTitle"
-  | "noOverviewLine"
   | "noActivityTitle"
   | "noActivityLine"
   | "noReviewsTitle"
@@ -197,8 +195,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
     dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
-    noOverviewTitle: "No overview yet",
-    noOverviewLine: "The overview of this place will show up here.",
     noActivityTitle: "No activity here",
     noActivityLine: "Who viewed and liked this place shows here.",
     noReviewsTitle: "No reviews yet",
@@ -345,8 +341,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
     dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
-    noOverviewTitle: "Aún no hay resumen",
-    noOverviewLine: "El resumen de este lugar aparecerá aquí.",
     noActivityTitle: "Aún no hay actividad",
     noActivityLine: "Aquí aparece a quién le gustó este lugar y quién lo vio.",
     noReviewsTitle: "Aún no hay reseñas",
@@ -493,8 +487,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Você atingiu o limite de compras por agora. Pode comprar de novo hoje a partir das {time}.",
     dailyLimitTomorrow: "Você atingiu o limite de compras por agora. Pode comprar de novo amanhã a partir das {time}.",
     dailyLimitOn: "Você atingiu o limite de compras por agora. Pode comprar de novo em {date}.",
-    noOverviewTitle: "Ainda não há resumo",
-    noOverviewLine: "O resumo deste lugar vai aparecer aqui.",
     noActivityTitle: "Ainda não há atividade",
     noActivityLine: "Aqui aparece quem viu e curtiu este lugar.",
     noReviewsTitle: "Ainda não há avaliações",

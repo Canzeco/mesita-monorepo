@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { createPlace, PaidAddCard, useAddPricing } from "@/features/place";
+import { createPlace, PaidAddCard, useAddPricing, waitPlaceBuilt } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
@@ -37,7 +37,13 @@ export function GenerateSheet({
   const paid = pricing?.paid === true;
   const [refused402, setRefused402] = useState<{ priceCents: number | null } | null>(null);
   const create = useMutation({
-    mutationFn: (gid: string) => createPlace(gid),
+    // A new place builds for about two minutes (MESITA-6926): the sheet
+    // stays on Adding until it is built.
+    mutationFn: async (gid: string) => {
+      const made = await createPlace(gid);
+      if (made.kind === "opened" && made.building) await waitPlaceBuilt(gid);
+      return made;
+    },
     onSuccess: (place) => {
       if (place.kind === "opened") setOpeningId(place.id);
       else setRefused402({ priceCents: place.priceCents });

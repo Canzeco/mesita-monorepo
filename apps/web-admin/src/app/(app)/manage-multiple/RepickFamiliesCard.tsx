@@ -80,7 +80,7 @@ function snapshotResume(): Resume | null {
 const LABEL: Record<string, string> = {
   to_process: "To re-pick",
   owned: "Skipped: edited by a person",
-  generating: "Skipped: Enrich running",
+  generating: "Skipped: a build is running",
   category_disabled: "Skipped: category not on Mesita",
   written: "Written",
   "kept:unchanged": "Kept: same families",
@@ -320,7 +320,7 @@ export function RepickFamiliesCard() {
                 <p key={k} className="text-muted-foreground">{label(k)}: {n}</p>
               ))}
               {(dry.counts.generating ?? 0) > 0 ? (
-                <p>Wait until no Enrich is running, then try again.</p>
+                <p>Wait until no build is running, then try again.</p>
               ) : null}
             </div>
           ) : null

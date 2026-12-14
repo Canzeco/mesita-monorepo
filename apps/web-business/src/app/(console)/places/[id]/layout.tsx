@@ -13,8 +13,6 @@ import { PlaceScroll } from "@/components/place-manage/PlaceScroll";
 import { PlaceTabTitle } from "@/components/shell/PlaceTabTitle";
 import { PreviewButton } from "@/components/place-manage/PreviewButton";
 import { ShellPlaceName } from "@/lib/shell-place";
-import { EnrichingTag } from "@/components/place-manage/GenerateSteps";
-import { enrichmentView } from "@/lib/place-enriched";
 import { PlaceLive } from "@/lib/realtime/place-channel";
 import { PaymentsLock } from "@/components/shell/PaymentsLock";
 
@@ -51,8 +49,7 @@ export default async function PlaceLayout({
         stripeReady={manage.onboarding.stripe_ready}
         accountSigned={manage.onboarding.credit_account_signed}
       />
-      {/* Mesita is filling in the profile (MESITA-3140). */}
-      <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
+      <PlaceTabTitle />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <PreviewButton />
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}

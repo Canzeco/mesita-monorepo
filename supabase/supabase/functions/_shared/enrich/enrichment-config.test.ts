@@ -36,7 +36,6 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     enrichDiscoverFacebookN: 3,
     enrichDiscoverOpentableN: 3,
     enrichDiscoverUbereatsN: 3,
-    enrichRequestThreshold: 5,
     enrichEveryViews: 300,
     updateFirstAfterViews: 20,
     updateEveryViews: 20,
@@ -73,7 +72,7 @@ Deno.test("normalizeEnrichmentConfig: Create-on-open is one switch per app, on u
   assertEquals(DEFAULT_ENRICHMENT_CONFIG.enrichCreateOnOpenConsumer, true);
   assertEquals(DEFAULT_ENRICHMENT_CONFIG.enrichCreateOnOpenAdmin, true);
   // An old blob without the keys keeps today's behavior: opens create.
-  const old = normalizeEnrichmentConfig({ enrichRequestThreshold: 5 });
+  const old = normalizeEnrichmentConfig({ enrichEveryViews: 300 });
   assertEquals(old.enrichCreateOnOpenConsumer, true);
   assertEquals(old.enrichCreateOnOpenAdmin, true);
   // Only a stored `false` turns one off; garbage is not "off".
@@ -95,7 +94,6 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
     enrichAnalyzeInstagramImages: 31,
     enrichSaveTotalImages: 20,
     enrichDiscoverWebsiteN: 11,
-    enrichRequestThreshold: -1,
   });
   assertEquals(out.enrichGatherGoogleImages, 10);
   assertEquals(out.enrichGatherInstagramDepth, 1);
@@ -105,9 +103,8 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
   assertEquals(out.enrichAnalyzeInstagramImages, 30);
   assertEquals(out.enrichSaveTotalImages, 10);
   assertEquals(out.enrichDiscoverWebsiteN, 10);
-  // 0 is valid: Deep Enrich right after create (MESITA-5285).
-  assertEquals(out.enrichRequestThreshold, 0);
-  assertEquals(normalizeEnrichmentConfig({ enrichRequestThreshold: 999 }).enrichRequestThreshold, 100);
+  // The retired first-after (MESITA-6926) is dropped, never read back.
+  assertEquals("enrichRequestThreshold" in normalizeEnrichmentConfig({ enrichRequestThreshold: 5 }), false);
 });
 
 Deno.test("normalizeEnrichmentConfig: quality/preset enums reject unknown strings", () => {

@@ -38,15 +38,6 @@ export type VoucherBuyOutcome =
   | "daily_limit"
   | { kind: "daily_limit"; retryAt: string | null };
 
-/** The profile is on screen before Mesita holds it — a Google-only card the
- *  guest opened (MESITA-2307). While the create runs a Creating fact leads
- *  the facts row (MESITA-2679); a refusal says why at the top of Overview. */
-export type PlaceCreatingView = {
-  error: string | null;
-  /** Runs the create again after a refusal; absent, the panel only says why. */
-  onRetry?: () => void;
-};
-
 /** A button a visitor on the web cannot use: it wears a small phone mark
  *  and opens the app (MESITA-6437, the browse-only guest web). */
 export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "bid";

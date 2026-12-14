@@ -1,6 +1,6 @@
 // Published per-place USD, first paid tier, after Google's free cap (traced
 // 2026-11-21). The Cost page renders these lines; when each variable job runs
-// is not typed here but read from Updation's live schedule (ViewSchedule). Updation's Create and Enrich
+// is not typed here but read from Updation's live schedule (ViewSchedule). The Create and Rebuild
 // calculator imports the Apify units so it stops using a flat $0.30.
 // A page load is not a line: it reads Postgres.
 
@@ -32,7 +32,7 @@ export const MAPS_DETAILS_USD = 0.002;
 export const MAPS_REVIEW_USD = 0.0005;
 /** Apify Free, facebook-pages-scraper, one page. The old Updation card used $0.01. */
 export const FACEBOOK_PAGE_USD = 0.012;
-/** Firecrawl, one /search call. Enrich runs one per discovery channel. */
+/** Firecrawl, one /search call. The build runs one per discovery channel. */
 export const FIRECRAWL_SEARCH_USD = 0.0076;
 /** Firecrawl, one website scrape. */
 export const FIRECRAWL_SCRAPE_USD = 0.0038;
@@ -44,13 +44,6 @@ export function apifyMapsUsd(reviews: number): number {
   if (reviews <= 0) return 0;
   return MAPS_PLACE_USD + MAPS_DETAILS_USD + reviews * MAPS_REVIEW_USD;
 }
-
-const CREATE_LINES: CostLine[] = [
-  { vendor: "Google", what: "Place Details, Enterprise + Atmosphere", count: 1, usd: 0.025 },
-  { vendor: "Google", what: "Time Zone", count: 1, usd: 0.005 },
-  { vendor: "Google", what: "Place photo", count: 1, usd: 0.007 },
-  { vendor: "OpenAI", what: "Door prompt, gpt-6-luna", count: 1, usd: 0.002 },
-];
 
 const FAST_LINES: CostLine[] = [
   { vendor: "Google", what: "Place Details, Enterprise + Atmosphere", count: 1, usd: 0.025 },
@@ -79,12 +72,19 @@ const ENRICH_LINES: CostLine[] = [
   { vendor: "OpenAI", what: "Vision, ranking, synthesis", count: 1, usd: 0.0036 },
 ];
 
+/** Create runs the whole pipeline (MESITA-6926): the build's lines, plus the
+ *  door prompt that writes the quick basic profile first. */
+const CREATE_LINES: CostLine[] = [
+  ...ENRICH_LINES,
+  { vendor: "OpenAI", what: "Door prompt, gpt-6-luna", count: 1, usd: 0.002 },
+];
+
 export const COST_JOBS: CostJob[] = [
   {
     id: "create",
     group: "fixed",
     title: "Create",
-    when: "Once per new Google place. It does not start Enrich.",
+    when: "Once per new Google place. It runs the whole pipeline: a basic profile first, then the full build.",
     lines: CREATE_LINES,
   },
   {
@@ -99,17 +99,16 @@ export const COST_JOBS: CostJob[] = [
     id: "deep-update",
     group: "variable",
     title: "Deep Update",
-    when: "Reviews and follower counts. This is not Enrich.",
+    when: "Reviews and follower counts. This is not Rebuild.",
     note: "About US$0.076 when the place has neither Instagram nor Facebook.",
     lines: DEEP_UPDATE_LINES,
   },
   {
     id: "enrich",
     group: "variable",
-    title: "Enrich",
-    alsoCalled: "Deep Enrich",
-    when: "Website, Instagram, Facebook, and 100 reviews.",
-    note: "About US$0.262 with no Instagram and no Facebook. Deep Enrich is this same run.",
+    title: "Rebuild",
+    when: "The whole build again, on places with no owner: website, Instagram, Facebook, and 100 reviews.",
+    note: "About US$0.262 with no Instagram and no Facebook. Create runs these same calls once.",
     lines: ENRICH_LINES,
   },
 ];
@@ -124,7 +123,8 @@ export function jobsIn(group: CostGroup): CostJob[] {
   return COST_JOBS.filter((job) => job.group === group);
 }
 
-/** Updation's "first after N, then every M" for each level (enrichment_config). */
+/** Updation's schedule for each level (enrichment_config): "first after N,
+ *  then every M" for both Updates, only "every M" for Rebuild. */
 export type ViewSchedule = {
   fastEnabled: boolean;
   fastFirst: number;
@@ -132,8 +132,8 @@ export type ViewSchedule = {
   deepEnabled: boolean;
   deepFirst: number;
   deepEvery: number;
-  /** Deep Enrich has no switch; its first-after is the request threshold. */
-  enrichFirst: number;
+  /** Rebuild has no switch and no first-after (MESITA-6926): views M, 2M…;
+   *  0 = never on views. */
   enrichEvery: number;
 };
 
@@ -145,7 +145,6 @@ export const DEFAULT_SCHEDULE: ViewSchedule = {
   deepEnabled: true,
   deepFirst: 50,
   deepEvery: 50,
-  enrichFirst: 10,
   enrichEvery: 300,
 };
 
@@ -159,26 +158,20 @@ function cycleDue(count: number, first: number, every: number): boolean {
 /**
  * How many times each variable job runs for a place over its first `views`
  * unique viewers, by the server's rules: count 0 is the create (a level whose
- * first-after is 0 runs there, updation-at-create.ts), the first Enrich runs
- * at the threshold and again at threshold + k·every, and a view that starts
- * Enrich runs neither Update. Assumes every run succeeds and no owner.
+ * first-after is 0 runs there, updation-at-create.ts). Create already ran the
+ * build, so Rebuild runs at views every, 2·every…, and a view that starts a
+ * Rebuild runs neither Update. Assumes every run succeeds and no owner.
  */
 export function runsInFirstViews(
   schedule: ViewSchedule,
   views = 300,
 ): { fast: number; deepUpdate: number; enrich: number } {
   const runs = { fast: 0, deepUpdate: 0, enrich: 0 };
-  let enriched = false;
   for (let count = 0; count <= views; count++) {
-    const enrichNow = count === 0
-      ? schedule.enrichFirst === 0
-      : enriched
-      ? schedule.enrichEvery >= 1 && count > schedule.enrichFirst &&
-        cycleDue(count, schedule.enrichFirst, schedule.enrichEvery)
-      : count >= Math.max(1, schedule.enrichFirst);
-    if (enrichNow) {
+    const rebuildNow =
+      count > 0 && schedule.enrichEvery >= 1 && count % schedule.enrichEvery === 0;
+    if (rebuildNow) {
       runs.enrich++;
-      enriched = true;
       continue;
     }
     if (schedule.fastEnabled && cycleDue(count, schedule.fastFirst, schedule.fastEvery)) runs.fast++;
@@ -189,8 +182,8 @@ export function runsInFirstViews(
 
 /**
  * The variable side over the first 300 unique viewers, on the given schedule.
- * On the defaults view 10 starts the first Enrich and skips the updates on
- * that view, so Fast Update fires 29 times, not 30.
+ * On the defaults view 300 starts the first Rebuild and skips the updates on
+ * that view, so Fast Update fires 29 times, not 30, and Deep Update 5, not 6.
  */
 export function first300Viewers(schedule: ViewSchedule = DEFAULT_SCHEDULE): {
   fast: number;

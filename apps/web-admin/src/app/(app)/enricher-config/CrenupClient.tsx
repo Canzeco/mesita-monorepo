@@ -17,10 +17,8 @@ import {
   SwitchRow,
 } from "@/components/admin-ui";
 import { chipsFor } from "./crenup-steps";
-import {
-  computeCreateCost,
-  computeEnrichTickCost,
-} from "./cost-model";
+import { computeEnrichTickCost } from "./cost-model";
+import { PipelineSettings } from "./PipelineSettings";
 import { UpdationView } from "./UpdationView";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
@@ -41,14 +39,14 @@ import {
   type CrenupSettings,
 } from "./crenup-guards";
 import { MODELS_PARENT } from "../models-config/nav";
-import { UPRICH_PARENT } from "./nav";
 
 /** The Create box on Multiple Places — where Create actually runs. */
 const CREATE_BOX_HREF = "/manage-multiple#create";
 
 // THE CRENUP PAGES (MESITA-2083: two rail rows, two pages, one client).
-//   Creation    Models (a link to /models-config) · Create
-//   Updation    Fast Update · Deep Update · Deep Enrich (UpdationView.tsx, MESITA-3939)
+//   Creation    Models (a link to /models-config) · Create, which runs the
+//               whole pipeline and holds its step settings (MESITA-6926)
+//   Updation    Fast Update · Deep Update · Rebuild (UpdationView.tsx, MESITA-3939)
 // Discovery-shaped. One Save for atlas_* on both. What Create and Google
 // Search may admit lives on Discovery › Search bars. The steps follow one
 // ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8 Vectors
@@ -123,8 +121,9 @@ export function CrenupClient({
     setOk(false);
   };
 
-  const createCost = useMemo(() => computeCreateCost(settings), [settings]);
-  const enrichCost = useMemo(
+  // Create and Rebuild run the same pipeline (MESITA-6926), so one estimate
+  // serves both cards.
+  const pipelineCost = useMemo(
     () => computeEnrichTickCost(settings),
     [settings],
   );
@@ -166,8 +165,8 @@ export function CrenupClient({
           <SectionCard
             icon={<Sparkles />}
             title="Create"
-            subtitle="One function. It awaits steps 0, 1, 7 and 8."
-            right={<Chip>Low cost · three Google calls and one prompt</Chip>}
+            subtitle="The whole pipeline, steps 0 to 8. The place stays hidden until its build lands."
+            right={<Chip>Higher cost · Google · Apify · Firecrawl · Perplexity</Chip>}
           >
             <FlowPanel
               facts={[
@@ -199,25 +198,30 @@ export function CrenupClient({
                   ),
                 },
               ]}
-              // Functions lives on Updation, so Create's chips cross over.
-              steps={chipsFor("create", UPRICH_PARENT.href).map((c) =>
-                // Seed is Create's own step (MESITA-3939): it stays here.
-                c.number === 0 ? { ...c, href: "#s-create" } : c,
-              )}
+              // The step list is on this page, under Create (MESITA-6926).
+              steps={chipsFor("create")}
               estimate={
                 <FlowEstimate
-                  caption="Details + Description + Vectors. One place."
-                  estimate={createCost}
+                  caption="The whole pipeline, settings below. One place."
+                  estimate={pipelineCost}
                 />
               }
             />
             <div className="mt-4">
               <p className="text-muted-foreground text-sm leading-relaxed">
-                Create mints the ugly profile without queuing the Enricher.
-                Updation&apos;s Deep Enrich (first after N views) decides
-                when it runs by itself.
+                Create runs the whole pipeline at once. It writes a quick
+                basic profile first, keeps the place hidden while the full
+                build runs (about one to two minutes), and shows it when the
+                build lands. If the build fails, the basic profile goes live
+                and the next view tries again.
               </p>
-              <div className="mt-4 flex flex-col gap-3">
+              <PipelineSettings
+                settings={settings}
+                patch={patch}
+                off={off}
+                prompts={prompts}
+              />
+              <div className="border-border mt-5 flex flex-col gap-3 border-t pt-5">
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   A Google result in a list is not a profile. Browsing Home or a
                   Search list never creates one; seeing a card never creates
@@ -321,8 +325,7 @@ export function CrenupClient({
             patch={patch}
             pending={pending}
             blocked={!!blocked}
-            prompts={prompts}
-            enrichCost={enrichCost}
+            rebuildCost={pipelineCost}
           />
         )}
       </div>

@@ -13,9 +13,11 @@
 // after. Sentences come from the catalogs (add.*); buttons stay English.
 // MESITA-6478: with `tiers` (premier_subscriptions on and adding paid), the
 // dialog shows Standard / Pro / Max (AddTierStep) and the button pays.
+// MESITA-6926: once added, the place builds for about two minutes; the
+// dialog says "Building the profile…" under a spinner until it is built.
 
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Plus, Star, X } from "lucide-react";
+import { Loader2, MapPin, Plus, Star, X } from "lucide-react";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/business-api";
 import type { AddCode } from "./AddCodeField";
 import { AddTierStep } from "./AddTierStep";
@@ -29,6 +31,7 @@ export function AddPlaceDialog({
   place,
   label,
   adding,
+  building = false,
   error,
   onConfirm,
   onClose,
@@ -37,6 +40,8 @@ export function AddPlaceDialog({
   place: FoundPlace | null;
   label: string;
   adding: boolean;
+  /** The place was added and its first build runs (MESITA-6926). */
+  building?: boolean;
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
@@ -70,7 +75,7 @@ export function AddPlaceDialog({
     >
       {place?.google_place_id ? (
         // A fresh body per listing: no preview carries over.
-        <Body key={place.google_place_id} place={place} label={label} adding={adding} error={error} onConfirm={onConfirm} onClose={onClose} tierStep={tierStep} />
+        <Body key={place.google_place_id} place={place} label={label} adding={adding} building={building} error={error} onConfirm={onConfirm} onClose={onClose} tierStep={tierStep} />
       ) : null}
     </dialog>
   );
@@ -80,6 +85,7 @@ function Body({
   place,
   label,
   adding,
+  building = false,
   error,
   onConfirm,
   onClose,
@@ -88,6 +94,8 @@ function Body({
   place: FoundPlace;
   label: string;
   adding: boolean;
+  /** The place was added and its first build runs (MESITA-6926). */
+  building?: boolean;
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
@@ -156,7 +164,12 @@ function Body({
         </div>
         {tierStep ? <AddTierStep tiers={tierStep.tiers} plan={tierStep.plan} disabled={adding} onPlan={tierStep.onPlan} code={tierStep.code} /> : null}
         {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
-        {adding && tierStep ? (
+        {adding && building ? (
+          <p role="status" className="text-muted-foreground flex items-center justify-center gap-2 py-1 text-center text-sm">
+            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+            {t("add.building")}
+          </p>
+        ) : adding && tierStep ? (
           <p role="status" className="text-muted-foreground py-1 text-center text-sm">{t("add.tiers.opening")}</p>
         ) : adding ? (
           <div role="status" className="flex flex-col items-center gap-2 py-1 text-center">

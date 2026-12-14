@@ -7,10 +7,8 @@ import { PLACE_BONE_CLASS } from "../lib/ui";
 // MESITA-2619 it sits at the LEFT beside the back chevron in bold sans, the
 // way Instagram sets a profile's username; it was centred in the serif
 // display face.
-// decision: Pato (MESITA-451, revised) — the live "Enriching" state moved
-// off the title into a dedicated chip in the profile summary (before the
-// category chip, see PlaceDetailBody), so the name stays clean in the
-// top chrome. The name carries no seal: the Premier tag before the category
+// The name stays clean in the top chrome: no build state (a place guests
+// open is built, MESITA-6926) and no seal: the Premier tag before the category
 // says it (MESITA-5101).
 // A NULL NAME IS ONE STILL ON ITS WAY (Pato, MESITA-2701: "the placeholders
 // must be similar to the page you are loading, like the sizes"): a 16px

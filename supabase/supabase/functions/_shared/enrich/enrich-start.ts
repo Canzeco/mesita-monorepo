@@ -39,6 +39,7 @@ import { writePlace } from "../places/place-doc.ts";
 import { isLiveManager } from "../business/place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { isPlaceDeleted } from "../places/place-state.ts";
+import { publishBuiltPlace } from "./publish.ts";
 import type { RunTrigger } from "./enrich-triggers.ts";
 
 const WORKFLOW = "mesita-monorepo";
@@ -168,13 +169,15 @@ export function enrichmentRun(jobs: readonly EnrichJob[]): { task: string; input
   return { task: `${WORKFLOW}/enrich-multiple-places`, input: [jobs] };
 }
 
-/** What a refused start leaves: ready when enriched before, failed when never. */
+/** What a refused start leaves: ready. Since MESITA-6926 every place holds
+ *  Create's door profile before its first build, so a never-built place is
+ *  shown too; the failed run row records the miss and a view retries it. */
 export function contentStateAfterRefusal(row: {
   content_state: unknown;
   enriched_at: unknown;
-}): "ready" | "failed" | null {
+}): "ready" | null {
   if (row.content_state !== "generating") return null;
-  return text(row.enriched_at) ? "ready" : "failed";
+  return "ready";
 }
 
 export type EnrichStart =
@@ -271,8 +274,8 @@ export function splitClaims(
   return { started, skipped };
 }
 
-/** Gives claimed places back after a start that failed: ready when enriched
- *  before, failed when never. A place no longer generating is left alone. */
+/** Gives claimed places back after a start that failed: ready, and a place
+ *  still building is published. A place no longer generating keeps its state. */
 export async function releaseClaims(admin: SupabaseClient, ids: readonly string[]): Promise<void> {
   await Promise.all(ids.map(async (id) => {
     try {
@@ -283,8 +286,9 @@ export async function releaseClaims(admin: SupabaseClient, ids: readonly string[
         .maybeSingle();
       if (error || !data) return;
       const next = contentStateAfterRefusal(data as { content_state: unknown; enriched_at: unknown });
-      if (!next) return;
-      await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
+      if (next) await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
+      // A first build that never started publishes the door profile (MESITA-6926).
+      await publishBuiltPlace(admin, id);
     } catch (err) {
       console.error(`[enrich-start] ${id}: claim not released: ${err instanceof Error ? err.message : String(err)}`);
     }

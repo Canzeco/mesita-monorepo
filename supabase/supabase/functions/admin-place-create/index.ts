@@ -1,10 +1,9 @@
 // Supabase Edge Function — admin-place-create (admin caller / LIVE admin create path)
 //
 // The admin-app door for creating a place: an admin operator passes a Google
-// Places `placeId` and gets back the ugly profile (Create 1–4, content_state
-// ready, enriched_at null). Enricher is NOT queued, unless Deep Enrich's first-after is 0 —
-// Enrich / Create+Enrich is a second call; guests vote on the Enrich tab. Core: createMinimalPlace
-// (_shared/places/create-place.ts), which never seeds Enricher.
+// Places `placeId` and gets back the place, `building` while Create's own
+// full build runs (MESITA-6926). Core: createMinimalPlace
+// (_shared/places/create-place.ts).
 //
 // business-place-create is the business app's door and is live: a business
 // creates its own place there and becomes its manager. This one creates an

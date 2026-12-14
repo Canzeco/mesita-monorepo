@@ -47,14 +47,21 @@ export async function previewGooglePlace(googlePlaceId: string, signal?: AbortSi
   return r.preview;
 }
 
-/** Adds a Google listing to Mesita (get-or-create); the id to claim. */
-export async function createPlace(googlePlaceId: string): Promise<{ placeId: string; created: boolean; enriching: boolean }> {
+/** Adds a Google listing to Mesita (get-or-create); the id to claim. Asked
+ *  again with the same id, it says whether the place is still `building`,
+ *  its first build, about two minutes (MESITA-6926). */
+export async function createPlace(googlePlaceId: string): Promise<{ placeId: string; created: boolean; building: boolean }> {
   const r = await callBusiness(
     "business-place-create",
     { googlePlaceId },
-    z.object({ created: z.boolean().catch(false), enriching: z.boolean().nullish().catch(null), place: z.object({ id: z.string() }) }),
+    z.object({
+      created: z.boolean().catch(false),
+      building: z.boolean().nullish().catch(null),
+      place: z.object({ id: z.string(), state: z.string().nullish().catch(null) }),
+    }),
   );
-  return { placeId: r.place.id, created: r.created, enriching: r.enriching === true };
+  const building = r.place.state ? r.place.state === "building" : r.building === true;
+  return { placeId: r.place.id, created: r.created, building };
 }
 
 // ── Add and claim's tier step (MESITA-6478, web-business getAddTiers /
@@ -97,7 +104,7 @@ export async function getAddTiers(): Promise<AddTiers | null> {
   return { options, noRefund: r.no_refund ?? null, flowId: r.flow_id ?? null };
 }
 
-export type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string } | { kind: "free" };
+export type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string; building: boolean } | { kind: "free" };
 
 /** Opens the add's Stripe Checkout; `free_mode` answers `free` (the free create serves). */
 export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; plan: 0 | 1 | 2; returnUrl: string; flowId: string | null; partnerCode: string | null }): Promise<PaidAddStart> {
@@ -113,10 +120,10 @@ export async function startPaidAdd(input: { googlePlaceId: string; name: string 
         ...(input.name ? { name: input.name } : {}),
         ...(input.flowId ? { flow_id: input.flowId } : {}),
       },
-      z.object({ exists: z.boolean().optional(), place: z.object({ id: z.string() }).nullish(), url: z.string().optional(), row_id: z.string().optional() }),
+      z.object({ exists: z.boolean().optional(), place: z.object({ id: z.string(), building: z.boolean().nullish().catch(null) }).nullish(), url: z.string().optional(), row_id: z.string().optional() }),
       { mutation: true },
     );
-    if (r.exists === true && r.place) return { kind: "exists", placeId: r.place.id };
+    if (r.exists === true && r.place) return { kind: "exists", placeId: r.place.id, building: r.place.building === true };
     if (r.url?.startsWith("https://") && r.row_id) return { kind: "checkout", url: r.url, rowId: r.row_id };
     throw new Error("The payment didn't start.");
   } catch (err) {
@@ -128,16 +135,17 @@ export async function startPaidAdd(input: { googlePlaceId: string; name: string 
 export type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
 
 /** One paid add's status, moved along; `cancel`: the sheet closed unfinished. */
-export async function getPaidAdd(rowId: string, cancel = false): Promise<{ status: PaidAddStatus; placeId: string | null }> {
+export async function getPaidAdd(rowId: string, cancel = false): Promise<{ status: PaidAddStatus; placeId: string | null; building: boolean }> {
   const r = await callBusiness(
     "business-place-create",
     { action: "status", row_id: rowId, ...(cancel ? { cancel: true } : {}) },
     z.object({
       status: z.enum(["open", "paid", "creating", "created", "refund_pending", "refunded", "expired", "disputed"]).catch("open"),
-      place: z.object({ id: z.string() }).nullish().catch(null),
+      place: z.object({ id: z.string(), building: z.boolean().nullish().catch(null) }).nullish().catch(null),
     }),
   );
-  return { status: r.status, placeId: r.place?.id ?? null };
+  // `building`: the place exists and its first build runs (MESITA-6926).
+  return { status: r.status, placeId: r.place?.id ?? null, building: r.place?.building === true };
 }
 
 export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";

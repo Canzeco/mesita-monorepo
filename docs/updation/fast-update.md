@@ -13,7 +13,7 @@ Both admin EFs share one body, `_shared/places/google-update-handler.ts`: super-
 
 ## Refusals
 
-404 when the place does not exist; 400 `no_google_id` when it has no Google Place ID; 409 `enriching` while a Deep Enrich run holds it (`content_state = generating`); 503 `no_key` when the Google key is unset; Google's own error otherwise.
+404 when the place does not exist; 400 `no_google_id` when it has no Google Place ID; 409 `enriching` while a Rebuild run holds it (`content_state = generating`); 503 `no_key` when the Google key is unset; Google's own error otherwise.
 
 ## What it writes
 

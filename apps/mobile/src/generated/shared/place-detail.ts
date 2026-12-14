@@ -170,11 +170,6 @@ export type PlaceDetail = {
   updated_label: string;
   /** Alias of updated_label — kept for lean Place / overview callers. */
   last_updated_label: string;
-  // True while the Enricher is still building this place's profile across the
-  // FULL pipeline (research → analysis → contents). Driven by
-  // places.content_state = generating — it stays generating until contents
-  // lands ready (MESITA-453). Drives the header "(Enriching)" badge.
-  is_enriching: boolean;
   /** Viewable profile (content_state ready). Ugly Create profiles are ready. */
   is_profile_ready: boolean;
   /** Enricher finished (`places.enriched_at`). False → Enrich vote tab. */
@@ -188,8 +183,6 @@ export type PlaceDetail = {
   request_threshold: number;
   /** This consumer already voted on this place. */
   requested: boolean;
-  /** Derived: listed | requested | enriched. Never a state-per-count. */
-  request_lifecycle: "listed" | "requested" | "enriched";
 
   // 2. Media
   photos: string[];

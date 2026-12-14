@@ -22,13 +22,11 @@
 // CREATED ≠ OWNED: this writes no place_members row. The owner goes on to
 // the claim form and Mesita reviews the request as for any place.
 //
-// ENRICH ON ADD (MESITA-3140, as a guest's first view after Generate,
-// MESITA-2952): a fresh create counts the adder as the place's first request
-// (`applyPlaceRequest`), so with "Enrich after N views" at 1 the same Render
-// run starts and the place wears Enriching. A failed count never fails the add.
+// BUILD ON ADD (MESITA-6926): Create runs the whole pipeline. The new place
+// answers state `building` until its first build ends, then `active`.
 //
 // Body: { googlePlaceId: string }
-// Response: { ok: true, created: boolean, enriching?: boolean, place: { id, ... } }
+// Response: { ok: true, created: boolean, building?: boolean, place: { id, state, ... } }
 //
 // THE TIER STEP (MESITA-6478; since MESITA-6697 no longer behind a flag).
 // The same paid add as the phone's consumer door (consumer-place-create-get /

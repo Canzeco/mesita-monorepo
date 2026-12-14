@@ -16,11 +16,11 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
    **Use these N IDs** sends the shown rows that have a Google ID to Mesita Edit, 250 at a time (the shared box's cap), then **Send next 250**. After an Edit or Delete run, the box offers "States changed. Reload".
 3. **Mesita Create** creates a Mesita place for each Google Place ID through `admin-place-create`. Create runs Google details, the door Description and the embedding; it never calls Apify, and records Instagram and Facebook as not found without looking. It does not start the Enricher. Creation's rules are in [Creation](../creation/README.md).
 4. **Mesita Edit** has two groups of buttons:
-   - **Refresh**: **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Deep Enrich** (the whole Enricher run, paid, only for places with no owner; `admin-place-enrich`). See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
+   - **Refresh**: **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Rebuild** (the whole build again, paid, only for places with no owner; `admin-place-enrich`). See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
    - **Visibility**: **Enable** and **Disable** (`admin-place-listed-set`), which show or hide places from guests.
 5. **Mesita Delete** archives places (`admin-place-delete` sets `places.state = 'archived'`). The console has no undo.
 
-**Before a run.** Create, Deep Update and Deep Enrich always confirm first, naming the count and that the calls are paid. Enable and Disable confirm above 10 places. Delete always confirms ("No Undo in this console") and, above 10 places, asks you to type the number. The guard is `confirmRun` in `WriteBox.tsx`, pinned by `pipeline.test.ts`.
+**Before a run.** Create, Deep Update and Rebuild always confirm first, naming the count and that the calls are paid. Enable and Disable confirm above 10 places. Delete always confirms ("No Undo in this console") and, above 10 places, asks you to type the number. The guard is `confirmRun` in `WriteBox.tsx`, pinned by `pipeline.test.ts`.
 
 **How a run behaves.**
 
@@ -28,7 +28,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 - The shared box shows where its IDs came from ("N IDs from Mesita Search · filter: …") until you edit it.
 - Every write box except Create first resolves the whole list to Mesita places in one lookup, by exact Google Place ID.
 - One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). Rows fill in when the run returns, each with a state glyph.
-- Deep Enrich sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
+- Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
 - Old links with `#enrich`, `#enable` or `#google-update` land on Mesita Edit; `#premier` lands on Mesita Search.
 
 **Re-pick families.** The card at the foot re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Families are explained in [Families](../families/README.md).
@@ -42,11 +42,11 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 **The row.**
 
 - First column: a pill, green **Mesita** when Mesita holds the place, muted **Google only** when it does not. Google only is not a failure. Under 640 px the pill moves into the Place cell.
-- Then the place's general states (Created, Pulsing, Enriching, Enriched, Disabled, Deleted), its **Premier** tier as a chip (Off · Pro · Max), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
-- At the row end: a Mesita row has **Open** and **Enrich**; a Google-only row has **Create**, and gains Open and Enrich once Mesita holds it.
+- Then the place's general states (Building, Pulsing, Rebuilding, Built, Disabled, Deleted), its **Premier** tier as a chip (Off · Pro · Max), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
+- At the row end: a Mesita row has **Open** and **Rebuild**; a Google-only row has **Create**, and gains Open and Rebuild once Mesita holds it.
 - 50 rows a page, with Previous · "1–50 of N" · Next under the table.
 
-**Enrich** runs the full Enricher, paid, and asks first every time (an already enriched place says so in the confirm). The row then reads Enriching until a fresh catalogue read says otherwise.
+**Rebuild** runs the whole build again, paid, on a place with no owner, and asks first every time (an already built place says so in the confirm). The row then reads Rebuilding until a fresh catalogue read says otherwise.
 
 **Create on open.** A Google-only row's name links to Google Maps, unless Configurations › Creation › "Create the profile on open · admin app" is on. Then the name creates the place and opens it (`admin-place-create` with `onOpen: true`, refused 403 `create_on_open_off` when the switch is off). The Create button is never gated.
 

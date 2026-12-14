@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeCreateCost,
   computeEnrichTickCost,
   computeEnrichmentCost,
 } from "./cost-model";
@@ -85,7 +84,6 @@ const settings: CrenupSettings = {
   discoverFacebookN: 3,
   discoverOpentableN: 3,
   discoverUbereatsN: 0,
-  requestThreshold: 5,
   createOnOpenConsumer: true,
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
@@ -103,23 +101,10 @@ const settings: CrenupSettings = {
 };
 
 describe("instance estimates", () => {
-  it("Create bills Pulse+Details plus the door Description, one place", () => {
-    // §8.4 v3: the door Description (one batched prompt) runs at create when
-    // no full Enrich is queued, so the estimate bills its synthesis too.
-    const c = computeCreateCost(settings);
-    expect(c.active.map((l) => l.label)).toEqual([
-      "Google profile",
-      "Google photos",
-      "Timezone",
-      "Presentation synthesis — efficient",
-      "Category → tags",
-      "Persist data + images",
-    ]);
-  });
-
-  it("Enrich is live knobs for one place", () => {
+  it("Create and Rebuild bill the whole pipeline for one place (MESITA-6926)", () => {
     const e = computeEnrichTickCost(settings);
-    expect(e.perPlace).toBeGreaterThan(computeCreateCost(settings).perPlace);
+    expect(e.active.map((l) => l.label)).toContain("SERP summary");
+    expect(e.active.map((l) => l.label)).toContain("Google reviews + images");
   });
 
   it("prices Maps per review and Facebook at the Free-plan page rate", () => {

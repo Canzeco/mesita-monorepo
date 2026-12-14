@@ -11,7 +11,7 @@ import { cn } from "@/components/admin-ui/cn";
 // `translate-y-*` also sets CSS `translate`, not `transform`, so
 // `transition-[transform,opacity]` would jump it into the margin and
 // then fade — a flash of the fake tabs (MESITA-1791). Fade opacity in
-// place. Updation's step chips land on Deep Enrich's step rows (f-<key>).
+// place. Step chips land on the pipeline's step rows (f-<key>) on Creation.
 // Crenup is two pages — Creation and Updation (MESITA-2083, MESITA-3934) —
 // and each strip lists only its own page's modules. The first id is the gate.
 export type CrenupView = "creation" | "uprich";
@@ -24,7 +24,7 @@ const STRIP_LINKS: Record<CrenupView, { id: string; label: string }[]> = {
   uprich: [
     { id: "s-fast-update", label: "Fast Update" },
     { id: "s-deep-update", label: "Deep Update" },
-    { id: "s-enrich", label: "Deep Enrich" },
+    { id: "s-rebuild", label: "Rebuild" },
   ],
 };
 

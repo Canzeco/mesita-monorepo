@@ -595,7 +595,7 @@ function ActionCell({
   return (
     <div className="flex flex-col items-end gap-1.5">
       {row.held ? (
-        /* decision: Pato (2026-10-17, MESITA-2320) — Open · Enrich on one line, one pill style. */
+        /* decision: Pato (2026-10-17, MESITA-2320) — Open · Rebuild (was Enrich) on one line, one pill style. */
         <span className="inline-flex flex-nowrap items-center justify-end gap-1.5">
           <Button tone="secondary" size="sm" onClick={() => onOpen(row)} disabled={disabled} aria-label={`Open ${row.name}`}>
             Open
@@ -607,9 +607,9 @@ function ActionCell({
                 size="sm"
                 onClick={() => onEnrich?.(row)}
                 disabled={disabled}
-                aria-label={`Enrich ${row.name}`}
+                aria-label={`Rebuild ${row.name}`}
               >
-                Enrich
+                Rebuild
               </Button>
             ) : (
               <Button
@@ -617,9 +617,9 @@ function ActionCell({
                 size="sm"
                 pending
                 aria-busy="true"
-                aria-label={phase === "starting" ? `Starting ${row.name}` : `Enriching ${row.name}`}
+                aria-label={phase === "starting" ? `Starting ${row.name}` : `Rebuilding ${row.name}`}
               >
-                {phase === "starting" ? "Starting…" : "Enriching"}
+                {phase === "starting" ? "Starting…" : "Rebuilding"}
               </Button>
             )
           ) : null}

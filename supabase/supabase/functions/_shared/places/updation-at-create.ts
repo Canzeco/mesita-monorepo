@@ -1,27 +1,25 @@
-// Updation at create (MESITA-5285): a level whose "First after N views" is 0
+// Updation at create (MESITA-5285): an Update whose "First after N views" is 0
 // runs right after the place is created, past the create response, then at
 // views M, 2M… (place-requests.ts `viewCycleDue`).
 //
-// Deep Enrich wins, like the view rule: when it starts, neither Update runs
-// (no Update mid-run). A place with an owner is never enriched
-// (startEnrichment refuses it), so its zero-N Updates run instead.
+// The first build is Create's own (MESITA-6926, create-place.ts): when it
+// starts, neither Update runs (no Update mid-build); Create calls this only
+// when the build could not start.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EnrichmentConfig } from "../enrich/enrichment-config.ts";
-import { startEnrichment } from "../enrich/enrich-start.ts";
 import { reviewSnapshotFromPatch, runGooglePlaceUpdate, writeReviewObservation } from "./admin-google-place-update.ts";
 import { writePlace } from "./place-doc.ts";
 import { readPlaces } from "./place-read.ts";
 import { runReviewsUpdate } from "./reviews-update.ts";
 
-export type UpdationAtCreate = { deepEnrich: boolean; fastUpdate: boolean; deepUpdate: boolean };
+export type UpdationAtCreate = { fastUpdate: boolean; deepUpdate: boolean };
 
 /** Which levels run at create: the ones whose first-after is 0 (and, for
  *  the Updates, switched on; MESITA-5288). */
 export function updationAtCreate(
   config: Pick<
     EnrichmentConfig,
-    | "enrichRequestThreshold"
     | "updateEnabled"
     | "updateFirstAfterViews"
     | "reviewsUpdateEnabled"
@@ -29,14 +27,13 @@ export function updationAtCreate(
   >,
 ): UpdationAtCreate {
   return {
-    deepEnrich: config.enrichRequestThreshold === 0,
     fastUpdate: config.updateEnabled && config.updateFirstAfterViews === 0,
     deepUpdate: config.reviewsUpdateEnabled && config.reviewsUpdateFirstAfterViews === 0,
   };
 }
 
 export function anyAtCreate(due: UpdationAtCreate): boolean {
-  return due.deepEnrich || due.fastUpdate || due.deepUpdate;
+  return due.fastUpdate || due.deepUpdate;
 }
 
 /** What create just read from Google (MESITA-6204): the Details call that made
@@ -89,13 +86,6 @@ export async function runUpdationAtCreate(
   observation?: CreateObservation,
 ): Promise<void> {
   const tag = `[${callerName}/updation-at-create]`;
-  if (due.deepEnrich) {
-    const started = await startEnrichment(admin, { placeIds: [placeId], trigger: "on_create" });
-    if (started.ok || started.blocked === "enriching") return;
-    if (started.blocked !== "owned") {
-      console.error(`${tag} Deep Enrich did not start: ${started.error}`);
-    }
-  }
   const runs: Promise<void>[] = [];
   if (due.fastUpdate) {
     runs.push(

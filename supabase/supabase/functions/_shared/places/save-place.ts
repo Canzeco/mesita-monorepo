@@ -78,7 +78,11 @@ export async function savePlaceData(
   admin: SupabaseClient,
   place: PlacePayload,
   contentState = "ready",
-  opts: { creationPaymentId?: string } = {},
+  opts: {
+    creationPaymentId?: string;
+    /** Create seeds `building` (MESITA-6926): hidden until its first build ends. */
+    placeState?: "active" | "building";
+  } = {},
 ): Promise<SavePlaceOutcome> {
   const fail = (status: number, body: Record<string, unknown>): SavePlaceOutcome => ({
     ok: false,
@@ -135,7 +139,7 @@ export async function savePlaceData(
     patch: {
       ...placeInsert,
       slug,
-      state: "active",
+      state: opts.placeState ?? "active",
       content_state: state as PlaceRow["content_state"],
     },
     select: "id, slug, state",

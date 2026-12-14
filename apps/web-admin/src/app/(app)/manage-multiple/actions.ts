@@ -53,7 +53,7 @@ export type PlaceHit = {
   google_stars_overall: number | null;
   google_review_count: number | null;
   content_state: string | null;
-  // ── The state facts (labels: Created · Pulsing · Enriching · Enriched ·
+  // ── The state facts (labels: Building · Pulsing · Rebuilding · Built ·
   //    Disabled · Stripe). All derived (or
   //    projected) in admin-places-search, except Enriching which is
   //    content_state generating (MESITA-453 whole-pipeline). Disabled is

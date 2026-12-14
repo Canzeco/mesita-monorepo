@@ -109,8 +109,8 @@ const enrichment = z.object({
 });
 export type EnrichmentState = { content_state: string | null; last_enriched_at: string | null };
 
-/** admin-place-enrichment-get: whether an Enrich run is in flight now
- *  (Profile States' Enriching). Null when the place has no state. */
+/** admin-place-enrichment-get: whether a Rebuild is in flight now
+ *  (MESITA-6926: no screen draws it now). Null when the place has no state. */
 export async function getEnrichment(placeId: string, signal?: AbortSignal): Promise<EnrichmentState | null> {
   const r = await callAdmin("admin-place-enrichment-get", { placeId }, enrichment, { signal });
   return r.state ? { content_state: r.state.content_state ?? null, last_enriched_at: r.state.last_enriched_at ?? null } : null;

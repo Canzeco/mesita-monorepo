@@ -23,12 +23,16 @@ describe("crenup steps", () => {
   });
 
   it("ONE ladder: the number is the step's, not the flow's", () => {
-    // The whole point of MESITA-2027. `details` is 1 to BOTH callers; Create
-    // simply runs a subset (0, 1, 7, 8). Before this, Create numbered itself
-    // from 1 by position and called the same step 3.
+    // The whole point of MESITA-2027. `details` is 1 to BOTH callers. Create
+    // runs the whole ladder 0–8 (MESITA-6926); Rebuild runs 1–8 again.
     expect(chipsFor("create").map((c) => c.label)).toEqual([
       "0 Seed",
       "1 Details",
+      "2 Serp",
+      "3 Links",
+      "4 Social",
+      "5 Reviews",
+      "6 Images",
       "7 Description",
       "8 Vectors",
     ]);
@@ -44,20 +48,21 @@ describe("crenup steps", () => {
     ]);
   });
 
-  it("Seed is Create-only; the gathers are Enrich-only", () => {
+  it("Seed is Create-only; every other step is Create + Rebuild", () => {
     expect(flowTag(["create"])).toBe("Create");
-    expect(flowTag(["enrich"])).toBe("Enrich");
-    expect(flowTag(["create", "enrich"])).toBe("Create + Enrich");
+    expect(flowTag(["enrich"])).toBe("Rebuild");
+    expect(flowTag(["create", "enrich"])).toBe("Create + Rebuild");
     expect(CRENUP_STEP_SPECS.find((s) => s.key === "seed")?.flows).toEqual([
       "create",
     ]);
     expect(CRENUP_STEP_SPECS.find((s) => s.key === "serp")?.flows).toEqual([
+      "create",
       "enrich",
     ]);
     expect(flowTagFor("seed")).toBe("Create");
-    expect(flowTagFor("details")).toBe("Create + Enrich");
-    expect(flowTagFor("reviews")).toBe("Enrich");
-    expect(flowTagFor("description")).toBe("Create + Enrich");
-    expect(flowTagFor("embedding")).toBe("Create + Enrich");
+    expect(flowTagFor("details")).toBe("Create + Rebuild");
+    expect(flowTagFor("reviews")).toBe("Create + Rebuild");
+    expect(flowTagFor("description")).toBe("Create + Rebuild");
+    expect(flowTagFor("embedding")).toBe("Create + Rebuild");
   });
 });

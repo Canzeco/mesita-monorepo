@@ -1,8 +1,9 @@
 // A failed run is not a profile write. Render sends this before the task
 // exits so a place does not stay enriching. The row changes only while it
 // is still generating: a finished write that already landed ready is left
-// alone. A place that already has enriched_at goes back to ready. One that
-// never finished goes to failed. Either value turns enriching off.
+// alone. It goes back to ready, enriched or not: since MESITA-6926 Create
+// writes a door profile before the first build, so a never-built place still
+// has a profile to show, and a place still building is published.
 //
 // `closed: true` is the liveness halt (MESITA-2420): Google called the
 // listing permanently closed, so the task stopped at Details. The write
@@ -37,7 +38,7 @@ export function closedListingPatch(now: string): {
 export function contentStateAfterStop(row: {
   content_state: string | null;
   enriched_at: string | null;
-}): "ready" | "failed" | null {
+}): "ready" | null {
   if (row.content_state !== "generating") return null;
-  return row.enriched_at && row.enriched_at.trim() ? "ready" : "failed";
+  return "ready";
 }

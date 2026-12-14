@@ -18,7 +18,8 @@ export function factOn(
   hit: PlaceHit,
   key: (typeof GENERAL_STATE_FACTS)[number]["key"],
 ): boolean | "unknown" {
-  if (key === "seeded") return hit.seeded;
+  // A new place is hidden while its first build runs (MESITA-6926).
+  if (key === "building") return hit.state === "building";
   if (key === "pulsing") {
     // Google's silence is a third state. Flattening null to false asserts the
     // business is closed, which is a claim we never read (MESITA-1239).
@@ -27,13 +28,17 @@ export function factOn(
   }
   // Disabled is the operator's off switch: places.state is not active. A
   // deleted (archived) place is Deleted, never Disabled.
-  if (key === "disabled") return !hit.listed && hit.state !== "archived";
+  // A building place is hidden on purpose and is not Disabled either.
+  if (key === "disabled")
+    return !hit.listed && hit.state !== "archived" && hit.state !== "building";
   if (key === "deleted") return hit.state === "archived";
   // An Enrich run completed — `enriched_at` set (MESITA-2154). NOT the
   // high-water reaching 8: that is the completeness meter, and a Created
   // place must never read Enriched off either it or content_state.
   if (key === "enriched") return hit.enriched;
-  if (key === "enriching") return hit.enriching;
+  // Rebuilding: a live run on a place already built. The first build's run
+  // reads Building above, not Rebuilding.
+  if (key === "enriching") return hit.enriching && hit.state !== "building";
   return "unknown";
 }
 

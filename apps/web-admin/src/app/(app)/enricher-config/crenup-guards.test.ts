@@ -26,7 +26,6 @@ const seed: CrenupSettings = {
   discoverFacebookN: 3,
   discoverOpentableN: 3,
   discoverUbereatsN: 0,
-  requestThreshold: 5,
   createOnOpenConsumer: true,
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
@@ -99,12 +98,6 @@ describe("clampFunnel", () => {
     expect(next.saveTotalImages).toBe(10);
   });
 
-  it("clamps request threshold to 0–100", () => {
-    expect(clampFunnel({ ...seed, requestThreshold: -1 }).requestThreshold).toBe(0);
-    expect(clampFunnel({ ...seed, requestThreshold: 999 }).requestThreshold)
-      .toBe(100);
-  });
-
   it("Instagram vision Y cannot exceed last-X newest", () => {
     const out = clampFunnel({
       ...seed,
@@ -137,7 +130,6 @@ describe("savePayload", () => {
     discoverFacebookN: 3,
     discoverOpentableN: 8,
     discoverUbereatsN: 9,
-    requestThreshold: 11,
     createOnOpenConsumer: false,
     createOnOpenAdmin: true,
     consumerCreatesPerDay: 123,
@@ -171,8 +163,7 @@ describe("savePayload", () => {
       discoverFacebookN: 3,
       discoverOpentableN: 8,
       discoverUbereatsN: 9,
-      requestThreshold: 11,
-      createOnOpenConsumer: false,
+        createOnOpenConsumer: false,
       createOnOpenAdmin: true,
       consumerCreatesPerDay: 123,
       consumerCreatePaid: false,
@@ -195,7 +186,7 @@ describe("savePayload", () => {
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",
       "gatherInstagramDepth", "gatherInstagramPosts",
       "imageAnalysisPrompt", "imageSortingPrompt", "imageVisionEnabled",
-      "requestThreshold", "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
+      "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
       "saveImagesToStorage", "saveTotalImages", "updateEnabled", "updateEveryViews", "updateFirstAfterViews",
     ]);
   });

@@ -1,8 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Store, type LucideIcon } from "lucide-react";
-import { usePlaceProfileT } from "../../i18n";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn";
 import {
   PLACE_EMPTY_ICON_CLASS,
@@ -18,19 +17,8 @@ type PlaceEmptyScreenProps = {
   items?: readonly ReactNode[];
 };
 
-/** Overview while a Google-only profile is being created (MESITA-2685).
- *  PlaceDetailBody draws it, and so does the opening screen's skeleton, so
- *  the words whose wrap sets its height are one (Pato, MESITA-2701: "the
- *  placeholders must be similar to the page you are loading, like the
- *  sizes"). */
-// In the guest's language from the place screen's catalog (MESITA-5822).
-export function NoOverviewScreen() {
-  const t = usePlaceProfileT();
-  return <PlaceEmptyScreen icon={Store} title={t("noOverviewTitle")} line={t("noOverviewLine")} />;
-}
-
-// A tab with nothing to show draws this one screen: the Soon tab (Products), a place with no reviews yet (MESITA-2682) and Overview while the
-// profile is created (NO_OVERVIEW). The place scale (MESITA-2636): a grey
+// A tab with nothing to show draws this one screen: the Soon tab (Products)
+// and a place with no reviews yet (MESITA-2682). The place scale (MESITA-2636): a grey
 // chip with an ink glyph, an Inter title, a 14px muted line. No next step.
 export function PlaceEmptyScreen({ icon: Icon, title, line, items }: PlaceEmptyScreenProps) {
   return (

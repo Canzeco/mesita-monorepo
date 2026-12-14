@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { useGate } from "@/features/auth";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
@@ -24,27 +24,17 @@ async function knownFix(): Promise<{ lat: number; lng: number } | null> {
 
 /** Counts this open of the place, once per mount, and again as a member after sign-in (MESITA-5525). It waits for
  *  the gate to settle so a member's view is never sent as a visitor's. A
- *  failure is silent: a lost view never breaks the screen. True when the
- *  view's answer found the place mid-Enrich (MESITA-2952): the screen wears
- *  Enriching until the place is Enriched. */
-export function useRecordView(placeId: string): boolean {
+ *  failure is silent: a lost view never breaks the screen. A Rebuild the
+ *  view starts is never shown to guests (MESITA-6926). */
+export function useRecordView(placeId: string): void {
   const { gate, member } = useGate();
   const settled = gate !== "starting";
-  const [enrichingId, setEnrichingId] = useState<string | null>(null);
   useEffect(() => {
     if (!settled || !placeId) return;
-    let cancelled = false;
     void knownFix()
       .then((at) => recordView(placeId, null, at))
-      .then((answer) => {
-        if (!cancelled && answer.enriching) setEnrichingId(placeId);
-      })
       .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
   }, [placeId, settled, member]);
-  return enrichingId === placeId;
 }
 
 /** The place's offer and the guest's credit here, read on open and again when

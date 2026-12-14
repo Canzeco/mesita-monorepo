@@ -26,7 +26,7 @@ const STATE_NAME: Record<BatchRowState, string> = {
   running: "Running",
   ok: "Done",
   existed: "Already on Mesita",
-  enriching: "Enriching",
+  enriching: "Rebuilding",
   refused: "Skipped",
   error: "Failed",
   unknown: "Unknown, check before retrying",

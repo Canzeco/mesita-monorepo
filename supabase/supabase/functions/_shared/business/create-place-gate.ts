@@ -1,16 +1,14 @@
 // business-place-create's gate and reply around handleCreatePlace
-// (MESITA-5448): the owner's consumers row before any Google spend; after a
-// create, the add counts toward Enrich. No daily add limit: an owner may add
+// (MESITA-5448): the owner's consumers row before any Google spend. Create
+// itself starts the place's first build (MESITA-6926), so the reply says only
+// whether it is still building. No daily add limit: an owner may add
 // any number of places a day (MESITA-6308, Pato).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { ensureConsumer } from "./business-request.ts";
-import { applyPlaceRequest } from "../places/place-requests.ts";
-import { type CreatedOk, type OpenLog, placeIdOf } from "../places/create-place-handler.ts";
-
-const CALLER = "business-place-create";
+import type { CreatedOk, OpenLog } from "../places/create-place-handler.ts";
 
 export async function businessCreateGate(
   admin: SupabaseClient,
@@ -26,17 +24,9 @@ export async function businessCreateGate(
   return { consumerId: consumer.consumerId };
 }
 
-/** ENRICH ON ADD (MESITA-3140): the adder is the place's first request; a
- *  failed count never fails the add. Then the 201. */
-export function businessCreateReply(admin: SupabaseClient) {
-  return async (created: CreatedOk, state: { consumerId: string | null }): Promise<Response> => {
-    let enriching = false;
-    const placeId = placeIdOf(created.place);
-    if (placeId && state.consumerId) {
-      const counted = await applyPlaceRequest(admin, { consumerId: state.consumerId, placeId, callerName: CALLER });
-      if (counted.ok) enriching = counted.enriching;
-      else console.error(`[${CALLER}] the add did not count toward Enrich: ${counted.error}`);
-    }
-    return json({ ok: true, created: true, enriching, place: created.place }, 201);
-  };
+/** The 201: `building` while the first build runs; the console waits on the
+ *  place's state, then opens it. */
+export function businessCreateReply(_admin: SupabaseClient) {
+  return (created: CreatedOk, _state: { consumerId: string | null }): Promise<Response> =>
+    Promise.resolve(json({ ok: true, created: true, building: created.enrichment.building, place: created.place }, 201));
 }

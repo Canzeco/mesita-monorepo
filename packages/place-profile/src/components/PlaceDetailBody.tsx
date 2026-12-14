@@ -3,7 +3,7 @@
 import type React from "react";
 import { useState } from "react";
 
-import type { PlaceActions, PlaceCreatingView } from "../actions";
+import type { PlaceActions } from "../actions";
 import { usePlaceProfileT } from "../i18n";
 import { AboutBox } from "./AboutBox";
 import type { PlaceDetail } from "../place-detail";
@@ -13,8 +13,7 @@ import { PopularTimesBox } from "./place-detail/popular-times";
 import { MediaBox } from "./place-detail/media";
 import { ProfileSummary } from "./place-detail/profile-summary";
 import { GoogleReviewsBox } from "./place-detail/reviews";
-import { PlaceCreateFailedPanel } from "./place-detail/PlaceCreateFailedPanel";
-import { NoOverviewScreen, PlaceEmptyScreen } from "./place-detail/empty-screen";
+import { PlaceEmptyScreen } from "./place-detail/empty-screen";
 import { PlaceTabBar, type PlaceTab } from "./place-detail/tabs";
 import { SoonScreen } from "./place-detail/soon-screen";
 import { Users } from "lucide-react";
@@ -29,32 +28,23 @@ import { MesitaActions, PLACE_STICKY_BLOCK_CLASS, PLACE_STICKY_ROW_CLASS } from 
 // Everything here SCROLLS:
 //
 //   1. Profile summary — name in page chrome; photo + Google/Instagram/
-//      Facebook (on every tab, MESITA-2334); swipe-style tags, led by a
-//      Creating fact while a Google-only profile is being created
-//      (MESITA-2307, MESITA-2679); then one row of actions: the heart,
+//      Facebook (on every tab, MESITA-2334); swipe-style tags; then one
+//      row of actions: the heart,
 //      Reserve · Directions, then Contact (MESITA-2618/2619/2623; no
 //      pinned bar).
 //   2. The sticky strip, Overview · Reviews · Products (Soon) · Vouchers,
-//      for every place (MESITA-2332, MESITA-3201). While a Google-only profile is being
-//      created, Overview is one "No overview yet" screen like the other
-//      empty tabs (MESITA-2685), and a refused create shows only the refusal
-//      band; there is no vote
-//      panel (MESITA-2642: views enrich) — and Reviews holds Google's up-to-5 from
-//      the create-time Details call (MESITA-2317). Enriched: Reviews holds
-//      Apify's 100.
+//      for every place (MESITA-2332, MESITA-3201). A place guests can open is
+//      built: Create runs the whole pipeline and the place stays hidden
+//      while it builds (MESITA-6926), so there is no Creating state here.
 //   3. The active tab's boxes.
 
 export function PlaceDetailBody({
   place,
   actions,
-  creating,
   footer,
 }: {
   place: PlaceDetail;
   actions?: PlaceActions;
-  /** Set while a Google-only profile is being created (MESITA-2307): a
-   *  Creating fact leads the facts row, or a refusal says why. */
-  creating?: PlaceCreatingView | null;
   /** Social v1's line (MESITA-2442), in the profile summary. */
   /** The host's More card, last in this column on every tab (MESITA-4508).
    *  Overview's own last card is still Score, above it. */
@@ -62,18 +52,13 @@ export function PlaceDetailBody({
 }) {
   const [tab, setTab] = useState<PlaceTab>("place");
   const t = usePlaceProfileT();
-  const create = place.is_enriched ? null : (creating ?? null);
   return (
     // decision: Pato (2026-10-16) — the name header and the section strip
     // are both white (bg-card). The page wash shows in the content below.
     // pb-4 gives the last card breathing room above the parent's nav.
     // The host's More card is the last child of the column, not a sibling.
     <div className="flex flex-col pb-4">
-      <ProfileSummary
-        place={place}
-        actions={actions}
-        creating={create != null && create.error == null}
-      />
+      <ProfileSummary place={place} actions={actions} />
       <div className="flex flex-col gap-3 px-4">
         {/* PINNED (Pato, MESITA-3330: "the dark buttons must not be
             scrollable, those stuck at the top"): the Mesita row and the
@@ -84,21 +69,7 @@ export function PlaceDetailBody({
           </div>
           <PlaceTabBar tab={tab} onChange={setTab} />
         </div>
-          {/* NO EMPTY BOXES WHILE IT IS CREATED (Pato, MESITA-2685: "if a
-              place is being created, better at the bottom write, no
-              overview yet, following the same style of reviews and products
-              and rewards. why showing no data"). The boxes would only show
-              what Mesita does not hold yet. */}
-          {tab === "place" && create && (
-            create.error ? (
-              <div className="-mx-4 -mt-4">
-                <PlaceCreateFailedPanel error={create.error} onRetry={create.onRetry} />
-              </div>
-            ) : (
-              <NoOverviewScreen />
-            )
-          )}
-          {tab === "place" && !create && (
+          {tab === "place" && (
             <>
               {/* OVERVIEW'S ORDER (Pato, MESITA-2630): photos ·
                   presentation · location · hours · links · Families

@@ -17,7 +17,7 @@ Deno.test("a stop is place id only", () => {
 Deno.test("a stop turns enriching off and leaves a finished write alone", () => {
   assertEquals(
     contentStateAfterStop({ content_state: "generating", enriched_at: null }),
-    "failed",
+    "ready",
   );
   assertEquals(
     contentStateAfterStop({ content_state: "generating", enriched_at: "2026-10-01T00:00:00Z" }),

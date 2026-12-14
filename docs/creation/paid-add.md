@@ -42,6 +42,8 @@ The place is created only from a paid row, in the background, by `createMinimalP
 
 There is no receipt line.
 
+The created place is **building** for about two minutes while its first build runs ([Create](create.md)). The return poll answers `place: { id, slug, building: true }` until the place is live, so the add screen shows "Building the profile…" and opens the place when `building` goes away; a start for a place another guest is still building answers `exists: true` with the same flag. A build that fails still publishes the place on its quick profile, so a paid add never ends on a hidden place and never refunds for a failed build.
+
 ## Refunds
 
 A refund is automatic, with one idempotency key per row, when the create fails 3 times, the verdict refuses at create, or another create made the place meanwhile (the guest then gets that place). Stripe keeps its fee. A refund or dispute made in Stripe stamps the row.

@@ -9,16 +9,21 @@ describe("published place costs", () => {
       "deep-update",
       "enrich",
     ]);
-    expect(jobTotal(COST_JOBS.find((j) => j.id === "create")!)).toBe(0.039);
+    expect(jobTotal(COST_JOBS.find((j) => j.id === "create")!)).toBe(0.305);
     expect(jobTotal(COST_JOBS.find((j) => j.id === "fast-update")!)).toBe(0.03);
     expect(jobTotal(COST_JOBS.find((j) => j.id === "deep-update")!)).toBe(0.091);
     expect(jobTotal(COST_JOBS.find((j) => j.id === "enrich")!)).toBe(0.303);
   });
 
-  it("names Deep Enrich on the Enrich job, not as its own bill", () => {
-    const enrich = COST_JOBS.find((j) => j.id === "enrich")!;
-    expect(enrich.alsoCalled).toBe("Deep Enrich");
-    expect(COST_JOBS.filter((j) => j.alsoCalled === "Deep Enrich")).toHaveLength(1);
+  it("Create bills the whole pipeline plus the door prompt; the enrich job is Rebuild (MESITA-6926)", () => {
+    const create = COST_JOBS.find((j) => j.id === "create")!;
+    const rebuild = COST_JOBS.find((j) => j.id === "enrich")!;
+    expect(rebuild.title).toBe("Rebuild");
+    expect(rebuild.alsoCalled).toBeUndefined();
+    expect(create.lines.map((l) => l.what)).toEqual([
+      ...rebuild.lines.map((l) => l.what),
+      "Door prompt, gpt-6-luna",
+    ]);
   });
 
   it("prices a 100-review Maps run at the per-event rate, not $0.30", () => {
@@ -30,23 +35,23 @@ describe("published place costs", () => {
   it("prices the first 300 viewers without adding Create again", () => {
     expect(first300Viewers()).toEqual({
       fast: 0.87,
-      deepUpdate: 0.546,
+      deepUpdate: 0.455,
       enrich: 0.303,
-      runs: { fast: 29, deepUpdate: 6, enrich: 1 },
+      runs: { fast: 29, deepUpdate: 5, enrich: 1 },
     });
   });
 
   it("counts the runs from Updation's saved schedule, not the defaults", () => {
-    // Enrich at create and every 100; Fast Update off; Deep Update every 25.
+    // Rebuild every 100; Fast Update off; Deep Update every 25.
     const { runs } = first300Viewers({
       ...DEFAULT_SCHEDULE,
       fastEnabled: false,
       deepFirst: 25,
       deepEvery: 25,
-      enrichFirst: 0,
       enrichEvery: 100,
     });
-    // Enrich at 0, 100, 200, 300; Deep Update at 25…300 less those three views.
-    expect(runs).toEqual({ fast: 0, deepUpdate: 9, enrich: 4 });
+    // Rebuild at 100, 200, 300 (Create ran the build at 0); Deep Update at
+    // 25…300 less those three views.
+    expect(runs).toEqual({ fast: 0, deepUpdate: 9, enrich: 3 });
   });
 });

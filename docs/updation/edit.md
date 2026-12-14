@@ -29,17 +29,17 @@ Every step is idempotent: deleting an archived place writes no status and no sec
 - **Google Search** looks Google up; its CSV export neutralises cells that start with `=`, `+`, `-` or `@` (`csvCell`), and its summary names the results Discovery's place rules removed.
 - **Mesita Search** lists every place on Mesita, paged and read-only, with a Premier column (Pro or Max), and sends the shown IDs on.
 - **Mesita Create** runs Create, one call per Google Place ID ([Creation](../creation/doors.md)).
-- **Mesita Edit** holds five writes: Fast Update, Deep Update, Deep Enrich (places with no owner only), Enable, Disable.
+- **Mesita Edit** holds five writes: Fast Update, Deep Update, Rebuild (places with no owner only), Enable, Disable.
 - **Mesita Delete** archives.
 
-The write boxes (`WriteBox.tsx`) share one Google Place ID field; while one box runs, every box is locked. Each ID is resolved to its Mesita place first (`resolveMesitaIds`), and an archived place is never sent to a paid write (Deep Enrich, Fast Update, Deep Update). `pipeline.test.ts` pins the box list. A place's Special actions card (web-business `SpecialActionsCard.tsx`, on the place page's staff-only Admin tab, which admin Single Place opens) runs the same writes on one place: Enrich, Fast Update, Deep Update, Enable, Disable. Single Place › Find loads the whole catalogue or fails (`listAllPlaces`, `maxDuration = 300`), so a name search never reads a missing batch as "not on Mesita".
+The write boxes (`WriteBox.tsx`) share one Google Place ID field; while one box runs, every box is locked. Each ID is resolved to its Mesita place first (`resolveMesitaIds`), and an archived place is never sent to a paid write (Rebuild, Fast Update, Deep Update). `pipeline.test.ts` pins the box list. A place's Special actions card (web-business `SpecialActionsCard.tsx`, on the place page's staff-only Admin tab, which admin Single Place opens) runs the same writes on one place: Enrich, Fast Update, Deep Update, Enable, Disable. Single Place › Find loads the whole catalogue or fails (`listAllPlaces`, `maxDuration = 300`), so a name search never reads a missing batch as "not on Mesita".
 
 ## Safeguards
 
 **Confirm before running** (`confirmFor`, `confirmRun`):
 
 - Create: "Create N places? Each create is a paid Google and OpenAI call."
-- Deep Enrich: names the paid runs and that owned places are refused.
+- Rebuild: names the paid runs and that owned places are refused.
 - Deep Update: names the paid scrapes.
 - Enable and Disable: confirm past 10 places.
 - Delete: always confirms ("No Undo in this console"), and past 10 places the operator types the count.
@@ -48,7 +48,7 @@ The write boxes (`WriteBox.tsx`) share one Google Place ID field; while one box 
 
 - Create: a place now on Mesita reads on Mesita; a missing one reads failed and safe to retry.
 - Enable, Disable and Delete read `listed` and `archived`, done or failed accordingly.
-- Deep Enrich reads running when the place is enriching.
+- Rebuild reads running when the place is enriching.
 - Fast Update, Deep Update, and any row the re-check cannot settle, read **unknown**: check the place before retrying.
 
 **Copy failed IDs** copies only failed rows and leaves unknown ones out, so a paid write is never re-sent unchecked; it says Copied or why the browser refused.

@@ -1,7 +1,7 @@
 // Every state of docs/atlas/place-states.md (MESITA-3586) for one admin table row
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
-//   Profile  Created · Pulsing · Enriching · Enriched · Premier · Disabled
+//   Profile  Building · Pulsing · Rebuilding · Built · Premier · Disabled
 //   Place    Owned · Stripe Account · Reservations · Credit Account
 //            · Pay Bill · Vouchers
 //

@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { rememberCreatedPlace } from "../created";
-import { getPlaceCreate, placeCreateReadFailureView, placeCreateReturnView, RETURN_POLL_MS, type ReturnView } from "../place-create";
+import { BUILD_POLL_MS, getPlaceCreate, placeCreateReadFailureView, placeCreateReturnView, RETURN_POLL_MS, type ReturnView } from "../place-create";
 
 // BACK FROM PAYING TO ADD A PLACE (MESITA-6289, the web's PlaceCreateReturn,
 // MESITA-5180). Asks consumer-place-create-get every 2 s for up to 30 s
@@ -17,7 +17,9 @@ import { getPlaceCreate, placeCreateReadFailureView, placeCreateReturnView, RETU
 // says: created opens the place; refunded says the money is on its way back;
 // still going after 30 s says it will be on Mesita in a few minutes. A
 // cancel rides every ask until one lands. A failed read keeps asking; only a
-// definite 4xx says it went wrong.
+// definite 4xx says it went wrong. A made place builds for about two minutes
+// (MESITA-6926): "Building the profile…", asked every 3 s for up to 5
+// minutes, then it opens, or says it will be on Mesita shortly.
 
 type Shown = ReturnView | { kind: "failed" };
 
@@ -60,6 +62,7 @@ export function AddDoneScreen({
         }
         setShown(view);
         if (view.kind === "poll") timer = setTimeout(() => void ask(), RETURN_POLL_MS);
+        if (view.kind === "building") timer = setTimeout(() => void ask(), BUILD_POLL_MS);
       } catch (err) {
         if (!live) return;
         const next = placeCreateReadFailureView(err, Date.now() - started);
@@ -76,6 +79,14 @@ export function AddDoneScreen({
   }, [rowId, cancelled, gid]);
 
   const view: Shown = rowId ? shown : { kind: "failed" };
+  if (view.kind === "building") {
+    return (
+      <View style={styles.page} accessibilityLiveRegion="polite" testID="add-done">
+        <Spinner size="lg" label={t("search.return.building")} />
+        <Text role="body" style={styles.center}>{t("search.return.building")}</Text>
+      </View>
+    );
+  }
   if (view.kind === "poll" || view.kind === "open") {
     return (
       <View style={styles.page} accessibilityLiveRegion="polite" testID="add-done">

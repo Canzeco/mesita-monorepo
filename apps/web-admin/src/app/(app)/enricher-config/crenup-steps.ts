@@ -3,7 +3,8 @@
 // ONE LADDER, TWO FLOWS (docs/enrichment/ladder.md, MESITA-2027):
 //   0 Seed → 1 Details → 2 Serp → 3 Links → 4 Social
 //     → 5 Reviews → 6 Images → 7 Description → 8 Vectors
-//   CREATE runs 0, 1, 7, 8.   ENRICH runs 1–8.
+//   CREATE runs 0–8, the whole pipeline (MESITA-6926).
+//   REBUILD (flow id `enrich`) runs 1–8 again, only on places with no owner.
 //
 // THE NUMBER IS THE LADDER'S, NOT THE FLOW'S. This file used to number each
 // flow from 1 by position, so `details` was chip 3 on Create and chip 2 on
@@ -11,8 +12,9 @@
 // two in §8.4. Numbers now come from `CRENUP_STEPS`, the shared vocabulary,
 // so a reorder there moves these chips and cannot desync.
 //
-// Chips are short jump labels. On Updation each step is a row of Deep
-// Enrich's step list (id f-<key>), which links on to its settings group.
+// Chips are short jump labels. On Creation each step is a row of the
+// pipeline's step list (id f-<key>), which links on to its settings group;
+// Rebuild's chips on Updation point across at those rows.
 //
 // Pulse and Menu were steps until MESITA-2027 and are gone: liveness is a
 // subprocess of Details (both always came off one Google Place Details call,
@@ -69,8 +71,8 @@ function chip(s: CrenupStepSpec, base: string): CrenupChip {
   };
 }
 
-/** `base` is the page that holds Functions — empty when it is this page.
- *  Creation's chips point across at Enrichment, where the ladder lives. */
+/** `base` is the page that holds the step list — empty when it is this
+ *  page. Rebuild's chips on Updation point across at Creation. */
 export function chipsFor(flow: CrenupFlow, base = ""): CrenupChip[] {
   return CRENUP_STEP_SPECS.filter((s) => s.flows.includes(flow)).map((s) =>
     chip(s, base),
@@ -91,9 +93,9 @@ export function flowTagFor(key: string): string {
 //   Fast Update  supabase/supabase/functions/_shared/places/admin-google-place-update.ts
 //                (googleBasicsToUpdatePatch)
 //   Deep Update  supabase/supabase/functions/_shared/places/reviews-update.ts
-//   Deep Enrich  render/src/enrich.ts (the ladder, steps 1-8)
+//   Rebuild      render/src/enrich.ts (the ladder, steps 1-8)
 // When one of those changes what it writes, change its row here.
-export type UpdationLevelId = "fast-update" | "deep-update" | "deep-enrich";
+export type UpdationLevelId = "fast-update" | "deep-update" | "rebuild";
 
 export type UpdationLevel = {
   id: UpdationLevelId;
@@ -101,9 +103,9 @@ export type UpdationLevel = {
   purpose: string;
   runsOn: "All places" | "No owner";
   /** Relative cost in words and who is paid. Never a bare "$": an amount
-   *  shows its currency (US$, Deep Enrich's estimate), a tier says so. */
+   *  shows its currency (US$, Rebuild's estimate), a tier says so. */
   cost: string;
-  /** Chips. Empty for Deep Enrich, whose steps list says it. */
+  /** Chips. Empty for Rebuild, whose step chips say it. */
   refreshes: readonly string[];
 };
 
@@ -142,9 +144,9 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
     ],
   },
   {
-    id: "deep-enrich",
-    title: "Deep Enrich",
-    purpose: "Everything: research, links, photos and Mesita's own text.",
+    id: "rebuild",
+    title: "Rebuild",
+    purpose: "The whole build again: research, links, photos and Mesita's own text.",
     runsOn: "No owner",
     cost: "Higher cost · Apify · Firecrawl · Perplexity",
     refreshes: [],
@@ -154,27 +156,27 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
 /**
  * The views a level runs at, in words (MESITA-3939). Mirrors the server's
  * triggers in supabase/supabase/functions/_shared/places/place-requests.ts:
- * viewCycleDue for both Updates; shouldTriggerRequestEnrichment (the first
- * run catches up from N while the place was never enriched) and
- * shouldTriggerRepeatEnrichment for Deep Enrich.
+ * viewCycleDue for both Updates. Rebuild has no "first after" (MESITA-6926):
+ * Create already ran the whole pipeline, so it only repeats, at views M, 2M…
+ * (`first` is ignored for it).
  */
 export function viewsLine(level: UpdationLevelId, first: number, every: number): string {
+  if (level === "rebuild") {
+    return every < 1
+      ? "Never on views: only by hand"
+      : `Every ${every} views after the build: at views ${every}, ${every * 2}…`;
+  }
   // First after 0 = right after the place is created (MESITA-5285).
   if (first < 1) {
     return every < 1
       ? "Once, right after the place is created"
       : `Right after the place is created, then at views ${every}, ${every * 2}…`;
   }
-  if (level === "deep-enrich") {
-    return every < 1
-      ? `Once, from view ${first}`
-      : `From view ${first}, then at ${first + every}, ${first + every * 2}…`;
-  }
   if (every < 1) return `Once, at view ${first}`;
   return `At views ${first}, ${first + every}, ${first + every * 2}…`;
 }
 
-/** Where each Deep Enrich step's settings live on Updation, if anywhere. */
+/** Where each pipeline step's settings live on Creation, if anywhere. */
 export const STEP_SETTINGS: Partial<Record<string, { href: string; label: string }>> = {
   serp: { href: "#k-models", label: "Models and prompts" },
   links: { href: "#k-links", label: "Links" },

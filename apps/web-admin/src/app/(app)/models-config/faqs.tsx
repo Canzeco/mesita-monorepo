@@ -38,7 +38,7 @@ export const MODELS_FAQS: readonly Faq[] = [
     a: (
       <p>
         From the next run. Places that were already enriched keep what the old model wrote until their next
-        Deep Enrich.
+        Rebuild.
       </p>
     ),
   },

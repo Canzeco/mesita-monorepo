@@ -16,9 +16,9 @@ import { formatAbsoluteUtc } from "@/lib/format";
 //
 // Admin — two boxes (Pato, 2026-10-13, MESITA-2176; Partnership States went
 // with the MVP First Stage cut, MESITA-2115):
-//   Profile States      Created · Pulsing · Enriching · Enriched · Premier ·
-//                         Disabled (Selected died, MESITA-2925). A place is
-//                         enriching or enriched. There is no step ladder.
+//   Profile States      Created · Pulsing · Enriched · Premier · Disabled
+//                         (Selected died, MESITA-2925; no Enriching since
+//                         MESITA-6926). There is no step ladder.
 //   Place States        Owned · Stripe · Reservations · Cash
 //                         Payments · Mesita Payments
 //                         · Mesita Prepayments (MESITA-3588, docs/atlas/place-states.md).

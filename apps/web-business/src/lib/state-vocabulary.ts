@@ -1,10 +1,13 @@
 // State — two boxes (Pato, 2026-08-25 · Profile States + Enrichment Steps, 2026-10-13).
 //
-//   PROFILE STATES (5)  One box (Pato, 2026-10-13, MESITA-2176; Requested
+//   PROFILE STATES  One box (Pato, 2026-10-13, MESITA-2176; Requested
 //                 dropped MESITA-2735 / discovery overhaul uc1b; Selected
-//                 died MESITA-2925):
-//                 Created · Pulsing (Google active) · Enriching · Enriched ·
-//                 Disabled.
+//                 died MESITA-2925; renamed MESITA-6926, web-admin's list):
+//                 Building · Pulsing (Google active) · Rebuilding · Built ·
+//                 Premier · Disabled. Building is places.state = building
+//                 (bad when true); Rebuilding a live run (content_state =
+//                 generating, wire key `enriching`); Built enriched_at set
+//                 (wire key `enriched`).
 //   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Liked — unique
 //                 members from place_activity. No request count.
 //                 Premier (MESITA-2925, was Boost) is a tier, not a bool —
@@ -30,8 +33,8 @@
 //                 the "Enriched" suffix is the Enrich pass of that function.
 //                 The stored key of function 8 stays `embedding`.
 //
-// Repeating the row name on the chip is redundant. Enriching is the live run;
-// Enriched is last-completed — they are independent. Since MESITA-2027 there
+// Repeating the row name on the chip is redundant. Built is the
+// last-completed build. Since MESITA-2027 there
 // is ONE ladder: Create runs 0, 1, 7, 8; Enrich runs 1–8 (one Enrich,
 // MESITA-2799), one Render task per place, and its write stamps each
 // step (MESITA-2420). Enrichment Steps prints the Enrich pass only (1–8),
@@ -62,15 +65,15 @@ export function stateBoolChip(
   return value ? "true" : "false";
 }
 
-/** The five profile states, in the order the Profile States box prints them.
+/** The profile states (web-admin's list, MESITA-6926), in the order the Profile States box prints them.
  *  Verified · Owned · Partnered · Rewards · Mesita Pay · Mesita Credits left
  *  with the MVP First Stage cut (MESITA-2106, MESITA-2115): nobody holds,
  *  proves, pays or redeems yet. Wire key `seeded` stays; the label is Created. */
 export const GENERAL_STATE_FACTS = [
-  { key: "seeded", label: "Created" },
+  { key: "building", label: "Building" },
   { key: "pulsing", label: "Pulsing" },
-  { key: "enriching", label: "Enriching" },
-  { key: "enriched", label: "Enriched" },
+  { key: "enriching", label: "Rebuilding" },
+  { key: "enriched", label: "Built" },
   { key: "disabled", label: "Disabled" },
 ] as const;
 
@@ -88,4 +91,4 @@ export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 
 /** Facts where `true` is the problem: a Disabled place is switched off. The
  *  tables draw them rose when true and green when false. */
-export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["disabled"]);
+export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["building", "disabled"]);

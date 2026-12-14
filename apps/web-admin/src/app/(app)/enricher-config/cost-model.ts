@@ -321,14 +321,6 @@ export function computeEnrichmentCost({
   return { lines, active, perPlace, perPlaceSecs };
 }
 
-const ZERO_LINKS: LinkCounts = {
-  website: 0,
-  instagram: 0,
-  facebook: 0,
-  opentable: 0,
-  ubereats: 0,
-};
-
 /** Live Crenup knobs → the cost model. Vision off zeroes analyze counts. */
 function costParamsFromSettings(s: CrenupSettings): CostParams {
   const vision = s.imageVisionEnabled;
@@ -355,29 +347,8 @@ function costParamsFromSettings(s: CrenupSettings): CostParams {
   };
 }
 
-/**
- * One Create run: Pulse + Details + door Description (one batched prompt,
- * §8.4 v3 gate D1) + Embedding. Not functions 3–8. The door is skipped when
- * the create queues a full Enrich — this card estimates the door-running
- * case.
- */
-export function computeCreateCost(s: CrenupSettings): CostEstimate {
-  return computeEnrichmentCost({
-    ...costParamsFromSettings(s),
-    gCollect: 1,
-    igCollect: 0,
-    gAnalyze: 0,
-    igAnalyze: 0,
-    links: ZERO_LINKS,
-    reviews: 0,
-    social: false,
-    serp: false,
-    scrape: false,
-    synth: true,
-  });
-}
-
-/** One Enrich of one place: live knobs. */
+/** One build of one place, live knobs: Create and Rebuild run the same
+ *  pipeline (MESITA-6926). */
 export function computeEnrichTickCost(s: CrenupSettings): CostEstimate {
   return computeEnrichmentCost(costParamsFromSettings(s));
 }

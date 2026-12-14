@@ -47,11 +47,11 @@ On **Add and claim**, `business-place-create` runs:
 2. A Google place Mesita already holds answers `created: false` and opens that place.
 3. Otherwise it creates the place from Google's listing (dedupe, the Google spine, ready) and answers 201 `created: true`. There is no daily add limit.
 4. Every outcome writes one `place_open_events` row.
-5. A fresh add counts the adder as the place's first request toward Enrich (`applyPlaceRequest`), so the Enricher can start at once; the place then wears an **Enriching** tag. How a place enters Mesita and fills its profile is [Creation](../creation/README.md) and [Enrichment](../enrichment/README.md).
+5. Create starts the whole build itself and answers `building: true`; the dialog shows "Building the profile… This takes about two minutes." and asks the same door again every 3 seconds (`lib/wait-for-build.ts`) until the place is live, giving up after 5 minutes with a line that it will appear shortly. How a place enters Mesita and fills its profile is [Creation](../creation/README.md) and [Enrichment](../enrichment/README.md).
 
 While it runs, the buttons give way to the create steps ("Reading Google's listing…", "Writing its profile…", "Almost ready…") and the dialog cannot be closed. A deleted account is refused with `account_deleted`; any other refusal shows the server's sentence. Then the claim dialog opens for the new place with "We added (the place) to Mesita… Now prove it's yours." If that second read fails, the app goes to `/claim/<id>?added=1` instead.
 
-**Paid add.** While Configurations › Creation's charging switch is on, Add and claim first shows **Add place** (US$50) and **Add place with Premier** (US$250) with a referral code field that takes 20% off either one (`components/claim/AddTierStep.tsx`, `AddCodeField.tsx`, MESITA-6759) and pays in Stripe Checkout before the place is made; Checkout returns to `/places?place_create=<row>` and the page polls until the place exists, then opens its claim. Choosing a plan grants no control. With the switch off, Add and claim is free. The rules are [Premier](../premier/README.md).
+**Paid add.** While Configurations › Creation's charging switch is on, Add and claim first shows **Add place** (US$50) and **Add place with Premier** (US$250) with a referral code field that takes 20% off either one (`components/claim/AddTierStep.tsx`, `AddCodeField.tsx`, MESITA-6759) and pays in Stripe Checkout before the place is made; Checkout returns to `/places?place_create=<row>` and the page polls until the place exists, then waits out the build the same way and opens its claim. Choosing a plan grants no control. With the switch off, Add and claim is free. The rules are [Premier](../premier/README.md).
 
 ## From the guest app
 

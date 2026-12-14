@@ -3,11 +3,11 @@
 A **state** is a value Mesita owns and can change. Operators read a place's states in boxes on its Admin page (Mesita Business's Admin tab, which the admin console's Single Place opens). The rules behind each state are in [Atlas › Place states](../atlas/README.md); these are the words.
 
 - **state** — the house word for a value Mesita owns. "status" is reserved for a payload Mesita did not author (HTTP, Stripe, Google), a ticket's status, and database columns (`places.status`).
-- **Profile States** — what comes from Google or Mesita, six independent rows in this order: **Created · Pulsing · Enriching · Enriched · Premier · Disabled** (`apps/web-business/src/components/place-manage/sections/StateCard.tsx`). The admin console's place tables print the same facts without Premier and with **Deleted** last (`GENERAL_STATE_FACTS`, `apps/web-admin/src/lib/state-vocabulary.ts`).
-  - **Created** — the place has a Google Place ID. Wire key `seeded`.
+- **Profile States** — what comes from Google or Mesita, six independent rows in this order: **Building · Pulsing · Rebuilding · Built · Premier · Disabled** (`apps/web-business/src/components/place-manage/sections/StateCard.tsx`). The admin console's place tables print the same facts without Premier and with **Deleted** last (`GENERAL_STATE_FACTS`, `apps/web-admin/src/lib/state-vocabulary.ts`).
+  - **Building** — the first build is running and guests cannot see the place yet (`places.status = building`, MESITA-6926).
   - **Pulsing** — Google says the business is operating (`business_status` OPERATIONAL). When Google says it closed, the trigger `pulsing_off_disables_the_place` disables the place; Google reopening it does not re-enable it, an operator does.
-  - **Enriching** — an Enrich run is in flight (`content_status = generating`).
-  - **Enriched** — an Enrich run finished (`place_enrichment.enriched_at` set). During a re-run a place is both Enriching and Enriched.
+  - **Rebuilding** — a build is in flight (`content_status = generating`; wire key `enriching`).
+  - **Built** — a build finished (`place_enrichment.enriched_at` set; wire key `enriched`). During a Rebuild a place is both Rebuilding and Built.
   - **Premier** — the place's paid plan, read-only: **Off · Pro · Max** ([Discovery](discovery.md)).
   - **Disabled** — the operator's off switch: `places.status` is not `active`, and no guest surface shows the place. **Disable** and **Enable** are buttons in Special actions.
 - **Place States** — what the business decides, read-only, printed by both consoles from one list (`PLACE_STATE_ROWS`, `packages/place-profile/src/lib/place-states.ts`): **Owned** (Unclaimed · Claim pending · Owned) · **Stripe Account** · **Reservations** · **Credit Account** · **Pay Bill** · **Vouchers**. The row keys keep older names (`loyaltyCardsContract`, `cashPayments`, `mesitaPrepayments`).

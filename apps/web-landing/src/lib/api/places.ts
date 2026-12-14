@@ -95,12 +95,6 @@ export type Place = {
   opens_at?: string | null;
   distance_km?: number | null;
   zone?: string | null;
-  /**
-   * True while Enricher is still building the profile
-   * (`places.content_state` = generating). Drives the
-   * Enriching chip on swipe / catalog cards — same signal as place detail.
-   */
-  is_enriching?: boolean;
   /** A Google listing that is not a Mesita row yet (the bar's Google pick). */
   googleOnly?: boolean;
   /** The Area pipeline's breakdown for this place, computed by the server
@@ -154,7 +148,7 @@ export type Place = {
   enriched_at?: string | null;
   /** Enricher pipeline state (`generating` / `ready` / `failed`). */
   content_state?: string | null;
-  /** Consumer Requests count. Requested is count > 0 and not enriched. */
+  /** Consumer Requests count. */
   request_count?: number | null;
   google_place_id?: string | null;
 };

@@ -2,10 +2,11 @@
 
 // Special actions (Pato, MESITA-3159: "Enrich, Update Google, Update
 // Reviews, Enable, Disable… edit is too vague"). The five writes Mesita
-// staff run on one place, one row each, one button each; Update Google and
-// Update Reviews read Fast Update and Deep Update on screen:
+// staff run on one place, one row each, one button each; Enrich, Update
+// Google and Update Reviews read Rebuild (MESITA-6926), Fast Update and
+// Deep Update on screen:
 //
-//   Enrich          the whole Enricher run (business-place-enrich)
+//   Rebuild         the whole build again (business-place-enrich)
 //   Fast Update     Google's factuals, never the photos, pins kept
 //                   (business-place-google-update); also runs by itself
 //                   every N views (admin › Uprich)
@@ -26,7 +27,7 @@ import { useState } from "react";
 import { LightningIcon } from "@phosphor-icons/react/dist/ssr";
 import { Loader2 } from "lucide-react";
 import { enrichPlace, getPlaceAndRole, reloadPlaceReviews, setPlaceListed, updatePlaceGoogle, type AdminPlace } from "../actions";
-import { isEnriching, listedFromState } from "../place-header-state";
+import { isRebuilding, listedFromState } from "../place-header-state";
 import { isEnrichedPlace } from "@/lib/place-enriched";
 import { ConfirmDialog, SectionCard } from "@/components/ui/manage";
 import { usePlaceContext } from "../PlaceContext";
@@ -76,14 +77,14 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDisable, setConfirmDisable] = useState(false);
   const [confirmEnrich, setConfirmEnrich] = useState(false);
-  // An Enrich this card started stays started: the button stays disabled
+  // A Rebuild this card started stays started: the button stays disabled
   // until the card remounts, whatever the refreshed place says (MESITA-6030).
   const [enrichStarted, setEnrichStarted] = useState(false);
 
   const listed = listedFromState(place.state);
-  const enriching =
+  const rebuilding =
     enrichStarted ||
-    isEnriching({ content_state: typeof place.content_state === "string" ? place.content_state : null, last_enriched_at: null });
+    isRebuilding({ content_state: typeof place.content_state === "string" ? place.content_state : null, last_enriched_at: null });
   const hasGoogle = typeof place.google_place_id === "string" && place.google_place_id.trim() !== "";
   const noteFor = (key: Key) => (note?.key === key ? note : null);
 
@@ -106,7 +107,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
 
   function startEnrich() {
     setConfirmEnrich(false);
-    void run("enrich", () => enrichPlace(place.id), "Started. The profile is written once the run finishes.");
+    void run("enrich", () => enrichPlace(place.id), "Started. The profile is replaced once the run finishes.");
   }
 
   const label = (key: Key, idle: string, working: string) =>
@@ -134,14 +135,14 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   return (
     <SectionCard icon={<LightningIcon size={20} />} title="Special actions" subtitle="What Mesita runs on this place.">
       <div className="mt-5 flex flex-col">
-        <Row name="Enrich" detail="The whole Enricher run: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
+        <Row name="Rebuild" detail="The whole build again: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
           <button
             type="button"
-            disabled={busy !== null || enriching || !hasGoogle}
+            disabled={busy !== null || rebuilding || !hasGoogle}
             onClick={() => (isEnrichedPlace(place) ? setConfirmEnrich(true) : startEnrich())}
             className={PRIMARY}
           >
-            {enriching ? "Enriching…" : label("enrich", "Enrich", "Starting…")}
+            {rebuilding ? "Rebuilding…" : label("enrich", "Rebuild", "Starting…")}
           </button>
         </Row>
         <Row
@@ -194,9 +195,9 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
 
       <ConfirmDialog
         open={confirmEnrich}
-        title="Run Enrich again?"
-        confirmLabel="Enrich"
-        body={<p>This place is already enriched. A new run replaces what it finds.</p>}
+        title="Rebuild this place?"
+        confirmLabel="Rebuild"
+        body={<p>This place is already built. A new run replaces what it finds.</p>}
         onConfirm={startEnrich}
         onCancel={() => setConfirmEnrich(false)}
       />

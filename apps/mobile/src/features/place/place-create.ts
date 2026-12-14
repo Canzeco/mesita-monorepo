@@ -107,7 +107,8 @@ export function placeCreatePrice(amountCents: number): string {
 
 /** The start's answers, one shape each. Checkout only from `checkout`. */
 export type StartAnswer =
-  | { kind: "exists"; placeId: string }
+  /** `building`: held, its first build still running (MESITA-6926). */
+  | { kind: "exists"; placeId: string; building?: true }
   | { kind: "checkout"; url: string; rowId: string }
   | { kind: "free" }
   | { kind: "code"; status: PartnerCodeRefusal; message: PartnerSentence }
@@ -132,7 +133,7 @@ export async function startPlaceCreate(input: {
       },
       z.object({
         exists: z.boolean().optional(),
-        place: z.object({ id: z.string() }).nullish(),
+        place: z.object({ id: z.string(), building: z.boolean().nullish().catch(null) }).nullish(),
         url: z.string().optional(),
         row_id: z.string().optional(),
       }),
@@ -151,8 +152,8 @@ export async function startPlaceCreate(input: {
 }
 
 /** Read a start answer: Checkout only for an https url with its row. Pure. */
-export function readStartAnswer(res: { exists?: boolean; place?: { id: string } | null; url?: string; row_id?: string }): StartAnswer {
-  if (res.exists === true && res.place) return { kind: "exists", placeId: res.place.id };
+export function readStartAnswer(res: { exists?: boolean; place?: { id: string; building?: boolean | null } | null; url?: string; row_id?: string }): StartAnswer {
+  if (res.exists === true && res.place) return { kind: "exists", placeId: res.place.id, ...(res.place.building === true ? { building: true as const } : {}) };
   if (res.url && res.row_id) {
     try {
       if (new URL(res.url).protocol === "https:") return { kind: "checkout", url: res.url, rowId: res.row_id };
@@ -197,7 +198,8 @@ export type PlaceCreatePayment = {
   status: PlaceCreateStatus;
   amount_cents: number;
   name: string | null;
-  place: { id: string } | null;
+  /** `building` while its first build runs (MESITA-6926): the screen waits. */
+  place: { id: string; building?: true } | null;
 };
 
 /** One payment's status. `cancel`: Checkout's cancel return (or a closed
@@ -210,7 +212,10 @@ export async function getPlaceCreate(rowId: string, opts: { cancel?: boolean } =
       status: oneOf("open", "paid", "creating", "created", "refund_pending", "refunded", "expired", "disputed"),
       amount_cents: z.number().catch(0),
       name: z.string().nullish().transform((v) => v ?? null),
-      place: z.object({ id: z.string() }).nullish().transform((v) => v ?? null),
+      place: z
+        .object({ id: z.string(), building: z.boolean().nullish().catch(null) })
+        .nullish()
+        .transform((v) => (v ? { id: v.id, ...(v.building === true ? { building: true as const } : {}) } : null)),
     }),
   );
 }
@@ -218,11 +223,17 @@ export async function getPlaceCreate(rowId: string, opts: { cancel?: boolean } =
 /** Ask again every 2 s for up to 30 s. */
 export const RETURN_POLL_MS = 2_000;
 export const RETURN_POLL_FOR_MS = 30_000;
+/** A made place builds for about two minutes (MESITA-6926): ask every 3 s,
+ *  for up to 5 minutes, then say it will be on Mesita shortly. */
+export const BUILD_POLL_MS = 3_000;
+export const BUILD_WAIT_MS = 5 * 60_000;
 
 /** What the done screen shows. Its words are catalog keys with values. */
 export type ReturnView =
   | { kind: "open"; placeId: string }
   | { kind: "poll" }
+  /** Made, its first build still running (MESITA-6926). */
+  | { kind: "building" }
   | { kind: "done"; tone: "ok" | "info" | "error"; title: string; line: string; values?: Record<string, string> };
 
 const STILL_GOING = new Set(["open", "paid", "creating", "created"]);
@@ -230,6 +241,10 @@ const STILL_GOING = new Set(["open", "paid", "creating", "created"]);
 /** The status a read answered, as the screen says it. Pure. */
 export function placeCreateReturnView(payment: PlaceCreatePayment, opts: { elapsedMs: number; cancelled: boolean }): ReturnView {
   const name = payment.name?.trim() || "";
+  if (payment.status === "created" && payment.place?.building) {
+    if (opts.elapsedMs < BUILD_WAIT_MS) return { kind: "building" };
+    return { kind: "done", tone: "ok", title: "search.return.addingTitle", line: name ? "search.return.addingLine" : "search.return.addingLineThis", values: { name } };
+  }
   if (payment.status === "created" && payment.place) return { kind: "open", placeId: payment.place.id };
   if (payment.status === "refunded" || payment.status === "refund_pending") {
     return {

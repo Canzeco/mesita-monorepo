@@ -25,7 +25,6 @@ export type CrenupSettings = {
   discoverFacebookN: number;
   discoverOpentableN: number;
   discoverUbereatsN: number;
-  requestThreshold: number;
   /** Create the profile on open — one switch per app (MESITA-2298). */
   createOnOpenConsumer: boolean;
   createOnOpenAdmin: boolean;
@@ -49,7 +48,7 @@ export type CrenupSettings = {
   updateEnabled: boolean;
   reviewsUpdateEnabled: boolean;
   reviewsUpdateEveryViews: number;
-  /** Deep Enrich then every M views (its first-after is requestThreshold). */
+  /** Rebuild every M views after the build (MESITA-6926); no first-after. */
   enrichEveryViews: number;
 };
 
@@ -95,7 +94,6 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
       1,
       Math.min(MAX_SAVE_IMAGES, analyzeGoogleImages + analyzeInstagramImages),
     ),
-    requestThreshold: clampN(s.requestThreshold, 0, 100),
     consumerCreatePriceCents: clampN(
       s.consumerCreatePriceCents,
       CREATE_PRICE_CENTS_MIN,
@@ -132,7 +130,6 @@ export function savePayload(s: CrenupSettings) {
     discoverFacebookN: s.discoverFacebookN,
     discoverOpentableN: s.discoverOpentableN,
     discoverUbereatsN: s.discoverUbereatsN,
-    requestThreshold: s.requestThreshold,
     createOnOpenConsumer: s.createOnOpenConsumer,
     createOnOpenAdmin: s.createOnOpenAdmin,
     consumerCreatesPerDay: s.consumerCreatesPerDay,

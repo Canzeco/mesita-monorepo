@@ -54,11 +54,6 @@ export function enrichPlaceOverview(v: Place): Place {
     currency,
   });
 
-  // Same predicate as placeRowToDetail — content_state stays generating for
-  // the full pipeline; only contents lands 'ready'.
-  const contentState = str(v.content_state);
-  const isEnriching = v.is_enriching ?? contentState === "generating";
-
   return {
     ...v,
     google_rating: v.google_rating ?? rating ?? null,
@@ -76,6 +71,5 @@ export function enrichPlaceOverview(v: Place): Place {
       : (open?.closes_at || null) ?? v.closes_at ?? null,
     zone: v.zone || zone || null,
     last_updated_label: v.last_updated_label ?? null,
-    is_enriching: isEnriching,
   };
 }

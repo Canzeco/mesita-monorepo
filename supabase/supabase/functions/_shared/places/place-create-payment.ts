@@ -111,7 +111,7 @@ import {
   findPlaceByGooglePlaceId,
 } from "./create-place.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
-import { isPlaceListed } from "./place-state.ts";
+import { isPlaceBuilding, isPlaceOpenable } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
@@ -527,6 +527,9 @@ export type PlaceDeps = {
   createPlace(googlePlaceId: string, rowId: string): Promise<CreatePlaceOutcome>;
   /** id → slug, for the return screen. */
   placeSlug(placeId: string): Promise<string | null>;
+  /** True while the place's first build runs (MESITA-6926): the return
+   *  screen waits, then opens it. Absent reads as built. */
+  placeBuilding?(placeId: string): Promise<boolean>;
   /** premier_add_days(place, tier, days, 'purchase', by, requestId): a
    *  replayed request id answers ok without writing again. */
   addPlanDays(args: { placeId: string; tier: 1 | 2; days: number; by: string; requestId: string }): Promise<PlanGrantResult>;
@@ -572,6 +575,11 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
       const { data, error } = await admin.from("places").select("slug").eq("id", placeId).maybeSingle();
       if (error) throw new Error(`places slug: ${error.message}`);
       return (data as { slug?: string } | null)?.slug ?? null;
+    },
+    async placeBuilding(placeId) {
+      const { data, error } = await admin.from("places").select("status").eq("id", placeId).maybeSingle();
+      if (error) throw new Error(`places status: ${error.message}`);
+      return isPlaceBuilding((data as { status?: unknown } | null)?.status);
     },
     async addPlanDays(args) {
       const { data, error } = await admin.rpc("premier_add_days", {
@@ -1050,7 +1058,7 @@ export async function runCreate(
     }
     // A held place Mesita does not list (paused, archived) is not "already
     // there" for the payer: the refund says why (MESITA-6182).
-    const reason: RefundReason = found.state === undefined || isPlaceListed(found.state) ? "already_exists" : "not_listed";
+    const reason: RefundReason = found.state === undefined || isPlaceOpenable(found.state) ? "already_exists" : "not_listed";
     const pending = await toRefundPending(db, row, reason, { place_id: found.id });
     if (!pending) return (await db.get(row.id)) ?? row;
     logEvent("refund_pending", { row_id: row.id, reason, place_id: found.id });
@@ -1663,7 +1671,8 @@ export type PlaceCreateView = {
   amount_cents: number;
   currency: "usd";
   name: string | null;
-  place: { id: string; slug: string } | null;
+  /** `building` while its first build runs (MESITA-6926): the add screen waits. */
+  place: { id: string; slug: string; building?: true } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
   plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
   /** Only on a row paid with a partner code (MESITA-5752). */
@@ -1673,10 +1682,13 @@ export type PlaceCreateView = {
 };
 
 export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateView> {
-  let place: { id: string; slug: string } | null = null;
+  let place: { id: string; slug: string; building?: true } | null = null;
   if (row.place_id) {
     const slug = await places.placeSlug(row.place_id);
-    if (slug) place = { id: row.place_id, slug };
+    if (slug) {
+      const building = places.placeBuilding ? await places.placeBuilding(row.place_id) : false;
+      place = building ? { id: row.place_id, slug, building: true } : { id: row.place_id, slug };
+    }
   }
   const view: PlaceCreateView = {
     ok: true,
@@ -1826,10 +1838,15 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   const found = await deps.places.findPlace(input.googlePlaceId);
   // A held place Mesita does not list (paused, archived) is not opened
   // (MESITA-6182): no Checkout, and the guest is told why.
-  if (found && found.state !== undefined && !isPlaceListed(found.state)) {
+  if (found && found.state !== undefined && !isPlaceOpenable(found.state)) {
     return refuse("place_not_listed", "This place isn't available on Mesita right now.");
   }
-  if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
+  if (found) {
+    const place = isPlaceBuilding(found.state)
+      ? { id: found.id, slug: found.slug, building: true }
+      : { id: found.id, slug: found.slug };
+    return { status: 200, body: { ok: true, exists: true, place } };
+  }
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
   // MESITA-6612: an anonymous add (the guest web, no sign-in) names no payer.

@@ -10,7 +10,6 @@ import {
   PLACE_FIGURE_CLASS,
   PLACE_OUTLINE_CHIP_CLASS,
 } from "../../lib/ui";
-import { Spinner } from "../Spinner";
 import { SizedImg } from "../SizedPhoto";
 
 // THE SUMMARY'S PARTS ARE MEASURED ONCE (Pato, MESITA-2701: "the
@@ -155,7 +154,7 @@ export function ProfileStat({
  *  inside boxes but must not look as a button"): a 1px hairline, no fill,
  *  rounded-lg, 32px. Outlined is information; filled is a button, and on
  *  this screen only buttons wear a fill. `strong` inks the icon too (an
- *  open place's clock). `className` overrides the box (Creating's blue). */
+ *  open place's clock). `className` overrides the box. */
 export function ProfileFact({
   icon: Icon,
   emoji,
@@ -195,44 +194,5 @@ export function ProfileFact({
       ) : null}
       {children}
     </li>
-  );
-}
-
-/** Work in flight, the first fact of the row: a small spinner where the
- *  icon goes, then the word. Enriching (MESITA-451) is outlined like every
- *  fact, its spinner topped emerald. CREATING IS `loud` (Pato, MESITA-2682:
- *  "add some fucking color. it must be noticable"): a solid blue box, the
- *  map's guest blue (blue-600, #2563eb), the word and the spinner white.
- *  Red would read as closed and green as open, so blue. ENRICHING IS THE
- *  SAME SOLID BOX IN GREEN (Pato, MESITA-2812: "enriching tag must be color
- *  background green just as creating"), the emerald its spinner carried. */
-export function RunningFact({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "blue" | "green";
-}) {
-  return (
-    <ProfileFact
-      aria-live="polite"
-      className={cn(
-        "text-paper font-semibold",
-        tone === "blue"
-          ? "border-blue-600 bg-blue-600"
-          : "border-emerald-600 bg-emerald-600",
-      )}
-    >
-      {/* The word beside it names the fact; the spinner's own status name
-          would read it twice. */}
-      <span aria-hidden className="flex">
-        <Spinner
-          size="sm"
-          label={label}
-          className="border-paper/35 border-t-paper h-3.5 w-3.5"
-        />
-      </span>
-      {label}
-    </ProfileFact>
   );
 }

@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import type { PlaceActions, PlaceCreatingView } from "../actions";
+import type { PlaceActions } from "../actions";
 import type { PlaceDetail } from "../place-detail";
 import { PlaceDetailBody } from "./PlaceDetailBody";
 import { PlaceTopBar } from "./PlaceTopBar";
@@ -28,7 +28,6 @@ export function PlaceProfile({
   onBack,
   scrollLabel,
   actions,
-  creating,
   scrollRef,
   footer,
   hideMore = false,
@@ -38,8 +37,6 @@ export function PlaceProfile({
   /** When set, the scroll region is in the tab order under this name. */
   scrollLabel?: string;
   actions?: PlaceActions;
-  /** A Google-only profile being created (MESITA-2307). */
-  creating?: PlaceCreatingView | null;
   /** The scroller's ref, so a host can keep its offset across a Back
    *  (MESITA-4379: the consumer's useKeptScroll). */
   scrollRef?: (el: HTMLDivElement | null) => void;
@@ -67,7 +64,6 @@ export function PlaceProfile({
         <PlaceDetailBody
           place={place}
           actions={actions}
-          creating={creating}
           footer={footer}
         />
       </div>
