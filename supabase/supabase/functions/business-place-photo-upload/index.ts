@@ -9,7 +9,13 @@
 // Each upload then sweeps the place's folder of uploads nothing shows any
 // more, a day old or older (MESITA-6030, _shared/places/business-photo-sweep.ts).
 //
-// Body: multipart/form-data { place_id: uuid, file: JPG | PNG | WEBP ≤ 8 MB (the bucket's own limits) }
+// Before it is stored the photo passes Admin › Configurations › Edition
+// (MESITA-6908, _shared/places/business-photo-store.ts): its largest size,
+// then OpenAI's moderation. A flagged photo answers 422 `photo_refused` and
+// stores nothing; a check that could not run answers 503
+// `photo_check_unavailable`.
+//
+// Body: multipart/form-data { place_id: uuid, file: JPG | PNG | WEBP, up to Edition's largest photo (8 MB at most, the bucket's own limit) }
 // Response: { ok: true, url }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -17,13 +23,9 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { savePhotoSizes } from "../_shared/places/photo-sizes.ts";
-import { runInBackground } from "../_shared/core/background.ts";
-import { businessPhotoPrefix } from "../_shared/places/place-media-update.ts";
-import { sweepBusinessPhotos } from "../_shared/places/business-photo-sweep.ts";
-import { MAX_PHOTO_BYTES, photoObjectPath, sniffImageType } from "./photo-upload.ts";
+import { photoTooLarge, storeBusinessPhoto } from "../_shared/places/business-photo-store.ts";
+import { loadEditionConfig } from "../_shared/edition/edition-config.ts";
 
-const BUCKET = "place-images";
 const FORM_OVERHEAD_BYTES = 64 * 1024;
 
 serveJson("business-place-photo-upload", async (req) => {
@@ -32,9 +34,10 @@ serveJson("business-place-photo-upload", async (req) => {
   const { admin, user, env } = ctx;
 
   // Refuse an oversized body before it is read: the file's cap plus room for the form's other parts.
+  const config = await loadEditionConfig(admin);
   const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_PHOTO_BYTES + FORM_OVERHEAD_BYTES) {
-    return json({ ok: false, code: "photo_too_large", error: "A photo can be up to 8 MB" }, 413);
+  if (Number.isFinite(declared) && declared > config.max_photo_mb * 1024 * 1024 + FORM_OVERHEAD_BYTES) {
+    return photoTooLarge(config.max_photo_mb, 413);
   }
 
   let form: FormData;
@@ -51,29 +54,5 @@ serveJson("business-place-photo-upload", async (req) => {
 
   const file = form.get("file");
   if (!(file instanceof File)) return json({ ok: false, error: "file is required" }, 400);
-  if (file.size === 0 || file.size > MAX_PHOTO_BYTES) {
-    return json({ ok: false, code: "photo_too_large", error: "A photo can be up to 8 MB" }, 400);
-  }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = sniffImageType(bytes);
-  if (!type) return json({ ok: false, code: "not_a_photo", error: "Use a JPG, PNG or WEBP photo" }, 400);
-
-  const path = photoObjectPath(placeId, type.ext);
-  const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, {
-    contentType: type.mime,
-    upsert: false,
-    cacheControl: "31536000",
-  });
-  if (upErr) return json({ ok: false, error: `upload: ${upErr.message}` }, 500);
-
-  const supabaseUrl = env.url;
-  const url = `${businessPhotoPrefix(supabaseUrl, placeId)}${path.slice(`business/${placeId}/`.length)}`;
-
-  runInBackground(savePhotoSizes(admin, supabaseUrl, BUCKET, path));
-  runInBackground(
-    sweepBusinessPhotos(admin, supabaseUrl, placeId).then((r) => {
-      if (r.error) console.error(`[business-place-photo-upload] sweep: ${r.error}`);
-    }),
-  );
-  return json({ ok: true, url });
+  return await storeBusinessPhoto({ admin, supabaseUrl: env.url, userId: user.id }, placeId, file, { config });
 });

@@ -6,7 +6,7 @@
 // it back.
 //
 // The sections are registered in config-sections.ts (discovery, enricher,
-// models, reservations, flags, notifications, money, checkout_copy). They are
+// models, reservations, flags, notifications, money, checkout_copy, edition). They are
 // not the same function eight times: most writes carry real per-section
 // validation (the enricher's ranged knobs and image-funnel lock, models'
 // structural rebuild, the per-key merges and the stale-save 409). So a section

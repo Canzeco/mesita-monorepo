@@ -1,7 +1,7 @@
 // Pure checks behind business-place-photo-upload (MESITA-3504).
 
-/** The largest photo Profile takes (the browser shrinks it first). */
-export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+// The largest photo Profile takes is a setting (MESITA-6908): Edition's
+// max_photo_mb, _shared/edition/edition-config.ts.
 
 export type PhotoType = { mime: string; ext: string };
 

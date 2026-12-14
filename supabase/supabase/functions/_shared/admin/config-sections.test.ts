@@ -64,6 +64,7 @@ function seedRow(): Row {
     reservations_config: null,
     feature_flags: null,
     notifications_config: null,
+    edition_config: null,
     updated_at: STAMP,
     updated_by: null,
   };
@@ -308,6 +309,25 @@ const CASES: Record<string, SectionCase> = {
     // Refused, never read as the default: an empty legal line.
     invalid: { config: { invoice: { en: "" } }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "invoice.en must not be empty" },
+  },
+
+  edition: {
+    // One switch (MESITA-6908). The keys it did not send read their
+    // defaults, and only the sent key is written.
+    valid: { config: { check_text: false }, expectedUpdatedAt: STAMP },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, {
+        check_photos: true,
+        check_text: false,
+        refused_categories: ["sexual", "sexual/minors", "violence/graphic", "self-harm"],
+        max_photo_mb: 8,
+        max_gallery_photos: 10,
+      });
+      assertEquals(row.edition_config, { check_text: false });
+    },
+    // Refused, never clamped: 9 MB is over the bucket's own limit.
+    invalid: { config: { max_photo_mb: 9 }, expectedUpdatedAt: STAMP },
+    refuse: { status: 400, contains: "max_photo_mb must be an integer 1-8" },
   },
 
 
@@ -664,6 +684,7 @@ const STAMPED_SAVES: Record<string, Row> = {
   discovery: { config: { params: { mix: { adEvery: 9 } } } },
   money: { config: { buying_paused: true } },
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
+  edition: { config: { check_photos: false } },
   enricher: { gatherGoogleImages: 8, analyzeGoogleImages: 8 },
   models: { config: { memo: { model: "gpt-4o" } } },
   reservations: { config: { testCall: { enabled: false } } },

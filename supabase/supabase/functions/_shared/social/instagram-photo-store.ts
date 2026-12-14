@@ -10,6 +10,7 @@ import { APIFY_ACTORS, runApifyActor } from "../integrations/apify/apify.ts";
 import { readAvatarKey, writeConsumer } from "../consumers/consumer-doc.ts";
 import { AVATAR_BUCKET, avatarObjectPath, checkPhotoUrl, downloadPhoto, isInstagramCopy } from "./instagram-photo.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
+import { type CheckDeps, checkPhoto } from "../edition/check.ts";
 
 export type StoreDeps = {
   admin: SupabaseClient;
@@ -17,6 +18,10 @@ export type StoreDeps = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
   saveSizes?: (admin: SupabaseClient, url: string, bucket: string, path: string) => Promise<unknown>;
+  /** Set by the guest's own "Use my Instagram photo" tap, a hand edit: the
+   *  picture passes the Edition photo check before it is stored (MESITA-6908).
+   *  The DM check's automatic copy leaves it unset and is not checked. */
+  edition?: CheckDeps;
 };
 
 /** Copy an Instagram picture into the guest's avatar. Never throws; logs a
@@ -36,6 +41,15 @@ export async function storeInstagramPhoto(
   };
   const got = await downloadPhoto(photoUrl, d.fetchImpl ?? fetch);
   if (!got.ok) return fail(got.reason, got.status ? { http_status: got.status } : {});
+  if (d.edition) {
+    const verdict = await checkPhoto(
+      d.admin,
+      { door: "guest-instagram-photo", userId: consumerId, placeId: null },
+      { bytes: got.bytes, mime: got.image.contentType },
+      d.edition,
+    );
+    if (verdict.outcome !== "pass") return fail(`edition_${verdict.outcome}`);
+  }
   const now = (d.now ?? (() => new Date()))();
   const avatarKey = await readAvatarKey(d.admin, consumerId);
   const path = `${avatarKey ?? consumerId}/instagram-photo-${now.getTime()}.${got.image.ext}`;
