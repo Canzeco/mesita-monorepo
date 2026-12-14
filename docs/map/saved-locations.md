@@ -6,7 +6,7 @@
 
 ## Saved addresses
 
-- **The table.** `public.consumer_saved_addresses` (migration `20270201124000_consumer_saved_addresses.sql`): `id` (uuid), `consumer_id`, `address_kind` (`home` · `work` · `hotel` · `other`), `address_line` (the line the guest picked from the search, up to 400 characters), `lat`, `lng`, `created_at`, `updated_at`. EF-only: RLS on, no policies, client roles hold nothing. At most **8** per guest. Closing an account deletes them (`PERSONAL` in `delete-history-free.ts`).
+- **The table.** `public.consumer_saved_addresses` (migration `20270201124500_consumer_saved_addresses.sql`): `id` (uuid), `consumer_id`, `address_kind` (`home` · `work` · `hotel` · `other`), `address_line` (the line the guest picked from the search, up to 400 characters), `lat`, `lng`, `created_at`, `updated_at`. EF-only: RLS on, no policies, client roles hold nothing. At most **8** per guest. Closing an account deletes them (`PERSONAL` in `delete-history-free.ts`).
 - **The one reader and writer** is `_shared/consumers/saved-addresses.ts`. Every read and write is filtered by the JWT's user id, never a body field, so a guest only ever lists, adds, renames or deletes their own; `saved-addresses.test.ts` pins it.
 - **`consumer-saved-addresses-list`**: `POST {}` → `{ ok, addresses: [{ id, kind, line, lat, lng }] }`, oldest first.
 - **`consumer-saved-address-save`**: `POST { op: "add", kind, line, lat, lng }`, `{ op: "rename", id, kind }` or `{ op: "remove", id }` → `{ ok, addresses }`, the guest's list after the write. A ninth add is 409 `full`; a bad kind, point or op is 400. An id that is not the caller's changes nothing.
