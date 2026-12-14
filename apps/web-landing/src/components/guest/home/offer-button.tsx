@@ -47,6 +47,10 @@ export function listCardReservable(place: {
   return place.reservations_enabled === true && (place.phone ?? "").trim() !== "";
 }
 
+/** Reserve and Discounts are black with white words on the guest web
+ *  (MESITA-6918, Pato: "make the buttons for reserve and discount black"). */
+const INK_CELL = "bg-[#141414] text-white";
+
 /** One still cell: a mark and a word, centred, never wrapped; 3px inside. */
 const BANNER_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 transition hover:opacity-90 active:scale-[0.99]";
@@ -90,7 +94,7 @@ export function PlaceBannerRow({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.reserveInApp", { place: name })}
-          className={cn(cell, "bg-reserve text-reserve-foreground")}
+          className={cn(cell, INK_CELL)}
           data-tile-reserve
           onClick={(event) => {
             event.preventDefault();
@@ -104,7 +108,7 @@ export function PlaceBannerRow({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
-          className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
+          className={cn(cell, INK_CELL)}
           data-tile-bonus
           onClick={(event) => {
             event.preventDefault();
@@ -142,7 +146,7 @@ function GridOfferPair({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.reserveInApp", { place: name })}
-          className={cn(cell, "bg-reserve text-reserve-foreground")}
+          className={cn(cell, INK_CELL)}
           data-tile-reserve
           onClick={(event) => {
             event.preventDefault();
@@ -156,7 +160,7 @@ function GridOfferPair({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
-          className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
+          className={cn(cell, INK_CELL)}
           data-tile-bonus
           onClick={(event) => {
             event.preventDefault();

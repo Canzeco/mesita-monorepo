@@ -86,6 +86,8 @@ export function useGuestPlaceActions(
     // Coming soon (MESITA-6839): the How it works modal (MESITA-6887), not the app.
     onBidCredits: openBidsSoon,
     bidsSoon: guestT("guest.bidsSoon.soon"),
+    // Reserve and Buy Credits are black on the guest web (MESITA-6918).
+    inkButtons: true,
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;

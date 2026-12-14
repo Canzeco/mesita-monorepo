@@ -69,6 +69,10 @@ export type PlaceActions = {
   /** Bids are coming soon (MESITA-6839): Bid Credits is drawn at every place
    *  with a "Coming soon" tag, whatever the place read's `bids` says. */
   bidsSoon?: string;
+  /** Reserve and Buy Credits in ink with white words, not red and green
+   *  (MESITA-6918, the guest web only: Pato "make the buttons for reserve
+   *  and discount black"). */
+  inkButtons?: boolean;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).
