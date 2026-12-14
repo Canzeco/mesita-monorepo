@@ -51,12 +51,13 @@ import {
 // sizes, the bid amounts and bonus fall, and the countries from
 // lib/credit-terms.ts. Both are twins of the server's, pinned by tests.
 
-/** Bids are drawn only while the `bids` flag is on in production: on since
- *  MESITA-6574 (2026-12-10), so this is true (MESITA-6633). The landing is
+/** Bids are drawn only while the `bids` flag is on in production: on from
+ *  MESITA-6574 (2026-12-10) to MESITA-6839 (2026-12-13, bids are not live at
+ *  launch), so this is false. The landing is
  *  anonymous and no `consumer-*` read answers the flag, so, like /pricing's
  *  PREMIER_RENEWS, the PR that turns `bids` off flips this back. Off, the
  *  Bids card, chip, module and pricing words are gone. */
-export const BIDS_ON = true;
+export const BIDS_ON = false;
 
 /* The stores the guest app is live in come from lib/app-stores.ts
  * (MESITA-6620): empty until Pato sets a store address on launch day

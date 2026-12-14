@@ -14,6 +14,8 @@ export default function PayLayout() {
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
       <Stack.Screen name="bid" options={{ title: "Bid Credits" }} />
       <Stack.Screen name="bid-how" options={{ title: "How it works" }} />
+      {/* Bids are off at launch: Bid Credits opens this (MESITA-6839). */}
+      <Stack.Screen name="bid-soon" options={{ title: "Bid Credits" }} />
       {/* Add a card from a bid; Back returns to the bid (MESITA-6763). */}
       <Stack.Screen name="add-card" options={{ title: "Add card" }} />
       {/* A friend's gift link (MESITA-5387): the title Send Gift's web page uses. */}

@@ -43,7 +43,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Créditos con Descuento",
-    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start}, baja de forma constante hasta ${BID.floor} en ${BID.fall} minutos. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
+    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits, muy pronto: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start}, baja de forma constante hasta ${BID.floor} en ${BID.fall} minutos. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
   },
 ];
 
@@ -54,7 +54,7 @@ const PLACE_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Prepaid Sales",
-    body: "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. Un invitado también puede hacer un bid: ofrece pagar por adelantado en los lugares que elige, y el primero en aceptar recibe el dinero. El lugar elige qué vouchers vender y si acepta bids, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
+    body: "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. El lugar elige qué vouchers vender, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
   },
 ];
 
@@ -73,7 +73,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Mesita no cobra comisión en vouchers ni cuentas, solo 10% en una puja que trae; el lugar paga la comisión de Stripe por tarjeta. El dinero va directo al lugar; Mesita nunca lo retiene.",
+    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Mesita no cobra comisión en vouchers ni cuentas; el lugar paga la comisión de Stripe por tarjeta. El dinero va directo al lugar; Mesita nunca lo retiene.",
   },
   {
     name: "Credits",
@@ -161,7 +161,7 @@ const EN = {
   pricing: {
     eyebrow: "Pricing",
     title: "Free to claim. Free to use.",
-    line: "A restaurant pays only to rank higher, and a 10% fee on bids Mesita brings it. Vouchers and bills carry no Mesita fee.",
+    line: "A restaurant pays only to rank higher. Vouchers and bills carry no Mesita fee.",
     plan: "Plan",
     price: "Price",
     what: "What you get",
@@ -172,11 +172,6 @@ const EN = {
         plans: [
           { name: "Free", price: "US$0", what: "Your profile, claimed and edited by you." },
           { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: "Shows up higher on Home and the Map, marked Promoted. US$10 a month, charged yearly." },
-          {
-            name: "Payments fee",
-            price: "10%",
-            what: "Of every bid the place accepts. Vouchers, bills and spending credit carry no Mesita fee.",
-          },
         ],
       },
       {
@@ -275,7 +270,7 @@ const ES: LandingWords = {
   pricing: {
     eyebrow: "Precios",
     title: "Gratis para reclamar. Gratis para usar.",
-    line: "Un restaurante solo paga por aparecer más arriba, y una comisión de 10% en las pujas que Mesita le trae. Los vouchers y las cuentas no pagan comisión de Mesita.",
+    line: "Un restaurante solo paga por aparecer más arriba. Los vouchers y las cuentas no pagan comisión de Mesita.",
     plan: "Plan",
     price: "Precio",
     what: "Qué recibes",
@@ -286,11 +281,6 @@ const ES: LandingWords = {
         plans: [
           { name: "Free", price: "US$0", what: "Tu perfil, reclamado y editado por ti." },
           { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: "Aparece más arriba en Home y en el mapa, marcado Promocionado. US$10 al mes, cobrado al año." },
-          {
-            name: "Comisión de Payments",
-            price: "10%",
-            what: "De cada puja que el lugar acepta. Los vouchers, las cuentas y el uso del crédito no pagan comisión de Mesita.",
-          },
         ],
       },
       {

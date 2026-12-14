@@ -22,7 +22,7 @@ On in production: the five that a migration in the repo turned on. Every other f
 | `guest_language` | on | The phone app reads in the guest's language (English, Spanish or Brazilian Portuguese), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
 | `realtime` | on | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)), by migration `20270201020000_realtime_on.sql`. |
-| `bids` | on | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
+| `bids` | off (MESITA-6839: not live at launch; guests see Bid Credits as Coming soon, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `credit_account_document` | off | The credits agreement document in the onboarding steps; nothing reads it yet. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
 | `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |
