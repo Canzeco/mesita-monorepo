@@ -45,7 +45,7 @@ export async function startPaymentOnboarding(
   /** The env reader and the Stripe caller; parameters only so a test can answer them. */
   deps: { env?: ReadEnv; stripe?: StripeCall } = {},
 ): Promise<Response> {
-  const { placeId, user } = ctx;
+  const { placeId } = ctx;
   const { country, returnUrl } = input;
   const key = paymentsStripeKey(deps.env);
   if (!key) return json({ ok: false, code: "stripe_off", error: "Stripe isn't set up on this server" }, 503);
@@ -61,9 +61,11 @@ export async function startPaymentOnboarding(
       account = null;
     }
     if (!account) {
-      // Stripe's onboarding asks the business name itself; only the owner's
-      // email is prefilled, so no place read happens here.
-      const params = accountCreateParams({ placeId, country, name: null, website: null, email: user.emailLower ?? null });
+      // Stripe's onboarding asks the business name and the email itself. The
+      // Mesita sign-in is never prefilled (MESITA-6961): an email that already
+      // has a Stripe login (often a Google one, which Connect refuses) locks the
+      // owner out of the setup.
+      const params = accountCreateParams({ placeId, country, name: null, website: null });
       const version = connectApiVersion();
       let created: Record<string, unknown>;
       try {
