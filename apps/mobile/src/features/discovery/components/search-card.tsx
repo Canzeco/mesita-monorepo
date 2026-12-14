@@ -201,7 +201,9 @@ const styles = StyleSheet.create({
   // The web's h-full min-h-0 py-3.
   addFill: { flex: 1, paddingVertical: 12 },
   addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.ink, textAlign: "center" },
-  addCompact: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
+  // Home's banner is flat: no shadow on Home (Pato, MESITA-6970: "shadows
+  // look bad in home"). Search's card keeps one over the map.
+  addCompact: { boxShadow: [], flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
   addHeadCompact: { flexShrink: 1, textAlign: "left" },
   addCtaCompact: { marginTop: 0 },
   addLine: { ...text.sm, color: colors.muted, textAlign: "center" },

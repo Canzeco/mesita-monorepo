@@ -34,7 +34,7 @@ export function LensBar({ segments, chosen, onSelect }: Props) {
             style={({ pressed }) => [styles.segment, on ? styles.on : styles.off, pressed && styles.pressed]}
           >
             <Image source={lens.picture} style={styles.picture} contentFit="contain" accessible={false} />
-            <Text role="label" tone={on ? "ink" : "muted"} numberOfLines={1} style={styles.word}>
+            <Text role="label" tone={on ? "onInk" : "muted"} numberOfLines={1} style={styles.word}>
               {lens.label}
             </Text>
           </Pressable>
@@ -70,8 +70,9 @@ const styles = StyleSheet.create({
     // must also be a rounded box here"): the web's rounded-xl.
     borderRadius: radius.xl,
   },
-  // Picked is light grey, never black (MESITA-6967).
-  on: { backgroundColor: colors.pickedFill, borderColor: colors.pickedLine },
+  // Picked is ink, like the bottom bar's picked tab (Pato, MESITA-6970:
+  // "place and all is okay if dark/black, as bottom menu").
+  on: { backgroundColor: colors.ink, borderColor: colors.ink },
   // White with the hairline ring, like the category circles (Pato,
   // MESITA-5177: "must have white background same as the categories boxes").
   off: { backgroundColor: colors.paper, borderColor: colors.border },

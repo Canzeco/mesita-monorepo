@@ -140,10 +140,6 @@ export const colors = {
   // The Add a place card: white, a little see-through over the map; on Home
   // it reads white (MESITA-6967: "kinda white transparent, dark text").
   addGlass: "rgba(255, 255, 255, 0.88)",
-  // A picked choice (Places · Social, a family circle, a Search chip): light
-  // grey, never black (Pato, MESITA-6967: "black is not the color of Mesita").
-  pickedFill: "#E7E7E7",
-  pickedLine: "#CFCFCF",
   /** The web's bg-border/60: Search's grey Save and Share. */
   buttonGrey: "rgba(219, 219, 219, 0.6)",
   /** The selected Search card's inner ring (ring-primary/30). */
