@@ -38,8 +38,9 @@ export default function Route() {
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed } : null}
       onReserve={() => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
       onOffers={() => go("offers")}
-      // Coming soon needs no account (MESITA-6839).
-      onBid={() => (BIDS_SOON ? router.push("/pay/bid-soon") : router.push("/pay/bid"))}
+      // Coming soon needs no account (MESITA-6839); its own page in the
+      // place's stack, like Buy Credits (MESITA-6959).
+      onBid={() => (BIDS_SOON ? router.push({ pathname: "/place/[id]/bid-soon", params: { id: placeId } }) : router.push("/pay/bid"))}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
       // The native Loyalty Card (MESITA-5428).
       onCredits={() => router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } })}

@@ -1,23 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { Image } from "expo-image";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import {
   cancelPlan,
   getPlan,
-  MesitaOneCard,
   PENDING_RECHECK_MS,
   PENDING_RECHECKS,
   planReturn,
   resetDay,
   startPlan,
-  UpgradeAction,
   type GuestPlanView,
+  MESITA_ONE_ON,
 } from "@/features/reservations";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -29,7 +28,7 @@ import { colors, radius, space } from "@/theme";
 import { listPremierSubscriptions, premierName, type PremierSubscriptionRow, setPremierRenewal } from "../premier-subscriptions";
 
 // ME › PLAN (MESITA-6289, the web's PlanModal + ProOffer). Top to bottom:
-// this month's usage with the reset day, Free as one line, then the Mesita
+// two photo boxes (MESITA-6959): Mesita Free with this month's usage and the reset day, then Mesita
 // One card with the action the guest's plan calls for — Upgrade (Free),
 // Renews · Cancel (paid), Keep (cancelled) or nothing (an operator's grant,
 // or a payment still processing). The server decides it all
@@ -48,7 +47,7 @@ const PLAN_PATH = "/me/plan";
 // MESITA-6292): pinned to RESERVATION_CAP_BY_PLAN in
 // supabase/functions/_shared/reservations/reservation-cap.ts — change them
 // together. consumer-plan-get sends only the guest's own cap.
-const FREE_RESERVATIONS_PER_MONTH = 3;
+const FREE_RESERVATIONS_PER_MONTH = 10;
 const PRO_RESERVATIONS_PER_MONTH = 10;
 
 function usedLine(used: number, cap: number): string {
@@ -80,12 +79,21 @@ export function PlanScreen({
   const [recheckBase, setRecheckBase] = useState(0);
   const queryClient = useQueryClient();
   const query = useQuery({
+    enabled: MESITA_ONE_ON,
     queryKey: ["plan", sessionId],
     queryFn: ({ signal }) => getPlan({ sessionId, signal }),
     refetchInterval: (q) =>
       q.state.data?.confirmed === "pending" && q.state.dataUpdateCount - recheckBase < PENDING_RECHECKS ? PENDING_RECHECK_MS : false,
   });
   const copy = useErrorCopy(query.error);
+  // Mesita One off: the page is the guest's Premier subscriptions, nothing to sell.
+  if (!MESITA_ONE_ON) {
+    return (
+      <ScrollView style={styles.white} contentContainerStyle={styles.page}>
+        <PremierBox locale={locale} />
+      </ScrollView>
+    );
+  }
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const view = query.data;
@@ -141,26 +149,28 @@ export function PlanScreen({
   const action: ReactNode =
     // A payment still processing is never bought twice.
     view.plan === "free" && pending ? null : view.plan === "free" ? (
-      <UpgradeAction busy={busy} onUpgrade={() => void upgrade()} />
+      <View style={styles.action}>
+        <Button kind="secondary" label={t("me.plan.upgrade")} busy={busy} onPress={() => void upgrade()} testID="plan-upgrade" />
+        <Text role="caption" tone="onPhotoSoft" style={styles.center}>{t("me.plan.billed")}</Text>
+      </View>
     ) : paidPro && !view.cancel_at_period_end ? (
       <View style={styles.renews}>
-        <Text role="caption" tone="muted">{`${periodLine(locale, "renews", view.paid_until)} · `}</Text>
+        <Text role="caption" tone="onPhotoSoft">{`${periodLine(locale, "renews", view.paid_until)} · `}</Text>
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => void cancel()} hitSlop={12} testID="plan-cancel">
-          <Text role="label" style={styles.underline}>{t("me.plan.cancelPro")}</Text>
+          <Text role="label" tone="onPhoto" style={styles.underline}>{t("me.plan.cancelPro")}</Text>
         </Pressable>
       </View>
     ) : paidPro && view.cancel_at_period_end ? (
       <View style={styles.action}>
-        <Button label={t("me.plan.keepPro")} busy={busy} onPress={() => void upgrade()} testID="plan-keep" />
-        <Text role="caption" tone="muted" style={styles.center}>{periodLine(locale, "ends", view.paid_until)}</Text>
+        <Button kind="secondary" label={t("me.plan.keepPro")} busy={busy} onPress={() => void upgrade()} testID="plan-keep" />
+        <Text role="caption" tone="onPhotoSoft" style={styles.center}>{periodLine(locale, "ends", view.paid_until)}</Text>
       </View>
     ) : null;
 
   return (
     <ScrollView style={styles.white} contentContainerStyle={styles.page}>
-      <UsageCard view={view} locale={locale} />
-      <FreeLine current={view.plan === "free"} />
-      <MesitaOneCard view={view}>{action}</MesitaOneCard>
+      <FreeBox view={view} locale={locale} />
+      <OneBox view={view}>{action}</OneBox>
       <PremierBox locale={locale} />
       <View accessibilityLiveRegion="polite" style={styles.notes}>
         {error ? (
@@ -255,61 +265,109 @@ function PremierRow({ row, locale, first }: { row: PremierSubscriptionRow; local
   );
 }
 
-/** This month: "{used} of {cap} reservations used", Limit reached, the bar,
- *  the reset day. */
-function UsageCard({ view, locale }: { view: GuestPlanView; locale: string }) {
+// TWO PHOTO BOXES (MESITA-6959, Pato 2026-12-14: "two boxes, one saying
+// Mesita Free and other Mesita One… generate images and use them as
+// background"; he picked option 1 of ten). One street at blue hour: in
+// colour behind Mesita One, washed grey behind Mesita Free.
+const FREE_PHOTO = require("../../../../assets/plan/free.jpg");
+const ONE_PHOTO = require("../../../../assets/plan/one.jpg");
+
+/** Mesita Free: the name, Current while it is the guest's plan, its
+ *  reservations a month and price, then this month's usage: "{used} of
+ *  {cap} reservations used", Limit reached, the bar, the reset day. */
+function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
   const t = useT();
+  const free = view.plan === "free";
   const full = view.used >= view.cap;
   const ratio = view.cap > 0 ? Math.min(view.used / view.cap, 1) : full ? 1 : 0;
   // A Free guest at the cap: how many more Mesita One gives this month.
-  const proMore = view.plan === "free" && full ? PRO_RESERVATIONS_PER_MONTH - view.used : 0;
+  const proMore = free && full ? PRO_RESERVATIONS_PER_MONTH - view.used : 0;
   return (
-    <View style={styles.card}>
+    <View style={[styles.photoBox, styles.freeBox]} testID="plan-free">
+      <Image source={FREE_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View style={[StyleSheet.absoluteFill, styles.wash]} />
       <View style={styles.row}>
-        <Text role="label">{usedLine(view.used, view.cap)}</Text>
-        {full ? (
-          <View style={styles.reached}>
-            <Text role="meta" tone="danger">{t("me.plan.reachedLabel")}</Text>
+        <Text role="cover" accessibilityRole="header">Mesita Free</Text>
+        {free ? (
+          <View style={styles.currentPill}>
+            <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
           </View>
         ) : null}
       </View>
-      <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: view.cap, now: Math.min(view.used, view.cap) }}>
-        <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
+      <Text role="small" tone="muted">{`${t("me.plan.reservationsPerMonth", { count: FREE_RESERVATIONS_PER_MONTH })} · ${moneyLabel(0, "USD")}`}</Text>
+      <View style={styles.usage}>
+        <View style={styles.row}>
+          <Text role="label">{usedLine(view.used, view.cap)}</Text>
+          {full ? (
+            <View style={styles.reached}>
+              <Text role="meta" tone="danger">{t("me.plan.reachedLabel")}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: view.cap, now: Math.min(view.used, view.cap) }}>
+          <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
+        </View>
+        <Text role="caption" tone="muted">
+          {t("me.plan.resets", { date: resetDay(undefined, locale) })}
+          {proMore > 0 ? (
+            <>
+              {" · "}
+              <Text role="caption" tone="mesitaOne">{t("me.plan.proMore", { count: proMore })}</Text>
+            </>
+          ) : null}
+        </Text>
       </View>
-      <Text role="caption" tone="muted">
-        {t("me.plan.resets", { date: resetDay(undefined, locale) })}
-        {proMore > 0 ? (
-          <>
-            {" · "}
-            <Text role="caption" tone="mesitaOne">{t("me.plan.proMore", { count: proMore })}</Text>
-          </>
-        ) : null}
-      </Text>
     </View>
   );
 }
 
-/** Free as one line: a ticket mark, the name, its reservations per month
- *  (the web's FreeLine), its price. */
-function FreeLine({ current }: { current: boolean }) {
+/** Mesita One on the colour photo: the name, Current, the server's price a
+ *  month, one line per perk, then the action the plan calls for. */
+function OneBox({ view, children }: { view: GuestPlanView; children?: ReactNode }) {
   const t = useT();
+  const current = view.plan === "premium";
+  const perks: [string, string, boolean][] = [
+    [String(PRO_RESERVATIONS_PER_MONTH), t("me.plan.reservationsPerMonthRest", { count: PRO_RESERVATIONS_PER_MONTH }), false],
+    [t("me.plan.soon.prepayBig"), t("me.plan.soon.prepayRest"), true],
+    [t("me.plan.soon.mcpBig"), t("me.plan.soon.mcpRest"), true],
+  ];
   return (
-    <View style={[styles.card, styles.freeLine]}>
-      <View style={styles.mark}>
-        <Icon name="ticket" size={20} color={colors.muted} />
-      </View>
-      <View style={styles.words}>
+    <View style={[styles.photoBox, styles.oneBox]} testID="plan-one">
+      <Image source={ONE_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View style={[StyleSheet.absoluteFill, styles.shade]} />
+      <View style={styles.shadeLow} />
+      <View style={styles.row}>
         <View style={styles.titleRow}>
-          <Text role="heading">Free</Text>
+          <Text role="cover" tone="onPhoto" accessibilityRole="header">Mesita One</Text>
           {current ? (
-            <View style={styles.currentPill}>
-              <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
+            <View style={[styles.currentPill, styles.glassPill]}>
+              <Text role="meta" tone="onPhoto">{t("me.plan.currentMark")}</Text>
             </View>
           ) : null}
         </View>
-        <Text role="small" tone="muted">{t("me.plan.reservationsPerMonth", { count: FREE_RESERVATIONS_PER_MONTH })}</Text>
+        {view.price_cents > 0 ? (
+          <Text role="heading" tone="onPhoto">
+            {`${moneyLabel(view.price_cents, view.currency || "USD")} `}
+            <Text role="caption" tone="onPhotoSoft">{t("me.plan.aMonth")}</Text>
+          </Text>
+        ) : null}
       </View>
-      <Text role="heading">{moneyLabel(0, "USD")}</Text>
+      <View>
+        {perks.map(([big, rest, soon]) => (
+          <View key={big} style={styles.perk}>
+            <Text role="small" tone="onPhoto" style={styles.words}>
+              <Text role="strong" tone="onPhoto">{big}</Text>
+              {` ${rest}`}
+            </Text>
+            {soon ? (
+              <View style={styles.glassPill}>
+                <Text role="meta" tone="onPhoto">{t("me.plan.soon.mark")}</Text>
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      {children}
     </View>
   );
 }
@@ -319,17 +377,24 @@ const styles = StyleSheet.create({
   // White, as every web Me page was (MESITA-4000).
   white: { flex: 1, backgroundColor: colors.paper },
   page: { padding: space.lg, gap: space.lg },
+  photoBox: { padding: 18, borderRadius: 22, overflow: "hidden", gap: space.sm },
+  freeBox: { borderWidth: 1, borderColor: colors.border },
+  wash: { backgroundColor: colors.photoWash },
+  usage: { gap: space.sm, marginTop: space.sm },
+  oneBox: { minHeight: 320, justifyContent: "flex-end", gap: space.md },
+  shade: { backgroundColor: colors.photoShade },
+  shadeLow: { position: "absolute", left: 0, right: 0, bottom: 0, height: "75%", backgroundColor: colors.photoShadeLow },
+  perk: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 40, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.onPhotoBorder },
+  glassPill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.onPhotoTint },
   card: { padding: space.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, gap: space.sm },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   words: { flex: 1 },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.fill, overflow: "hidden" },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.inkTenth, overflow: "hidden" },
   fillBar: { height: 8, borderRadius: 4, backgroundColor: colors.ink },
   fillFull: { backgroundColor: colors.danger },
-  freeLine: { flexDirection: "row", alignItems: "center", gap: space.md, padding: 14 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   currentPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.ink },
   reached: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.dangerSoft },
-  mark: { width: 40, height: 40, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   action: { gap: space.sm },
   renews: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   center: { textAlign: "center" },

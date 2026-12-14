@@ -1,6 +1,6 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the ink identity card, a grid of ten cells, and one wide card, Referrals. The screen is `apps/mobile/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/src/app/(tabs)/me/`.
+Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the ink identity card, a grid of eight cells, and one wide card, Referrals. The screen is `apps/mobile/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/src/app/(tabs)/me/`.
 
 ## The ink card
 
@@ -12,19 +12,17 @@ Photo on the left, name and Instagram line beside it, on black. Each is its own 
 
 The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
 
-## The ten cells
+## The eight cells
 
-`ME_TILES`, in pairs:
+`ME_TILES`, in Pato's pairs (MESITA-6959): Profile · Instagram, Liked · Reservations, Notifications · Tickets, Business · Settings. Plan left with Mesita One ([Plan](plan.md)); Phone is a row inside Profile.
 
 | Cell | Opens |
 | --- | --- |
-| Profile | `/me/profile`, [Me › Profile](profile.md) |
-| Plan | `/me/plan`, [Plan](plan.md) |
+| Profile | `/me/profile`, [Me › Profile](profile.md); its Phone row opens `/me/phone`, [The phone number](../sign-in/phone-number.md) |
 | Instagram | `/me/instagram` |
-| Phone | `/me/phone`, [The phone number](../sign-in/phone-number.md) |
-| Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
-| Reservations | `/me/tickets?tab=reservations`, [The guest's side](../reservations/guest-side.md) |
 | Liked | `/me/saved`, the places the guest liked |
+| Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
+| Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
 | Tickets | `/me/tickets`, [Tickets](../tickets/README.md) |
 | Business | `/business`, [the app's own Business side](../mobile-app/business-side.md) |
 | Settings | `/me/settings` |
@@ -41,8 +39,11 @@ The saved card (`/me/card`) is not on Me: it opens from Pay's method card and fr
 
 They share one look: a white page, with a grey Button kind for quiet actions.
 
-- **Instagram** (`instagram-screen.tsx`): a "Your Instagram" panel. One row holds the mark, the handle over its Verified or Not verified line, and an underlined Edit; under it, Verify while verifying is live, else "Verification isn't available yet. Your handle is saved." Editing shows the field with grey Cancel and Remove (Remove asks first). A "Photo" panel holds one grey "Use my Instagram photo" button, hidden for a guest whose privacy is locked (a minor, or no year). The rules are [Instagram on the account](instagram.md).
-- **Phone** (`phone-screen.tsx`): one card, "Phone" over the number, or "Add". Only a verified number wears a pill (green Verified). Verify, Change and Remove are its actions.
+Instagram and Phone share one shape (MESITA-6959): a centred hero (the icon in a grey circle, the title large, a line under it), then one card of rows.
+
+- **Instagram** (`instagram-screen.tsx`): the hero is the Instagram mark, `@handle` and Verified or Not verified. The card holds **Handle** (`@handle`, Edit) and **Profile photo** ("Use my Instagram photo", which asks first; hidden for a guest whose privacy is locked, a minor or no year), with the photo's state line under it. Then Verify while verifying is live, else "Verification isn't available yet. Your handle is saved." With no handle, or while editing, the card holds the field and Continue or Save, with grey Cancel and Remove (Remove asks first). The rules are [Instagram on the account](instagram.md).
+- **Phone** (`phone-screen.tsx`): the hero is the phone icon, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
-- **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, All · Vouchers · Bids · Visits · Gifts · Reservations (Bids only while the `bids` flag is on), and one white card of rows under Now and Earlier, Load more at the end.
-- **Settings** (`settings-screen.tsx`): Integrations (the guest's calendars, and MCP marked Soon); Account (the phone, or how the guest signs in when there is no phone; Language while `guest_language` is on; Refunds); Help (Contact, Share Mesita); FAQs; Legal (Terms of use, Privacy policy); then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).
+- **Reservations** (`reservations-screen.tsx`): the guest's tables in Tickets' rows, under Now and Earlier; empty, Find a place (MESITA-6959).
+- **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Visits · Gifts (Bids only while the `bids` flag is on; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.
+- **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows (MESITA-6959). **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Refunds; Subscriptions, only while the guest pays Premier for a place (MESITA-6959); Calendar, which opens Integrations (the guest's calendars, and MCP marked Soon). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita. **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).

@@ -39,7 +39,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Reservations Agent",
-    body: "Consigue mesa sin hacer la llamada. Da una fecha, una hora y cuántas personas, y el agente de voz de Mesita llama al lugar, pide la mesa y te avisa: confirmada, otras horas que ofreció el lugar o un no claro. Funciona con cualquier lugar que conteste el teléfono, así que el lugar no necesita software ni cuenta. Cada invitado tiene 3 solicitudes al mes gratis, y Mesita One sube eso a 10.",
+    body: "Consigue mesa sin hacer la llamada. Da una fecha, una hora y cuántas personas, y el agente de voz de Mesita llama al lugar, pide la mesa y te avisa: confirmada, otras horas que ofreció el lugar o un no claro. Funciona con cualquier lugar que conteste el teléfono, así que el lugar no necesita software ni cuenta. Cada invitado tiene 10 solicitudes al mes gratis.",
   },
   {
     name: "Créditos con Descuento",
@@ -177,8 +177,7 @@ const EN = {
       {
         who: "For guests",
         plans: [
-          { name: "Free", price: "US$0", what: "3 reservation requests a month." },
-          { name: "Mesita One", price: "US$1 a month", what: "10 reservation requests a month." },
+          { name: "Free", price: "US$0", what: "10 reservation requests a month." },
         ],
       },
     ],
@@ -286,8 +285,7 @@ const ES: LandingWords = {
       {
         who: "Para invitados",
         plans: [
-          { name: "Free", price: "US$0", what: "3 solicitudes de reservación al mes." },
-          { name: "Mesita One", price: "US$1 al mes", what: "10 solicitudes de reservación al mes." },
+          { name: "Free", price: "US$0", what: "10 solicitudes de reservación al mes." },
         ],
       },
     ],

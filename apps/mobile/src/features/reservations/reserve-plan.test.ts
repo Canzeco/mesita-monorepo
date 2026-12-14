@@ -45,11 +45,14 @@ describe("blocked and capApplies", () => {
 
 describe("offerPro", () => {
   it("offers Mesita One only to a blocked Free guest with no operator cap", () => {
-    expect(offerPro(view())).toBe(true);
-    expect(offerPro(view({ plan: "premium" }))).toBe(false);
-    expect(offerPro(view({ cap_override: true }))).toBe(false);
-    expect(offerPro(view({ used: 1 }))).toBe(false);
-    expect(offerPro(null)).toBe(false);
+    expect(offerPro(view(), true)).toBe(true);
+    expect(offerPro(view({ plan: "premium" }), true)).toBe(false);
+    expect(offerPro(view({ cap_override: true }), true)).toBe(false);
+    expect(offerPro(view({ used: 1 }), true)).toBe(false);
+    expect(offerPro(null, true)).toBe(false);
+  });
+  it("offers nothing while Mesita One is off (MESITA-6959)", () => {
+    expect(offerPro(view())).toBe(false);
   });
 });
 
@@ -71,7 +74,8 @@ describe("returnOutcome", () => {
     expect(out("cs_1", null, true)).toBe("check_failed");
   });
   it("a cancel offers again while it still helps, else the form", () => {
-    expect(out(null, view())).toBe("offer");
+    // Mesita One is off (MESITA-6959): nothing is offered again, the form shows.
+    expect(out(null, view())).toBe("form");
     expect(out(null, view({ used: 1 }))).toBe("form");
   });
 });

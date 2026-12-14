@@ -6,12 +6,12 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
+// Three steps, one story (Pato, 2026-12-14, MESITA-6959): send, compete, get
+// credits. The words are a preview; the live bid flow keeps its own rules.
 const STEPS = [
   ["bids.soon.send", "bids.soon.sendLine"],
   ["bids.soon.compete", "bids.soon.competeLine"],
   ["bids.soon.credits", "bids.soon.creditsLine"],
-  ["bids.soon.bonus", "bids.soon.bonusLine"],
-  ["bids.soon.none", "bids.soon.noneLine"],
 ] as const;
 
 // The bonus falls in one straight line from 50% to 20%, 1 point every 2

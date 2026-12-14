@@ -12,6 +12,6 @@ export { dayLine, timeLine, whenLine } from "./when";
 export { getPlan } from "./api";
 export { cancelPlan, startPlan } from "./plan";
 export type { UpgradeResult } from "./plan";
-export { PENDING_RECHECK_MS, PENDING_RECHECKS, planReturn, resetDay } from "./reserve-plan";
+export { MESITA_ONE_ON, PENDING_RECHECK_MS, PENDING_RECHECKS, planReturn, resetDay } from "./reserve-plan";
 export type { GuestPlanView } from "./reserve-plan";
 export { MesitaOneCard, UpgradeAction } from "./components/mesita-one-card";

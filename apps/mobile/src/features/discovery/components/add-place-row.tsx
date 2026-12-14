@@ -34,14 +34,15 @@ export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** A place card's height without its contents: the photo square beside an
- *  info box that spends 8 + 8 of padding and 1 of border (place-card.tsx),
- *  so the banner matches the card above it to the point (MESITA-6532). */
-function PlaceCardHeight() {
+/** HALF a place card's height without its contents (MESITA-6959, was the
+ *  whole card's, MESITA-6532): the card's photo square sits beside an info
+ *  box that spends 8 + 8 of padding and 1 of border (place-card.tsx), so a
+ *  box half that square's height is half the card to the point. */
+function HalfPlaceCardHeight() {
   return (
     <View style={styles.sizer} pointerEvents="none">
       <View style={styles.sizerHalf}>
-        <View style={styles.sizerSquare} />
+        <View style={styles.sizerHalfSquare} />
       </View>
       <View style={[styles.sizerHalf, styles.sizerInfo]} />
     </View>
@@ -49,15 +50,16 @@ function PlaceCardHeight() {
 }
 
 /** The one banner that closes each Home batch (MESITA-6533): Search's Add
- *  card at a place card's height (Pato, 2026-12-14, MESITA-6956: "just like
- *  this, but use word add"), "Add a new place to Mesita" and Add a place.
+ *  card (Pato, 2026-12-14, MESITA-6956: "just like this, but use word add")
+ *  at HALF a place card's height (MESITA-6959), compact: "Add a new place to
+ *  Mesita" beside Add a place. Search keeps the full-size card.
  *  The Earn 50% referrals tile is gone from Home; Me › Referrals stays. */
 export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
     <View testID="home-banner">
-      <PlaceCardHeight />
+      <HalfPlaceCardHeight />
       <View style={StyleSheet.absoluteFill}>
-        <AddCard empty={false} filterLabel={null} onAdd={onPlace} />
+        <AddCard compact empty={false} filterLabel={null} onAdd={onPlace} />
       </View>
     </View>
   );
@@ -94,6 +96,6 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   sizer: { flexDirection: "row", opacity: 0 },
   sizerHalf: { flex: 1 },
-  sizerSquare: { width: "100%", aspectRatio: 1 },
+  sizerHalfSquare: { width: "100%", aspectRatio: 2 },
   sizerInfo: { paddingHorizontal: 8, borderRightWidth: 1 },
 });

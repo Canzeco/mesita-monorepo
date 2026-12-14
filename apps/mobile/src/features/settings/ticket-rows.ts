@@ -12,7 +12,7 @@ import type { GiftLine, Ticket, WalletLine } from "./hub";
 
 // ONE ROW FOR EVERY TICKET (the canvas Pato approved, MESITA-6779): what it
 // is, the place and one fact, the signed amount and its one status box. Every
-// list of Me › Tickets is made of these, so All can put them in one order.
+// list of Me › Tickets and Me › Reservations is made of these.
 
 export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "reservations";
 
@@ -161,13 +161,4 @@ function rank(r: TicketRow): number {
 export function inOrder(rows: TicketRow[]): TicketRow[] {
   const t = (r: TicketRow) => (r.at ? Date.parse(r.at) || 0 : 0);
   return [...rows].sort((a, b) => rank(a) - rank(b) || (a.open && a.kind === "reservations" && b.kind === "reservations" ? t(a) - t(b) : t(b) - t(a)));
-}
-
-/** While older visits are unread (`cutoff`, the oldest one held), no money row
- *  older shows, so a fetched page never lands among rows already on screen. A
- *  reservation has its own read and never hides. */
-export function since(rows: TicketRow[], cutoff: string | null): TicketRow[] {
-  if (!cutoff) return rows;
-  const cut = Date.parse(cutoff);
-  return rows.filter((r) => r.open || r.kind === "reservations" || !r.at || Date.parse(r.at) >= cut);
 }
