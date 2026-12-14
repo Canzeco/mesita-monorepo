@@ -252,6 +252,10 @@ const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
   "consumer-places-suggest",
   "consumer-place-create-anonymous-get",
   "consumer-place-create-anonymous-start",
+  // MESITA-6904: a place's Upgrade page buys Premier with no sign-in, through
+  // its own two anonymous doors.
+  "consumer-premier-anonymous-get",
+  "consumer-premier-anonymous-start",
 ]);
 
 function gateSet(source: string, name: string): Set<string> {

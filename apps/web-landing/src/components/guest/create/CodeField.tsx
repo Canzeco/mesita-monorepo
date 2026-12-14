@@ -7,6 +7,7 @@ import {
   checkAddCode,
   type AddCode,
   type AddPricing,
+  type CodeAnswer,
 } from "@/lib/api/add-place";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,14 @@ export type ReferralCode = ReturnType<typeof useReferralCode>;
 
 /** The code's state, shared by the field and Continue (which applies a typed
  *  code first and drops one the start refuses). */
-export function useReferralCode(pricing: AddPricing | null, firstCode: string) {
+export function useReferralCode(
+  pricing: AddPricing | null,
+  firstCode: string,
+  /** Who checks the code: Add a place's door, or a place's Upgrade page's own
+   *  (MESITA-6904). */
+  check: (code: string, listCents: number[]) => Promise<CodeAnswer> = (code, lists) =>
+    checkAddCode(browserSupabase(), code, lists),
+) {
   const t = useT();
   const es = useLocale().startsWith("es");
   const [typed, setTyped] = useState(firstCode);
@@ -49,7 +57,7 @@ export function useReferralCode(pricing: AddPricing | null, firstCode: string) {
       pricing.options.length > 0
         ? pricing.options.map((o) => o.totalCents)
         : [pricing.priceCents];
-    const answer = await checkAddCode(browserSupabase(), code, lists);
+    const answer = await check(code, lists);
     setChecking(false);
     if (answer.kind === "ok") setApplied(answer.code);
     else say(answer.message);

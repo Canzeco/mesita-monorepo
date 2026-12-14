@@ -4,7 +4,7 @@
 
 The main screen is **Discover**, at `/`: a Google map of the places around a city, a search field that filters what the map loaded, and the places themselves (a column of cards beside the map on a wide screen, a swipeable carousel over the map on a phone). Tapping a card opens **the place** as a modal over the map, at its own address `/place/<slug>`, which is also the address the phone's Share sends. Around that sit a white **top menu** (Mesita, Discover, Add, Consumer App, Business App; Referrals sits inside Add) from tablet width up, and a bottom bar (Discover · Add · Referrals · Get App) on a phone. All guest pages are behind one server switch, `GUEST_WEB`; with it off, mesita.ai answers the old "Open Mesita" pages.
 
-Key words: **Discover** (the map screen), **the frame** (top menu, bottom bar, white bands, modals), **the anonymous gate** (the shared table that says which server calls a visitor may make), **open in app** (what every action does), **the switch** (`GUEST_WEB`). The web reads only through Edge Functions with the publishable key, and writes nothing but two anonymous counters and Add a place's checkout. The look follows the phone app; the colours and type are [Design](../design/README.md).
+Key words: **Discover** (the map screen), **the frame** (top menu, bottom bar, white bands, modals), **the anonymous gate** (the shared table that says which server calls a visitor may make), **open in app** (what every action does), **the switch** (`GUEST_WEB`). The web reads only through Edge Functions with the publishable key, and writes nothing but two anonymous counters and two checkouts with no sign-in: Add a place's and a place's Premier. The look follows the phone app; the colours and type are [Design](../design/README.md).
 
 ## Topics
 

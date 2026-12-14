@@ -77,13 +77,17 @@ export async function invokeEF<T>(
  *  past the gate. The gate answers a visitor's consumer-places-suggest with
  *  an empty list (anonymous Search lists stored places only), so Add a place
  *  must skip it; the server serves anonymous callers with a per-caller limit.
- *  Search keeps the gate. `ef-caller-acl.test.ts` names the three. */
+ *  Search keeps the gate. A place's Upgrade page buys Premier the same way,
+ *  through its own two anonymous doors (MESITA-6904).
+ *  `ef-caller-acl.test.ts` names the five. */
 export function invokeAddEF<T>(
   client: SupabaseClient,
   fn:
     | "consumer-places-suggest"
     | "consumer-place-create-anonymous-get"
-    | "consumer-place-create-anonymous-start",
+    | "consumer-place-create-anonymous-start"
+    | "consumer-premier-anonymous-get"
+    | "consumer-premier-anonymous-start",
   body: Record<string, unknown>,
   fallback = `${fn} failed`,
 ): Promise<T> {

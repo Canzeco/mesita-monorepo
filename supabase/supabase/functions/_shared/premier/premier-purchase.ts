@@ -223,10 +223,13 @@ export function upgradeNotice(offer: RefillOffer): string | undefined {
 }
 
 export function refillCheckoutParams(args: {
-  customer: string;
+  /** The buyer's Stripe customer; null for the guest web's buyer with no
+   *  sign-in (MESITA-6904): Checkout then names no Customer and asks the email. */
+  customer: string | null;
   purchaseId: string;
   placeId: string;
-  consumerId: string;
+  /** null: bought with no sign-in (MESITA-6904). */
+  consumerId: string | null;
   tier: RefillTier;
   placeName: string;
   returnUrl: string;
@@ -246,7 +249,7 @@ export function refillCheckoutParams(args: {
     mesita_kind: "premier_refill",
     purchase_id: args.purchaseId,
     place_id: args.placeId,
-    consumer_id: args.consumerId,
+    ...(args.consumerId ? { consumer_id: args.consumerId } : {}),
     tier: String(args.tier),
     days: String(offer ? offer.days : REFILL_PACK_DAYS),
     ...(offer ? { purchase_kind: offer.kind } : {}),
@@ -261,7 +264,7 @@ export function refillCheckoutParams(args: {
   return {
     mode: "payment",
     payment_method_types: ["card"],
-    customer: args.customer,
+    ...(args.customer ? { customer: args.customer } : {}),
     client_reference_id: args.purchaseId,
     success_url: `${args.returnUrl}${sep}refill={CHECKOUT_SESSION_ID}`,
     cancel_url: args.returnUrl,

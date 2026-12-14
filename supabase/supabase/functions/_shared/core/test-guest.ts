@@ -105,6 +105,9 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   // guest (test or not) is ever known there.
   "consumer-place-create-anonymous-start": "open",
   "consumer-place-create-anonymous-get": "open",
+  // MESITA-6904: the guest web's Premier with no sign-in reads no session either.
+  "consumer-premier-anonymous-start": "open",
+  "consumer-premier-anonymous-get": "open",
   "consumer-places-suggest": "open",
   "consumer-gift-take-back": "credit",
   "consumer-activity-track": "uncounted",

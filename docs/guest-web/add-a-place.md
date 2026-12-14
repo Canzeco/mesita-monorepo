@@ -1,6 +1,6 @@
 # Add a place on the web
 
-Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/add` page, the menus' Add (MESITA-6886; a Referrals card sits on top of it, MESITA-6888), which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
+Add a place is one of the two things a visitor can finish on mesita.ai without the app (the other is buying Premier for a place, [A place](place.md#the-upgrade-page)): a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/add` page, the menus' Add (MESITA-6886; a Referrals card sits on top of it, MESITA-6888), which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
 
 ## The Add page, `/add`
 
@@ -49,4 +49,4 @@ Escape or Close leaves at any step.
 
 ## Why these calls skip the gate
 
-The anonymous gate answers a visitor's `consumer-places-suggest` with an empty list, which is what keeps Discover's search field off Google. Add a place needs the real answer, so its three calls go through `invokeAddEF` in `src/lib/api/_invoke.ts`, past the gate, with the publishable key and no session. The server limits anonymous callers per caller. These three are the `WEB_ANONYMOUS_ADD` list that the caller test allows by name ([What the guest web is](overview.md#the-calls)).
+The anonymous gate answers a visitor's `consumer-places-suggest` with an empty list, which is what keeps Discover's search field off Google. Add a place needs the real answer, so its three calls go through `invokeAddEF` in `src/lib/api/_invoke.ts`, past the gate, with the publishable key and no session. The server limits anonymous callers per caller. These three, with the Upgrade page's two ([A place](place.md#the-upgrade-page)), are the `WEB_ANONYMOUS_ADD` list that the caller test allows by name ([What the guest web is](overview.md#the-calls)).

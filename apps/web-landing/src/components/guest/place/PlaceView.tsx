@@ -30,7 +30,7 @@ export function PlaceView({
 }) {
   const router = useRouter();
   const { actions, sheets } = useGuestPlaceActions(place, placeRef);
-  const more = usePlaceMoreMenu(place);
+  const more = usePlaceMoreMenu(place, placeRef);
   usePlaceTracking(place.id, track);
   // In the tablet's slide-over, Back slides the panel out first.
   const plainBack = useCallback(() => goBack(router, "/"), [router]);
