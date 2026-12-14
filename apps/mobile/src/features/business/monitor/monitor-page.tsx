@@ -1,4 +1,3 @@
-import { usePathname } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -10,14 +9,14 @@ import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META, placeIdOf, type PlaceTab } from "../access/menu";
+import { TAB_META, type PlaceTab } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { PerformanceStrip } from "../components/performance-strip";
 import { CurrencyMissing } from "./api";
 
-/** An Activity page (MESITA-6782): the wine header, named Activity with
- *  the page's one line and its action; the page and period selects; then the
+/** An Activity page (MESITA-6782): the wine header, the page's own name
+ *  (MESITA-6846) with its one line and its action; the period select; then the
  *  body; bones while it loads; the owner-only card, a currency still being
  *  updated, or "These didn't load." with Try again. Pulls to refresh. */
 export function MonitorPage({
@@ -39,7 +38,6 @@ export function MonitorPage({
   onRefresh: () => void;
   children?: ReactNode;
 }) {
-  const placeId = placeIdOf(usePathname());
   const said = useErrorCopy(error instanceof CurrencyMissing ? null : error);
   let body: ReactNode = children;
   if (pending) {
@@ -58,8 +56,8 @@ export function MonitorPage({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <PageHead title="Activity" sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
-      {placeId ? <PerformanceStrip placeId={placeId} tab={tab} /> : null}
+      <PageHead title={TAB_META[tab].label} sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
+      <PerformanceStrip />
       {body}
     </ScrollView>
   );

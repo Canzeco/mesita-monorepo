@@ -4,7 +4,7 @@ Activity (Performance until MESITA-6807, Monitor at first) is the group of read-
 
 ## The pages
 
-One menu row, **Activity**, opens Customers; a row of pills under the header (one black select on a phone) moves between **Customers · Views · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on: the past ones, at `/places/<id>/past-bids`; live bids have their own menu row. **Card payments** (`/places/<id>/money`) has no menu row; links reach it.
+The menu's **Activity** group has one row per page (MESITA-6846): **Customers · Views · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on: the past ones, at `/places/<id>/past-bids`; live bids have their own row above the groups. Each page's header wears its own name. **Card payments** (`/places/<id>/money`) has no menu row; links reach it.
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
 - **Views**: the log of every open of the place, every like and every share, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a view, a reload included; Likes and Shares count guests. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the phone's per-launch `anonymous_id`, with no face, handle or customer key; a reopen by the same id within 30 minutes is one view. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only for a verified account whose owner chose to show it. The owner sees that handle in full, since masking is a rule between guests. An unlike removes that guest's likes from the log.
@@ -31,7 +31,7 @@ Card payments has no numbers.
 
 ## The period
 
-A round select sits at the right of the pills (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
+A round select sits under the header (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
 
 - **The server cuts, never the page.** The page sends `period` (`week`, `month`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`). Rows come newest first, so once one is older than the period the list ends there.
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, the page opens on This month. A caller that sends no period (the phone today) gets all time.

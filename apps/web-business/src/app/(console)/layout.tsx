@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentityCached } from "@/lib/identity";
 import { BusinessShell } from "@/components/shell/BusinessShell";
+import { initialsOf } from "@/lib/initials";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { getConsoleLanguage } from "@/i18n/server";
 
@@ -34,6 +35,11 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
+  // The Account row's face (MESITA-6846): Google's photo, else the initials
+  // of Google's name or of the email.
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const text = (k: string) => (typeof meta[k] === "string" && meta[k] ? (meta[k] as string) : null);
+  const face = { photo: text("avatar_url") ?? text("picture"), initials: initialsOf(text("full_name") ?? text("name"), user.email ?? null) };
 
   // MESITA-5825/5898: the console's language, read here and only here, so
   // the public routes stay static; each new answer (a router.refresh) moves
@@ -45,6 +51,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         isSuperAdmin={isSuperAdmin}
         // MESITA-6544: the Bids row and its live badge only with `bids` on.
         bids={identity.ok && identity.data.flags.bids === true}
+        face={face}
       >
         {children}
       </BusinessShell>

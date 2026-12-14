@@ -8,13 +8,16 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; the Activity pages and Profile add a row of pills under their header. Top to bottom:
+The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; Profile adds a row of pills under its header, and the Activity pages the period picker. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: the current place's photo, its name on up to two lines and your role (Owner, Editor or Mesita staff). The card opens `/places`. Under it one pill, **Switch place** (`/places`, MESITA-6720).
-- **One flat list, no group labels** (MESITA-6731, Pato 2026-12-11): **Bids · Activity · Profile · Premier · Payments · General**, and **Admin** for Mesita super-admins only.
+- **Two titled groups** (Pato, 2026-12-13, MESITA-6846; one flat list before, MESITA-6731), one row per page:
+  - **Activity**: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones, `/past-bids`) after Vouchers while the `bids` flag is on.
+  - **Manage**: Profile · Premier · Payments · General, and **Admin** for Mesita super-admins only.
+  - Above both, **Bids** (the live ones) while the `bids` flag is on.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
-  - **Activity** is every record page in one row, lit on any of them; pills under the header (`components/shell/PerformanceTabs.tsx`; one black select on a phone) move between Customers · Views · Visits · Vouchers · Bids (the past ones, `/past-bids`, with the flag) · Gifts · Payouts, and the header reads "Activity" with the page's own line ([Activity](monitor.md)).
+  - **The Activity pages** each wear their own name in the header, with the period picker under it ([Activity](monitor.md)). Card payments (`/money`) has no row; links reach it, and Payouts lights.
   - **Payments** wears a blue **Complete** box while the payments onboarding is unfinished (payments off, or no credit line yet; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
 
 ## The console grows with the place
@@ -22,10 +25,10 @@ The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; the
 Pato 2026-12-11 (MESITA-6729): no single giant onboarding. Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments on** means Stripe takes charges AND the Credit Account is signed (`paymentsOn` in `lib/onboarding.ts`, read from business-place-get's `onboarding.stripe_ready` and `credit_account_signed`; an unread step counts as on).
 
 - **Day one:** Customers, Views, Profile, Premier, General (team, reservations) and Payments open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
-- **Locked until payments are on:** Visits, Vouchers, Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`). Their pills on Activity wear a lock. Opening one, from a pill or by URL, shows none of the page: only one **Set up payments** panel, the same on every locked page, with a button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
+- **Locked until payments are on:** Visits, Vouchers, Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`). Opening one, from its row or by URL, shows none of the page: only one **Set up payments** panel, the same on every locked page, with a button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
 - **Not one-way:** a Stripe account that stops charging re-locks the same pages and brings back the blue box; the signature stays done. The lock follows the place layout's read, and Payments' fresh read after its Stripe refresh (`ShellPayments`) wins over it on the same load.
 - **Display only:** every money door still asks the server; the lock only decides what the console draws. The phone does the same ([The business side](../mobile-app/business-side.md)).
-- **At the foot**, under a hairline, one row: **Account** (`/account`). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
+- **At the foot**, under a hairline, one row: **Account** (`/account`), wearing the Google account's photo, else its initials (the Google name's, else the email's first letter; MESITA-6846). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
 
 The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 40 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
