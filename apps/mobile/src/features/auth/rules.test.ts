@@ -5,7 +5,7 @@ import { consumerSchema } from "./api";
 import { readLink } from "./links";
 import { COUNTRIES, countryOf } from "./countries";
 import { authMessage, gateOf, phoneOf, SIGNED_OUT, toE164, type Profile, type Session } from "./model";
-import { isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
+import { BUSINESS_ROUTE_GROUPS, isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
   id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, birthday: null, phone: null,
@@ -363,6 +363,9 @@ describe("the route groups", () => {
       .sort();
   test("every root route is in exactly one group", () => {
     expect(Object.values(ROUTE_GROUPS).flat().sort()).toEqual(names(APP));
+  });
+  test("every root route of Mesita Business is in exactly one group", () => {
+    expect(Object.values(BUSINESS_ROUTE_GROUPS).flat().sort()).toEqual(names(join(__dirname, "../../app-business")));
   });
   test("every Me page but index is behind Me's guard", () => {
     expect([...ME_PAGES, "index"].sort()).toEqual(names(join(APP, "(tabs)/me")));

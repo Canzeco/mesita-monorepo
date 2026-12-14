@@ -5,7 +5,7 @@ import { useEffect, useMemo, type ComponentProps } from "react";
 import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
 import { WordsProvider, type ComponentWords } from "@/components/words";
-import { listen, noteMember, RouteError, start, takeTarget, useGate } from "@/features/auth";
+import { BUSINESS_ROUTE_GROUPS, listen, noteMember, RouteError, start, takeTarget, useGate, type BusinessRootRoute } from "@/features/auth";
 import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useFollowLanguage } from "@/features/settings";
 import { useT } from "@/lib/i18n/useT";
@@ -25,9 +25,7 @@ export { RouteError as ErrorBoundary };
 startReporting();
 void SplashScreen.preventAutoHideAsync();
 
-type BusinessRoute = "index" | "sign-in" | "business" | "delete-account" | "update" | "suspended" | "kit";
-
-const OPTIONS: Record<BusinessRoute, ComponentProps<typeof Stack.Screen>["options"]> = {
+const OPTIONS: Record<BusinessRootRoute, ComponentProps<typeof Stack.Screen>["options"]> = {
   index: { headerShown: false },
   "sign-in": { headerShown: false, animation: "fade" },
   // The frame draws its own top bar; no swipe leaves it by accident.
@@ -39,7 +37,7 @@ const OPTIONS: Record<BusinessRoute, ComponentProps<typeof Stack.Screen>["option
   kit: { headerShown: false },
 };
 
-const screens = (names: readonly BusinessRoute[]) => names.map((name) => <Stack.Screen key={name} name={name} options={OPTIONS[name]} />);
+const screens = (names: readonly BusinessRootRoute[]) => names.map((name) => <Stack.Screen key={name} name={name} options={OPTIONS[name]} />);
 
 export default function RootLayout() {
   useEffect(() => {
@@ -76,9 +74,10 @@ function Root() {
   const router = useRouter();
   const said = useToast();
   useFollowLanguage();
-  // A team's bid push (MESITA-6545) reaches this app too; a tap opens Bids,
-  // or, for a guest's push, the Mesita app (useOpenTappedPush).
-  useRegisterPush(member);
+  // A team's bid push (MESITA-6545) reaches this app too, for any signed-in
+  // account (an owner need not have a finished guest profile, MESITA-6840);
+  // a tap opens Bids, or, for a guest's push, the Mesita app (useOpenTappedPush).
+  useRegisterPush(signedIn);
   useOpenTappedPush(signedIn && gate !== "starting");
 
   useEffect(() => {
@@ -99,13 +98,13 @@ function Root() {
   return (
     <>
       <Stack screenOptions={headerOptions}>
-        <Stack.Protected guard={gate === "update"}>{screens(["update"])}</Stack.Protected>
-        <Stack.Protected guard={gate === "suspended"}>{screens(["suspended"])}</Stack.Protected>
-        <Stack.Protected guard={browsing}>{screens(["index", "kit"])}</Stack.Protected>
-        <Stack.Protected guard={browsing && !signedIn}>{screens(["sign-in"])}</Stack.Protected>
+        <Stack.Protected guard={gate === "update"}>{screens(BUSINESS_ROUTE_GROUPS.update)}</Stack.Protected>
+        <Stack.Protected guard={gate === "suspended"}>{screens(BUSINESS_ROUTE_GROUPS.suspended)}</Stack.Protected>
+        <Stack.Protected guard={browsing}>{screens(BUSINESS_ROUTE_GROUPS.everyone)}</Stack.Protected>
+        <Stack.Protected guard={browsing && !signedIn}>{screens(BUSINESS_ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
         {/* Any signed-in account, onboarded as a guest or not; the frame's own door asks for Google. */}
         <Stack.Protected guard={browsing && signedIn} redirectTo="/sign-in">
-          {screens(["business", "delete-account"])}
+          {screens(BUSINESS_ROUTE_GROUPS.signedIn)}
         </Stack.Protected>
       </Stack>
       <ToastLine message={said?.message ?? null} />

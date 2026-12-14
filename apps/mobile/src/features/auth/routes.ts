@@ -51,6 +51,20 @@ export const ME_PAGES: readonly string[] = [
   "saved",
 ];
 
+/** Who may open which of Mesita Business's root screens (`src/app-business`,
+ *  docs/mobile-app/two-apps.md); its layout renders from this table and
+ *  rules.test.ts walks the tree against it. Any signed-in account enters the
+ *  frame, a finished guest profile or not. */
+export const BUSINESS_ROUTE_GROUPS = {
+  update: ["update"],
+  suspended: ["suspended"],
+  everyone: ["index", "kit"],
+  anonymousOnly: ["sign-in"],
+  signedIn: ["business", "delete-account"],
+} as const satisfies Record<string, readonly string[]>;
+
+export type BusinessRootRoute = (typeof BUSINESS_ROUTE_GROUPS)[keyof typeof BUSINESS_ROUTE_GROUPS][number];
+
 /** Mesita Business's addresses (docs/mobile-app/two-apps.md): the only ones
  *  that app opens, and none of Mesita's. */
 const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google)$/, /^\/business\/claim\/[^/]+$/, /^\/business\/place\/[^/]+(\/[a-z-]+)?$/];
