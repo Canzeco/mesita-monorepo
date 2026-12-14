@@ -6,6 +6,8 @@ Three things keep gifts safe. Only spendable credit can be sent, less recent car
 
 The key words: **send** (the credit leaves the sender), **link** or **key** (the six characters after `/g/`), **take** or **claim** (a friend gets the credit), **take back** (the sender undoes an open link). A gift is a **gift ticket**: Sent, Received or Taken back. Gifts never expire.
 
+A gift is only a link, never a typed code, and is taken only in the app; what the link does with the app and without it is [Links](../links/README.md#a-gift).
+
 ## Topics
 
 - [Sending credit](sending-credit.md)

@@ -10,7 +10,7 @@ The file tree under `src/app` is the route table: one file is one address, and t
 4. **A passing choice is a window or a sheet.** Categories and Location are root routes drawn as a `Window` (a `transparentModal` fading in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
-7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md).
+7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md); every shared link, with the app and without it, is [Links](../links/README.md).
 8. **A tap pushes; only Back, ✕ or a finished task pops.** A finished task that made something replaces itself with that thing, so Back never returns to a spent form.
 9. **Every incoming link passes through one file**, `src/app/+native-intent.tsx`.
 

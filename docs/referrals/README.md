@@ -6,6 +6,8 @@ The flow has four steps. A guest opens Me › Referrals in the phone app, genera
 
 **Two names.** People read **Referrals**, because "Partners" sounds like business co-owners in Mexico. Everything people never see says **partner**: the tables `partners`, `partner_codes`, `partner_commissions` and `place_partner_codes`; every Edge Function (`consumer-partner-*`, `business-partner-code-check`, `admin-partner*`, `cron-partner-transfers-sync`); the shared code in `_shared/partners/`; the flag; the answer codes (`not_partner`, `partner_codes_off`, `partner_deactivated`); the i18n keys (`mePartners`, `upgrade.partnerCode`); and the routes (`/me/partners` in the phone app, `/partners` in Admin). In these Docs, "partner" inside a code name means the referrer.
 
+What the referral link does with the app and without it, beside every other shared link, is [Links](../links/README.md#a-referral).
+
 ## Topics
 
 - [The deal](deal.md)

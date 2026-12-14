@@ -25,6 +25,6 @@ Every look-up first counts the attempt and checks the cap in one call, under the
 - A **taken-back** link answers its status alone: no amount, no place, no sender.
 - An unknown key, the other payments mode and the wrong-key cap all answer the same 404 `gone`.
 
-**On the phone**, a signed-out guest who opens a link sees this preview and signs in to take it; a taken-back answer reads as gone.
+**On the phone**, the app has no signed-out view: a signed-out guest who opens a link signs in first and returns to the gift ([Links](../links/README.md#a-gift)).
 
 **On the web**, `mesita.ai/g/<key>` (`apps/web-landing/src/app/(guest)/g/[token]/page.tsx`) is a read-only card in the guest frame, when the guest web is switched on ([Guest web](../guest-web/README.md)): **Sent** for an open link, with a button to get the app and take it there; **Received** for a taken one; **Taken back** (grey) with "Your friend took this credit back." and no amount or button. Anything else reads "That link isn't here." The page reads the preview on the server, logs nothing, fires no analytics, and sends `no-store` and `no-referrer`, because the key is a secret. Its share card shows the amount and the place; the page is never indexed. After installing the app, the friend opens the link again: there is no deferred deep link.
