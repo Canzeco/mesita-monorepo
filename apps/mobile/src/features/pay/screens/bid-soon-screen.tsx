@@ -17,6 +17,15 @@ const STEPS = [
   ["bids.soon.credits", "bids.soon.creditsLine"],
 ] as const;
 
+// When a place accepts, and the extra it adds: +50% falling one straight line
+// to +20% at the hour, 10 points every 20 minutes.
+const FALLS = [
+  ["bids.soon.rowNow", 50],
+  ["bids.soon.row20", 40],
+  ["bids.soon.row40", 30],
+  ["bids.soon.row60", 20],
+] as const;
+
 // The preview's extra starts at +50% and falls to +20% at the hour, as the
 // live bid does (MESITA-6953). Pato tried +100% (MESITA-6965), then went
 // back: "better do 50% bonus, is more realistic" (MESITA-6969).
@@ -59,7 +68,23 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
             <Text role="small" tone="muted">{t("bids.soon.yours")}</Text>
             <Text role="label" tone="bidSoftInk">{t("bids.soon.extra")}</Text>
           </View>
-          <Text role="small" tone="muted" style={styles.note}>{t("bids.soon.note")}</Text>
+          {/* How the extra falls (design 3's bars, Pato, MESITA-6969: "maybe
+              somewhere that 3 is clearer"): each bar is what MX$500 buys,
+              yours in ink, the extra in blue, out of the MX$750 at most. */}
+          <View style={styles.falls}>
+            <Text role="label">{t("bids.soon.fallsTitle")}</Text>
+            {FALLS.map(([when, pct]) => (
+              <View key={when} style={styles.fall}>
+                <Text role="small" tone="muted" style={styles.when}>{t(when)}</Text>
+                <View style={styles.track}>
+                  <View style={[styles.mine, { flex: 100 }]} />
+                  <View style={[styles.extra, { flex: pct }]} />
+                  <View style={{ flex: 50 - pct }} />
+                </View>
+                <Text role="label" tone="bidSoftInk" style={styles.pct}>{`+${pct}%`}</Text>
+              </View>
+            ))}
+          </View>
         </View>
         <View style={styles.steps}>
           {STEPS.map(([title, words], i) => (
@@ -99,7 +124,11 @@ const styles = StyleSheet.create({
   mine: { flex: 2, backgroundColor: colors.ink },
   extra: { flex: 1, backgroundColor: colors.bid },
   legend: { flexDirection: "row", justifyContent: "space-between", gap: space.sm },
-  note: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.fill },
+  falls: { gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.fill },
+  fall: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  when: { width: 96 },
+  track: { flex: 1, height: 10, flexDirection: "row", borderRadius: radius.full, overflow: "hidden", backgroundColor: colors.fill },
+  pct: { width: 44, textAlign: "right" },
   steps: { borderRadius: 10, backgroundColor: colors.paper },
   step: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   rule: { borderTopWidth: 1, borderTopColor: colors.fill },
