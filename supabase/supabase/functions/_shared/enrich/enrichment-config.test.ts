@@ -47,7 +47,6 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     enrichCreateOnOpenConsumer: true,
     enrichCreateOnOpenAdmin: false,
     enrichConsumerCreatesPerDay: 250,
-    enrichConsumerMinGoogleReviews: 10,
     enrichAllowAnyGoogleCategory: false,
     enrichConsumerCreatePaid: false,
     enrichConsumerCreatePriceCents: 250,

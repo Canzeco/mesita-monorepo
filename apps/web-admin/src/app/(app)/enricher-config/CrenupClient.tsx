@@ -5,7 +5,6 @@ import {
   Gauge,
   Sparkles,
   Users,
-  Star,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
@@ -283,24 +282,13 @@ export function CrenupClient({
                   never adds: there is no limit on adds. 1000 while
                   testing; lower it before launch.
                 </p>
-                {/* The Create gates (Pato, 2026-11-22, MESITA-4681). A guest
-                    still sees any place's preview; Generate follows these. */}
-                <Fields>
-                  <NumberField
-                    icon={<Star className="text-muted-foreground h-4 w-4" />}
-                    label="Minimum Google reviews · guests"
-                    value={settings.consumerMinGoogleReviews}
-                    min={0}
-                    max={100000}
-                    onChange={(v) => patch({ consumerMinGoogleReviews: v })}
-                    disabled={off}
-                  />
-                </Fields>
+                {/* The Create gate (MESITA-4681; no review minimum since
+                    MESITA-6901, Pato 2026-12-14): only the category. */}
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  Consumer app only. A guest can search any place and see its
-                  preview, but Generate is off below the minimum reviews.
-                  There is no limit on how many places a guest adds.
-                  Anonymous visitors never add a place.
+                  A guest can add any place whose main Google category Atlas
+                  allows, whatever its Google reviews or stars. There is no
+                  limit on how many places a guest adds. Anonymous visitors
+                  never add a place.
                 </p>
                 <SwitchRow
                   label="Allow places outside Atlas's Google categories · every app"
