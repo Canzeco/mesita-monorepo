@@ -36,6 +36,7 @@ export const ICONS = {
   "chevron-down": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m6 9 6 6 6-6"}]]},
   "chevron-left": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m15 18-6-6 6-6"}]]},
   "chevron-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m9 18 6-6-6-6"}]]},
+  "chevrons-up-down": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m7 15 5 5 5-5"}],["path",{"d":"m7 9 5-5 5 5"}]]},
   "church": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M10 9h4"}],["path",{"d":"M12 7v5"}],["path",{"d":"M14 22v-4a2 2 0 0 0-4 0v4"}],["path",{"d":"M18 22V5.618a1 1 0 0 0-.553-.894l-4.553-2.277a2 2 0 0 0-1.788 0L6.553 4.724A1 1 0 0 0 6 5.618V22"}],["path",{"d":"m18 7 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.618a1 1 0 0 1 .553-.894L6 7"}]]},
   "circle-check": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"m16 9-5.5 5.5L8 12"}]]},
   "circle-ellipsis": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M17 12h.01"}],["path",{"d":"M12 12h.01"}],["path",{"d":"M7 12h.01"}]]},
