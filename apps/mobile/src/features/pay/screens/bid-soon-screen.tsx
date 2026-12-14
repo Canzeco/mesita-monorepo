@@ -1,23 +1,34 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Path } from "react-native-svg";
 
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-// Three steps, one story (Pato, 2026-12-14, MESITA-6959): send, compete, get
-// credits. The words are a preview; the live bid flow keeps its own rules.
+// Four steps, one story (Pato, MESITA-6969: "all places know it's a
+// multiple bid to multiple places, so you have leverage; whichever accepts
+// first wins"): pick, send to many, first to accept wins, credits land. The
+// words are a preview; the live bid flow keeps its own rules.
 const STEPS = [
+  ["bids.soon.pick", "bids.soon.pickLine"],
   ["bids.soon.send", "bids.soon.sendLine"],
   ["bids.soon.compete", "bids.soon.competeLine"],
   ["bids.soon.credits", "bids.soon.creditsLine"],
 ] as const;
 
-// The preview's bonus falls in one straight line from 100% to 20% over the
-// hour (Pato, MESITA-6965: "just to make it funnier, it starts with 100%");
-// the live bid's own decay is 50% to 20% (MESITA-6953) and is not touched.
-const LINE = "M8 10 L318 88";
+// When a place accepts, and the extra it adds: +50% falling one straight line
+// to +20% at the hour, 10 points every 20 minutes.
+const FALLS = [
+  ["bids.soon.rowNow", 50],
+  ["bids.soon.row20", 40],
+  ["bids.soon.row40", 30],
+  ["bids.soon.row60", 20],
+] as const;
+
+// The preview's extra starts at +50% and falls to +20% at the hour, as the
+// live bid does (MESITA-6953). Pato tried +100% (MESITA-6965), then went
+// back: "better do 50% bonus, is more realistic" (MESITA-6969).
 
 /** BID CREDITS IS COMING SOON (MESITA-6839): the How it works page in words,
  *  with no server read, since bids are off at launch. Got it returns. */
@@ -34,26 +45,45 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
           <Text role="payTitle" accessibilityRole="header">{t("bids.soon.title")}</Text>
           <Text role="body" tone="muted">{t("bids.soon.lede")}</Text>
         </View>
-        <View style={styles.blue}>
-          <View>
-            <Text role="voucherSize" tone="onBid" style={styles.kicker}>{t("bids.soon.yourBonus")}</Text>
-            <Text role="payLine" tone="onBid">{t("bids.soon.starts")}</Text>
-            {/* A worked example, so +100% reads as money the guest gains, never loses (MESITA-6965). */}
-            <Text role="body" tone="onBid" style={styles.example}>{t("bids.soon.example")}</Text>
+        {/* DESIGN 2, BIG NUMBERS (Pato, MESITA-6969): what you pay against
+            what you can spend, a bar split into your money and the free
+            extra, then one line on how the extra falls. */}
+        <View style={styles.card}>
+          <View style={styles.sums}>
+            <View style={styles.sum}>
+              <Text role="label" tone="muted">{t("bids.soon.youPay")}</Text>
+              <Text role="payPct">{t("bids.soon.pays")}</Text>
+            </View>
+            <Icon name="arrow-right" size={26} strokeWidth={2.5} color={colors.bid} />
+            <View style={[styles.sum, styles.right]}>
+              <Text role="label" tone="muted">{t("bids.soon.youSpend")}</Text>
+              <Text role="payPct" tone="bid">{t("bids.soon.spends")}</Text>
+            </View>
           </View>
-          <View accessible accessibilityRole="image" accessibilityLabel={t("bids.soon.starts")} style={styles.chart}>
-            <Svg width="100%" height="100%" viewBox="0 0 326 112">
-              <Path d={`${LINE} V112 H8 Z`} fill={colors.onBidWash} />
-              <Path d={LINE} fill="none" stroke={colors.onBid} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-              <Circle cx={8} cy={10} r={6} fill={colors.onBid} />
-              <Circle cx={318} cy={88} r={6} fill={colors.onBid} />
-            </Svg>
-            <Text role="payTitle" tone="onBid" style={styles.start}>+100%</Text>
-            <Text role="payTitle" tone="onBid" style={styles.end}>+20%</Text>
+          <View style={styles.bar} accessible={false}>
+            <View style={styles.mine} />
+            <View style={styles.extra} />
           </View>
-          <View style={styles.axis}>
-            <Text role="button" tone="onBid">{t("bids.soon.now")}</Text>
-            <Text role="button" tone="onBid">{t("bids.soon.later")}</Text>
+          <View style={styles.legend}>
+            <Text role="small" tone="muted">{t("bids.soon.yours")}</Text>
+            <Text role="label" tone="bidSoftInk">{t("bids.soon.extra")}</Text>
+          </View>
+          {/* How the extra falls (design 3's bars, Pato, MESITA-6969: "maybe
+              somewhere that 3 is clearer"): each bar is what MX$500 buys,
+              yours in ink, the extra in blue, out of the MX$750 at most. */}
+          <View style={styles.falls}>
+            <Text role="label">{t("bids.soon.fallsTitle")}</Text>
+            {FALLS.map(([when, pct]) => (
+              <View key={when} style={styles.fall}>
+                <Text role="small" tone="muted" style={styles.when}>{t(when)}</Text>
+                <View style={styles.track}>
+                  <View style={[styles.mine, { flex: 100 }]} />
+                  <View style={[styles.extra, { flex: pct }]} />
+                  <View style={{ flex: 50 - pct }} />
+                </View>
+                <Text role="label" tone="bidSoftInk" style={styles.pct}>{`+${pct}%`}</Text>
+              </View>
+            ))}
           </View>
         </View>
         <View style={styles.steps}>
@@ -85,14 +115,20 @@ const styles = StyleSheet.create({
   body: { padding: space.lg, gap: space.md },
   head: { gap: space.sm, alignItems: "flex-start" },
   pill: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.full, backgroundColor: colors.bid },
-  blue: { gap: space.md, padding: space.lg, borderRadius: 10, backgroundColor: colors.bid },
-  kicker: { marginBottom: space.xs },
-  chart: { width: "100%", aspectRatio: 326 / 112 },
-  // Under the line's start, clear of it (MESITA-6968).
-  start: { position: "absolute", left: "5%", top: "30%" },
-  example: { marginTop: 6 },
-  end: { position: "absolute", right: 0, top: "46%" },
-  axis: { flexDirection: "row", justifyContent: "space-between" },
+  card: { gap: space.md, padding: space.lg, borderRadius: 10, backgroundColor: colors.paper },
+  sums: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: space.sm },
+  sum: { gap: 2, flexShrink: 1 },
+  right: { alignItems: "flex-end" },
+  bar: { height: 14, flexDirection: "row", borderRadius: radius.full, overflow: "hidden" },
+  // MX$500 of MX$750: two thirds yours, one third extra.
+  mine: { flex: 2, backgroundColor: colors.ink },
+  extra: { flex: 1, backgroundColor: colors.bid },
+  legend: { flexDirection: "row", justifyContent: "space-between", gap: space.sm },
+  falls: { gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.fill },
+  fall: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  when: { width: 96 },
+  track: { flex: 1, height: 10, flexDirection: "row", borderRadius: radius.full, overflow: "hidden", backgroundColor: colors.fill },
+  pct: { width: 44, textAlign: "right" },
   steps: { borderRadius: 10, backgroundColor: colors.paper },
   step: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   rule: { borderTopWidth: 1, borderTopColor: colors.fill },
