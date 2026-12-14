@@ -18,6 +18,7 @@ import { findDevice, HERE } from "../device";
 import { useHereName } from "../queries";
 import { useChooseLocation } from "../use-choose-location";
 import { useT } from "@/lib/i18n/useT";
+import { SPLIT_POINT_BAR } from "../families";
 
 type Device = "idle" | "asking" | "denied" | "failed";
 // Catalog keys (MESITA-5833).
@@ -78,7 +79,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
   const hereName = useHereName(here ? location : null);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}>
-      <LocationCard title={t("home.location.cardCurrent")} lens={t("home.location.lensPoint")}>
+      <LocationCard title={t("home.location.cardCurrent")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
         <LocationRow
           icon="navigation"
           title={device === "asking" ? "Locating…" : here ? HERE : "Use my location"}

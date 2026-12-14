@@ -14,6 +14,7 @@ import {
   type SavedAddress,
 } from "../saved-addresses";
 import { LocationCard } from "./location-card";
+import { SPLIT_POINT_BAR } from "../families";
 
 export const ADDRESS_ICON: Record<AddressKind, IconName> = {
   home: "house",
@@ -82,7 +83,7 @@ export function SavedAddressesList({
   };
 
   return (
-    <LocationCard title={t("home.location.saved")} lens={t("home.location.lensPoint")}>
+    <LocationCard title={t("home.location.saved")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
       {addresses.map((a) => {
         const chosen = a.id === chosenId;
         return (
