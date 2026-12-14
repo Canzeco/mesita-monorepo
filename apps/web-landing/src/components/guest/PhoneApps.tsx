@@ -71,7 +71,6 @@ function Get({ href, icon, label }: { href: string | null; icon: ReactNode; labe
 function Card({
   photo,
   photoPosition = "object-center",
-  zoomOut = false,
   audience,
   audienceColor,
   title,
@@ -81,7 +80,6 @@ function Card({
 }: {
   photo: string;
   photoPosition?: string;
-  zoomOut?: boolean;
   audience: string;
   /** The pill: wine for Consumers, blue for Business (MESITA-6864). */
   audienceColor: string;
@@ -95,17 +93,7 @@ function Card({
       className="relative isolate flex min-h-[300px] flex-1 flex-col justify-end overflow-hidden rounded-[20px] bg-[#141414] p-5 text-white"
       {...{ [data]: true }}
     >
-      {zoomOut ? (
-        // ZOOMED OUT (MESITA-6859, Pato: "zoom out there"): the whole photo,
-        // never cropped, on the right over a blurred copy of itself, so a
-        // wide card shows him at full figure, not his face.
-        <>
-          <Image src={photo} alt="" fill sizes="100vw" className="-z-20 scale-110 object-cover blur-2xl" />
-          <Image src={photo} alt="" fill sizes="100vw" className="-z-20 object-contain object-right" />
-        </>
-      ) : (
-        <Image src={photo} alt="" fill sizes="100vw" className={`-z-20 object-cover ${photoPosition}`} />
-      )}
+      <Image src={photo} alt="" fill sizes="100vw" className={`-z-20 object-cover ${photoPosition}`} />
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.94),rgba(0,0,0,0.78)_40%,rgba(0,0,0,0.25)_68%,rgba(0,0,0,0)_85%)]"
@@ -165,9 +153,10 @@ export function PhoneApps() {
 
       </Card>
       <Card
-        // A happy chef-owner at the pass (MESITA-6855, generated).
-        photo="/guest/business-owner.webp"
-        zoomOut
+        // A happy chef-owner in his restaurant, a wide photo (MESITA-6855; wide
+        // since MESITA-6865, so a wide card shows him whole, not his face).
+        photo="/guest/business-owner-wide.webp"
+        photoPosition="object-[72%_30%]"
         audience={t("guest.apps.forBusinesses")}
         audienceColor="bg-[#2563eb]"
         title={<Accent text={t("guest.apps.businessLine")} />}

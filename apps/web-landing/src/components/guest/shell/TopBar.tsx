@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Gift, Smartphone, Sparkles, Store, UserRound, type LucideIcon } from "lucide-react";
+import { Compass, Gift, Smartphone, Sparkles, Store, Laugh, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -115,7 +115,8 @@ export function TopBar() {
             pages about Mesita (MESITA-6828, Pato 2026-12-13: Discover above
             Create, and the thin line). */}
         <hr aria-hidden className="mx-3 my-2 border-0 border-t border-[#ebebeb]" data-menu-divider />
-        <Row icon={UserRound} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} />
+        {/* A smiling face for Consumer (MESITA-6865, Pato: "hungry smile"). */}
+        <Row icon={Laugh} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} />
         <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
         <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
       </nav>
