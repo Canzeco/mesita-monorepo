@@ -385,7 +385,7 @@
     "create": {
       "title": "Agrega un lugar.",
       "steps": { "name": "Escribe el nombre del lugar.", "build": "Nuestra IA arma su perfil completo.", "find": "Todos en Mesita pueden encontrarlo." },
-      "placeholder": "Nombre del restaurante, café o bar",
+      "placeholder": "Restaurante, café o bar",
       "go": "Agregar",
       "aiPill": "Hecho con IA",
       "results": {

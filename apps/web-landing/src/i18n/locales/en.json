@@ -385,7 +385,7 @@
     "create": {
       "title": "Add a place.",
       "steps": { "name": "Type the place’s name.", "build": "Our AI builds its full profile.", "find": "Everyone on Mesita can find it." },
-      "placeholder": "Restaurant, café or bar name",
+      "placeholder": "Restaurant, café or bar",
       "go": "Add",
       "aiPill": "Built by AI",
       "results": {
