@@ -6,7 +6,7 @@ Plan is the guest's subscription: **Free**, or **Mesita One** at US$1 a month.
 
 What it is, for when it returns (Pato, 2026-12-14):
 
-> **Mesita One** is Mesita's paid plan for guests: US$1 a month, cancel anytime. Free guests can make a few reservations each month; Mesita One raises that limit, so regulars can book as often as they eat out. Two more things come with it later. The first is **Mesita Bids**: name an amount, send it to up to 20 places, and the first place to accept gives you extra credits on top. The second is the **MCP connector**, which lets your own AI assistant search places, check your credits and book tables for you. Mesita One isn't for sale yet. When it opens, it's for the guests who use Mesita the most.
+> **Mesita One** is Mesita's paid plan for guests: US$1 a month, cancel anytime. Free guests can make a few reservations each month; Mesita One raises that limit, so regulars can book as often as they eat out. Two more things come with it later. The first is **Mesita Bids**: name an amount, send it to up to 10 places, and the first place to accept gives you extra credits on top. The second is the **MCP connector**, which lets your own AI assistant search places, check your credits and book tables for you. Mesita One isn't for sale yet. When it opens, it's for the guests who use Mesita the most.
 
 When on, it sets how many reservations the guest may make in a calendar month. The guest buys and ends it on Me › Plan, paying through Stripe Checkout; Mesita reads the subscription back from Stripe rather than waiting for a webhook.
 
