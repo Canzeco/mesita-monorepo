@@ -177,8 +177,6 @@
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone y Android.",
       "listing": {
-        "addTitle": "¿Tu lugar aún no está en Mesita?",
-        "addLine": "Agrégalo ahora. Una IA arma su perfil desde la web en segundos.",
         "consumerFor": "Para iPhone y Android.",
         "businessFor": "Para iPhone, Android y la web.",
         "find": { "title": "Global Discovery", "line": "Encuentra los mejores restaurantes, cafés y bares cerca de ti, en cualquier ciudad." },
