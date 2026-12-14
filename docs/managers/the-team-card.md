@@ -9,37 +9,41 @@ The Team card is where people see and change a place's team. It sits on the plac
 | Web console | `apps/web-business/src/components/team/TeamCard.tsx`, placed by `places/[id]/settings/SettingsSection.tsx` (anchor `#settings`) | the same component with `revokeOwner`, in `places/[id]/admin/page.tsx` |
 | Phone | `apps/mobile/src/features/business/general/team-card.tsx` in `screens/general-screen.tsx` | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
 
-Both read `business-team-get` and write through `business-editor-invite`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide`. The web calls live in `apps/web-business/src/lib/business-api.ts`, the phone's in `apps/mobile/src/features/business/general/api.ts`.
+Both read `business-team-get` and write through `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide`. The web calls live in `apps/web-business/src/lib/business-api.ts`, the phone's in `apps/mobile/src/features/business/general/api.ts`.
 
 ## What it reads
 
 `business-team-get` takes `{ place_id }`. Any member, and staff, may read it. It answers:
 
-- `role`: the caller's role here (`owner`, `editor`, `superadmin`).
-- `members`: each live seat with `id`, `name` (from the guest account), `email` (the Google email, read from Auth, since guest rows hold none), `role`, `live`, `expires_at` and `me` (this is the caller). The owner comes first, then editors oldest first.
-- `invites`: the open invites younger than 14 days, only for the owner and staff ([Invites](invites.md)).
+- `role`: the caller's role here (`owner`, `editor`, `viewer`, `superadmin`).
+- `members`: each live seat with `id`, `name` (from the guest account), `email` (the Google email, read from Auth, since guest rows hold none), `role`, `live`, `expires_at` and `me` (this is the caller). The owner comes first, then editors, then viewers, each oldest first.
+- `invites`: the open invites younger than 14 days, each with its `role`, only for the owner and staff ([Invites](invites.md)).
 
 A failed read of members, emails or invites answers 500; the card then shows an inline "didn't load" box with Try again, which reads the team again without reloading the page.
 
 ## What it shows
 
-- **The title line** says who you are here: "You are the owner. Editors change the profile; you also run the team.", "You are an editor. You change the profile; the owner runs the team.", or "Mesita staff. …".
-- **The owner's row**, then **each editor's row**: an initial in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and a role chip (Owner or Editor). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
-- **Each open invite** (owner and staff only): the email, "Invited <date>" and an amber Invited chip.
-- **The Editors row** closes the card: "None yet." or the number of editors and invites, and for the owner an **Invite editor** link that opens one email field ("Their Google email") with Invite and Cancel. Escape closes it.
+- **The title line** says who you are here: the owner, an editor, a viewer ("You are a viewer. You see the place; the owner runs the team.") or Mesita staff.
+- **The owner's row**, then **each member's row**: an initial in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. For the owner and staff the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
+- **Each open invite** (owner and staff only): a dashed initial, the email, "Invited <date>", its role chip and an amber Invited chip.
+- **The Members row** closes the card: "None yet." or the number of members and invites, and for the owner an **Add member** link. It opens one field for one or more Google emails (commas, spaces or new lines between them), two role cards, Editor ("Changes the profile, accepts bids and takes cash") and Viewer ("Sees the place; changes nothing"), "The link lasts 14 days.", and Send invite (Send N invites for several) with Cancel. Escape closes it.
+
+Add member sends one invite per email, one after another. The emails that failed stay in the field with their reasons; the rest are sent, and a green line says how many went out ("2 invites sent. Each got an email with a link.", or, when an email could not be sent, that they join by signing in with that Google email). Role chips read Owner, Editor and Viewer in every language.
 
 ## The actions
 
 Only the owner and staff see them.
 
-- **Make owner** on an editor: hands the place over ([Changing the team](changing-the-team.md)).
-- **Remove** on an editor.
+- **Role** on an editor or a viewer: the picker above (`business-member-role-set`, [Changing the team](changing-the-team.md#changing-a-role)).
+- **Make owner** on an editor or a viewer: hands the place over ([Changing the team](changing-the-team.md)).
+- **Remove** on an editor or a viewer.
+- **Resend** on an invite: ends the open invite and sends a new one with the same role, so the 14 days start again and a new email goes out.
 - **Cancel** on an invite.
 - **Revoke** on the owner, on the Admin page only, for staff.
 
-Each takes two taps. The first arms the button, which reads "Tap to confirm" and wears its consequence: Remove, Cancel and Revoke turn the destructive colour, Make owner turns the owner's main-action colour. A second tap runs it. Leaving the button (blur), Escape or five quiet seconds disarm it. While one action runs, the others are disabled.
+Make owner, Remove, Cancel and Revoke take two taps. The first arms the button, which reads "Tap to confirm" and wears its consequence: Remove, Cancel and Revoke turn the destructive colour, Make owner turns the owner's main-action colour. A second tap runs it. Leaving the button (blur), Escape or five quiet seconds disarm it. While one action runs, the others are disabled.
 
-The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `self`, `owner_only`, `cannot_remove_owner`, `not_an_editor`. Any other failure shows the server's own words.
+The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `bad_role`, `self`, `owner_only`, `cannot_remove_owner`, `cannot_change_owner`, `member_changed`, `not_an_editor`. Any other failure shows the server's own words.
 
 ## After a change
 
@@ -47,4 +51,4 @@ A successful write reads the team again and refreshes the rest of the console: o
 
 ## Leave place
 
-Leaving is not on the Team card. It is its own card at the foot of General ("Leave place", in the destructive colour), shown to anyone with a seat and hidden from staff. It asks in a confirm dialog ("Leave this place?"); an owner with other members gets "Make an editor the owner before you leave." inside the dialog. On success the side menu forgets the place and the console goes to Places. Code: `places/[id]/settings/LeavePlace.tsx` on the web, `LeaveCard` in `screens/general-screen.tsx` on the phone. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).
+Leaving is not on the Team card. It is its own card at the foot of General ("Leave place", in the destructive colour), shown to anyone with a seat and hidden from staff. It asks in a confirm dialog ("Leave this place?"); an owner with other members gets "Make someone else on the team the owner before you leave." inside the dialog. On success the side menu forgets the place and the console goes to Places. Code: `places/[id]/settings/LeavePlace.tsx` on the web, `LeaveCard` in `screens/general-screen.tsx` on the phone. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).

@@ -54,7 +54,7 @@ export default async function PlaceLayout({
         <PreviewButton />
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}
         <PlaceLive placeId={id} on={live}>
-          <PlaceScroll staff={manage.role === "superadmin"}>
+          <PlaceScroll staff={manage.role === "superadmin"} readOnly={manage.role === "viewer"}>
             <PaymentsLock placeId={id}>{children}</PaymentsLock>
           </PlaceScroll>
         </PlaceLive>

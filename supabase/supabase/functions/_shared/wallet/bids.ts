@@ -745,7 +745,7 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
 
 /** business-bid-accept's 403 owner_only (MESITA-6771): an editor reads the
  *  list but never accepts; the apps grey Accept with the same rule. */
-export const OWNER_ONLY_LINE = "Only the owner can accept a bid.";
+export const OWNER_ONLY_LINE = "Viewers can't accept a bid.";
 
 /** business-bid-list's body. `live`: the bids this place can accept now
  *  (status Live as it reads them), oldest first. `scope: "full"` adds `history` (every
@@ -757,8 +757,8 @@ export async function listPlaceBids(
   opts: { scope: "live" | "full"; before: BidCursor | null; since?: Date | null; canAccept?: boolean } = { scope: "full", before: null },
   nowMs = Date.now(),
 ): Promise<Response> {
-  // MESITA-6771: whether this caller may press Accept (canManage, decided by
-  // the door). False, the apps grey Accept with OWNER_ONLY_LINE.
+  // MESITA-6771: whether this caller may press Accept (canEdit since
+  // MESITA-6944, decided by the door). False, the apps grey Accept with OWNER_ONLY_LINE.
   const canAccept = opts.canAccept === true;
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();

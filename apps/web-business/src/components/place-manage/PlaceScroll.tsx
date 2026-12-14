@@ -1,6 +1,7 @@
 "use client";
 
 import { ProfileTab } from "@/components/place-manage/ProfileTab";
+import { useT } from "@/i18n/useT";
 import { usePlaceTab } from "@/lib/place-tab";
 import { MONITOR_TABS, type PlaceTab } from "@/lib/routes";
 
@@ -10,7 +11,11 @@ const WIDE: readonly PlaceTab[] = ["profile", "admin", "general", "bids", "premi
 // unmount it, and the section cleanup wiped the draft. Off Profile the form
 // is hidden and inert so it cannot take focus.
 // `staff` reaches the Google Reviews card at the foot of the editor.
-export function PlaceScroll({ children, staff = false }: { children: React.ReactNode; staff?: boolean }) {
+// `readOnly` (MESITA-6944): a viewer sees the profile with every control
+// disabled (one disabled fieldset) under a line that says why; the server
+// refuses their saves anyway (403 viewer_only).
+export function PlaceScroll({ children, staff = false, readOnly = false }: { children: React.ReactNode; staff?: boolean; readOnly?: boolean }) {
+  const t = useT();
   const tab = usePlaceTab();
   const onProfile = tab === "profile";
   // ADMIN IS WIDE TOO (Pato, 2026-11-30, MESITA-5337: "use the whole page.
@@ -24,7 +29,18 @@ export function PlaceScroll({ children, staff = false }: { children: React.React
   return (
     <div className="pb-8">
       <div className={onProfile ? undefined : "hidden"} inert={!onProfile}>
-        <ProfileTab staff={staff} />
+        {readOnly ? (
+          <>
+            <p role="status" className="bg-status-grey text-status-grey-foreground mb-4 rounded-xl px-4 py-3 text-sm">
+              {t("profile.viewerNote")}
+            </p>
+            <fieldset disabled className="contents">
+              <ProfileTab staff={staff} />
+            </fieldset>
+          </>
+        ) : (
+          <ProfileTab staff={staff} />
+        )}
       </div>
       {/* Monitor is full width (Pato, 2026-11-24, MESITA-4926: "all monitor
           events, only configuration is not full width"), as Profile is. The

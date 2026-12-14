@@ -31,8 +31,8 @@
 // Response: 200 { ok: true, status: "accepted", bid: { …, bonus_bps,
 //   bonus_cents, credit_cents, place_cents } } · 202 { ok: true, status:
 //   "processing" }
-// Refusals: 400 invalid · 401 · 403 owner_only ("Only the owner can accept a
-//   bid.", MESITA-6771) | google_only ·
+// Refusals: 400 invalid · 401 · 403 viewer_only ("Viewers can't accept a
+//   bid.": owners and editors accept, MESITA-6944) | google_only ·
 //   404 not_found | not_available · 409 needs_stripe | taken | expired |
 //   cancelled | failed | place_cap | card_declined | try_again |
 //   in_progress ·
@@ -41,7 +41,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { acceptBid, OWNER_ONLY_LINE } from "../_shared/wallet/bids.ts";
 
@@ -58,7 +58,7 @@ serveJson("business-bid-accept", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
-  if (!canManage(access.role)) return ownerOnly(OWNER_ONLY_LINE);
+  if (!canEdit(access.role)) return viewerRefused(OWNER_ONLY_LINE);
 
   return await acceptBid(admin, placeId, bidId);
 });

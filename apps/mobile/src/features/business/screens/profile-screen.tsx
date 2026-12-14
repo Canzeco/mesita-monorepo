@@ -19,7 +19,7 @@ import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
@@ -87,6 +87,7 @@ export function ProfileScreen({ placeId }: { placeId: string }) {
   const identity = useBusinessIdentity().data;
   const languageOn = identity?.flags.business_language === true;
   const staff = identity?.isSuperAdmin === true;
+  const frame = useFramePlace(placeId);
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
@@ -121,6 +122,7 @@ export function ProfileScreen({ placeId }: { placeId: string }) {
       t={t}
       lng={lng}
       staff={staff}
+      readOnly={frame.data?.role === "viewer"}
       refreshing={read.isRefetching}
       onRefresh={() => void read.refetch()}
       onPlace={(fresh) => qc.setQueryData<ProfileData>(key, (prev) => (prev ? { ...prev, place: { ...prev.place, ...fresh } } : prev))}
@@ -134,6 +136,7 @@ function Editor({
   t,
   lng,
   staff,
+  readOnly,
   refreshing,
   onRefresh,
   onPlace,
@@ -143,6 +146,8 @@ function Editor({
   t: BusinessT;
   lng: string;
   staff: boolean;
+  /** A viewer (MESITA-6944): the profile shows, nothing edits. */
+  readOnly: boolean;
   refreshing: boolean;
   onRefresh: () => void;
   onPlace: (fresh: ProfilePlace) => void;
@@ -264,6 +269,15 @@ function Editor({
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         <PageHead title={TAB_META.profile.label} sub={sub} right={<Pill head label="Preview" onPress={preview} />} />
         <SelectPill dark label="Profile section" value={view} options={VIEWS} onPick={setView} />
+        {readOnly ? (
+          <View style={styles.viewerNote}>
+            <Text role="small" tone="muted">
+              {t("profile.viewerNote")}
+            </Text>
+          </View>
+        ) : null}
+        {/* MESITA-6944: a viewer sees every section, and no control answers a tap. */}
+        <View pointerEvents={readOnly ? "none" : "auto"} style={styles.sections}>
 
         {view === "basics" ? (
           <PlainCard title="Basics" sub={t("profile.aboutSubtitle")}>
@@ -436,6 +450,7 @@ function Editor({
         ) : null}
 
         {view === "reviews" ? <ReviewsBox place={place} staff={staff} lng={lng} /> : null}
+        </View>
       </ScrollView>
       {names.length || pending || savedOk || error ? (
         <SaveBar dirty={names.length} names={names} saving={pending} saved={savedOk} error={error} onDiscard={onDiscard} onSave={onSave} />
@@ -593,6 +608,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   flex: { flex: 1, minWidth: 0 },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: 120, gap: space.lg },
+  sections: { gap: space.lg },
+  viewerNote: { backgroundColor: colors.fill, borderRadius: radius.xl, padding: space.md },
   bone: { height: 320, borderRadius: radius["2xl"] },
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
   inlineWrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },

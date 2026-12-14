@@ -22,7 +22,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { photoTooLarge, storeBusinessPhoto } from "../_shared/places/business-photo-store.ts";
 import { loadEditionConfig } from "../_shared/edition/edition-config.ts";
 
@@ -51,6 +51,7 @@ serveJson("business-place-photo-upload", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
+  if (!canEdit(access.role)) return viewerRefused();
 
   const file = form.get("file");
   if (!(file instanceof File)) return json({ ok: false, error: "file is required" }, 400);

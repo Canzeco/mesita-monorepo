@@ -18,6 +18,7 @@ import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, rea
 import { type AnswerValue, readCreditQuestionnaire } from "@/lib/credit-questionnaire";
 import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
 import { type Ledger, readLedger } from "@/lib/payments-ledger";
+import type { SeatRole } from "@/lib/roles";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
@@ -34,8 +35,8 @@ export type MyPlace = {
   name: string | null;
   photo: string | null;
   state: MyPlaceState;
-  /** owner | editor on a place you run (MESITA-3120); null for a request. */
-  role: "owner" | "editor" | null;
+  /** owner | editor | viewer on a place you run (MESITA-3120, MESITA-6944); null for a request. */
+  role: SeatRole | null;
   method: string | null;
   expires_at: string | null;
   decision_note: string | null;
@@ -335,32 +336,85 @@ export async function setTeamNotifications(
   return read ? { ok: true, data: read } : { ok: false, error: "The answer named no switches" };
 }
 
-// ── Team (MESITA-3120: one owner, editors; per place, no org layer) ─────
+// ── Team (MESITA-3120, MESITA-6944: one owner, editors, viewers; per place) ─
 
 export type TeamMember = {
   id: string;
   name: string | null;
   email: string | null;
-  role: "owner" | "editor";
+  role: SeatRole;
   live: boolean;
   expires_at: string;
   me: boolean;
 };
 
-export type TeamInvite = { id: string; email: string; created_at: string };
+export type InviteRole = "editor" | "viewer";
 
-export type Team = { role: "owner" | "editor" | "superadmin"; members: TeamMember[]; invites: TeamInvite[] };
+export type TeamInvite = { id: string; email: string; role: InviteRole; created_at: string };
+
+export type Team = { role: SeatRole | "superadmin"; members: TeamMember[]; invites: TeamInvite[] };
 
 export async function getTeam(placeId: string): Promise<Result<Team>> {
   const r = await efInvoke<Team & { ok: true }>("business-team-get", { place_id: placeId });
   if (!r.ok) return fail(r);
-  return { ok: true, data: { role: r.data.role, members: r.data.members ?? [], invites: r.data.invites ?? [] } };
+  return {
+    ok: true,
+    data: {
+      role: r.data.role,
+      members: r.data.members ?? [],
+      // An older server sends no role: its invites were all editors.
+      invites: (r.data.invites ?? []).map((i) => ({ ...i, role: i.role === "viewer" ? "viewer" : "editor" })),
+    },
+  };
 }
 
-export async function inviteEditor(placeId: string, email: string): Promise<Result<TeamInvite>> {
-  const r = await efInvoke<{ invite: TeamInvite }>("business-editor-invite", { place_id: placeId, email });
+/** Invites one email as an editor or a viewer; Mesita emails them a join link.
+ *  `resend` ends this email's open invite first (a new 14 days, a new email). */
+export async function inviteMember(
+  placeId: string,
+  email: string,
+  role: InviteRole,
+  resend = false,
+): Promise<Result<{ invite: TeamInvite; emailed: "sent" | "skipped" | "failed" | null }>> {
+  const r = await efInvoke<{ invite: TeamInvite; emailed?: "sent" | "skipped" | "failed" }>("business-editor-invite", {
+    place_id: placeId,
+    email,
+    role,
+    ...(resend ? { resend: true } : {}),
+  });
   if (!r.ok) return fail(r);
-  return { ok: true, data: r.data.invite };
+  return { ok: true, data: { invite: r.data.invite, emailed: r.data.emailed ?? null } };
+}
+
+/** The owner makes a member an editor or a viewer (MESITA-6944). */
+export async function setMemberRole(placeId: string, managerId: string, role: InviteRole): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-member-role-set", { place_id: placeId, manager_id: managerId, role });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: null };
+}
+
+/** What a join link shows its signed-in reader (MESITA-6944). */
+export type JoinInvite = {
+  state: "joined" | "other_account" | "ended";
+  place_id: string;
+  place_name: string | null;
+  role: InviteRole;
+  email: string | null;
+};
+
+export async function getJoinInvite(inviteId: string): Promise<Result<JoinInvite>> {
+  const r = await efInvoke<JoinInvite & { ok: true }>("business-invite-get", { invite_id: inviteId });
+  if (!r.ok) return fail(r);
+  return {
+    ok: true,
+    data: {
+      state: r.data.state,
+      place_id: r.data.place_id,
+      place_name: r.data.place_name ?? null,
+      role: r.data.role === "viewer" ? "viewer" : "editor",
+      email: r.data.email ?? null,
+    },
+  };
 }
 
 export async function removeMember(placeId: string, target: { managerId?: string; inviteId?: string }): Promise<Result<null>> {
@@ -459,7 +513,7 @@ export type PremierShop = {
 /** The place's Premier (business-premier-get): the level, the Upgrade days
  *  and the ad counts; `shop` only while genesis_premier_plans is on. */
 export type PlacePremier = {
-  role: "owner" | "editor" | "superadmin";
+  role: SeatRole | "superadmin";
   /** The level guests see now: 0 none, 1 Pro, 2 Max. */
   level: number;
   /** Running and queued Upgrade days, in run order. */
@@ -646,7 +700,7 @@ export type OwnerView = {
   member_number: string | null;
   /** How the manager was verified; the server's `ManagerRow["method"]`. */
   method: "phone_match" | "phone_code" | "review" | "invite";
-  role: "owner" | "editor";
+  role: SeatRole;
   verified_at: string;
   expires_at: string;
   live: boolean;

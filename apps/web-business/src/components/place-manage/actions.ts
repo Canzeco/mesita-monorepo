@@ -19,7 +19,7 @@ type CrenupBlock = { at: number; reason?: string | null } | null;
 /** A menu item's nutrition, as Enrich stores it. */
 type MenuNutrition = Record<string, unknown>;
 
-export type PlaceRole = "owner" | "editor" | "superadmin";
+export type PlaceRole = "owner" | "editor" | "viewer" | "superadmin";
 
 type Result<T> =
   | { ok: true; data: T }
@@ -194,7 +194,7 @@ export async function getPlaceAndRole(
   isSuperAdmin: boolean;
   role: PlaceRole;
   profile: ProfileRead;
-  manager: { method: string; expires_at: string; role: "owner" | "editor" } | null;
+  manager: { method: string; expires_at: string; role: "owner" | "editor" | "viewer" } | null;
   /** MESITA-3384: the Stripe account charges in the server's mode; null when
    *  unknown (the read failed, or an older EF), so no nudge is drawn. */
   canSell: boolean | null;
@@ -212,7 +212,7 @@ export async function getPlaceAndRole(
     place: AdminPlace | null;
     role?: PlaceRole;
     profile?: unknown;
-    manager?: { method: string; expires_at: string; role: "owner" | "editor" } | null;
+    manager?: { method: string; expires_at: string; role: "owner" | "editor" | "viewer" } | null;
     can_sell?: boolean | null;
     onboarding?: Partial<OnboardingState> | null;
     credit_decision?: unknown;
@@ -232,9 +232,10 @@ export async function getPlaceAndRole(
     data: {
       place,
       isSuperAdmin: r.data.role === "superadmin",
-      // Only the literal "owner" grants the owner's controls; an unknown or
-      // missing role reads as the narrower "editor" (MESITA-6030).
-      role: r.data.role === "superadmin" ? "superadmin" : r.data.role === "owner" ? "owner" : "editor",
+      // Only the literal "owner" grants the owner's controls and "editor" an
+      // editor's; an unknown or missing role reads as the narrowest, "viewer"
+      // (MESITA-6030, MESITA-6944).
+      role: r.data.role === "superadmin" || r.data.role === "owner" || r.data.role === "editor" ? r.data.role : "viewer",
       profile,
       manager: r.data.manager ?? null,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,

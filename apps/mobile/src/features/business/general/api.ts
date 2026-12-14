@@ -18,7 +18,7 @@ const generalRead = z.object({
     listed: z.boolean().nullish().catch(null),
   }),
   role: str,
-  manager: z.object({ role: z.enum(["owner", "editor"]).catch("editor"), method: z.string().catch("other") }).nullish().catch(null),
+  manager: z.object({ role: z.enum(["owner", "editor", "viewer"]).catch("viewer"), method: z.string().catch("other") }).nullish().catch(null),
   notifications: z.unknown().optional(),
 });
 
@@ -39,8 +39,8 @@ function readNotifications(raw: unknown): Notifications | null {
   return out;
 }
 
-/** How you run the place: owner or editor, and how you proved it. */
-export type YourRole = { role: "owner" | "editor"; method: string };
+/** How you run the place: owner, editor or viewer, and how you proved it. */
+export type YourRole = { role: "owner" | "editor" | "viewer"; method: string };
 
 export type GeneralPlace = {
   id: string;
@@ -103,32 +103,45 @@ const member = z.object({
   id: z.string(),
   name: str,
   email: str,
-  role: z.enum(["owner", "editor"]).catch("editor"),
+  role: z.enum(["owner", "editor", "viewer"]).catch("viewer"),
   live: z.boolean().catch(true),
   me: z.boolean().catch(false),
 });
-const invite = z.object({ id: z.string(), email: z.string(), created_at: z.string() });
+// An older server sends no role: its invites were all editors.
+const invite = z.object({ id: z.string(), email: z.string(), role: z.enum(["editor", "viewer"]).catch("editor"), created_at: z.string() });
 const teamRead = z.object({
-  role: z.string().catch("editor"),
+  role: z.string().catch("viewer"),
   members: z.array(member).nullish().catch(null),
   invites: z.array(invite).nullish().catch(null),
 });
 export type TeamMember = z.infer<typeof member>;
 export type TeamInvite = z.infer<typeof invite>;
 /** `role` is yours here (MESITA-6552: Team's grey line says it). */
-export type Team = { role: "owner" | "editor" | "superadmin"; manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
+export type Team = { role: "owner" | "editor" | "viewer" | "superadmin"; manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
+export type InviteRole = "editor" | "viewer";
 
-/** business-team-get: the owner, the editors and the open invites. */
+/** business-team-get: the owner, the editors, the viewers and the open invites. */
 export async function getTeam(placeId: string, signal?: AbortSignal): Promise<Team> {
   const r = await callBusiness("business-team-get", { place_id: placeId }, teamRead, { signal });
-  const role = r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor";
-  return { role, manage: role !== "editor", members: r.members ?? [], invites: r.invites ?? [] };
+  const role = r.role === "superadmin" || r.role === "owner" || r.role === "editor" ? r.role : "viewer";
+  return { role, manage: role === "owner" || role === "superadmin", members: r.members ?? [], invites: r.invites ?? [] };
 }
 
 const ok = z.unknown();
 
-export async function inviteEditor(placeId: string, email: string): Promise<void> {
-  await callBusiness("business-editor-invite", { place_id: placeId, email }, ok, { mutation: true });
+const inviteAnswer = z.object({ emailed: z.enum(["sent", "skipped", "failed"]).nullish().catch(null) });
+
+/** Invites one email as an editor or a viewer; Mesita emails them a join link
+ *  (MESITA-6944). `resend` ends this email's open invite first. Answers
+ *  whether the email went out. */
+export async function inviteMember(placeId: string, email: string, role: InviteRole, resend = false): Promise<"sent" | "skipped" | "failed" | null> {
+  const r = await callBusiness("business-editor-invite", { place_id: placeId, email, role, ...(resend ? { resend: true } : {}) }, inviteAnswer, { mutation: true });
+  return r.emailed ?? null;
+}
+
+/** The owner makes a member an editor or a viewer (MESITA-6944). */
+export async function setMemberRole(placeId: string, managerId: string, role: InviteRole): Promise<void> {
+  await callBusiness("business-member-role-set", { place_id: placeId, manager_id: managerId, role }, ok, { mutation: true });
 }
 
 export async function removeMember(placeId: string, target: { managerId?: string; inviteId?: string }): Promise<void> {

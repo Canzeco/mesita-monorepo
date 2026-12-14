@@ -7,7 +7,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc, receivedBillId, rpcRefusal } from "../_shared/bills/tab.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
@@ -29,7 +29,7 @@ serveJson("business-cash-receive", async (req) => {
   }
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
-  if (!canManage(access.role)) return ownerOnly();
+  if (!canEdit(access.role)) return viewerRefused();
 
   // MESITA-5452: the app's attempt_id is the accepted bill's id.
   const r = await callTabRpc(admin, "pay_bill_cash_receive", {

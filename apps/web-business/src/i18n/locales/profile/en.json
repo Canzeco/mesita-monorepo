@@ -45,5 +45,6 @@
   "followersWord_other": "followers",
   "hoursSubtitle": "When it opens.",
   "hoursSubtitleZone": "When it opens. Times in {{zone}}.",
-  "linksSubtitle": "Where guests find you outside Mesita."
+  "linksSubtitle": "Where guests find you outside Mesita.",
+  "viewerNote": "You're a viewer here: you see the profile. The owner or an editor changes it."
 }

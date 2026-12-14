@@ -32,7 +32,7 @@ export const PLATFORM_PRICE_KEYS: readonly PlatformPriceKey[] = ["place_create_c
 export type PlatformPrices = Record<PlatformPriceKey, CountryPrices>;
 
 /** The seed and the fallback: US$20 to add a place, one time (MESITA-6951,
- *  Pato, 2026-12-14; migration 20270201140400; US$50 for a few hours under
+ *  Pato, 2026-12-14; migration 20270201150100; US$50 for a few hours under
  *  MESITA-6902, US$10 before), US$200 a year for Premier (tier 1,
  *  MESITA-6902; US$120 before), and US$1,000 for Max, which no door sells
  *  any more. An add with Premier charges the yearly price alone: the add is

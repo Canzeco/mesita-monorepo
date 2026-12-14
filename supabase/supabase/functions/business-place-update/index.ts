@@ -17,7 +17,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { applyPlaceUpdate } from "../_shared/places/place-update-apply.ts";
 import type { UpdateBody } from "../_shared/places/place-update.ts";
 import { runInBackground } from "../_shared/core/background.ts";
@@ -45,6 +45,7 @@ serveJson("business-place-update", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
+  if (!canEdit(access.role)) return viewerRefused();
 
   // A new Instagram or Facebook link runs Update Reviews (Pato, MESITA-3161:
   // "sync is triggered each time someone changes the facebook or instagram

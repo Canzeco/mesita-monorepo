@@ -1,6 +1,7 @@
 // Supabase Edge Function — business-member-remove
 //
-// MESITA-3120. The owner (or Mesita staff) removes an editor from a place, or
+// MESITA-3120. The owner (or Mesita staff) removes an editor or a viewer
+// (MESITA-6944) from a place, or
 // cancels an open invite. The owner is never removed here: hand the place
 // over first (business-owner-transfer).
 //
@@ -53,12 +54,12 @@ serveJson("business-member-remove", async (req) => {
   if (row.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", row.error, { step: "member_read" });
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
   if ((row.data as { role: string }).role === "owner") {
-    return json({ ok: false, code: "cannot_remove_owner", error: "Make an editor the owner first" }, 409);
+    return json({ ok: false, code: "cannot_remove_owner", error: "Make someone else the owner first" }, 409);
   }
   const revoked = await revokeMember(admin, managerId as string, placeId, user.emailLower ?? user.id, now);
   if (revoked.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", revoked.error, { step: "member_revoke" });
   // The read above and this write are not under one lock: a handover in
-  // between made this editor the owner (or another remove got there first).
+  // between made this member the owner (or another remove got there first).
   if (!revoked.data) return json({ ok: false, code: "member_changed", error: "This member changed. Reload the team and try again." }, 409);
   await recordTeamChange(admin, {
     source: "business-member-remove",

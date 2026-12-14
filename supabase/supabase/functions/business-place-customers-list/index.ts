@@ -22,7 +22,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
 import { listCustomers } from "../_shared/business/customer-list.ts";
@@ -49,9 +49,7 @@ serveJson("business-place-customers-list", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, b.place_id);
   if (access instanceof Response) return access;
-  if (!canManage(access.role)) {
-    return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
-  }
+  if (!canEdit(access.role)) return viewerRefused("Viewers don't see customers");
 
   return await listCustomers(admin, { place_id: b.place_id, customer: b.customer, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
 });

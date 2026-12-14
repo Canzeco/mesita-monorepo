@@ -4,5 +4,12 @@
   "guestAbout": "Usa Mesita como cliente con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Switch place para encontrar el tuyo.",
-  "sub": "Tu inicio de sesión y tus lugares."
+  "sub": "Tu inicio de sesión y tus lugares.",
+  "joinTitle": "Únete a {{place}}",
+  "joinOtherTitle": "Esta invitación es para otra cuenta",
+  "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
+  "joinSwitch": "Cerrar sesión",
+  "joinEndedTitle": "Esta invitación terminó",
+  "joinEndedBody": "Se canceló, ya se usó o tiene más de 14 días. Pide al dueño que envíe otra.",
+  "joinPlaces": "Ir a Lugares"
 }

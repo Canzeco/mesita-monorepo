@@ -1,7 +1,8 @@
 // Supabase Edge Function — business-owner-transfer
 //
 // MESITA-3120. The owner (or Mesita staff) makes one of the place's live
-// editors its owner; the old owner stays on as an editor. One owner per place
+// editors or viewers (MESITA-6944) its owner; the old owner stays on as an
+// editor. One owner per place
 // holds throughout (place_transfer_owner, under the place lock).
 //
 // Body: { place_id: uuid, manager_id: uuid }
@@ -31,7 +32,7 @@ serveJson("business-owner-transfer", async (req) => {
 
   const { data, error } = await admin.rpc("place_transfer_owner", { p_place_id: placeId, p_to_manager_id: managerId });
   if (error) return json({ ok: false, error: error.message }, 500);
-  if (!readOutcome(data).ok) return json({ ok: false, code: "not_an_editor", error: "Only a live editor can become the owner" }, 409);
+  if (!readOutcome(data).ok) return json({ ok: false, code: "not_an_editor", error: "Only a member of the team can become the owner" }, 409);
   await recordTeamChange(admin, {
     source: "business-owner-transfer",
     action: "owner_transfer",

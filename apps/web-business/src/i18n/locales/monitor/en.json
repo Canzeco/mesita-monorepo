@@ -61,5 +61,7 @@
   "lockedCta": "Set up payments",
   "owedNote": "credit guests hold here",
   "availableNote": "ready to send",
-  "pendingNote": "still clearing"
+  "pendingNote": "still clearing",
+  "viewerOnlyTitle": "Viewers don't see these.",
+  "viewerOnlyBody": "Ask the owner to make you an editor."
 }

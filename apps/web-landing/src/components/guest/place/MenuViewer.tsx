@@ -97,8 +97,8 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-3">
-        <span className="bg-muted text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+      <header className="flex shrink-0 items-center gap-2.5 border-b border-[#ececea] px-4 py-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fef2f4] text-[#940543]">
           {menu.kind === "image" ? (
             <Utensils className="h-4 w-4" strokeWidth={2} />
           ) : (
@@ -106,7 +106,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold tracking-tight">
+          <p className="truncate text-base font-extrabold tracking-tight text-[#171717]">
             {menu.name}
           </p>
           {nutritionLine(menu.nutrition) ? (
@@ -114,7 +114,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
               {nutritionLine(menu.nutrition)}
             </p>
           ) : null}
-          <p className="text-muted-foreground truncate text-xs">
+          <p className="truncate text-[12.5px] text-[#5c5c5c]">
             {kindLabel}
             {menu.kind === "pdf" && pageCount > 0
               ? ` · ${pageCount === 1 ? "1 page" : `${pageCount} pages`}`
@@ -126,14 +126,14 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           href={menu.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-full transition"
+          className="inline-flex size-9 items-center justify-center rounded-full border border-[#dcdcd8] bg-white text-[#171717] transition outline-none hover:bg-[#f6f6f4] focus-visible:ring-2 focus-visible:ring-[#171717]"
           aria-label="Open externally"
         >
-          <ExternalLink className="h-4 w-4" />
+          <ExternalLink className="size-4" strokeWidth={2.2} />
         </a>
       </header>
 
-      <div className="bg-muted/40 relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#efeeea]">
         {showFallback ? (
           <EmbedFallback url={menu.url} kind={menu.kind} />
         ) : menu.kind === "image" ? (
@@ -197,24 +197,24 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
       {/* THE PRICE CAVEAT ON EVERY MENU (MESITA-6052): an image or PDF menu
           is as old as a Drive one; the zoom row sits under it. */}
       {zoomable ? (
-        <p className="border-border text-muted-foreground text-sm shrink-0 border-t px-4 pt-2.5 leading-snug">
+        <p className="shrink-0 border-t border-[#ececea] px-4 pt-2.5 text-[13px] leading-snug text-[#5c5c5c]">
           {t("menuPricesDiffer")}
         </p>
       ) : null}
       {zoomable ? (
-        <div className="flex shrink-0 items-center justify-center gap-3 px-4 py-2.5">
+        <div className="mx-auto my-2.5 flex shrink-0 items-center gap-1 rounded-full bg-white p-1 shadow-[0_4px_12px_rgba(0,0,0,0.12)] ring-1 ring-[#ececea]">
           <button
             type="button"
             disabled={zoom <= 0.75}
             onClick={() =>
               setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
             }
-            className="bg-muted text-foreground inline-flex h-9 w-9 items-center justify-center rounded-full transition disabled:opacity-40"
+            className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
             aria-label="Zoom out"
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="text-muted-foreground w-12 text-center text-xs font-semibold tabular-nums">
+          <span className="w-12 text-center text-xs font-bold text-[#5c5c5c] tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button
@@ -223,22 +223,22 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             onClick={() =>
               setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))
             }
-            className="bg-muted text-foreground inline-flex h-9 w-9 items-center justify-center rounded-full transition disabled:opacity-40"
+            className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
             aria-label="Zoom in"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="border-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2.5">
-          <p className="text-muted-foreground text-sm leading-snug">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#ececea] px-4 py-2.5">
+          <p className="text-[13px] leading-snug text-[#5c5c5c]">
             {t("menuPricesDiffer")}
           </p>
           <a
             href={menu.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary inline-flex items-center gap-1 text-xs font-semibold"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#171717] px-3.5 text-[13px] font-bold text-white"
           >
             {t("menuOpenFull")}
             <ExternalLink className="h-3 w-3" />
