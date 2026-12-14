@@ -21,7 +21,6 @@ import {
   ProfileFact,
   ProfilePhoto,
   ProfileStat,
-  RunningFact,
 } from "./profile-summary-parts";
 
 // ── 1. Profile summary (IG photo+stats + swipe-style tags) ───────────────
@@ -46,14 +45,11 @@ export const PROFILE_FACTS_ROW_CLASS = "flex flex-wrap items-center gap-2";
 export function ProfileSummary({
   place,
   actions,
-  creating = false,
 }: {
   place: PlaceDetail;
   actions?: PlaceActions;
   /** Social v1's line (MESITA-2442): who saved or saw, where
    *  Instagram shows "Followed by". */
-  /** Mesita is creating this Google-only profile right now (MESITA-2307). */
-  creating?: boolean;
 }) {
   // decision: Pato — name in header; photo · Google · IG · Facebook; then
   // the facts row: category · price · hours · zone · distance (MESITA-2629).
@@ -131,29 +127,17 @@ export function ProfileSummary({
           wear a fill (Pato, MESITA-3229). In this
           order: Google's category (the place's Google primary type) · price ·
           hours · zone · distance; a missing fact draws nothing, never a
-          "- km" (MESITA-2315). While the Enricher builds the profile an
-          Enriching fact leads the row (MESITA-451). CREATING LEADS IT THE
-          SAME WAY (Pato, MESITA-2679: "use same aesthetic as enriching for
-          the tag, it must kinda look as a first tag before the primary
-          category") while Mesita creates a Google-only profile; it replaced
-          the Creating band at the top of Overview ("the creating there
-          looks like shit"). Creating is solid blue (MESITA-2682: "it must
-          be noticable"), Enriching solid green (MESITA-2812). */}
+          "- km" (MESITA-2315). No work-in-flight fact: a place guests
+          can open is already built (MESITA-6926). */}
       <div className="flex flex-col gap-3" data-profile-section="facts">
       <ul
         className={PROFILE_FACTS_ROW_CLASS}
         aria-label="About this place"
         data-profile-facts
       >
-        {creating ? (
-          <RunningFact label="Creating" tone="blue" />
-        ) : place.is_enriching ? (
-          <RunningFact label="Enriching" tone="green" />
-        ) : null}
         {/* PREMIER LEADS THE CATEGORY (Pato, 2026-11-26, MESITA-5019):
             the first tag before the category. The word is Promoted (MESITA-6389, was Premier), with
-            the red seal and no level (MESITA-3420). Creating and Enriching
-            still lead the row while they are running. */}
+            the red seal and no level (MESITA-3420). */}
         {isPremierPlace(place) ? (
           // YELLOW (Pato, 2026-11-27, MESITA-5095: "make it yellow"): the
           // cards' gold, a 1px black border and a black rosette, so the tag

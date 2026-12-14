@@ -15,19 +15,15 @@ import { MapPin, X } from "lucide-react";
 import type { ClaimablePlace } from "@/lib/business-api";
 import { ClaimForm } from "./ClaimForm";
 import { OnboardingSteps } from "./OnboardingSteps";
-import { EnrichingTag } from "@/components/place-manage/GenerateSteps";
 import { useT } from "@/i18n/useT";
 
 export function ClaimDialog({
   place,
   added,
-  enriching,
   onClose,
 }: {
   place: ClaimablePlace | null;
   added: boolean;
-  /** The add started Enrich (MESITA-3140). */
-  enriching: boolean;
   onClose: () => void;
 }) {
   const t = useT();
@@ -74,7 +70,7 @@ export function ClaimDialog({
             )}
             <div className="flex min-w-0 flex-col items-center gap-1">
               <p className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-                {t("claim.eyebrow")} {enriching ? <EnrichingTag /> : null}
+                {t("claim.eyebrow")}
               </p>
               <h2 className="text-xl font-semibold tracking-tight">{place.name ?? t("places.unnamed")}</h2>
               {place.address ? <p className="text-muted-foreground line-clamp-2 text-sm">{place.address}</p> : null}
@@ -82,7 +78,7 @@ export function ClaimDialog({
           </div>
           {added ? (
             <p className="text-muted-foreground text-center text-sm">
-              {t(enriching ? "claim.addedEnriching" : "claim.added", { name: place.name ?? t("claim.yourPlace") })}
+              {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
             </p>
           ) : null}
           <ClaimForm place={place} />

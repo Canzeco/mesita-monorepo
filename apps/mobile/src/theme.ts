@@ -38,8 +38,6 @@ export const colors = {
   premierGold: WEB_COLORS.premier,
   /** Ink and edge on the Premier gold chip (the web's --premier-foreground). */
   premierInk: WEB_COLORS.premierForeground,
-  /** The place screen's Enriching chip (the web's bg-emerald-600, MESITA-6357). */
-  enriching: "#009966",
   /** The map's box while the tiles load (the web's #cdeec4, MESITA-6357). */
   mapLoading: "#cdeec4",
   /** The handle's mark (MESITA-5296, 5341): a white ✓ on black verified,

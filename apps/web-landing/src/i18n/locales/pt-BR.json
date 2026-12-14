@@ -229,6 +229,8 @@
       "payNoPrice": "Continuar",
       "backTitle": "Pago. Adicionando {{name}}",
       "backLine": "Uma IA está montando o perfil com o que está na web. A página abre aqui quando estiver pronta.",
+      "building": "Criando o perfil… Leva cerca de dois minutos.",
+      "buildingSlow": "Ainda está sendo criado. A página vai aparecer no Mesita em breve.",
       "backFailedTitle": "Este lugar não foi adicionado",
       "backFailedLine": "Seu pagamento foi reembolsado ou não foi concluído.",
       "failed": "Não foi possível adicionar este lugar. Tente de novo."

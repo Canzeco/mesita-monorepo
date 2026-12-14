@@ -44,16 +44,3 @@ export function GenerateSteps() {
     </span>
   );
 }
-
-/** "Enriching" (MESITA-3140): Mesita is filling in the profile from public
- *  sources (content_state generating), as the consumer profile shows it. */
-export function EnrichingTag() {
-  const t = useT();
-  // The status amber box: the profile is still being written.
-  return (
-    <span className="bg-status-amber text-status-amber-foreground type-label inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap">
-      <span className="bg-status-amber-foreground size-1.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
-      {t("profile.enriching")}
-    </span>
-  );
-}

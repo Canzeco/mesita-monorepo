@@ -35,7 +35,6 @@ export type {
   NeedsAppKey,
   PlaceActions,
   RewardsSection,
-  PlaceCreatingView,
   PlaceMenuItem,
   VoucherBasketItem,
   VoucherBuyOutcome,

@@ -239,12 +239,10 @@ function Editor({
 
   // The guest place screen itself, which reads what is saved; the web's two
   // notes are said on the way in.
-  const enriching = place.content_state === "generating";
-  const enriched = !enriching && (typeof place.enriched === "boolean" ? place.enriched : !!place.enriched_at?.trim());
   const preview = () => {
     // The guest's page is Mesita's: in the Mesita app, else on mesita.ai.
     const open = () => void openOtherApp(`/place/${place.id}`, `https://mesita.ai/place/${encodeURIComponent(place.id)}`);
-    const notes = [enriched ? null : t("profile.previewEnriching"), names.length > 0 ? t("profile.previewUnsaved") : null].filter(Boolean);
+    const notes = [names.length > 0 ? t("profile.previewUnsaved") : null].filter(Boolean);
     if (notes.length === 0) return open();
     Alert.alert(t("profile.previewHeading"), notes.join("\n\n"), [
       { text: "Cancel", style: "cancel" },

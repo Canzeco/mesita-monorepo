@@ -136,7 +136,8 @@ export async function suggestPlaces(
  *  paid: adding it costs money: the paid add takes over (place-create.ts,
  *  MESITA-6289). Never a free create. */
 export type CreatePlaceResult =
-  | { kind: "opened"; id: string; name: string }
+  /** `building`: its first build runs, about two minutes (MESITA-6926). */
+  | { kind: "opened"; id: string; name: string; building?: true }
   | { kind: "paid"; priceCents: number | null };
 
 export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
@@ -144,18 +145,34 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
     const answer = await callEdge(
       "consumer-place-create",
       { googlePlaceId },
-      z.object({ place: z.object({ id: z.string(), name: z.string().catch("") }) }),
+      z.object({ place: z.object({ id: z.string(), name: z.string().catch(""), state: z.string().nullish().catch(null) }) }),
       { mutation: true },
     );
     // The lists that drew its Google card draw the Mesita card from now on.
     rememberCreatedPlace(googlePlaceId, answer.place.id);
-    return { kind: "opened", id: answer.place.id, name: answer.place.name };
+    const building = answer.place.state === "building";
+    return { kind: "opened", id: answer.place.id, name: answer.place.name, ...(building ? { building: true as const } : {}) };
   } catch (err) {
     if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {
       const cents = err.body.price_cents;
       return { kind: "paid", priceCents: typeof cents === "number" && Number.isFinite(cents) && cents > 0 ? cents : null };
     }
     throw err;
+  }
+}
+
+/** A new place builds for about two minutes (MESITA-6926): asks the same
+ *  get-or-create door every 3 s until it is built ("built"), 5 minutes pass
+ *  ("slow") or `alive` turns false ("stopped"). A failed ask asks again. */
+export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean = () => true): Promise<"built" | "slow" | "stopped"> {
+  const since = Date.now();
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 3_000));
+    if (!alive()) return "stopped";
+    const again = await createPlace(googlePlaceId).catch(() => null);
+    if (!alive()) return "stopped";
+    if (again?.kind === "opened" && !again.building) return "built";
+    if (Date.now() - since >= 5 * 60_000) return "slow";
   }
 }
 
@@ -170,8 +187,8 @@ export async function recordView(
   placeId: string,
   anonymousId: string | null,
   at: { lat: number; lng: number } | null = null,
-): Promise<{ enriching: boolean }> {
-  if (!MESITA_PLACE_ID.test(placeId)) return { enriching: false };
+): Promise<void> {
+  if (!MESITA_PLACE_ID.test(placeId)) return;
   const body = {
     kind: "viewed",
     place_id: placeId,
@@ -179,9 +196,9 @@ export async function recordView(
     ...(at ? { lat: at.lat, lng: at.lng } : {}),
     ...(anonymousId ? { anonymous_id: anonymousId } : {}),
   };
-  // The answer says whether this view found the place mid-Enrich (MESITA-2952).
-  const answer = await callEdge("consumer-activity-track", body, z.object({ enriching: z.boolean().nullish().catch(null) }), { mutation: true });
-  return { enriching: answer.enriching === true };
+  // The answer's `enriching` (a Rebuild running) is not read: guests never
+  // see a build (MESITA-6926).
+  await callEdge("consumer-activity-track", body, z.object({}).passthrough(), { mutation: true });
 }
 
 /** The place's offer and the guest's credit there, read fresh (the web's

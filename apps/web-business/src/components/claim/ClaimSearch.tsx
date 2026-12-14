@@ -30,6 +30,10 @@
 // Checkout (business-place-create's start); Checkout comes back here with
 // ?place_create=<row>, the page asks until the place is created and opens
 // its claim. Off, Add and claim adds for free as before.
+// MESITA-6926: a new place is building until its first build ends (about two
+// minutes). Every add waits on it, "Building the profile…", asking the same
+// door again every 3 s, then opens the claim; after 5 minutes it says the
+// place will appear shortly.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +41,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
 import { useAddCode } from "./AddCodeField";
+import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
 import { addPrice, firstPlan } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
@@ -99,7 +104,9 @@ export function ClaimSearch() {
   const [picked, setPicked] = useState<FoundPlace | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   // The place whose claim modal is open, and whether it was just added.
-  const [claiming, setClaiming] = useState<{ place: ClaimablePlace; added: boolean; enriching: boolean } | null>(null);
+  const [claiming, setClaiming] = useState<{ place: ClaimablePlace; added: boolean } | null>(null);
+  // MESITA-6926: the picked place's first build is running; the dialog waits.
+  const [building, setBuilding] = useState(false);
   // One Google session per search run; a new run after a pick gets a new one.
   const session = useRef<string | null>(null);
   const seq = useRef(0);
@@ -151,17 +158,27 @@ export function ClaimSearch() {
     if (!returnRow) return;
     let live = true;
     const started = Date.now();
+    let buildStarted: number | null = null;
     void (async () => {
       for (;;) {
         const r = await attempt(getPaidAdd(returnRow, returnCancelled));
         if (!live) return;
+        if (r.ok && r.data.status === "created" && r.data.placeId && r.data.building) {
+          // Created, still building (MESITA-6926): keep asking.
+          buildStarted ??= Date.now();
+          if (Date.now() - buildStarted >= BUILD_WAIT_MS) return setReturnNote({ text: t("add.buildingSlow"), tone: "info" });
+          setReturnNote({ text: t("add.building"), tone: "info" });
+          await new Promise((done) => setTimeout(done, BUILD_POLL_MS));
+          if (!live) return;
+          continue;
+        }
         if (r.ok && r.data.status === "created" && r.data.placeId) {
           const found = await attempt(findPlaces({ placeId: r.data.placeId }));
           if (!live) return;
           setReturnNote(null);
           const hit = found.ok ? found.data[0] : null;
           if (hit?.id) {
-            setClaiming({ place: hit as ClaimablePlace, added: true, enriching: false });
+            setClaiming({ place: hit as ClaimablePlace, added: true });
             router.replace(PLACES);
           } else router.push(claimHref(r.data.placeId, { added: true }));
           return;
@@ -224,11 +241,12 @@ export function ClaimSearch() {
       }
       if (started.data.kind === "exists") {
         const placeId = started.data.placeId;
+        if (started.data.building && !(await waitBuilt(p.google_place_id))) return;
         const found = await attempt(findPlaces({ placeId }));
         setAdding(null);
         setPicked(null);
         const hit = found.ok ? found.data[0] : null;
-        if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: false, enriching: false });
+        if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: false });
         else router.push(claimHref(placeId, { added: false }));
         return;
       }
@@ -241,13 +259,31 @@ export function ClaimSearch() {
       return;
     }
     session.current = null;
+    if (r.data.building && !(await waitBuilt(p.google_place_id))) return;
     // The new place, with its listing phone, for the claim modal.
     const found = await attempt(findPlaces({ placeId: r.data.placeId }));
     setAdding(null);
     setPicked(null);
     const hit = found.ok ? found.data[0] : null;
-    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: r.data.created, enriching: r.data.enriching });
+    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: r.data.created });
     else router.push(claimHref(r.data.placeId, { added: r.data.created }));
+  }
+
+  // MESITA-6926: waits while the place builds, asking the get-or-create door
+  // again. False when it gave up: the dialog closes and the page says the
+  // place will appear shortly.
+  async function waitBuilt(googlePlaceId: string): Promise<boolean> {
+    setBuilding(true);
+    const end = await waitForBuild(async () => {
+      const again = await attempt(createPlace(googlePlaceId));
+      return again.ok ? again.data.building : null;
+    });
+    setBuilding(false);
+    if (end === "built") return true;
+    setAdding(null);
+    setPicked(null);
+    setReturnNote({ text: t("add.buildingSlow"), tone: "info" });
+    return false;
   }
 
   const pickedTotal = tiers ? (tiers.options.find((o) => o.plan === (plan ?? firstPlan(tiers.options)))?.total_cents ?? null) : null;
@@ -344,7 +380,7 @@ export function ClaimSearch() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setClaiming({ place: p as ClaimablePlace, added: false, enriching: false })}
+                    onClick={() => setClaiming({ place: p as ClaimablePlace, added: false })}
                     className={ROW}
                   >
                     <Thumb photo={p.photo} />
@@ -392,6 +428,7 @@ export function ClaimSearch() {
         label={tiers && pickedTotal !== null ? `Pay ${addPrice(code.charge(pickedTotal))} · Add and claim` : "Add and claim"}
         tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers.options), onPlan: setPlan, code } : null}
         adding={!!picked && adding === picked.google_place_id}
+        building={building}
         error={addError}
         onConfirm={() => picked && void add(picked)}
         onClose={() => setPicked(null)}
@@ -399,7 +436,6 @@ export function ClaimSearch() {
       <ClaimDialog
         place={claiming?.place ?? null}
         added={claiming?.added ?? false}
-        enriching={claiming?.enriching ?? false}
         onClose={() => setClaiming(null)}
       />
     </section>

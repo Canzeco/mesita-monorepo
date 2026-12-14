@@ -3,6 +3,8 @@
   "photoBy": "Foto: {{author}}",
   "notOnMesita": "Aún no está en Mesita. Agregarlo crea su perfil a partir de su ficha en Google Maps. No lo hace tuyo: eso lo demuestras después.",
   "adding": "Agregándolo a Mesita. Tarda unos segundos; después demuestras que es tuyo.",
+  "building": "Creando el perfil… Tarda unos dos minutos.",
+  "buildingSlow": "Aún se está creando. Aparecerá en tus lugares en breve.",
   "tiers": {
     "pickOne": "Elige una opción. Agregarlo es un solo pago.",
     "plan": {

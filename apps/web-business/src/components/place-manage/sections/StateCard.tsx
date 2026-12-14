@@ -4,10 +4,11 @@
 // MESITA-2176; Selected died and Boost became Premier in MESITA-2925; Owned
 // moved to Place States, MESITA-3588, docs/atlas/place-states.md):
 //
-//   Created · Pulsing · Enriching · Enriched · Premier · Disabled
+//   Building · Pulsing · Rebuilding · Built · Premier · Disabled
 //
-// Enriching and Enriched are the only enrichment states. A live run is
-// enriching; the one finished write is enriched. Premier is the paid tier
+// The same list as web-admin's (MESITA-6926): Create runs the whole build
+// while the place is hidden (Building), a Rebuild replaces the profile only
+// when it finishes (Rebuilding), and Built is a build that landed. Premier is the paid tier
 // (`places.boost_tier`), read-only here. Disabled is read-only too: Enable
 // and Disable are buttons in Special actions (MESITA-3159).
 //
@@ -16,16 +17,14 @@
 //
 // This file renders Profile States. `StateRow` is the shared row shape.
 //
-// The state is Created; Seed is Crenup function 0. Wire key `seeded` /
-// `isPlaceSeeded` stays.
-//
-//   Created    google_place_id present (identity spine)
+//   Building   places.state = building — the first build runs, guests
+//              can't see the place yet.
 //   Pulsing    Google pulse — Google OPERATIONAL (not Crenup 1. Pulse)
+//   Rebuilding a live run: `content_state = generating` (wire key `enriching`).
+//   Built      a build landed — `enriched_at` set (wire key `enriched`,
+//              MESITA-2154). A yes/no, not the 0–8 high-water; a build that
+//              failed and fell back to the quick profile is no.
 //   Disabled   places.state is not active — the operator's off switch
-//   Enriching  a run is in flight (`content_state = generating`).
-//   Enriched   the one write landed — `enriched_at` set (MESITA-2154).
-//              A live run shows enriching, not enriched.
-//              A yes/no, not the 0–8 high-water; a Created place is no.
 //
 // OPERATING is Google's, not ours (MESITA-1239). It answers "does this business
 // still exist and trade", which is a different question from Disabled ("can a
@@ -47,22 +46,15 @@
 // renamed the columns too, so `place.state` / `content_state` /
 // `business_state` below mirror the schema exactly — one word, one meaning.
 
-import { useEffect, useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
-import {
-  getPlaceEnrichment,
-  type AdminPlace,
-  type PlaceEnrichmentState,
-} from "../actions";
-import { isEnriching, listedFromState } from "../place-header-state";
+import type { AdminPlace } from "../actions";
+import { listedFromState } from "../place-header-state";
 import { day } from "@/lib/format";
 import { isEnrichedPlace } from "@/lib/place-enriched";
 import { SectionCard } from "@/components/ui/manage";
 import { premierTierChip, stateBoolChip } from "@/lib/state-vocabulary";
-// States box (Pato, 2026-08-25): bools. Enriching and Enriched are the two
-// enrichment states. Chips never repeat the row name.
+// States box (Pato, 2026-08-25): bools. Chips never repeat the row name.
 //
-//   Created    a google_place_id exists. Nothing enriches without it.
 //   Disabled   a guest cannot reach the place AT ALL. places.state = active
 //              is what the consumer RLS policy places_select_public_visible
 //              gates on — its content_state leg allows every label, so state
@@ -71,17 +63,12 @@ import { premierTierChip, stateBoolChip } from "@/lib/state-vocabulary";
 //              `paused` and every guest surface stops resolving it. Read it
 //              from `state`, never from a merged overview `listed` flag that
 //              can go stale after that write.
-//
-// Created arrives computed on the super-admin overview payload
-// (admin-web-get-overview → _shared/places/place-state.ts), the same helper the
-// Single Place table uses, so the box and the table can never disagree.
+
 
 export function StateCard({ place }: { place: AdminPlace }) {
   // The pipeline facts ride on the super-admin overview payload. An
   // absent key means an older payload, not a "no": misreporting a real
   // place is worse than admitting the read failed.
-  const seeded: boolean | "unknown" =
-    typeof place.seeded === "boolean" ? place.seeded : "unknown";
   const listedFromRow = listedFromState(place.state);
   const listed: boolean | "unknown" =
     listedFromRow !== "unknown"
@@ -91,12 +78,17 @@ export function StateCard({ place }: { place: AdminPlace }) {
         : "unknown";
   const placeState = typeof place.state === "string" ? place.state : null;
 
-  const seededDetail =
-    seeded === "unknown"
-      ? "Couldn't read the identity spine."
-      : seeded
-        ? "Google's place id is on the row — the pipeline has something to start from."
-        : "No google_place_id. Nothing can enrich this place until one lands.";
+  const building: boolean | "unknown" = placeState ? placeState === "building" : "unknown";
+  const buildingDetail =
+    building === "unknown"
+      ? "Couldn't read the place's state."
+      : building
+        ? "The first build is running; guests can't see the place yet."
+        : "Built and live — the first build ended.";
+  const rebuilding = place.content_state === "generating";
+  const rebuildingDetail = rebuilding
+    ? "A Rebuild is running. Nothing is saved until it finishes."
+    : "No run is in progress.";
 
   // Disabled is Listed turned over: true when the place is switched off.
   const disabled: boolean | "unknown" = listed === "unknown" ? "unknown" : !listed;
@@ -139,38 +131,14 @@ export function StateCard({ place }: { place: AdminPlace }) {
     ? " Pulsing off disables the place on Mesita."
     : "";
 
-  const [enrichState, setEnrichState] = useState<PlaceEnrichmentState | null>(
-    null,
-  );
-  useEffect(() => {
-    let alive = true;
-    getPlaceEnrichment(place.id).then((r) => {
-      if (!alive) return;
-      if (r.ok) setEnrichState(r.data.state);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [place.id]);
-
-  const contentState =
-    typeof place.content_state === "string" ? place.content_state : null;
-  const enriching = isEnriching(
-    enrichState ?? {
-      content_state: contentState,
-      last_enriched_at: null,
-    },
-  );
-  const enriched = enriching ? false : isEnrichedPlace(place);
+  const enriched = isEnrichedPlace(place);
   const enrichedAt =
     typeof place.enriched_at === "string" && place.enriched_at.trim() !== ""
       ? place.enriched_at.slice(0, 10)
       : null;
   const enrichedDetail = enriched
-    ? "An Enrich run completed" + (enrichedAt ? ` ${enrichedAt}.` : ".")
-    : enriching
-      ? "A run is in progress. The profile is written once, when it finishes."
-      : "No Enrich run has completed — a Created profile is not enriched.";
+    ? "A build completed" + (enrichedAt ? ` ${enrichedAt}.` : ".")
+    : "No build has completed: the place shows its quick profile. Rebuild runs it again.";
   // Premier (MESITA-2925, was Boost — MESITA-2789, shown here since
   // MESITA-2795): paid visibility guests bought, read off `places.boost_tier`
   // (1 · 2 = Pro · Max). Read-only: payers manage it in the consumer
@@ -185,9 +153,6 @@ export function StateCard({ place }: { place: AdminPlace }) {
       : premier
         ? `Premier ${premierTierChip(premierTier)}: guests pay for its visibility and see it marked Premier. Payers are on the Premier view.`
         : "Not Premier. Guests make a place Premier from its ⋯ menu.";
-  const enrichingDetail = enriching
-    ? "A run is in progress. Nothing is saved until the profile is finished."
-    : "No run is in progress.";
 
   return (
     <SectionCard
@@ -196,10 +161,10 @@ export function StateCard({ place }: { place: AdminPlace }) {
     >
       <div className="mt-5 flex flex-col">
         <StateRow
-          name="Created"
-          on={seeded === true}
-          chip={stateBoolChip(seeded)}
-          detail={seededDetail}
+          name="Building"
+          on={building === true}
+          chip={stateBoolChip(building)}
+          detail={buildingDetail}
         />
         <StateRow
           name="Pulsing"
@@ -208,13 +173,13 @@ export function StateCard({ place }: { place: AdminPlace }) {
           detail={operatingDetail + pulsingOffNote}
         />
         <StateRow
-          name="Enriching"
-          on={enriching}
-          chip={stateBoolChip(enriching)}
-          detail={enrichingDetail}
+          name="Rebuilding"
+          on={rebuilding}
+          chip={stateBoolChip(rebuilding)}
+          detail={rebuildingDetail}
         />
         <StateRow
-          name="Enriched"
+          name="Built"
           on={enriched === true}
           chip={stateBoolChip(enriched)}
           detail={enrichedDetail}

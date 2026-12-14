@@ -11,16 +11,13 @@ import { LoadFailed } from "@/components/shell/Page";
 import { PlaceProfile } from "@mesita/place-profile";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { memberPreviewDetail } from "./member-preview";
-import { enrichmentView } from "@/lib/place-enriched";
 
 export function PlacePreview() {
   const { place, profile, isDirty } = usePlaceContext();
   const t = useT();
-  const { enriched } = enrichmentView(place);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      {enriched ? null : <PreviewNote tone="info">{t("profile.previewEnriching")}</PreviewNote>}
       {isDirty ? <PreviewNote tone="warning">{t("profile.previewUnsaved")}</PreviewNote> : null}
       <PreviewBoundary>
         <MemberPhone

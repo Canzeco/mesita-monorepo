@@ -1237,6 +1237,7 @@
       "confirming": "Confirmando seu pagamento",
       "confirmingNow": "Confirmando seu pagamento…",
       "fewSeconds": "Isso leva alguns segundos.",
+      "building": "Criando o perfil… Leva cerca de dois minutos.",
       "refundedTitle": "Não foi possível adicionar este lugar",
       "refundedLine": "Não foi possível adicionar {{name}}. Seus {{price}} estão voltando.",
       "refundedLineThis": "Não foi possível adicionar este lugar. Seus {{price}} estão voltando.",

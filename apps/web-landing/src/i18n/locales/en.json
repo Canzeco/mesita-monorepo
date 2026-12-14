@@ -229,6 +229,8 @@
       "payNoPrice": "Continue",
       "backTitle": "Paid. Adding {{name}}",
       "backLine": "An AI is building its profile from the web. Its page opens here when it is ready.",
+      "building": "Building the profile… This takes about two minutes.",
+      "buildingSlow": "It's still being built. Its page will appear on Mesita shortly.",
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again."

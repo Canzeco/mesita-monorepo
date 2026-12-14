@@ -471,9 +471,9 @@ export async function setPlaceListed(
   };
 }
 
-/** Start the full Enrich for this place (business-place-enrich). */
+/** Start a Rebuild of this place (business-place-enrich, MESITA-6926). */
 export async function enrichPlace(placeId: string): Promise<Result<true>> {
-  const r = await efInvoke<{ enrichmentTriggered?: boolean }>("business-place-enrich", { placeId });
+  const r = await efInvoke<Record<string, unknown>>("business-place-enrich", { placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, data: true };
 }

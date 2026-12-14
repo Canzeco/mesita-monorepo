@@ -4,10 +4,11 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
+import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, space, text, weight } from "@/theme";
 
-import { createPlace, suggestPlaces } from "../api";
+import { createPlace, suggestPlaces, waitPlaceBuilt } from "../api";
 import { PaidAddCard, type PaidAddTarget } from "../components/paid-add-card";
 import { holdReferralCode } from "../partner-code";
 import { placeCreatePrice } from "../place-create";
@@ -74,6 +75,16 @@ export function AddPlaceScreen({
   const asked = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [adding, setAdding] = useState(false);
+  // MESITA-6926: the new place's first build (about two minutes) runs; past
+  // 5 minutes the screen says it will be on Mesita shortly.
+  const [building, setBuilding] = useState<"wait" | "slow" | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   // The question in flight and the last one answered: "Searching…" and "No place by that name".
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState(false);
@@ -116,12 +127,20 @@ export function AddPlaceScreen({
     }
     setAdding(true);
     setError(null);
+    setBuilding(null);
     try {
       const place = await createPlace(placeId);
       if (place.kind === "paid") {
         setRefused({ priceCents: place.priceCents });
         setPaying(target);
         return;
+      }
+      if (place.building) {
+        setBuilding("wait");
+        const end = await waitPlaceBuilt(placeId, () => live.current);
+        if (end === "stopped") return;
+        if (end === "slow") return setBuilding("slow");
+        setBuilding(null);
       }
       onCreated(place.id);
     } catch {
@@ -182,6 +201,14 @@ export function AddPlaceScreen({
         </Pressable>
       </View>
       {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
+      {building === "wait" ? (
+        <View style={styles.building} accessibilityLiveRegion="polite">
+          <Spinner size="sm" />
+          <Text role="small" tone="muted">{t("search.return.building")}</Text>
+        </View>
+      ) : building === "slow" ? (
+        <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("search.return.addingLineThis")}</Text>
+      ) : null}
       {showList ? (
         <View style={styles.results}>
           {busy && rows.length === 0 ? (
@@ -245,6 +272,7 @@ export function AddPlaceScreen({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.createPage },
+  building: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.sm },
   content: { alignItems: "center", paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl * 2, gap: space.md },
   // inline-flex h-9 gap-2 rounded-full bg-[#f3f0ff] px-4 text-sm font-bold
   chip: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 36, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.createAi },

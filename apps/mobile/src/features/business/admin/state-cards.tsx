@@ -11,7 +11,7 @@ import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { getTeam } from "../general/api";
 import { getPayments } from "../payments/api";
-import { getEnrichment, listVerifications, type AdminPlace } from "./api";
+import { listVerifications, type AdminPlace } from "./api";
 
 // ADMIN, PART II (MESITA-6393): the read-only state cards of web-business
 // components/place-manage/sections, in the web's order: ScoresCard,
@@ -111,23 +111,22 @@ function OutLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** StateCard.tsx: Created · Pulsing · Enriching · Enriched · Premier · Disabled. */
+/** StateCard.tsx: Building · Pulsing · Rebuilding · Built · Premier ·
+ *  Disabled, web-admin's list (MESITA-6926). */
 export function ProfileStatesCard({ place }: { place: AdminPlace }) {
-  const { guestId } = useSession();
-  // Enriching is the live run (the admin enrichment read, as on the web);
-  // until it answers, or if it fails, the place row's content_state says it.
-  const live = useQuery({ queryKey: ["business", "admin", "enrichment", guestId, place.id], queryFn: ({ signal }) => getEnrichment(place.id, signal) });
-  const seeded: Tri = typeof place.seeded === "boolean" ? place.seeded : "unknown";
   const placeState = typeof place.state === "string" && place.state !== "" ? place.state : null;
   const listed: Tri = placeState ? placeState === "active" : typeof place.listed === "boolean" ? place.listed : "unknown";
   const disabled: Tri = listed === "unknown" ? "unknown" : !listed;
 
-  const seededDetail =
-    seeded === "unknown"
-      ? "Couldn't read the identity spine."
-      : seeded
-        ? "Google's place id is on the row — the pipeline has something to start from."
-        : "No google_place_id. Nothing can enrich this place until one lands.";
+  const building: Tri = placeState ? placeState === "building" : "unknown";
+  const buildingDetail =
+    building === "unknown"
+      ? "Couldn't read the place's state."
+      : building
+        ? "The first build is running; guests can't see the place yet."
+        : "Built and live — the first build ended.";
+  const rebuilding = place.content_state === "generating";
+  const rebuildingDetail = rebuilding ? "A Rebuild is running. Nothing is saved until it finishes." : "No run is in progress.";
   const disabledDetail =
     disabled === "unknown"
       ? "Couldn't read the place's state."
@@ -151,17 +150,11 @@ export function ProfileStatesCard({ place }: { place: AdminPlace }) {
           : `Permanently closed${at}. Inactive.`;
   const pulsingOff = biz !== null && biz !== "OPERATIONAL" ? " Pulsing off disables the place on Mesita." : "";
 
-  // Either read saying a run is in flight is enough: the place row is read
-  // again after every Special action, the live read once per open.
-  const enriching = live.data?.content_state === "generating" || place.content_state === "generating";
-  const enrichedFact = typeof place.enriched === "boolean" ? place.enriched : has(place.enriched_at);
-  const enriched = enriching ? false : enrichedFact;
+  const enriched = typeof place.enriched === "boolean" ? place.enriched : has(place.enriched_at);
   const enrichedAt = has(place.enriched_at) ? (place.enriched_at ?? "").slice(0, 10) : null;
   const enrichedDetail = enriched
-    ? `An Enrich run completed${enrichedAt ? ` ${enrichedAt}.` : "."}`
-    : enriching
-      ? "A run is in progress. The profile is written once, when it finishes."
-      : "No Enrich run has completed — a Created profile is not enriched.";
+    ? `A build completed${enrichedAt ? ` ${enrichedAt}.` : "."}`
+    : "No build has completed: the place shows its quick profile. Rebuild runs it again.";
 
   const tier = typeof place.boost_tier === "number" ? place.boost_tier : null;
   const premier: Tri = tier == null ? "unknown" : tier > 0;
@@ -175,15 +168,10 @@ export function ProfileStatesCard({ place }: { place: AdminPlace }) {
   return (
     <SectionCard icon="check-circle-2" title="Profile States">
       <View>
-        <StateRow name="Created" on={seeded === true} chip={boolChip(seeded)} detail={seededDetail} />
+        <StateRow name="Building" on={building === true} chip={boolChip(building)} detail={buildingDetail} />
         <StateRow name="Pulsing" on={operating === true} chip={boolChip(operating)} detail={operatingDetail + pulsingOff} />
-        <StateRow
-          name="Enriching"
-          on={enriching}
-          chip={boolChip(enriching)}
-          detail={enriching ? "A run is in progress. Nothing is saved until the profile is finished." : "No run is in progress."}
-        />
-        <StateRow name="Enriched" on={enriched} chip={boolChip(enriched)} detail={enrichedDetail} />
+        <StateRow name="Rebuilding" on={rebuilding} chip={boolChip(rebuilding)} detail={rebuildingDetail} />
+        <StateRow name="Built" on={enriched} chip={boolChip(enriched)} detail={enrichedDetail} />
         <StateRow name="Premier" on={premier === true} chip={premierChip(tier)} detail={premierDetail} />
         <StateRow name="Disabled" on={disabled === true} chip={boolChip(disabled)} detail={disabledDetail} />
       </View>

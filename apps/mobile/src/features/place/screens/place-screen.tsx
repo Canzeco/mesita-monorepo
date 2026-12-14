@@ -11,7 +11,6 @@ import { FacebookTile, GoogleTile, InstagramTile, WhatsAppChannelMark } from "@/
 import { Icon, PremierSeal, type IconName } from "@/components/icon";
 import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
-import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
@@ -29,7 +28,7 @@ import { getPlaceDetail, isMesitaPlaceId } from "../api";
 import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
 import { usePlaceMoney, useRecordView } from "../queries";
-import { EmptyScreen, MenuTab } from "./menu-panel";
+import { MenuTab } from "./menu-panel";
 import { OfferRow } from "./offer-row";
 import { Overview } from "./overview";
 import { Reviews } from "./reviews";
@@ -67,8 +66,7 @@ type Tab = (typeof TABS)[number];
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const t = useT();
-  // The view's answer says when it found the place mid-Enrich (MESITA-2952).
-  const enriching = useRecordView(id);
+  useRecordView(id);
   // The offer and the guest's credit, read fresh and again when it changes.
   const moneyRead = usePlaceMoney(id);
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
@@ -78,9 +76,8 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   const place = useMemo(() => {
     const row = query.data;
     if (!row) return row;
-    const running = enriching && !row.is_enriched && !row.is_enriching;
-    return running || money !== row.money ? { ...row, ...(running ? { is_enriching: true } : {}), money } : row;
-  }, [query.data, enriching, money]);
+    return money !== row.money ? { ...row, money } : row;
+  }, [query.data, money]);
   if (query.isPending) return <PlaceSkeleton onBack={nav.onBack} />;
   if (query.isError) {
     return (
@@ -124,8 +121,6 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
   // today), else from the guest's point; no number, no chip.
   const distance = place.distance_km > 0 ? place.distance_km : kmBetween(center, place);
   const stats = profileChannelStats(place);
-  // A Google-only profile the Enricher is building (the web's `creating`).
-  const building = place.is_enriching && !place.is_enriched;
   // The slug when it has one, and the guest's share code (share-place.ts).
   const share = () => onShare({ id: place.id, slug: place.slug || null, name: place.name });
   // Directions in Google Maps, the web's own link (lib/maps-link.ts,
@@ -180,16 +175,6 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
             </View>
           </View>
           <View style={styles.facts}>
-            {/* While the Enricher builds the profile, Enriching leads the
-                row: the solid emerald box, a white spinner (MESITA-2812). */}
-            {place.is_enriching ? (
-              <View accessibilityLiveRegion="polite" style={[styles.fact, styles.running]}>
-                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.spin}>
-                  <Spinner size="sm" onInk label="Enriching" />
-                </View>
-                <Text role="chip" tone="onInk">Enriching</Text>
-              </View>
-            ) : null}
             {/* PREMIER (MESITA-5095): the cards' gold, a black edge and a
                 black seal with a white tick, the word "Promoted" in ink
                 (MESITA-6389, was "Premier"). */}
@@ -243,11 +228,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
           </View>
         </View>
         <View style={styles.tabBody}>
-          {/* While the Enricher builds a Google-only profile, Overview is the
-              web's one "No overview yet" screen, never boxes of what Mesita
-              does not hold yet (PlaceDetailBody.tsx, MESITA-2685, 6392). */}
-          {tab === "Overview" && building ? <EmptyScreen icon="store" title={pt("noOverviewTitle")} line={pt("noOverviewLine")} /> : null}
-          {tab === "Overview" && !building ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
+          {tab === "Overview" ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
           {tab === "Reviews" ? <Reviews place={place} /> : null}
           {tab === "Social" ? <Social placeId={place.id} /> : null}
           {tab === "Menu" ? <MenuTab place={place} onOpen={onOpenMenu} /> : null}
@@ -600,9 +581,6 @@ const styles = StyleSheet.create({
   fact: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10, maxWidth: "100%" },
   factLabel: { flexShrink: 1 },
   factNarrow: { maxWidth: 180 },
-  // Enriching is solid emerald (MESITA-2812), the spinner 14pt.
-  running: { backgroundColor: colors.enriching, borderColor: colors.enriching },
-  spin: { width: 14, height: 14, alignItems: "center", justifyContent: "center", transform: [{ scale: 14 / 16 }] },
   premierFact: { backgroundColor: colors.premierGold, borderColor: colors.premierInk },
   actions: { flexDirection: "row", gap: space.sm },
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).

@@ -14,7 +14,6 @@ import {
 import { PlaceTopBar } from "../PlaceTopBar";
 
 import { Box } from "./box";
-import { NoOverviewScreen } from "./empty-screen";
 import {
   PROFILE_ACTIONS_CLASS,
   PLACE_STICKY_BLOCK_CLASS,
@@ -219,18 +218,11 @@ function OverviewSkeleton() {
 }
 
 /** PlaceDetailBody while it loads: the summary band, the real tab strip
- *  (inert, Overview selected as it opens), then Overview. `creating` is
- *  the opening screen of a Google-only place, whose Overview is the empty
- *  screen: drawn as itself (NoOverviewScreen, the words PlaceDetailBody shows),
- *  since its two lines are fixed and their wrap sets its height (Pato,
+ *  (inert, Overview selected as it opens), then Overview (Pato,
  *  MESITA-2701: "the placeholders must be similar to the page you are
  *  loading, like the sizes"). Callers draw their own top bar and scroller,
  *  as they do for the real body. */
-export function PlaceDetailBodySkeleton({
-  creating = false,
-}: {
-  creating?: boolean;
-}) {
+export function PlaceDetailBodySkeleton() {
   const t = usePlaceProfileT();
   return (
     <div className="flex flex-col pb-4">
@@ -249,7 +241,7 @@ export function PlaceDetailBodySkeleton({
           </div>
           <PlaceTabBar tab="place" onChange={noop} />
         </div>
-        {creating ? <NoOverviewScreen /> : <OverviewSkeleton />}
+        <OverviewSkeleton />
       </div>
     </div>
   );
@@ -259,16 +251,14 @@ export function PlaceDetailBodySkeleton({
  *  phone): the grey ground, the top bar, the scrolling body. */
 export function PlaceProfileSkeleton({
   onBack,
-  creating = false,
 }: {
   onBack?: () => void;
-  creating?: boolean;
 }) {
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <PlaceTopBarSkeleton onBack={onBack} />
       <div className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto">
-        <PlaceDetailBodySkeleton creating={creating} />
+        <PlaceDetailBodySkeleton />
       </div>
     </div>
   );

@@ -126,12 +126,14 @@ export async function previewGooglePlace(googlePlaceId: string): Promise<Result<
   return { ok: true, data: r.data.preview };
 }
 
-/** Adds a Google listing to Mesita (get-or-create); the id to claim. */
-export async function createPlace(googlePlaceId: string): Promise<Result<{ placeId: string; created: boolean; enriching: boolean }>> {
-  const r = await efInvoke<{ created: boolean; enriching?: boolean; place: { id: string } }>("business-place-create", { googlePlaceId });
+/** Adds a Google listing to Mesita (get-or-create); the id to claim. Asked
+ *  again with the same id, it answers whether the place is still building. */
+export async function createPlace(googlePlaceId: string): Promise<Result<{ placeId: string; created: boolean; building: boolean }>> {
+  const r = await efInvoke<{ created: boolean; building?: boolean; place: { id: string; state?: string } }>("business-place-create", { googlePlaceId });
   if (!r.ok) return fail(r);
-  // `enriching`: the add started Enrich (MESITA-3140).
-  return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, enriching: r.data.enriching === true } };
+  // `building`: its first build is running, about two minutes (MESITA-6926).
+  const building = r.data.place.state === "building" || (r.data.place.state === undefined && r.data.building === true);
+  return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, building } };
 }
 
 // ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
@@ -214,7 +216,7 @@ export async function addCodesOn(): Promise<boolean> {
 
 export type PaidAddStart =
   | { kind: "checkout"; url: string; rowId: string }
-  | { kind: "exists"; placeId: string }
+  | { kind: "exists"; placeId: string; building: boolean }
   | { kind: "free" };
 
 /** Opens the add's Stripe Checkout (Standard: one payment; Pro or Max: one
@@ -229,7 +231,7 @@ export async function startPaidAdd(input: {
   /** The checked referral code; the start checks it again. */
   partnerCode: string | null;
 }): Promise<Result<PaidAddStart>> {
-  const r = await efInvoke<{ exists?: boolean; place?: { id?: string } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
+  const r = await efInvoke<{ exists?: boolean; place?: { id?: string; building?: boolean } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
     action: "start",
     google_place_id: input.googlePlaceId,
     plan: input.plan,
@@ -242,7 +244,9 @@ export async function startPaidAdd(input: {
     if (r.code === "free_mode") return { ok: true, data: { kind: "free" } };
     return fail(r);
   }
-  if (r.data.exists === true && typeof r.data.place?.id === "string") return { ok: true, data: { kind: "exists", placeId: r.data.place.id } };
+  if (r.data.exists === true && typeof r.data.place?.id === "string") {
+    return { ok: true, data: { kind: "exists", placeId: r.data.place.id, building: r.data.place.building === true } };
+  }
   if (typeof r.data.url === "string" && r.data.url.startsWith("https://") && typeof r.data.row_id === "string") {
     return { ok: true, data: { kind: "checkout", url: r.data.url, rowId: r.data.row_id } };
   }
@@ -252,8 +256,8 @@ export async function startPaidAdd(input: {
 export type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
 
 /** One paid add's status, moved along; `cancel`: Checkout's cancel return. */
-export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<{ status: PaidAddStatus; placeId: string | null; name: string | null }>> {
-  const r = await efInvoke<{ status?: unknown; place?: { id?: unknown } | null; name?: unknown }>("business-place-create", {
+export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<{ status: PaidAddStatus; placeId: string | null; building: boolean; name: string | null }>> {
+  const r = await efInvoke<{ status?: unknown; place?: { id?: unknown; building?: unknown } | null; name?: unknown }>("business-place-create", {
     action: "status",
     row_id: rowId,
     ...(cancel ? { cancel: true } : {}),
@@ -261,7 +265,9 @@ export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<
   if (!r.ok) return fail(r);
   const status = typeof r.data.status === "string" ? (r.data.status as PaidAddStatus) : "open";
   const placeId = typeof r.data.place?.id === "string" ? r.data.place.id : null;
-  return { ok: true, data: { status, placeId, name: typeof r.data.name === "string" ? r.data.name : null } };
+  // `building`: the place exists and its first build runs (MESITA-6926).
+  const building = r.data.place?.building === true;
+  return { ok: true, data: { status, placeId, building, name: typeof r.data.name === "string" ? r.data.name : null } };
 }
 
 export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
