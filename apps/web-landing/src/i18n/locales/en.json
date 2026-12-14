@@ -374,8 +374,8 @@
       "discountsLine": "Buy credits for {{place}} in the Mesita app and pay less there."
     },
     "create": {
-      "title": "Create a place",
-      "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.",
+      "title": "Create a place.",
+      "lede": "Type its name. An AI reads the whole web and builds its profile in seconds.",
       "placeholder": "Restaurant, café or bar name",
       "go": "Create",
       "aiPill": "Built by AI",
@@ -397,16 +397,16 @@
       },
       "uvps": {
         "ai": {
-          "name": "Built by AI",
-          "line": "An AI reads the whole web for the place and writes its profile: photos, hours, location, reviews, prices and contact."
+          "name": "The AI builds it",
+          "line": "From the whole web, in seconds."
         },
         "seen": {
-          "name": "Seen by everyone, instantly",
-          "line": "The moment it is made, every guest on Mesita can find it on the map, in any city."
+          "name": "Everyone finds it",
+          "line": "On every guest's map, at once."
         },
         "claim": {
-          "name": "The owner takes it from there",
-          "line": "The place can claim its profile for free and sell prepaid visits to new guests."
+          "name": "The owner claims it",
+          "line": "For free, and sells prepaid visits."
         }
       },
       "choice": {
