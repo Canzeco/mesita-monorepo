@@ -6,11 +6,11 @@
 
 `business-place-get` builds the card for a super-admin and sends `scores: null` to everyone else (`loadPlaceScores` in `supabase/supabase/functions/_shared/places/place-scores.ts`). It reads only what is stored: the place's Google stars and review count, its review-count history, its Foursquare score and link, and its Premier rank. It calls neither Google nor Foursquare. The web card is `ScoresCard.tsx`; the phone's twin is `ScoresCard` in `apps/mobile/src/features/business/admin/state-cards.tsx`. Both draw the rows the server sends, so the two can never disagree.
 
-The arithmetic is Discovery's own functions (`googlePopularity`, `starsMultiplier`, `foursquareBoost` and `premierBoost` in `_shared/discovery/pipeline-signals.ts`), run with the exponents of the **Popular Organic** lane, the lane the place screen and Home's Popular feed use. The exponents are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is exactly the place's Popular Organic score with two parts left out. The full formula and every lane are [The score](../discovery/the-score.md).
+The arithmetic is Discovery's own functions (`googlePopularity`, `starsMultiplier`, `foursquareBoost` and `premierBoost` in `_shared/discovery/pipeline-signals.ts`), run with the exponents of the **Places Organic** lane, the lane the place screen and Home's Popular feed use. The exponents are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is exactly the place's Places Organic score with two parts left out. The full formula and every lane are [The score](../discovery/the-score.md).
 
 ## The card, row by row
 
-The subtitle names the lane: **Popular Organic · the place screen's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Foursquare boost**.
+The subtitle names the lane: **Places Organic · the place screen's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Foursquare boost**.
 
 | Row | Value | Line under it |
 |---|---|---|
@@ -26,7 +26,7 @@ Numbers are rounded to two decimals; multipliers end in ×.
 
 ### Mesita popularity
 
-The product of Google popularity and the Foursquare boost. It is the score the place would get in Popular Organic if Premier and distance counted 1. Premier is left out because the organic lane ignores the plan by design; distance is left out because it depends on where each guest stands. Offers and Timing are not in it either: Offers is locked at 0 in every Home and Map lane, and Timing changes hour by hour with the place's Rush table.
+The product of Google popularity and the Foursquare boost. It is the score the place would get in Places Organic if Premier and distance counted 1. Premier is left out because the organic lane ignores the plan by design; distance is left out because it depends on where each guest stands. Offers and Timing are not in it either: Offers is locked at 0 in every Home and Map lane, and Timing changes hour by hour with the place's Rush table.
 
 ### Google recent and lifetime popularity
 
@@ -55,7 +55,7 @@ The score arrives only through Foursquare's Places API: Create and Deep Update m
 
 ### Premier boost
 
-What the paid plan would add in this lane: the plan's factor raised to the lane's **Premier exponent**. Popular Organic is an organic lane, so its Premier exponent is 0 and the boost is **1×** for every plan; when the place has a plan the line says so ("Popular Organic uses Premier exponent 0, so this lane applies 1×"). Premier counts only in the Inorganic lanes that fill the ad slots ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The plan comes from `places.premier_tier` and its factor from `premierFactorOf` in `_shared/premier/boost.ts`, at the live Premier multiplier the operator sets on Admin › Discovery › Feeds (`params.mix.premierMultiplier`, default 2; MESITA-6694); what the plans sell is [Premier](../premier/README.md).
+What the paid plan would add in this lane: the plan's factor raised to the lane's **Premier exponent**. Places Organic is an organic lane, so its Premier exponent is 0 and the boost is **1×** for every plan; when the place has a plan the line says so ("Places Organic uses Premier exponent 0, so this lane applies 1×"). Premier counts only in the Inorganic lanes that fill the ad slots ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The plan comes from `places.premier_tier` and its factor from `premierFactorOf` in `_shared/premier/boost.ts`, at the live Premier multiplier the operator sets on Admin › Discovery › Feeds (`params.mix.premierMultiplier`, default 2; MESITA-6694); what the plans sell is [Premier](../premier/README.md).
 
 ### Distance
 

@@ -41,7 +41,7 @@ Rush is scaled so that an average hour of the week reads 1. A place with no open
 
 **The Rush table.** Every place spreads 1,680 Rush units over the week (168 hours × 10), all on its open hours: an open hour is any calendar hour with an open minute, and anything seen at closed hours moves onto open ones. The place's **Visiting hours** (`place_profiles.visiting_hours`: when guests come, from Google Popular Times or a model estimate) decide the spread; with no Visiting hours the units split evenly over the open hours. The table is stored as `place_profiles.visiting_weights` (168 numbers, a generated column from `discovery_visit_weights(hours, visiting_hours)`; TypeScript twin `rushUnits`). How Visiting hours are built and refreshed is [Updation](../updation/README.md); the Business app's Admin page shows the table.
 
-**Why lanes differ.** Nearby lanes weigh Timing heavily, because a closed place cannot answer "where can I go right now". Popular and Map lanes use a light exponent as a tie-break, because a great place that opens later still answers "what are the best places". Buy Credits and Pay Bill do not read it: guests often pay right before closing.
+**Why lanes differ.** Places starts at 2: an open place leads, and a great place that opens later is lowered, not buried. The Map and City lanes use a light exponent as a tie-break, because a great place that opens later still answers "what are the best places". Buy Credits and Pay Bill do not read it: guests often pay right before closing.
 
 ## Review growth
 
@@ -59,5 +59,5 @@ The Foursquare boost reads `foursquare_popularity`, Foursquare's own 0–1 score
 
 ## Reading a score
 
-- **Scores card** (Mesita Business › Admin, staff only): the place's Popular Organic score without Premier or distance, every part on its own row, read from stored numbers through the same scoring code. Every row is explained in [Scores](../business-app/scores.md).
+- **Scores card** (Mesita Business › Admin, staff only): the place's Places Organic score without Premier or distance, every part on its own row, read from stored numbers through the same scoring code. Every row is explained in [Scores](../business-app/scores.md).
 - **Score overlay** (a temporary readout): on Home's photos a tag shows the lane, Proximity, Google, Foursquare, Timing, Premier and the final score, all from the card's `area`. Admin › Discovery › Score overlay switches it (`general.showScores`); the catalog Edge Function sends `showScores` on every rank, and the apps draw the tag only when it is true. It is off by default: a config with no key, an older Edge Function that sends none, and a failed config read all hide it. Production had it on until `20270201140200_score_overlay_off.sql` set it to false (MESITA-6932, Pato saw the tag on Discover's photos). Display only.
