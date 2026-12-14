@@ -133,8 +133,7 @@
       "gift": "Regalo",
       "referral": "Código de Referrals",
       "create": "Crea un lugar",
-      "referrals": "Referrals",
-      "bids": "Bid Credits"
+      "referrals": "Referrals"
     },
     "referralsDialog": {
       "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de su primer año de Premier.",
@@ -431,26 +430,6 @@
         "remove": "Quitar",
         "failed": "No pudimos revisar el código. Intenta de nuevo."
       }
-    },
-    "bidsSoon": {
-      "soon": "Muy pronto",
-      "title": "Bid Credits llega muy pronto",
-      "lede": "Tú pones el monto y los lugares compiten por él. Gana el primero que acepta.",
-      "yourBonus": "Tu bono",
-      "starts": "Empieza en 50% y baja hasta 20%",
-      "now": "Ahora",
-      "later": "15 min",
-      "send": "Manda tu oferta",
-      "sendLine": "Elige MX$200, MX$500 o MX$1,000 y de 2 a 10 lugares",
-      "compete": "Los lugares compiten",
-      "competeLine": "Entre más rápido acepta un lugar, más grande tu bono",
-      "credits": "Recibes tus créditos",
-      "creditsLine": "Tu tarjeta se cobra solo cuando un lugar acepta",
-      "bonus": "Llega tu bono",
-      "bonusLine": "1 hora después de que el lugar acepta",
-      "none": "Si ningún lugar acepta",
-      "noneLine": "No pagas nada; la oferta termina en 1 hora",
-      "gotIt": "Entendido"
     }
   },
   "home": {

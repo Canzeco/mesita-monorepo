@@ -62,8 +62,6 @@ export const ROUTE_MAP = {
   // Referrals (MESITA-6712): its own page, no longer only a modal.
   // The bar shows here too (MESITA-6848): without it a phone had no way out.
   referrals: row("/referrals", "app", "page", "app"),
-  // Bid Credits is coming soon (MESITA-6839): a place's Bid Credits opens it.
-  bids: row("/bids", "home", "page", "home", false),
   // Create (MESITA-6706): one big field that opens Add a place. The phone
   // bar's first tab since MESITA-6826, so the bar shows on it.
   create: row("/create", "create", "tab", null),
@@ -142,7 +140,6 @@ const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "app",
   "business",
   "referrals",
-  "bids",
   "create",
 ]);
 
