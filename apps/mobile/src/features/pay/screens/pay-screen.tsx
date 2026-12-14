@@ -142,26 +142,26 @@ export function PayScreen({
             accessibilityRole="button"
             accessibilityLabel={`Buy Credits. ${t("pay.tile.prepay")}`}
             onPress={() => openList("prepay")}
-            style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepay }, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepayWash }, pressed && pressedStyle]}
           >
-            <View style={[styles.mark, { backgroundColor: colors.ink }]}>
-              <Text role="title" tone="prepay" style={styles.percent}>%</Text>
+            <View style={[styles.mark, { backgroundColor: colors.prepay }]}>
+              <Text role="title" tone="onPrepay" style={styles.percent}>%</Text>
             </View>
-            <Text role="payTitle" tone="onPrepay" numberOfLines={1}>Buy Credits</Text>
-            <Text role="small" tone="onPrepaySoft" numberOfLines={2} style={styles.centered}>{t("pay.tile.prepay")}</Text>
+            <Text role="payTitle" tone="prepayInk" numberOfLines={1}>Buy Credits</Text>
+            <Text role="small" tone="prepayInkSoft" numberOfLines={2} style={styles.centered}>{t("pay.tile.prepay")}</Text>
           </Pressable>
           {bidsOn ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t("bids.tile")}. ${t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}`}
               onPress={onBid}
-              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bid }, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bidWash }, pressed && pressedStyle]}
             >
-              <View style={[styles.mark, { backgroundColor: colors.paper }]}>
-                <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.bid} />
+              <View style={[styles.mark, { backgroundColor: colors.bid }]}>
+                <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.onBid} />
               </View>
-              <Text role="payTitle" tone="onBid" numberOfLines={1}>{t("bids.tile")}</Text>
-              <Text role="small" tone="onBidSoft" numberOfLines={2} style={styles.centered}>{t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}</Text>
+              <Text role="payTitle" tone="bidInk" numberOfLines={1}>{t("bids.tile")}</Text>
+              <Text role="small" tone="bidInkSoft" numberOfLines={2} style={styles.centered}>{t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -370,10 +370,10 @@ const styles = StyleSheet.create({
   percent: { fontWeight: weight.bold },
   pair: { flexDirection: "row", gap: space.sm },
   half: { flex: 1 },
-  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  chip: { width: 40, height: 28, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.paper },
+  chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
-  box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.paper, overflow: "hidden" },
   boxTitle: { paddingHorizontal: 20, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   rows: { padding: space.sm, gap: space.sm },
   row: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
