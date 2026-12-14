@@ -182,6 +182,7 @@ const ask = (point: Point, question: Question) => ({
   lat: point.lat,
   lng: point.lng,
   rankMode: question.rankMode,
+  ...(question.rankMode === "city" ? { radiusKm: question.radiusKm } : {}),
   ...(question.familyKeys.length > 0 ? { familyKeys: question.familyKeys } : {}),
 });
 

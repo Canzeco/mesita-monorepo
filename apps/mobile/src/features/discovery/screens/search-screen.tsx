@@ -15,6 +15,7 @@ import { notePremierAd } from "@/lib/track";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
+import { cityCircleBox, cityOf } from "../cities";
 import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
@@ -220,6 +221,25 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
     if (startedAt === key) return;
     const first = startedAt === null;
     setStartedAt(key);
+    // A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): a picked city
+    // frames its circle and the first load sends that circle's box, so the
+    // Map and City lanes rank exactly the city. A later pan is the Map's
+    // usual view load; Current location opens as before.
+    const city = cityOf(location);
+    if (city) {
+      const circle = cityCircleBox(city);
+      const next = {
+        latitude: city.lat,
+        longitude: city.lng,
+        latitudeDelta: circle.north - circle.south,
+        longitudeDelta: circle.east - circle.west,
+      };
+      mapRef.current?.animateToRegion(next, first ? 0 : 300);
+      setRegion(next);
+      lastLoad.current = { box: circle, at: Date.now() };
+      setLoadAt((was) => ({ point: { lat: city.lat, lng: city.lng }, bounds: boundsOf(circle), n: (was?.n ?? 0) + 1 }));
+      return;
+    }
     if (!first) {
       mapRef.current?.animateCamera({ center: { latitude: location.lat, longitude: location.lng }, zoom: START_ZOOM }, { duration: 300 });
       await new Promise((done) => setTimeout(done, 350));

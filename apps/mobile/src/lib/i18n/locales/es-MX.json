@@ -581,6 +581,11 @@
       "placeTitle": "Agrega tu lugar",
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes fuera de Mesita?"
+    },
+    "cityLock": {
+      "title": "Nearby y Popular necesitan tu ubicación.",
+      "useHere": "Usar ubicación actual",
+      "notNow": "Ahora no"
     }
   },
   "notifications": {
