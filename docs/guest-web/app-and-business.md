@@ -1,6 +1,6 @@
 # The Consumers and Referrals pages, Mesita Business and the legal pages
 
-Besides Discover, the place and Add, mesita.ai has four kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/referrals`, the deal for bringing restaurants; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
+Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
 ## `/app`
 
@@ -19,9 +19,9 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 `/sign` answers 307 to `/app`: the web never signs anyone in.
 
-## `/referrals`
+## Referrals is a modal, not a page
 
-`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`; the menus reach it through the Referrals card at the top of the Add page (MESITA-6888). The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar shows here, App lit (MESITA-6848; it was off).
+Since MESITA-6900 (Pato 2026-12-14: "the referrals page is weird, don't make a referral page, just make a modal") there is no `/referrals` page: `ReferralsPage.tsx`, its route and `public/guest/referrals.webp` are deleted, and the sitemap no longer lists it. Add's Referrals pill opens the Referrals modal ([The frame](frame.md)), on a phone and from `md` alike. `/referrals` answers 308 to `/add?referrals` (`next.config.ts`), and Add opens the modal when the address carries `referrals`. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)).
 
 ## `/business`
 

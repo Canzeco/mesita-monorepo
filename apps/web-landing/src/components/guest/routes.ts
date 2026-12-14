@@ -20,7 +20,7 @@
 // lights App.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "create" | "home" | "search" | "app" | "business" | "referrals";
+export type GuestTab = "create" | "home" | "search" | "app" | "business";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 export type RouteKind = "tab" | "page" | "panel";
@@ -61,15 +61,9 @@ export const ROUTE_MAP = {
   // Business App is its own tab since MESITA-6886 (Pato: "Discover, Create,
   // Consumer App, Business App. FOUR ITEMS").
   business: row("/business", "business", "tab", null),
-  // Referrals (MESITA-6712): its own page, no longer only a modal.
-  // The bar shows here too (MESITA-6848): without it a phone had no way out.
-  // Inside Create since MESITA-6886 (Pato: "inside create page include the
-  // referrals page"): Create's page shows it under its own block, and this
-  // address lights Create.
-  referrals: row("/referrals", "create", "page", "create"),
   // Create (MESITA-6706): one big field that opens Add a place. A tab again
   // since MESITA-6886 (MESITA-6880 had put it inside Discover behind a bar),
-  // with Referrals inside it.
+  // with Referrals inside it (a modal since MESITA-6900).
   create: row("/add", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
@@ -145,7 +139,6 @@ const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "placeMenu",
   "app",
   "business",
-  "referrals",
   "create",
 ]);
 

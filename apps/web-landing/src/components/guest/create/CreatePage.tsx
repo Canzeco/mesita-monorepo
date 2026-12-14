@@ -22,6 +22,7 @@ import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 import { codeFromLink } from "@/lib/referral-code";
+import { openAppDialog } from "../app/open-app-dialogs";
 
 // THE CREATE PAGE (MESITA-6706): a photo page since MESITA-6836, the title,
 // one line, one big search field, what the AI gathers under it (MESITA-6711).
@@ -76,6 +77,14 @@ export function CreatePage() {
   // MESITA-6759: the code a referral link brought, /add?code=… or kept from /r/<CODE> (MESITA-6809).
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
+
+  // /referrals answers 308 to /add?referrals (MESITA-6900): open the
+  // Referrals modal once the shell's dialogs listen.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("referrals")) return;
+    const id = window.setTimeout(() => openAppDialog("referrals"), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     token.current = crypto.randomUUID();
