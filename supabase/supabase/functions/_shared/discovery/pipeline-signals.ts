@@ -203,7 +203,7 @@ export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
-/** Offers exponent (MESITA-5030). 0 means the multiplier is 1. */
+/** Payments exponent (MESITA-5030; code keys still say offers). 0 means the multiplier is 1. */
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
 /** Timing exponent (MESITA-5250, MESITA-5364, MESITA-5421): Timing = R^exp,
@@ -252,7 +252,7 @@ export type Recipe = {
   /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
   premierExp: number;
-  /** 0 means Offers is 1. Above 0, offer points raised to this. */
+  /** 0 means Payments is 1. Above 0, payment points raised to this. */
   offersExp: number;
   /** Timing exponent (MESITA-5250): score × max(0.01, Rush)^this. 0 = off.
    *  Absent on an old literal = 0. */
@@ -304,7 +304,7 @@ export function premierBoost(premierFactor: number, premierExp: number): number 
   return Math.pow(f, e);
 }
 
-/** Offer points ^ Offers exponent. Offer points are the number of vouchers
+/** Payment points ^ Payments exponent. Payment points are the number of vouchers
  *  a place has on, 0–4 (MESITA-5212; counted in catalog_rank_lanes). Exponent
  *  0 is 1, even when the place has nothing on. Exponent above 0 and no points is 0, so the score is 0. */
 export function offersMultiplier(points: number | null | undefined, offersExp: number): number {

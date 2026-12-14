@@ -411,7 +411,8 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "starsExp", label: "Stars exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
-  { key: "offersExp", label: "Offers exponent" },
+  // Shown as Payments; the stored key stays `offersExp` (renaming it resets live config).
+  { key: "offersExp", label: "Payments exponent" },
 ];
 
 /** A lane only the Map reads: its distance numbers are never scored. */
@@ -501,7 +502,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="mt-4 flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Stars × Foursquare × Offers × Timing × Proximity
+          Score = Premier × Google × Stars × Foursquare × Payments × Timing × Proximity
         </code>
         <Table>
           <THead>
@@ -561,7 +562,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}: × (1 + Foursquare raw
           score ^ this), so at most 2×; a place with no Foursquare score gets 1×.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
-          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
+          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Buy Credits and Pay Bill show the field, Not wired. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
           the average of the five periods in the Timing periods box, read from this hour on the place&apos;s own clock:
