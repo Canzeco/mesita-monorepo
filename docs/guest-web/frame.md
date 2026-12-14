@@ -29,7 +29,7 @@ Every guest header band and the phone header wear the `.guest-dark` class from `
 
 ## The modals' look
 
-Every modal of the frame shares one look (MESITA-6946, Pato on the Design canvas's Modals row: "now build all the modals in the guest app"; the place modal itself stays as it was): `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine (MESITA-6952, Pato: "don't use that wine ugly ass color on the modals"): actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed.
+Every modal of the frame shares one look (MESITA-6946, Pato on the Design canvas's Modals row: "now build all the modals in the guest app"; the place modal itself stays as it was): `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine (MESITA-6952, Pato: "don't use that wine ugly ass color on the modals"): actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed; Bid Credits stays blue.
 
 ## The app modals
 
@@ -45,7 +45,7 @@ Every modal of the frame shares one look (MESITA-6946, Pato on the Design canvas
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon (MESITA-6828). Referrals is this modal; there is no Referrals page (MESITA-6900). The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet: a Coming soon tag over the head, a black box with the bonus falling from 50% to 20% over 15 minutes in grey, five numbered steps and a black Got it.
+**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet in Bids' blue `#2563EB`, the one exception to the black modals (MESITA-6955, Pato: "bids must actually be blue"): a blue Coming soon tag over the head, a blue box with the bonus falling from 50% to 20% over 15 minutes in white, five numbered steps and a blue Got it.
 
 ## The place modal
 

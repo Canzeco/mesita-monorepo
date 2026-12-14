@@ -157,7 +157,7 @@ export function CodeField({
       data-create-code="open"
     >
       <label htmlFor="create-code" className="flex items-center gap-2 text-[15px] font-bold text-[#141414]">
-        <Ticket className="h-4 w-4 text-[#940543]" strokeWidth={2.2} aria-hidden />
+        <Ticket className="h-4 w-4 text-[#171717]" strokeWidth={2.2} aria-hidden />
         {t("guest.create.code.open")}
       </label>
       <div
