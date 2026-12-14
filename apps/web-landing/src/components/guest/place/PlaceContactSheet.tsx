@@ -11,7 +11,8 @@ import { PlaceSubpage } from "./PlaceSubpage";
 // CONTACT, a page at /place/<id>/contact (MESITA-4111; on the web since
 // MESITA-6437). The rows are the phone's (apps/mobile place-contact.tsx):
 // WhatsApp, Call, Instagram, Website, then Facebook, OpenTable, Uber Eats and
-// Google Maps, only those the place has, and only over a safe link.
+// Google Maps, only those the place has, and only over a safe link. Rows on
+// hairlines with rounded tiles, Call's pink (the Design canvas, MESITA-6948).
 
 /** OpenTable's country sites. */
 const OPENTABLE = [
@@ -112,7 +113,7 @@ export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; plac
     <PlaceSubpage title={t("contact")} placeName={place.name} placeRef={placeRef}>
       <div className="flex flex-col gap-3 px-4 py-2">
         {rows.length > 0 ? (
-          <ul className="bg-card divide-border divide-y overflow-hidden rounded-xl">
+          <ul className="divide-y divide-[#ececea] overflow-hidden rounded-2xl border border-[#ececea] bg-white">
             {rows.map((row) => {
               const external = !row.url.startsWith("tel:");
               return (
@@ -120,21 +121,23 @@ export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; plac
                   <a
                     href={row.url}
                     {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="hover:bg-muted flex w-full items-center gap-3 px-4 py-3 text-left transition"
+                    className="flex w-full items-center gap-3.5 px-4 py-3 text-left transition outline-none hover:bg-[#f6f6f4] focus-visible:bg-[#f6f6f4]"
                   >
-                    <span className="bg-muted text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                    <span
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${row.key === "phone" ? "bg-[#fef2f4] text-[#940543]" : "bg-[#f2f2f0] text-[#171717]"}`}
+                    >
                       {row.mark ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={row.mark} alt="" aria-hidden className="h-[18px] w-[18px]" />
+                        <img src={row.mark} alt="" aria-hidden className="size-[22px]" />
                       ) : (
-                        <row.Icon className="h-[18px] w-[18px]" aria-hidden />
+                        <row.Icon className="size-[19px]" strokeWidth={2} aria-hidden />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="text-foreground block truncate text-base font-semibold">{row.label}</span>
-                      {row.sub ? <span className="text-muted-foreground block truncate text-sm">{row.sub}</span> : null}
+                      <span className="block truncate text-[15px] font-bold text-[#171717]">{row.label}</span>
+                      {row.sub ? <span className="block truncate text-[13px] text-[#5c5c5c]">{row.sub}</span> : null}
                     </span>
-                    <ArrowUpRight className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+                    <ArrowUpRight className="size-4 shrink-0 text-[#5c5c5c]" strokeWidth={2.2} aria-hidden />
                   </a>
                 </li>
               );
