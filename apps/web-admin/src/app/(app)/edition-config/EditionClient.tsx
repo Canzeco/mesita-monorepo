@@ -2,8 +2,10 @@
 
 // Edition (MESITA-6908): the rules for what a person changes by hand.
 //
-// Four cards and one Save: the two safety checks, the kinds they refuse, the
-// photo limits, then what the checks refused. The save sends only the keys
+// Five cards and one Save: the two safety checks, the kinds they refuse, a
+// place's profile limits, a guest's, then what the checks refused. The
+// limits are the hand-edit rules docs/edition/hand-edits.md chose for the
+// page (MESITA-6925). The save sends only the keys
 // that changed with the stamp the page loaded; a stale stamp is refused 409
 // and nothing is written. `dirty` gates on loadError, so a failed read can
 // never overwrite the live settings (MESITA-737).
@@ -12,7 +14,7 @@
 // 2026-12-14): a count and the newest rows, never the photo or the text.
 
 import { useMemo, useState } from "react";
-import { Images, ListX, ShieldCheck, Tags } from "lucide-react";
+import { Images, ListX, ShieldCheck, Tags, UserRound } from "lucide-react";
 import {
   Chip,
   EmptyState,
@@ -41,6 +43,7 @@ import {
   type EditionConfig,
   type EditionLimits,
   type EditionRefusals,
+  type NumberKey,
 } from "./catalog";
 import { EDITION_FAQS } from "./faqs";
 
@@ -88,6 +91,17 @@ export function EditionClient({
     });
 
   const checksOff = !cfg.check_photos && !cfg.check_text;
+  const number = (key: NumberKey, label: string, hint: string) => (
+    <NumberField
+      label={label}
+      value={cfg[key]}
+      min={limits[key].min}
+      max={limits[key].max}
+      disabled={pending}
+      onChange={(v) => patch({ [key]: v } as Partial<EditionConfig>)}
+      hint={hint}
+    />
+  );
   const noneRefused = cfg.refused_categories.length === 0;
 
   return (
@@ -148,28 +162,26 @@ export function EditionClient({
 
       <SectionCard
         icon={<Images />}
-        title="Photo limits"
-        subtitle="What a place may upload by hand. A guest's profile photo is shrunk by the app to 512 px and capped by its bucket at 2 MB."
+        title="A place's profile"
+        subtitle="What an owner, an editor or a super-admin may save by hand in Business, on the web and the phone. Each cap can only go lower than the code's own; the editor's counters follow it."
       >
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <NumberField
-            label="Largest photo · MB"
-            value={cfg.max_photo_mb}
-            min={limits.max_photo_mb.min}
-            max={limits.max_photo_mb.max}
-            disabled={pending}
-            onChange={(max_photo_mb) => patch({ max_photo_mb })}
-            hint="A bigger file is refused before it is read. The photo bucket itself takes 8 MB at most."
-          />
-          <NumberField
-            label="Most photos in a gallery"
-            value={cfg.max_gallery_photos}
-            min={limits.max_gallery_photos.min}
-            max={limits.max_gallery_photos.max}
-            disabled={pending}
-            onChange={(max_gallery_photos) => patch({ max_gallery_photos })}
-            hint="A hand save with more photos is refused. Enrich keeps its own number."
-          />
+          {number("max_photo_mb", "Largest photo · MB", "A bigger file is refused before it is read. The photo bucket itself takes 8 MB at most.")}
+          {number("max_gallery_photos", "Most photos in a gallery", "A hand save with more photos is refused. Enrich keeps its own number.")}
+          {number("max_description_chars", "Longest description · characters", "A longer Presentation is refused. Enrich writes up to 2,000.")}
+          {number("max_tags", "Most tags", "A save with more tags is refused.")}
+          {number("max_families", "Most families", "A save with more families is refused. The database never holds more than 7.")}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        icon={<UserRound />}
+        title="A guest's profile"
+        subtitle="What a guest may save on their own profile in the phone app. A profile photo is shrunk by the app to 512 px and capped by its bucket at 2 MB."
+      >
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {number("max_guest_name_chars", "Longest first or last name · characters", "A longer name is cut to this length.")}
+          {number("instagram_photo_gap_minutes", "Wait between Instagram photo copies · minutes", "“Use my Instagram photo” again sooner is refused. Each copy is a paid read; the app's help line says once an hour.")}
         </div>
       </SectionCard>
 

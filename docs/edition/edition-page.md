@@ -6,7 +6,10 @@ Admin › Configurations › **Edition** (`/edition-config`, `apps/web-admin/src
 
 - **Safety checks:** **Check uploaded photos** and **Check edited text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
 - **Which kinds are refused:** one switch per moderation category, in plain words, each marked Photos and text or Text only. Sexual content, Sexual content involving minors, Graphic violence and Self-harm start on. With every kind off the checks refuse nothing and make no call; with both checks off the switches lock.
-- **Photo limits:** **Largest photo · MB** (1–8; the `place-images` bucket takes 8 MB at most) and **Most photos in a gallery** (1 to Enrich's own cap of 10). These were code constants until MESITA-6908; the gallery number is also what the Business editor's Photos box reads (`business-place-get`'s `fieldLimits.photos`). A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
+- **A place's profile:** **Largest photo · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Most photos in a gallery** (1–10), **Longest description · characters** (100–2000), **Most tags** (1–20) and **Most families** (1–7; the database refuses more than 7). Each was a code constant (the photo two until MESITA-6908, the rest until MESITA-6925); each range's ceiling is that constant, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`.
+- **A guest's profile:** **Longest first or last name · characters** (10–60; a longer name is cut, as it was at 60) and **Wait between Instagram photo copies · minutes** (10–1440, 60 by default; each copy is a paid read). The phone's help line still says once an hour. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
+
+Why every other hand-edit rule stays in code: [Every hand edit and its limits](hand-edits.md).
 - **Save.**
 - **Refusals:** how many edits the checks refused, and how many could not be checked, in the last 30 days, then the newest rows: when, the edit, the kinds, the place, the account.
 - **FAQs** (`faqs.tsx`).

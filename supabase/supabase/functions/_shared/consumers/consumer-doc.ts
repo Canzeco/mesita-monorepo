@@ -467,8 +467,9 @@ export async function claimInstagramPhotoAsk(
   admin: SupabaseClient,
   consumerId: string,
   at: Date = new Date(),
+  gapMs: number = PHOTO_ASK_GAP_MS,
 ): Promise<{ ok: true; claimed: boolean } | { ok: false; error: string }> {
-  const cutoff = new Date(at.getTime() - PHOTO_ASK_GAP_MS).toISOString();
+  const cutoff = new Date(at.getTime() - gapMs).toISOString();
   const { data, error } = await admin
     .from("consumer_instagram")
     .update({ instagram_photo_asked_at: at.toISOString() })

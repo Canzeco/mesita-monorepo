@@ -113,3 +113,23 @@ Deno.test("families with no vocabulary loaded is a 500, never a clear", async ()
     body: { ok: false, error: "Family vocabulary unavailable" },
   });
 });
+
+Deno.test("Edition's lowered caps refuse the whole save (MESITA-6925)", async () => {
+  const limits = { descriptionMax: 100, tagsMax: 2, familiesMax: 1 };
+  const one = (body: UpdateBody) => {
+    const r = buildPlaceUpdate(body, FAMILIES, limits);
+    assert(!r.ok, "expected a refusal");
+    return r.response.json();
+  };
+  assertEquals((await one({ id: "p1", description: "x".repeat(101) })).code, "description_too_long");
+  assertEquals((await one({ id: "p1", tags: ["a", "b", "c"] })).code, "too_many_tags");
+  assertEquals((await one({ id: "p1", family_keys: ["coffee", "tacos"] })).code, "too_many_families");
+  const at = buildPlaceUpdate({ id: "p1", description: "x".repeat(100), tags: ["a", "b"], family_keys: ["tacos"] }, FAMILIES, limits);
+  assert(at.ok, "a save at the caps goes through");
+});
+
+Deno.test("a cap above the code's own never widens it (MESITA-6925)", async () => {
+  const r = buildPlaceUpdate({ id: "p1", tags: Array.from({ length: 21 }, (_, i) => `t${i}`) }, FAMILIES, { tagsMax: 50 });
+  assert(!r.ok);
+  assertEquals((await r.response.json()).max, 20);
+});

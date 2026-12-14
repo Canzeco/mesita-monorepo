@@ -322,6 +322,11 @@ const CASES: Record<string, SectionCase> = {
         refused_categories: ["sexual", "sexual/minors", "violence/graphic", "self-harm"],
         max_photo_mb: 8,
         max_gallery_photos: 10,
+        max_description_chars: 2000,
+        max_tags: 20,
+        max_families: 7,
+        max_guest_name_chars: 60,
+        instagram_photo_gap_minutes: 60,
       });
       assertEquals(row.edition_config, { check_text: false });
     },

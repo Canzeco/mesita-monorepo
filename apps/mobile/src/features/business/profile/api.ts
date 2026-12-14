@@ -102,7 +102,7 @@ export async function getProfile(placeId: string, signal?: AbortSignal): Promise
     facets: p?.facets ?? [],
     limits: {
       placeNameMax: l.placeName?.max ?? 80,
-      descriptionMax: l.description?.max ?? 500,
+      descriptionMax: l.description?.max ?? 2000,
       tagsPerPlaceMax: l.tagsPerPlace?.max ?? 20,
       familiesPerPlaceMax: l.familiesPerPlace?.max ?? 7,
       photosMax: l.photos?.max ?? 10,
