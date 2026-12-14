@@ -30,8 +30,7 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
   const waiting = queue.ok ? queue.data.pending.length : 0;
 
   return (
-    // One masonry, three columns at xl (Pato, MESITA-3159: "keep the three
-    // columns"): Verification is a card among the others.
+    // One column (MESITA-6954): Verification is a card among the others.
     <AdminCards>
       {/* Verification only (MESITA-3157, Pato: "a box called Verification"):
           the owner, editors and the owner's Revoke are the Team card below (MESITA-6301). The design pass

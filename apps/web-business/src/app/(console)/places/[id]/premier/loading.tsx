@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export default function PremierLoading() {
   return (
     <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading Premier">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4 sm:gap-6">
         {[0, 1].map((n) => (
           <div key={n} className="border-border bg-card rounded-2xl border p-5 sm:p-7">
             <div className={cn(BONE_CLASS, "h-6 w-24")} />

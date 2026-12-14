@@ -4,7 +4,7 @@ Premier (`/places/<id>/premier`, `PremierPanel.tsx`) is the plan page: it shows 
 
 ## What it shows
 
-No numbers on top. **Free · Premier** sit side by side, full width from `lg` and stacked below: each with its price, its period, what it gives as a checklist and its button. Free is a white card; Premier is a dark card (`#141414`) with a gold button. The running plan reads "Current plan". Premier lists "Everything in Free", "High visibility on Home and Search" and "Marked Promoted to guests". Under the cards a footnote says what the plans do and the configured no-refunds line shows in the reader's language. The header wears "Until <date>" while a plan runs. Then the **Upgrades** table: the plan days running and queued, a table from `sm` and stacked rows below it; a row the owner bought reads "Bought".
+No numbers on top. **Free · Premier** are stacked, full width, at every width (MESITA-6954): each with its price, its period, what it gives as a checklist and its button. Free is a white card; Premier is a dark card (`#141414`) with a gold button. The running plan reads "Current plan". Premier lists "Everything in Free", "High visibility on Home and Search" and "Marked Promoted to guests". Under the cards a footnote says what the plans do and the configured no-refunds line shows in the reader's language. The header wears "Until <date>" while a plan runs. Then the **Upgrades** table: the plan days running and queued, a table from `sm` and stacked rows below it; a row the owner bought reads "Bought".
 
 Every level, date, amount and count comes from `business-premier-get`. Sentences come from the console's `premier` catalogs; plan names, buttons and labels stay English.
 

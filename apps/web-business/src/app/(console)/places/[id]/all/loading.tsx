@@ -2,10 +2,10 @@ import { BONE_CLASS } from "@/components/ui/manage";
 
 // All while the route answers (MESITA-5466), in the page's own shape
 // (MESITA-5807): two sections, each a heading and its line over the list, one
-// card of rows on a phone and tiles from `sm`, as ProductCatalog lays them.
+// card of rows at every width (MESITA-6954), as ProductCatalog lays them.
 const GRID =
-  "border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border sm:grid sm:grid-cols-2 sm:gap-4 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent xl:grid-cols-3 2xl:grid-cols-4";
-const TILE = "sm:border-border sm:bg-card flex gap-3 px-4 py-4 sm:flex-col sm:gap-4 sm:rounded-2xl sm:border sm:p-6";
+  "border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border";
+const TILE = "flex gap-3 px-4 py-4 sm:px-6";
 
 function Section({ tiles }: { tiles: number }) {
   return (
