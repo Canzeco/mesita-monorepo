@@ -31,6 +31,7 @@ select is(
     'consumer_instagram_claims.consumer_id',
     'consumer_notifications.consumer_id',
     'consumer_push_tokens.consumer_id',
+    'consumer_saved_addresses.consumer_id',
     'consumer_stripe_customers.consumer_id',
     'consumer_suspensions.consumer_id',
     'consumers.id',

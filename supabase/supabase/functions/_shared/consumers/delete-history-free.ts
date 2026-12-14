@@ -69,6 +69,7 @@ export const HISTORY = [
  * goes later, sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
  */
 export const PERSONAL = [
+  ["consumer_saved_addresses", "consumer_id"],
   ["consumer_calendar_feeds", "consumer_id"],
   ["consumer_notifications", "consumer_id"],
   ["consumer_push_tokens", "consumer_id"],

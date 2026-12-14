@@ -9,36 +9,46 @@ import { Window } from "@/components/window";
 import { trackEvent } from "@/lib/track";
 import { colors, pressedStyle } from "@/theme";
 
-import { cityOf } from "../cities";
+import { useGate } from "@/features/auth";
+
+import { cityOf, MONTERREY } from "../cities";
 import { CitiesList } from "../components/cities-list";
+import { SaveAddress } from "../components/save-address";
+import { ADDRESS_WORD, SavedAddressesList } from "../components/saved-addresses-list";
 import { findDevice, HERE } from "../device";
 import { useActiveLocation } from "../location-context";
 import { type Point } from "../model";
+import { type SavedAddress } from "../saved-addresses";
 import { useHereName } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 type Device = "idle" | "asking" | "denied" | "failed";
 /** How the guest chose, for location_gate_chosen (the web's lastChoiceSource). */
-type ChoiceSource = "device" | "city";
+type ChoiceSource = "device" | "city" | "saved";
 // Catalog keys (MESITA-5833).
 const HELP: Partial<Record<Device, string>> = {
   denied: "home.location.deniedHint",
   failed: "home.location.failedHint",
 };
 
-/** Where Home looks from (MESITA-6569): the phone's own place, or one of the
- *  web's cities. No search, no saved pins, no pin on the map. */
+/** Where Home looks from: the phone's own place, the guest's saved addresses
+ *  (MESITA-6914, signed in only) or one of the web's cities (MESITA-6569). A
+ *  saved address is a point, like Current location; a city is a circle
+ *  (MESITA-6912). "Save an address" opens the window's second step. */
 export function LocationScreen({ onDone }: { onDone: () => void }) {
   const t = useT();
   const { location, choose } = useActiveLocation();
+  const { member } = useGate();
   const [device, setDevice] = useState<Device>("idle");
+  const [saving, setSaving] = useState(false);
 
-  const done = (point: Point, name: string, source: ChoiceSource) => {
+  const done = (point: Point, name: string, source: ChoiceSource, savedId?: string) => {
     // Measured (MESITA-4542): the first point this guest ever chose, and how.
     if (location === null) trackEvent("location_gate_chosen", { source });
-    choose({ ...point, name });
+    choose(savedId ? { ...point, name, savedId } : { ...point, name });
     onDone();
   };
+  const pickSaved = (a: SavedAddress) => done({ lat: a.lat, lng: a.lng }, t(ADDRESS_WORD[a.kind]), "saved", a.id);
 
   // Asked at the moment of use, never at launch. Approximate is enough. A
   // guest who turned Location on in Settings since is not sent back there.
@@ -77,6 +87,13 @@ export function LocationScreen({ onDone }: { onDone: () => void }) {
   const here = location?.name === HERE;
   // "Current location" names its area under the fix, as the web's useHere.
   const hereName = useHereName(here ? location : null);
+  if (saving) {
+    return (
+      <Window title="Location" label="Location" onClose={onDone}>
+        <SaveAddress origin={location ?? MONTERREY} onBack={() => setSaving(false)} onSaved={pickSaved} />
+      </Window>
+    );
+  }
   return (
     <Window title="Location" label="Location" onClose={onDone}>
       <ScrollView>
@@ -89,6 +106,15 @@ export function LocationScreen({ onDone }: { onDone: () => void }) {
           chosen={here}
           onPress={() => void locate()}
           testID="use-device"
+        />
+        <SavedAddressesList
+          member={member}
+          chosenId={location?.savedId ?? null}
+          onPick={pickSaved}
+          onRenamed={(a) => {
+            if (a.id === location?.savedId) choose({ lat: a.lat, lng: a.lng, name: t(ADDRESS_WORD[a.kind]), savedId: a.id });
+          }}
+          onAdd={() => setSaving(true)}
         />
         <CitiesList
           cityId={cityOf(location)?.id ?? null}

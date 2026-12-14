@@ -9,11 +9,16 @@ import { loadEnrichmentConfigStrict } from "../_shared/enrich/enrichment-config.
 import { previewAddVerdict } from "../_shared/places/consumer-create-verdict.ts";
 import { consumePreviewQuota } from "../_shared/places/create-quota.ts";
 import {
+  classifyGoogleError,
   fetchLocationAnchor,
   fetchPlacePreview,
+  friendlyGoogleError,
+  GOOGLE_PLACES_AUTOCOMPLETE_URL,
   readGooglePlacesKey,
   stripPlacesPrefix,
 } from "../_shared/integrations/google/google-places.ts";
+import { googleFetch } from "../_shared/integrations/google/google-fetch.ts";
+import { applyPlacesAutocompleteRegion } from "../_shared/discovery/sourcing.ts";
 
 /**
  * Selection-time anchor read for a picked Location (consumed by the map
@@ -91,4 +96,58 @@ export async function runPlacePreview(
     config,
   );
   return json({ ok: true, preview: shown, addable });
+}
+
+/**
+ * Save an address's search (MESITA-6914): ONE Autocomplete (New) call per
+ * rested term, street addresses only (no places, no cities), biased to the
+ * guest's point. The pick ends the billing session with the anchor read
+ * above (same `sessionToken`), so a search costs one Details call.
+ */
+export const ADDRESS_TYPES = ["street_address", "premise", "subpremise", "route", "intersection"] as const;
+
+export async function runAddressSearch(
+  input: string,
+  sessionToken: string | undefined,
+  origin: { lat: number; lng: number } | null,
+): Promise<Response> {
+  const keyRes = readGooglePlacesKey();
+  if (!keyRes.ok) return keyRes.response;
+  const term = input.trim().slice(0, 200);
+  if (term.length < 2) return json({ ok: true, addresses: [] });
+  const body: Record<string, unknown> = { input: term, includedPrimaryTypes: [...ADDRESS_TYPES] };
+  const token = typeof sessionToken === "string" ? sessionToken.trim() : "";
+  if (token) body.sessionToken = token;
+  applyPlacesAutocompleteRegion(body, origin);
+  try {
+    const r = await googleFetch(GOOGLE_PLACES_AUTOCOMPLETE_URL, { apiKey: keyRes.key, body });
+    if (!r.ok) {
+      const text = await r.text();
+      const code = classifyGoogleError(r.status, text);
+      return json({ ok: false, code, error: friendlyGoogleError(code, r.status, text) }, 502);
+    }
+    const data = (await r.json()) as {
+      suggestions?: Array<{
+        placePrediction?: {
+          placeId?: string;
+          structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } };
+          text?: { text?: string };
+        };
+      }>;
+    };
+    const addresses = (data.suggestions ?? [])
+      .map((s) => s.placePrediction)
+      .filter((p): p is NonNullable<typeof p> => !!p?.placeId)
+      .map((p) => ({
+        placeId: stripPlacesPrefix(p.placeId ?? ""),
+        mainText: p.structuredFormat?.mainText?.text ?? p.text?.text ?? "",
+        secondaryText: p.structuredFormat?.secondaryText?.text ?? "",
+      }))
+      .filter((a) => a.placeId && a.mainText)
+      .slice(0, 8);
+    return json({ ok: true, addresses });
+  } catch (err) {
+    console.error("[consumer-places-suggest] address search unreachable:", err instanceof Error ? err.message : String(err));
+    return json({ ok: false, code: "google_unreachable", error: "Search is unavailable right now. Try again." }, 502);
+  }
 }
