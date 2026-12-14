@@ -7,7 +7,7 @@ When a Mesita link is pasted into WhatsApp, iMessage or any chat, the chat shows
 - **Size.** 1200×630, the standard large preview.
 - **The words stay English.** A crawler has no language, so a card's title, line and drawn words are English in every market. Only the browser tab's title follows the visitor's language.
 - **A chat keeps the first card it saw.** WhatsApp and others store a link's preview by its address and do not ask again. So a card that can change has more than one address, and a page waits long enough for its data that the first card is the right one.
-- **Drawn on mesita.ai.** `next/og` draws each card on the server (`apps/web-landing/src/app/og/`). Nothing about a place or a gift is sent to an outside image service.
+- **Drawn on mesita.ai.** `next/og` draws each card on the server (`apps/web-landing/src/app/og/`). Nothing about a place, a gift or a code is sent to an outside image service.
 - **A photo card is a JPEG.** `next/og` makes a PNG, and a PNG with a photo in it runs past about 300 KB, where WhatsApp drops the preview. `jpegResponse` in `lib/og-draw.ts` re-encodes it with `sharp` (quality 80, mozjpeg). Both routes run on Node for that.
 - **Fonts.** Fraunces for the big line and Inter for the rest, fetched from Google as TrueType at run time and kept for the server instance (`loadGoogleFont`). A font that fails to load is retried on the next card; the card is drawn without it.
 - **The fallback is always the site's card.** A link that is gone, a read that fails, a missing photo or a failed draw answers a 302 to `/opengraph-image`. A card never shows an error.
@@ -19,7 +19,7 @@ When a Mesita link is pasted into WhatsApp, iMessage or any chat, the chat shows
 | --- | --- | --- |
 | A place, `/place/<slug>` | `/og/place/<slug>.jpg`: the place's photo, name, line and the Mesita mark | The place's name; price · family · zone |
 | A gift, `/g/<key>` | `/og/gift/<key>.jpg`: the amount, the place, the sender and the place's photo | "MX$100 of credit at Orinoco"; "From Patricio on Mesita. Get the app to take it." |
-| A referral code, `/r/<CODE>` | The site's card | The site's own |
+| A referral code, `/r/<CODE>` | `/og/referral/<CODE>.jpg`: the code large on Mesita's wine, the logo and the discount | "Code PATO: 20% off adding your restaurant to Mesita"; add it with the code and pay 20% less |
 | Anything else on mesita.ai | The site's card | The site's own |
 
 ## A place
@@ -52,7 +52,15 @@ The page itself is [Guest web › A gift](../guest-web/links.md#a-gift-gtoken).
 
 ## A referral code
 
-A referral link has no card of its own yet: `/r/<CODE>` sets only its tab title, so a chat shows the site's card and the site's title and line. Its own card, with the code on it, is MESITA-6906.
+`lib/referral-link-card.ts` writes the tags and `app/og/referral/[file]/route.tsx` draws the picture (MESITA-6906).
+
+- **The card.** Mesita's wine (`#940543`) edge to edge: the white logo and "Referral code" across the top, the code large on a white ticket, and "20% off adding your restaurant to Mesita" with "mesita.ai" at the bottom. A longer, older code steps down in size. No referrer name or photo.
+- **Title and description.** "Code PATO: 20% off adding your restaurant to Mesita" and "Add your restaurant on mesita.ai or in the Mesita app with code PATO and pay 20% less, on its first year of Premier too."
+- **Where the data comes from.** The anonymous code check `/add` makes (`consumer-place-create-anonymous-get` with `partner_code`), run on the server with a 4-second wait; its percent is the server's. The answer is kept ten minutes, because the check counts ten a day for an address and the server's address is shared.
+- **Fallback.** A code that is unknown, ended or expired, codes switched off, or a string that could never be a code gets the site's card and the site's tags. A failed or late read still draws the code's card with 20%, the twin of `PARTNER_DISCOUNT_PERCENT` (a test fails when they differ), because a chat keeps the first card it saw.
+- **Cache.** An hour, since a code can end. The address carries `?v=1`.
+
+The page itself is [Guest web › A referral link](../guest-web/links.md#a-referral-link-rcode).
 
 ## The site's card
 
