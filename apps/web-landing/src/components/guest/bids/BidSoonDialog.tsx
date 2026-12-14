@@ -11,7 +11,7 @@ import { CloseButton, ModalHead, PRIMARY_INK, Steps } from "../modal/parts";
 // of how it works"): the phone's bid-soon sheet
 // (apps/mobile/src/features/pay/screens/bid-soon-screen.tsx) on the web. A
 // Soon tag, the title and one line, the black box with the bonus falling
-// from 50% to 20% over 15 minutes, then five steps. Got it closes. The
+// from 50% to 20% over the hour, 1 point every 2 minutes, then five steps. Got it closes. The
 // Design canvas's look since MESITA-6946. No server read:
 // bids are off at launch. A place's Bid Credits opens it (openBidsSoon); the
 // one BidSoonDialog in the shell listens, as AppDialogs does.
@@ -30,9 +30,8 @@ const STEPS = [
   ["none", "noneLine"],
 ] as const;
 
-// A quarter of the line falls (15 of the bid's 60 minutes), the rest holds.
-const ELBOW = 8 + 310 * 0.25;
-const LINE = `M8 10 L${ELBOW} 64 L318 64`;
+// One straight fall over the bid's whole hour (MESITA-6953).
+const LINE = "M8 10 L318 64";
 
 export function BidSoonDialog() {
   const t = useT();

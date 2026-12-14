@@ -5,10 +5,10 @@
 //
 //   1  at the start                "New bid · MX$1,000 at 50% · 60 minutes"
 //   2  halfway down the fall       "Bid now at 35% · MX$1,350 credit"
-//      (bonus <= start - trunc((start - floor) / 2): 35%, minute 7.5)
-//   3  in the last 5 minutes       "Last 5 minutes: MX$1,000 at 20%"
-//      (from minute 55, counted from expires_at, after 45 minutes at the
-//      floor: MESITA-6762, MESITA-6777)
+//      (bonus <= start - trunc((start - floor) / 2): 35%, minute 30)
+//   3  in the last 5 minutes       "Last 5 minutes: MX$1,000 at 22.5%"
+//      (from minute 55, counted from expires_at; the bonus reaches 20% as
+//      the bid ends: MESITA-6762, MESITA-6953)
 //
 // THE RULES
 //   · Only the cron sends (cron-bid-pushes, every minute, job push-bids).

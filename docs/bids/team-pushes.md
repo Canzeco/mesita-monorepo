@@ -34,8 +34,8 @@ Each place a bid was sent to hears about it three times while the bid is live, a
 | Stage | When | English text |
 | --- | --- | --- |
 | 1 | at the start | "New bid · MX$1,000 at 50% · 60 minutes" (`bid.team_new`) |
-| 2 | when the bonus is halfway down its fall: at or under start − (start − floor) / 2, as integers, which is 35% and minute 7.5 with today's numbers | "Bid now at 35% · MX$1,350 credit" (`bid.team_sixty`) |
-| 3 | in the bid's last 5 minutes (`LAST_MINUTES`), counted from `expires_at`: minute 55 of the hour, after 45 minutes at the floor | "Last 5 minutes: MX$1,000 at 20%" (`bid.team_last`) |
+| 2 | when the bonus is halfway down its fall: at or under start − (start − floor) / 2, as integers, which is 35% and minute 30 with today's numbers | "Bid now at 35% · MX$1,350 credit" (`bid.team_sixty`) |
+| 3 | in the bid's last 5 minutes (`LAST_MINUTES`), counted from `expires_at`: minute 55 of the hour, the bonus at 22.5% and still falling | "Last 5 minutes: MX$1,000 at 22.5%" (`bid.team_last`) |
 
 Every number is the bid's own at the moment of the push: the amount, the bonus now as a whole percent rounded down, the credit, the minutes left. The title is the place's name ("Mesita" without one). The sentences exist in en, es-MX ("Nueva oferta…", "La oferta va en…", "Últimos 5 minutos…") and pt-BR; each member gets their own language.
 

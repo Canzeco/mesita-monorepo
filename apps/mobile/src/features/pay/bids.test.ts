@@ -1,6 +1,6 @@
 // MONEY (MESITA-6543): the falling bonus the bid screens tick between two
 // reads is the server's rule (bidBonusBps, _shared/wallet/bids.ts): 50%
-// falling 2 points a minute to 20%, where the bid ends (MESITA-6762),
+// falling 1 point every 2 minutes to 20%, where the bid ends (MESITA-6953),
 // paid in whole pesos, rounded down. MX$1,000 at 70.42% is MX$1,704.
 
 import { amountsFor, bidCurrencyFor, bonusBpsAt, bonusCentsAt, middleAmount, type Bid, type BidPlace } from "./bids";
@@ -10,16 +10,17 @@ const live = (secondsLeft: number, bonusBps: number): Pick<Bid, "status" | "bonu
   bonus_bps: bonusBps,
   seconds_left: secondsLeft,
   floor_bps: 2000,
-  decay_bps_per_min: 200,
+  decay_bps_per_min: 50,
 });
 
-test("a live bid's bonus falls 2 points a minute from the server's read and stops at 20%", () => {
+test("a live bid's bonus falls 1 point every 2 minutes from the server's read and stops at 20%", () => {
   const readAt = 1_000_000;
-  expect(bonusBpsAt(live(900, 5000), readAt, readAt)).toBe(5000);
-  expect(bonusBpsAt(live(900, 5000), readAt, readAt + 60_000)).toBe(4800);
-  expect(bonusBpsAt(live(900, 5000), readAt, readAt + 15 * 60_000)).toBe(2000);
+  expect(bonusBpsAt(live(3600, 5000), readAt, readAt)).toBe(5000);
+  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 2 * 60_000)).toBe(4900);
+  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 30 * 60_000)).toBe(3500);
+  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 60 * 60_000)).toBe(2000);
   // Never under the floor, however long the phone waits for the next read.
-  expect(bonusBpsAt(live(900, 5000), readAt, readAt + 45 * 60_000)).toBe(2000);
+  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 90 * 60_000)).toBe(2000);
   // Never above what the server read, even with a clock that ran back.
   expect(bonusBpsAt(live(600, 4000), readAt, readAt - 60_000)).toBe(4000);
 });

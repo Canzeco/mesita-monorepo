@@ -102,8 +102,8 @@ select is((select array[status, currency, amount_cents::text] from public.wallet
 
 -- ━━━ Accepting ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- 4.5 minutes in: 41%, so US$20.50 of bonus, paid as US$20.
-update public.wallet_bids set created_at = now() - interval '270 seconds', expires_at = now() - interval '270 seconds' + interval '60 minutes'
+-- 18 minutes in, at 1 point every 2 minutes: 41%, so US$20.50 of bonus, paid as US$20.
+update public.wallet_bids set created_at = now() - interval '1080 seconds', expires_at = now() - interval '1080 seconds' + interval '60 minutes'
  where id = (select id from bid_us);
 create temp table won as
   select public.wallet_bid_accept_open((select id from bid_us), '00000000-0000-4000-8000-000000016773', 'acct_test_6773a') as r;
