@@ -1,25 +1,12 @@
 "use client";
 
-// Activity's pills (MESITA-6781, Pato's canvas 2026-12-11; a strip of
-// loose tabs since MESITA-6731). The old Monitor pages keep their own
-// addresses; one menu row lights on all of them and this row moves between
-// them, with the page's period at its end (PeriodPicker portals into
-// PERIOD_SLOT_ID). Below `md` the pills are one black select beside it. Bids
-// only with its flag (MESITA-6544). Until payments are on, the money pages
-// wear a lock (MESITA-6729) and open the "Set up payments" panel.
+// The console's pill row and pill select (MESITA-6781). Activity's own pill
+// strip is gone (MESITA-6846: each Activity page is its own menu row); Profile's
+// sections and the period picker still draw with these.
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { CaretDownIcon, LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
-import { PAYMENTS_LOCKED_TABS, placeTabHref, type PlaceTab } from "@/lib/routes";
-import { usePaymentsLocked } from "@/lib/shell-place";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { PERIOD_SLOT_ID } from "./HeaderActions";
-import { PLACE_TAB_META } from "./place-tab-meta";
-
-const STRIP: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "payouts"];
 
 /** A row of pills on one white capsule; below `md` a PillSelect stands in. */
 export const PILL_ROW_CLASS = "scrollbar-none border-border bg-card hidden min-w-0 gap-0.5 overflow-x-auto rounded-full border p-1 md:flex";
@@ -30,48 +17,6 @@ export const pillClass = (on: boolean) =>
     FOCUS_RING_CLASS,
     "focus-visible:ring-inset focus-visible:ring-offset-0",
   );
-
-export function PerformanceTabs({ placeId }: { placeId: string }) {
-  const router = useRouter();
-  const tab = usePlaceTab();
-  const flags = usePlaceTabFlags();
-  const tabs = STRIP.filter((k) => k !== "past-bids" || flags.bids);
-  const locked = usePaymentsLocked(placeId);
-  return (
-    <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
-      <nav
-        aria-label="Activity"
-        className={PILL_ROW_CLASS}
-      >
-        {tabs.map((k) => {
-          const on = k === tab;
-          const lock = locked && PAYMENTS_LOCKED_TABS.includes(k);
-          return (
-            <Link
-              key={k}
-              href={placeTabHref(placeId, k)}
-              aria-current={on ? "page" : undefined}
-              className={pillClass(on)}
-            >
-              {lock ? <LockSimpleIcon size={14} weight="bold" aria-label="Locked" /> : null}
-              {PLACE_TAB_META[k].label}
-            </Link>
-          );
-        })}
-      </nav>
-      <PillSelect
-        dark
-        label="Page"
-        className="flex-1 md:hidden"
-        value={tab ?? "customers"}
-        // Card payments has no pill; its select still names it.
-        options={(tab && !tabs.includes(tab) ? [...tabs, tab] : tabs).map((k) => [k, PLACE_TAB_META[k].label])}
-        onPick={(k) => router.push(placeTabHref(placeId, k))}
-      />
-      <div id={PERIOD_SLOT_ID} className="flex-1 empty:hidden md:flex-none" />
-    </div>
-  );
-}
 
 /** One native select drawn as a pill: the page picker on a phone, the period,
  *  and Profile's box picker on a phone. */

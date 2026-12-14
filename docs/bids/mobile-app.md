@@ -2,6 +2,8 @@
 
 The guest's side of Bids lives in the phone app (`apps/mobile`): a blue tile on the Pay tab, a screen to send a bid, a page to pick places, the live bid with its falling bonus, and the bid's ticket. Every number on these screens is the server's; the phone only formats and ticks it. With the `bids` flag off, `consumer-bids-list` answers 404 `not_available` and the phone shows no Bid Credits tile, no Bids tab and no live bid. The place screen draws its Bid Credits button only where the place read's `bids` is true ([How a bid works](overview.md)).
 
+**At launch Bids are coming soon** (MESITA-6839): with `BIDS_SOON` true (`src/lib/bids-soon.ts`, re-exported by `features/pay`), Pay's tile and the place screen's button draw at every place with a Coming soon tag, and every Bid Credits tap opens `/pay/bid-soon` (`bid-soon-screen.tsx`) as a modal sheet titled How it works (`presentation: "modal"`, MESITA-6887): a Soon pill, one line, the bonus falling from 50% to 20%, the five steps and Got it, all from the `bids.soon.*` words, with no server read and no sign-in. The screens below are the ones a live bid uses once the flag is back on ([Bids](README.md)).
+
 Bid Credits is **blue** everywhere (`colors.bid`, white words; the soft pill is `colors.onBidSoft`). Yellow belongs to Premier.
 
 ## One read

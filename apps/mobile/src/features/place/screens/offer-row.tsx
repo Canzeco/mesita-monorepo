@@ -5,6 +5,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
+import { BIDS_SOON } from "@/lib/bids-soon";
 import { TEN_MIN, useTenMinuteClock } from "@/lib/ten-minute-clock";
 import { colors, pressedSoft, radius, space, tileHeight } from "@/theme";
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
@@ -65,8 +66,9 @@ export function OfferRow({
   // still draws when Off, so a reservations-only place says it has none.
   const reserveLive = table !== null || row.reserve.works;
   const offersLive = row.offers.works || row.offers.loading;
-  // Bid Credits only where the place read's `bids` is true (MESITA-6568).
-  const bidLive = place.bids === true;
+  // Bid Credits only where the place read's `bids` is true (MESITA-6568);
+  // while bids are coming soon (MESITA-6839) at every place, marked Soon.
+  const bidLive = BIDS_SOON || place.bids === true;
   // The bonus time on the device's clock, read again every ten minutes.
   const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
@@ -137,12 +139,17 @@ export function OfferRow({
         {bidLive ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bid Credits: name an amount and let places compete with a bonus"
+            accessibilityLabel={BIDS_SOON ? `Bid Credits, ${t("bids.soon.soon")}` : "Bid Credits: name an amount and let places compete with a bonus"}
             onPress={onBid}
             style={({ pressed }) => [styles.button, styles.bidButton, pressed && pressedSoft]}
           >
             <Icon strokeWidth={2.25} name="hand-coins" size={18} color={colors.onBid} />
             <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>Bid Credits</Text>
+            {BIDS_SOON ? (
+              <View style={styles.soon}>
+                <Text role="paySmall" tone="bid" numberOfLines={1}>{t("bids.soon.soon")}</Text>
+              </View>
+            ) : null}
           </Pressable>
         ) : null}
       </View>
@@ -161,6 +168,8 @@ const styles = StyleSheet.create({
   reserveButton: { backgroundColor: colors.reserve },
   buyButton: { backgroundColor: colors.prepay },
   bidButton: { backgroundColor: colors.bid },
+  // Coming soon (MESITA-6839): a small white tag on the button's top edge.
+  soon: { position: "absolute", top: -8, right: 6, paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.bid },
   // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
   creditsRow: { backgroundColor: colors.credits, alignItems: "center", paddingHorizontal: space.md, gap: space.md },
   creditsWords: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2 },

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
+import { useT } from "@/i18n/useT";
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
+import { openBidsSoon } from "../bids/BidSoonDialog";
 
 import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
@@ -15,9 +17,10 @@ import { shareOrCopy } from "./share";
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
 // Share, Maps, Contact and a menu work on the web; Like, Reserve, Buy
-// Credits, Bid Credits (MESITA-6565, drawn only where the place read's `bids`
-// is true, MESITA-6568) and Credits wear the phone mark and open the download
-// page, /app. Upgrade sits in the dots menu (PlaceMoreMenu.tsx, MESITA-6568)
+// Credits and Credits wear the phone mark and open the download page, /app.
+// Bid Credits is coming soon at launch (MESITA-6839): drawn at every place
+// with a Coming soon tag, it opens the How it works modal (BidSoonDialog,
+// MESITA-6887). Upgrade sits in the dots menu (PlaceMoreMenu.tsx, MESITA-6568)
 // and opens /app too. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
@@ -31,6 +34,7 @@ export function useGuestPlaceActions(
 ): { actions: PlaceActions; sheets: ReactNode } {
   const router = useRouter();
   const t = usePlaceCopy();
+  const guestT = useT();
   const contactPath = placeContactPath(placeRef);
 
   useEffect(() => {
@@ -79,8 +83,9 @@ export function useGuestPlaceActions(
     onContact: () => router.push(contactPath),
     onShare,
     onReserve: () => openAppDialog("reserve", place.name ?? undefined),
-    // Bids are on (MESITA-6875): Bid Credits opens the Discounts app modal, as Buy Credits.
-    onBidCredits: () => openAppDialog("discounts", place.name ?? undefined),
+    // Coming soon (MESITA-6839): the How it works modal (MESITA-6887), not the app.
+    onBidCredits: openBidsSoon,
+    bidsSoon: guestT("guest.bidsSoon.soon"),
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;

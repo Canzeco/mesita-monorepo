@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 
-import { legacyPayTarget } from "@/features/pay";
+import { BID_HREF, legacyPayTarget } from "@/features/pay";
 import { PayScreen } from "@/features/pay/screens/pay-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -30,7 +30,7 @@ export default function Route() {
       onCard={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onMethod={() => router.push("/me/card")}
       onTickets={() => router.push("/me/tickets")}
-      onBid={() => router.push("/pay/bid")}
+      onBid={() => router.push(BID_HREF)}
     />
   );
 }
