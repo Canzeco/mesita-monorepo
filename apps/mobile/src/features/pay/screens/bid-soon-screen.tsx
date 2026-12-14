@@ -38,6 +38,8 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
           <View>
             <Text role="voucherSize" tone="onBid" style={styles.kicker}>{t("bids.soon.yourBonus")}</Text>
             <Text role="payLine" tone="onBid">{t("bids.soon.starts")}</Text>
+            {/* A worked example, so +100% reads as money the guest gains, never loses (MESITA-6965). */}
+            <Text role="body" tone="onBid" style={styles.example}>{t("bids.soon.example")}</Text>
           </View>
           <View accessible accessibilityRole="image" accessibilityLabel={t("bids.soon.starts")} style={styles.chart}>
             <Svg width="100%" height="100%" viewBox="0 0 326 112">
@@ -46,8 +48,8 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
               <Circle cx={8} cy={10} r={6} fill={colors.onBid} />
               <Circle cx={318} cy={88} r={6} fill={colors.onBid} />
             </Svg>
-            <Text role="payTitle" tone="onBid" style={styles.start}>100%</Text>
-            <Text role="payTitle" tone="onBid" style={styles.end}>20%</Text>
+            <Text role="payTitle" tone="onBid" style={styles.start}>+100%</Text>
+            <Text role="payTitle" tone="onBid" style={styles.end}>+20%</Text>
           </View>
           <View style={styles.axis}>
             <Text role="button" tone="onBid">{t("bids.soon.now")}</Text>
@@ -87,6 +89,7 @@ const styles = StyleSheet.create({
   kicker: { marginBottom: space.xs },
   chart: { width: "100%", aspectRatio: 326 / 112 },
   start: { position: "absolute", left: "7%", top: 0 },
+  example: { marginTop: 6 },
   end: { position: "absolute", right: 0, top: "46%" },
   axis: { flexDirection: "row", justifyContent: "space-between" },
   steps: { borderRadius: 10, backgroundColor: colors.paper },
