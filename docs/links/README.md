@@ -9,8 +9,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 ## The rules every link follows
 
 - **What is shared is always an `https://mesita.ai/…` address.** It works for anyone, on any phone or computer.
-- **An https link opens the web, even on a phone that has the app.** A phone opens a site's links in an app only when the site and the app both say so. The app says so only in its preview and production Android builds, for four kinds of address (a place, a ticket, the two Me › Referrals paths), and the iPhone app says nothing yet. The site's two association files are served only once the Apple Team ID and the Android fingerprint are set in its env; until then both answer 404 and no https link opens the app by itself (MESITA-5843). A gift link and a referral link are not among the four, so they stay on the web even after that.
-- **On an iPhone every https link opens the web first.** The iPhone app declares no Associated Domains yet (MESITA-5843). On Android only the four kinds above can ever open the app directly.
+- **An https link opens the app only where the site and the app both say so.** The site says so: mesita.ai serves its two association files for a place, a gift, a ticket and the two Me › Referrals paths (MESITA-6907). The app says so only in its preview and production Android builds, and a build knows the addresses it was made with: a place, a ticket and Referrals today, a gift from the next native build. The iPhone app says nothing yet, because that takes one build Pato signs in to Apple for ([Routing](../mobile-app/routing.md#incoming-links)); until then an https link on an iPhone opens the web. A referral link is left out on purpose and always opens the web. A phone checks the files when the app is installed or updated.
 - **The way into the app is `mesita://`.** Each page on mesita.ai that the app can also show carries one line, "Have the app? Open it there": the same path as a `mesita://` link (`guestAppLink` in `apps/web-landing/src/lib/app-return.ts`). A phone with the app opens it there; a phone without it does nothing, which is why the page never leaves by itself.
 - **Nothing follows a guest through the store.** There is no deferred deep link. Someone who installs the app from a link's page opens the link again afterwards.
 - **The web is browse-only.** On mesita.ai a visitor can look at places, search the map and add a place. Taking a gift, reserving, buying or bidding credits, paying a bill, tickets and Me are the app's.
@@ -23,7 +22,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 | Link | Who makes it | On the web | In the app |
 | --- | --- | --- | --- |
 | Gift, `mesita.ai/g/<key>` | Mesita, when a guest sends credit | The gift card, read-only, and Get the app | The gift, and **Take** |
-| Referral, `mesita.ai/r/<CODE>` | The referrer picks the code; Share adds the link | The code, Copy code, Add a place with this code, Get the app | Add a place with the code typed |
+| Referral, `mesita.ai/r/<CODE>` | The referrer picks the code; Share adds the link | The code, Copy code, Add a place with this code, Get the app | Add a place with the code typed, from the page's `mesita://` line only |
 | Place, `mesita.ai/place/<slug>` | Share on any place card or place screen | The place's page, read-only | The place screen |
 | Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Tickets › Reservations, or that reservation |
 | Table QR, `/pay/place/<id>`, `/pay/bill/<id>` | Old printed codes | "This link opens in the Mesita app." | Pay Bill, on that place or bill |
@@ -34,7 +33,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 A gift is **only a link**. Mesita makes it by itself the moment a guest sends credit: `mesita.ai/g/` and six random letters and digits (`mintGiftToken`). There is no gift code to type and no field anywhere to type one, because the link is money for whoever opens it first: it is a secret, not a name. The sender shares it from the Send screen or from the gift's ticket, as "A {amount} gift card for {place} on Mesita: {link}".
 
 - **Without the app.** mesita.ai shows the gift card: the place, the amount, who sent it and its status (Sent, Received or Taken back). An open gift has one button, **Get the app to take it**, and the line "After installing, open this link again." The friend installs, signs in and opens the same link again.
-- **With the app.** The link still opens that web page first. One tap on "Have the app? Open it there" opens the app on the gift (`mesita://g/<key>` → `/pay/gift/<key>`), where **Take** moves the credit to the friend.
+- **With the app.** An Android build made since MESITA-6907 opens the link straight on the gift (`/pay/gift/<key>`), where **Take** moves the credit to the friend. On an iPhone, and on an older Android build, the link opens that web page first, and one tap on "Have the app? Open it there" opens the app on the gift (`mesita://g/<key>`).
 - **On the web a gift can only be looked at.** It is never taken there.
 
 The key, its storage, the wrong-key cap and the previews are [Gift links](../gifts/gift-links.md); the web page's states are [Guest web › A gift](../guest-web/links.md#a-gift-gtoken).
@@ -57,7 +56,7 @@ How a code is shaped, read and renewed is [The code](../referrals/code.md); the 
 Share on a place card (Home, Search, Me › Saved) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
 
 - **On the web** it is the place's own page, read-only. Like, Reserve and Buy Credits open a Get the app window ([A place on the web](../guest-web/place.md)).
-- **In the app** it is the place screen. A place is one of the four addresses an Android build may open straight from the https link once the association files are served.
+- **In the app** it is the place screen. An Android build opens it straight from the https link; an iPhone opens the web page first, until the iOS build that declares the domain.
 
 ## A reservation
 
