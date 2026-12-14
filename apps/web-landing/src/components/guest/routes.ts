@@ -64,9 +64,10 @@ export const ROUTE_MAP = {
   // Its own tab since MESITA-6877 (Pato: the menu is Discover · Create ·
   // Referrals · Get App).
   referrals: row("/referrals", "referrals", "tab", null),
-  // Create (MESITA-6706): one big field that opens Add a place. The phone
-  // bar's first tab since MESITA-6826, so the bar shows on it.
-  create: row("/create", "create", "tab", null),
+  // Create (MESITA-6706): one big field that opens Add a place. A page inside
+  // Discover since MESITA-6880 (Pato: "not own page, it must go inside
+  // discover"): Discover's Create bar opens it and Discover stays lit.
+  create: row("/create", "home", "page", "home"),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

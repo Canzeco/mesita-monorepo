@@ -9,8 +9,8 @@ import { TopBar } from "./shell/TopBar";
 // THE GUEST WEB'S FRAME (MESITA-6431, MESITA-6435, MESITA-6480): the frame
 // every guest page fills.
 //
-//   md and up   the 72px ink top bar across the window (shell/TopBar,
-//               MESITA-6611; MESITA-6563's 96px side menu is gone), then the
+//   md and up   the 72px white top bar across the window (shell/TopBar,
+//               MESITA-6879; the side menu of MESITA-6673 is gone), then the
 //               page under it; an open place is a white modal centred over a
 //               dark scrim (overlay/SlideOverShell)
 //   below md    one column: the page (Home and App draw the phone app's
@@ -26,7 +26,7 @@ import { TopBar } from "./shell/TopBar";
 // About, the landing drawn in the centre, keeps its own pink tokens.
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col md:flex-row" data-guest-shell>
+    <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
       <TopBar />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
