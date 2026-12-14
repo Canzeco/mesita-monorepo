@@ -64,6 +64,7 @@ function Get({ href, icon, label }: { href: string | null; icon: ReactNode; labe
 
 function Card({
   photo,
+  photoPosition = "object-center",
   eyebrow,
   title,
   children,
@@ -71,6 +72,7 @@ function Card({
   data,
 }: {
   photo: string;
+  photoPosition?: string;
   eyebrow: string;
   title: string;
   children?: ReactNode;
@@ -82,7 +84,7 @@ function Card({
       className="relative isolate flex min-h-[300px] flex-1 flex-col justify-end overflow-hidden rounded-[20px] bg-[#141414] p-5 text-white"
       {...{ [data]: true }}
     >
-      <Image src={photo} alt="" fill sizes="100vw" className="-z-20 object-cover" />
+      <Image src={photo} alt="" fill sizes="100vw" className={`-z-20 object-cover ${photoPosition}`} />
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.94),rgba(0,0,0,0.78)_40%,rgba(0,0,0,0.25)_68%,rgba(0,0,0,0)_85%)]"
@@ -129,7 +131,9 @@ export function PhoneApps() {
         </p>
       </Card>
       <Card
-        photo="/business/hero.webp"
+        // A happy chef-owner at the pass (MESITA-6855, generated).
+        photo="/guest/business-owner.webp"
+        photoPosition="object-[50%_20%]"
         eyebrow={`${t("guest.nav.business")} · ${t("guest.apps.business")}`}
         title={t("guest.apps.aboutLine")}
         buttons={
