@@ -1,6 +1,6 @@
 # Money and Notifications settings
 
-Two settings sections the server reads on every call, with no cache: the **money** switches, edited on Configurations › Offers, and the **notifications** switches (which events send a push), edited on System › Notifications. A saved value is obeyed from the next request. This page describes both sections and the console cards that edit them.
+Two settings sections the server reads on every call, with no cache: the **money** switches, edited on Configurations › Payments, and the **notifications** switches (which events send a push), edited on System › Notifications. A saved value is obeyed from the next request. This page describes both sections and the console cards that edit them.
 
 ## Money
 
@@ -30,7 +30,7 @@ The read also carries `fx`: the newest stored row of `fx_daily_rates` for each v
 
 ### The Money card
 
-The **Money** card on Configurations › Offers (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments-config/money-config.ts`) edits the section for every place:
+The **Money** card on Configurations › Payments (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments/money-config.ts`) edits the section for every place:
 
 - **Pause buying**, **Apple Pay** and **Google Pay** switches.
 - **Ticket window**: the pay window. Its help line says an unpaid purchase is cancelled after it and one already open keeps its minutes.

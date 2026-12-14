@@ -1,6 +1,6 @@
 # Catalog and prices
 
-Every place sells the same two vouchers at the same prices and bonuses; only the switches are the place's. The prices and bonuses live in one configuration row Mesita edits on Admin › Pricing, and the code holds the seed and the fallback. This file is the catalog, where its numbers live, how they change, and the checkout lines printed with them.
+Every place sells the same two vouchers at the same prices and bonuses; only the switches are the place's. The prices and bonuses live in one configuration row Mesita edits on Admin › Payments, and the code holds the seed and the fallback. This file is the catalog, where its numbers live, how they change, and the checkout lines printed with them.
 
 ## The two vouchers
 
@@ -27,15 +27,15 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 
 ## Changing prices and bonuses
 
-Prices and bonuses are edited on **Admin › Pricing** (`/pricing`). Each voucher box saves its price per currency and its bonus percent through `admin-pricing-save`. `admin-pricing-get` answers one stamp for the vouchers (`voucher_stamp`) and one for the place and Premier prices (`platform_stamp`); a save must send its section's stamp back, and a missing or stale stamp answers 409 `config_conflict` and writes nothing, so two admins never overwrite each other. Each save judges the whole section first (`voucherPricesRuleBroken`, `packageRuleBroken`), then writes one UPDATE conditional on the read's `updated_at`. The older door `admin-cashback-defaults-save` takes no price, voucher bonus or fee: it answers 400 `moved_to_pricing` or `fee_locked`.
+Prices and bonuses are edited in the price boxes of **Admin › Payments** (`/payments`). Each voucher box saves its price per currency and its bonus percent through `admin-pricing-save`. `admin-pricing-get` answers one stamp for the vouchers (`voucher_stamp`) and one for the place and Premier prices (`platform_stamp`); a save must send its section's stamp back, and a missing or stale stamp answers 409 `config_conflict` and writes nothing, so two admins never overwrite each other. Each save judges the whole section first (`voucherPricesRuleBroken`, `packageRuleBroken`), then writes one UPDATE conditional on the read's `updated_at`. The older door `admin-cashback-defaults-save` takes no price, voucher bonus or fee: it answers 400 `moved_to_pricing` or `fee_locked`.
 
-**Admin › Offers** (`/payments-config`) keeps the rest of the money configuration: the preview order (which voucher a card previews), the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), the checkout copy, voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
+The same page keeps the rest of the money configuration: the preview order (which voucher a card previews), the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), the checkout copy, voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
 
-Until a place sells, the numbers are a guess: Admin › Offers shows what sells, and Admin › Pricing changes it without code.
+Until a place sells, the numbers are a guess: Admin › Payments shows what sells and changes it without code.
 
 ## Off sale and retired keys
 
-- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big); Admin › Pricing still shows a Medium box, and what it saves sells nowhere. `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_vouchers_on` (the ranking's offer count) ignores it.
+- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big); Admin › Payments still shows a Medium box, and what it saves sells nowhere. `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_vouchers_on` (the ranking's offer count) ignores it.
 - **Welcome** (`voucher_welcome`) is off sale. Its key stays only so Welcome purchases already in `wallet_purchases` still read. No app shows it, a buy answers 409 `not_available`, and it is no switch (400 `unknown_switch`); every answer that carries a place's settings names it false.
 - Both are in `OFF_SALE_VOUCHERS` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): no list shows them, no preview picks them, and the buy door refuses them whatever a stored switch says.
 - **Story and VIP** are retired keys (`RETIRED_VOUCHERS` in `vouchers.ts`): a buy naming one answers 409 `voucher_retired`.

@@ -16,7 +16,7 @@ Only the owner. An editor (or anyone every plan refuses as `owner_only`) sees th
 
 The page has three modes, set by flags.
 
-**Show only** (`genesis_premier_plans` off). The page is read-only and the buy door answers 404. One line says guests can upgrade the place from the Mesita app, and the Premier card shows its price from the read's `catalog` (`[{ tier, days, price_cents, currency }]`, priced from Admin › Pricing, the price a guest pays) with "Guests buy it for this place in the Mesita app." where the button would be.
+**Show only** (`genesis_premier_plans` off). The page is read-only and the buy door answers 404. One line says guests can upgrade the place from the Mesita app, and the Premier card shows its price from the read's `catalog` (`[{ tier, days, price_cents, currency }]`, priced from Admin › Payments, the price a guest pays) with "Guests buy it for this place in the Mesita app." where the button would be.
 
 **Plans for a year** (`genesis_premier_plans` on). Each plan is a year bought in one Stripe Checkout payment on Mesita's own account, with no renewal by itself. The read offers each pack with its kind and amount, and the Premier card carries the matching button: **Buy Premier** or **Renew Premier** (one more year, bought again by hand; nothing renews by itself). A plan the server refuses for a reason the owner can act on shows one grey line (cap reached, payment already open, payments unavailable). A button calls `business-premier-start` with this page as `return_url` and goes to Checkout; a refusal shows in a red box. Back from Checkout (`?refill=`), the purchase's line shows ("Waiting for payment", "Added: …") and the page reads again every 2.5 s for up to a minute until the purchase settles, then drops `?refill=`.
 

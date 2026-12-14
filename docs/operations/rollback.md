@@ -11,7 +11,7 @@ There is only production, so every deploy has a known way back. Six things can b
 
 Switch the flag off with a migration that sets its key to false in `app_config.feature_flags` ([Feature flags](feature-flags.md)); it ships like any PR, and the server reads the flag off at the next request after the migration applies. Then decide whether a revert is needed at all.
 
-For a money path, the rollback is the flag, not a deploy. A new money path ships behind a flag, and switching it off stops new money from moving. Pause buying on the admin console's money card (`/payments-config`, `buying_paused`) stops every voucher sale at once.
+For a money path, the rollback is the flag, not a deploy. A new money path ships behind a flag, and switching it off stops new money from moving. Pause buying on the admin console's money card (`/payments`, `buying_paused`) stops every voucher sale at once.
 
 - **Who.** Pause buying: only Pato, because the console is behind his sign-in. The flag migration or the revert PR: an agent.
 - **Does not undo.** Anything done while the flag was on. Charges, credits and payouts already made are corrected one by one as refunds.

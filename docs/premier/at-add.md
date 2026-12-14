@@ -10,7 +10,7 @@ When a guest or an owner pays to add a place to Mesita, the add-a-place checkout
 
 | Plan | Charged now | Then |
 |---|---|---|
-| 0 Standard | the place (Admin › Pricing's `place_create_cents`) | nothing; **picked first** (`recommended`) |
+| 0 Standard | the place (Admin › Payments's `place_create_cents`) | nothing; **picked first** (`recommended`) |
 | 1 Premier | the place + `premier_pro_cents` | renews every year at `renewal_cents` from `renews_on` |
 
 Premier carries `renews: true`, `renewal_cents` and `renews_on` (a year from today, `YYYY-MM-DD`, UTC); the body adds `mode: "subscription"`. The phone's paid-add card (`apps/mobile/src/features/place/components/paid-add-card.tsx`) shows each option's total and, under Premier, "Renews {date} at {price} a year, until you turn renewal off" (`search.paid.renews`), plus the referral code field. The read writes `tier_shown` on the add flow ([The add funnel](../creation/add-funnel.md)).
@@ -57,7 +57,7 @@ Business › Add and claim (web-business `/places`: `ClaimSearch`, `AddPlaceDial
 
 The screens: the two rows (Standard and Premier, each with its total; Premier with the renews line), Standard picked, "Paying adds the place; it doesn't make it yours", the no-refund line, and "Pay US$10 · Add and claim". The web goes to Checkout and returns to `/places?place_create=<row>`; the phone opens Checkout in the system sheet (`openCheckout`, back to `/business/add`). Both ask every 2 s for up to 30 s; created opens the new place's claim; expired, refunded or disputed says so. The claim is reviewed as for any place.
 
-The row's later funnel steps (`add_paid`, `place_added`, `add_abandoned`) take the door of the flow's `add_started` (`flowDoor`), so a Business payment counts as Business in Admin › Pricing.
+The row's later funnel steps (`add_paid`, `place_added`, `add_abandoned`) take the door of the flow's `add_started` (`flowDoor`), so a Business payment counts as Business in Admin › Payments.
 
 ## The adds alarm
 

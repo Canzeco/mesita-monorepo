@@ -263,7 +263,7 @@ export function CrenupClient({
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   The price to add a place is set per country on{" "}
-                  <a href="/pricing" className="underline underline-offset-2">Pricing</a>.
+                  <a href="/payments" className="underline underline-offset-2">Payments</a>.
                   Starts per hour caps how many checkouts one IP may open.
                 </p>
                 <Fields>

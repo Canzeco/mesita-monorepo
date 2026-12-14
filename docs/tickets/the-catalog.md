@@ -68,7 +68,7 @@ The status is worked out on each request and never stored.
 - **Vouchers and gifts.** `consumer-wallet-get` returns `ticket_status` on every balance entry (the status of the purchase or gift the line belongs to; null on a line that belongs to neither, such as a payment), on every `gifts` row and on every `sent_links` row. `consumer-voucher-purchase-get` returns it beside the poll's `status`. `ticketStatusesOf` in `_shared/wallet/wallet.ts` does the reading.
 - **Visits.** `consumer-visits-list` returns it on every visit.
 - **Bids.** Bids are newer and send the catalog key in the bid's own `status` field, not `ticket_status`: `consumer-bids-list` for the guest and `business-bid-list` for the place reading it (`bidView` in `_shared/wallet/bids.ts`, which also sends `status_label`).
-- **Business Monitor and Admin › Offers:** [Monitor and admin tickets](monitor-tickets.md).
+- **Business Monitor and Admin › Payments:** [Monitor and admin tickets](monitor-tickets.md).
 
 ## A voucher's status in detail
 
@@ -79,4 +79,4 @@ A purchase reads Paid, bonus pending until its bonus entry's `available_at` pass
 - A `paid` purchase whose dispute was lost (`LOST_DISPUTE_STATUS`) also reads Disputed, never Completed: the bank took the money and the credit is still with the guest. Once the reversal is written, the row is no longer `paid` and reads Refunded.
 - So a part refund that is later disputed reads Refunded, then Disputed, then Refunded again. No stored value changes on those moves, so the final-status trigger never sees them.
 
-A part refund has no status of its own. The catalog's `voucherRefundedLabel` says "Refunded MX$200 of MX$1,000" when 0 < `refunded_cents` < `amount_cents`, and the bare word Refunded otherwise, judged by the amounts, not the stored status. The Business Monitor and Admin › Offers say the part; the guest's Tickets say the bare word.
+A part refund has no status of its own. The catalog's `voucherRefundedLabel` says "Refunded MX$200 of MX$1,000" when 0 < `refunded_cents` < `amount_cents`, and the bare word Refunded otherwise, judged by the amounts, not the stored status. The Business Monitor and Admin › Payments say the part; the guest's Tickets say the bare word.

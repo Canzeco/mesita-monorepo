@@ -119,7 +119,7 @@ function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
         <StatusChip type="voucher" status={ticket.ticket_status} />
         <span className="text-muted-foreground text-xs">{ticket.place_name}</span>
         {ticket.paid_at ? <span className="text-muted-foreground text-xs">{formatDateTime(ticket.paid_at)}</span> : null}
-        <Link href="/payments-config#voucher-sales" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
+        <Link href="/payments#voucher-sales" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
           Close
         </Link>
       </div>
@@ -185,7 +185,7 @@ function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; 
                   {p.id === openId ? (
                     <span className="text-muted-foreground text-sm whitespace-nowrap">Open below</span>
                   ) : (
-                    <Link href={`/payments-config?ticket=${p.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
+                    <Link href={`/payments?ticket=${p.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
                       Open
                     </Link>
                   )}

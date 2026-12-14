@@ -39,4 +39,4 @@ Big used to cost MX$10,000 and pay +50% (MX$15,000 of credit), and Mesita called
 - An instant +50% breaks the ladder: waiting on a bid is meant to earn at least as much as buying at once, and the bid floor is 20%.
 - It is money now, repaid later, with no legal review yet ([For the lawyer](for-the-lawyer.md)).
 
-**It may return** as a deliberate financing product for places with a track record, after the lawyer has looked. Bringing it back is one decision plus configuration: a price and a bonus on Admin › Pricing (the package row still allows a bonus up to +50%), on Big's key or a new one. No sale of it ever happened, so nothing has to be migrated.
+**It may return** as a deliberate financing product for places with a track record, after the lawyer has looked. Bringing it back is one decision plus configuration: a price and a bonus on Admin › Payments (the package row still allows a bonus up to +50%), on Big's key or a new one. No sale of it ever happened, so nothing has to be migrated.

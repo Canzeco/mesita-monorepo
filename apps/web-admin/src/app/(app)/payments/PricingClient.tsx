@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { CoinsIcon, LockSimpleIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Button, Chip, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
-import { savePlatformPrice, saveVoucher } from "./actions";
+import { savePlatformPrice, saveVoucher } from "./pricing-actions";
 import {
   bonusCents,
   centsText,
