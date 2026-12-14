@@ -179,9 +179,9 @@
       "listing": {
         "consumerFor": "Para iPhone y Android.",
         "businessFor": "Para iPhone, Android y la web.",
-        "find": { "title": "Global Discovery", "line": "Ve todos los restaurantes, cafés y bares cerca de ti, con fotos, precios y reseñas." },
+        "find": { "title": "Global Discovery", "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas." },
         "book": { "title": "Reservations Agent", "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa." },
-        "save": { "title": "Discount Credits", "line": "Paga por adelantado en un lugar que te gusta y recibe hasta 20% más para gastar ahí." },
+        "save": { "title": "Discount Credits", "line": "Compra crédito en un lugar y recibe hasta 20% más para gastar ahí." },
         "gift": { "title": "Gift Credits", "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo." },
         "discovery": { "title": "Place Discovery", "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis." },
         "prepaid": { "title": "Prepaid Sales", "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo." }
