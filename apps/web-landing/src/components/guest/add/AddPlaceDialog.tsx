@@ -41,7 +41,8 @@ type Step =
   | { kind: "back"; rowId: string; name: string | null; failed: boolean };
 
 const FIELD =
-  "border-border focus:border-foreground h-12 w-full rounded-xl border bg-card px-4 text-[15px] outline-none transition";
+  "border-border focus:border-foreground h-12 w-full rounded-xl border bg-card px-4 text-base outline-none transition md:text-[15px]";
+// 16px on a phone (MESITA-6848): iOS zooms the page into any field under it.
 const PRIMARY =
   "bg-foreground text-background flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-50";
 const SECONDARY =

@@ -26,9 +26,10 @@ import { Skeleton } from "../home/Skeleton";
 //   gap between the two is the card's own padding, 8px on the map card
 //   (ROW_INFO p-2), 12px in the places column (SearchListRow's STEP).
 
-/** One cell: 36px, an icon and a word, centred, never wrapped. */
+/** One cell: 36px, an icon and a word, centred, never wrapped. Under 400px
+ *  the icon goes, so "Discounts" fits a 375px phone's card (MESITA-6848). */
 const CELL =
-  "flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
+  "max-[399px]:[&>svg]:hidden flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
 

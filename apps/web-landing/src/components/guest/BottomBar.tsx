@@ -6,6 +6,7 @@ import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { Z_BOTTOM_NAV } from "./chrome";
+import { useKeyboardOpen } from "./use-keyboard-open";
 import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn, routeHref } from "./routes";
@@ -30,12 +31,15 @@ export function BottomBar() {
   // black foot runs into it: white words, the lit item a white circle with
   // an ink icon (`.guest-photo-bar` in globals.css).
   const onPhoto = pathname === routeHref("app");
+  // The keyboard covers the screen's foot: the bar steps aside while it is
+  // up and returns when it goes (MESITA-6848).
+  const typing = useKeyboardOpen();
   return (
     <nav
       aria-label={t("guest.nav.label")}
       // A place owns the whole phone screen: the route map says where the
       // bar shows.
-      hidden={!barShowsOn(pathname)}
+      hidden={!barShowsOn(pathname) || typing}
       className={cn(
         // White like the header (MESITA-6686, `.guest-dark`): ink words, the
         // lit item an ink circle with a white icon.
