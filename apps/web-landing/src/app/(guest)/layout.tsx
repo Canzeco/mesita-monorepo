@@ -19,7 +19,15 @@ import { guestWebOn } from "@/lib/guest-web";
 // `place` is the right column's slot (@place, MESITA-6437): a selected place,
 // else Get the app.
 // The browser's chrome takes the dark header's ink (MESITA-6502).
-export const viewport: Viewport = { themeColor: GUEST_PINK };
+// No page zoom on a phone (MESITA-6849): the map zooms, the page does not.
+// iOS ignores user-scalable for a pinch; NoPageZoom cancels it there.
+export const viewport: Viewport = {
+  themeColor: GUEST_PINK,
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
   if (!guestWebOn()) notFound();

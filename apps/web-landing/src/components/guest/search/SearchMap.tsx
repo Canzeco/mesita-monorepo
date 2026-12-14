@@ -260,7 +260,9 @@ export function SearchMap({
   return (
     // A size container, so the search ring can read the map's height
     // (cqh) as well as its width (MESITA-2511).
-    <div className="[container-type:size] absolute inset-0 overflow-hidden">
+    // data-map-zoom: a pinch here zooms the map; anywhere else on a phone it
+    // is cancelled (NoPageZoom, MESITA-6849).
+    <div className="[container-type:size] absolute inset-0 overflow-hidden" data-map-zoom>
       {/* NO PLACES LIBRARY (MESITA-6438): nothing on the web calls
           google.maps.places any more; the bar filters the loaded places. */}
       <APIProvider apiKey={apiKey}>

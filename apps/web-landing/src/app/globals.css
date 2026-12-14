@@ -274,6 +274,12 @@
    `.member-phone`: the menu, the bar, the phone header, the right column
    and each guest page's centre wear `.guest-web`; the shell root does not,
    so About (the landing at /about) keeps its pink tokens. */
+/* No double-tap zoom on the guest pages (MESITA-6849); a pinch still
+   reaches the map. */
+[data-guest-shell] {
+  touch-action: manipulation;
+}
+
 .guest-web {
   /* LESS ROUNDED (MESITA-6672, Pato: "borders less rounded across the whole
      app"): an 8px base on the guest web, so lg 8, xl 12, 2xl 16, 3xl 20,
