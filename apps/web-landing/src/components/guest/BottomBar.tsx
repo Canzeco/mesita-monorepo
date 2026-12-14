@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, type MouseEvent, type PointerEvent } from "react";
@@ -11,7 +10,7 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn, routeHref } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Create · Discover · App.
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826, 6843): Discover · Create · App.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
 // (MESITA-4246) with About added; the member bar, the avatar, the unseen
 // bubble, the pending tab and analytics stayed behind (the web is
@@ -92,24 +91,10 @@ export function BottomBar() {
                   active && "bg-primary text-primary-foreground",
                 )}
               >
-                {item.mark ? (
-                  <Image
-                    src={
-                      active !== onPhoto
-                        ? "/brand/mark-white.svg"
-                        : "/brand/mark-black.svg"
-                    }
-                    alt=""
-                    width={18}
-                    height={18}
-                    className={cn("size-[18px]", !active && "opacity-60")}
-                  />
-                ) : (
-                  <Icon
-                    className="h-5 w-5"
-                    strokeWidth={active ? 2.25 : 1.75}
-                  />
-                )}
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={active ? 2.25 : 1.75}
+                />
               </span>
               <span className="w-full truncate text-center">{label}</span>
             </Link>

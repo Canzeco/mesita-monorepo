@@ -106,6 +106,7 @@ import { CityChips, SearchCities } from "./SearchCities";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
+import { PhoneMesitaHeader } from "../BrandHeader";
 import { useWide } from "../use-wide";
 import {
   mapFingerIsDown,
@@ -683,6 +684,13 @@ export function SearchClient({
       className="relative flex min-h-0 flex-1 flex-col md:flex-row"
       data-search-grid
     >
+      {/* THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "header
+          location / searchbar / map / bottom menu"): the mark and Mesita,
+          the city button at its right, above the map; the search field
+          floats over the map's top under it. md:hidden. */}
+      <PhoneMesitaHeader>
+        <SearchCities city={city} label={cityLabel} onPick={jumpToCity} inHeader />
+      </PhoneMesitaHeader>
       <div
         ref={mapFrameRef}
         className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
@@ -692,7 +700,6 @@ export function SearchClient({
           data-search-left
         >
           <SearchHeader
-            city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
             chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
             bar={
               <SearchBar

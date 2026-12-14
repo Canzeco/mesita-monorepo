@@ -16,15 +16,14 @@ export type NavItem = {
   labelKey: string;
   /** The tab this item is; routes.ts says which screens light it. */
   tab: GuestTab;
-  /** Draw the Mesita mark in place of Icon on the phone's bar (MESITA-6705). */
-  mark?: boolean;
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
   // Discover (MESITA-6683): Home and Search merged; `/` is Search's screen.
-  // The phone's bar draws the Mesita mark for it (MESITA-6705, Pato: "usa el
-  // logo de Mesita, no la brújula"); Compass stays for anything else.
-  { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home", mark: true },
+  // The compass on the phone's bar too (MESITA-6847, Pato 2026-12-13:
+  // "don't use that logo for discover, use a brujula"; MESITA-6705 had put
+  // the Mesita mark there).
+  { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home" },
   // Create wears the AI sparkles, as in the side menu (MESITA-6711).
   { href: routeHref("create"), Icon: Sparkles, labelKey: "guest.nav.create", tab: "create" },
   { href: routeHref("app"), Icon: Smartphone, labelKey: "guest.nav.app", tab: "app" },

@@ -18,8 +18,9 @@ export function SearchHeader({
 }: {
   /** The query field. */
   bar: ReactNode;
-  /** The city button, at the bar's right, below md. */
-  city: ReactNode;
+  /** The city button, at the bar's right, below md. Since MESITA-6847 the
+   *  phone's Mesita header holds it, so Discover passes none. */
+  city?: ReactNode;
   /** The city chips under the bar, from md (MESITA-6690). */
   chips?: ReactNode;
   /** Under the bar: its results, the load error. */
@@ -53,7 +54,7 @@ export function SearchHeader({
         >
           <div className="flex min-w-0 flex-1 pr-1 pl-3.5">{bar}</div>
         </div>
-        <div className="contents md:hidden">{city}</div>
+        {city ? <div className="contents md:hidden">{city}</div> : null}
       </div>
       {chips ? (
         <div className="hidden min-w-0 md:block [&>*]:pointer-events-auto">{chips}</div>
