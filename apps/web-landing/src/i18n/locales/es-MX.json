@@ -142,7 +142,15 @@
     "referralsDialog": {
       "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de lo que pagan.",
       "where": "Tu código está en la app de Mesita, en Referrals.",
-      "whereSoon": "Tu código está en la app de Mesita."
+      "whereSoon": "Tu código está en la app de Mesita.",
+      "steps": {
+        "share": "Comparte tu código",
+        "shareLine": "Mándalo a un restaurante, café o bar que no esté en Mesita.",
+        "add": "Agregan su lugar",
+        "addLine": "Con tu código pagan 20% menos.",
+        "earn": "Tú ganas 50%",
+        "earnLine": "La mitad de lo que pagan es para ti."
+      }
     },
     "apps": {
       "title": "Las apps de Mesita",
@@ -380,7 +388,9 @@
       "reserveTitle": "Reserva en {{place}} desde la app",
       "reserveLine": "Las mesas de {{place}} se reservan en la app de Mesita.",
       "discountsTitle": "Los descuentos de {{place}} están en la app",
-      "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí."
+      "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí.",
+      "likeTitle": "Dale like a {{place}} en la app",
+      "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
     "create": {
       "title": "Agrega un lugar.",

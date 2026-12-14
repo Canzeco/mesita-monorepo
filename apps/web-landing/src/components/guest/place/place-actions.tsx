@@ -77,8 +77,9 @@ export function useGuestPlaceActions(
 
   const actions: PlaceActions = {
     // No phone marks or "Opens in the Mesita app" line (MESITA-6883): an
-    // app-only tap opens the Get the app modal.
-    onSave: () => openAppDialog("app"),
+    // app-only tap opens the Get the app modal; Like asks for the app by the
+    // place's name (MESITA-6946).
+    onSave: () => openAppDialog("like", place.name ?? undefined),
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,

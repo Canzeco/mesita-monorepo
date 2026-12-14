@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 // dialogs (Categories, Location), so this is the dialog alone, over the
 // whole window: a dimmed backdrop, a rounded card 20px in from every edge,
 // Escape and the backdrop close it, focus moves in and comes back, and Tab
-// stays inside while it is open.
+// stays inside while it is open. The look is the Design canvas's Modals
+// row (MESITA-6946): a white sheet, 24px corners, up to 460px across, over
+// a darker blurred backdrop.
 
 const ACTIONABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -96,14 +98,14 @@ export function LocalDialog({
         aria-label="Close"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
       />
       <div
         ref={panel}
         tabIndex={-1}
         className={cn(
-          "border-border bg-card relative w-full max-w-sm overflow-hidden rounded-[12px] border shadow-xl outline-none",
-          wide && "max-w-[760px] rounded-[20px]",
+          "relative w-full max-w-[460px] overflow-hidden rounded-[24px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.35)] outline-none",
+          wide && "max-w-[760px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",
         )}

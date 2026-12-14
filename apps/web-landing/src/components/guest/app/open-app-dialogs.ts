@@ -3,7 +3,7 @@
 // Reserve and Discounts (MESITA-6690) ask the guest to use the app for that
 // place, so they carry its name.
 export const APP_DIALOG_EVENT = "mesita:app-dialog";
-export type AppDialogKind = "app" | "referrals" | "reserve" | "discounts";
+export type AppDialogKind = "app" | "referrals" | "reserve" | "discounts" | "like";
 export type AppDialogDetail = { kind: AppDialogKind; place?: string };
 
 export function openAppDialog(kind: AppDialogKind, place?: string): void {
