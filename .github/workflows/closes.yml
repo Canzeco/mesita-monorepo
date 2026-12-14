@@ -13,7 +13,8 @@ name: closes
 # as "Expected" forever. The body is read through env, never interpolated into the script.
 #
 # THE BUSINESS TWIN (Pato, 2026-12-13, MESITA-6845; Rules §2, MESITA-6640): Business has two
-# surfaces, the Mesita Business phone app (apps/mobile/src/app-business, features/business) and
+# surfaces, the Mesita Business phone app (apps/mobile/src/app-business, features/business, and
+# components/side-menu.tsx, the Business side menu only Business's frame draws; MESITA-6860) and
 # apps/web-business/src. A PR that changes one and not the other carries `Business: none — <why>`
 # (a clause of at least four words) or `Business: MESITA-<id>`, the issue carrying the twin.
 # Test files do not count. scripts/closes.test.ts runs that step too.
@@ -84,7 +85,7 @@ jobs:
           BODY=$(printf '%s' "$BODY" | tr -d '\r')
           FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
           WEB=$(printf '%s\n' "$FILES" | grep -E '^apps/web-business/src/' | head -1 || true)
-          PHONE=$(printf '%s\n' "$FILES" | grep -E '^apps/mobile/src/(app-business|features/business)/' | head -1 || true)
+          PHONE=$(printf '%s\n' "$FILES" | grep -E '^apps/mobile/src/((app-business|features/business)/|components/side-menu\.tsx$)' | head -1 || true)
           if [ -z "$WEB" ] && [ -z "$PHONE" ]; then
             echo "ok: no Business surface changed"
             exit 0
@@ -99,6 +100,6 @@ jobs:
             echo "ok: one Business surface changed; $LINE"
             exit 0
           fi
-          if [ -n "$WEB" ]; then CHANGED_SIDE="the web ($WEB)"; OTHER="the phone app (apps/mobile/src/app-business, features/business)"; else CHANGED_SIDE="the phone app ($PHONE)"; OTHER="the web (apps/web-business/src)"; fi
+          if [ -n "$WEB" ]; then CHANGED_SIDE="the web ($WEB)"; OTHER="the phone app (apps/mobile/src/app-business, features/business, components/side-menu.tsx)"; else CHANGED_SIDE="the phone app ($PHONE)"; OTHER="the web (apps/web-business/src)"; fi
           echo "::error::BUSINESS TWIN MISSING: this PR changes Business on $CHANGED_SIDE and not on $OTHER — Business has two surfaces and a relevant change lands on both — make the same change on the other side in this PR, or add 'Business: MESITA-<id>' naming the issue that carries the twin, or 'Business: none — <why>' (at least four words) when the other side needs nothing; deno task land --business none:<why> writes it (Rules §2, MESITA-6640)"
           exit 1
