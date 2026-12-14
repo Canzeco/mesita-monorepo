@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
   chip: { width: 40, height: 28, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
   box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
-  boxTitle: { paddingHorizontal: 20, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
+  boxTitle: { paddingHorizontal: 20, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   rows: { padding: space.sm, gap: space.sm },
   row: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
