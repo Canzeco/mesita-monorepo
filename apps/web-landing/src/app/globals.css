@@ -380,19 +380,6 @@
   color: var(--foreground);
 }
 
-/* The phone's bottom bar on the photo page (/app, MESITA-6808): ink, so the
-   photo's black foot runs into it. Declared after `.guest-dark`, so it wins. */
-.guest-photo-bar {
-  --card: #0b0b0b;
-  --foreground: var(--paper);
-  --muted-foreground: rgb(255 255 255 / 0.6);
-  --primary: var(--paper);
-  --primary-foreground: #141414;
-  --border: rgb(255 255 255 / 0.1);
-  --ring: var(--paper);
-  color: var(--foreground);
-}
-
 /* The guest web's utilities, as the old guest web had them (MESITA-6435). */
 @utility scrollbar-hide {
   scrollbar-width: none;

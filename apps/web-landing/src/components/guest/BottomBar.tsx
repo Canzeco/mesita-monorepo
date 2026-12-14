@@ -9,7 +9,7 @@ import { Z_BOTTOM_NAV } from "./chrome";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
-import { barShowsOn, routeHref } from "./routes";
+import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826, 6843): Discover · Create · App.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
@@ -27,10 +27,6 @@ export function BottomBar() {
   // swallowed here so it does not push twice; a keyboard click (no
   // pointerdown before it) still navigates through Link.
   const pushedByPointer = useRef(false);
-  // ON THE PHOTO PAGE (/app, MESITA-6808) the bar is ink, so the photo's
-  // black foot runs into it: white words, the lit item a white circle with
-  // an ink icon (`.guest-photo-bar` in globals.css).
-  const onPhoto = pathname === routeHref("app");
   // The keyboard covers the screen's foot: the bar steps aside while it is
   // up and returns when it goes (MESITA-6848).
   const typing = useKeyboardOpen();
@@ -44,7 +40,6 @@ export function BottomBar() {
         // White like the header (MESITA-6686, `.guest-dark`): ink words, the
         // lit item an ink circle with a white icon.
         "guest-web guest-dark border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
-        onPhoto && "guest-photo-bar",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar
