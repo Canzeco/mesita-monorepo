@@ -1,7 +1,8 @@
 // The four Discovery signals (MESITA-2327): formulas and missing-data policy.
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { growthWeight } from "./review-growth.ts";
 import {
-  starsMultiplier,
+  googleStarsFactor,
   clearsPopularityFloor,
   cutAndShuffle,
   foursquareBoost,
@@ -376,15 +377,33 @@ Deno.test("Timing: R^exp, uncapped; exponent 0 is off; no hours reads the floor 
   assertAlmostEquals(recipeScore({ ...c, timingX: 0.5 }, null, false, 1, { ...ORG, timingExp: 1 }).final, open / 2, 1e-9);
 });
 
-// MESITA-5510, MESITA-5523: Stars = (real stars ÷ 5)^StarsExp.
-Deno.test("starsMultiplier: quality beats review count at exponent 12", () => {
-  assertEquals(starsMultiplier(4.8, 0), 1);
-  assertEquals(starsMultiplier(null, 12), 1);
-  assertAlmostEquals(starsMultiplier(4.5, 2), 0.81, 1e-12);
-  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 12, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+// MESITA-6911: stars act only inside Google, stars^S × reviews; no outer Stars factor.
+Deno.test("the Google Stars exponent is the power of stars inside Google (MESITA-6911)", () => {
+  assertEquals(googleStarsFactor(4, 1), 1);
+  assertEquals(googleStarsFactor(4, 2), 4);
+  assertAlmostEquals(googleStarsFactor(4, 0), 0.25, 1e-12);
+  assertEquals(googleStarsFactor(4, undefined), 1);
+  assertEquals(googleStarsFactor(null, 2), 0);
+  assertEquals(googleStarsFactor(0, 0), 0);
+  // Above 5 reads 5.
+  assertEquals(googleStarsFactor(7, 2), 5);
+  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 2, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+  // Google = (stars^2 × reviews)^0.33, and no other stars term.
+  const one = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
+  assertAlmostEquals(one, Math.pow(4.8 * 4.8 * 1600, 0.33), 1e-9);
+  // S = 1 is the base as it was: stars × reviews. S = 0 leaves stars out.
+  assertAlmostEquals(recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 1 }).final, Math.pow(4.8 * 1600, 0.33), 1e-9);
+  assertAlmostEquals(recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 0 }).final, Math.pow(1600, 0.33), 1e-9);
+  // Squared, reviews still matter: 4.3★ × 8,000 beats 4.8★ × 1,600 (it lost at the old outer 12).
   const loved = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
   const busy = recipeScore({ rating: 4.3, reviewCount: 8000 }, null, false, 1, recipe).final;
-  assert(loved > busy, `4.8★ × 1,600 (${loved}) should beat 4.3★ × 8,000 (${busy})`);
-  const off = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 0 }).final;
-  assertAlmostEquals(off, Math.pow(4.8 * 1600, 0.33));
+  assert(busy > loved, `4.3★ × 8,000 (${busy}) should beat 4.8★ × 1,600 (${loved}) at S = 2`);
+  // Growth is scaled by the same stars: (1 − w) × s^S × r + w × s^(S−1) × g.
+  const term = { kind: "grow" as const, elapsedDays: 30, growthBase: 2000 };
+  const w = growthWeight(30, null, "grow");
+  assertAlmostEquals(
+    googlePopularity({ rating: 4, reviewCount: 1000 }, 1, term, undefined, 2),
+    (1 - w) * 16 * 1000 + w * 4 * 2000,
+    1e-6,
+  );
 });

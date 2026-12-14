@@ -25,7 +25,7 @@ describe("Buy Credits and Pay Bill edit exactly the four numbers their score rea
       for (const knob of ["Batch size", "Half distance (km)", "Distance exponent", "Premier exponent", "Payments exponent"]) {
         expect(html).toContain(`aria-label="${lane}, ${knob} (`);
       }
-      for (const knob of ["Timing exponent", "Google exponent", "Stars exponent", "Foursquare exponent"]) {
+      for (const knob of ["Timing exponent", "Google exponent", "Google Stars exponent", "Foursquare exponent"]) {
         expect(html).not.toContain(`aria-label="${lane}, ${knob} (`);
       }
     }

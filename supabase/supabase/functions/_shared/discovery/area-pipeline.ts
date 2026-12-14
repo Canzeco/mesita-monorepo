@@ -637,7 +637,8 @@ function laneConfig(row: ReturnType<typeof recipeRow>) {
     halfKm: row.halfKm,
     distanceExp: row.distanceExp,
     googleExp: row.googleExp,
-    starsExp: row.starsExp ?? 0,
+    // Absent reads 1, the plain stars × reviews base (MESITA-6911); 0 would leave stars out.
+    starsExp: row.starsExp ?? 1,
     premierExp: row.premierExp,
     foursquareExponent: row.foursquareExponent,
     offersExp: row.offersExp,

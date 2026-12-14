@@ -26,7 +26,8 @@
 -- `batch` on the stored config, so the new starting values are the code's
 -- defaults and no stored row changes here.
 --
--- Safe on live data and idempotent: no table is written.
+-- Idempotent. The only table written is app_config (the second half below:
+-- each Home and Map lane's Google Stars exponent becomes 2).
 
 create or replace function public.place_payment_points(
   p_small boolean,
@@ -119,3 +120,83 @@ begin
     execute v_def;
   end loop;
 end $rank$;
+
+-- MESITA-6911, second half: stars act only inside Google (Pato, 2026-12-14:
+-- "it goes nested inside Google; squared is enough, no more").
+--
+--   Google = ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth) ^ Google exponent
+--
+-- S is the lane's Google Stars exponent, the stored key `starsExp` and the
+-- same p_config field (the label changed, the key did not, so no live value
+-- resets). The base was stars × reviews, so the mix is multiplied by
+-- stars^(S − 1); S = 1 is the old base, S = 0 leaves stars out. An absent S
+-- now reads 1 (it read 0, which was "no outer Stars factor"). The separate
+-- outer factor (stars ÷ 5)^S goes. A place with no stars or no reviews has
+-- base 0 already, so stars^(S − 1) never meets a 0. TypeScript twin:
+-- googleStarsFactor and googlePopularity (_shared/discovery/pipeline-signals.ts).
+-- Every Home and Map lane's stored Google Stars exponent becomes 2 (it was
+-- 12); every Google exponent stays as it is.
+
+do $stars$
+declare
+  f regprocedure;
+  v_def text;
+  lane text;
+  v_olds constant text[] := array[
+'  v_organic_stars_exp double precision := coalesce((p_config #>> ''{organic,starsExp}'')::double precision, 0);',
+'  v_ad_stars_exp double precision := coalesce((p_config #>> ''{ad,starsExp}'')::double precision, 0);',
+'              else power((1 - p.w) * p.established + p.w * p.growth_base, v_organic_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_organic_fsq_factor, v_organic_fsq_exp)
+                   * (case
+                        when v_organic_stars_exp <= 0 or p.stars_clamped is null then 1::double precision
+                        else power(p.stars_clamped / 5, v_organic_stars_exp)
+                      end)',
+'              else power((1 - p.w) * p.established + p.w * p.growth_base, v_ad_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_ad_fsq_factor, v_ad_fsq_exp)
+                   * (case
+                        when v_ad_stars_exp <= 0 or p.stars_clamped is null then 1::double precision
+                        else power(p.stars_clamped / 5, v_ad_stars_exp)
+                      end)'];
+  v_news constant text[] := array[
+'  v_organic_stars_exp double precision := coalesce((p_config #>> ''{organic,starsExp}'')::double precision, 1);',
+'  v_ad_stars_exp double precision := coalesce((p_config #>> ''{ad,starsExp}'')::double precision, 1);',
+'              else power(((1 - p.w) * p.established + p.w * p.growth_base)
+                           * power(p.stars_clamped, v_organic_stars_exp - 1), v_organic_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_organic_fsq_factor, v_organic_fsq_exp)',
+'              else power(((1 - p.w) * p.established + p.w * p.growth_base)
+                           * power(p.stars_clamped, v_ad_stars_exp - 1), v_ad_google_exp)
+                   * public.discovery_foursquare_boost(p.fsq, v_ad_fsq_factor, v_ad_fsq_exp)'];
+begin
+  foreach f in array array[
+    'public.catalog_rank_lanes(double precision,double precision,text[],text[],boolean,jsonb)'::regprocedure,
+    'public.map_rank_lanes(double precision,double precision,double precision,double precision,double precision,double precision,double precision,text[],text[],boolean,jsonb,integer)'::regprocedure
+  ] loop
+    v_def := pg_get_functiondef(f);
+    if position('power(p.stars_clamped, v_organic_stars_exp - 1)' in v_def) > 0 then
+      continue; -- already rebuilt
+    end if;
+    for i in 1 .. array_length(v_olds, 1) loop
+      if position(v_olds[i] in v_def) = 0 then
+        raise exception 'MESITA-6911: % no longer scores Stars the known way (%)', f, i;
+      end if;
+      v_def := replace(v_def, v_olds[i], v_news[i]);
+    end loop;
+    if position('p.stars_clamped / 5' in v_def) > 0 then
+      raise exception 'MESITA-6911: % still has the outer Stars factor', f;
+    end if;
+    execute v_def;
+  end loop;
+
+  -- Every Home and Map lane: Google Stars exponent 2. The payment lanes do
+  -- not read it, so their rows stay as they are.
+  for lane in
+    select k from public.app_config c,
+           jsonb_object_keys(coalesce(c.discovery_config #> '{params,recipes}', '{}'::jsonb)) as k
+     where c.id = 1 and k not in ('pay', 'credits')
+       and jsonb_typeof(c.discovery_config #> array['params', 'recipes', k]) = 'object'
+  loop
+    update public.app_config
+       set discovery_config = jsonb_set(discovery_config, array['params', 'recipes', lane, 'starsExp'], '2'::jsonb)
+     where id = 1;
+  end loop;
+end $stars$;

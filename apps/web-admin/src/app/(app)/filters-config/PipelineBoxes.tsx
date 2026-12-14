@@ -413,7 +413,9 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "distanceExp", label: "Distance exponent" },
   { key: "timingExp", label: "Timing exponent" },
   { key: "googleExp", label: "Google exponent" },
-  { key: "starsExp", label: "Stars exponent" },
+  // MESITA-6911: a parameter of Google (stars^this × reviews, inside Google),
+  // so it sits right after it. The stored key stays `starsExp`.
+  { key: "starsExp", label: "Google Stars exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
   // Shown as Payments; the stored key stays `offersExp` (renaming it resets live config).
@@ -512,7 +514,10 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="mt-4 flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Stars × Foursquare × Payments × Timing × Proximity
+          Score = Premier × Google × Foursquare × Payments × Timing × Proximity
+        </code>
+        <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+          Google = ((1 − w) × stars ^ Google Stars exponent × reviews + w × growth) ^ Google exponent
         </code>
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Buy Credits and Pay Bill: Score = Premier × Payments × Proximity
@@ -562,12 +567,17 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           are woven into what a guest sees is the Feeds box. Buy Credits and Pay Bill list the places
           where the guest already holds credit first, then order the rest by Premier × Payments ×
           Proximity: they read Half distance, Distance exponent, Premier exponent and Payments
-          exponent, and nothing else. Half distance{" "}
+          exponent, and nothing else. They start at ½ at 0.5 km, Distance exponent 5, Premier exponent 0 (no
+          effect) and Payments exponent 10. At 10 a place that sells all three scores about 1,000,000 against 1
+          for one that sells nothing (one thing: about 1,000), so these lists are in effect ordered by how much a
+          place sells first, then by distance. Half distance{" "}
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
-          {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Stars exponent{" "}
-          {RECIPE_BOUNDS.starsExp.min}–{RECIPE_BOUNDS.starsExp.max}: × (Google stars ÷ 5) ^ this; 0 is off. Foursquare exponent{" "}
+          {RECIPE_BOUNDS.googleExp.min}–{RECIPE_BOUNDS.googleExp.max}. Google Stars exponent{" "}
+          {RECIPE_BOUNDS.starsExp.min}–{RECIPE_BOUNDS.starsExp.max}: the power of stars inside Google, so Google&apos;s base
+          is stars ^ this × reviews, and the Google exponent then raises that again. 2 means 5 stars weigh 25 and 4
+          stars 16; 0 leaves stars out. Recent growth is scaled the same way. Foursquare exponent{" "}
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}: × (1 + Foursquare raw
           score ^ this), so at most 2×; a place with no Foursquare score gets 1×.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,

@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { premierFactorOf } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
-import { foursquareBoost, googlePopularity, premierBoost, starsMultiplier } from "../discovery/pipeline-signals.ts";
+import { foursquareBoost, googlePopularity, googleStarsFactor, premierBoost } from "../discovery/pipeline-signals.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
 
@@ -46,7 +46,7 @@ export function explainPlaceScores(input: {
   foursquareUrl: string | null;
   tier: number;
   googleExp: number;
-  /** Stars exponent (MESITA-5510); absent = 0. */
+  /** The Google Stars exponent (MESITA-6911): stars^this inside Google; absent = 1. */
   starsExp?: number;
   foursquareExponent: number;
   premierExp: number;
@@ -56,21 +56,24 @@ export function explainPlaceScores(input: {
 }): PlaceScoreCard {
   const established = establishedBase(input.rating, input.reviewCount);
   const w = input.term ? growthWeight(input.term.elapsedDays, null, input.term.kind) : 0;
-  const lifetime = established > 0 ? Math.pow(established, input.googleExp) : 0;
+  // MESITA-6911: stars act inside Google, stars^S × reviews.
+  const starsIn = googleStarsFactor(input.rating, input.starsExp);
+  const lifetime = established > 0 && starsIn > 0 ? Math.pow(established * starsIn, input.googleExp) : 0;
   const recentBase = input.term && (input.term.kind === "grow" || input.term.kind === "flat")
     ? Math.max(0, input.term.growthBase ?? 0)
     : null;
   // NEVER A DASH (Pato, 2026-11-21, MESITA-4556: "recent cannot be that
   // value. it must be zero, but never null"): with no measured growth yet
   // the recent term is 0, which is what ranking uses too (weight 0).
-  const recent = recentBase !== null && recentBase > 0 ? Math.pow(recentBase, input.googleExp) : 0;
+  const recent = recentBase !== null && recentBase > 0 && starsIn > 0 ? Math.pow(recentBase * starsIn, input.googleExp) : 0;
   const google = googlePopularity(
     { rating: input.rating, reviewCount: input.reviewCount },
     input.googleExp,
     input.term,
+    undefined,
+    input.starsExp,
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);
-  const starsX = starsMultiplier(input.rating, input.starsExp);
   const factor = premierFactorOf(input.tier, input.premierMultiplier);
   const effective = premierBoost(factor, input.premierExp);
   const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
@@ -79,11 +82,11 @@ export function explainPlaceScores(input: {
   const raw = input.foursquarePopularity;
   return {
     context: "Popular Organic · the place screen's ranking",
-    headline: "Mesita popularity = Google popularity × Stars × Foursquare boost",
+    headline: "Mesita popularity = Google popularity × Foursquare boost",
     rows: [
       {
         label: "Mesita popularity",
-        value: num(google * starsX * boost),
+        value: num(google * boost),
         detail: "Premier and distance are not in this number.",
       },
       {
@@ -94,17 +97,12 @@ export function explainPlaceScores(input: {
       {
         label: "Google lifetime popularity",
         value: num(lifetime),
-        detail: `${reviews} reviews · ${stars} stars`,
+        detail: `${reviews} reviews · ${stars} stars, stars to the power ${num(input.starsExp ?? 1)}`,
       },
       {
         label: "Google popularity",
         value: num(google),
         detail: `recent ${Math.round(w * 100)}% · lifetime ${Math.round((1 - w) * 100)}%`,
-      },
-      {
-        label: "Stars",
-        value: times(starsX),
-        detail: typeof input.rating === "number" ? `${stars} stars` : "No rating.",
       },
       {
         label: "Foursquare popularity",

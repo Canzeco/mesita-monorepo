@@ -48,7 +48,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Stars × Foursquare × Payments × Timing × Proximity
+          Score = Premier × Google × Foursquare × Payments × Timing × Proximity
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
@@ -175,8 +175,10 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It mixes two numbers. <strong>Lifetime</strong> is stars × reviews: everything the place has ever
-          earned. <strong>Recent</strong> is how fast it is getting new reviews now. The mix is
+          It mixes two numbers. <strong>Lifetime</strong> is stars ^ Google Stars exponent × reviews (2 on
+          every lane: stars squared): everything the place has ever earned. <strong>Recent</strong> is how fast it
+          is getting new reviews now, scaled by the same stars. Stars act only here; there is no separate Stars
+          factor. The mix is
         </p>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Google = ((1 − w) × lifetime + w × recent) ^ Google exponent

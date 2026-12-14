@@ -178,22 +178,28 @@ export function rootPopularity(
 // SQL copy is `catalog_rank_lanes` (pinned by catalog_rank_lanes.test.sql on
 // the same hand values as pipeline-signals.test.ts).
 
-/** Stars (MESITA-5510, real stars since MESITA-5523): Popularity ×
- *  (stars ÷ 5)^StarsExp, stars the place's own Google rating. 0 = off. */
+/** The Google Stars exponent (MESITA-6911; was the outer Stars exponent of
+ *  MESITA-5510): the power of stars inside Google's base, stars^S × reviews.
+ *  2 on every lane (Pato: "squared is enough"); 0 leaves stars out. */
 export const STARS_EXP_MIN = 0;
-export const STARS_EXP_MAX = 20;
-export const STARS_EXP_DEFAULT = 12;
+export const STARS_EXP_MAX = 5;
+export const STARS_EXP_DEFAULT = 2;
 
-/** (stars ÷ 5)^StarsExp: 1 when the exponent is 0 or the place has no
- *  rating (its Popularity is already 0 then). */
-export function starsMultiplier(
+/** THE GOOGLE STARS FACTOR (MESITA-6911): stars act only inside Google.
+ *  Google's base is stars × reviews (establishedBase, the growth cohort's
+ *  units); the lane's Google Stars exponent S makes it stars^S × reviews by
+ *  multiplying the whole mix, growth included, by stars^(S − 1). S = 1 is the
+ *  base as it was; S = 0 leaves stars out; absent reads 1. A place with no
+ *  stars has base 0 already, so this never divides by 0. The stored key and
+ *  the SQL argument stay `starsExp`. SQL twin: catalog_rank_lanes and
+ *  map_rank_lanes (`stars_clamped`). */
+export function googleStarsFactor(
   rating: number | null | undefined,
   starsExp: number | null | undefined,
 ): number {
-  const e = typeof starsExp === "number" && Number.isFinite(starsExp) && starsExp > 0 ? starsExp : 0;
-  if (e === 0) return 1;
-  if (typeof rating !== "number" || !Number.isFinite(rating)) return 1;
-  return Math.pow(Math.min(5, Math.max(0, rating)) / 5, e);
+  const e = typeof starsExp === "number" && Number.isFinite(starsExp) && starsExp >= 0 ? starsExp : 1;
+  if (typeof rating !== "number" || !Number.isFinite(rating) || rating <= 0) return 0;
+  return Math.pow(Math.min(5, rating), e - 1);
 }
 
 /** Recipe bounds (DX-a, Names: never "root"). Half distance and Distance
@@ -247,8 +253,9 @@ export type Recipe = {
   halfKm: number | null;
   distanceExp: number | null;
   googleExp: number;
-  /** Stars exponent (MESITA-5510): × (R ÷ 5)^this. 0 = off. Absent on an
-   *  old literal = 0. */
+  /** The Google Stars exponent (MESITA-6911): the power of stars inside
+   *  Google, stars^this × reviews (googleStarsFactor). Absent reads 1, the
+   *  base as it was before MESITA-6911. */
   starsExp?: number;
   /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
@@ -275,8 +282,12 @@ export function googlePopularity(
   googleExp: number,
   term?: GrowthTerm,
   cap: number = GROWTH_CAP_DEFAULT,
+  starsExp?: number | null,
 ): number {
-  const base = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term, cap);
+  const mix = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term, cap);
+  if (!(mix > 0)) return 0;
+  // MESITA-6911: ((1 − w) × stars^S × reviews + w × stars^(S−1) × growth).
+  const base = mix * googleStarsFactor(candidate.rating, starsExp);
   if (!(base > 0)) return 0;
   const g = Number.isFinite(googleExp) && googleExp >= 0 ? googleExp : 1;
   return Math.pow(base, g);
@@ -392,11 +403,11 @@ export function recipeScore(
   recipe: Recipe,
   growth?: { term?: GrowthTerm; cap?: number },
 ): RecipeScore {
-  const google = googlePopularity(candidate, recipe.googleExp, growth?.term, growth?.cap);
+  const google = googlePopularity(candidate, recipe.googleExp, growth?.term, growth?.cap, recipe.starsExp);
   const popularity = google * foursquareBoost(
     candidate.foursquarePopularity,
     recipe.foursquareExponent ?? FOURSQUARE_EXPONENT_DEFAULT,
-  ) * starsMultiplier(candidate.rating, recipe.starsExp);
+  );
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
   const timing = timingMultiplier(candidate.timingX, recipe.timingExp);

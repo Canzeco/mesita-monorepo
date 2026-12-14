@@ -12,7 +12,7 @@ One masonry, one column, two from `lg` (`AdminSection.tsx`; the page is `app/(co
 
 ## Scores
 
-How popular Mesita thinks the place is, in the Popular Organic lane, without Premier or distance: **Mesita popularity = Google popularity × Stars × Foursquare boost**, with every part on its own row. Read-only. Each row is explained in [Scores](scores.md).
+How popular Mesita thinks the place is, in the Popular Organic lane, without Premier or distance: **Mesita popularity = Google popularity × Foursquare boost**, with every part on its own row. Read-only. Each row is explained in [Scores](scores.md).
 
 ## Profile States
 

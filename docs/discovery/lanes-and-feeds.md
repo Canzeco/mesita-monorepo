@@ -26,7 +26,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 - Premier exponent 0 on the Organic lanes (`isOrganicRow`), so a plan never moves an organic list.
 - Payments exponent 0 on every Home and Map lane (`offersOpen`).
 - No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
-- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Payments exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
+- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Payments exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Google Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
 
 **Which lanes a caller reads** (`recipeFor`): `nearby` reads Nearby Organic and Nearby Inorganic; `popular`, or no mode, reads Popular Organic and Popular Inorganic; `map` reads Map Organic and Map Inorganic with Proximity removed. The Chat Agent reads Nearby Organic alone (no Premier boost, no Inorganic lane).
 
@@ -35,6 +35,8 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Each page is one list of every active place, read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
 
 **Score = Premier × Payments × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Payments is (1 + payment points)^Payments exponent.
+
+**Starting values** on both rows (Pato, 2026-12-14): Half distance 0.5 km and Distance exponent 5, like the Nearby lanes; Payments exponent 10; Premier exponent 0, so Premier is × 1 and only distance and Payments act at the start (the box stays editable). At 10, a place that sells one thing is × 1,024 and one that sells all three × 1,048,576, against × 1 for a place that sells nothing: each list is in effect ordered by how much a place sells first, then by distance. The Payments exponent runs 0 to 10.
 
 The order of a page (`orderForDoor` in `_shared/bills/pay-places.ts`):
 

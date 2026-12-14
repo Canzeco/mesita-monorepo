@@ -10,15 +10,14 @@ The arithmetic is Discovery's own functions (`googlePopularity`, `starsMultiplie
 
 ## The card, row by row
 
-The subtitle names the lane: **Popular Organic · the place screen's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Stars × Foursquare boost**.
+The subtitle names the lane: **Popular Organic · the place screen's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Foursquare boost**.
 
 | Row | Value | Line under it |
 |---|---|---|
-| Mesita popularity | Google popularity × Stars × Foursquare boost | Premier and distance are not in this number. |
-| Google recent popularity | growth base^Google exponent, or 0 | the review history (below) |
-| Google lifetime popularity | (stars × reviews)^Google exponent | the review count and the stars |
+| Mesita popularity | Google popularity × Foursquare boost | Premier and distance are not in this number. |
+| Google recent popularity | (stars^(S − 1) × growth base)^Google exponent, or 0 | the review history (below) |
+| Google lifetime popularity | (stars^S × reviews)^Google exponent | the review count, the stars and the power S |
 | Google popularity | the mix of the two, below | recent w% · lifetime (100 − w)% |
-| Stars | (stars ÷ 5)^Stars exponent | the stars, or "No rating." |
 | Foursquare popularity | Foursquare's raw 0–1 score, or Unavailable | the boost it gives, and View on Foursquare |
 | Premier boost | the plan's factor^Premier exponent | the plan, and what this lane applies |
 | Distance | always — | Distance depends on the guest's location. |
@@ -27,13 +26,13 @@ Numbers are rounded to two decimals; multipliers end in ×.
 
 ### Mesita popularity
 
-The product of Google popularity, Stars and the Foursquare boost. It is the score the place would get in Popular Organic if Premier and distance counted 1. Premier is left out because the organic lane ignores the plan by design; distance is left out because it depends on where each guest stands. Offers and Timing are not in it either: Offers is locked at 0 in every Home and Map lane, and Timing changes hour by hour with the place's Rush table.
+The product of Google popularity and the Foursquare boost. It is the score the place would get in Popular Organic if Premier and distance counted 1. Premier is left out because the organic lane ignores the plan by design; distance is left out because it depends on where each guest stands. Offers and Timing are not in it either: Offers is locked at 0 in every Home and Map lane, and Timing changes hour by hour with the place's Rush table.
 
 ### Google recent and lifetime popularity
 
 Mesita measures a place's Google fame two ways.
 
-- **Lifetime** is everything the place has earned so far: stars × review count, raised to the lane's **Google exponent**. The exponent is below 1, so a place with ten times the reviews does not score ten times higher; it flattens the giants.
+- **Lifetime** is everything the place has earned so far: stars^S × review count, S the lane's **Google Stars exponent** (2: stars squared), raised to the lane's **Google exponent**. The exponent is below 1, so a place with ten times the reviews does not score ten times higher; it flattens the giants.
 - **Recent** is momentum: how fast the place gains reviews now. Each successful Fast Update records the Google review count. Over the last 90 days Mesita takes the first and last count, turns reviews per day into a percentile among rising places in the same city and family, and maps it back into stars × reviews units, so recent and lifetime can be added. The rules (the 7-day minimum, the cohort of 8, the 90-day window) are [Review growth](../discovery/the-score.md#review-growth).
 
 Recent is never blank. It reads **0** until there is a measurement, and the line under it says why:
@@ -44,11 +43,9 @@ Recent is never blank. It reads **0** until there is a measurement, and the line
 
 ### Google popularity
 
-**Google popularity = ((1 − w) × stars × reviews + w × growth base)^Google exponent**. The two rows above are each part raised to the exponent on its own, so with both parts present Google popularity is close to, but not exactly, their weighted sum. **w** is the weight on recent: 0 while history is collecting, then 0.20 + 0.60 × min(days watched ÷ 30, 1), from 34% at 7 days to 80% from 30 days on. The line shows the split as **recent w% · lifetime (100 − w)%**. A place watched for 30 days that gained no reviews keeps only 20% of its lifetime score: Mesita rewards places people are going to now.
+**Google popularity = ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth base)^Google exponent**. The two rows above are each part raised to the exponent on its own, so with both parts present Google popularity is close to, but not exactly, their weighted sum. **w** is the weight on recent: 0 while history is collecting, then 0.20 + 0.60 × min(days watched ÷ 30, 1), from 34% at 7 days to 80% from 30 days on. The line shows the split as **recent w% · lifetime (100 − w)%**. A place watched for 30 days that gained no reviews keeps only 20% of its lifetime score: Mesita rewards places people are going to now.
 
-### Stars
-
-**(stars ÷ 5)^Stars exponent**, a multiplier at most 1×. Lifetime popularity already counts stars once; this row counts them again, steeply, so a 4.9 place beats a 4.3 place with more reviews. No rating, or an exponent of 0, is 1×.
+There is no Stars row since MESITA-6911: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
 
 ### Foursquare popularity
 
@@ -68,11 +65,10 @@ Always a dash. Distance is Proximity in the full score, **1 ÷ (1 + (d ÷ Half d
 
 Taquería Orinoco (TEC) on 11 Dec 2026: 8,891 Google reviews at 4.7 stars, no review history yet, no Foursquare score, no plan.
 
-- Lifetime: 4.7 × 8,891 = 41,788, raised to the Google exponent: **33.49**.
-- Recent: **0**, "Collecting history."; so w = 0 and Google popularity is lifetime alone, **33.49**, "recent 0% · lifetime 100%".
-- Stars: (4.7 ÷ 5)^Stars exponent = **0.48×**.
+- Lifetime: 4.7² × 8,891 = 196,402, raised to the Google exponent 0.33: **55.81**.
+- Recent: **0**, "Collecting history."; so w = 0 and Google popularity is lifetime alone, **55.81**, "recent 0% · lifetime 100%".
 - Foursquare: linked, but no score read yet: **Unavailable · 1×**.
-- Mesita popularity: 33.49 × 0.48 × 1 = **15.94**.
+- Mesita popularity: 55.81 × 1 = **55.81**.
 - Premier: No plan, **1×**. Distance: **—**.
 
 Once two Fast Updates a week apart have recorded its review count, recent starts to count and w climbs toward 80%; once a Deep Update reads its Foursquare score, the boost rises above 1×.
