@@ -18,7 +18,7 @@ import {
 import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
 
-import { PRIMARY_INK, PRIMARY_WINE } from "../modal/parts";
+import { PRIMARY_INK } from "../modal/parts";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
 import {
@@ -294,7 +294,7 @@ function UpgradeBody({
 
       <>
         <div
-          className="flex flex-col gap-3 overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,#47071f,#940543)] p-5 text-white"
+          className="flex flex-col gap-3 overflow-hidden rounded-[20px] bg-[#171717] p-5 text-white"
           data-place-upgrade-plan
         >
           <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/15 px-2.5 py-1 text-[12.5px] font-bold">
@@ -327,12 +327,12 @@ function UpgradeBody({
         ) : null}
         <ul className="flex flex-col gap-2">
           <li className="flex items-start gap-2.5 text-sm leading-5 text-[#171717]">
-            <Check className="mt-0.5 size-4 shrink-0 text-[#940543]" strokeWidth={2.6} aria-hidden />
+            <Check className="mt-0.5 size-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
             {t("upgradePerk")}
           </li>
           {view.level > 0 && view.until ? (
             <li className="flex items-start gap-2.5 text-sm leading-5 text-[#171717]">
-              <Check className="mt-0.5 size-4 shrink-0 text-[#940543]" strokeWidth={2.6} aria-hidden />
+              <Check className="mt-0.5 size-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
               <span>
                 {t("upgradeNow", { date: day(view.until) })}
                 {pack?.available ? ` ${t("upgradeAfter")}` : ""}
@@ -359,7 +359,7 @@ function UpgradeBody({
                 type="button"
                 disabled={paying || code.checking}
                 onClick={() => void pay()}
-                className={PRIMARY_WINE}
+                className={PRIMARY_INK}
                 data-place-upgrade-pay
               >
                 {paying ? (

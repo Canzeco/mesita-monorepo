@@ -209,8 +209,8 @@ export function CitiesPanel({
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
               className={cn(
-                "h-9 shrink-0 rounded-full px-3.5 text-[13.5px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#940543] focus-visible:ring-offset-1",
-                on ? "bg-[#940543] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
+                "h-9 shrink-0 rounded-full px-3.5 text-[13.5px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-1",
+                on ? "bg-[#171717] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
               )}
             >
               {t(c.labelKey)}

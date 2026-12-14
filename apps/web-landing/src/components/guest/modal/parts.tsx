@@ -47,12 +47,12 @@ export function CloseButton({
   );
 }
 
-/** The icon tile, pink with a wine icon. */
+/** The icon tile, grey with a black icon. */
 export function IconTile({ Icon, className }: { Icon: LucideIcon; className?: string }) {
   return (
     <span
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#fef2f4] text-[#940543]",
+        "flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#f2f2f0] text-[#171717]",
         className,
       )}
     >
@@ -86,10 +86,9 @@ export function ModalHead({
   );
 }
 
-/** The main action: 52px, wine (or black), full width. */
+/** The main action: 52px, black, full width (no wine, MESITA-6952). */
 export const PRIMARY =
   "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-base font-bold text-white transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
-export const PRIMARY_WINE = `${PRIMARY} bg-[#940543] focus-visible:ring-[#940543]`;
 export const PRIMARY_INK = `${PRIMARY} bg-[#171717] focus-visible:ring-[#171717]`;
 /** The quiet second action: grey, full width. */
 export const GHOST =
@@ -143,13 +142,13 @@ export function QrRow() {
   );
 }
 
-/** Numbered steps: a pink disc, the step, its line. */
+/** Numbered steps: a grey disc, the step, its line. */
 export function Steps({ rows }: { rows: readonly { title: string; line: string }[] }) {
   return (
     <ol className="flex flex-col gap-3.5">
       {rows.map(({ title, line }, i) => (
         <li key={title} className="flex items-start gap-3">
-          <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#fef2f4] text-[13px] font-extrabold text-[#940543]">
+          <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[13px] font-extrabold text-[#171717]">
             {i + 1}
           </span>
           <span className="flex min-w-0 flex-col">
