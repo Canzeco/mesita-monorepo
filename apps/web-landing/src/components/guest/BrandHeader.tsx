@@ -74,7 +74,8 @@ export function PhoneMesitaHeader({
     >
       <Link
         href="/"
-        className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-white"
+        // White on the link itself: `.guest-web` sets ink on the header (MESITA-6927).
+        className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark
       >
         <span className="flex size-8 items-center justify-center rounded-[9px] bg-white/15">
