@@ -104,13 +104,6 @@ export type EnrichmentConfig = {
    */
   enrichConsumerCreatesPerDay: number;
   /**
-   * CREATE GATES (MESITA-4681, Pato 2026-11-22). A guest may add a place only
-   * with at least this many Google reviews (consumer app only; the preview
-   * still shows the place). No count of adds: the monthly cap is retired
-   * (MESITA-6315).
-   */
-  enrichConsumerMinGoogleReviews: number;
-  /**
    * Universal, every app: on, Create skips both place-type gates (Discovery's
    * Mesita place types and Atlas's allowed Google categories); the rating and
    * review floors still apply. Off by default.
@@ -190,7 +183,6 @@ export function stageFieldLimits(
 }
 
 export const CONSUMER_CREATES_PER_DAY_MAX = 10000;
-export const CONSUMER_MIN_GOOGLE_REVIEWS_MAX = 100000;
 export const UPDATE_EVERY_VIEWS_MAX = 1000;
 export const CONSUMER_CREATE_PRICE_CENTS_MIN = 50;
 export const CONSUMER_CREATE_PRICE_CENTS_MAX = 10000;
@@ -227,7 +219,6 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   updateEnabled: true,
   reviewsUpdateEnabled: true,
   enrichConsumerCreatesPerDay: 1000,
-  enrichConsumerMinGoogleReviews: 10,
   enrichAllowAnyGoogleCategory: false,
   enrichConsumerCreatePaid: true,
   enrichConsumerCreatePriceCents: 1000, // US$10 since MESITA-5326
@@ -322,12 +313,6 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
       1,
       CONSUMER_CREATES_PER_DAY_MAX,
       d.enrichConsumerCreatesPerDay,
-    ),
-    enrichConsumerMinGoogleReviews: intIn(
-      r.enrichConsumerMinGoogleReviews,
-      0,
-      CONSUMER_MIN_GOOGLE_REVIEWS_MAX,
-      d.enrichConsumerMinGoogleReviews,
     ),
     enrichAllowAnyGoogleCategory: r.enrichAllowAnyGoogleCategory === true,
     enrichConsumerCreatePaid: r.enrichConsumerCreatePaid !== false,

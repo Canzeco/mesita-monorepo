@@ -91,10 +91,10 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 // ── consumer-place-create ───────────────────────────────────────────
 
 /** The consumer app's gates after the lookup, in order: Create on open,
- *  payment. Returns the minimum Google reviews createMinimalPlace checks. No
- *  count of adds, by day or by month: Pato retired both (MESITA-6309,
- *  MESITA-6315). */
-export type ConsumerGateState = { minGoogleReviews: number };
+ *  payment. No count of adds, by day or by month: Pato retired both
+ *  (MESITA-6309, MESITA-6315), and no minimum Google reviews (MESITA-6901,
+ *  Pato 2026-12-14: only the allowed Google categories gate an add). */
+export type ConsumerGateState = { passed: true };
 
 export async function consumerCreateGate(
   admin: SupabaseClient,
@@ -138,9 +138,7 @@ export async function consumerCreateGate(
     return json(pay.body, pay.status);
   }
 
-  return {
-    minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews,
-  };
+  return { passed: true };
 }
 
 /** The consumer app's 201. */

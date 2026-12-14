@@ -5,9 +5,9 @@
 //     PLACES TO MESITA"), except by paying on the guest web (MESITA-6612,
 //     Pato 2026-12-10: add first, claim later): that start asks with
 //     `payingVisitor` and gets the place's gates only;
-//   - the place needs Creation's minimum Google reviews (consumer app only);
 //   - its main Google category must be allowed by Atlas, unless Creation's
-//     universal switch allows any;
+//     universal switch allows any; no minimum Google reviews or stars
+//     (MESITA-6901, Pato 2026-12-14: the category is the only gate);
 //   - no count: a guest adds any number of places, a day or a month
 //     (MESITA-6309, MESITA-6315, Pato 2026-12-07).
 // The preview still shows a place that fails; only Generate is off.
@@ -29,7 +29,6 @@ import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.t
 
 export type AddRefusal =
   | "sign_in"
-  | "below_min_reviews"
   | "category_not_on_mesita"
   /** Discovery's place rules (rating and popularity floors), as Create applies them. */
   | "place_rules";
@@ -56,13 +55,12 @@ export type AddVerdict = {
 
 type Gates = Pick<
   EnrichmentConfig,
-  "enrichConsumerMinGoogleReviews" | "enrichAllowAnyGoogleCategory"
+  "enrichAllowAnyGoogleCategory"
 > & Partial<Pick<EnrichmentConfig, "enrichConsumerCreatePaid" | "enrichConsumerCreatePriceCents">>;
 
 /** Pure: the verdict from facts already read. Order: who, then the place. */
 export function addVerdict(input: {
   signedIn: boolean;
-  reviewCount: number | null;
   categoryAllowed: boolean;
   /** Discovery's floors refused the place (Create's Map gate). */
   placeRulesRefusal?: PlaceRulesRefusal | null;
@@ -82,14 +80,6 @@ export function addVerdict(input: {
     values,
   });
   if (!input.signedIn) return refuse("sign_in", "Sign in to add places to Mesita.");
-  const min = config.enrichConsumerMinGoogleReviews;
-  if (min > 0 && (input.reviewCount ?? 0) < min) {
-    return refuse(
-      "below_min_reviews",
-      `Mesita adds places with at least ${min} Google reviews.`,
-      { min },
-    );
-  }
   if (!config.enrichAllowAnyGoogleCategory && !input.categoryAllowed) {
     return refuse("category_not_on_mesita", "This kind of place isn't on Mesita.");
   }
@@ -134,7 +124,7 @@ export async function previewAddVerdict(
   const { prices } = await readPlatformPrices(admin);
   config = { ...config, enrichConsumerCreatePriceCents: prices.place_create_cents.default };
   if (!consumerId && opts.payingVisitor !== true) {
-    return addVerdict({ signedIn: false, reviewCount: null, categoryAllowed: false, config });
+    return addVerdict({ signedIn: false, categoryAllowed: false, config });
   }
   const anyType = config.enrichAllowAnyGoogleCategory;
   const [map, main] = await Promise.all([
@@ -152,7 +142,6 @@ export async function previewAddVerdict(
   const typeRefused = !rules.eligible && rules.code === "family_not_eligible";
   return addVerdict({
     signedIn: true,
-    reviewCount: preview.reviewCount,
     categoryAllowed: main.enabled && !typeRefused,
     placeRulesRefusal: rules.eligible || typeRefused
       ? null

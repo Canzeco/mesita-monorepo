@@ -89,7 +89,6 @@ const settings: CrenupSettings = {
   createOnOpenConsumer: true,
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
-  consumerMinGoogleReviews: 10,
   consumerCreatePaid: true,
   consumerCreatePriceCents: 100,
   consumerCreateStartsPerIpHour: 10,

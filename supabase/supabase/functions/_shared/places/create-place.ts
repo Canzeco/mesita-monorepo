@@ -191,8 +191,6 @@ export async function createMinimalPlace(opts: {
   // The product caller's EF name — the log prefix for this create.
   callerName: string;
   googlePlaceId: string;
-  /** The consumer app's minimum Google reviews (MESITA-4681); other apps pass none. */
-  minGoogleReviews?: number;
   /** The place_creation_payments row paying for this create (MESITA-5180):
    *  stamped on places.creation_payment_id so a retry finds its own place. */
   creationPaymentId?: string;
@@ -295,19 +293,6 @@ export async function createMinimalPlace(opts: {
       // MESITA-5899: the floor's number rides beside the words, so a
       // guest's app writes the refusal in the guest's language.
       body: { ok: false, code: verdict.code, error: verdict.reason, values: floorOf(map, verdict.code) },
-    };
-  }
-  const minReviews = opts.minGoogleReviews ?? 0;
-  if (minReviews > 0 && (basicsRes.basics.google_review_count ?? 0) < minReviews) {
-    return {
-      ok: false,
-      status: 422,
-      body: {
-        ok: false,
-        code: "below_min_reviews",
-        error: `Mesita adds places with at least ${minReviews} Google reviews.`,
-        values: { min: minReviews },
-      },
     };
   }
 

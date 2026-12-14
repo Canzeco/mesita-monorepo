@@ -14,7 +14,7 @@ The phone's **Add to Mesita**. It is get-or-create:
 2. A Google Place ID Mesita holds answers 200 `created: false` with the place, before any gate and any Google spend. A held place that is paused or archived answers 409 `place_not_listed`.
 3. **Create the profile on open · consumer app** must be on, else 403 `create_on_open_off`.
 4. While **Charge to add a place** is on, a new place answers 402 `payment_required` with the price and is never created here; the paid path is the only way in ([the paid add](paid-add.md)).
-5. Create runs with Creation's minimum Google reviews. A create that loses the unique-index race to a concurrent open answers like step 2.
+5. Create runs: no minimum Google reviews, only the allowed categories (MESITA-6901). A create that loses the unique-index race to a concurrent open answers like step 2.
 
 Success is 201 `created: true`. A created place writes `place_added` on the guest's add flow ([the add funnel](add-funnel.md)).
 

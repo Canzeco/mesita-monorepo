@@ -4,7 +4,7 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
 
 ## Where each setting is edited
 
-- **Configurations › Creation** — the Create knobs: the create-on-open switches, the paid add, guest previews, minimum reviews, categories outside Atlas ([the Creation page](../creation/creation-page.md)).
+- **Configurations › Creation** — the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)).
 - **Configurations › Updation** — the view schedules of all three levels and, on the Deep Enrich card, the settings its steps read ([the Updation page](../updation/updation-page.md)):
   - **Links**: how many candidates each Firecrawl search may return for the website, Instagram, Facebook, OpenTable and Uber Eats (0 skips that source, 10 at most), plus the Resolver's prompt.
   - **Reviews**: the 100 newest Google reviews, fixed in code, not a knob.

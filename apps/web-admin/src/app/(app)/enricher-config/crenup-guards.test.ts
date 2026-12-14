@@ -30,7 +30,6 @@ const seed: CrenupSettings = {
   createOnOpenConsumer: true,
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
-  consumerMinGoogleReviews: 10,
   consumerCreatePaid: true,
   consumerCreatePriceCents: 100,
   consumerCreateStartsPerIpHour: 10,
@@ -142,7 +141,6 @@ describe("savePayload", () => {
     createOnOpenConsumer: false,
     createOnOpenAdmin: true,
     consumerCreatesPerDay: 123,
-    consumerMinGoogleReviews: 10,
     consumerCreatePaid: false,
     consumerCreatePriceCents: 250,
     consumerCreateStartsPerIpHour: 17,
@@ -156,7 +154,7 @@ describe("savePayload", () => {
     reviewsUpdateEnabled: true,
   };
 
-  it("sends exactly these 31 keys and values", () => {
+  it("sends exactly these 30 keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
@@ -177,7 +175,6 @@ describe("savePayload", () => {
       createOnOpenConsumer: false,
       createOnOpenAdmin: true,
       consumerCreatesPerDay: 123,
-      consumerMinGoogleReviews: 10,
       consumerCreatePaid: false,
       consumerCreateStartsPerIpHour: 17,
       allowAnyGoogleCategory: false,
@@ -192,7 +189,7 @@ describe("savePayload", () => {
     expect(Object.keys(savePayload(s)).sort()).toEqual([
       "allowAnyGoogleCategory", "analyzeGoogleImages", "analyzeInstagramImages",
       "consumerCreatePaid", "consumerCreateStartsPerIpHour",
-      "consumerCreatesPerDay", "consumerMinGoogleReviews",
+      "consumerCreatesPerDay",
       "createOnOpenAdmin", "createOnOpenConsumer", "discoverFacebookN",
       "discoverInstagramN", "discoverOpentableN", "discoverUbereatsN",
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",

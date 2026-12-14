@@ -544,7 +544,7 @@ Deno.test("a temporary create error retries up to 3 attempts, then refunds", asy
 Deno.test("a final failure (the verdict) refunds at once with the row's idempotency key", async () => {
   const m = memoryDb();
   const s = fakeStripe();
-  const p = fakePlaces([fail(422, "below_min_reviews")]);
+  const p = fakePlaces([fail(422, "category_not_on_mesita")]);
   const row = paidRow(m);
   const after = await claimAndCreate(m.db, s.stripe, p.places, row);
   assertEquals(after.status, "refunded");
@@ -761,10 +761,8 @@ Deno.test("M2: paid adds never write the preview meter's ledger; a paid verdict 
   assert(!code.includes("place_creation_attempts"), "paid adds never write the 24 h preview meter's ledger");
   const paid = addVerdict({
     signedIn: true,
-    reviewCount: 50,
     categoryAllowed: true,
     config: {
-      enrichConsumerMinGoogleReviews: 0,
       enrichAllowAnyGoogleCategory: true,
       enrichConsumerCreatePaid: true,
       enrichConsumerCreatePriceCents: 100,
@@ -906,7 +904,7 @@ Deno.test("plans (money): a session whose total is not place + plan is never set
 Deno.test("plans (money): a failed create refunds the whole payment, plan included, and grants no days", async () => {
   const m = memoryDb();
   const s = fakeStripe();
-  const p = fakePlaces([fail(422, "below_min_reviews")]);
+  const p = fakePlaces([fail(422, "category_not_on_mesita")]);
   const row = paidRow(m, { amount_cents: 25000, plan_tier: 1, place_amount_cents: 5000, plan_amount_cents: 20000 });
   const after = await claimAndCreate(m.db, s.stripe, p.places, row);
   assertEquals(after.status, "refunded");
@@ -1291,9 +1289,9 @@ Deno.test("start: a place that cannot be added opens no row and no Checkout", as
   const s = fakeStripe();
   const p = fakePlaces();
   const deps = startDeps(m, s, p.places);
-  deps.checkAddable = () => Promise.resolve({ status: 200, body: { ok: false, code: "below_min_reviews", error: "no" } });
+  deps.checkAddable = () => Promise.resolve({ status: 200, body: { ok: false, code: "category_not_on_mesita", error: "no" } });
   const answer = await startPlaceCreate(deps, START);
-  assertEquals(answer.body.code, "below_min_reviews");
+  assertEquals(answer.body.code, "category_not_on_mesita");
   assertEquals(m.rows.size, 0);
 });
 
@@ -1670,17 +1668,17 @@ Deno.test("anonymous add (cost): a refused verdict still spends the address slot
       googleReads++;
       return Promise.resolve({
         status: 200,
-        body: { ok: false, code: "below_min_reviews", error: "no" },
+        body: { ok: false, code: "category_not_on_mesita", error: "no" },
       });
     },
   };
   assertEquals(
     (await startPlaceCreate(deps, ANON)).body.code,
-    "below_min_reviews",
+    "category_not_on_mesita",
   );
   assertEquals(
     (await startPlaceCreate(deps, ANON)).body.code,
-    "below_min_reviews",
+    "category_not_on_mesita",
   );
   assertEquals(googleReads, 2);
   const third = await startPlaceCreate(deps, ANON);
