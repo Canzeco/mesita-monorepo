@@ -153,14 +153,14 @@ export function AppListing({ kind }: { kind: Kind }) {
           </span>
         </div>
 
-        {/* WHAT IT DOES: a hairline grid, two columns, on a phone. From md,
-            grey tiles joined by thin white seams (MESITA-6897, Pato picked B:
-            "put uvps inside joined boxes"). */}
-        <ul className="grid grid-cols-2 gap-x-[18px] border-t border-[#ebebeb] md:gap-[3px] md:overflow-hidden md:rounded-[22px] md:border-0">
+        {/* WHAT IT DOES: two columns of grey tiles joined by thin white
+            seams (MESITA-6897, Pato picked B: "put uvps inside joined
+            boxes"; a phone too since MESITA-6919). */}
+        <ul className="grid grid-cols-2 gap-[3px] overflow-hidden rounded-[18px] md:rounded-[22px]">
           {FEATURES[kind].map(({ key, Icon }) => (
-            <li key={key} className="flex flex-col gap-1 py-3 md:gap-3 md:bg-[#f6f5f4] md:p-[22px]">
-              <span className="flex items-start gap-1.5 text-sm leading-tight font-bold md:items-center md:gap-3 md:text-[17px]">
-                <span className="mt-px shrink-0 text-[#940543] md:mt-0 md:flex md:size-9 md:items-center md:justify-center md:rounded-[10px] md:bg-white">
+            <li key={key} className="flex flex-col gap-1.5 bg-[#f6f5f4] p-3 md:gap-3 md:p-[22px]">
+              <span className="flex items-center gap-2 text-sm leading-tight font-bold md:gap-3 md:text-[17px]">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#940543] md:size-9 md:rounded-[10px]">
                   <Icon aria-hidden className="size-4 md:size-[19px]" strokeWidth={2} />
                 </span>
                 {t(`guest.apps.listing.${key}.title`)}
@@ -173,7 +173,7 @@ export function AppListing({ kind }: { kind: Kind }) {
         </ul>
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing"). */}
-        <div className={`flex border-t border-[#ebebeb] pt-3.5 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}>
+        <div className={`flex pt-3 md:gap-3 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}>
           <Store
             href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
             icon={<AppleMark />}
