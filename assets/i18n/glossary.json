@@ -43,8 +43,6 @@
   },
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
   "exceptions": [
-    {"file": "apps/web-landing/src/i18n/locales/es-MX.json", "key": "guest.apps.consumerWhere", "term": "Prepay", "reason": "A verb opening the sentence (\"Prepay and save up to 20%.\"), not the product name, so it is translated (MESITA-6870)."},
-    {"file": "apps/web-landing/src/i18n/locales/pt-BR.json", "key": "guest.apps.consumerWhere", "term": "Prepay", "reason": "A verb opening the sentence (\"Prepay and save up to 20%.\"), not the product name, so it is translated (MESITA-6870)."},
     {
       "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
       "key": "reservation.confirmed",
