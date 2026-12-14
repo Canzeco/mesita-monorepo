@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Globe, Store, UserRound, type LucideIcon } from "lucide-react";
+import { Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import {
@@ -25,23 +25,10 @@ import { PhoneMesitaHeader } from "./BrandHeader";
 
 const BUSINESS_WEB = "https://business.mesita.ai";
 
-/** The title with its *starred* words in red (MESITA-6858, Pato: "Enjoy
- *  More Pay Less in red, Liquidity Customers in red"): the catalogs mark
- *  the words, so each language picks its own. */
+/** The title, all white (MESITA-6862, Pato: "keep all the text white, its
+ *  cleaner"); the catalogs may still star words, which drop here. */
 export function Accent({ text }: { text: string }) {
-  return (
-    <>
-      {text.split("*").map((part, i) =>
-        i % 2 ? (
-          <span key={i} className="text-[#ff4d5e]">
-            {part}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
+  return <>{text.replaceAll("*", "")}</>;
 }
 
 function AppleMark() {
@@ -86,8 +73,6 @@ function Card({
   photoPosition = "object-center",
   zoomOut = false,
   audience,
-  audienceIcon: AudienceIcon,
-  audienceClass,
   title,
   children,
   buttons,
@@ -97,8 +82,6 @@ function Card({
   photoPosition?: string;
   zoomOut?: boolean;
   audience: string;
-  audienceIcon: LucideIcon;
-  audienceClass: string;
   title: ReactNode;
   children?: ReactNode;
   buttons: ReactNode;
@@ -131,10 +114,13 @@ function Card({
           menu's icon, white for consumers, wine for businesses, the app's
           name beside it. */}
       <div className="flex items-center">
-        <span
-          className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold ${audienceClass}`}
-        >
-          <AudienceIcon aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
+        {/* THE LOGO LABEL (MESITA-6862, Pato: "Logo Mesita for Consumers,
+            Logo Mesita for Business"): the Mesita mark, then the words,
+            white on glass. */}
+        <span className="inline-flex h-9 items-center gap-2 rounded-full bg-black/35 py-1 pr-3.5 pl-1 text-[15px] font-bold backdrop-blur-md">
+          <span className="flex size-7 items-center justify-center rounded-full bg-[#940543]">
+            <Image src="/brand/mark-white.svg" alt="" width={16} height={16} className="size-4" />
+          </span>
           {audience}
         </span>
       </div>
@@ -163,8 +149,6 @@ export function PhoneApps() {
         audience={t("guest.apps.forConsumers")}
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
-        audienceIcon={UserRound}
-        audienceClass="bg-white text-[#141414]"
         title={<Accent text={t("guest.apps.consumerLine")} />}
         buttons={
           <>
@@ -181,8 +165,6 @@ export function PhoneApps() {
         photo="/guest/business-owner.webp"
         zoomOut
         audience={t("guest.apps.forBusinesses")}
-        audienceIcon={Store}
-        audienceClass="bg-[#940543] text-white"
         title={<Accent text={t("guest.apps.businessLine")} />}
         buttons={
           <>
