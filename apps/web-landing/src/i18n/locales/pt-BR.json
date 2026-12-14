@@ -179,12 +179,12 @@
       "listing": {
         "consumerFor": "Para iPhone e Android.",
         "businessFor": "Para iPhone, Android e a web.",
-        "find": { "title": "Global Discovery", "line": "Encontre os melhores restaurantes, cafés e bares perto de você." },
-        "book": { "title": "Reservations Agent", "line": "Escolha um horário. Uma IA liga para o lugar por você e reserva sua mesa." },
-        "save": { "title": "Discount Credits", "line": "Compre crédito em um lugar que você gosta e ganhe até 20% a mais para gastar lá." },
-        "gift": { "title": "Gift Credits", "line": "Envie a um amigo crédito em qualquer lugar por um link. Paga a refeição dele." },
-        "discovery": { "title": "Place Discovery", "line": "Clientes por perto veem seu lugar enquanto decidem onde comer." },
-        "prepaid": { "title": "Prepaid Sales", "line": "Clientes compram crédito no seu lugar antes. Você recebe o dinheiro agora; eles comem depois." }
+        "find": { "title": "Global Discovery", "line": "Veja todos os restaurantes, cafés e bares perto de você, com fotos, preços e avaliações." },
+        "book": { "title": "Reservations Agent", "line": "Esqueça a ligação. Nossa IA liga para o lugar e reserva sua mesa." },
+        "save": { "title": "Discount Credits", "line": "Pague antes em um lugar que você gosta e ganhe até 20% a mais para gastar lá." },
+        "gift": { "title": "Gift Credits", "line": "Envie a um amigo parte do seu crédito em um lugar. Um link, e é dele." },
+        "discovery": { "title": "Place Discovery", "line": "Clientes por perto encontram seu lugar quando escolhem onde comer. Fazer o Claim é grátis." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Clientes fiéis pagam hoje por refeições que vão comer depois. Sem banco, sem empréstimo." }
       },
       "more": {
         "eyebrow": "No app",
