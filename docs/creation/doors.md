@@ -33,7 +33,7 @@ It writes no `place_members` row: the owner goes on to the claim. With the `prem
 
 ## Guest web and the phone app, with no sign-in
 
-mesita.ai's Add a place, and the phone's Create a place for a visitor with no account, pay without an account through `consumer-place-create-anonymous-start` and `consumer-place-create-anonymous-get`. It never creates a place directly: a paid row does ([the paid add](paid-add.md)).
+mesita.ai's Add a place, and the phone's Add a place for a visitor with no account, pay without an account through `consumer-place-create-anonymous-start` and `consumer-place-create-anonymous-get`. It never creates a place directly: a paid row does ([the paid add](paid-add.md)).
 
 ## The paid row
 

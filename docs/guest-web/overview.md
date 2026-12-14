@@ -1,6 +1,6 @@
 # What the guest web is and how it is wired
 
-`apps/web-landing` is one Vercel project (`mesita-web-landing`) that answers `mesita.ai` and `landing.mesita.ai`. It holds the browse-only guest web, the Create, Consumers and Referrals pages, Mesita Business's pitch page, the pricing and legal pages, and the pages shared links land on. It keeps no session and holds no server secret: it reads through Edge Functions with the publishable key, asks a shared table before every call, and sends anything a visitor cannot do to the phone app. This page covers the switch, the addresses, the calls, and the language rules.
+`apps/web-landing` is one Vercel project (`mesita-web-landing`) that answers `mesita.ai` and `landing.mesita.ai`. It holds the browse-only guest web, the Add, Consumers and Referrals pages, Mesita Business's pitch page, the pricing and legal pages, and the pages shared links land on. It keeps no session and holds no server secret: it reads through Edge Functions with the publishable key, asks a shared table before every call, and sends anything a visitor cannot do to the phone app. This page covers the switch, the addresses, the calls, and the language rules.
 
 ## The switch, `GUEST_WEB`
 
@@ -17,7 +17,7 @@
 | --- | --- |
 | `/` | Discover: the map, the search field, the places ([Discover](discover.md)); the proxy rewrites `/` to `app/(guest)/search`, and `/search` and `/home/*` 308 to `/` |
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
-| `/create` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)) |
+| `/add` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)); `/create` answers 308 here with its query (MESITA-6890) |
 | `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
 | `/referrals` | The Referrals page: the deal, and where the code lives |
 | `/business` | Mesita Business, the pitch to restaurants; `/about` is a 308 to it |

@@ -1,6 +1,6 @@
 # The Consumers and Referrals pages, Mesita Business and the legal pages
 
-Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/referrals`, the deal for bringing restaurants; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
+Besides Discover, the place and Add, mesita.ai has four kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/referrals`, the deal for bringing restaurants; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
 ## `/app`
 
@@ -21,7 +21,7 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 ## `/referrals`
 
-`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`; the menus reach it through the Referrals card at the top of the Create page (MESITA-6888). The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar shows here, App lit (MESITA-6848; it was off).
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`; the menus reach it through the Referrals card at the top of the Add page (MESITA-6888). The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar shows here, App lit (MESITA-6848; it was off).
 
 ## `/business`
 
