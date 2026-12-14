@@ -153,12 +153,16 @@ export function AppListing({ kind }: { kind: Kind }) {
           </span>
         </div>
 
-        {/* WHAT IT DOES: a hairline grid, two columns. */}
-        <ul className="grid grid-cols-2 gap-x-[18px] border-t border-[#ebebeb] md:gap-x-8">
+        {/* WHAT IT DOES: a hairline grid, two columns, on a phone. From md,
+            grey tiles joined by thin white seams (MESITA-6897, Pato picked B:
+            "put uvps inside joined boxes"). */}
+        <ul className="grid grid-cols-2 gap-x-[18px] border-t border-[#ebebeb] md:gap-[3px] md:overflow-hidden md:rounded-[22px] md:border-0">
           {FEATURES[kind].map(({ key, Icon }) => (
-            <li key={key} className="flex flex-col gap-1 py-3 md:border-b md:border-[#ebebeb] md:py-[18px]">
-              <span className="flex items-start gap-1.5 text-sm leading-tight font-bold md:gap-2 md:text-lg">
-                <Icon aria-hidden className="mt-px size-4 shrink-0 text-[#940543] md:size-5" strokeWidth={2} />
+            <li key={key} className="flex flex-col gap-1 py-3 md:gap-3 md:bg-[#f6f5f4] md:p-[22px]">
+              <span className="flex items-start gap-1.5 text-sm leading-tight font-bold md:items-center md:gap-3 md:text-[17px]">
+                <span className="mt-px shrink-0 text-[#940543] md:mt-0 md:flex md:size-9 md:items-center md:justify-center md:rounded-[10px] md:bg-white">
+                  <Icon aria-hidden className="size-4 md:size-[19px]" strokeWidth={2} />
+                </span>
                 {t(`guest.apps.listing.${key}.title`)}
               </span>
               <span className="text-[12.5px] leading-snug text-[#5d5d5d] md:text-[15px]">
@@ -214,11 +218,11 @@ export function AppListing({ kind }: { kind: Kind }) {
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
             the QR to this page, the scan line, Terms and Privacy beside it.
             A phone shows neither ("in narrow view, don't mention terms"). */}
-        <div className="hidden items-center gap-5 md:flex">
+        <div className="hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4">
           <AppQr
             size={96}
             value={consumer ? APP_URL : "https://mesita.ai/business"}
-            className="shrink-0 rounded-[14px] border-[#ebebeb] p-2.5"
+            className="shrink-0 rounded-[14px] border-[#ebebeb] p-2"
           />
           <div className="flex flex-col gap-1">
             <p className="text-[15px] font-semibold">{t("guest.apps.scan")}</p>
