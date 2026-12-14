@@ -384,19 +384,10 @@
     },
     "create": {
       "title": "Agrega un lugar.",
-      "lede": "Escribe su nombre. Una IA arma su perfil con toda la web en segundos, y cualquier usuario de Mesita en el mundo puede encontrarlo.",
+      "steps": { "name": "Escribe el nombre del lugar.", "build": "Nuestra IA arma su perfil completo.", "find": "Todos en Mesita pueden encontrarlo." },
       "placeholder": "Nombre del restaurante, café o bar",
       "go": "Agregar",
       "aiPill": "Hecho con IA",
-      "gathersLabel": "Lo que reúne la IA",
-      "gathers": {
-        "photos": "Fotos",
-        "hours": "Horario",
-        "location": "Ubicación",
-        "reviews": "Reseñas",
-        "prices": "Precios",
-        "contact": "Contacto"
-      },
       "results": {
         "searching": "Buscando…",
         "none": "No hay un lugar con ese nombre. Prueba otra forma o escribe también la ciudad.",
