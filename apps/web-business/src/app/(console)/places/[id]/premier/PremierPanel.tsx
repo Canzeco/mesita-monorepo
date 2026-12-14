@@ -265,7 +265,7 @@ export function PremierPanel({
         subscriptions={data.subscriptions}
         subscribed={data.subscription != null}
         owner={data.role === "owner"}
-        editor={data.role === "editor"}
+        editor={data.role === "editor" || data.role === "viewer"}
         polling={polling}
         gaveUp={gaveUp}
         footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}

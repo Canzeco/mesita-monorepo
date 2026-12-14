@@ -9,6 +9,7 @@ import { useT } from "@/i18n/useT";
 import type { MyPlace } from "@/lib/business-api";
 import { placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
+import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
 
 // The signed-in Google account, in the place's Settings (MESITA-3120). An
 // account is one person; places and accounts are the only layers. Its
@@ -71,7 +72,8 @@ export function SwitchToGuestCard() {
 export function AccountPlaces({ places }: { places: MyPlace[] }) {
   const t = useT();
   const { bids } = usePlaceTabFlags();
-  const mine = places.filter((p) => p.state === "owner").sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
+  // Owner first, then editor, then viewer (MESITA-6944).
+  const mine = places.filter((p) => p.state === "owner").sort((a, b) => ROLE_ORDER[a.role ?? "viewer"] - ROLE_ORDER[b.role ?? "viewer"]);
   return (
     <PlainCard
       title={
@@ -108,7 +110,7 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
                     </span>
                   </th>
                   <td className="px-1 py-3.5 sm:px-3">
-                    <TagBox>{p.role === "owner" ? "Owner" : "Editor"}</TagBox>
+                    <TagBox>{roleLabel(p.role) ?? ROLE_LABEL.viewer}</TagBox>
                   </td>
                   <td className="px-4 py-3.5 text-right sm:px-6">
                     <Link href={placeHomeHref(p.place_id, bids)} aria-label={`Open ${name}`} className={ROW_ACTION_CLASS}>

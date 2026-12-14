@@ -47,7 +47,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
           {/* Staff without a seat have no place to leave. */}
           {manage.role !== "superadmin" ? (
             <div className="order-last lg:order-none">
-              <LeavePlace placeId={id} owner={manage.manager?.role !== "editor"} />
+              <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} />
             </div>
           ) : null}
         </div>
