@@ -31,10 +31,10 @@ Card payments has no numbers.
 
 ## The period
 
-A round select sits under the header (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
+A round select sits under the header (MESITA-6728, Pato 2026-12-11: "a quick selector"): **Last 7 days · Last 30 days · Last 90 days · All time**, rolling windows counted back from now (MESITA-6863, Pato: "if you say this week, if it's Tuesday it might be confusing"; This week and This month before) (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. Each window counts back from now; the server still takes `week` and `month` (Monday and the 1st, on the place's calendar) from older phone builds (MESITA-6861).
 
 - **The server cuts, never the page.** The page sends `period` (`week`, `month`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`). Rows come newest first, so once one is older than the period the list ends there.
-- **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, the page opens on This month. A caller that sends no period (the phone today) gets all time.
+- **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, or a remembered This week or This month, the page opens on Last 30 days. A caller that sends no period (the phone today) gets all time.
 - **Every Activity page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
   - Visits, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now. The list is ordered by what is owed, so a period reads every customer once and answers one page.
