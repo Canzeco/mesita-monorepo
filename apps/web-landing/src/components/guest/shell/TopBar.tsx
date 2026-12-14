@@ -34,6 +34,8 @@ import { isAtRoute, routeHref } from "../routes";
 // Create (/create, one big field that opens Add a place) · Discover, then
 // Consumers (/app, the apps page) · Businesses (/business) · Referrals (the
 // Referrals modal); a Get App button (the Get the app modal) at the foot.
+// MESITA-6843 (Pato 2026-12-13): Discover · Create, then Consumer · Business
+// · Referrals, singular, and the foot button reads App.
 // The lit row is white with wine words. Below md the phone header and the
 // bottom bar stay, and /business its own wrapping header.
 const ITEM =
@@ -113,8 +115,8 @@ export function TopBar() {
             pages about Mesita (MESITA-6828, Pato 2026-12-13: Discover above
             Create, and the thin line). */}
         <hr aria-hidden className="mx-3 my-2 border-0 border-t border-[#ebebeb]" data-menu-divider />
-        <Row icon={UserRound} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
-        <Row icon={Store} label={t("guest.nav.businesses")} href={routeHref("business")} on={business} />
+        <Row icon={UserRound} label={t("guest.nav.consumer")} href={routeHref("app")} on={consumers} />
+        <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
         <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
       </nav>
       <button
@@ -124,7 +126,7 @@ export function TopBar() {
         data-menu-get-app
       >
         <Smartphone className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-        {t("guest.nav.getApp")}
+        {t("guest.nav.app")}
       </button>
       {/* Terms and Privacy left the Consumers page for here (MESITA-6804). */}
       <div className="-mb-3 flex justify-center gap-5">

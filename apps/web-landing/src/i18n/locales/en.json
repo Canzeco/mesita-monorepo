@@ -10,10 +10,8 @@
       "addAPlace": "Create a place",
       "business": "Business",
       "referrals": "Referrals",
-      "getApp": "Get App",
       "create": "Create",
-      "consumers": "Consumers",
-      "businesses": "Businesses"
+      "consumer": "Consumer"
     },
     "getApp": {
       "title": "Get the Mesita apps",
