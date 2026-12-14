@@ -18,7 +18,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
-import { GHOST, IconTile, PRIMARY_WINE } from "../modal/parts";
+import { GHOST, IconTile, PRIMARY_INK } from "../modal/parts";
 import { ADD_PLACE_EVENT } from "./open-add-place";
 
 // ADD A PLACE ON THE WEB (MESITA-6500's dialog, the design canvas's
@@ -47,10 +47,10 @@ type Step =
 
 // 16px on a phone (MESITA-6848): iOS zooms the page into any field under it.
 const FIELD =
-  "h-[52px] w-full rounded-[14px] border-2 border-[#dcdcd8] bg-white px-4 text-base text-[#171717] outline-none transition focus:border-[#940543] md:text-[15px]";
+  "h-[52px] w-full rounded-[14px] border-2 border-[#dcdcd8] bg-white px-4 text-base text-[#171717] outline-none transition focus:border-[#171717] md:text-[15px]";
 // The modal parts' buttons (MESITA-6950): wine for the step forward, grey
 // for back or close.
-const PRIMARY = PRIMARY_WINE;
+const PRIMARY = PRIMARY_INK;
 const SECONDARY = GHOST;
 
 export function AddPlaceDialog() {
@@ -360,7 +360,7 @@ export function AddPlaceDialog() {
                           {t("guest.addPlace.onMesita")}
                         </span>
                       ) : (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#940543] px-3 py-1.5 text-[12.5px] font-bold text-white">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#171717] px-3 py-1.5 text-[12.5px] font-bold text-white">
                           <Sparkles aria-hidden className="size-3" strokeWidth={2.4} />
                           {t("guest.nav.addPlace")}
                         </span>
@@ -437,12 +437,12 @@ export function AddPlaceDialog() {
             </p>
           ) : shownStep.building ? (
             <p role="status" className="flex items-center gap-2.5 rounded-2xl bg-[#f6f6f4] px-4 py-3.5 text-[15px] font-semibold">
-              <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-[#940543]" />
+              <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-[#171717]" />
               {t("guest.addPlace.building")}
             </p>
           ) : (
             <div className="h-1.5 overflow-hidden rounded-full bg-[#efefec]">
-              <div className="h-full w-1/3 animate-pulse rounded-full bg-[#940543]" />
+              <div className="h-full w-1/3 animate-pulse rounded-full bg-[#171717]" />
             </div>
           )
         ) : null}

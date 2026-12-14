@@ -124,7 +124,7 @@ export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; plac
                     className="flex w-full items-center gap-3.5 px-4 py-3 text-left transition outline-none hover:bg-[#f6f6f4] focus-visible:bg-[#f6f6f4]"
                   >
                     <span
-                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${row.key === "phone" ? "bg-[#fef2f4] text-[#940543]" : "bg-[#f2f2f0] text-[#171717]"}`}
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${row.key === "phone" ? "bg-[#f2f2f0] text-[#171717]" : "bg-[#f2f2f0] text-[#171717]"}`}
                     >
                       {row.mark ? (
                         // eslint-disable-next-line @next/next/no-img-element

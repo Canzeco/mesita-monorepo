@@ -98,7 +98,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-2.5 border-b border-[#ececea] px-4 py-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fef2f4] text-[#940543]">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f2f2f0] text-[#171717]">
           {menu.kind === "image" ? (
             <Utensils className="h-4 w-4" strokeWidth={2} />
           ) : (
