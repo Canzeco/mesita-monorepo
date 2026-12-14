@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import type { NeedsAppKey, PlaceActions, PlaceDetail } from "@mesita/place-profile";
+import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
-import { openApp } from "@/lib/anonymous";
+import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
 import { routeHref } from "../routes";
 
 import { PlaceFlash } from "./Dialog";
@@ -25,7 +25,6 @@ import { shareOrCopy } from "./share";
 // distance or score.
 
 /** The tiles the web hands to the app. */
-const NEEDS_APP: readonly NeedsAppKey[] = ["save", "reserve", "offers", "credits", "bid"];
 
 export function useGuestPlaceActions(
   place: PlaceDetail,
@@ -77,11 +76,13 @@ export function useGuestPlaceActions(
   }, [place.name, placeRef, t]);
 
   const actions: PlaceActions = {
-    onSave: openApp,
+    // No phone marks or "Opens in the Mesita app" line (MESITA-6883): an
+    // app-only tap opens the Get the app modal.
+    onSave: () => openAppDialog("app"),
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
-    onReserve: openApp,
+    onReserve: () => openAppDialog("reserve", place.name ?? undefined),
     // Coming soon (MESITA-6839): the page of words, not the app.
     onBidCredits: () => router.push(routeHref("bids")),
     bidsSoon: guestT("guest.bidsSoon.soon"),
@@ -91,9 +92,8 @@ export function useGuestPlaceActions(
       router.push(placeMenuPath(placeRef, index));
     },
     onOpenLink,
-    onOpenRewards: () => openApp(),
-    onOpenCredits: openApp,
-    needsApp: { keys: NEEDS_APP, note: t("opensInApp") },
+    onOpenRewards: () => openAppDialog("discounts", place.name ?? undefined),
+    onOpenCredits: () => openAppDialog("discounts", place.name ?? undefined),
   };
 
   const sheets = (
