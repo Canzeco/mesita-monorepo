@@ -179,12 +179,12 @@
       "listing": {
         "consumerFor": "For iPhone and Android.",
         "businessFor": "For iPhone, Android and the web.",
-        "find": { "title": "Global Discovery", "line": "Find the best restaurants, cafés and bars near you." },
-        "book": { "title": "Reservations Agent", "line": "Pick a time. An AI calls the place for you and books your table." },
-        "save": { "title": "Discount Credits", "line": "Buy credit at a place you like and get up to 20% extra to spend there." },
-        "gift": { "title": "Gift Credits", "line": "Send a friend credit at any place as a link. It covers their meal." },
-        "discovery": { "title": "Place Discovery", "line": "Guests nearby see your place while they decide where to eat." },
-        "prepaid": { "title": "Prepaid Sales", "line": "Guests buy credit at your place ahead. You get the money now; they eat later." }
+        "find": { "title": "Global Discovery", "line": "See every restaurant, café and bar near you, with photos, prices and reviews." },
+        "book": { "title": "Reservations Agent", "line": "Skip the phone call. Our AI phones the place and books your table." },
+        "save": { "title": "Discount Credits", "line": "Buy credit ahead at a place you like and get up to 20% more to spend there." },
+        "gift": { "title": "Gift Credits", "line": "Send a friend part of your credit at a place. One link, and it is theirs." },
+        "discovery": { "title": "Place Discovery", "line": "Guests nearby find your place when they choose where to eat. Claiming it is free." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Regulars pay you today for meals they eat later. No bank, no loan." }
       },
       "more": {
         "eyebrow": "In the app",
