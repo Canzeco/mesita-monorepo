@@ -20,7 +20,7 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 
 ## The guest web is anonymous
 
-`apps/web-landing` (mesita.ai) never signs anyone in. It may name only the `consumer-*` functions that the shared anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`) marks open or quiet, plus three listed in `WEB_ANONYMOUS_ADD`: `consumer-places-suggest`, `consumer-place-create-anonymous-get` and `consumer-place-create-anonymous-start`, the ungated calls behind Add a place. A visitor's `consumer-activity-track` passes the gate only for `kind: "viewed"`. The test `GUEST-WEB-ANONYMOUS` in `ef-caller-acl.test.ts` reads the gate's own lists and fails on any other consumer function named in the web's source. How the web behaves is in [Guest web](../guest-web/README.md).
+`apps/web-landing` (mesita.ai) never signs anyone in. It may name only the `consumer-*` functions that the shared anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`) marks open or quiet, plus five listed in `WEB_ANONYMOUS_ADD`: `consumer-places-suggest`, `consumer-place-create-anonymous-get` and `consumer-place-create-anonymous-start`, the ungated calls behind Add a place, and `consumer-premier-anonymous-get` and `consumer-premier-anonymous-start`, behind a place's Upgrade page (MESITA-6904). A visitor's `consumer-activity-track` passes the gate only for `kind: "viewed"`. The test `GUEST-WEB-ANONYMOUS` in `ef-caller-acl.test.ts` reads the gate's own lists and fails on any other consumer function named in the web's source. How the web behaves is in [Guest web](../guest-web/README.md).
 
 ## What the tests check
 
