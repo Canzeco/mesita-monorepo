@@ -3,5 +3,9 @@
   "pageBody": "Mesita no respondió. Revisa tu conexión e inténtalo de nuevo.",
   "notYoursTitle": "Este lugar no es tuyo para abrirlo",
   "notYoursBody": "O no existe, o todavía no lo manejas en Mesita.",
-  "noAnswer": "Mesita no respondió. Revisa tu conexión y recarga la página antes de intentarlo de nuevo."
+  "noAnswer": "Mesita no respondió. Revisa tu conexión y recarga la página antes de intentarlo de nuevo.",
+  "photoRefused": "Esta foto no se puede usar. Prueba con otra.",
+  "photoCheckUnavailable": "No se pudo revisar esta foto. Inténtalo de nuevo.",
+  "textRefused": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
+  "textCheckUnavailable": "No se pudo revisar este texto. Inténtalo de nuevo."
 }

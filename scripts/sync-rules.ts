@@ -207,6 +207,7 @@ export const DOCS_DOMAINS = [
   "design",
   "discovery",
   "disputes-and-refunds",
+  "edition",
   "enrichment",
   "events",
   "families",

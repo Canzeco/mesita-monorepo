@@ -13,9 +13,9 @@ Every reader shows the same list, so the guest app, Business and Admin always ag
 
 ## How the place edits it
 
-On Profile › Photos the place's team can add, reorder, make a photo the cover, and remove, up to 10 photos (`ENRICH_FIELD_LIMITS.photos`). Admin has no gallery editor of its own; staff use the same card.
+On Profile › Photos the place's team can add, reorder, make a photo the cover, and remove, up to the gallery number set on Admin › Configurations › Edition (10 at most, `ENRICH_FIELD_LIMITS.photos`). Admin has no gallery editor of its own; staff use the same card.
 
-- **Upload.** `business-place-photo-upload` stores the file at once in the `place-images` bucket under the place's own folder. It reaches the gallery only when the page is saved.
+- **Upload.** `business-place-photo-upload` checks the photo against [Edition](../edition/safety-checks.md) (its size, then OpenAI's moderation) and only then stores it in the `place-images` bucket under the place's own folder. It reaches the gallery only when the page is saved.
 - **Save.** `business-place-update` accepts `photos` only if every URL is one the gallery already holds or one this place uploaded. Anything else answers 400 `photo_not_ours`.
 - **Sweep.** Because an upload is stored before Save, each upload also sweeps its place's folder (`_shared/places/business-photo-sweep.ts`): an original that neither `photos` nor the profile picture names, and that is more than a day old, is deleted with its sized copies. A file not named like an upload is never touched. The day protects a photo just uploaded in another tab.
 
