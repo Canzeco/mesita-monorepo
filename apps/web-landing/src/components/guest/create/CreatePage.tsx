@@ -59,6 +59,13 @@ export function CreatePage() {
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState("");
   const token = useRef("");
+  // THE FIELD FOCUSES ITSELF FROM md ONLY (MESITA-6865, Pato: "sometimes the
+  // menu break"): on a phone a focused field reads as an open keyboard
+  // (use-keyboard-open.ts), which hid the bottom bar on arrival.
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 48rem)").matches) field.current?.focus();
+  }, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
@@ -197,7 +204,7 @@ export function CreatePage() {
                 placeholder={t("guest.create.placeholder")}
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
-                autoFocus
+                ref={field}
                 className="h-14 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-[#8a8a8a] md:text-xl"
               />
             </div>

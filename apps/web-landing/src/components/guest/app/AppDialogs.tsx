@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Store, UserRound, X } from "lucide-react";
+import { Store, Laugh, X } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { AppQr } from "../AppQr";
 import { StoreBoxes } from "../AppDownload";
@@ -82,7 +82,7 @@ export function AppDialogs() {
                 [
                   {
                     app: "mesita",
-                    Icon: UserRound,
+                    Icon: Laugh,
                     name: "consumers",
                     line: "iphoneLine",
                   },
