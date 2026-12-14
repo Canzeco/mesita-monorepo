@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { cn } from "@/lib/utils";
 import { LocalDialog } from "../home/LocalDialog";
 import { CreateDialog } from "./CreateDialog";
 import { ReferralsCard } from "./ReferralsCard";
@@ -49,7 +48,6 @@ const GATHERS = [
   "prices",
   "contact",
 ] as const;
-const STEPS = ["ai", "seen", "claim"] as const;
 const WINE = "#940543";
 
 export function CreatePage() {
@@ -173,8 +171,7 @@ export function CreatePage() {
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on <main>: .guest-web sets ink on its own
           element and wins there (MESITA-6838). From md the words, the bar
-          and the chips sit centred on the photo, the steps one row under
-          them (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
+          and the chips sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
       <div className="flex flex-1 flex-col gap-10 px-3.5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:p-10 md:text-center lg:gap-12 lg:p-14">
         {/* Referrals on top (MESITA-6888): at the photo's top on a phone
             (mb-auto pushes the rest to the foot), centred above the title
@@ -313,33 +310,6 @@ export function CreatePage() {
             </ul>
           )}
         </div>
-        {/* From lg the three steps are one row under the bar. */}
-        <ol
-          className="hidden w-full max-w-[960px] grid-cols-3 rounded-[16px] border border-white/20 bg-black/45 text-left backdrop-blur-md lg:grid"
-          data-create-uvps
-        >
-          {STEPS.map((key, i) => (
-            <li
-              key={key}
-              className={cn(
-                "flex gap-3.5 px-6 py-5",
-                i > 0 && "border-l border-white/15",
-              )}
-            >
-              <span className="w-6 shrink-0 text-[13px] font-bold text-[#ff9ecb]">
-                0{i + 1}
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <span className="text-[15px] font-bold">
-                  {t(`guest.create.uvps.${key}.name`)}
-                </span>
-                <span className="text-sm leading-5 text-white/75">
-                  {t(`guest.create.uvps.${key}.line`)}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
       </div>
       <LocalDialog
         open={chosen !== null}

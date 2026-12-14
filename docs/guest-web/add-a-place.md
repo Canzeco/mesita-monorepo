@@ -10,7 +10,7 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 - one big field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a wine **Add** button: one white pill from `md`, the field and a full-width button stacked on a phone;
 - the results, in a white card under the field: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more (MESITA-6745);
 - under it, until the visitor types, six plain white words, each with a small check, of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact (MESITA-6864: no border or fill, so they never read as buttons);
-- from `lg` (below it the field takes the width, MESITA-6838), three steps as one dark glass row under the chips: **The AI builds it**, **Everyone finds it**, **The owner claims it**.
+- no steps row since MESITA-6898 (Pato: "make this page cleaner"); from `lg` three steps sat under the chips (The AI builds it, Everyone finds it, The owner claims it). Their words stay in the catalogs as `guest.create.uvps.*`.
 
 From `md` all of it sits centred on the photo, the words centred over the bar, under an even dark shade (MESITA-6841, Pato: "keep the bar centered"); a phone keeps it at the foot, by the thumb.
 
