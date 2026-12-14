@@ -140,7 +140,7 @@ export function SearchHeader({ field, ...props }: Props) {
                     style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && styles.chipPressed]}
                   >
                     <Image source={row.picture} style={styles.chipMark} contentFit="contain" accessible={false} />
-                    <Text role="label" tone="ink">
+                    <Text role="label" tone={on ? "onInk" : "ink"}>
                       {row.label}
                     </Text>
                   </Pressable>
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   chipOff: FLOAT,
-  // Picked is light grey, never black (MESITA-6967).
-  chipOn: { backgroundColor: colors.pickedFill, borderColor: colors.pickedLine, boxShadow: shadow.float },
+  // Picked is ink, as on Home (MESITA-6970).
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink, boxShadow: shadow.float },
   chipFiltered: { backgroundColor: colors.danger, borderColor: colors.danger, boxShadow: shadow.float },
   chipPressed: { transform: [{ scale: 0.97 }] },
   chipMark: { width: 16, height: 16 },

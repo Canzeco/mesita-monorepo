@@ -590,7 +590,7 @@
     },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
-      "notYet": "¿Aún no está en Mesita?",
+      "notYet": "¿Aún no está agregado a Mesita?",
       "cta": "Agregar un lugar"
     },
     "upgradeFind": {
