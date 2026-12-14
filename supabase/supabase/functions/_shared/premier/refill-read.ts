@@ -12,6 +12,14 @@
 // MESITA-6554: for the place's live owner, with genesis_partners on, the read
 // adds `saved_code` (the place's saved partner code and its check now, or
 // null); the Upgrade page starts its code field with it.
+//
+// MESITA-6904: consumer-premier-anonymous-get (mesita.ai's Upgrade page, no
+// sign-in) reads through here with `anonymousBuyer`: no session exists, so
+// with `session_id` (Checkout's return) it settles that purchase if it was
+// bought with no sign-in (consumer_id null) and says what became of it. The
+// Checkout's id, known only from the return address, is the capability. An
+// open Checkout nobody signed in for never reads as someone else's: the start
+// resumes or replaces it, so the pack stays available.
 
 import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -45,7 +53,7 @@ import { readPlaceNoRefund } from "../wallet/money-config.ts";
 /** The Premier tab's answer; `user` is null for a signed-out read. */
 export async function readRefill(
   ctx: { admin: SupabaseClient; user: AuthedUser | null },
-  input: { placeId: string; sessionId: string | null },
+  input: { placeId: string; sessionId: string | null; anonymousBuyer?: boolean },
 ): Promise<Response> {
   const { admin, user } = ctx;
   const { placeId, sessionId } = input;
@@ -60,6 +68,11 @@ export async function readRefill(
     const mine = await settleOwnPurchases(admin, key ? stripeClient(key) : null, user.id, placeId, livemode, sessionId);
     if (!mine.ok) return json({ ok: false, error: mine.error }, 500);
     purchase = mine.purchase;
+  } else if (input.anonymousBuyer && sessionId) {
+    const key = boostStripeKey();
+    const back = await settleAnonymousPurchase(admin, key ? stripeClient(key) : null, placeId, sessionId);
+    if (!back.ok) return json({ ok: false, error: back.error }, 500);
+    purchase = back.purchase;
   }
 
   // ── The place's Premier now ─────────────────────────────────────────────
@@ -100,7 +113,8 @@ export async function readRefill(
   // press. An editor reads owner "you" (the ownership box) and is refused too.
   const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
 
-  const busy = plans && (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null));
+  const busy = (plans || input.anonymousBuyer === true) &&
+    (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true));
   const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
   // MESITA-6554: the place's saved partner code, for its live owner only
   // (the one a start applies it for), checked now; codes on only.
@@ -196,22 +210,62 @@ export async function settleOwnPurchases(
   return { ok: true, purchase: p ? { status: p.status, line: purchaseLine(p), tier: p.tier, ends_at: p.ends_at } : null };
 }
 
+/** The purchase a Checkout with no sign-in paid for (MESITA-6904), settled
+ *  through the one settle, then its status and line. Only a row with no
+ *  buyer (consumer_id null) at this place is read: a guest's own purchase
+ *  answers null, like none. */
+export async function settleAnonymousPurchase(
+  admin: SupabaseClient,
+  stripe: StripeCall | null,
+  placeId: string,
+  sessionId: string,
+): Promise<{ ok: true; purchase: PurchaseState } | { ok: false; error: string }> {
+  const read = () =>
+    admin
+      .from("premier_refill_purchases")
+      .select(PURCHASE_COLUMNS)
+      .is("consumer_id", null)
+      .eq("place_id", placeId)
+      .eq("stripe_checkout_session_id", sessionId)
+      .maybeSingle();
+  const first = await read();
+  if (first.error) return { ok: false, error: `purchase: ${first.error.message}` };
+  let p = first.data as RefillPurchase | null;
+  if (!p) return { ok: true, purchase: null };
+  if (stripe && (p.status === "open" || p.status === "paid")) {
+    try {
+      await settleRefillPurchase(admin, stripe, p, Date.now());
+    } catch (err) {
+      // The buyer sees the purchase as it stands; the next read or the cron settles it.
+      console.error("[premier-refill-read] settle", p.id, String(err));
+    }
+    const again = await read();
+    if (again.error) return { ok: false, error: `purchase: ${again.error.message}` };
+    p = (again.data as RefillPurchase | null) ?? p;
+  }
+  return { ok: true, purchase: { status: p.status, line: purchaseLine(p), tier: p.tier, ends_at: p.ends_at } };
+}
+
 /** Is a Checkout for this place open for someone other than `userId`
  *  (MESITA-5893)? An open purchase counts while Stripe could still take its
  *  payment: with a session, for the Checkout's lifetime; without one, for
  *  the minute a start needs to attach it (SESSIONLESS_DEAD_MS). A failed read
- *  answers false: the start checks again and refuses in_progress itself. */
+ *  answers false: the start checks again and refuses in_progress itself.
+ *  `anonymousBuyer` (MESITA-6904): the reader buys with no sign-in, so an
+ *  open purchase with no buyer is theirs to resume, never someone else's. */
 export async function othersCheckoutOpen(
   admin: SupabaseClient,
   placeId: string,
   livemode: boolean,
   userId: string | null,
   nowMs: number = Date.now(),
+  anonymousBuyer: boolean = false,
 ): Promise<boolean> {
   try {
     const open = await openPurchases(admin, placeId, livemode);
     return open.some((p) => {
       if (userId !== null && p.consumer_id === userId) return false;
+      if (anonymousBuyer && p.consumer_id === null) return false;
       const age = nowMs - Date.parse(p.created_at);
       return p.stripe_checkout_session_id ? age < CHECKOUT_TTL_SEC * 1000 : age < SESSIONLESS_DEAD_MS;
     });

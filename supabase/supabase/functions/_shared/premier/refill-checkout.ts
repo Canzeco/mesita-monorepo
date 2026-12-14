@@ -43,8 +43,21 @@
 // ok is skipped (list price, as the screen that sent no code showed). A valid
 // code the owner sends is saved for the place. A sponsor of an unowned place
 // never gets the saved code.
+//
+// A third door, with no sign-in (MESITA-6904): consumer-premier-anonymous-start
+// (startAnonymousRefill), mesita.ai's Upgrade page for a place. `user` is null:
+// the purchase row has consumer_id null, Checkout names no Customer, and only
+// a place nobody owns is sold (mayBuyRefill with no guest; a claimed place is
+// 403 owner_only). One open purchase per place holds for this door whatever
+// genesis_premier_plans says: a second press with the same code gets the open
+// anonymous Checkout back, with another code it closes that one first, and a
+// signed-in guest's open Checkout answers 409 in_progress. The address's
+// start slot is spent before anything is read.
 
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
+import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
+import { clientIp, ipKeyOf, supabasePlaceCreateDb } from "../places/place-create-payment.ts";
+import type { OpenRequest } from "../core/request.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
@@ -168,7 +181,8 @@ async function twinAnswer(
   admin: SupabaseClient,
   stripe: StripeCall,
   twin: OpenRow,
-  userId: string,
+  /** null: the buyer with no sign-in, whose own rows are the anonymous ones. */
+  userId: string | null,
   nowMs: number,
   mayClear: boolean,
   /** The plan and code this start pays for; the same guest's open Checkout
@@ -214,18 +228,21 @@ async function twinAnswer(
 
 /** The Checkout url (and notice), a refusal, or the 502 after cleanup. */
 export async function startRefill(
-  ctx: { admin: SupabaseClient; user: AuthedUser },
+  /** `user` null: the guest web's buyer with no sign-in (MESITA-6904). */
+  ctx: { admin: SupabaseClient; user: AuthedUser | null },
   start: RefillStart,
   money: RefillStripe = envStripe(),
   door: string = "consumer-premier-refill-start",
 ): Promise<Response> {
   const { admin, user } = ctx;
-  const userId = user.id;
+  const userId = user?.id ?? null;
 
   // MESITA-6462: on, Premier is a yearly Stripe subscription and the one-time
   // packs (new, renew, upgrade) are no longer sold here. Off until the
   // webhook handlers (MESITA-6463) land, so live sales do not change.
   if (await flagOn(admin, "premier_subscriptions")) {
+    // A subscription needs a payer to renew and manage it: never sold with no sign-in.
+    if (!user) return json({ ok: false, code: "sign_in_needed", error: "Buy this plan in the Mesita app." });
     return await startPremierSubscription(subscriptionDoorDeps(admin, money, (placeId) => refillSeats(admin, placeId)), user, start, door);
   }
 
@@ -317,20 +334,22 @@ export async function startRefill(
 
   let offer: RefillOffer | undefined;
   let resumedFields: (twin: OpenRow) => Record<string, unknown> = () => ({});
-  if (plans) {
+  // MESITA-6904: with no sign-in, one open purchase per place always holds.
+  const single = plans || userId === null;
+  if (single) {
     // One open purchase per place, any tier (MESITA-5893): an earlier one is
     // resumed, waited for, or cleared when it ended. A resumed start answers
     // what a new one would: the notice of this plan and the row's own price.
-    const priced = await refillOffer(admin, start.placeId, start.tier, check, pack);
-    const notice = priced.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
+    const priced = plans ? await refillOffer(admin, start.placeId, start.tier, check, pack) : null;
+    const notice = priced?.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
     resumedFields = (twin: OpenRow) => ({ ...(notice ? { notice } : {}), ...resumedPartnerFields(twin, partner) });
     const nowMs = Date.now();
     for (const twin of await openPurchases(admin, start.placeId, livemode)) {
       const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, { tier: start.tier, code }, resumedFields);
       if (answer !== "clear") return answer;
     }
-    if (!priced.ok) return refused(priced.code);
-    offer = priced.offer;
+    if (priced && !priced.ok) return refused(priced.code);
+    if (priced) offer = priced.offer;
   }
 
   // 20% off what the server named, the whole payment (MESITA-5752).
@@ -363,7 +382,7 @@ export async function startRefill(
   }
   const purchaseId = row.id as string;
 
-  if (plans) {
+  if (single) {
     // Two starts at once both passed the read above. Each looks again after
     // its own insert: whoever sees another open row of the tier steps back
     // (closes its own row before any Stripe call) and answers that one. Of
@@ -378,7 +397,7 @@ export async function startRefill(
   }
 
   try {
-    const customer = await ensureCustomer(admin, stripe, userId, user.email ?? null, livemode);
+    const customer = user ? await ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode) : null;
     const session = await stripe(
       "POST",
       "checkout/sessions",
@@ -477,3 +496,55 @@ export async function startOwnerRefill(
 
   return await startRefill(ctx, start, money ?? envStripe(), "business-premier-start");
 }
+
+// ── The door with no sign-in: consumer-premier-anonymous-start (MESITA-6904) ─
+
+/** Is this the place's Upgrade page on mesita.ai, where Checkout sends the
+ *  buyer back? A Mesita address (isAllowedReturnUrl) whose path is
+ *  /place/<slug or id>/upgrade. Pure. */
+export function isWebUpgradePageUrl(raw: string): boolean {
+  if (!isAllowedReturnUrl(raw)) return false;
+  return /^\/place\/[^/]+\/upgrade\/?$/.test(new URL(raw).pathname);
+}
+
+/** The address's start slot: Creation's starts per address per hour, the
+ *  same count the anonymous Add a place spends (one address opens that many
+ *  Checkouts an hour on the web, whatever they sell). False past it. */
+async function takeAddressSlot(admin: SupabaseClient, serviceKey: string, address: string): Promise<boolean> {
+  const config = await loadEnrichmentConfigStrict(admin);
+  return await supabasePlaceCreateDb(admin).ipTake(await ipKeyOf(serviceKey, address), config.enrichConsumerCreateStartsPerIpHour);
+}
+
+/** consumer-premier-anonymous-start past the door: a year of Premier for a
+ *  place nobody owns, with no sign-in. Body { place_id, return_url,
+ *  partner_code? }: never a tier, a price or a kind (the tier is Premier).
+ *  return_url must be the place's Upgrade page on mesita.ai. The caller's
+ *  address must be known and takes one start slot before any read. Then the
+ *  very start the guest's door runs, with no payer. */
+export async function startAnonymousRefill(
+  ctx: OpenRequest & { req: Request },
+  body: Record<string, unknown>,
+  money?: RefillStripe,
+  takeSlot: (admin: SupabaseClient, serviceKey: string, address: string) => Promise<boolean> = takeAddressSlot,
+): Promise<Response> {
+  const { admin, env, req } = ctx;
+  const parsed = parseRefillStart({ place_id: body.place_id, tier: 1, return_url: body.return_url, partner_code: body.partner_code });
+  if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, 400);
+  if (!isWebUpgradePageUrl(parsed.start.returnUrl)) {
+    return json({ ok: false, code: "return_url_invalid", error: "return_url is not a place's Upgrade page" }, 400);
+  }
+  const address = clientIp(req.headers);
+  if (address === "unknown") {
+    return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
+  }
+  let allowed: boolean;
+  try {
+    allowed = await takeSlot(admin, env.serviceKey, address);
+  } catch (err) {
+    return failWithRequestId(ANONYMOUS_DOOR, "Couldn't start the payment. Try again.", err, { step: "address_slot" });
+  }
+  if (!allowed) return json({ ok: false, code: "slow_down", error: "Too many tries. Try again in an hour." }, 429);
+  return await startRefill({ admin, user: null }, parsed.start, money ?? envStripe(), ANONYMOUS_DOOR);
+}
+
+const ANONYMOUS_DOOR = "consumer-premier-anonymous-start";
