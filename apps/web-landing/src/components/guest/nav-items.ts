@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Compass, Smartphone, Sparkles } from "lucide-react";
+import { CirclePlus, Compass, Smartphone } from "lucide-react";
 import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S THREE ITEMS (MESITA-6826, Pato 2026-12-13: "in the guest
@@ -25,6 +25,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // the Mesita mark there).
   { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home" },
   // Create wears the AI sparkles, as in the side menu (MESITA-6711).
-  { href: routeHref("create"), Icon: Sparkles, labelKey: "guest.nav.create", tab: "create" },
+  { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
   { href: routeHref("app"), Icon: Smartphone, labelKey: "guest.nav.app", tab: "app" },
 ];

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Gift, Smartphone, Sparkles, Store, Laugh, type LucideIcon } from "lucide-react";
+import { Compass, Gift, CirclePlus, Smartphone, Store, Laugh, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -110,7 +110,7 @@ export function TopBar() {
         {/* Create wears the AI sparkles (MESITA-6711, Pato: "use the icon for
             magic … like ai icon"). */}
         <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
-        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
+        <Row icon={CirclePlus} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         {/* A hairline splits what a guest does (Discover, Create) from the
             pages about Mesita (MESITA-6828, Pato 2026-12-13: Discover above
             Create, and the thin line). */}
