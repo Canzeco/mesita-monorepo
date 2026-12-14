@@ -13,9 +13,10 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useLocale, useT } from "@/i18n/useT";
 
-// THE REFERRAL CODE on the pre-checkout (MESITA-6759, quieter since
-// MESITA-6809): a link until the guest wants it, then one field with Apply
-// inside it, then a green chip once the server took the code. Every price is
+// THE REFERRAL CODE on the pre-checkout (MESITA-6759): always open since
+// MESITA-6923 (Pato: "make referral code clearer, more obvious"; MESITA-6809
+// had hidden it behind a link): a bold "Have a referral code?" over one field
+// with Apply inside it, then a green chip once the server took the code. Every price is
 // the server's: the check answers each list total with its discount.
 
 type Sentence = { en: string | null; es: string | null } | null;
@@ -103,7 +104,6 @@ export function CodeField({
   usd: (cents: number) => string;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(code.typed !== "");
 
   if (code.applied) {
     return (
@@ -137,7 +137,6 @@ export function CodeField({
           type="button"
           onClick={() => {
             code.remove();
-            setOpen(false);
           }}
           className="shrink-0 rounded-md text-[13px] font-semibold text-[#141414] underline underline-offset-4 outline-none focus-visible:ring-2"
         >
@@ -147,30 +146,20 @@ export function CodeField({
     );
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 self-start rounded-md text-[14px] font-semibold text-[#5d5d5d] underline-offset-4 outline-none hover:text-[#141414] hover:underline focus-visible:ring-2"
-        data-create-code="closed"
-      >
-        <Ticket className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-        {t("guest.create.code.open")}
-      </button>
-    );
-  }
-
   const ready = code.typed.trim() !== "" && !code.checking;
   return (
     <form
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         void code.apply();
       }}
       data-create-code="open"
     >
+      <label htmlFor="create-code" className="flex items-center gap-2 text-[15px] font-bold text-[#141414]">
+        <Ticket className="h-4 w-4 text-[#940543]" strokeWidth={2.2} aria-hidden />
+        {t("guest.create.code.open")}
+      </label>
       <div
         className={cn(
           "flex h-12 items-center gap-2 rounded-[12px] border bg-white pr-1.5 pl-3.5 transition-colors",
@@ -179,26 +168,16 @@ export function CodeField({
             : "border-[#d4d4d4] focus-within:border-[#141414]",
         )}
       >
-        <Ticket
-          className="h-4 w-4 shrink-0 text-[#767676]"
-          strokeWidth={2.2}
-          aria-hidden
-        />
         <input
+          id="create-code"
           type="text"
           value={code.typed}
           onChange={(e) => code.type(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !code.typed) setOpen(false);
-          }}
-          // Opened by a tap on the link: the guest came to type.
-          autoFocus={code.typed === ""}
           maxLength={20}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
           placeholder={t("guest.create.code.placeholder")}
-          aria-label={t("guest.create.code.label")}
           aria-invalid={code.error !== null}
           aria-describedby={code.error ? "create-code-error" : undefined}
           className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold tracking-[0.06em] outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[#767676] md:text-[15px]"

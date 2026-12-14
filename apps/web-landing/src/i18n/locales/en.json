@@ -425,21 +425,21 @@
         "once": "one time",
         "premierSum": "{{place}} + {{plan}} for one year",
         "createGets": {
-          "built": "Profile built by AI from the web",
+          "built": "An AI builds its profile from the web",
           "facts": "Photos, hours, reviews and prices",
-          "map": "On the map for every guest"
+          "map": "Visible to all users on Mesita"
         },
         "premierGets": {
           "all": "Everything in Add",
-          "first": "Shows up higher for a year, marked Promoted",
-          "once": "Paid once, never renews",
+          "first": "Shown higher in search and on the map for a year",
+          "once": "One payment, no subscription",
           "renews": "Renews yearly; turn it off any time"
         }
       },
       "code": {
         "open": "Have a referral code?",
         "label": "Referral code",
-        "placeholder": "Referral code",
+        "placeholder": "Type your code",
         "apply": "Apply",
         "saved": "{{percent}}% off, you save {{off}}",
         "percent": "{{percent}}% off",

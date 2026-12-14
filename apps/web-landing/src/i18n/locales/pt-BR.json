@@ -425,21 +425,21 @@
         "once": "uma única vez",
         "premierSum": "{{place}} + {{plan}} por um ano",
         "createGets": {
-          "built": "Perfil feito por IA a partir da web",
+          "built": "Uma IA monta o perfil com informações da web",
           "facts": "Fotos, horários, avaliações e preços",
-          "map": "No mapa para todos"
+          "map": "Visível para todos os usuários do Mesita"
         },
         "premierGets": {
           "all": "Tudo do Adicionar",
-          "first": "Aparece mais acima por um ano, marcado como Promovido",
-          "once": "Paga uma vez, não renova",
+          "first": "Aparece mais acima na busca e no mapa por um ano",
+          "once": "Um só pagamento, sem assinatura",
           "renews": "Renova todo ano; desligue quando quiser"
         }
       },
       "code": {
         "open": "Tem um código de indicação?",
         "label": "Código de indicação",
-        "placeholder": "Código de indicação",
+        "placeholder": "Digite seu código",
         "apply": "Aplicar",
         "saved": "{{percent}}% de desconto, você economiza {{off}}",
         "percent": "{{percent}}% de desconto",
