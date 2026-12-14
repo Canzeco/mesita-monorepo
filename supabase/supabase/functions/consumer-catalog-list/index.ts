@@ -45,7 +45,7 @@
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds? }   (any request without
 //   `fill` is a rank)
-//   rankMode     "nearby" | "popular"; absent → popular, with or without
+//   rankMode     "nearby" | "popular" | "city"; absent → popular, with or without
 //                familyKeys. Anything else ("family" too, MESITA-5181: old
 //                phone builds fail loudly) = 400 `rank_mode_invalid`
 //                before any read. Any rank (no `fill`) with no point = 400
@@ -69,7 +69,12 @@
 //                never adds or removes an ad.
 //   laneOf       with `fill`: the rank's `laneOf` for those ids; each card
 //                scores with its organic lane's row and carries `lane`.
-//   radiusKm, bounds, google, unified, prefer, minReviews: ignored.
+//   radiusKm     with rankMode "city" (MESITA-6912): the city's circle, 1…100
+//                km, else 400 `city_radius_invalid`. A city rank is the Map's
+//                (`map_rank_lanes` over the circle, the Map and City lanes,
+//                no shuffle, no distance on the cards); a city fill scores
+//                with those lanes. Ignored by Nearby and Popular.
+//   bounds, google, unified, prefer, minReviews: ignored.
 // Rank response: { ok, location: { kind }, rankMode, pageSize, total, order,
 //   adIds, lanes: true, preShuffle, seed, updatedAt, showScores, places: [... { area,
 //   ad? }], summary }.
@@ -100,7 +105,12 @@ import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
 import { decideNearby } from "../_shared/core/geo.ts";
-import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/discovery/catalog-request.ts";
+import {
+  readCatalogMode,
+  readCityRadiusKm,
+  readSeedPoint,
+  readShuffleSeed,
+} from "../_shared/discovery/catalog-request.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { type CatalogBody, catalogRefusal, listCatalog } from "../_shared/discovery/catalog-list.ts";
 
@@ -124,11 +134,18 @@ serveJson("consumer-catalog-list", async (req) => {
   const refuse = catalogRefusal(requestId, mode);
 
   // Every refusal comes before any read (DX-c, L-4).
-  const asked = readRankMode(body.rankMode);
+  const asked = readCatalogMode(body.rankMode);
   if (!asked.ok) {
-    return refuse("rank_mode_invalid", "rankMode is nearby or popular", { got: asked.got });
+    return refuse("rank_mode_invalid", "rankMode is nearby, popular or city", { got: asked.got });
   }
   const rankMode = asked.rankMode;
+  // A CITY IS A CIRCLE (MESITA-6912): a city rank names its radius.
+  let cityRadiusKm: number | null = null;
+  if (rankMode === "city" && fill === null) {
+    const r = readCityRadiusKm(body.radiusKm);
+    if (!r.ok) return refuse("city_radius_invalid", "a city rank sends radiusKm from 1 to 100", { got: r.got });
+    cityRadiusKm = r.km;
+  }
   const seeded = readShuffleSeed(body.shuffleSeed);
   if (!seeded.ok) {
     return refuse("shuffle_seed_invalid", "shuffleSeed is an integer from 0 to 4294967295", { got: seeded.got });
@@ -149,5 +166,16 @@ serveJson("consumer-catalog-list", async (req) => {
   const who = await classifyCaller(req, ctx.env);
   const viewerId = who.ok ? who.user?.id ?? null : null;
 
-  return await listCatalog({ admin }, { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId });
+  return await listCatalog({ admin }, {
+    body,
+    requestId,
+    fill,
+    mode,
+    families,
+    rankMode,
+    seeded,
+    center,
+    viewerId,
+    cityRadiusKm,
+  });
 });

@@ -38,3 +38,28 @@ export function readSeedPoint(body: Record<string, unknown>): LatLngPoint | null
   const d = decideNearby({ lat: body.seedLat, lng: body.seedLng });
   return d.mode === "ok" ? { lat: d.lat, lng: d.lng } : null;
 }
+
+/** A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): a picked city is
+ *  its centre and a circle that covers it, ranked with the Map and City
+ *  lanes (`map`, `mapPremier`) over that circle, never with Nearby or
+ *  Popular. `rankMode: "city"` asks that; Home's two modes are unchanged. */
+export type CatalogMode = RankMode | "city";
+
+/** `rankMode` with the city mode (MESITA-6912): `city`, else `readRankMode`. */
+export function readCatalogMode(
+  raw: unknown,
+): { ok: true; rankMode: CatalogMode } | { ok: false; got: unknown } {
+  return raw === "city" ? { ok: true, rankMode: "city" } : readRankMode(raw);
+}
+
+/** A city's circle, in km (MESITA-6912): at least a neighbourhood, at most
+ *  a metropolis. The apps' city list carries the radius (default 25 km). */
+export const CITY_RADIUS_KM_MIN = 1;
+export const CITY_RADIUS_KM_MAX = 100;
+
+/** `radiusKm` for a city rank: a number within the bounds, else refused. */
+export function readCityRadiusKm(raw: unknown): { ok: true; km: number } | { ok: false; got: unknown } {
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= CITY_RADIUS_KM_MIN && raw <= CITY_RADIUS_KM_MAX
+    ? { ok: true, km: raw }
+    : { ok: false, got: raw ?? null };
+}

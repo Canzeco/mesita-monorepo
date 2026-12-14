@@ -21,9 +21,9 @@ import {
   resolveAreaLocation,
   selectCatalogFill,
   selectCatalogPool,
+  selectCityPool,
 } from "./area-pipeline.ts";
-import type { LatLngPoint } from "./catalog-request.ts";
-import type { RankMode } from "./pipeline-signals.ts";
+import type { CatalogMode, LatLngPoint } from "./catalog-request.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -34,7 +34,8 @@ import { areaForWire } from "./map-list.ts";
 export type CatalogBody = {
   lat?: number;
   lng?: number;
-  /** Ignored since MESITA-2909: the Catalog has no radius. */
+  /** A picked city's circle, km (MESITA-6912): read only with
+   *  `rankMode: "city"`. Home's two modes have no radius (MESITA-2909). */
   radiusKm?: unknown;
   /** Sent by builds from before MESITA-2500; ignored, only logged. */
   bounds?: unknown;
@@ -52,7 +53,7 @@ export type CatalogBody = {
   ids?: unknown;
   /** Ids from an `order` whose cards Home wants (MESITA-3057). */
   fill?: unknown;
-  /** nearby | popular | family (MESITA-4454). */
+  /** nearby | popular (MESITA-4454) | city (MESITA-6912). */
   rankMode?: unknown;
   /** The shuffle's seed, uint32, one per reload (MESITA-4454, MESITA-5170). */
   shuffleSeed?: unknown;
@@ -72,7 +73,15 @@ export type CatalogBody = {
 
 /** The rows a Home card can be woven from (MESITA-5162, four since
  *  MESITA-5176). */
-const FEED_ROWS: readonly RecipeRow[] = ["nearby", "popular", "nearbyPremier", "popularPremier"];
+const FEED_ROWS: readonly RecipeRow[] = [
+  "nearby",
+  "popular",
+  "nearbyPremier",
+  "popularPremier",
+  // A picked city's list is woven from the Map and City lanes (MESITA-6912).
+  "map",
+  "mapPremier",
+];
 
 /** A fill's `laneOf`: absent is none; an object of uuid → a feed lane,
  *  else null. A lane name from before MESITA-5176 (an order a guest held
@@ -147,16 +156,22 @@ export async function listCatalog(
     fill: unknown[] | null;
     mode: "fill" | "rank";
     families: string[];
-    rankMode: RankMode;
+    rankMode: CatalogMode;
     seeded: { seed: number; sent: boolean };
     center: LatLngPoint | null;
+    /** A city rank's circle (MESITA-6912); null for Nearby and Popular. */
+    cityRadiusKm: number | null;
     /** The signed-in viewer, or null: only Home's likes bar reads it
      *  (MESITA-6214), to hide likers blocked either way. */
     viewerId: string | null;
   },
 ): Promise<Response> {
   const { admin } = ctx;
-  const { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId } = input;
+  const { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId, cityRadiusKm } = input;
+  // A city scores with the Map and City lanes and no point: no card carries
+  // a distance from the city's centre (MESITA-6912).
+  const city = rankMode === "city";
+  const scoreMode = city ? "map" as const : rankMode;
   const refuse = catalogRefusal(requestId, mode);
 
   const loaded = await loadDiscoveryConfigWithMeta(admin);
@@ -174,7 +189,7 @@ export async function listCatalog(
   if (body.bounds !== undefined && body.bounds !== null) {
     console.log(JSON.stringify({ fn: "consumer-catalog-list", event: "bounds_ignored" }));
   }
-  const location = resolveAreaLocation(center, null);
+  const location = city ? resolveAreaLocation(null, null) : resolveAreaLocation(center, null);
 
   const started = Date.now();
   const readError = (err: CatalogReadError) => {
@@ -223,7 +238,7 @@ export async function listCatalog(
         // A later page scores on the same growth terms as page 1.
         growthBases: (args) => admin.rpc("discovery_growth_bases", args),
         ids,
-        mode: rankMode,
+        mode: scoreMode,
         adIds,
         laneOf,
       });
@@ -264,7 +279,20 @@ export async function listCatalog(
   const seenV2 = body.seenV === 2;
   let pool: Awaited<ReturnType<typeof selectCatalogPool<PoolRow>>>;
   try {
-    pool = await selectCatalogPool<PoolRow>({
+    pool = city && center !== null && cityRadiusKm !== null
+      ? await selectCityPool<PoolRow>({
+        // The Map's SQL over the city's circle (MESITA-6912): no new backend.
+        rankMap: (args) => admin.rpc("map_rank_lanes", args),
+        growthBases: (args) => admin.rpc("discovery_growth_bases", args),
+        read,
+        cfg,
+        families,
+        cardColumns: PLACE_CARD_COLUMNS,
+        wire: wirePlaces,
+        center,
+        radiusKm: cityRadiusKm,
+      })
+      : await selectCatalogPool<PoolRow>({
       // The rank itself is SQL (MESITA-3059): every gated place, no row cap.
       rankLanes: (args) => admin.rpc("catalog_rank_lanes", args),
       growthBases: (args) => admin.rpc("discovery_growth_bases", args),
@@ -276,7 +304,7 @@ export async function listCatalog(
       // pool does not select it (MESITA-2328).
       cardColumns: PLACE_CARD_COLUMNS,
       wire: wirePlaces,
-      mode: rankMode,
+      mode: rankMode === "city" ? "popular" : rankMode,
       seed: seeded.seed,
       // MESITA-5170: a `seenV: 2` list orders the first-screen pool.
       ...(seenV2 ? { seen: readSeen(body.seen) } : {}),
@@ -320,6 +348,7 @@ export async function listCatalog(
     rankMode,
     ms: Date.now() - started,
     location: location.kind,
+    cityRadiusKm,
     familyKeys: families,
     ...pool.summary,
     organic: pool.lanes.organic,
@@ -341,7 +370,7 @@ export async function listCatalog(
     ok: true,
     // No radius on the wire: the Catalog has none and the location sheet
     // names none (MESITA-2914).
-    location: { kind: location.kind },
+    location: city ? { kind: "city", radiusKm: cityRadiusKm } : { kind: location.kind },
     rankMode,
     pageSize: pool.summary.pageSize,
     total: pool.summary.total,
