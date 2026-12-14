@@ -147,7 +147,7 @@ export function PhoneApps() {
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
         title={<Accent text={t("guest.apps.consumerLine")} />}
-        // The slogan, then where (MESITA-6868, Pato: "Discover more. Pay
+        // The slogan, then where (MESITA-6868, Pato: "Discover more and pay
         // less." with a small line naming the places).
         line={t("guest.apps.consumerWhere")}
         buttons={
