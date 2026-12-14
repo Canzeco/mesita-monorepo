@@ -321,6 +321,14 @@ verify_jwt = true
 [functions.consumer-activity-track]
 verify_jwt = true
 
+# Saved addresses follow the guest across devices (MESITA-6914): the guest's
+# own Home · Work · Hotel · Other, read and written back by the session's user id.
+[functions.consumer-saved-addresses-list]
+verify_jwt = true
+
+[functions.consumer-saved-address-save]
+verify_jwt = true
+
 [functions.consumer-person-report]
 verify_jwt = true
 

@@ -80,6 +80,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-places-list": "open",
   "consumer-reservations-list": "open",
   "consumer-saved-places-list": "open",
+  "consumer-saved-addresses-list": "open",
+  "consumer-saved-address-save": "open",
   "consumer-visits-list": "open",
   "consumer-vouchers-list": "open",
   // An ad counter, not a view; counted once per viewer (MESITA-6159).

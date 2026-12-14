@@ -15,6 +15,8 @@
 // `previewPlaceId` answers the Generate dialog's Google preview (photo,
 // category, stars) — one Details call per dialog open (MESITA-2941) — and
 // `addable`, whether this guest may add the place (MESITA-4681).
+// `mode: "address"` is the phone's Save an address search (MESITA-6914):
+// one Autocomplete call for street addresses only, `{ addresses }`.
 //
 // JWT-protected: clients send the Supabase anon JWT in Authorization.
 // Anonymous (anon key only, no user session) still get predictions.
@@ -35,7 +37,7 @@ import { readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
 import { runConsumerNamePipeline } from "../_shared/discovery/name-pipeline.ts";
-import { runLocationAnchor, runPlacePreview } from "./handlers.ts";
+import { runAddressSearch, runLocationAnchor, runPlacePreview } from "./handlers.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 type Body = {
@@ -85,6 +87,16 @@ serveJson("consumer-places-suggest", async (req) => {
   const lng = typeof body.lng === "number" && Number.isFinite(body.lng)
     ? body.lng
     : null;
+
+  // Save an address (MESITA-6914): street addresses only, no places or
+  // cities; the pick resolves through anchorPlaceId above.
+  if (body.mode === "address") {
+    return await runAddressSearch(
+      typeof body.input === "string" ? body.input : "",
+      body.sessionToken,
+      lat != null && lng != null ? { lat, lng } : null,
+    );
+  }
 
   // Word alone answers with Locations (the matrix) — Admin Name stays
   // Places-only.
