@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(10);
+select plan(7);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5647');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -59,30 +59,9 @@ $$;
 
 -- ━━━ The one expression ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select has_function('public', 'place_vouchers_on',
-  array['boolean', 'boolean', 'boolean', 'boolean'],
-  'place_vouchers_on takes (p_admin_off, p_200, p_1000, p_5000)');
-
 select hasnt_function('public', 'place_vouchers_on',
-  array['boolean', 'boolean', 'boolean', 'boolean', 'boolean'],
-  'the five-argument place_vouchers_on, with its ignored Welcome, is gone (MESITA-6514)');
-
-select ok(
-  has_function_privilege('service_role', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute'),
-  'service role only');
-
-select is(
-  array[
-    public.place_vouchers_on(false, true, true, true),
-    public.place_vouchers_on(false, true, false, true),
-    public.place_vouchers_on(null, null, null, null),
-    public.place_vouchers_on(false, false, false, false),
-    public.place_vouchers_on(null, true, null, null),
-    public.place_vouchers_on(true, true, true, true)],
-  array[2, 2, 0, 0, 1, 0],
-  'it counts the owner''s Small and Big switches that are on (Medium is off sale and counts nothing, MESITA-6667), and reads 0 while Mesita''s switch is set');
+  array['boolean', 'boolean', 'boolean', 'boolean'],
+  'place_vouchers_on is gone: the lanes count payment points (MESITA-6911, dropped MESITA-6924)');
 
 -- ━━━ The owner's switches alone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

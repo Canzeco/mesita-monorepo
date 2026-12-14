@@ -29,7 +29,10 @@ export type FamilyKeysRead =
 export function readFamilyKeysBody(
   raw: unknown,
   families: readonly PlaceFamily[],
+  /** Edition's setting (MESITA-6925), never above the database's seven. */
+  maxSent?: number,
 ): FamilyKeysRead {
+  const max = Math.min(maxSent ?? FAMILIES_MAX, FAMILIES_MAX);
   if (raw === null || raw === undefined) return { ok: true, keys: null };
   if (!Array.isArray(raw)) {
     return refuse({
@@ -41,11 +44,11 @@ export function readFamilyKeysBody(
     raw.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean),
   )];
   if (picked.length === 0) return { ok: true, keys: null };
-  if (picked.length > FAMILIES_MAX) {
+  if (picked.length > max) {
     return refuse({
       code: "too_many_families",
-      error: `at most ${FAMILIES_MAX} families`,
-      fix: `Keep the ${FAMILIES_MAX} that matter most.`,
+      error: `at most ${max} families`,
+      fix: `Keep the ${max} that matter most.`,
     });
   }
   const order = new Map(

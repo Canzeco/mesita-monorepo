@@ -108,15 +108,20 @@ export function photoYesAllowed(birthYear: number | null | undefined, now: Date 
   return socialLock(birthYear, now) === null;
 }
 
-/** "Use my Instagram photo" at most once an hour (MESITA-5342). */
+/** "Use my Instagram photo" at most once an hour (MESITA-5342): the default
+ *  of Edition's wait (MESITA-6925), which the save passes in. */
 export const PHOTO_ASK_GAP_MS = 60 * 60 * 1000;
 
 /** Whole minutes until the guest may say yes again; 0 = now. */
-export function photoAskWaitMinutes(askedAt: string | null | undefined, now: Date = new Date()): number {
+export function photoAskWaitMinutes(
+  askedAt: string | null | undefined,
+  now: Date = new Date(),
+  gapMs: number = PHOTO_ASK_GAP_MS,
+): number {
   if (!askedAt) return 0;
   const at = Date.parse(askedAt);
   if (!Number.isFinite(at)) return 0;
-  const left = at + PHOTO_ASK_GAP_MS - now.getTime();
+  const left = at + gapMs - now.getTime();
   return left > 0 ? Math.ceil(left / 60_000) : 0;
 }
 

@@ -2,16 +2,27 @@
 // the server's (_shared/edition/edition-config.ts): the page prints what the
 // read answers and holds no copy of the ranges or the category list.
 
+/** The number settings, in the page's order. MESITA-6925 added the last
+ *  five: they were code constants on the profile edit paths. */
+export const NUMBER_KEYS = [
+  "max_photo_mb",
+  "max_gallery_photos",
+  "max_description_chars",
+  "max_tags",
+  "max_families",
+  "max_guest_name_chars",
+  "instagram_photo_gap_minutes",
+] as const;
+export type NumberKey = (typeof NUMBER_KEYS)[number];
+
 export type EditionConfig = {
   check_photos: boolean;
   check_text: boolean;
   refused_categories: string[];
-  max_photo_mb: number;
-  max_gallery_photos: number;
-};
+} & Record<NumberKey, number>;
 
 export type Range = { min: number; max: number };
-export type EditionLimits = { max_photo_mb: Range; max_gallery_photos: Range };
+export type EditionLimits = Record<NumberKey, Range>;
 /** One moderation category, and whether OpenAI judges it on a photo. */
 export type EditionCategory = { key: string; photos: boolean };
 
@@ -43,10 +54,20 @@ export const DEFAULT_CONFIG: EditionConfig = {
   refused_categories: ["sexual", "sexual/minors", "violence/graphic", "self-harm"],
   max_photo_mb: 8,
   max_gallery_photos: 10,
+  max_description_chars: 2000,
+  max_tags: 20,
+  max_families: 7,
+  max_guest_name_chars: 60,
+  instagram_photo_gap_minutes: 60,
 };
 export const DEFAULT_LIMITS: EditionLimits = {
   max_photo_mb: { min: 1, max: 8 },
   max_gallery_photos: { min: 1, max: 10 },
+  max_description_chars: { min: 100, max: 2000 },
+  max_tags: { min: 1, max: 20 },
+  max_families: { min: 1, max: 7 },
+  max_guest_name_chars: { min: 10, max: 60 },
+  instagram_photo_gap_minutes: { min: 10, max: 1440 },
 };
 export const NO_REFUSALS: EditionRefusals = { days: 30, refused: null, unavailable: null, latest: [], error: null };
 
@@ -61,8 +82,7 @@ export function coerceConfig(raw: unknown): EditionConfig {
     refused_categories: Array.isArray(o.refused_categories)
       ? o.refused_categories.filter((c): c is string => typeof c === "string")
       : DEFAULT_CONFIG.refused_categories,
-    max_photo_mb: int(o.max_photo_mb, DEFAULT_CONFIG.max_photo_mb),
-    max_gallery_photos: int(o.max_gallery_photos, DEFAULT_CONFIG.max_gallery_photos),
+    ...(Object.fromEntries(NUMBER_KEYS.map((k) => [k, int(o[k], DEFAULT_CONFIG[k])])) as Record<NumberKey, number>),
   };
 }
 
@@ -70,10 +90,7 @@ export function coerceLimits(raw: unknown): EditionLimits {
   const o = isRecord(raw) ? raw : {};
   const range = (v: unknown, fallback: Range): Range =>
     isRecord(v) && typeof v.min === "number" && typeof v.max === "number" ? { min: v.min, max: v.max } : fallback;
-  return {
-    max_photo_mb: range(o.max_photo_mb, DEFAULT_LIMITS.max_photo_mb),
-    max_gallery_photos: range(o.max_gallery_photos, DEFAULT_LIMITS.max_gallery_photos),
-  };
+  return Object.fromEntries(NUMBER_KEYS.map((k) => [k, range(o[k], DEFAULT_LIMITS[k])])) as EditionLimits;
 }
 
 export function coerceCategories(raw: unknown): EditionCategory[] {
@@ -104,8 +121,7 @@ export function changedKeys(cfg: EditionConfig, saved: EditionConfig): Partial<E
   if ([...cfg.refused_categories].sort().join() !== [...saved.refused_categories].sort().join()) {
     out.refused_categories = cfg.refused_categories;
   }
-  if (cfg.max_photo_mb !== saved.max_photo_mb) out.max_photo_mb = cfg.max_photo_mb;
-  if (cfg.max_gallery_photos !== saved.max_gallery_photos) out.max_gallery_photos = cfg.max_gallery_photos;
+  for (const k of NUMBER_KEYS) if (cfg[k] !== saved[k]) out[k] = cfg[k];
   return out;
 }
 

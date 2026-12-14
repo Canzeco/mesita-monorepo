@@ -22,13 +22,13 @@
 - [Creation](creation/README.md): how a place enters Mesita.
 - [Enrichment](enrichment/README.md): the ladder that fills a profile, its machine, sources and models.
 - [Updation](updation/README.md): how a place stays current: Fast Update and Deep Update.
-- [Edition](edition/README.md): the rules a hand edit must pass: the safety checks on uploaded photos and typed text, and the photo limits.
+- [Edition](edition/README.md): the rules a hand edit must pass: the safety checks on uploaded photos and typed text, and the caps on a place's and a guest's profile, with every hand edit's rules listed.
 
 ## Finding a place
 
 - [Discovery](discovery/README.md): the model, signals, lanes, the score, the Home feed, Admin Discovery.
 - [Search](search/README.md): the Name pipeline.
-- [Map](map/README.md): the Map and naming a point.
+- [Map](map/README.md): the Map, saved addresses and naming a point.
 - [Chat agent](chat-agent/README.md): the Deep pipeline and the Chat Agent.
 - [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
 - [Social](social/README.md): likes and views, the feed, privacy levels.

@@ -44,6 +44,18 @@
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
   "exceptions": [
     {
+      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "key": "home.location.kind.home",
+      "term": "Home",
+      "reason": "A saved address's name, the guest's house, not the Home screen (MESITA-6914)."
+    },
+    {
+      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "key": "home.location.kind.home",
+      "term": "Home",
+      "reason": "A saved address's name, the guest's house, not the Home screen (MESITA-6914)."
+    },
+    {
       "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
       "key": "reservation.confirmed",
       "term": "Confirmed",

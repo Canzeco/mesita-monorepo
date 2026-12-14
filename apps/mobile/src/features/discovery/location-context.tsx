@@ -121,7 +121,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!live) return;
         const stored = readActiveLocation(raw);
-        // THE STORED CHOICE IS CURRENT LOCATION OR A CITY (MESITA-6569,
+        // THE STORED CHOICE IS CURRENT LOCATION, A SAVED ADDRESS (MESITA-6914) OR A CITY (MESITA-6569,
         // decided with the issue; the rule is migrateStoredChoice in
         // cities.ts). Distrito Tec keeps its point and reads "Monterrey".
         // A saved pin or an old autocomplete pick becomes Monterrey at once,

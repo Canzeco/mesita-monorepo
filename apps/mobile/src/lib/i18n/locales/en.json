@@ -525,7 +525,28 @@
       "failedHint": "Your device couldn't find you. Turn on Location Services, then tap Use my location.",
       "searching": "Searching…",
       "shareHint": "Tap to share where you are",
-      "cityHint": "Places near the city's centre come first."
+      "cityHint": "Places near the city's centre come first.",
+      "saved": "Saved",
+      "saveAddress": "Save an address",
+      "back": "Back",
+      "addressLabel": "Address",
+      "addressPlaceholder": "Street and number",
+      "addressHint": "Addresses only. To see a whole city, pick it from Cities.",
+      "searchFailed": "Couldn't search right now. Try again.",
+      "nameIt": "Name it",
+      "saveAndUse": "Save and use it",
+      "savedFull": "You have 8 saved addresses. Delete one first.",
+      "saveFailed": "Couldn't save that. Try again.",
+      "manageHint": "Touch and hold to rename or delete",
+      "renameTo": "Rename to {{name}}",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "kind": {
+        "home": "Home",
+        "work": "Work",
+        "hotel": "Hotel",
+        "other": "Other"
+      }
     },
     "social": {
       "unavailable": "Social is not available.",

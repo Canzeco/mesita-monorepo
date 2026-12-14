@@ -1,16 +1,23 @@
-# Saved locations and naming a point
+# Saved addresses and naming a point
 
-**`consumer-geocode-reverse`** turns a point into a place name. It sat beside **saved locations**, a guest's named pins kept on the server, which are retired: their two Edge Functions, `consumer-saved-locations-list` and `consumer-location-save`, left `main` in MESITA-6578, and the cloud copies are deleted three days later by `cleanup-retired-efs.sh`. Home and Search look from Current location or a city in the apps' Location window ([Mobile app › Location](../mobile-app/home-search-cards.md#location), [Guest web](../guest-web/README.md)); a pin an older phone build stored on the device is migrated at launch to Monterrey, or to Current location if Location is already allowed.
+**Saved addresses** are a signed-in guest's Home, Work, Hotel and Other, kept on the server so they follow the guest to every phone (MESITA-6914, 2026-12-14). The phone's Location window lists them under Current location and above the cities ([Mobile app › Location](../mobile-app/home-search-cards.md#location)). A saved address is a **point**: picked, Home, Search and Social rank around it exactly as around Current location, Nearby included. The guest web has none: it is signed out and picks a city.
 
-## Saved locations, retired
+**`consumer-geocode-reverse`** turns a point into a place name, for the Current location row.
 
-- **Gone from the schema.** MESITA-6793's migration `20270131210100_saved_locations_drop.sql` unscheduled the daily pg_cron job `expire-saved-location-names` and dropped `public.saved_location_names_expire()`, `public.saved_locations` (0 rows when dropped) and its cap trigger's function `internal.saved_locations_cap()`, with the table's pgTAP test. Closing an account no longer lists it among the kept keys (`KEPT` in `delete-history-free.ts`), and the privacy page no longer names saved locations among what a close removes.
+## Saved addresses
+
+- **The table.** `public.consumer_saved_addresses` (migration `20270201124500_consumer_saved_addresses.sql`): `id` (uuid), `consumer_id`, `address_kind` (`home` · `work` · `hotel` · `other`), `address_line` (the line the guest picked from the search, up to 400 characters), `lat`, `lng`, `created_at`, `updated_at`. EF-only: RLS on, no policies, client roles hold nothing. At most **8** per guest. Closing an account deletes them (`PERSONAL` in `delete-history-free.ts`).
+- **The one reader and writer** is `_shared/consumers/saved-addresses.ts`. Every read and write is filtered by the JWT's user id, never a body field, so a guest only ever lists, adds, renames or deletes their own; `saved-addresses.test.ts` pins it.
+- **`consumer-saved-addresses-list`**: `POST {}` → `{ ok, addresses: [{ id, kind, line, lat, lng }] }`, oldest first.
+- **`consumer-saved-address-save`**: `POST { op: "add", kind, line, lat, lng }`, `{ op: "rename", id, kind }` or `{ op: "remove", id }` → `{ ok, addresses }`, the guest's list after the write. A ninth add is 409 `full`; a bad kind, point or op is 400. An id that is not the caller's changes nothing.
+- **The address search** is `consumer-places-suggest` with `mode: "address"` → `{ ok, addresses: [{ placeId, mainText, secondaryText }] }`, at most 8: one Google Autocomplete (New) call per rested term of 3 or more characters, restricted to street addresses (`street_address`, `premise`, `subpremise`, `route`, `intersection`: no places, no cities), biased to the guest's point. The pick reads the point with the same function's `anchorPlaceId` and the same session token, which closes Google's billing session: a whole search and its pick bill as one Details call. Each call takes a slot of `google_suggests_per_caller_hour` (Admin › Limits) like every other search.
+- **History.** The first saved pins (`public.saved_locations`, `consumer-saved-locations-list`, `consumer-location-save`, MESITA-2400) were retired in MESITA-6578 and dropped in MESITA-6793 (`20270131210100_saved_locations_drop.sql`), with their 30-day Google name expiry. Saved addresses are a new, smaller table: no pin naming, no expiry job, no order column.
 
 ## Naming a point: `consumer-geocode-reverse`
 
 The phone's Location window calls it to name the area under Current location (`reverseGeocodeHere` in `apps/mobile/src/features/discovery/api.ts`), so the row reads "Current location · Tecnológico". mesita.ai never calls it, because every web visitor is signed out and the anonymous gate keeps it quiet; a point picked on the web map reads "Pinned spot".
 
-**Request**: `POST { lat, lng }`. The point is snapped to 3 decimals (about 110 m) and the answer filtered to neighbourhood, sublocality and locality. The `pin` precision, which named a saved location's pin at about 11 m, left with saved locations; a body with any `precision` answers `bad_precision`.
+**Request**: `POST { lat, lng }`. The point is snapped to 3 decimals (about 110 m) and the answer filtered to neighbourhood, sublocality and locality. The `pin` precision, which named a retired saved pin at about 11 m, is gone; a body with any `precision` answers `bad_precision`.
 
 **Answer**: `{ ok, name, areas, suggestedName, formattedAddress }`. `name` is the most local of neighbourhood, sublocality and city; `areas` are the nearby areas with their rectangles. `suggestedName` (the colonia, else the municipality, else "city, state") and `formattedAddress` ("street number") stay in the answer so an installed app keeps its shape; the phone reads only `name`.
 

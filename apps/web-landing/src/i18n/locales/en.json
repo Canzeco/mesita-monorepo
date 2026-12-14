@@ -177,11 +177,9 @@
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "For iPhone and Android.",
       "listing": {
-        "addTitle": "Your place isn't on Mesita yet?",
-        "addLine": "Add it now. An AI builds its profile from the web in seconds.",
         "consumerFor": "For iPhone and Android.",
         "businessFor": "For iPhone, Android and the web.",
-        "find": { "title": "Global Discovery", "line": "Find the best restaurants, cafés and bars near you, in any city." },
+        "find": { "title": "Global Discovery", "line": "Find the best restaurants, cafés and bars near you." },
         "book": { "title": "Reservations Agent", "line": "Pick a time. An AI calls the place for you and books your table." },
         "save": { "title": "Discount Credits", "line": "Buy credit at a place you like and get up to 20% extra to spend there." },
         "gift": { "title": "Gift Credits", "line": "Send a friend credit at any place as a link. It covers their meal." },
@@ -427,21 +425,21 @@
         "once": "one time",
         "premierSum": "{{place}} + {{plan}} for one year",
         "createGets": {
-          "built": "Profile built by AI from the web",
+          "built": "An AI builds its profile from the web",
           "facts": "Photos, hours, reviews and prices",
-          "map": "On the map for every guest"
+          "map": "Visible to all users on Mesita"
         },
         "premierGets": {
           "all": "Everything in Add",
-          "first": "Shows up higher for a year, marked Promoted",
-          "once": "Paid once, never renews",
+          "first": "Shown higher in search and on the map for a year",
+          "once": "One payment, no subscription",
           "renews": "Renews yearly; turn it off any time"
         }
       },
       "code": {
         "open": "Have a referral code?",
         "label": "Referral code",
-        "placeholder": "Referral code",
+        "placeholder": "Type your code",
         "apply": "Apply",
         "saved": "{{percent}}% off, you save {{off}}",
         "percent": "{{percent}}% off",

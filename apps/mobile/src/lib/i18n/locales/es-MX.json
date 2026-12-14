@@ -527,7 +527,28 @@
       "failedHint": "Tu dispositivo no pudo encontrarte. Activa la Localización y luego toca Use my location.",
       "searching": "Buscando…",
       "shareHint": "Toca para compartir dónde estás",
-      "cityHint": "Primero, los lugares cerca del centro de la ciudad."
+      "cityHint": "Primero, los lugares cerca del centro de la ciudad.",
+      "saved": "Guardadas",
+      "saveAddress": "Guardar una dirección",
+      "back": "Atrás",
+      "addressLabel": "Dirección",
+      "addressPlaceholder": "Calle y número",
+      "addressHint": "Solo direcciones. Para ver una ciudad entera, elígela en Ciudades.",
+      "searchFailed": "No se pudo buscar ahora. Inténtalo de nuevo.",
+      "nameIt": "Ponle nombre",
+      "saveAndUse": "Guardar y usarla",
+      "savedFull": "Ya tienes 8 direcciones guardadas. Borra una primero.",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "manageHint": "Mantén presionado para renombrar o borrar",
+      "renameTo": "Cambiar a {{name}}",
+      "delete": "Borrar",
+      "cancel": "Cancelar",
+      "kind": {
+        "home": "Casa",
+        "work": "Trabajo",
+        "hotel": "Hotel",
+        "other": "Otra"
+      }
     },
     "social": {
       "unavailable": "Social no está disponible.",

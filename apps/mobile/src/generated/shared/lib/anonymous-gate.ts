@@ -53,6 +53,7 @@ const QUIET: ReadonlySet<string> = new Set([
   "consumer-event-track",
   "consumer-place-share-track",
   "consumer-saved-places-list",
+  "consumer-saved-addresses-list",
   "consumer-reservations-list",
   "consumer-cards-list",
   "consumer-notifications-list",
@@ -71,6 +72,7 @@ const QUIET: ReadonlySet<string> = new Set([
 const ACTION: ReadonlySet<string> = new Set([
   "consumer-person-get",
   "consumer-voucher-buy",
+  "consumer-saved-address-save",
   "consumer-loyalty-card-add",
   "consumer-memo-ask",
   "consumer-gift-claim",
@@ -94,6 +96,7 @@ const QUIET_ANSWER: Record<string, Record<string, unknown>> = {
   "consumer-place-share-track": {},
   "consumer-places-suggest": { predictions: [], idleSec: null },
   "consumer-saved-places-list": { ids: [], places: [] },
+  "consumer-saved-addresses-list": { addresses: [] },
   "consumer-reservations-list": { reservations: [] },
   "consumer-cards-list": { cards: [], test_mode: false },
   "consumer-pay-places-list": { places: [] },

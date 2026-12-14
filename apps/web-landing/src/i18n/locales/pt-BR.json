@@ -177,11 +177,9 @@
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone e Android.",
       "listing": {
-        "addTitle": "Seu lugar ainda não está no Mesita?",
-        "addLine": "Adicione agora. Uma IA monta o perfil a partir da web em segundos.",
         "consumerFor": "Para iPhone e Android.",
         "businessFor": "Para iPhone, Android e a web.",
-        "find": { "title": "Global Discovery", "line": "Encontre os melhores restaurantes, cafés e bares perto de você, em qualquer cidade." },
+        "find": { "title": "Global Discovery", "line": "Encontre os melhores restaurantes, cafés e bares perto de você." },
         "book": { "title": "Reservations Agent", "line": "Escolha um horário. Uma IA liga para o lugar por você e reserva sua mesa." },
         "save": { "title": "Discount Credits", "line": "Compre crédito em um lugar que você gosta e ganhe até 20% a mais para gastar lá." },
         "gift": { "title": "Gift Credits", "line": "Envie a um amigo crédito em qualquer lugar por um link. Paga a refeição dele." },
@@ -427,21 +425,21 @@
         "once": "uma única vez",
         "premierSum": "{{place}} + {{plan}} por um ano",
         "createGets": {
-          "built": "Perfil feito por IA a partir da web",
+          "built": "Uma IA monta o perfil com informações da web",
           "facts": "Fotos, horários, avaliações e preços",
-          "map": "No mapa para todos"
+          "map": "Visível para todos os usuários do Mesita"
         },
         "premierGets": {
           "all": "Tudo do Adicionar",
-          "first": "Aparece mais acima por um ano, marcado como Promovido",
-          "once": "Paga uma vez, não renova",
+          "first": "Aparece mais acima na busca e no mapa por um ano",
+          "once": "Um só pagamento, sem assinatura",
           "renews": "Renova todo ano; desligue quando quiser"
         }
       },
       "code": {
         "open": "Tem um código de indicação?",
         "label": "Código de indicação",
-        "placeholder": "Código de indicação",
+        "placeholder": "Digite seu código",
         "apply": "Aplicar",
         "saved": "{{percent}}% de desconto, você economiza {{off}}",
         "percent": "{{percent}}% de desconto",

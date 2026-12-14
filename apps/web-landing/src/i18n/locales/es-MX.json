@@ -177,11 +177,9 @@
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone y Android.",
       "listing": {
-        "addTitle": "¿Tu lugar aún no está en Mesita?",
-        "addLine": "Agrégalo ahora. Una IA arma su perfil desde la web en segundos.",
         "consumerFor": "Para iPhone y Android.",
         "businessFor": "Para iPhone, Android y la web.",
-        "find": { "title": "Global Discovery", "line": "Encuentra los mejores restaurantes, cafés y bares cerca de ti, en cualquier ciudad." },
+        "find": { "title": "Global Discovery", "line": "Encuentra los mejores restaurantes, cafés y bares cerca de ti." },
         "book": { "title": "Reservations Agent", "line": "Elige una hora. Una IA llama al lugar por ti y reserva tu mesa." },
         "save": { "title": "Discount Credits", "line": "Compra crédito en un lugar que te gusta y recibe hasta 20% extra para gastar ahí." },
         "gift": { "title": "Gift Credits", "line": "Envía a un amigo crédito en cualquier lugar con un enlace. Cubre su comida." },
@@ -427,21 +425,21 @@
         "once": "una sola vez",
         "premierSum": "{{place}} + {{plan}} por un año",
         "createGets": {
-          "built": "Perfil hecho por IA desde la web",
+          "built": "Una IA arma su perfil con información de la web",
           "facts": "Fotos, horario, reseñas y precios",
-          "map": "En el mapa para todos"
+          "map": "Visible para todos los usuarios de Mesita"
         },
         "premierGets": {
           "all": "Todo lo de Agregar",
-          "first": "Aparece más arriba por un año, marcado como Promocionado",
-          "once": "Se paga una vez, no se renueva",
+          "first": "Aparece más arriba en la búsqueda y el mapa por un año",
+          "once": "Un solo pago, sin suscripción",
           "renews": "Se renueva cada año; apágalo cuando quieras"
         }
       },
       "code": {
         "open": "¿Tienes un código de referido?",
         "label": "Código de referido",
-        "placeholder": "Código de referido",
+        "placeholder": "Escribe tu código",
         "apply": "Aplicar",
         "saved": "{{percent}}% menos, ahorras {{off}}",
         "percent": "{{percent}}% menos",

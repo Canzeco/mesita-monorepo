@@ -20,7 +20,7 @@ import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { type CheckDeps, checkPhoto, checkText, type CheckVerdict, refusalResponse } from "../edition/check.ts";
-import { loadEditionConfig } from "../edition/edition-config.ts";
+import { type EditionConfig, GUEST_NAME_CHARS, loadEditionConfig } from "../edition/edition-config.ts";
 import { sniffImageType } from "../places/photo-upload.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
 import {
@@ -84,6 +84,10 @@ export async function updateProfile(
 ): Promise<Response> {
   const { env, admin, user } = ctx;
   const userId = user.id;
+  // Edition's settings (MESITA-6908, 6925), read at most once a save and only
+  // by a save that touches what they govern.
+  let editionRead: EditionConfig | undefined = deps.edition?.config;
+  const editionConfig = async () => editionRead ??= await loadEditionConfig(admin);
 
   const removed = removedFieldResponse(body);
   if (removed) return removed;
@@ -105,8 +109,12 @@ export async function updateProfile(
       return json({ ok: false, error: `${key} must be text` }, 400);
     }
   }
-  const firstName = optString(body.first_name, 60);
-  const lastName = optString(body.last_name, 60);
+  // A name longer than Edition's cap is cut, as it always was at 60.
+  const nameMax = body.first_name !== undefined || body.last_name !== undefined
+    ? (await editionConfig()).max_guest_name_chars
+    : GUEST_NAME_CHARS.max;
+  const firstName = optString(body.first_name, nameMax);
+  const lastName = optString(body.last_name, nameMax);
   const sexRaw = optString(body.sex, 16);
   const birthdayRaw = optString(body.birthday, 32);
 
@@ -179,7 +187,7 @@ export async function updateProfile(
     : null;
   const typedName = [body.first_name !== undefined ? firstName : null, body.last_name !== undefined ? lastName : null];
   if (newAvatarPath || typedName.some(Boolean)) {
-    const edition: CheckDeps = { ...deps.edition, config: deps.edition?.config ?? await loadEditionConfig(admin) };
+    const edition: CheckDeps = { ...deps.edition, config: await editionConfig() };
     const nameRefused = refusalResponse(
       "text",
       await checkText(admin, { door: "guest-text", userId, placeId: null }, typedName, edition),
@@ -239,7 +247,8 @@ export async function updateProfile(
     if (!photoYesAllowed(year)) patch.use_instagram_photo = false;
   }
   // Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
-  // fresh copy, so a second tap within 60 minutes is refused.
+  // fresh copy, so a second tap within the wait is refused. The wait is
+  // Edition's setting since MESITA-6925, 60 minutes by default.
   const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
   const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
   if (patch.use_instagram_photo === true && !photoHandle) {
@@ -248,7 +257,8 @@ export async function updateProfile(
   const previousAsk = (existing.data?.instagram_photo_asked_at as string | null) ?? null;
   let photoClaim: Date | null = null;
   if (patch.use_instagram_photo === true) {
-    const wait = photoAskWaitMinutes(previousAsk);
+    const gapMs = (await editionConfig()).instagram_photo_gap_minutes * 60_000;
+    const wait = photoAskWaitMinutes(previousAsk, new Date(), gapMs);
     if (wait > 0) return photoTooSoon(wait);
     // Stamped only when the copy below can start: no key, no copy, no cooldown.
     // MESITA-6597: the stamp is one conditional update, so of a burst of
@@ -256,9 +266,9 @@ export async function updateProfile(
     // rest get the answer a second tap gets.
     if (apifyKey) {
       const at = new Date();
-      const claim = await claimInstagramPhotoAsk(admin, userId, at);
+      const claim = await claimInstagramPhotoAsk(admin, userId, at, gapMs);
       if (!claim.ok) return failWithRequestId("consumer-profile-update", PROFILE_FAILED, claim.error);
-      if (!claim.claimed) return photoTooSoon(photoAskWaitMinutes(at.toISOString()));
+      if (!claim.claimed) return photoTooSoon(photoAskWaitMinutes(at.toISOString(), at, gapMs));
       photoClaim = at;
     }
   }

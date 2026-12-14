@@ -34,7 +34,7 @@ import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 import { buildPlaceUpdate, READ_ONLY_FIELDS, type UpdateBody } from "./place-update.ts";
 import { firstForeignPhoto, typedProfileText } from "./place-media-update.ts";
 import { type CheckDeps, checkText, refusalResponse } from "../edition/check.ts";
-import { loadEditionConfig } from "../edition/edition-config.ts";
+import { loadEditionConfig, placeEditLimits } from "../edition/edition-config.ts";
 import { readPlaces } from "./place-read.ts";
 
 export type PlaceUpdateActor = "admin" | "owner";
@@ -143,7 +143,7 @@ export async function applyPlaceUpdate(
 
   const edition = opts.edition?.config ?? await loadEditionConfig(admin);
   const families = await fetchPlaceFamilies(admin);
-  const built = buildPlaceUpdate(body, families, edition.max_gallery_photos);
+  const built = buildPlaceUpdate(body, families, placeEditLimits(edition));
   if (!built.ok) return built.response;
   // The typed text, once the save is known to be well formed and before
   // anything is written: a refused text changes nothing.
