@@ -6,10 +6,10 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 `components/guest/shell/TopBar.tsx` draws a 72px white bar across the window's top, sticky, with a `#ebebeb` hairline under it (MESITA-6879, Pato: "for the web app better just Mesita (Discover) (Get App), better a top menu"; it replaced the 244px side menu of MESITA-6673…6877). It is the same on every guest route, `/business` included.
 
-- **At the left**, the white M on a rounded wine `#940543` tile, the guest app icon's tile, and the word Mesita: a link to `/`.
-- **At the right**, two items:
+- **All three items sit together in the bar's centre** (MESITA-6881, Pato: "center the items"): first the white M on a rounded wine `#940543` tile, the guest app icon's tile, and the word Mesita: a link to `/`.
+- **Then two items**, alike, an icon and a word, no fill:
   - **Discover** (a compass), a link to `/`, bold with a thicker icon on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`);
-  - **Get App**, a black pill with a phone icon and a small arrow, which opens a small white menu under it: **Mesita for Consumers** (the wine tile and the hungry smile, drawn in `icons/yum.ts`, MESITA-6874, with "Discover more and pay less."), a link to `/app`; **Mesita for Business** (the blue `#2563eb` tile and a shop, with "Liquidity that comes with future customers."), a link to `/business`; then Terms and Privacy, small and grey. The page you are on has a grey row. The menu closes on a click outside it, on Escape and when a row is picked.
+  - **Get App**, a phone icon, the word and a small arrow (a black pill until MESITA-6881), bold on `/app` and `/business`, which opens a small white menu centred under it: **Mesita for Consumers** (the wine tile and the hungry smile, drawn in `icons/yum.ts`, MESITA-6874, with "Discover more and pay less."), a link to `/app`; **Mesita for Business** (the blue `#2563eb` tile and a shop, with "Liquidity that comes with future customers."), a link to `/business`; then Terms and Privacy, small and grey. The page you are on has a grey row. The menu closes on a click outside it, on Escape and when a row is picked.
 - Create and Referrals are not in the wide menu; their pages stay (`/create`, `/referrals`) and the phone's bottom bar keeps them.
 
 The Add a place modal opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's height less the bar (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `md:h-[calc(100dvh-72px)]`); the photo pages and Create are at least that tall.
