@@ -5,6 +5,8 @@ import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
+import { AddCard } from "./search-card";
+
 /** The slim black row in Search's results panel (MESITA-5257). It always
  *  opens the app's own Add screen (MESITA-5885). */
 export function AddPlaceRow({ onPress }: { onPress: () => void }) {
@@ -46,60 +48,21 @@ function PlaceCardHeight() {
   );
 }
 
-/** The one banner that closes each Home batch (MESITA-6533), one black box
- *  since MESITA-6714 (Pato: "both advices inside the same black box", no
- *  pink): a place card's height, holding two dark boxes side by side
- *  (MESITA-6721, Pato: "horizontal division, black box, with 2 boxes
- *  inside"). "Add your place" opens Add a place; "Earn 50%" opens Me ›
- *  Referrals. */
-export function HomeBanner({ onPlace, onReferrals }: { onPlace: () => void; onReferrals: () => void }) {
-  const t = useT();
+/** The one banner that closes each Home batch (MESITA-6533): Search's Add
+ *  card at a place card's height (Pato, 2026-12-14, MESITA-6956: "just like
+ *  this, but use word add"), "Add a new place to Mesita" and Add a place.
+ *  The Earn 50% referrals tile is gone from Home; Me › Referrals stays. */
+export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
     <View testID="home-banner">
       <PlaceCardHeight />
-      <View style={styles.box}>
-        <Row
-          testID="home-banner-place"
-          eyebrow={t("home.banner.placeEyebrow")}
-          title={t("home.banner.placeTitle")}
-          icon="store"
-          onPress={onPlace}
-        />
-        <Row
-          testID="home-banner-referrals"
-          eyebrow={t("home.banner.refLine")}
-          title={t("home.banner.refTitle")}
-          icon="arrow-right"
-          onPress={onReferrals}
-        />
+      <View style={StyleSheet.absoluteFill}>
+        <AddCard empty={false} filterLabel={null} onAdd={onPlace} />
       </View>
     </View>
   );
 }
 
-function Row(props: { testID: string; eyebrow: string; title: string; icon: "store" | "arrow-right"; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${props.title}. ${props.eyebrow}`}
-      onPress={props.onPress}
-      style={({ pressed }) => [styles.inner, pressed && styles.pressed]}
-      testID={props.testID}
-    >
-      <View style={styles.words}>
-        <Text style={styles.eyebrow} numberOfLines={2}>
-          {props.eyebrow}
-        </Text>
-        <Text style={styles.title} numberOfLines={2}>
-          {props.title}
-        </Text>
-      </View>
-      <View style={styles.round}>
-        <Icon strokeWidth={2} name={props.icon} size={18} color={colors.ink} />
-      </View>
-    </Pressable>
-  );
-}
 const styles = StyleSheet.create({
   // The web's h-14 rounded-2xl bg-foreground pl-5 pr-2.5.
   add: {
@@ -133,18 +96,4 @@ const styles = StyleSheet.create({
   sizerHalf: { flex: 1 },
   sizerSquare: { width: "100%", aspectRatio: 1 },
   sizerInfo: { paddingHorizontal: 8, borderRightWidth: 1 },
-  box: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", gap: 8, padding: 8, borderRadius: radius["2xl"], backgroundColor: colors.meHero },
-  inner: { flex: 1, justifyContent: "space-between", padding: 14, borderRadius: radius.xl, backgroundColor: colors.meHeroAvatar },
-  words: { gap: 2 },
-  eyebrow: { ...text.sm, fontWeight: weight.semibold, color: colors.paper, opacity: 0.7 },
-  title: { ...text.xl, fontWeight: weight.bold, color: colors.paper },
-  round: {
-    alignSelf: "flex-end",
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.full,
-    backgroundColor: colors.paper,
-  },
 });

@@ -1,10 +1,10 @@
 # Plans and prices
 
-`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Add a place** (US$50, one time, for a place Mesita does not list yet; separate from Premier) and **Premier** (US$200 a year, "US$16.67 a month, charged yearly", shown higher, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
+`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Add a place** (US$20, one time, for a place Mesita does not list yet; included when added with Premier) and **Premier** (US$200 a year, "US$16.67 a month, charged yearly", shown higher, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
 
 ## The plans
 
-- **Add a place**, US$50 one time (MESITA-6902): adds a place Mesita does not list yet; it shows up as usual; separate from Premier.
+- **Add a place**, US$20 one time (MESITA-6951): adds a place Mesita does not list yet; it shows up as usual; included when you add it with Premier.
 - **Premier**, US$200 a year ("US$16.67 a month, charged yearly"): shows up higher on Home and the Map, marked Promoted.
 
 Max is not shown: Premier is one plan since 2026-12-11 (MESITA-6696).

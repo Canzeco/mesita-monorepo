@@ -64,7 +64,7 @@ These are charged on Mesita's own Stripe account, in US dollars, to a restaurant
 
 ### Flow 5: referral commissions
 
-Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$40; the referrer earns US$20. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back.
+Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back.
 
 ## The questions
 
@@ -99,7 +99,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 **F. Premier and Add a place**
 
-15. Mesita sells Premier (US$200 for a year, one time) and Add a place (US$50, one time) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
+15. Mesita sells Premier (US$200 for a year, one time) and Add a place (US$20, one time; included when bought with Premier) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
 16. Does the same answer cover a guest who pays for someone else's restaurant (a sponsor)?
 
 **G. What to do now**

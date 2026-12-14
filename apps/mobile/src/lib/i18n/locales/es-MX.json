@@ -600,12 +600,6 @@
       "none": "¿Aún no está en Mesita? Agrégalo primero.",
       "failed": "La búsqueda no cargó. Intenta de nuevo.",
       "openFailed": "No pudimos abrir la mejora de este lugar. Intenta de nuevo."
-    },
-    "banner": {
-      "placeEyebrow": "¿Tienes un restaurante o bar?",
-      "placeTitle": "Agrega tu lugar",
-      "refTitle": "Gana 50%",
-      "refLine": "¿Conoces restaurantes fuera de Mesita?"
     }
   },
   "notifications": {

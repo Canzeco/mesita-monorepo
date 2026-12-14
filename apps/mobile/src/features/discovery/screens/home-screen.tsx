@@ -69,8 +69,6 @@ type Nav = {
   onMenu: () => void;
   /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
   onAdd: (at: Point | null) => void;
-  /** Me › Referrals, from the card closing every other batch (MESITA-6300). */
-  onReferrals: () => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
   /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
@@ -485,7 +483,7 @@ function Body({
             One banner, Your place beside Referrals (MESITA-6533). */}
           {promos.has(index) ? (
             <View style={styles.addRow}>
-              <HomeBanner onPlace={() => props.onAdd(null)} onReferrals={props.onReferrals} />
+              <HomeBanner onPlace={() => props.onAdd(null)} />
             </View>
           ) : null}
         </>
