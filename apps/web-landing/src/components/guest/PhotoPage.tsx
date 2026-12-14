@@ -49,8 +49,9 @@ export function PhotoPage({
   photo: string;
   /** Where the photo's crop centres (Tailwind object-position classes). */
   photoPosition?: string;
-  title: string;
-  line: string;
+  title: ReactNode;
+  /** Optional since MESITA-6858: /app says one sentence, no line. */
+  line?: string;
   /** The note while no store is live. */
   soon: string;
   /** Whether the phone's bottom bar is on this page (routes.ts). */
@@ -112,9 +113,11 @@ export function PhotoPage({
             <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
               {title}
             </h1>
-            <p className="max-w-[620px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
-              {line}
-            </p>
+            {line ? (
+              <p className="max-w-[620px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
+                {line}
+              </p>
+            ) : null}
             {live ? (
               <div className="mt-2 flex flex-wrap gap-3 md:mt-1">
                 {LIVE_STORES.map((store) => (
