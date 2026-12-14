@@ -1,18 +1,18 @@
 # Sign-in
 
-Mesita Business signs in with Google only, owners and Mesita staff alike. This file covers the landing page, the Google round trip, where a new session is sent, deep links, sign-out and the Account page. Guest sign-in (Apple, Google or a phone code) is a different system: [Sign-in](../sign-in/README.md).
+Mesita Business signs in with Google only, owners and Mesita staff alike. This file covers the sign-in page, the Google round trip, where a new session is sent, deep links, sign-out and the Account page. Guest sign-in (Apple, Google or a phone code) is a different system: [Sign-in](../sign-in/README.md).
 
 ## Google only
 
 Every `business-*` Edge Function takes only an account with a Google identity under its own email and no password identity (`isBusinessGoogleAccount` in `_shared/core/auth-super-admin.ts`). Anything else gets 403 `google_only`, and the console signs that session out. The first sign-in creates the person's `consumers` row (an owner is a guest account too), with no phone. On the phone app, a guest signed in with Apple or a phone number links Google to the same account before entering Business ([Mobile app](../mobile-app/README.md)).
 
-## The landing
+## The sign-in page
 
-`/` (`src/app/page.tsx`, drawing `components/auth/Landing.tsx`) is static. It shows the phone app's bar, a black header (Mesita "Business", How it works, Sign in), a photo hero ("Money up front. Guests at the table."), the three How it works steps, and **Getting started**, "Your place on Mesita in three steps": Sign in, Find your place, Prove it's yours. Its three buttons are the same Google sign-in (`GoogleSignInButton`); Google's account chooser always shows (`prompt=select_account`).
+`/` (`src/app/page.tsx`, drawing `components/auth/SignIn.tsx`) is static and is the sign-in only, no landing (MESITA-6857, Pato 2026-12-13: "business.mesita.ai should not have landing. its a direct sign page"; the landing with its hero, How it works and Getting started is gone). It shows the phone app's bar, then one centered column: the Mesita mark, "Mesita Business" with the Beta tag, "Sign in to manage your place.", the sign-in error if any, the Google button (`GoogleSignInButton`) and "Google accounts only". Google's account chooser always shows (`prompt=select_account`).
 
 A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `?error=`: `oauth_failed` ("Google sign-in didn't finish. Try again.") or `google_only` ("Mesita for places signs in with a Google account…"). A failure to start sign-in shows "Couldn't start Google sign-in. Try again." under the button.
 
-**Language before sign-in.** A signed-out page has no identity to read the `business_language` flag from. The landing and the sign-in hop paint English, then switch in the browser to the language saved in the `mesita_business_lang` cookie (`PublicI18n` in `i18n/I18nProvider.tsx`). The cookie is written only while the flag is on.
+**Language before sign-in.** A signed-out page has no identity to read the `business_language` flag from. The sign-in page and the sign-in hop paint English, then switch in the browser to the language saved in the `mesita_business_lang` cookie (`PublicI18n` in `i18n/I18nProvider.tsx`). The cookie is written only while the flag is on.
 
 ## Where a new session goes
 

@@ -9,7 +9,7 @@
 // "Get the app" pill to mesita.ai/app, which sends each phone to its store
 // (MESITA-6620), so nothing here changes when the store links land.
 //
-// Three mounts, each inside a language provider: the landing (Landing.tsx),
+// Three mounts, each inside a language provider: the sign-in page (SignIn.tsx),
 // the sign-in hop (auth/post-signin/loading.tsx) and the console frame
 // (BusinessShell, in the page column beside the rail, above the phone's top
 // bar). In the console it stays at the top while the page scrolls
