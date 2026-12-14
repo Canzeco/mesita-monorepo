@@ -329,9 +329,9 @@ export const MONTERREY: City = cityById("monterrey")!;
 export const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTERREY.lng, name: MONTERREY.name };
 
 /** THE STORED CHOICE ON LAUNCH (MESITA-6569, decided with the issue): the
- *  Location window offers only Current location and the cities, so a stored
- *  choice is read as one of them.
- *  - Current location or a city: kept.
+ *  Location window offers Current location, the guest's saved addresses
+ *  (MESITA-6914) and the cities, so a stored choice is read as one of them.
+ *  - Current location, a city or a saved address (MESITA-6914): kept.
  *  - Distrito Tec (the default): its point is kept and it reads "Monterrey",
  *    the web's LocationPicker rule, so ranking does not move.
  *  - Anything else (a saved pin, an old autocomplete pick): Monterrey at once,
@@ -339,7 +339,7 @@ export const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTE
  *    already allowed (never asked on launch).
  *  `changed` is true when the stored value must be rewritten. Pure. */
 export function migrateStoredChoice(next: ActiveLocation): { now: ActiveLocation; changed: boolean; upgrade: boolean } {
-  if (next.name === HERE || cityOf(next)) return { now: next, changed: false, upgrade: false };
+  if (next.name === HERE || next.savedId || cityOf(next)) return { now: next, changed: false, upgrade: false };
   if (next.name === DISTRITO_TEC.name) return { now: { ...next, name: MONTERREY.name }, changed: true, upgrade: false };
   return { now: MONTERREY_CHOICE, changed: true, upgrade: true };
 }

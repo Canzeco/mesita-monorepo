@@ -36,11 +36,14 @@ export function SavedAddressesList({
   member,
   chosenId,
   onPick,
+  onRenamed,
   onAdd,
 }: {
   member: boolean;
   chosenId: string | null;
   onPick: (address: SavedAddress) => void;
+  /** A rename landed: the chosen one's name follows it on Home. */
+  onRenamed: (address: SavedAddress) => void;
   onAdd: () => void;
 }) {
   const t = useT();
@@ -54,7 +57,17 @@ export function SavedAddressesList({
     Alert.alert(t(ADDRESS_WORD[a.kind]), a.line, [
       ...ADDRESS_KINDS.filter((k) => k !== a.kind).map((k) => ({
         text: t("home.location.renameTo", { name: t(ADDRESS_WORD[k]) }),
-        onPress: () => write.mutate({ op: "rename", id: a.id, kind: k }, { onError: fail }),
+        onPress: () =>
+          write.mutate(
+            { op: "rename", id: a.id, kind: k },
+            {
+              onError: fail,
+              onSuccess: (list) => {
+                const now = list.find((x) => x.id === a.id);
+                if (now) onRenamed(now);
+              },
+            },
+          ),
       })),
       {
         text: t("home.location.delete"),

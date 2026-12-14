@@ -5,7 +5,9 @@ import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
 import i18n from "@/lib/i18n/config";
 
 export type Point = { lat: number; lng: number };
-export type ActiveLocation = Point & { name: string };
+/** `savedId`: the guest's saved address it is (MESITA-6914), a point that
+ *  ranks like Current location; absent for Current location and a city. */
+export type ActiveLocation = Point & { name: string; savedId?: string };
 
 /** The built-in pin (MESITA-5008). A guest with nothing stored, and every
  *  anonymous profile, starts here. The campus point the web app uses. */
@@ -208,7 +210,8 @@ export function readActiveLocation(raw: string | null): ActiveLocation | null {
   try {
     const v = JSON.parse(raw ?? "null") as Partial<ActiveLocation> | null;
     if (!v || typeof v.lat !== "number" || typeof v.lng !== "number") return null;
-    return { lat: v.lat, lng: v.lng, name: typeof v.name === "string" ? v.name : "Your location" };
+    const name = typeof v.name === "string" ? v.name : "Your location";
+    return typeof v.savedId === "string" && v.savedId ? { lat: v.lat, lng: v.lng, name, savedId: v.savedId } : { lat: v.lat, lng: v.lng, name };
   } catch {
     return null;
   }
