@@ -143,7 +143,7 @@ export function PhoneApps() {
       <Card
         photo="/guest/consumers.webp"
         audience={t("guest.apps.forConsumers")}
-        audienceColor="bg-black" // neutral (MESITA-6866; it was wine)
+        audienceColor="bg-[#940543]" // Mesita wine (MESITA-6876, Pato: "use color here"; black in MESITA-6866)
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
         title={<Accent text={t("guest.apps.consumerLine")} />}

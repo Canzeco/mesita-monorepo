@@ -20,7 +20,7 @@
 // lights App.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "create" | "home" | "search" | "app";
+export type GuestTab = "create" | "home" | "search" | "app" | "referrals";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 export type RouteKind = "tab" | "page" | "panel";
@@ -61,7 +61,9 @@ export const ROUTE_MAP = {
   business: row("/business", "app", "page", "app"),
   // Referrals (MESITA-6712): its own page, no longer only a modal.
   // The bar shows here too (MESITA-6848): without it a phone had no way out.
-  referrals: row("/referrals", "app", "page", "app"),
+  // Its own tab since MESITA-6877 (Pato: the menu is Discover · Create ·
+  // Referrals · Get App).
+  referrals: row("/referrals", "referrals", "tab", null),
   // Create (MESITA-6706): one big field that opens Add a place. The phone
   // bar's first tab since MESITA-6826, so the bar shows on it.
   create: row("/create", "create", "tab", null),

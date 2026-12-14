@@ -11,7 +11,7 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826, 6843): Discover · Create · App.
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826, 6843, 6877): Discover · Create · Referrals · Get App.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
 // (MESITA-4246) with About added; the member bar, the avatar, the unseen
 // bubble, the pending tab and analytics stayed behind (the web is
