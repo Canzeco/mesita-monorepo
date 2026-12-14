@@ -14,7 +14,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 The page you are on is bold with a thicker icon (`use-lit-tab.ts`, reading `routes.ts`). Terms and Privacy are on the photo pages, not in the menu.
 
-**Referrals inside Create** (MESITA-6886, Pato: "inside create page include the referrals page, not outside as a subpage"): `/create` draws Create's block, then the Referrals photo block under it (`ReferralsPage` `embedded`). `/referrals` still answers, lighting Create. Discover has no Create bar any more (MESITA-6880's `CreateBar` is deleted).
+**Referrals on Create** (MESITA-6888, Pato: "create a place that also contains the referrals on top"; MESITA-6886 had drawn the Referrals photo block under the page): a white card at the top of Create's photo (`create/ReferralsCard.tsx`): the referrals photo, "Earn 50%" with a wine gift, the deal line, and where the code lives. On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title, 640px at most, with a chevron. It opens `/referrals`, the full page, which lights Create. Discover has no Create bar (MESITA-6880's `CreateBar` is deleted).
 
 
 The Add a place modal opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's height less the bar (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `md:h-[calc(100dvh-72px)]`); the photo pages and Create are at least that tall.
@@ -38,7 +38,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |
 
-Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). Referrals is a block of the Create page (and `/referrals`), not this modal. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
+Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). Referrals is a card on the Create page that opens `/referrals`, not this modal. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
 The place screen's own app buttons (Like, Reserve, Buy Credits, Bid Credits) do not use these modals: they open the `/app` page with a full load ([A place on the web](place.md)).
 

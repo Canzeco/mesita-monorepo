@@ -1,6 +1,5 @@
 "use client";
 
-import { ReferralsPage } from "@/components/guest/referrals/ReferralsPage";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
@@ -9,6 +8,7 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 import { cn } from "@/lib/utils";
 import { LocalDialog } from "../home/LocalDialog";
 import { CreateDialog } from "./CreateDialog";
+import { ReferralsCard } from "./ReferralsCard";
 
 import {
   addPricing,
@@ -147,7 +147,6 @@ export function CreatePage() {
 
   const showList = term.trim().length >= 2;
   return (
-    <>
     <main
       className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-[calc(100dvh-72px)] md:justify-center"
       data-create-page
@@ -176,7 +175,13 @@ export function CreatePage() {
           element and wins there (MESITA-6838). From md the words, the bar
           and the chips sit centred on the photo, the steps one row under
           them (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-col gap-10 px-5 pt-40 pb-6 text-white md:items-center md:p-10 md:text-center lg:gap-12 lg:p-14">
+      <div className="flex flex-1 flex-col gap-10 px-3.5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:p-10 md:text-center lg:gap-12 lg:p-14">
+        {/* Referrals on top (MESITA-6888): at the photo's top on a phone
+            (mb-auto pushes the rest to the foot), centred above the title
+            from md. */}
+        <div className="mb-auto flex w-full justify-center md:mb-0">
+          <ReferralsCard />
+        </div>
         <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-3 md:items-center md:gap-5">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
             {t("guest.create.title")}
@@ -356,9 +361,5 @@ export function CreatePage() {
         ) : null}
       </LocalDialog>
     </main>
-    {/* Referrals inside Create (MESITA-6886, Pato: "inside create page
-        include the referrals page, not outside as a subpage"). */}
-    <ReferralsPage embedded />
-    </>
   );
 }
