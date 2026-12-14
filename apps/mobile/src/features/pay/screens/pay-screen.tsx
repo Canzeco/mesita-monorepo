@@ -64,6 +64,7 @@ export function PayScreen({
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
   const [open, setOpen] = useState(false);
+  const [pageHeight, setPageHeight] = useState(0);
   // The tile that opened the list: its title and order (MESITA-5207).
   const [door, setDoor] = useState<PayDoor>("pay");
   const openList = (d: PayDoor) => {
@@ -110,7 +111,15 @@ export function PayScreen({
           from the status bar down. The grey Method and Tickets half tiles,
           a live bid, Pay Bill (See your bill while a bill is open), Buy
           Credits beside Bid Credits, then the grey My Credits box. */}
-      <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }]}>
+      {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
+          scroller's own height, so the Credits box ends above the tab bar
+          and its rows scroll inside it. A screen too short for the tiles
+          and a 200 box (under 560) scrolls the page instead. */}
+      <ScrollView
+        style={styles.body}
+        onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
+        contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
+      >
         {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
         <View style={styles.pair}>
           <MethodTile enabled focused={focused} onPress={onMethod} />
