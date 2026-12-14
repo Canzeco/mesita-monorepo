@@ -9,7 +9,7 @@ Every platform price (adding a place, Premier, and the retired Max) is a Stripe 
 | Price to add a place | `place_create_cents` | Mesita Standard (`mesita_standard`) | `mesita_standard` | one time |
 | Premier · US$ a year | `premier_pro_cents` | Mesita Premier Pro (`mesita_premier_pro`) | `mesita_premier_pro_year` | yearly Price; Premier is sold one time |
 
-Production holds US$10 to add a place (`place_create_cents` = 1000, MESITA-6759, US$1 before) and US$120 for a year of Premier (`premier_pro_cents` = 12000, MESITA-6696), which is also `PLATFORM_PRICE_SEED`. Premier is one plan, bought with a one-time Checkout that never renews; the yearly Price is made on save but charged only by the dark `premier_subscriptions` path.
+Production holds US$50 to add a place (`place_create_cents` = 5000, MESITA-6902, US$10 before) and US$200 for a year of Premier (`premier_pro_cents` = 20000, MESITA-6902, US$120 before), which is also `PLATFORM_PRICE_SEED`. Premier is one plan, bought with a one-time Checkout that never renews; the yearly Price is made on save but charged only by the dark `premier_subscriptions` path.
 
 **Historic keys.** Max is gone: no door sells it (`SOLD_TIERS = [1]`, a start for tier 2 answers `tier_retired`). The code still carries `premier_max_cents` (seed US$1,000), its Product `mesita_premier_max` and `lookup_key` `mesita_premier_max_year` in `STRIPE_CATALOG`, Admin › Payments has no box for it and refuses a save that names it (400 `plan_retired`, MESITA-6818), and subscription events still map the Product to tier 2, for places that hold Max days bought before. The names `premier_pro_cents` and "Mesita Premier Pro" are the same history: they are Premier's.
 

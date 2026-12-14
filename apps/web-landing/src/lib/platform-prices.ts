@@ -1,8 +1,8 @@
 // THE THREE PLATFORM PRICES THE LANDING SHOWS (MESITA-6470). TWIN of
 // PLATFORM_PRICE_SEED in supabase/supabase/functions/_shared/pricing/
 // platform-prices.ts, the seed Admin › Pricing starts from and the live
-// `platform_prices` row (US$10 to create, one time, since MESITA-6759; US$120 a year for Premier since
-// MESITA-6696; Max, US$1,000, is no longer sold or shown). The
+// `platform_prices` row (US$50 to create, one time, and US$200 a year for
+// Premier, both since MESITA-6902; Max, US$1,000, is no longer sold or shown). The
 // landing is anonymous and no `consumer-*` read answers prices yet, so the
 // numbers live here; change them with an Admin › Pricing save.
 // `platform-prices.test.ts` fails when this file and the seed disagree.
@@ -14,9 +14,9 @@
 
 export const PLATFORM_PRICE_CENTS = {
   /** Standard: adding a place Mesita does not list yet, one time. */
-  place_create_cents: 10_00,
+  place_create_cents: 50_00,
   /** Premier, one year (the one plan, MESITA-6696; the key keeps its name). */
-  premier_pro_cents: 120_00,
+  premier_pro_cents: 200_00,
   /** Max, one year: kept as the server's twin; no page sells or shows it. */
   premier_max_cents: 1_000_00,
 } as const;
@@ -28,6 +28,13 @@ export type PlatformPriceKey = keyof typeof PLATFORM_PRICE_CENTS;
 export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   const dollars = PLATFORM_PRICE_CENTS[key] / 100;
   return `US$${dollars.toLocaleString(locale, { maximumFractionDigits: 2 })}`;
+}
+
+/** "US$16.67": a yearly price as its twelfth, to the cent, for "a month,
+ *  charged yearly" (MESITA-6902: worked out from the price, never typed). */
+export function usdMonthly(key: PlatformPriceKey, locale = "en-US"): string {
+  const dollars = Math.round(PLATFORM_PRICE_CENTS[key] / 12) / 100;
+  return `US$${dollars.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // MESITA'S FEE ON A VOUCHER, A CARD BILL AND A BID (MESITA-6614, MESITA-6725).

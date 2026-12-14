@@ -58,7 +58,7 @@ export const REFILL_PACK_DAYS = 365;
 /** The seed and fallback only (MESITA-6354): the live prices are Admin ›
  *  Pricing's, one for every country since MESITA-6388 (premierPackCents in
  *  _shared/pricing). TWIN of PLATFORM_PRICE_SEED. */
-export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 120_00, 2: 1_000_00 };
+export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 200_00, 2: 1_000_00 };
 
 /** MESITA-6696 (Pato, 2026-12-11): Premier is one plan, Free and Premier.
  *  Tier 1 is Premier, the only tier any door sells; tier 2 (Max) is retired:
