@@ -4,7 +4,7 @@ A **lane** is one recipe row: the exponents and batch size that one ranking uses
 
 ## The eight lanes
 
-Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config.
+Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config. For the same reason the Payments exponent is stored as `offersExp`.
 
 | Lane | Stored key | Read by |
 |---|---|---|
@@ -24,7 +24,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 **Locked values.** Whatever is stored, the code reads:
 
 - Premier exponent 0 on the Organic lanes (`isOrganicRow`), so a plan never moves an organic list.
-- Offers exponent 0 on every Home and Map lane (`offersOpen`).
+- Payments exponent 0 on every Home and Map lane (`offersOpen`).
 - No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
 - Only the batch size on Buy Credits and Pay Bill (`laneScoreWired`). Those two lists are not scored: Pay Bill puts places that can take the bill first and Buy Credits puts places selling a voucher first, then each keeps the nearest-first order (`orderForDoor` in `_shared/bills/pay-places.ts`). See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
 
