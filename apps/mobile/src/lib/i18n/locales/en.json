@@ -335,6 +335,9 @@
     "emptyTitle": "No credits yet",
     "emptyLine": "Buy Credits at a place and they show here",
     "anotherPlace": "At another place",
+    "addPlace": "Add a place",
+    "addPlaceLine": "Get credits at a new place",
+    "addPlaceSay": "To add a place here, buy credits there or receive them as a gift from a friend.",
     "landing": "{{amount}} in {{time}}",
     "method": {
       "title": "Method",

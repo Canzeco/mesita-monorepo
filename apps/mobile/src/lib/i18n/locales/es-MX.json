@@ -335,6 +335,9 @@
     "emptyTitle": "Aún no tienes créditos",
     "emptyLine": "Usa Buy Credits en un lugar y aparecen aquí",
     "anotherPlace": "En otro lugar",
+    "addPlace": "Agrega un lugar",
+    "addPlaceLine": "Consigue créditos en un lugar nuevo",
+    "addPlaceSay": "Para agregar un lugar aquí, compra créditos ahí o recíbelos de regalo de un amigo.",
     "landing": "{{amount}} en {{time}}",
     "method": {
       "title": "Método",

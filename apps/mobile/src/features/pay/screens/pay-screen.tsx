@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -227,6 +227,23 @@ export function PayScreen({
                   onGift={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
                 />
               ))}
+              {/* THE LAST ROW ADDS A PLACE (MESITA-6986, Pato: "the last item
+                  must be a special placeholder to add a place"): a dashed
+                  row with a plus; it only says how a place gets here. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("pay.addPlace")}
+                onPress={() => Alert.alert(t("pay.addPlace"), t("pay.addPlaceSay"))}
+                style={({ pressed }) => [styles.row, styles.addRow, pressed && pressedStyle]}
+              >
+                <View style={[styles.photo, styles.addPlus]}>
+                  <Icon strokeWidth={2} name="plus" size={18} color={colors.ink} />
+                </View>
+                <View style={styles.flex}>
+                  <Text role="strong" numberOfLines={1}>{t("pay.addPlace")}</Text>
+                  <Text role="small" tone="muted" numberOfLines={1}>{t("pay.addPlaceLine")}</Text>
+                </View>
+              </Pressable>
             </ThinScroll>
           )}
         </View>
@@ -419,11 +436,13 @@ const styles = StyleSheet.create({
   boxHead: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
   boxMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   emptyMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", marginBottom: space.sm },
+  addRow: { borderStyle: "dashed", backgroundColor: "transparent", paddingRight: space.md },
+  addPlus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // Scrollbar: a faint 3px track inset 3 from the right, a grey thumb.
   track: { position: "absolute", top: 0, bottom: 0, right: 3, width: 3 },
   thumb: { position: "absolute", left: 0, width: 3, borderRadius: 1.5, backgroundColor: colors.muted, opacity: 0.45 },
   // Rows 4 apart (MESITA-6986, Pato: "less space between each place card").
-  rows: { padding: space.sm, paddingRight: space.sm + 6, gap: space.xs },
+  rows: { padding: space.sm, paddingTop: space.sm + 6, paddingRight: space.sm + 6, gap: space.xs },
   // Shorter rows (MESITA-6986, Pato: "keep bars of places smaller"): 46 tall,
   // a 36 photo and a 36 gift button.
   row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5, paddingLeft: 8, paddingRight: 5, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
