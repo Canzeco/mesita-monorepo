@@ -24,4 +24,4 @@ The values screens draw with, all in `src/theme.ts`. Colours and radii come from
 
 **Icons.** `Icon` draws every file in `assets/icons/` (lucide icons, plus Mesita's mark, the Premier seal and the Google, Instagram and Facebook marks) through `react-native-svg`, from `src/components/icon-nodes.ts`, which `pnpm icons` writes and `pnpm lint` checks. Its stroke defaults to 1.75 (`iconStroke`). A brand mark keeps its own colours, named by token in `theme.ts`.
 
-**Country colours.** The Location window's city list colours each country from `countryColors`, the web's own values ([Home, Search and the place cards](home-search-cards.md)).
+**Country colours.** The Location page's cities wear a dot from `countryColors`: green Mexico, blue the United States, red Canada, one orange for Europe and one yellow for Asia (MESITA-6940, [Home, Search and the place cards](home-search-cards.md#location)). `lensPill` and `lensPillInk` draw the pill on each Location card that names its lenses.

@@ -22,20 +22,12 @@ import {
 } from "../saved-addresses";
 import { ADDRESS_ICON, ADDRESS_WORD } from "./saved-addresses-list";
 
-/** SAVE AN ADDRESS (MESITA-6914), the Location window's second step: a
- *  search for street addresses only (no places, no cities), its results,
- *  then "Name it" (Home · Work · Hotel · Other) and Save and use it. One
- *  billing session: the keystrokes and the pick's point are one Google
- *  session. */
-export function SaveAddress({
-  origin,
-  onBack,
-  onSaved,
-}: {
-  origin: Point;
-  onBack: () => void;
-  onSaved: (address: SavedAddress) => void;
-}) {
+/** SAVE AN ADDRESS (MESITA-6914; its own page since MESITA-6940, whose
+ *  header carries Back): a search for street addresses only (no places, no
+ *  cities), its results, then "Name it" (Home · Work · Hotel · Other) and
+ *  Save and use it. One billing session: the keystrokes and the pick's point
+ *  are one Google session. */
+export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (address: SavedAddress) => void }) {
   const t = useT();
   const [token] = useState(() => Crypto.randomUUID());
   const [input, setInput] = useState("");
@@ -64,16 +56,6 @@ export function SaveAddress({
 
   return (
     <View style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("home.location.back")}
-        onPress={onBack}
-        style={({ pressed }) => [styles.back, pressed && pressedStyle]}
-        testID="save-address-back"
-      >
-        <Icon name="chevron-left" size={20} strokeWidth={2.25} />
-        <Text role="label">{t("home.location.saveAddress")}</Text>
-      </Pressable>
       <View style={styles.search}>
         <Icon name="search" size={18} strokeWidth={2.25} />
         <TextInput
@@ -169,8 +151,7 @@ export function SaveAddress({
 }
 
 const styles = StyleSheet.create({
-  root: { flexShrink: 1 },
-  back: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md },
+  root: { flex: 1, paddingTop: space.md, backgroundColor: colors.paper },
   search: {
     marginHorizontal: space.lg,
     minHeight: 48,

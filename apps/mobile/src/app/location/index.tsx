@@ -6,5 +6,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  return <LocationScreen onDone={() => router.back()} />;
+  return <LocationScreen onDone={() => router.back()} onAdd={() => router.push("/location/save")} />;
 }

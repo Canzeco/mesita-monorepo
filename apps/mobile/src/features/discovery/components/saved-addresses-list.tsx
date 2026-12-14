@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, space } from "@/theme";
+import { colors, pressedStyle } from "@/theme";
 
 import {
   ADDRESS_KINDS,
@@ -13,6 +13,7 @@ import {
   type AddressKind,
   type SavedAddress,
 } from "../saved-addresses";
+import { LocationCard } from "./location-card";
 
 export const ADDRESS_ICON: Record<AddressKind, IconName> = {
   home: "house",
@@ -28,10 +29,12 @@ export const ADDRESS_WORD: Record<AddressKind, string> = {
   other: "home.location.kind.other",
 };
 
-/** THE SAVED SECTION (MESITA-6914): each of the guest's saved addresses as a
- *  row (its icon, its name, its address line), then "Save an address". A
- *  long press renames or deletes one (decision: long press, not swipe; the
- *  window scrolls and holds the cities' tabs, so a swipe would fight it). */
+/** THE SAVED ADDRESSES CARD (MESITA-6914, a card since MESITA-6940): each of
+ *  the guest's saved addresses as a row (its icon, its name, its address
+ *  line), then "Save an address", which opens its own page. A saved address
+ *  is a point, so the card's pill names the point's lenses. A long press
+ *  renames or deletes one (decision: long press, not swipe; the page scrolls,
+ *  so a swipe would fight it). */
 export function SavedAddressesList({
   member,
   chosenId,
@@ -79,10 +82,7 @@ export function SavedAddressesList({
   };
 
   return (
-    <View>
-      <Text role="tag" tone="muted" style={styles.caption}>
-        {t("home.location.saved")}
-      </Text>
+    <LocationCard title={t("home.location.saved")} lens={t("home.location.lensPoint")}>
       {addresses.map((a) => {
         const chosen = a.id === chosenId;
         return (
@@ -115,7 +115,7 @@ export function SavedAddressesList({
           accessibilityRole="button"
           accessibilityLabel={t("home.location.saveAddress")}
           onPress={onAdd}
-          style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+          style={({ pressed }) => [styles.row, styles.last, pressed && pressedStyle]}
           testID="save-an-address"
         >
           <View style={[styles.disc, styles.discAdd]}>
@@ -126,22 +126,22 @@ export function SavedAddressesList({
           </Text>
         </Pressable>
       ) : null}
-    </View>
+    </LocationCard>
   );
 }
 
 const styles = StyleSheet.create({
-  caption: { paddingHorizontal: 16, paddingTop: space.md, paddingBottom: space.xs, textTransform: "uppercase" },
   row: {
-    minHeight: 64,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
+  last: { borderBottomWidth: 0 },
   disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.fill },
   discOn: { backgroundColor: colors.ink },
   discAdd: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.brand },
