@@ -109,8 +109,8 @@ export function SearchHeader({ field, ...props }: Props) {
               testID="menu"
               style={({ pressed }) => [styles.chip, filtered ? styles.chipFiltered : styles.chipOff, pressed && styles.chipPressed]}
             >
-              <Icon strokeWidth={2} name="layout-grid" size={16} color={filtered ? colors.onInk : colors.ink} />
-              <Text role="label" tone={filtered ? "onInk" : "ink"}>
+              <Icon strokeWidth={2} name="layout-grid" size={16} color={filtered ? colors.danger : colors.ink} />
+              <Text role="label" tone={filtered ? "danger" : "ink"}>
                 Menu
               </Text>
             </Pressable>
@@ -199,7 +199,9 @@ const styles = StyleSheet.create({
   chipOff: FLOAT,
   // Picked is ink, as on Home (MESITA-6970).
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink, boxShadow: shadow.float },
-  chipFiltered: { backgroundColor: colors.danger, borderColor: colors.danger, boxShadow: shadow.float },
+  // A family is picked: white with a red edge, icon and word (Pato picked D4,
+  // MESITA-6975: the all-red chip was too loud).
+  chipFiltered: { backgroundColor: colors.paper, borderColor: colors.danger, borderWidth: 1.5, boxShadow: shadow.float },
   chipPressed: { transform: [{ scale: 0.97 }] },
   chipMark: { width: 16, height: 16 },
   over: { position: "absolute", left: 12, right: 12, top: 0, paddingTop: 12, gap: 8 },
