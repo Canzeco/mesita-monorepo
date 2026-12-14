@@ -20,7 +20,7 @@ export function displayReferralCode(code: string): string {
 }
 
 // THE CODE A LINK BROUGHT, KEPT (MESITA-6809): a guest who opens
-// mesita.ai/r/<CODE> or /create?code=<CODE> and creates a place later, in the
+// mesita.ai/r/<CODE> or /add?code=<CODE> and creates a place later, in the
 // same browser within 30 days, finds the code already applied. Only this
 // browser holds it; the server still checks it at the checkout.
 const KEPT = "mesita.referralCode";

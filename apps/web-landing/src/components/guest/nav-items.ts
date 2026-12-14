@@ -5,7 +5,7 @@ import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S FOUR ITEMS (three until MESITA-6886) (MESITA-6826, Pato 2026-12-13: "in the guest
 // version in the bottom menu i want three things. (create, discover, app) in
-// web version"): Discover · Create · Consumer App · Business App since MESITA-6886, as the wide top menu has
+// web version"): Discover · Add (Create until MESITA-6890) · Consumer App · Business App since MESITA-6886, as the wide top menu has
 // (shell/TopBar). App opens /app, the Consumers page with Get the app's QR;
 // the web never signs anyone in.
 

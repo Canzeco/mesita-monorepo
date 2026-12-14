@@ -75,7 +75,7 @@ export function CreatePage() {
   const [preview, setPreview] = useState<AddPreview | null | undefined>(
     undefined,
   );
-  // MESITA-6759: the code a referral link brought, /create?code=… or kept from /r/<CODE> (MESITA-6809).
+  // MESITA-6759: the code a referral link brought, /add?code=… or kept from /r/<CODE> (MESITA-6809).
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
 
