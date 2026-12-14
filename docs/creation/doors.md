@@ -27,7 +27,7 @@ Business › Claim your place › **Add and claim** (web-business `/places`; the
 1. A held place answers 200 `created: false` (paused or archived: 409 `place_not_listed`).
 2. The caller's `consumers` row is ensured before any Google spend.
 3. Create runs. The create-on-open switches do not gate this door: putting its own place on Mesita is what Business is for.
-4. The adder counts as the place's first view (`applyPlaceRequest`), so when Deep Enrich's first-after is 1 the same Render run starts and the answer carries `enriching: true`. A failed count never fails the add.
+4. Create starts the build itself; the 201 carries `building: true` while it runs, and the console and the phone show "Building the profile…" and poll the same door until the place answers `state: active`. A held place still building answers 200 `created: false` with `state: building`, so its adder keeps waiting.
 
 It writes no `place_members` row: the owner goes on to the claim. With the `premier_subscriptions` flag on, the same EF also serves a tier step (`action: pricing | start | status`) that sells the add with Premier ([Premier at add](../premier/at-add.md)).
 

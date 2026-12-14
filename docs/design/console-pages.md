@@ -21,7 +21,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/models-config` | Models (Configurations) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs |
 | `/families` | Atlas (Configurations) | `(app)/families` | page | Which Google categories are allowed on Mesita |
 | `/enricher-config/creation` | Creation (Configurations) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings |
-| `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Deep Enrich on one page |
+| `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
 | `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
 | `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: call cost, retries |
 | `/payments` | Payments (Configurations) | `(app)/payments` | page | Every price on the platform, the offers every place sells and the money rules |

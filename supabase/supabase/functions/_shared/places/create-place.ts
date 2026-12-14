@@ -32,15 +32,13 @@
 // what it ran so a fresh place reads its true rungs immediately and state
 // accumulates across create and every later run under one rule.
 //
-// CREATE NEVER SEEDS THE ENRICHER (MESITA-1364). Every caller mints the ugly
-// profile and stops. Enriched is `place_profiles.enriched_at` set (an Enrich
-// run completed), never content_state: a Created place is shown (ready) but
-// reads not-enriched everywhere — gray pin, outside the Mesita ring, out of
-// Swipe and Catalog (MESITA-2154). Guests vote on the Enrich tab and the Crenup threshold seeds
-// the queue (place-requests.ts); admin Enrich / Create+Enrich is a second
-// call. The one exception is Updation's "First after 0 views" for Deep
-// Enrich (updation-at-create.ts, MESITA-5285): it starts Enrich right after
-// the create, past the response, and the reply says so in `enrichmentTriggered`.
+// CREATE RUNS THE WHOLE PIPELINE (MESITA-6926). The place is saved as
+// `building` (hidden from every guest read), the quick door profile is written
+// as the fallback, then startEnrichment (trigger on_create) hands it to
+// Render. Every way that build ends publishes the place (publishBuiltPlace):
+// the commit, a failed or refused commit, Render's stop, a refused start, the
+// hourly sweep. If the start itself fails, Create publishes the quick profile
+// at once. The reply says `enrichment.building` while the build runs.
 //
 // Callers: admin-place-create, consumer-place-create and business-place-create
 // (and the paid add's place-create-payment.ts). All create IMMEDIATELY

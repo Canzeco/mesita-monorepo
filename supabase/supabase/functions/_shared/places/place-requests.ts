@@ -1,37 +1,31 @@
-// Views — consumer demand for an Enrich run on a Created profile.
+// Views — the count that schedules Rebuild, Fast Update and Deep Update.
 //
-// Create mints a viewable profile (content_state ready, enriched_at null).
-// Enriched is `place_profiles.enriched_at`. Every signed-in guest's view of a
-// place counts once (place_request_apply; consumer-activity-track on
-// `viewed`, MESITA-2642 — it replaced the guest vote). When request_count
-// reaches the enrichment config's "Enrich after N views"
-// (enrichRequestThreshold) this door starts the same Render run admin Enrich
-// starts (_shared/enrich/enrich-start.ts): there is one Enrich. Admin Enrich never
-// calls this door — that is the bypass.
+// Create runs the whole pipeline (MESITA-6926): a new place is `building`
+// until its first build ends, so the first build is never a view's. Every
+// signed-in guest's view of a place counts once (place_request_apply;
+// consumer-activity-track on `viewed`, MESITA-2642). Enriched is
+// `place_enrichment.enriched_at`. A view starts the same Render run admin
+// Rebuild starts (_shared/enrich/enrich-start.ts). Admin Rebuild never calls
+// this door.
 //
-// `enriching` tells the guest the place is mid-run after this view
-// (MESITA-2952): the page loaded before the run began, so the guest whose
-// view started it would otherwise never see the Enriching tag.
+// THREE LEVELS ON ONE COUNT (MESITA-3934), each "every M views"
+// (`viewCycleDue`): Fast Update (Google facts, `updateDue`) and Deep Update
+// (reviews and followers, `reviewsUpdateDue`) on every place, and Rebuild on a
+// place with no owner. The first-after for Rebuild is fixed at 0
+// (FIRST_BUILD_AT_CREATE): a never-enriched place (its first build failed and
+// it went live on Create's quick profile) is retried by its next view; repeats,
+// like both Updates, fire only on the NEW view that lands on N + kM. An Update
+// never fires on the view that just started a run, nor mid-run.
 //
-// THREE LEVELS ON ONE COUNT (MESITA-3934), each "first after N views, then
-// every M views" (`viewCycleDue`): Fast Update (Google facts, `updateDue`),
-// Deep Update (reviews and followers, `reviewsUpdateDue`) on every place, and
-// Deep Enrich on a place with no owner. Deep Enrich's first run keeps the
-// catch-up rule (any count at or past N while never enriched); its repeats,
-// like both Updates, fire only on the NEW view that lands on N + kM. An
-// Update never fires on the view that just started Enrich, nor mid-run.
+// `enriching` in the answer still says a run holds the place; no app shows it.
 //
-// N = 0 (MESITA-5285): the level runs right after the place is created
-// (_shared/places/updation-at-create.ts), then at views M, 2M…
-//
-// A FAILED FIRST ENRICH (MESITA-6598). A failed run leaves content_state
-// failed, not enriching, and Render never retries, so views are the only retry
-// loop. Views retry it at most once per VIEW_RETRY_COOLDOWN_HOURS and at most
-// VIEW_RETRY_MAX_FAILED times in all (`firstEnrichViewRetryRefusal`), counted
-// from place_enrichment_runs since the place's latest succeeded run. Past the
-// cap only an admin's manual Enrich (which never comes through this door) or a
-// succeeded run resets it. Both numbers are code constants, not
-// discovery_config keys.
+// A FAILED FIRST BUILD (MESITA-6598). Render never retries, so views are the
+// only retry loop. Views retry it at most once per VIEW_RETRY_COOLDOWN_HOURS
+// and at most VIEW_RETRY_MAX_FAILED times in all (`firstEnrichViewRetryRefusal`),
+// counted from place_enrichment_runs since the place's latest succeeded run.
+// Past the cap only an admin's Rebuild (which never comes through this door)
+// or a succeeded run resets it. Both numbers are code constants, not config
+// keys.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
@@ -180,7 +174,7 @@ export function shouldTriggerViewUpdate(input: {
   return viewCycleDue({ count: input.requestCount, firstAfter: input.firstAfter, every: input.everyViews });
 }
 
-/** Deep Enrich again on an enriched place (MESITA-3934): a NEW view landing
+/** Rebuild an enriched place (MESITA-3934): a NEW view landing
  *  on first-after + k × every. The first run is shouldTriggerRequestEnrichment. */
 export function shouldTriggerRepeatEnrichment(input: {
   inserted: boolean;

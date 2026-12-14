@@ -15,7 +15,7 @@ Deep Update (code and older screens: Update Reviews, the Reviews Sync) re-scrape
 
 It writes no `google_review_observations` row: the review history is Fast Update's alone.
 
-This Sync is the same one Deep Enrich runs at its steps 4 and 5 (`internal-enricher-sources-sync`), where it rides the run's one write instead ([Enrich 1–8](../enrichment/ladder-enrich.md)).
+This Sync is the same one Rebuild runs at its steps 4 and 5 (`internal-enricher-sources-sync`), where it rides the run's one write instead ([Enrich 1–8](../enrichment/ladder-enrich.md)).
 
 ## Who runs it
 
