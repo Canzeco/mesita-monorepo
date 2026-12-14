@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Globe, MapPin, Store, UserRound, type LucideIcon } from "lucide-react";
+import { Globe, Store, UserRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import {
@@ -24,6 +24,25 @@ import { PhoneMesitaHeader } from "./BrandHeader";
 // opens the Get the app modal. Web is always business.mesita.ai.
 
 const BUSINESS_WEB = "https://business.mesita.ai";
+
+/** The title with its *starred* words in red (MESITA-6858, Pato: "Enjoy
+ *  More Pay Less in red, Liquidity Customers in red"): the catalogs mark
+ *  the words, so each language picks its own. */
+export function Accent({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("*").map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="text-[#ff4d5e]">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 function AppleMark() {
   return (
@@ -68,7 +87,6 @@ function Card({
   audience,
   audienceIcon: AudienceIcon,
   audienceClass,
-  appName,
   title,
   children,
   buttons,
@@ -79,8 +97,7 @@ function Card({
   audience: string;
   audienceIcon: LucideIcon;
   audienceClass: string;
-  appName: string;
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   buttons: ReactNode;
   data: string;
@@ -101,16 +118,15 @@ function Card({
           for businesses and one is for consumers"): a bold pill with the side
           menu's icon, white for consumers, wine for businesses, the app's
           name beside it. */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center">
         <span
           className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold ${audienceClass}`}
         >
           <AudienceIcon aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
           {audience}
         </span>
-        <span className="text-[14px] font-semibold text-white/80">{appName}</span>
       </div>
-      <h2 className="mt-3 text-[32px] leading-[1] font-extrabold tracking-[-0.045em] text-balance">
+      <h2 className="mt-3 text-[28px] leading-[1.05] font-extrabold tracking-[-0.045em] text-balance">
         {title}
       </h2>
       {children}
@@ -133,10 +149,11 @@ export function PhoneApps() {
       <Card
         photo="/guest/consumers.webp"
         audience={t("guest.apps.forConsumers")}
+        // One sentence, no perks (MESITA-6858, Pato: "don't mention the
+        // perks there").
         audienceIcon={UserRound}
         audienceClass="bg-white text-[#141414]"
-        appName={t("guest.apps.mesita")}
-        title={t("guest.apps.heroTitle")}
+        title={<Accent text={t("guest.apps.consumerLine")} />}
         buttons={
           <>
             <Get href={APP_STORE_URL} icon={<AppleMark />} label={iphone} />
@@ -145,11 +162,7 @@ export function PhoneApps() {
         }
         data="data-phone-app-consumer"
       >
-        <p className="mt-3 text-[16px] leading-[1.4] text-balance text-white/90">{t("guest.apps.heroLine")}</p>
-        <p className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-white/75">
-          <MapPin aria-hidden className="size-3.5 shrink-0" strokeWidth={2.4} />
-          {t("guest.apps.whereLine")}
-        </p>
+
       </Card>
       <Card
         // A happy chef-owner at the pass (MESITA-6855, generated).
@@ -158,8 +171,7 @@ export function PhoneApps() {
         audience={t("guest.apps.forBusinesses")}
         audienceIcon={Store}
         audienceClass="bg-[#940543] text-white"
-        appName={t("guest.apps.business")}
-        title={t("guest.apps.aboutLine")}
+        title={<Accent text={t("guest.apps.businessLine")} />}
         buttons={
           <>
             <Get href={BUSINESS_APP_STORE_URL} icon={<AppleMark />} label={iphone} />

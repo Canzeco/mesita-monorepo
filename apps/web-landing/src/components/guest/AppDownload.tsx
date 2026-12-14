@@ -20,7 +20,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { AppQr } from "./AppQr";
-import { PhoneApps } from "./PhoneApps";
+import { Accent, PhoneApps } from "./PhoneApps";
 import { PhotoPage } from "./PhotoPage";
 
 // /app, THE CONSUMERS PAGE: the menu's Consumers row, the phone's App tab and
@@ -252,8 +252,7 @@ export function AppDownload({ embedded = false }: { embedded?: boolean }) {
   const page = (
     <PhotoPage
       photo="/guest/consumers.webp"
-      title={t("guest.apps.heroTitle")}
-      line={`${t("guest.apps.heroLine")} ${t("guest.apps.whereLine")}`}
+      title={<Accent text={t("guest.apps.consumerLine")} />}
       soon={t("guest.apps.soonLine")}
       bar
       embedded={embedded}
