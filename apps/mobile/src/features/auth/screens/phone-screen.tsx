@@ -18,7 +18,7 @@ import { useSession } from "../store";
 
 const TERMS = "signIn.terms";
 
-type Props = { onSent: (phone: string) => void; onClose?: () => void };
+type Props = { onSent: (phone: string) => void };
 
 // APPLE · GOOGLE · PHONE (MESITA-5405, Pato 2026-12-01: "add apple and
 // google to the iphone app too"; the web's SignOptions, MESITA-5404). The
@@ -27,7 +27,7 @@ type Props = { onSent: (phone: string) => void; onClose?: () => void };
 // field, with "Other ways" to come back; Apple and Google open the system's
 // sheet and sign in from there. Signing in closes this task: the root
 // layout's guard drops the route.
-export function PhoneScreen({ onSent, onClose }: Props) {
+export function PhoneScreen({ onSent }: Props) {
   const t = useT();
   const { notice } = useSession();
   const [way, setWay] = useState<"choose" | "phone">("choose");
@@ -53,11 +53,11 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   };
 
   if (way === "phone") {
-    return <PhoneStep onSent={onSent} onClose={onClose} onOtherWays={() => setWay("choose")} words={words} />;
+    return <PhoneStep onSent={onSent} onOtherWays={() => setWay("choose")} words={words} />;
   }
 
   return (
-    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose} headline={words?.headline} line={words?.line}>
+    <CoverPage footer={t(TERMS)} headline={words?.headline} line={words?.line}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {error ? <CoverNote error>{error}</CoverNote> : null}
       {Platform.OS === "ios" ? (
@@ -103,7 +103,6 @@ function providerMessage(err: Error & { code?: string; status?: number }, t: Ret
 
 function PhoneStep({
   onSent,
-  onClose,
   onOtherWays,
   words,
 }: Props & { onOtherWays: () => void; words: { headline: string; line: string } | null }) {
@@ -128,7 +127,7 @@ function PhoneStep({
   };
 
   return (
-    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose} headline={words?.headline} line={words?.line}>
+    <CoverPage footer={t(TERMS)} headline={words?.headline} line={words?.line}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {/* A visible label, as the web (MESITA-5298). */}
       <Text role="label" style={styles.label}>{t("signIn.phoneLabel")}</Text>

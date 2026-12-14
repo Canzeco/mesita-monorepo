@@ -55,9 +55,9 @@ TanStack Query is set up once in `src/lib/query.ts`, as its React Native guide s
 - A list never calls a function per row.
 - **Waiting on the other side** (the waiter confirms, the place answers a reservation) is a `refetchInterval` while the state is pending, plus a push, plus Realtime. `src/lib/realtime/` is the phone's Realtime client; the root layout mounts `useReservationsLive` and `useWalletLive`, and the QR screen follows its bill with `useLiveBill`. An event triggers a re-read; the poll stays the floor ([Realtime](../realtime/README.md)).
 
-## The anonymous gate
+## A call with no session
 
-Member-only reads are `enabled` only for a member. `callEdge` also checks the shared anonymous call table (`anonymous-gate.ts`, copied from `packages/place-profile` into `src/generated/shared/`) before any call without a session: **open** calls go; **quiet** ones answer their empty shape unsent; **actions** open the "Sign in to …" card and refuse with `sign_in` unsent. So an anonymous visitor sends nothing that needs a session: no tracking, no paid Google call. An account mid-onboarding is treated as anonymous by this table, while holding its token.
+The app has no guest mode (MESITA-6842), so a call with no session comes only from the sign-in page or from a screen caught by a sign-out. `callEdge` still checks the shared call table (`anonymous-gate.ts`, copied from `packages/place-profile` into `src/generated/shared/`) before one: **open** calls go (sign-in, onboarding, public reads); **quiet** ones answer their empty shape unsent; **actions** are refused with `sign_in` unsent. An account mid-onboarding calls with its own token.
 
 ## Offline and persisted reads
 

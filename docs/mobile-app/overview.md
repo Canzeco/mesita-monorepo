@@ -4,7 +4,7 @@
 
 ## Who uses it
 
-- **Guests** browse places on Home and Search without an account. They sign in (Apple, Google or a phone code) to reserve, buy credits, pay a bill, send a gift, like and save. Sign-in itself is [Sign-in](../sign-in/README.md); the account is [Consumers](../consumers/README.md).
+- **Guests** sign in first (Apple, Google or a phone code): the app has no guest mode, and signed out it shows only sign-in (MESITA-6842). Then they browse Home and Search, reserve, buy credits, pay a bill, send a gift, like and save. Sign-in itself is [Sign-in](../sign-in/README.md); the account is [Consumers](../consumers/README.md).
 - **Owners and editors of a place** use the Mesita Business app, signed in with Google ([The Business side](business-side.md)).
 - **Mesita staff** see every place in Mesita Business, plus its Admin page.
 
@@ -12,9 +12,9 @@ mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Gue
 
 ## How a guest moves through it
 
-1. The app opens on Home, in the open gate, as anonymous or as the remembered member. Nothing waits for the network before the first screen ([Routing: who may open what](route-access.md)).
-2. Browsing (Home, Search, a place, its menu and contact) needs no account. An action that does (Reserve, Buy Credits, Like) opens a "Sign in to …" card, and sign-in returns the guest to where they were.
-3. A new account owes its profile (name, sex, year of birth) before it is a member.
+1. The app opens on sign-in, or on Home for the remembered member. Nothing waits for the network before the first screen ([Routing: who may open what](route-access.md)).
+2. Every screen but sign-in needs an account. A link opened signed out waits and opens after sign-in.
+3. A new account owes its profile (name, sex, year of birth) before it is a member; until then it sees only onboarding.
 4. Money tasks open above the tabs and end on their result: a purchase on the place's Credits, a bill on its receipt ([Routing](routing.md), [The money screens](buy-and-pay-screens.md)).
 
 ## What holds everywhere

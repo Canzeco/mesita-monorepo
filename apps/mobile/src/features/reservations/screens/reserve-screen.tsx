@@ -8,7 +8,7 @@ import { Screen } from "@/components/screen";
 import { TaskFoot, type FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
-import { useGate, useMyProfile } from "@/features/auth";
+import { useMyProfile } from "@/features/auth";
 import { getPlaceDetail, mergeMoney, usePlaceMoney } from "@/features/place";
 import { placeInstantIso } from "@/generated/shared/lib/place-time";
 import { slotClock } from "@/lib/clock";
@@ -81,7 +81,6 @@ type Draft = {
 export function ReserveScreen({
   draft,
   onChange,
-  onSignIn,
   onBooked,
   onReschedule,
   onOpenReservation,
@@ -91,7 +90,6 @@ export function ReserveScreen({
 }: {
   draft: Draft;
   onChange: (next: Draft) => void;
-  onSignIn: () => void;
   onBooked: (id: string) => void;
   /** "Change it" (MESITA-3640): the existing table's own Move screen. */
   onReschedule: (id: string) => void;
@@ -108,7 +106,6 @@ export function ReserveScreen({
 }) {
   const t = useT();
   const locale = useLocale();
-  const member = useGate().member;
   const profile = useMyProfile().data;
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -151,10 +148,9 @@ export function ReserveScreen({
   const plan = useQuery({
     queryKey: ["guest-plan", session],
     queryFn: ({ signal }) => getPlan({ light: true, sessionId: session, signal }),
-    enabled: member,
   });
   const planView = plan.data ?? null;
-  const capApplied = capApplies({ view: planView, checking: checking || (member && plan.isPending), hasLiveTable: existing !== null });
+  const capApplied = capApplies({ view: planView, checking: checking || plan.isPending, hasLiveTable: existing !== null });
   const isBlocked = capApplied && blocked(planView);
   const offer = capApplied && offerPro(planView);
   const outcome = plan.isPending
@@ -248,10 +244,6 @@ export function ReserveScreen({
 
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const send = async () => {
-    if (!member) {
-      onSignIn();
-      return;
-    }
     if (existing || checking) return;
     const party = Number(draft.party);
     if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > MAX_PARTY) {
@@ -446,14 +438,12 @@ export function ReserveScreen({
     if (isBlocked) return { kind, label: t("bookings.reserve.noneLeftMonth"), disabled: true, onPress: () => undefined };
     const label = checking
       ? t("bookings.reserve.checkingReservations")
-      : !member
-        ? t("bookings.reserve.signInToReserve")
-        : !draft.time
+      : !draft.time
           ? t("bookings.reserve.noTimesLeft")
           : !draft.firstName.trim() || !draft.lastName.trim()
             ? t("bookings.reserve.addName")
             : `Reserve · ${asked}`;
-    return { kind, label, disabled: member && (checking || !draft.time), onPress: () => void send() };
+    return { kind, label, disabled: checking || !draft.time, onPress: () => void send() };
   };
   // "N of M left" once the count is read and the cap applies; at none, the
   // way to more when Mesita One would help.

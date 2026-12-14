@@ -188,8 +188,8 @@ function capturePhone(session, opts, route, file) {
         break;
       }
     }
-    // What a signed-out guest sees: the Sign tab, Welcome, or the sign-in page.
-    return !/\[button\] "Sign"|"Just browse"|"Text me the code"/.test(device(["snapshot", "-i"]).out);
+    // What a signed-out guest sees: the sign-in page (MESITA-6842).
+    return !/"Text me the code"/.test(device(["snapshot", "-i"]).out);
   };
 
   if (!session.signedIn) signIn();

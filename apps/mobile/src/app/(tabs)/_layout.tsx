@@ -32,16 +32,8 @@ for (const tab of CONSUMER_TABS) {
   }
 }
 
-const MEMBER: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
-// THE SIGNED-OUT BAR (MESITA-6826, Pato 2026-12-13: "in mobile version use
-// (create, discover, sign)"): Create (Create a place, the web's Create) ·
-// Discover (Home, the Mesita mark) · Sign. The create route is a guest's
-// tab only; a member's bar never lists it.
-const ANONYMOUS: readonly TabItem[] = [
-  { route: "create", label: "Create", icon: "sparkles" },
-  { ...CHROME.home, label: "Discover" },
-  { route: "me", label: "Sign", icon: "user" },
-];
+// One bar: the tabs are a member's (MESITA-6842, no guest mode on the phone).
+const ITEMS: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
 
 /** Screens inside a tab that own the whole frame, as on the web (its route
  *  map's `bar: false`: /pay/code and /pay/receipt). */
@@ -58,10 +50,10 @@ function hidesBar(route: { name: string } & Nested): boolean {
 
 function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
+  const items = ITEMS;
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useUnseenCount(member);
   const t = useT();
-  const items = member ? MEMBER : ANONYMOUS;
   const { openHome, lens } = useActiveLocation();
   const focused = state.routes[state.index];
   const press = (route: { key: string; name: string }, isFocused: boolean) => {
@@ -115,8 +107,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="search" />
       <Tabs.Screen name="pay" />
       <Tabs.Screen name="me" />
-      {/* Last, so backBehavior's first route stays Home. */}
-      <Tabs.Screen name="create" />
     </Tabs>
   );
 }

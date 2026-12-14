@@ -10,15 +10,13 @@ import {
   noteMember,
   RouteError,
   ROUTE_GROUPS,
-  SignGate,
   start,
   takeTarget,
   useGate,
   useMyProfile,
-  useSignInHref,
   type RootRoute,
 } from "@/features/auth";
-import { LocationProvider, usePendingSave } from "@/features/discovery";
+import { LocationProvider } from "@/features/discovery";
 import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
@@ -26,7 +24,6 @@ import { useWalletLive } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
-import { setAccountIncomplete } from "@/lib/sign-gate";
 import { startReporting } from "@/lib/report";
 import { useStripeReturn } from "@/lib/stripe";
 import { useToast } from "@/lib/toast";
@@ -46,13 +43,13 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   "(tabs)": { headerShown: false },
   categories: WINDOW,
   location: WINDOW,
-  welcome: WINDOW,
-  "sign-in": { headerShown: false, presentation: "modal", statusBarStyle: "light" },
+  // Signed out, sign-in is the whole app (MESITA-6842): a page, not a modal.
+  "sign-in": { headerShown: false, statusBarStyle: "light", animation: "fade" },
   update: { headerShown: false },
   suspended: { headerShown: false },
-  // An account mid-onboarding may leave it and browse as anonymous, as on
-  // the web (MESITA-5522): Back is there.
-  onboarding: { title: "About you" },
+  // A new account owes its profile before anything else (MESITA-6842); the
+  // screen has its own Sign out.
+  onboarding: { title: "About you", headerBackVisible: false, gestureEnabled: false },
   place: { headerShown: false },
   // The step wizard draws its own header (back, the place, the step
   // progress) — the web's ReserveStepNav, not a plain title bar.
@@ -122,14 +119,10 @@ function Live({ children }: { children: ReactNode }) {
 
 function Root() {
   const { gate, member, signedIn } = useGate();
-  const signInHref = useSignInHref();
   const router = useRouter();
   const segments = useSegments() as string[];
-  // Signed out, the third tab is the photo.
-  const onPhoto = !signedIn && segments[0] === "(tabs)" && segments[1] === "me";
   // Home's header row is ink (MESITA-6503): its status bar is light too.
   const onHome = segments[0] === "(tabs)" && (segments[1] === undefined || segments[1] === "(home)");
-  usePendingSave();
   const said = useToast();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.
   useFollowLanguage();
@@ -143,24 +136,11 @@ function Root() {
   useReservationsLive();
   useWalletLive();
 
-  // AN ACCOUNT MID-ONBOARDING BROWSES AS ANONYMOUS (MESITA-5522, the web's
-  // MESITA-4246): its calls go through the anonymous table, and a return
-  // asked for now waits until onboarding is done.
+  // A return asked for before sign-in waits until onboarding is done.
   const onboarding = gate === "onboarding";
   useEffect(() => {
-    setAccountIncomplete(onboarding);
     noteMember(member);
-  }, [onboarding, member]);
-
-  // A sign-in that still owes the profile goes straight on to it, as the
-  // web's Sign does; an app reopened mid-onboarding just browses.
-  const signedInBefore = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (gate === "starting") return;
-    const before = signedInBefore.current;
-    signedInBefore.current = signedIn;
-    if (before === false && signedIn && onboarding) router.push("/onboarding");
-  }, [gate, signedIn, onboarding, router]);
+  }, [member]);
 
   useEffect(() => {
     if (gate !== "starting") void SplashScreen.hideAsync();
@@ -178,23 +158,23 @@ function Root() {
   // No navigator at all until the device's own storage has answered.
   if (gate === "starting") return null;
 
+  // NO GUEST MODE (MESITA-6842): one of five states, each with its own
+  // screens. Signed out is only sign-in; a new account is only onboarding;
+  // everything else is a member's. A link opened before then lands on the
+  // one screen there is, and comes back once the member is in (takeTarget).
   const open = gate === "open";
-  const browsing = open || onboarding;
+  const wall = open && !signedIn ? "/sign-in" : onboarding ? "/onboarding" : undefined;
   return (
     <>
     <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={gate === "update"}>{screens(ROUTE_GROUPS.update)}</Stack.Protected>
       <Stack.Protected guard={gate === "suspended"}>{screens(ROUTE_GROUPS.suspended)}</Stack.Protected>
-      <Stack.Protected guard={browsing}>{screens(ROUTE_GROUPS.everyone, onPhoto || onHome)}</Stack.Protected>
-      {/* After the tabs, so an app reopened mid-onboarding opens on Home. */}
+      <Stack.Protected guard={open && !signedIn}>{screens(ROUTE_GROUPS.signedOut)}</Stack.Protected>
       <Stack.Protected guard={onboarding}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
-      <Stack.Protected guard={browsing && !signedIn}>{screens(ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
-      <Stack.Protected guard={open && member} redirectTo={browsing ? signInHref : undefined}>
-        {screens(ROUTE_GROUPS.membersOnly)}
+      <Stack.Protected guard={open && member} redirectTo={wall}>
+        {screens(ROUTE_GROUPS.member, onHome)}
       </Stack.Protected>
     </Stack>
-    {/* The "Sign in to …" card (MESITA-5511): over whatever screen asked. */}
-    <SignGate />
     {/* The passing line (lib/toast.ts): "Reservation cancelled.", "Liked". */}
     <ToastLine message={said?.message ?? null} />
     </>

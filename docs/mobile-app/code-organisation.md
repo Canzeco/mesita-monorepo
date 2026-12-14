@@ -64,7 +64,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 
 | Feature | Owns |
 | --- | --- |
-| `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the "sign in to continue" card, the return target, incoming links, share codes; the `update`, `suspended` and `welcome` screens |
+| `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` and `suspended` screens |
 | `identity` | Onboarding and editing my profile |
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
 | `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
@@ -84,8 +84,8 @@ Where a route's feature is not obvious:
 | `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
 | `(tabs)/me/tickets` | `settings`, reading `wallet`, `pay` and `reservations` through their index |
-| `(tabs)/me` | `settings`' Me screen; signed out it holds `auth`'s phone sign-in, mid-onboarding `identity`'s onboarding |
+| `(tabs)/me` | `settings`' Me screen |
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |
-| `sign-in/*`, `update`, `suspended`, `welcome` | `auth` |
+| `sign-in/*`, `update`, `suspended` | `auth` |
 | `src/app-business`: `business/*`, `sign-in`, `kit` | `business` |

@@ -1,27 +1,25 @@
 import { thisApp } from "@/lib/other-app";
 
 // Who may open which root screen. Both layouts render from this table, and
-// routes.test.ts walks src/app against it: a screen left out would be open to
+// rules.test.ts walks src/app against it: a screen left out would be open to
 // everyone.
+//
+// MESITA HAS NO GUEST MODE (Pato, 2026-12-13, MESITA-6842: "the hard filter
+// is downloading the app, not creating an account"): signed out the app is
+// only sign-in, a new account only onboarding, and everything else is a
+// member's. Browsing without an account is the web's (apps/web-landing).
 
 export const ROUTE_GROUPS = {
   update: ["update"],
   suspended: ["suspended"],
+  signedOut: ["sign-in"],
   onboarding: ["onboarding"],
-  // ANONYMOUS MODE (MESITA-5511, the web's OPEN_ROUTES, MESITA-4246): a
-  // guest without an account opens Home, Search, a place and its menu and
-  // contact (place/[id]'s own guard walls Offers and Report, place's Add).
-  // Categories and Location are Home's own windows. Reserve, Tickets, a
-  // person and the Wallet are a member's: a tap asks first (useMemberPush),
-  // a link goes to sign-in and comes back.
-  everyone: ["(tabs)", "categories", "location", "place"],
-  anonymousOnly: ["sign-in", "welcome"],
-  membersOnly: ["reserve", "reservations", "social", "wallet"],
+  member: ["(tabs)", "categories", "location", "place", "reserve", "reservations", "social", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
 
-/** Me's pages behind its own guard: every one but index. */
+/** Me's pages, every one but index: the addresses a link may open under Me. */
 export const ME_PAGES: readonly string[] = [
   "profile",
   "phone",

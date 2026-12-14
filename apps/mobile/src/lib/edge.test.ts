@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { CONTRACT } from "@/lib/build";
 import { callBusiness, callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
-import { closeSignGate, currentSignGate, setAccountIncomplete } from "@/lib/sign-gate";
 import * as auth from "@/lib/supabase";
 
 const send = fetch as unknown as jest.Mock;
@@ -198,11 +197,10 @@ test("a visitor's 401 refreshes nothing and ends nothing", async () => {
   expect(heard).toEqual([]);
 });
 
-// ANONYMOUS MODE (MESITA-5511): a visitor's member calls never leave the phone.
-describe("a visitor without an account", () => {
+// NO SESSION (MESITA-6842: sign-in, or a call caught by a sign-out): a member's calls never leave the phone.
+describe("a call with no session", () => {
   beforeEach(() => {
     jest.spyOn(auth, "currentToken").mockResolvedValue({ kind: "anonymous" });
-    closeSignGate();
   });
 
   test("a quiet read answers its empty shape and sends nothing", async () => {
@@ -214,35 +212,12 @@ describe("a visitor without an account", () => {
   test("a member read without an empty shape is the server's sign_in, unsent", async () => {
     expect(await failure({}, "consumer-wallet-get")).toMatchObject({ kind: "refusal", code: "sign_in" });
     expect(send).not.toHaveBeenCalled();
-    expect(currentSignGate()).toBeNull();
   });
 
-  test("an action asks to sign in, unsent, and a Save is kept for after", async () => {
+  test("an action is the server's sign_in, unsent", async () => {
     expect(await failure({ mutation: true }, "consumer-voucher-buy")).toMatchObject({ code: "sign_in" });
-    expect(currentSignGate()).toMatchObject({ intent: null });
-    const body = { kind: "saved", place_id: "p1", on: true };
-    await failure({ mutation: true }, "consumer-activity-track", body);
-    expect(currentSignGate()).toMatchObject({ reason: "save", intent: { kind: "save", placeId: "p1" } });
+    expect(await failure({ mutation: true }, "consumer-activity-track", { kind: "saved", place_id: "p1", on: true })).toMatchObject({ code: "sign_in" });
     expect(send).not.toHaveBeenCalled();
-  });
-});
-
-// MESITA-5522: an account mid-onboarding holds a session but browses as anonymous.
-describe("an account that has not finished onboarding", () => {
-  beforeEach(() => setAccountIncomplete(true));
-  afterEach(() => setAccountIncomplete(false));
-
-  test("its own profile and sign-in calls go, with its token", async () => {
-    send.mockResolvedValue(answer(200, { ok: true, id: "1" }));
-    expect(await callEdge(FN, {}, schema)).toEqual({ id: "1" });
-    expect(send.mock.calls[0][1].headers.Authorization).toBe("Bearer t1");
-  });
-
-  test("a member read or action does not leave", async () => {
-    expect(await failure({}, "consumer-wallet-get")).toMatchObject({ code: "sign_in" });
-    expect(await failure({ mutation: true }, "consumer-voucher-buy")).toMatchObject({ code: "sign_in" });
-    expect(send).not.toHaveBeenCalled();
-    closeSignGate();
   });
 });
 
@@ -263,7 +238,6 @@ describe("a business-* call", () => {
     send.mockResolvedValue(answer(401, { ok: false, code: "sign_in", error: "Sign in." }));
     await expect(callBusiness(BIZ, {}, schema)).rejects.toMatchObject({ code: "sign_in" });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(currentSignGate()).toBeNull();
   });
 
   test("google_only is heard, so the door can ask for Google", async () => {

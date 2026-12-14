@@ -13,7 +13,6 @@ export default function Route() {
       near={near}
       initialTerm={q ?? ""}
       referralCode={code ?? null}
-      onSignIn={() => router.push("/sign-in")}
       onCreated={(id) => router.replace({ pathname: "/place/[id]", params: { id } })}
     />
   );

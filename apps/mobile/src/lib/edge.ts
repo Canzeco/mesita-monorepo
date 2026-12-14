@@ -6,7 +6,6 @@ import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
 import { forcedFetch } from "@/lib/pair-state";
 import { report } from "@/lib/report";
-import { accountIncomplete, openSignGate } from "@/lib/sign-gate";
 import { currentToken, refreshToken, type Token } from "@/lib/supabase";
 
 // The one way to call the backend (docs/mobile-app/data.md).
@@ -211,14 +210,13 @@ async function call<S extends z.ZodType>(
     });
   if (token.kind === "unreachable") throw unreachable();
 
-  // ANONYMOUS MODE (MESITA-5511, the web's invokeEF, MESITA-4246): one
-  // table, generated from place-profile, decides what a guest without an
-  // account may call. Quiet calls never leave (no event, no paid Google
-  // call); an action opens the "Sign in to …" card. Either way nothing was
-  // sent, so the refusal is the server's own `sign_in`. An account that has
-  // not finished onboarding is anonymous too, holding a session (MESITA-5522).
-  if (gated && (token.kind === "anonymous" || accountIncomplete())) {
-    const gate = anonymousGate("anonymous", name, body instanceof FormData ? {} : body, token.kind === "member");
+  // NO SESSION (MESITA-6842: the phone has no guest mode, so this is the
+  // sign-in screen, or a call caught by a sign-out): the shared table
+  // (generated from place-profile) says what may still leave. A quiet call
+  // answers empty and an action is refused, both unsent, with the server's
+  // own `sign_in`.
+  if (gated && token.kind === "anonymous") {
+    const gate = anonymousGate("anonymous", name, body instanceof FormData ? {} : body, false);
     const signIn = () =>
       new EdgeError({
         fn: name,
@@ -235,10 +233,7 @@ async function call<S extends z.ZodType>(
       if (parsed?.success) return parsed.data;
       throw signIn();
     }
-    if (gate.kind === "sign") {
-      openSignGate(null, gate.intent);
-      throw signIn();
-    }
+    if (gate.kind === "sign") throw signIn();
   }
 
   let answer = await send(name, body, token, opts);

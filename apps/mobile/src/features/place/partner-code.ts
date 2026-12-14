@@ -24,10 +24,6 @@ import { EdgeError, callEdge } from "@/lib/edge";
 // skips it, so the owner pays the list price the empty field shows.
 
 const CHECK = "consumer-partner-code-check";
-// A visitor with no account (Create a place, MESITA-6761) checks a code at the
-// anonymous door: { partner_code, list_cents } answers as the check does, and
-// its pricing read says whether codes are on.
-const VISITOR_CHECK = "consumer-place-create-anonymous-get";
 
 export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off" | "code_first_only";
 export type PartnerSentence = { en: string; es: string };
@@ -73,12 +69,8 @@ export function partnerRefusalOf(err: unknown): { status: PartnerCodeRefusal; me
   return partnerStartRefusal(err.code, sentenceOf(err.body));
 }
 
-async function codesOn(visitor: boolean): Promise<boolean> {
+async function codesOn(): Promise<boolean> {
   try {
-    if (visitor) {
-      const res = await callEdge(VISITOR_CHECK, {}, z.object({ partner_codes: z.boolean().catch(false) }), { noAccount: true });
-      return res.partner_codes;
-    }
     const res = await callEdge(CHECK, { probe: true }, z.object({ on: z.boolean().catch(false) }));
     return res.on;
   } catch {
@@ -86,17 +78,16 @@ async function codesOn(visitor: boolean): Promise<boolean> {
   }
 }
 
-async function checkCode(code: string, listCents: readonly number[], placeId: string | null, visitor: boolean): Promise<PartnerCodeAnswer> {
+async function checkCode(code: string, listCents: readonly number[], placeId: string | null): Promise<PartnerCodeAnswer> {
   try {
     const res = await callEdge(
-      visitor ? VISITOR_CHECK : CHECK,
-      visitor ? { partner_code: code, list_cents: listCents } : { code, list_cents: listCents, ...(placeId ? { place_id: placeId } : {}) },
+      CHECK,
+      { code, list_cents: listCents, ...(placeId ? { place_id: placeId } : {}) },
       z.object({
         partner_code: z.string(),
         discount_percent: z.number().int().positive().lt(100),
         prices: z.array(z.object({ list_cents: z.number().int(), charge_cents: z.number().int().nonnegative() })),
       }),
-      { noAccount: visitor },
     );
     const prices = new Map(res.prices.filter((p) => p.charge_cents <= p.list_cents).map((p) => [p.list_cents, p.charge_cents]));
     if (!listCents.every((c) => prices.has(c))) return { status: "error" };
@@ -146,15 +137,13 @@ export type PartnerCode = {
 
 /** The field's state for one checkout. `enabled`: the screen sells now.
  *  `listCents`: every list amount the screen can charge. */
-export function usePartnerCode({ enabled, placeId = null, listCents, savedCode = null, visitor = false }: {
+export function usePartnerCode({ enabled, placeId = null, listCents, savedCode = null }: {
   enabled: boolean;
   placeId?: string | null;
   listCents: readonly number[];
   /** The place's saved code (MESITA-6554): the field starts with it, checked
    *  as a typed code, until the guest types. */
   savedCode?: string | null;
-  /** No account: the code is checked at the anonymous door (MESITA-6761). */
-  visitor?: boolean;
 }): PartnerCode {
   const [on, setOn] = useState(false);
   const [typedText, setTextRaw] = useState(() => heldCode ?? "");
@@ -172,13 +161,13 @@ export function usePartnerCode({ enabled, placeId = null, listCents, savedCode =
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    void codesOn(visitor).then((yes) => {
+    void codesOn().then((yes) => {
       if (live) setOn(yes);
     });
     return () => {
       live = false;
     };
-  }, [enabled, visitor]);
+  }, [enabled]);
 
   const check = useCallback(
     (typed: string) => {
@@ -186,13 +175,13 @@ export function usePartnerCode({ enabled, placeId = null, listCents, savedCode =
       const mine = ++seq.current;
       setChecking(typed);
       const cents = amounts ? amounts.split(",").map(Number) : [];
-      void checkCode(typed, cents, placeId, visitor).then((answer) => {
+      void checkCode(typed, cents, placeId).then((answer) => {
         if (seq.current !== mine) return;
         setChecking(null);
         setChecked({ code: typed, amounts, answer });
       });
     },
-    [amounts, placeId, visitor],
+    [amounts, placeId],
   );
 
   // A pause in typing asks once per code (and again for new amounts); a

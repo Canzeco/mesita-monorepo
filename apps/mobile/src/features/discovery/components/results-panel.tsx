@@ -15,8 +15,6 @@ type Props = {
   /** The failure's words, or null. */
   error: string | null;
   maxHeight: number;
-  /** A visitor: sign in to search by name. */
-  onSignIn?: () => void;
   onPick: (row: Suggestion) => void;
   onAction: (row: Suggestion) => void;
   onRetry: () => void;
@@ -52,10 +50,7 @@ export function ResultsPanel(props: Props) {
             <SmallButton label="Try again" icon="rotate-cw" onPress={props.onRetry} />
           </View>
         ) : null}
-        {settled && rows.length === 0 && props.onSignIn ? (
-          <Notice icon="log-in" title={t("search.results.signInTitle")} line={t("search.results.signInLine")} button="Sign in" onPress={props.onSignIn} />
-        ) : null}
-        {settled && rows.length === 0 && !props.onSignIn ? (
+        {settled && rows.length === 0 ? (
           <Notice
             icon="search-x"
             title={t("search.results.noMatches")}

@@ -14,11 +14,9 @@ import { partnerStartRefusal, type PartnerCodeRefusal, type PartnerSentence } fr
 //   consumer-place-create-start  opens Stripe Checkout for one Google place.
 // Every amount is the server's; nothing here computes money.
 //
-// NO ACCOUNT NEEDED (MESITA-6761, Pato: "you don't need to sign to buy
-// place"): a visitor pays through the guest web's two doors (MESITA-6612),
-// consumer-place-create-anonymous-get and consumer-place-create-anonymous-start,
-// with the same bodies and answers. The place is made with no owner and is
-// claimed later. A payment is read by the kind of door that opened it.
+// A MEMBER'S ON THE PHONE (MESITA-6842): the app has no guest mode, so it
+// calls only the member doors. Paying with no account is the guest web's
+// (consumer-place-create-anonymous-get and -start, MESITA-6761).
 
 export type PlaceCreatePlan = 0 | 1 | 2;
 
@@ -75,9 +73,9 @@ export function readOptions(raw: unknown): PlaceCreateOption[] | null {
 
 /** Admin › Pricing's prices (MESITA-6354): one per product, the same in
  *  every country (MESITA-6388, MESITA-6405), so no place is named. */
-export async function getPlaceCreatePricing(member: boolean, signal?: AbortSignal): Promise<PlaceCreatePricing> {
+export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
   const answer = await callEdge(
-    member ? "consumer-place-create-get" : "consumer-place-create-anonymous-get",
+    "consumer-place-create-get",
     {},
     z.object({
       paid: z.boolean(),
@@ -86,7 +84,7 @@ export async function getPlaceCreatePricing(member: boolean, signal?: AbortSigna
       no_refund: z.unknown().optional(),
       partner_codes: z.boolean().optional().catch(undefined),
     }),
-    { signal, noAccount: !member },
+    { signal },
   );
   return {
     paid: answer.paid,
@@ -121,12 +119,10 @@ export async function startPlaceCreate(input: {
   returnUrl: string;
   plan: PlaceCreatePlan | null;
   partnerCode: string | null;
-  /** False: a visitor with no account pays (MESITA-6761). */
-  member: boolean;
 }): Promise<StartAnswer> {
   try {
     const res = await callEdge(
-      input.member ? "consumer-place-create-start" : "consumer-place-create-anonymous-start",
+      "consumer-place-create-start",
       {
         google_place_id: input.googlePlaceId,
         ...(input.name?.trim() ? { name: input.name.trim() } : {}),
@@ -140,7 +136,7 @@ export async function startPlaceCreate(input: {
         url: z.string().optional(),
         row_id: z.string().optional(),
       }),
-      { mutation: true, noAccount: !input.member },
+      { mutation: true },
     );
     return readStartAnswer(res);
   } catch (err) {
@@ -206,9 +202,9 @@ export type PlaceCreatePayment = {
 
 /** One payment's status. `cancel`: Checkout's cancel return (or a closed
  *  sheet) ends an unfinished session first; a completed one moves to paid. */
-export async function getPlaceCreate(rowId: string, opts: { cancel?: boolean; member: boolean }): Promise<PlaceCreatePayment> {
+export async function getPlaceCreate(rowId: string, opts: { cancel?: boolean } = {}): Promise<PlaceCreatePayment> {
   return callEdge(
-    opts.member ? "consumer-place-create-get" : "consumer-place-create-anonymous-get",
+    "consumer-place-create-get",
     { row_id: rowId, ...(opts.cancel ? { cancel: true } : {}) },
     z.object({
       status: oneOf("open", "paid", "creating", "created", "refund_pending", "refunded", "expired", "disputed"),
@@ -216,7 +212,6 @@ export async function getPlaceCreate(rowId: string, opts: { cancel?: boolean; me
       name: z.string().nullish().transform((v) => v ?? null),
       place: z.object({ id: z.string() }).nullish().transform((v) => v ?? null),
     }),
-    { noAccount: !opts.member },
   );
 }
 

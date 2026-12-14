@@ -21,7 +21,6 @@ export const OWN_TOP_BAND = {
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
   // The signed-out Create tab: the web's Create page is its own top (MESITA-6827).
-  "(tabs)/create/index.tsx": "features/place/screens/add-screen.tsx",
   // A task's small header (MESITA-6786).
   "(tabs)/pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
@@ -33,14 +32,12 @@ export const OWN_TOP_BAND = {
   "(tabs)/me/gift.tsx": "components/task-header.tsx",
   "(tabs)/me/bid.tsx": "components/task-header.tsx",
   // Me keeps the stack header for a member; before that it is Sign.
-  "(tabs)/me/index.tsx": ["features/auth/components/cover-page.tsx", "features/identity/screens/onboarding-screen.tsx"],
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",
   // The floating windows.
   "categories.tsx": "components/window.tsx",
   "location.tsx": "components/window.tsx",
-  "welcome.tsx": "components/window.tsx",
   // A place and its Offers; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",
   "reserve/[placeId].tsx": "components/task-header.tsx",

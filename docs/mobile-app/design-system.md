@@ -20,8 +20,8 @@
 - **Home's header row is dark.** `HomeHeader` (`features/discovery/components/home-header.tsx`) is ink from the screen's top edge to its foot, its hairline ink too; the wordmark and Beta tag are white; the location box stays light grey (danger red when there is no location). Every other header is white.
 - **Search** draws its own search bar; there is no native one.
 - **Inputs** set `letterSpacing: 0`, because iOS reuses views.
-- **The bottom bar** (`src/components/tab-bar.tsx`): Home · Search · Pay · Me, signed out Create · Discover · Sign (Create is Create a place, Discover is Home; MESITA-6826), in lucide icons. The lit item is an ink circle with a 32×4 bar on top. Me wears the guest's photo and a count bubble of notices this device has not shown, cleared when Notifications opens. Pay's code and receipt hide the bar, and so does an open keyboard.
-- **Windows.** A passing choice (Categories, Location, Welcome) is a `Window`: a floating card over the dimmed screen.
+- **The bottom bar** (`src/components/tab-bar.tsx`): Home · Search · Pay · Me, in lucide icons. There is no signed-out bar: signed out the app is the sign-in page (MESITA-6842). The lit item is an ink circle with a 32×4 bar on top. Me wears the guest's photo and a count bubble of notices this device has not shown, cleared when Notifications opens. Pay's code and receipt hide the bar, and so does an open keyboard.
+- **Windows.** A passing choice (Categories, Location) is a `Window`: a floating card over the dimmed screen.
 - **One toast** (`src/lib/toast.ts`, drawn by `components/toast.tsx`): the app's one passing line ("Reservation cancelled.", "Liked"), 2,600 ms, one at a time. Otherwise a brief confirmation is the control's own text changing ("Saved", "Copied") with a haptic; a destructive yes or no is a system alert.
 - **Haptics.** Success when a task finishes, warning on a refusal, selection on a chip.
 

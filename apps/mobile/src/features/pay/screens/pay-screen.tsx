@@ -30,8 +30,6 @@ import { useBids } from "../use-bids";
 const OPEN_BILL_READ_MS = 10_000;
 
 export function PayScreen({
-  signedIn,
-  onSignIn,
   onPlace,
   onCode,
   onTickets,
@@ -40,8 +38,6 @@ export function PayScreen({
   onBid,
   initialDoor = null,
 }: {
-  signedIn: boolean;
-  onSignIn: () => void;
   /** Buy Credits at a place: its Offers, with the tapped voucher picked. */
   onPlace: (id: string, voucher?: string) => void;
   onCode: (id: string) => void;
@@ -65,7 +61,6 @@ export function PayScreen({
   // A purchase still confirming reads again until the server settles it.
   const credits = useQuery({
     ...walletQuery(payWalletFrom),
-    enabled: signedIn,
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
   const [open, setOpen] = useState(false);
@@ -78,11 +73,11 @@ export function PayScreen({
   // A deep link's door opens once, the first time it is given.
   const opened = useRef<PayDoor | null>(null);
   useEffect(() => {
-    if (!signedIn || !initialDoor || opened.current === initialDoor) return;
+    if (!initialDoor || opened.current === initialDoor) return;
     opened.current = initialDoor;
     setDoor(initialDoor);
     setOpen(true);
-  }, [signedIn, initialDoor]);
+  }, [initialDoor]);
   const [now, setNow] = useState(() => Date.now());
   // The Pay Bill tile follows the open bill while the tab is in front
   // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
@@ -90,14 +85,13 @@ export function PayScreen({
   const openBill = useQuery({
     queryKey: ["open-bill"],
     queryFn: ({ signal }) => readPayCode({}, signal),
-    enabled: signedIn,
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
   // BID CREDITS (MESITA-6543): the blue tile shows only while the `bids`
   // flag is on (the read answers null when it is off), and a live bid is the
   // first row, with its falling bonus.
-  const bids = useBids(signedIn).query;
+  const bids = useBids(true).query;
   // Coming soon (MESITA-6839): the tile shows with the flag off, marked Soon.
   const bidsOn = BIDS_SOON || !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
@@ -109,19 +103,6 @@ export function PayScreen({
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [ticking]);
-
-  if (!signedIn) {
-    return (
-      <View style={styles.signedOut}>
-        <Text role="heading">Pay</Text>
-        {/* The web's signed-out line (sign-in's value line, MESITA-5994). */}
-        <Text role="body" tone="muted">{t("signIn.valueLine")}</Text>
-        <Pressable accessibilityRole="button" onPress={onSignIn} style={styles.signIn}>
-          <Text role="strong" tone="onInk">Sign in</Text>
-        </Pressable>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.page}>
@@ -185,7 +166,7 @@ export function PayScreen({
           ) : null}
         </View>
         <View style={styles.pair}>
-          <MethodTile enabled={signedIn} focused={focused} onPress={onMethod} />
+          <MethodTile enabled focused={focused} onPress={onMethod} />
           <HalfTile icon="ticket" title="Tickets" line={t("pay.seeAll")} onPress={onTickets} />
         </View>
         <View style={styles.box}>
@@ -407,6 +388,4 @@ const styles = StyleSheet.create({
   settling: { paddingHorizontal: space.xs },
   middle: { flex: 1, padding: 20, gap: space.xs, alignItems: "center", justifyContent: "center" },
   retry: { minHeight: 44, justifyContent: "center" },
-  signedOut: { flex: 1, backgroundColor: colors.paper, padding: space.xl, gap: space.md, justifyContent: "center" },
-  signIn: { backgroundColor: colors.ink, borderRadius: radius.lg, minHeight: 48, alignItems: "center", justifyContent: "center" },
 });

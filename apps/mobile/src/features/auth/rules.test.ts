@@ -290,7 +290,8 @@ describe("links", () => {
   });
   test("a ticket's app link needs the signed-in guest: Me's guard, and the return kept", () => {
     expect(ME_PAGES).toEqual(expect.arrayContaining(["tickets", "visit", "gift", "credit", "partners"]));
-    expect(ROUTE_GROUPS.everyone).not.toContain("me");
+    expect(ROUTE_GROUPS.signedOut).toEqual(["sign-in"]);
+    expect(ROUTE_GROUPS.member).toContain("(tabs)");
     jest.resetModules();
     const target: typeof import("./target") = jest.requireActual("./target");
     target.settleTarget(false);

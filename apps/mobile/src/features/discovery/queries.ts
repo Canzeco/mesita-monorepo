@@ -1,10 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
 
-import { useGate, useSession } from "@/features/auth";
-import i18n from "@/lib/i18n/config";
-import { takeSignIntent } from "@/lib/sign-gate";
+import { useSession } from "@/features/auth";
 
 import {
   fillCatalog,
@@ -166,25 +164,6 @@ export function useToggleSaved() {
     onError: (_err, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
-}
-
-/** THE SAVE THAT SENT THEM TO SIGN IN, FINISHED (MESITA-5511, the web's
- *  PendingSignIntent, MESITA-4246 H6): once the guest is back with an
- *  account past onboarding, a Save asked for while signed out is made. */
-export function usePendingSave(): void {
-  const { gate, member } = useGate();
-  const { guestId } = useSession();
-  const client = useQueryClient();
-  useEffect(() => {
-    if (gate !== "open" || !member) return;
-    const intent = takeSignIntent();
-    if (intent?.kind !== "save") return;
-    // Nothing on screen shows this save until it lands, so a failure says
-    // so: the heart stays empty and the guest knows to tap it again.
-    void setSaved(intent.placeId, true)
-      .then(() => client.invalidateQueries({ queryKey: discoveryKeys.saved(guestId) }))
-      .catch(() => Alert.alert(i18n.t("home.catalog.saveFailed")));
-  }, [gate, member, guestId, client]);
 }
 
 export function withSaved(saved: SavedPlaces | undefined, place: CatalogPlace, on: boolean): SavedPlaces {

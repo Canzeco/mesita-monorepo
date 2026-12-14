@@ -16,7 +16,6 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
-import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, voucherRadius } from "@/theme";
@@ -97,7 +96,6 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const pt = usePlaceT();
   const t = useT();
   const router = useRouter();
-  const requireAccount = useRequireAccount();
   const insets = useSafeAreaInsets();
   const locale = useLocale();
   // Under 380pt wide the Bonus square is 80, its percent 28 (the web's
@@ -174,8 +172,6 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const buy = () => {
     if (!pick) return;
     const key = pick.key;
-    const path = `/wallet/place/${id}/buy?voucher=${key}&name=${encodeURIComponent(NAME[key])}`;
-    if (!requireAccount(path)) return;
     paidAtCheckout.current = paidPurchases.last(id);
     // Measured (MESITA-4375, the web's offer_sheet_opened): the buy step opened.
     // Whether a card is saved is the buy screen's to know; it is not sent here.

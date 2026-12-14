@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -8,7 +7,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useGate, useMyProfile, type Profile } from "@/features/auth";
+import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { openOtherApp } from "@/lib/other-app";
@@ -19,7 +18,6 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 import { listTickets } from "../hub";
 
 export type MeState =
-  | { kind: "anonymous" }
   | { kind: "loading" }
   | { kind: "error"; message: string; offline: boolean; requestId: string | null }
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
@@ -76,17 +74,15 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the ink card, the ten cells, then the Referrals box. Signed out, the tab is Sign. */
-export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: Omit<MeNav, "onBusiness"> }) {
-  const member = useGate().member;
+/** Me: the ink card, the ten cells, then the Referrals box. */
+export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
-  const unseen = useUnseenCount(member);
+  const unseen = useUnseenCount(true);
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
-  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
+  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const state = (): MeState => {
-    if (!member) return { kind: "anonymous" };
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
     if (profile.fetchStatus === "paused") return { kind: "error", message: "", offline: true, requestId: null };
     return profile.isError ? { kind: "error", ...copy } : { kind: "loading" };
@@ -101,25 +97,22 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: Omit<MeNav, 
   };
 
   const onBusiness = () => void openOtherApp("/business", "https://business.mesita.ai");
-  return <MeView state={state()} signIn={signIn} nav={{ ...nav, onBusiness }} badges={badges} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} badges={badges} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
   state,
-  signIn,
   nav,
   badges = {},
   onRetry,
 }: {
   state: MeState;
-  signIn: ReactNode;
   nav?: Partial<MeNav>;
   badges?: Partial<Record<keyof MeNav, number>>;
   onRetry?: () => void;
 }) {
   const t = useT();
   const addPhoto = useAvatarUpload();
-  if (state.kind === "anonymous") return signIn;
   const name = state.kind === "profile" ? state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback") : "";
   const handle = state.kind === "profile" ? state.profile.instagramHandle?.trim() ?? "" : "";
   return (
