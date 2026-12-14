@@ -140,7 +140,7 @@
       "bids": "Bid Credits"
     },
     "referralsDialog": {
-      "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de lo que pagan por agregar su lugar y por su primer año de Premier.",
+      "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de lo que pagan.",
       "where": "Tu código está en la app de Mesita, en Referrals.",
       "whereSoon": "Tu código está en la app de Mesita."
     },
