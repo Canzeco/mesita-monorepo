@@ -4,18 +4,18 @@ The Upgrade page is the guest app's door to Premier: a place's page where a sign
 
 ## Who reaches it
 
-- The place screen's ⋯ menu holds **Upgrade**, above Claim this business, only for a viewer who may buy: any signed-in guest while nobody owns the place, and only its owner once it is claimed. The place read's `can_upgrade` is false for every other viewer, whose menu shows no Upgrade; the start would answer them 403 `owner_only`. The menu exists only on Mesita places.
+- The place screen's ⋯ menu holds **Upgrade**, above Claim this business, for every viewer, on every place, claimed or not (MESITA-6931): the place read's `can_upgrade` is always true. The menu exists only on Mesita places.
 - Signed out, the buttons are off and the page says to sign in to upgrade this place.
-- Home's **Upgrade your place** reaches it through Find your place: an owner lands here with `?flow=`; anyone else goes to the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
+- Home's **Upgrade your place** reaches it through Find your place: with the one-time sale (`premier_subscriptions` off) everyone lands here; with subscriptions on, an owner lands here with `?flow=` and anyone else goes to the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
 
 ## What it shows
 
-- **The lead**: one year of visibility. "Anyone can buy this for it." follows only once the read answers owner `none`.
+- **The lead**: one year of visibility, then "Anyone can buy this for it.", on every place.
 - **The plans.** With `genesis_premier_plans` off (production today), Free and Premier side by side, the place's level marked Now, with lines saying what lifts the place now and until when. With it on: the current plan and its end date, then only what the server sells next. On Free, a year of Premier; on Premier, Renew Premier; a place with old Max days is offered nothing until they end (`SOLD_TIERS` in `features/place/premier.ts`). Each row names the plan, what it gives ("Shows up higher") and its amount. A plan the server refuses greys its button and shows the reason in its row.
 - **"Until"** is the end of the running plan's days, carried through a renewal queued right behind them and never past a gap (`runningEnd`).
 - **The small print**: the place's no-refund line (Admin › Payments keeps it in English and Spanish; a Portuguese reader reads the default in Portuguese) and the terms: one year, charged once by Stripe in US dollars, no renewal, bought days start after the days running.
 - **The ownership box**, from the read's `owner` (none · you · other, never who). For none and you it opens Claim on the app's Business side (`openBusinessClaim`, as does **Is this your business?** in the ⋯ menu), which sends an owner straight to the place and anyone else to the claim form. For other it says the business has an owner and gives Mesita's phone number (`MESITA_PHONE`, still a placeholder number in `upgrade-screen.tsx`). It never shows the owner's email.
-- On a claimed place, a viewer who is not the owner sees "The owner manages this plan" and no button, once the read agrees (owner `other`, or every pack refused `owner_only`). A failed read says plans can't be shown right now, with Try again.
+- A claimed place sells to everyone like any other (MESITA-6931); the ownership box only says who runs it. The tier press's `consumer-premier-upgrade-start` answers `tier` for every place while the one-time sale runs. A failed read says plans can't be shown right now, with Try again.
 
 ## Buying
 
