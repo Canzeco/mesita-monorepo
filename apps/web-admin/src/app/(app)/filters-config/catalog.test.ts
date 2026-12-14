@@ -237,7 +237,17 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
     expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
     expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
-    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
+    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
+    // Home's one list (MESITA-6958, Pato 2026-12-14).
+    expect(DEFAULT_RECIPES.places).toEqual({ halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
+    expect(DEFAULT_RECIPES.placesPremier).toEqual({ halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
+    // The Lanes table hides Nearby and Popular, and a save sends every row:
+    // a stored config from before the Places pair keeps those rows as stored
+    // and reads the table for Places (never the legacy `premier` row).
+    const before = coerceRecipes({ nearby: { halfKm: 0.5, distanceExp: 5, batch: 5 }, popularPremier: { halfKm: 10, distanceExp: 3 }, premier: { halfKm: 7 } });
+    expect([before.nearby.halfKm, before.nearby.distanceExp, before.nearby.batch]).toEqual([0.5, 5, 5]);
+    expect([before.popularPremier.halfKm, before.popularPremier.distanceExp]).toEqual([10, 3]);
+    expect([before.places, before.placesPremier]).toEqual([DEFAULT_RECIPES.places, DEFAULT_RECIPES.placesPremier]);
     // MESITA-6911: the payment lanes' starting values (Pato, 2026-12-14).
     for (const lane of [DEFAULT_RECIPES.pay, DEFAULT_RECIPES.credits]) {
       expect([lane.halfKm, lane.distanceExp, lane.premierExp, lane.offersExp]).toEqual([0.5, 5, 0, 10]);

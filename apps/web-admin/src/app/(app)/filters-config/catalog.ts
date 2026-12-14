@@ -73,7 +73,7 @@ export const LANE_KEYS = RECIPE_KEYS;
 /** The lanes (MESITA-5176: Nearby Organic, Nearby Premier, Popular Organic,
  *  Popular Premier, then Pay). Mirrors RECIPE_ROWS in
  *  _shared/discovery-config.ts. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
+export const RECIPE_ROWS = ["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -90,11 +90,11 @@ export type MixParams = {
 
 /** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
  *  are not organic. */
-export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular" || row === "map";
+export const isOrganicRow = (row: RecipeRow) => row === "places" || row === "nearby" || row === "popular" || row === "map";
 /** The three inorganic feed lanes (MESITA-5176; the Map's since
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
-  row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
+  row === "placesPremier" || row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
@@ -322,6 +322,12 @@ export const MIX_BOUNDS = {
 
 /** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
+  // Home's one list (MESITA-6958, Pato 2026-12-14): half at 3 km on a gentle
+  // slope, so a clearly better place a short drive away can still lead.
+  places: { halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 },
+  placesPremier: { halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 },
+  // The table's older rows. The values live in Admin differ and are kept in
+  // docs/discovery/lanes-and-feeds.md ("The split-bar values").
   nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
   nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
@@ -504,6 +510,8 @@ function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
   // Buy Credits split from Pay Bill (MESITA-5312): it reads Pay's row
   // until its migration or the next save writes its own.
   if (row === "credits") return r.pay;
+  // Home's Places pair (MESITA-6958) has no older row: it reads the table.
+  if (row === "places" || row === "placesPremier") return undefined;
   return isPremierRow(row) ? r.premier : undefined;
 }
 

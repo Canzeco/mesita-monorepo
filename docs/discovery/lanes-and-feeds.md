@@ -1,23 +1,25 @@
 # Lanes and feeds
 
-A **lane** is one recipe row: the exponents and batch size that one ranking uses in [the score](the-score.md). A **feed** is what a guest sees: an Organic lane and an Inorganic lane woven together, so that ad slots appear at a fixed rhythm among the organic places. There are eight lanes and three feeds. Code: `_shared/discovery/discovery-config.ts` (`params.recipes`, `DEFAULT_RECIPES`, `RECIPE_BOUNDS`, `recipeFor`), `_shared/discovery/discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`) and `_shared/discovery/pipeline-signals.ts` (`weaveLanes`). The operator edits them in [Admin Discovery](admin-discovery.md).
+A **lane** is one recipe row: the exponents and batch size that one ranking uses in [the score](the-score.md). A **feed** is what a guest sees: an Organic lane and an Inorganic lane woven together, so that ad slots appear at a fixed rhythm among the organic places. There are ten lanes and four feeds; while Home is one list (below) six lanes and two feeds are in use. Code: `_shared/discovery/discovery-config.ts` (`params.recipes`, `DEFAULT_RECIPES`, `RECIPE_BOUNDS`, `recipeFor`), `_shared/discovery/discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`) and `_shared/discovery/pipeline-signals.ts` (`weaveLanes`). The operator edits them in [Admin Discovery](admin-discovery.md).
 
-## The eight lanes
+## The ten lanes
 
 Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config. For the same reason the Payments exponent is stored as `offersExp`.
 
 | Lane | Stored key | Read by |
 |---|---|---|
-| Nearby Organic | `nearby` | Home Nearby; the Chat Agent's area read |
-| Nearby Inorganic | `nearbyPremier` | Home Nearby's ad slots |
-| Popular Organic | `popular` | Home Popular; a rank with no mode; the place's Scores card |
-| Popular Inorganic | `popularPremier` | Home Popular's ad slots |
+| Places Organic | `places` | Home's list from a point, whatever mode is asked; the Chat Agent's area read; the place's Scores card |
+| Places Inorganic | `placesPremier` | the ad slots of Home's list from a point |
+| Nearby Organic | `nearby` | nothing while Home is one list |
+| Nearby Inorganic | `nearbyPremier` | nothing while Home is one list |
+| Popular Organic | `popular` | nothing while Home is one list |
+| Popular Inorganic | `popularPremier` | nothing while Home is one list |
 | Map and City Organic | `map` | the Map; a picked city's Home list |
 | Map and City Inorganic | `mapPremier` | the Map's and a picked city's ad slots |
 | Buy Credits Inorganic | `credits` | the Buy Credits list |
 | Pay Bill Inorganic | `pay` | the Pay Bill list |
 
-**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it. The shape of the defaults: Nearby Organic has a short Half distance and a steep Distance exponent and weighs Timing heavily, so it answers "right here, open now". Popular Organic and Map and City Organic have a long Half distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Payments exponent, so a nearby place that sells more leads.
+**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it, and one with no Places rows reads the defaults for both. The shape: Places Organic is half at 3 km on Distance exponent 2 with Timing 2, so good places around the guest lead and an open place beats a closed one. Map and City Organic has no distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Payments exponent, so a nearby place that sells more leads.
 
 **Bounds** (`RECIPE_BOUNDS`) cap every number; a stored value outside a bound reads clamped, and the admin save refuses it. The batch size is at most `LANE_BATCH_MAX` = 50, so one weave stays within one 100-id fill.
 
@@ -28,7 +30,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 - No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
 - On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Payments exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Google Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
 
-**Which lanes a caller reads** (`recipeFor`): `nearby` reads Nearby Organic and Nearby Inorganic; `popular`, or no mode, reads Popular Organic and Popular Inorganic; `map` reads Map and City Organic and Map and City Inorganic with Proximity removed; Home's `city` rank and a city fill read them too (MESITA-6912: a picked city is its circle, ranked as the Map ranks, [Home feed › A picked city](home-feed.md#a-picked-city)). The Chat Agent reads Nearby Organic alone (no Premier boost, no Inorganic lane).
+**Which lanes a caller reads** (`recipeFor`): `map` reads Map and City Organic and Map and City Inorganic with Proximity removed; Home's `city` rank and a city fill read them too (MESITA-6912: a picked city is its circle, ranked as the Map ranks, [Home feed › A picked city](home-feed.md#a-picked-city)). Every other read (`nearby`, `popular` or no mode) is Places Organic and Places Inorganic while Home is one list. The Chat Agent reads the organic lane alone (no Premier boost, no Inorganic lane).
 
 ## The two payment lanes
 
@@ -54,13 +56,17 @@ With no location, Proximity is left out and the rest of the score still orders t
 - The SQL rank answers `inorganic` (every place, in the lane's order) and `premier` (the Pro and Max ids). Only a Pro or Max place in an ad slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. A place with no plan can land in an ad slot; it scores with the Inorganic row (`laneOf` says so) and shows as a plain card.
 - Every Pro or Max place reads **Promoted** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
 
-## The three feeds
+## Home is one list
+
+While the catalog is thin Home is Places · Social, so every Home rank from a point reads the Places pair and the Nearby and Popular lanes are read by nothing. The switches, the Places starting values and the saved Nearby and Popular numbers are in [One Home list](one-home-list.md).
+
+## The four feeds
 
 `FEEDS`:
 
-- **Home Nearby** = Nearby Organic + Nearby Inorganic.
-- **Home Popular** = Popular Organic + Popular Inorganic.
-- **Map** = Map and City Organic + Map and City Inorganic, with no Proximity in the score (the ring on screen is the distance). A picked city is ranked the same way over its circle, on Home as on the Map; while a city is picked, Home Nearby and Home Popular are locked (MESITA-6912).
+- **Home Places** = Places Organic + Places Inorganic: Home's list from a point.
+- **Home Nearby** = Nearby Organic + Nearby Inorganic, and **Home Popular** = Popular Organic + Popular Inorganic: defined, woven by nothing while Home is one list.
+- **Map** = Map and City Organic + Map and City Inorganic, with no Proximity in the score (the ring on screen is the distance). A picked city is ranked the same way over its circle, on Home as on the Map (MESITA-6912).
 
 A family chip narrows the chosen feed through the Family gate; it is not a lane of its own. Buy Credits and Pay Bill are lanes but not feeds: nothing weaves them ([the two payment lanes](#the-two-payment-lanes)).
 

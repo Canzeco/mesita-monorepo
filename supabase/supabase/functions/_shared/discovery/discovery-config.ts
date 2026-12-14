@@ -130,6 +130,7 @@ import {
   STARS_POWER_MIN,
 } from "./pipeline-signals.ts";
 import { errorMessage } from "../core/errors.ts";
+import { FEEDS, homeFeedKey } from "./discovery-feeds.ts";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
@@ -171,7 +172,9 @@ export type SignalParams = {
  *  `prepay` row is dropped by the next save. The twelve rows before
  *  them (`catalogNearbyOrganic` … `mapFamilyInorganic`) are dropped by
  *  migration 20261129080000 and by the next save. */
-export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
+/** `places` and `placesPremier` (MESITA-6958) are Home's one list; a stored
+ *  config from before them reads the recipe table for both. */
+export const RECIPE_ROWS = ["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
@@ -194,11 +197,11 @@ export type MixParams = {
 
 /** An organic lane locks Premier exponent at 0. Premier and Pay are not
  *  organic. */
-export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "popular" || row === "map";
+export const isOrganicRow = (row: RecipeRow) => row === "places" || row === "nearby" || row === "popular" || row === "map";
 /** The three inorganic feed lanes (MESITA-5176; the Map's since
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
-  row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
+  row === "placesPremier" || row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 /** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
@@ -216,6 +219,12 @@ export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offer
  *  read only Half distance, Distance exponent, Premier exponent and Payments
  *  exponent (MESITA-6911; Pato's starting values 0.5 · 5 · 2 · 10). */
 export const DEFAULT_RECIPES: Recipes = {
+  // Home's one list (MESITA-6958, Pato 2026-12-14): half at 3 km on a gentle
+  // slope, so a clearly better place a short drive away can still lead.
+  places: { halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 },
+  placesPremier: { halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 },
+  // The table's older rows. The values live in Admin differ and are kept in
+  // docs/discovery/lanes-and-feeds.md ("The split-bar values").
   nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
   nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
   popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
@@ -865,6 +874,8 @@ function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
   // Buy Credits split from Pay Bill (MESITA-5312): it reads Pay's row
   // until its migration or the next save writes its own.
   if (row === "credits") return r.pay;
+  // Home's Places pair (MESITA-6958) has no older row: it reads the table.
+  if (row === "places" || row === "placesPremier") return undefined;
   return isPremierRow(row) ? r.premier : undefined;
 }
 
@@ -1079,7 +1090,9 @@ export async function loadDiscoveryConfig(
 
 /** The recipe row a screen, mode and lane read (M-f, MESITA-5162,
  *  MESITA-5176, MESITA-5181, MESITA-5202). The Map reads its own two lanes
- *  (`map`, `mapPremier`). Otherwise Nearby (Home Nearby, Chat) reads
+ *  (`map`, `mapPremier`). While Home is one list (`HOME_SPLIT` false,
+ *  MESITA-6958) every other read is `places` / `placesPremier`. With Home
+ *  split, Nearby (Home Nearby, Chat) reads
  *  `nearby` / `nearbyPremier`; Popular and no mode (the place screen's
  *  score) read `popular` / `popularPremier`. The Map's recipes have no Proximity:
  *  distance is its screen circle, never its score. */
@@ -1089,11 +1102,8 @@ export function recipeFor(
   cfg: { params: Pick<SignalParams, "recipes"> | SignalParams },
 ): Recipe {
   const inorganic = lane === "inorganic";
-  const row: RecipeRow = mode === "map"
-    ? (inorganic ? "mapPremier" : "map")
-    : mode === "nearby"
-    ? (inorganic ? "nearbyPremier" : "nearby")
-    : (inorganic ? "popularPremier" : "popular");
+  const feed = FEEDS[mode === "map" ? "map" : homeFeedKey(mode === "nearby" ? "nearby" : "popular")];
+  const row = (inorganic ? feed.inorganic : feed.organic[0]) as RecipeRow;
   const r = recipeRow(row, cfg);
   return mode === "map" ? withoutDistance(r) : r;
 }

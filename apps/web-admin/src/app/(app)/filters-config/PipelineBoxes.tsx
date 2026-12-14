@@ -86,7 +86,7 @@ import {
   type RecipeRow,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
-import { FEED_KEYS, FEEDS, type FeedKey, perWeave, splitBatch } from "./discovery-feeds";
+import { FEED_KEYS, FEEDS, type FeedKey, isIdleLane, LIVE_FEED_KEYS, perWeave, splitBatch } from "./discovery-feeds";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -362,7 +362,10 @@ const fmtTimes = (x: number) => (x >= 100 ? Math.round(x).toLocaleString("en-US"
  *  feed, then the Pay page's one list (Prepay and Pay Bill, MESITA-5172).
  *  Names only: the stored keys keep `Premier` (a renamed key resets live
  *  config). The first column is the lane. */
-const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
+const EVERY_LANE_ROW: readonly { row: RecipeRow; name: string; group: string }[] = [
+  // HOME'S ONE LIST (Pato, 2026-12-14, MESITA-6958): Places, for a point.
+  { row: "places", name: "Places Organic", group: "Organic" },
+  { row: "placesPremier", name: "Places Inorganic", group: "Inorganic" },
   { row: "nearby", name: "Nearby Organic", group: "Organic" },
   { row: "nearbyPremier", name: "Nearby Inorganic", group: "Inorganic" },
   { row: "popular", name: "Popular Organic", group: "Organic" },
@@ -378,9 +381,14 @@ const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "pay", name: "Pay Bill Inorganic", group: "Inorganic" },
 ];
 
+/** The rows the table shows: a lane no live feed reads is left out
+ *  (MESITA-6958: Nearby and Popular while Home is one list). Its stored
+ *  numbers are untouched, and every save sends them back as they were. */
+const LANE_ROWS = EVERY_LANE_ROW.filter((l) => !isIdleLane(l.row));
+
 /** The feeds that read a lane, for the note under its name. */
 const feedsReading = (row: RecipeRow) =>
-  FEED_KEYS.filter((k) => FEEDS[k].organic.includes(row) || FEEDS[k].inorganic === row).map((k) => FEEDS[k].name);
+  LIVE_FEED_KEYS.filter((k) => FEEDS[k].organic.includes(row) || FEEDS[k].inorganic === row).map((k) => FEEDS[k].name);
 
 /** Under the name: organic or inorganic, and the feeds that read it. */
 function laneNote(row: RecipeRow, group: string): string {
@@ -614,7 +622,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
 // (discovery-feeds.ts, pinned by discovery-surface.contract.test.ts). Pay and
 // Prepay are not feeds: nothing weaves them.
 
-const laneName = (row: string) => LANE_ROWS.find((l) => l.row === row)?.name ?? row;
+const laneName = (row: string) => EVERY_LANE_ROW.find((l) => l.row === row)?.name ?? row;
 const NO_ADS = "no ads: the gap between ads is bigger than a round's places";
 
 /** Feeds is unsaved only when `params.mix` differs (MESITA-5151); the
@@ -632,7 +640,7 @@ function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
   return perWeave(organic, batch(f.inorganic), cfg.params.mix.adEvery);
 }
 
-type Slot = "nearby" | "popular" | "map" | "ad";
+type Slot = "places" | "nearby" | "popular" | "map" | "ad";
 
 /** The first screen's slots in order (MESITA-5172): the organic lanes'
  *  places interleaved one from each (one lane per feed since MESITA-5181), one
@@ -666,6 +674,7 @@ export function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
 }
 
 const SLOT_CLASS: Record<Slot, string> = {
+  places: "bg-foreground",
   nearby: "bg-foreground",
   popular: "bg-muted-foreground/40",
   map: "bg-muted-foreground",
@@ -676,6 +685,7 @@ const SLOT_CLASS: Record<Slot, string> = {
 function FirstScreen({ slots }: { slots: Slot[] }) {
   const n = (s: Slot) => slots.filter((x) => x === s).length;
   const parts = [
+    n("places") ? `${n("places")} Places` : null,
     n("nearby") ? `${n("nearby")} Nearby` : null,
     n("popular") ? `${n("popular")} Popular` : null,
     n("map") ? `${n("map")} Map` : null,
@@ -695,10 +705,12 @@ function FirstScreen({ slots }: { slots: Slot[] }) {
  *  ad slots silently gone (the gap is shared). */
 function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
   if (cfg.params.mix.adEvery <= 0) return [];
-  return FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
+  return LIVE_FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
 }
 
-const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popular";
+/** The Temperature a Home feed's row edits: its own mode's, and Nearby's for
+ *  Home Places (the one every Home rank reads while Home is one list). */
+const temperatureKey = (k: FeedKey): RankMode | null => (k === "map" ? null : k === "popular" ? "popular" : "nearby");
 
 /** A feed's lanes in plain words: "Nearby Organic + Nearby Inorganic". */
 const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
@@ -783,9 +795,10 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             </Tr>
           </THead>
           <TBody>
-            {FEED_KEYS.map((key) => {
+            {LIVE_FEED_KEYS.map((key) => {
               const f = FEEDS[key];
               const w = feedWeave(cfg, key);
+              const tKey = temperatureKey(key);
               return (
                 <Tr key={key}>
                   <Td sticky className="min-w-36 font-medium">
@@ -802,15 +815,15 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
                     {w === null ? <Fixed>—</Fixed> : `${w.total} · ${w.inorganic} ads`}
                   </Td>
                   <Td numeric>
-                    {isHomeFeed(key) ? (
+                    {tKey ? (
                       <NumberCell
                         ariaLabel={`${f.name}, Temperature`}
-                        value={mix.temperature[key]}
+                        value={mix.temperature[tKey]}
                         min={T.min}
                         max={T.max}
                         decimals
                         disabled={off}
-                        onChange={(v) => patchMix({ temperature: { ...mix.temperature, [key]: v } })}
+                        onChange={(v) => patchMix({ temperature: { ...mix.temperature, [tKey]: v } })}
                         className="ml-auto"
                       />
                     ) : (
@@ -823,7 +836,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
         <div className="text-muted-foreground type-meta flex flex-wrap items-center gap-x-4 gap-y-1">
-          {(["nearby", "popular", "map", "ad"] as const).map((slot) => (
+          {([...LIVE_FEED_KEYS.flatMap((k) => FEEDS[k].organic as readonly Slot[]), "ad"] as const).map((slot) => (
             <span key={slot} className="flex items-center gap-1.5">
               <span className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
               {slot === "ad" ? "Ad (Inorganic)" : laneName(slot)}
@@ -876,7 +889,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             Home: every round is reshuffled by the feed&apos;s Temperature on every reload, ads fixed in
             place. 0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
             mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way; the
-            first screen draws from Nearby&apos;s first round and Popular&apos;s first three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
+            first screen draws from the feed&apos;s first rounds. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
             and a move of more than 300 m make a new feed; the server keeps none. The Map: the same rounds,
             never shuffled; Most pins shown and Most marks shown in the Map section above cut it into pins and dots.
           </Meta>

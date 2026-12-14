@@ -1,16 +1,21 @@
 // The Scores box on Mesita Business → Admin (MESITA-4515; on Profile until
 // MESITA-4556).
 //
-// Popular Organic, the place screen's ranking. The numbers are the same
+// Home's organic lane (Places Organic while Home is one list, MESITA-6958;
+// Popular Organic when it is split), the place screen's ranking. The numbers are the same
 // functions Discovery uses. This read does not call Foursquare.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { premierFactorOf } from "../premier/boost.ts";
-import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
+import { loadDiscoveryConfig, recipeFor } from "../discovery/discovery-config.ts";
+import { HOME_SPLIT } from "../discovery/discovery-feeds.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import { foursquareBoost, googlePopularity, googleStarsFactor, premierBoost } from "../discovery/pipeline-signals.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
+
+/** The lane the card scores with: the one a rank with no mode reads (`recipeFor`). */
+const SCORES_LANE = HOME_SPLIT ? "Popular Organic" : "Places Organic";
 
 export type ScoreRow = {
   label: string;
@@ -81,7 +86,7 @@ export function explainPlaceScores(input: {
   const reviews = typeof input.reviewCount === "number" ? String(Math.round(input.reviewCount)) : "—";
   const raw = input.foursquarePopularity;
   return {
-    context: "Popular Organic · the place screen's ranking",
+    context: `${SCORES_LANE} · the place screen's ranking`,
     headline: "Mesita popularity = Google popularity × Foursquare boost",
     rows: [
       {
@@ -114,7 +119,7 @@ export function explainPlaceScores(input: {
         label: "Premier boost",
         value: times(effective),
         detail: effective === 1 && factor !== 1
-          ? `Your plan is ${plan}. Popular Organic uses Premier exponent 0, so this lane applies 1×.`
+          ? `Your plan is ${plan}. ${SCORES_LANE} uses Premier exponent 0, so this lane applies 1×.`
           : `Your plan is ${plan}. This lane applies ${times(effective)}.`,
       },
       {
@@ -156,7 +161,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
   ]);
   const { data, error } = profileRes;
   if (error || !data) return null;
-  const recipe = cfg.params.recipes.popular;
+  const recipe = recipeFor(undefined, "organic", cfg);
   // Wave 2: growth terms need the config, the observations the Google id.
   const googleId = (data as { google_place_id?: string | null }).google_place_id;
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();

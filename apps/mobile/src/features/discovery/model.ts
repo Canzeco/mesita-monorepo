@@ -149,6 +149,9 @@ function priceFromRange(range: string | null | undefined): string | null {
   return "$".repeat(low < 200 ? 1 : low < 300 ? 2 : low < 500 ? 3 : 4);
 }
 
+/** Past this a card shows no distance. */
+const FAR_KM = 50;
+
 /** A card's lines. A fact that is missing drops; nothing is guessed. The
  *  web's cardFacts with enrichPlaceOverview's fallbacks. */
 export function factsOf(p: CatalogPlace): Facts {
@@ -161,7 +164,9 @@ export function factsOf(p: CatalogPlace): Facts {
   const km = p.distanceKm;
   // Rounded before the choice, so 9.95 to 9.99 read "10 km", never "10.0 km".
   const tenths = km === null ? 0 : Math.round(km * 10) / 10;
-  const distance = km !== null && km > 0 ? `${tenths < 10 ? tenths.toFixed(1) : Math.round(km)} km` : null;
+  // No distance line past 50 km (MESITA-6958): a guest far from every place
+  // read "2479 km" on each card.
+  const distance = km !== null && km > 0 && km <= FAR_KM ? `${tenths < 10 ? tenths.toFixed(1) : Math.round(km)} km` : null;
   return {
     kind,
     price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),

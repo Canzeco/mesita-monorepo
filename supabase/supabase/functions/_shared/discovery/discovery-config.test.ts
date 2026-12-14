@@ -427,14 +427,23 @@ Deno.test("a stored `premier` key (the business plan prices) is ignored on read,
 
 // ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────
 
-Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
+Deno.test("recipes: the ten lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
   assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
+  assertEquals(Object.keys(DEFAULT_RECIPES), ["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
   assertEquals(DEFAULT_RECIPES.map, DEFAULT_RECIPES.popular);
   assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
   // Timing (MESITA-5421, Rush now over five periods; MESITA-6218): Nearby 4, Popular and the Map 0.5, Pay off.
-  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [4, 4, 0.5, 0.5, 0.5, 0.5, 0, 0]);
+  // Places 2 (MESITA-6958, Pato 2026-12-14).
+  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [2, 2, 4, 4, 0.5, 0.5, 0.5, 0.5, 0, 0]);
+  // Home's one list (MESITA-6958): half at 3 km, exponent 2, Timing 2.
+  assertEquals(DEFAULT_RECIPES.places, { halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.placesPremier, { halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
+  // A stored config from before the Places pair reads the table for both,
+  // never the Nearby, Popular or legacy `premier` row; those rows are kept as stored.
+  const before = normalizeRecipes({ nearby: { halfKm: 0.5, distanceExp: 5, batch: 5 }, popular: { halfKm: 10 }, premier: { halfKm: 7 } });
+  assertEquals([before.places, before.placesPremier], [DEFAULT_RECIPES.places, DEFAULT_RECIPES.placesPremier]);
+  assertEquals([before.nearby.halfKm, before.nearby.distanceExp, before.nearby.batch, before.popular.halfKm], [0.5, 5, 5, 10]);
   assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
   assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
@@ -516,14 +525,13 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(quiet, []);
 });
 
-Deno.test("recipeFor: Nearby reads its pair, Popular and no mode theirs, the Map its own two lanes without distance (MESITA-5202)", () => {
+Deno.test("recipeFor: every Home rank reads the Places pair while Home is one list, the Map its own two lanes without distance (MESITA-5202, MESITA-6958)", () => {
   const cfg = normalizeDiscoveryConfig({});
   const R = cfg.params.recipes;
-  assertEquals(recipeFor("nearby", "organic", cfg), R.nearby);
-  assertEquals(recipeFor("popular", "organic", cfg), R.popular);
-  assertEquals(recipeFor(undefined, "organic", cfg), R.popular);
-  assertEquals(recipeFor("nearby", "inorganic", cfg), R.nearbyPremier);
-  assertEquals(recipeFor("popular", "inorganic", cfg), R.popularPremier);
+  for (const mode of ["nearby", "popular", undefined] as const) {
+    assertEquals(recipeFor(mode, "organic", cfg), R.places);
+    assertEquals(recipeFor(mode, "inorganic", cfg), R.placesPremier);
+  }
   assertEquals(recipeFor("map", "organic", cfg), { ...R.map, halfKm: null, distanceExp: null });
   assertEquals(recipeFor("map", "inorganic", cfg), { ...R.mapPremier, halfKm: null, distanceExp: null });
 });

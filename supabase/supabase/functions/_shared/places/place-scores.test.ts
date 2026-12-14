@@ -15,9 +15,9 @@ const BASE = {
   history: "Collecting history.",
 };
 
-Deno.test("the profile card uses Popular Organic and the same boost as ranking", () => {
+Deno.test("the profile card uses Home's organic lane and the same boost as ranking", () => {
   const missing = explainPlaceScores(BASE);
-  assertEquals(missing.context, "Popular Organic · the place screen's ranking");
+  assertEquals(missing.context, "Places Organic · the place screen's ranking");
   assertEquals(missing.rows[0].value, explainPlaceScores({ ...BASE, foursquarePopularity: 0 }).rows[0].value);
   const full = explainPlaceScores({ ...BASE, foursquarePopularity: 1 });
   const google = googlePopularity({ rating: 4, reviewCount: 100 }, 0.5);

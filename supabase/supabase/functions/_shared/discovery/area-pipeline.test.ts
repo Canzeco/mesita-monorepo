@@ -95,8 +95,8 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
     mrow("near-twin", { lat: CENTER.lat + 0.001 }),
   ], selOpts);
   assertEquals(ids(out), ["near-twin", "far-twin"]);
-  // Home Nearby Organic is 0.1 km and exponent 4, so a quiet place at the
-  // guest outranks a famous place a kilometre away.
+  // Places Organic is half at 3 km on exponent 2 (MESITA-6958), so a famous
+  // place a kilometre away outranks a quiet one at the guest.
   const loved = rankMesitaPlaces([
     mrow("quiet", { google_stars_overall: 4.9, google_review_count: 5 }),
     mrow("loved", {
@@ -105,10 +105,10 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
       google_review_count: 3000,
     }),
   ], selOpts);
-  assertEquals(ids(loved), ["quiet", "loved"]);
+  assertEquals(ids(loved), ["loved", "quiet"]);
 });
 
-Deno.test("chat: Chat ranks by the Nearby lane's half distance (MESITA-2909, MESITA-5162)", () => {
+Deno.test("chat: Chat ranks by the Places lane's half distance (MESITA-2909, MESITA-6958)", () => {
   const rows = [
     mrow("near-quiet", { lat: CENTER.lat + 0.001, google_stars_overall: 4.0, google_review_count: 100 }),
     mrow("far-loved", { lat: CENTER.lat + 0.05, google_stars_overall: 4.9, google_review_count: 4000 }),
@@ -119,7 +119,7 @@ Deno.test("chat: Chat ranks by the Nearby lane's half distance (MESITA-2909, MES
       ...selOpts.params,
       recipes: {
         ...selOpts.params.recipes,
-        nearby: { ...selOpts.params.recipes.nearby, halfKm },
+        places: { ...selOpts.params.recipes.places, halfKm },
       },
     },
   });
@@ -275,11 +275,11 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
   assertEquals("ad" in byId["paid"], false);
   for (const p of out.places) {
     const a = p.area;
-    assertEquals(a.halfKm, 5);
+    assertEquals(a.halfKm, 3);
     const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost * a.timing;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
-  // A fill's ad id is scored with the Popular Inorganic row (Max 3 ^ 2) and wears `ad`.
+  // A fill's ad id is scored with the Places Inorganic row (Max 3 ^ 2) and wears `ad`.
   const ad = Object.fromEntries((await run(["paid"])).places.map((p) => [p.id, p]));
   assertEquals(ad["paid"].ad, true);
   assertEquals(ad["paid"].area.premierBoost, 9);
@@ -477,7 +477,7 @@ Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all and send
   assertEquals((await run("map")).places.length, 50);
   const home = await run("catalog", { placesShown: 5, catalogPageSize: 12 });
   assertEquals(home.places.length, 80);
-  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.pageSize, home.summary.placesShown], ["catalog", 5, 12, null]);
+  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.pageSize, home.summary.placesShown], ["catalog", 3, 12, null]);
   assertEquals([top5.summary.surface, top5.summary.halfKm, top5.summary.pageSize, top5.summary.placesShown], ["map", null, null, 5]);
   assertEquals(catalogPageSize({}), 20);
 });

@@ -40,6 +40,8 @@ import { cityOf, cityRadiusKm } from "../cities";
 import {
   CITY_BAR,
   POINT_BAR,
+  pointLens,
+  SPLIT_POINT_BAR,
   cityQuestionOf,
   homeChips,
   questionKey,
@@ -100,7 +102,7 @@ export function HomeScreen(nav: Nav) {
   // the city's centre, and the bar reads Places · Social (MESITA-6945). Current location ranks as before: the
   // lens times the family (MESITA-5176). Social asks nothing.
   const city = cityOf(location);
-  const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(rankLens, chip);
+  const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(pointLens(rankLens), chip);
   const from = city && location ? { ...location, lat: city.lat, lng: city.lng } : (location ?? null);
   const catalog = useCatalog(from, question, !onSocial);
   const made = useCreatedPlaceIds();
@@ -153,7 +155,7 @@ export function HomeScreen(nav: Nav) {
           selectChip(key);
         }}
         segments={city ? CITY_BAR : POINT_BAR}
-        lens={city && !onSocial ? "places" : lens}
+        lens={(city || !SPLIT_POINT_BAR) && !onSocial ? "places" : lens}
         onLens={(next) => {
           trackEvent("home_mode_view", { mode: [...CITY_BAR, ...POINT_BAR].find((l) => l.key === next)?.label ?? next });
           // Places is a city's list: it remembers no lens, so a later point
