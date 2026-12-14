@@ -29,7 +29,7 @@ const READ_FAILED = "Couldn't read this place's plan. Try again.";
 import type { AuthedUser } from "../core/auth.ts";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
-import { isPlaceOwner, mayBuyRefill, openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
+import { isPlaceOwner, openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
 import { readSavedCodeView } from "../partners/saved-code.ts";
 import {
   checkRefill,
@@ -108,10 +108,9 @@ export async function readRefill(
     : seats.some((r) => r.role === "owner")
     ? "other"
     : "none";
-  // The same rule consumer-premier-refill-start enforces (MESITA-5668): a
-  // claimed place sells only to its owner, so nobody else is shown a pack to
-  // press. An editor reads owner "you" (the ownership box) and is refused too.
-  const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
+  // Anyone may buy for any place (MESITA-6931): `owner` only feeds the
+  // ownership box, never whether a pack can be pressed.
+  const mayBuy = true;
 
   const busy = (plans || input.anonymousBuyer === true) &&
     (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true));
@@ -292,7 +291,8 @@ export type PackQuote = {
  *  on (MESITA-5703) each says its kind, the amount it would charge (an
  *  upgrade's quote for the difference) and the end date after it. `checks`
  *  are premier_refill_check for tiers 1 and 2; `mayBuy` is whether this
- *  reader may press Buy at all (the code "owner_only" when not); `busy`
+ *  reader may press Buy at all (the code "owner_only" when not: only
+ *  business-premier-get's editors since MESITA-6931); `busy`
  *  that another guest's Checkout is open (the code "in_progress"). The same
  *  quote consumer-premier-refill-get and business-premier-get answer. */
 export async function quotePacks(

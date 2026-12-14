@@ -8,8 +8,8 @@
 //                              reader with no session: { ok, level, plans,
 //                              signed_in: false, owner: "none" | "other",
 //                              refill, packs, no_refund, partner_codes }.
-//                              A claimed place's pack reads available: false,
-//                              code "owner_only". partner_codes: referral
+//                              A claimed place's pack is for sale too
+//                              (MESITA-6931). partner_codes: referral
 //                              codes are on (the page shows its code field).
 //   { place_id, session_id } → Checkout's return (`?refill=`): that purchase,
 //                              if it was bought with no sign-in, is settled

@@ -1,6 +1,7 @@
 // MESITA-6904 — Premier bought on mesita.ai with no sign-in
-// (consumer-premier-anonymous-start / -get). Money: the start refuses a
-// claimed place before any row or Stripe call, charges the price Admin ›
+// (consumer-premier-anonymous-start / -get). Money: the start sells any
+// place, claimed or not (MESITA-6931), extends a running Premier by a year
+// from its end instead of overlapping it, charges the price Admin ›
 // Pricing stores (never one the body sends), names no payer and no Customer,
 // and never opens a second payment for a place while one is open, whatever
 // genesis_premier_plans says. The database is an in-memory stand-in, Stripe a
@@ -21,14 +22,21 @@ const RETURN_URL = "https://mesita.ai/place/taqueria-orinoco/upgrade";
 
 type Row = Record<string, unknown> & { id: string; status: string; created_at: string };
 
-function shop(opts: { owner?: string; plans?: boolean; premierCents?: number } = {}) {
+/** A place with Premier running until RUNNING_END: premier_refill_check says
+ *  `renew`, already, and the new end a year after the running one. */
+const RUNNING_END = "2027-03-01T00:00:00Z";
+const EXTENDED_END = "2028-02-29T00:00:00Z";
+
+function shop(opts: { owner?: string; plans?: boolean; premierCents?: number; running?: boolean } = {}) {
   const rows: Row[] = [];
   let seq = 0;
   const admin = {
     rpc: async (name: string) => {
       await Promise.resolve();
       if (name === "premier_refill_check") {
-        return { data: { result: "ok", kind: "new", level: 0, name: "Taquería Orinoco", already: false, until: "2027-12-14T00:00:00Z" }, error: null };
+        return opts.running
+          ? { data: { result: "ok", kind: "renew", level: 1, name: "Taquería Orinoco", already: true, until: EXTENDED_END }, error: null }
+          : { data: { result: "ok", kind: "new", level: 0, name: "Taquería Orinoco", already: false, until: "2027-12-14T00:00:00Z" }, error: null };
       }
       if (name === "premier_refill_settle") return { data: { outcome: "granted" }, error: null };
       throw new Error(`unexpected rpc ${name}`);
@@ -134,13 +142,33 @@ async function guestPress(s: Shop, who: string) {
   return { status: res.status, body: await res.json() as Record<string, unknown> };
 }
 
-Deno.test("anonymous start (money): a claimed place is refused 403 owner_only, no row, no Stripe call", async () => {
+Deno.test("anonymous start (money, MESITA-6931): a claimed place is sold too, at the stored price, with no payer", async () => {
   for (const plans of [false, true]) {
-    const s = shop({ owner: OWNER, plans });
+    const s = shop({ owner: OWNER, plans, premierCents: 20000 });
     const { status, body } = await press(s);
-    assertEquals([status, body.ok, body.code], [403, false, "owner_only"]);
-    assertEquals(s.rows.length, 0);
-    assertEquals(s.calls, []);
+    assertEquals([status, body.ok, body.url], [200, true, "https://checkout.stripe.com/c/pay/cs_1"]);
+    assertEquals(s.rows.length, 1);
+    assertEquals([s.rows[0].consumer_id, s.rows[0].amount_cents, s.rows[0].days], [null, 20000, 365]);
+    assertEquals((s.params[0] as { line_items: Array<{ price_data: { unit_amount: number } }> }).line_items[0].price_data.unit_amount, 20000);
+    assertEquals(s.opened(), 1);
+  }
+});
+
+Deno.test("anonymous start (money, MESITA-6931): a place with Premier running is extended a year from its end, charged once", async () => {
+  for (const plans of [false, true]) {
+    const s = shop({ owner: OWNER, plans, running: true, premierCents: 20000 });
+    const { status, body } = await press(s);
+    assertEquals([status, body.ok], [200, true], JSON.stringify(body));
+    assertEquals(s.rows.length, 1);
+    // One year, the full stored price, queued behind the running year: the
+    // new end is a year after RUNNING_END, never a second year overlapping it.
+    // (Plans off, the row stores no kind: premier_add_days queues the days.)
+    assertEquals([s.rows[0].days, s.rows[0].amount_cents], [365, 20000]);
+    // Plans on, the row is the renewal premier_refill_settle queues after the
+    // running year (premier_add_days, pgTAP), never a second overlapping one.
+    if (plans) assertEquals(s.rows[0].kind, "renew");
+    assert(Date.parse(EXTENDED_END) - Date.parse(RUNNING_END) >= 364 * 86_400_000);
+    assertEquals(s.opened(), 1);
   }
 });
 
