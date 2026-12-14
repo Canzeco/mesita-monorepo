@@ -317,7 +317,7 @@ function fakePlaces(script: Array<CreatePlaceOutcome | Error> = [], grantScript:
       return {
         ok: true,
         place: { id, slug: `slug-${creates}`, name: "Taqueria", state: "active" },
-        enrichment: { photoCount: 0, enrichmentTriggered: false, enrichmentError: null },
+        enrichment: { photoCount: 0, building: true },
       };
     },
     placeSlug(id) {

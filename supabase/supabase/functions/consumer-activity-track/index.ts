@@ -37,7 +37,7 @@
 // enrich the place"). A `viewed` also goes through applyPlaceRequest: each
 // signed-in guest counts once per place (place_request_apply), and reaching
 // the enrichment config's threshold ("Enrich after N views",
-// enrichRequestThreshold) starts the same Render run admin Enrich starts. It
+// the first-after, now always 0: MESITA-6926) starts the same Render run admin Enrich starts. It
 // replaced the guest vote (consumer-web-request-place, retired). A failure
 // here never fails the view.
 //
