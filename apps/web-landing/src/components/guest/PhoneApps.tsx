@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Globe } from "lucide-react";
+import { Globe, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import {
@@ -85,10 +85,12 @@ function Card({
       <Image src={photo} alt="" fill sizes="100vw" className="-z-20 object-cover" />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.6)_45%,rgba(0,0,0,0)_78%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.94),rgba(0,0,0,0.78)_40%,rgba(0,0,0,0.25)_68%,rgba(0,0,0,0)_85%)]"
       />
-      <p className="text-[13px] font-semibold text-white/70">{eyebrow}</p>
-      <h2 className="mt-1 text-[30px] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
+      {/* CLEANER TYPE (MESITA-6854, Pato: "try better design of text"):
+          a small tracked label, the title, one balanced line, then where. */}
+      <p className="text-[11px] font-bold tracking-[0.12em] text-white/75 uppercase">{eyebrow}</p>
+      <h2 className="mt-2 text-[32px] leading-[1] font-extrabold tracking-[-0.045em] text-balance">
         {title}
       </h2>
       {children}
@@ -120,8 +122,11 @@ export function PhoneApps() {
         }
         data="data-phone-app-consumer"
       >
-        <p className="mt-2 text-[15px] leading-snug text-white/85">{t("guest.apps.heroLine")}</p>
-        <p className="mt-1 text-[15px] leading-snug text-white/60">{t("guest.apps.whereLine")}</p>
+        <p className="mt-3 text-[16px] leading-[1.4] text-balance text-white/90">{t("guest.apps.heroLine")}</p>
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-white/75">
+          <MapPin aria-hidden className="size-3.5 shrink-0" strokeWidth={2.4} />
+          {t("guest.apps.whereLine")}
+        </p>
       </Card>
       <Card
         photo="/business/hero.webp"
