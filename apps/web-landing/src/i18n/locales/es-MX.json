@@ -13,8 +13,8 @@
       "referrals": "Referrals",
       "create": "Agregar",
       "consumer": "Usuario",
-      "consumerApp": "Consumidores",
-      "businessApp": "Negocios"
+      "consumerApp": "App de usuario",
+      "businessApp": "App de negocio"
     },
     "getApp": {
       "title": "Consigue las apps de Mesita",
