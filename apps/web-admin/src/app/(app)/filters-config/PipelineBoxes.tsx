@@ -367,8 +367,11 @@ const LANE_ROWS: readonly { row: RecipeRow; name: string; group: string }[] = [
   { row: "nearbyPremier", name: "Nearby Inorganic", group: "Inorganic" },
   { row: "popular", name: "Popular Organic", group: "Organic" },
   { row: "popularPremier", name: "Popular Inorganic", group: "Inorganic" },
-  { row: "map", name: "Map Organic", group: "Organic" },
-  { row: "mapPremier", name: "Map Inorganic", group: "Inorganic" },
+  // MAP AND CITY (Pato, 2026-12-14, MESITA-6912): the same two lanes rank a
+  // picked city's circle on Home, the Map and Search. Labels only: the keys
+  // stay `map` and `mapPremier`.
+  { row: "map", name: "Map and City Organic", group: "Organic" },
+  { row: "mapPremier", name: "Map and City Inorganic", group: "Inorganic" },
   // Two pages, two lanes (Pato, 2026-11-30, MESITA-5312: "Buy Credits and
   // Pay Bill pages. two different pages there. not one"). `pay` keeps its key.
   { row: "credits", name: "Buy Credits Inorganic", group: "Inorganic" },
@@ -387,6 +390,8 @@ function laneNote(row: RecipeRow, group: string): string {
   // MESITA-6911: the two payment pages, each its own list.
   if (isPaymentRow(row)) parts.push(row === "credits" ? "Buy Credits page" : "Pay Bill page", "your credit first");
   if (feeds.length > 0) parts.push(feeds.join(", "));
+  // A picked city ranks with the Map's lanes too (MESITA-6912).
+  if (row === "map" || row === "mapPremier") parts.push("a picked city");
   return parts.join(" · ");
 }
 

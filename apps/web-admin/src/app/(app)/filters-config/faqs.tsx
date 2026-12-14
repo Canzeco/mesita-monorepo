@@ -34,7 +34,7 @@ const USES: readonly [string, string][] = [
   ["Home › a family chip", "The bar's feed (Nearby or Popular), inside that family."],
   ["Chat", "Nearby Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
   ["The place screen's score", "Popular Organic"],
-  ["Search map", "Map Organic + Map Inorganic with no distance in the score. A family chip only filters."],
+  ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
   ["Buy Credits", "Buy Credits Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Pay Bill", "Pay Bill Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
 ];
@@ -98,8 +98,8 @@ export const RANKING_FAQS: readonly Faq[] = [
       <>
         <p>
           A lane is one ranked list. Every feed has two: an Organic lane and an Inorganic lane, its ad slots.
-          Nearby Organic is close, Popular Organic is well known in a wider circle, Map Organic is the Search
-          map&apos;s order.
+          Nearby Organic is close, Popular Organic is well known in a wider circle, Map and City Organic is the Search
+          map&apos;s order and a picked city&apos;s.
         </p>
         <p>
           The Inorganic lanes rank every place, Premier first. Every place can take an inorganic slot; guests see

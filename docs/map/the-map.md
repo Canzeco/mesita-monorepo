@@ -28,7 +28,7 @@ One call to `map_rank_lanes` (STABLE, service role only, no row cap), the boxed 
 
 1. Read every active, ready place in the box around the cross (west > east wraps the antimeridian).
 2. Apply the Radius gate (distance from the cross ≤ R), the Family gate and the Active check.
-3. Score each survivor twice: with the Map Organic row (Premier exponent 0) and the Map Inorganic row (with the Premier boost). Ties break by id.
+3. Score each survivor twice: with the Map and City Organic row (Premier exponent 0) and the Map and City Inorganic row (with the Premier boost). Ties break by id.
 4. Answer `{read, ranked, ids, inorganic, premier, points}`: `read` is the rows in the box before the gates; `ranked` the places past them; each lane's first `p_limit` ids; the Pro and Max ids among them; and `points` (id → lat, lng) for the dots.
 
 `p_limit` (`mapRankLimit`) is 2 × the larger of Most pins shown and Most marks shown, plus 50, deep enough that the woven order's first marks are exactly what full lanes would give.
