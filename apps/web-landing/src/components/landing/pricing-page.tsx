@@ -16,9 +16,8 @@ import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 //                      a one-time year that does not renew. Turn it true in
 //                      the same PR that turns the flag on (C18 / go-live).
 //   UPGRADE_NEEDS_CLAIM false until the claim-gated upgrade lands
-//                      (MESITA-6467): today any signed-in guest may pay for
-//                      an unclaimed place's Premier, only the owner once
-//                      it is claimed.
+//                      (MESITA-6467): today anyone may pay for any place's
+//                      Premier, claimed or not (MESITA-6931).
 //
 // Plain-language outcomes only: "shows up higher / highest", never a
 // multiplier or a score (MESITA-6389). Prices are US dollars, placeholders
@@ -91,7 +90,7 @@ const EN: Words = {
     "Paying never gives control of a place. Only a verified claim does, and claiming is free.",
   whoPays: UPGRADE_NEEDS_CLAIM
     ? "To upgrade a place that is already on Mesita, claim it first."
-    : "While nobody has claimed a place, any signed-in guest can pay for its Premier. Once it is claimed, only its owner can.",
+    : "Anyone can pay for any place's Premier, claimed or not, with no account on mesita.ai.",
   claim: "Claim your place",
   open: "Open Mesita",
   back: "Back to the home page",
@@ -134,7 +133,7 @@ const ES: Words = {
     "Pagar nunca da el control de un lugar. Solo un reclamo verificado lo da, y reclamar es gratis.",
   whoPays: UPGRADE_NEEDS_CLAIM
     ? "Para mejorar un lugar que ya está en Mesita, primero reclámalo."
-    : "Mientras nadie haya reclamado un lugar, cualquier invitado con sesión puede pagar su Premier. Una vez reclamado, solo su dueño puede.",
+    : "Cualquiera puede pagar el Premier de cualquier lugar, reclamado o no, sin cuenta en mesita.ai.",
   claim: "Reclama tu lugar",
   open: "Abrir Mesita",
   back: "Volver al inicio",
@@ -176,7 +175,7 @@ const PT: Words = {
     "Pagar nunca dá o controle de um lugar. Só uma reivindicação verificada dá, e reivindicar é grátis.",
   whoPays: UPGRADE_NEEDS_CLAIM
     ? "Para melhorar um lugar que já está no Mesita, reivindique-o primeiro."
-    : "Enquanto ninguém tiver reivindicado um lugar, qualquer convidado com sessão pode pagar o Premier dele. Depois de reivindicado, só o dono pode.",
+    : "Qualquer pessoa pode pagar o Premier de qualquer lugar, reivindicado ou não, sem conta no mesita.ai.",
   claim: "Reivindique seu lugar",
   open: "Abrir o Mesita",
   back: "Voltar ao início",

@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowUpRight,
   CircleCheck,
   Loader2,
   Rocket,
-  Store,
 } from "lucide-react";
 import { usePlaceProfileLocale, type PlaceDetail } from "@mesita/place-profile";
 
@@ -27,7 +25,6 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
 import {
-  businessHref,
   isMesitaPlaceId,
   placePath,
   placeUpgradePath,
@@ -39,8 +36,10 @@ import {
 // the price, the dates, the refusals and the no-refund line are the server's
 // (consumer-premier-anonymous-get); Continue opens Stripe Checkout
 // (consumer-premier-anonymous-start) and Stripe returns here with ?refill=.
-// A claimed place sells nothing here: its owner manages the plan in Mesita
-// Business. The page is reached from the place's dots menu only.
+// Any place is sold here, claimed or not (MESITA-6931, Pato 2026-12-14:
+// "anyone can upgrade a place, even if they don't own the place"); a place
+// with Premier running gets one more year after the current one. The page
+// is reached from the place's dots menu only.
 
 const usd = (cents: number) =>
   `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
@@ -185,7 +184,6 @@ export function PlaceUpgradePage({
             placeRef={placeRef}
             view={view}
             day={day}
-            reload={() => void load()}
           />
         ) : null}
       </div>
@@ -194,20 +192,18 @@ export function PlaceUpgradePage({
 }
 
 /** The page once the read is in: the note from Stripe's return, the plan, and
- *  either the owner's box or the code field and Continue. Mounted in the
+ *  the code field and Continue. Mounted in the
  *  browser only, so a code a referral link left is read on its first render. */
 function UpgradeBody({
   place,
   placeRef,
   view,
   day,
-  reload,
 }: {
   place: PlaceDetail;
   placeRef: string;
   view: PremierView;
   day: (iso: string) => string;
-  reload: () => void;
 }) {
   const t = usePlaceCopy();
   const locale = usePlaceProfileLocale();
@@ -250,10 +246,6 @@ function UpgradeBody({
     setPaying(false);
     if (answer.kind === "code") {
       code.reject(answer.message);
-      return;
-    }
-    if (answer.code === "owner_only") {
-      reload();
       return;
     }
     setError(t(REFUSED[answer.code ?? ""] ?? "upgradeStartFailed"));
@@ -306,11 +298,9 @@ function UpgradeBody({
           <p className="text-foreground text-xl font-bold">
             {t("upgradeLead")}
           </p>
-          {!view.claimed ? (
-            <p className="text-muted-foreground text-sm">
-              {t("upgradeAnyone")}
-            </p>
-          ) : null}
+          <p className="text-muted-foreground text-sm">
+            {t("upgradeAnyone")}
+          </p>
         </div>
 
         <div
@@ -351,40 +341,12 @@ function UpgradeBody({
           {view.level > 0 && view.until ? (
             <p className="text-muted-foreground text-sm">
               {t("upgradeNow", { date: day(view.until) })}
-              {!view.claimed && pack?.available ? ` ${t("upgradeAfter")}` : ""}
+              {pack?.available ? ` ${t("upgradeAfter")}` : ""}
             </p>
           ) : null}
         </div>
 
-        {view.claimed ? (
-          <div
-            className="border-border bg-card flex flex-col gap-3 rounded-xl border p-4"
-            data-place-upgrade-owner
-          >
-            <div className="flex items-start gap-3">
-              <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-                <Store className="h-5 w-5" strokeWidth={2} aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-foreground text-base font-semibold">
-                  {t("upgradeOwnerTitle")}
-                </p>
-                <p className="text-muted-foreground text-sm">
-                  {t("upgradeOwnerLine")}
-                </p>
-              </div>
-            </div>
-            <a
-              href={businessHref()}
-              target="_blank"
-              rel="noopener"
-              className="border-border text-foreground hover:bg-muted inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border text-base font-semibold transition"
-            >
-              {t("upgradeOpenBusiness")}
-              <ArrowUpRight className="h-4 w-4" aria-hidden />
-            </a>
-          </div>
-        ) : pack && pack.available ? (
+        {pack && pack.available ? (
           <>
             {code.on ? (
               <CodeField code={code} listCents={pack.priceCents} usd={usd} />
@@ -424,11 +386,9 @@ function UpgradeBody({
           </p>
         )}
 
-        {!view.claimed ? (
-          <p className="text-muted-foreground text-xs leading-relaxed">
-            {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
-          </p>
-        ) : null}
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
+        </p>
 
         {purchase ? (
           <a

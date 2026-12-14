@@ -1,7 +1,7 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
 // service role, only if a guest may see it (guestVisible, MESITA-6247), its tags, stats, request state,
-// vouchers, cashback and Reserve switch, whether Upgrade is open to this
-// viewer, whether the place takes bids (`bids`, MESITA-6568), and the reply.
+// vouchers, cashback and Reserve switch, whether Upgrade is open (always,
+// MESITA-6931), whether the place takes bids (`bids`, MESITA-6568), and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -21,7 +21,6 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
-import { mayBuyRefill, refillSeats } from "../premier/refill-checkout.ts";
 import { flagOn } from "../core/flags.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
@@ -31,15 +30,11 @@ const GOOGLE_REVIEW_FORM_COLUMN = ", google_place_id";
 
 const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-/** `can_upgrade` (MESITA-5694): may this viewer buy an Upgrade here? The
- *  purchase gate's own rule (mayBuyRefill over refillSeats, MESITA-5668):
- *  yes while nobody owns the place, then only its owner; a signed-out viewer
- *  (null) of a claimed place is no. Only the boolean leaves this function,
- *  never who the owner is. A failed seat read is false: the gate refuses a
- *  purchase it cannot read an owner for, so the tile is not offered either. */
-export function placeCanUpgrade(admin: SupabaseClient, placeId: string, userId: string | null): Promise<boolean> {
-  return refillSeats(admin, placeId).then((seats) => mayBuyRefill(seats, userId), () => false);
-}
+/** `can_upgrade` (MESITA-5694): may this viewer buy an Upgrade here? Always
+ *  yes since MESITA-6931 (Pato 2026-12-14): anyone may buy Premier for any
+ *  place, claimed or not, signed in or not; owning a place never hides
+ *  Upgrade. The field stays so the apps that read it keep working. */
+export const PLACE_CAN_UPGRADE = true;
 
 /** `bids` (MESITA-6568): does the place screen draw Bid Credits here? True
  *  only with the `bids` flag on AND place_settings.bids on. Flag off answers
@@ -99,7 +94,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Atlas / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable, canUpgrade, bids] = await Promise.all([
+  const [tags, profileStats, requested, money, reservable, bids] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -130,9 +125,6 @@ export async function getPlaceDetail(
     // Reservations phone stays out of the public payload; only the answer
     // rides it. A failed read leaves the tile to the client's own rule.
     readReservable(admin, placeId).then((r) => (r.error ? null : r.reservable)),
-    // The Upgrade tile (MESITA-5694): open to everyone until the place is
-    // claimed, then to its owner alone; the answer, never the owner.
-    placeCanUpgrade(admin, placeId, user?.id ?? null),
     // Bid Credits (MESITA-6568): the `bids` flag and the place's own switch.
     placeTakesBids(admin, placeId),
   ]);
@@ -163,7 +155,7 @@ export async function getPlaceDetail(
     families: familyChips(row.family_keys),
     money: money && typeof money === "object" ? { ...money, cashback } : money,
     reservable,
-    can_upgrade: canUpgrade,
+    can_upgrade: PLACE_CAN_UPGRADE,
     bids,
   };
 

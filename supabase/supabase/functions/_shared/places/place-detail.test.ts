@@ -1,7 +1,7 @@
-// MESITA-5694 — the place read's `can_upgrade`. Open to every viewer while
-// the place has no live owner; once claimed, to that owner alone. It must say
-// what the purchase gate (consumer-premier-refill-start, MESITA-5668) does
-// for the same place and viewer, so each case below asks both over one
+// MESITA-5694 — the place read's `can_upgrade`. Open to every viewer on
+// every place since MESITA-6931 (anyone may buy Premier, owned or not). It
+// must say what the purchase gate (consumer-premier-refill-start) does for
+// the same place and viewer, so the case below asks the gate over one
 // in-memory database, Stripe a recording fake.
 
 import { assertEquals } from "jsr:@std/assert@1";
@@ -9,7 +9,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { startRefill } from "../premier/refill-checkout.ts";
-import { placeCanUpgrade, placeTakesBids } from "./place-detail.ts";
+import { PLACE_CAN_UPGRADE, placeTakesBids } from "./place-detail.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
 const OWNER = "00000000-0000-4000-8000-00000000b001";
@@ -136,56 +136,11 @@ async function gateOpens(seats: Seat[], who: string): Promise<boolean> {
     { stripe: w.stripe, livemode: false },
   );
   const body = await res.json() as Record<string, unknown>;
-  if (res.status === 403) assertEquals(body.code, "owner_only");
   return res.status === 200 && body.ok === true;
 }
 
-const canUpgrade = (seats: Seat[], who: string | null) =>
-  placeCanUpgrade(world(seats).admin, PLACE, who);
-
-Deno.test("can_upgrade: an unclaimed place is open to a signed-out and a signed-in viewer", async () => {
-  assertEquals(await canUpgrade([], null), true);
-  assertEquals(await canUpgrade([], GUEST), true);
-  assertEquals(
-    await canUpgrade([seat(EDITOR, "editor")], null),
-    true,
-    "an editor's seat is not an owner",
-  );
-});
-
-Deno.test("can_upgrade: a claimed place is open to its owner alone", async () => {
-  const claimed = [seat(OWNER, "owner"), seat(EDITOR, "editor")];
-  assertEquals(await canUpgrade(claimed, OWNER), true);
-  assertEquals(await canUpgrade(claimed, GUEST), false);
-  assertEquals(await canUpgrade(claimed, EDITOR), false);
-  assertEquals(
-    await canUpgrade(claimed, null),
-    false,
-    "signed out on a claimed place",
-  );
-});
-
-Deno.test("can_upgrade: a revoked owner seat leaves the place open", async () => {
-  assertEquals(
-    await canUpgrade([
-      seat(OWNER, "owner", { revoked_at: "2026-12-01T00:00:00Z" }),
-    ], GUEST),
-    true,
-  );
-});
-
-Deno.test("can_upgrade: a failed seat read is false, as the gate refuses what it cannot read", async () => {
-  assertEquals(
-    await placeCanUpgrade(
-      world([], { seatsError: "boom" }).admin,
-      PLACE,
-      GUEST,
-    ),
-    false,
-  );
-});
-
-Deno.test("can_upgrade and the purchase gate agree for the same place and viewer", async () => {
+Deno.test("can_upgrade (MESITA-6931): open to every viewer, and the purchase gate opens for each", async () => {
+  assertEquals(PLACE_CAN_UPGRADE, true);
   const places: Record<string, Seat[]> = {
     unclaimed: [],
     "editor only": [seat(EDITOR, "editor")],
@@ -196,11 +151,7 @@ Deno.test("can_upgrade and the purchase gate agree for the same place and viewer
   };
   for (const [name, seats] of Object.entries(places)) {
     for (const who of [OWNER, EDITOR, GUEST]) {
-      assertEquals(
-        await canUpgrade(seats, who),
-        await gateOpens(seats, who),
-        `${name} / ${who}`,
-      );
+      assertEquals(await gateOpens(seats, who), PLACE_CAN_UPGRADE, `${name} / ${who}`);
     }
   }
 });

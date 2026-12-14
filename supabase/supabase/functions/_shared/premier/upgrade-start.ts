@@ -10,7 +10,9 @@
 //                                    one-time sponsor sale still runs, so
 //                                    next is "tier"
 //   someone else owns it             403 place_managed_by_owner, no flow,
-//                                    nothing to buy
+//                                    nothing to buy; while the one-time
+//                                    sale runs (flag off) next is "tier"
+//                                    for every place (MESITA-6931)
 //
 // The flow is minted (upgrade_started) only for "tier" and "claim". A flow
 // that could not be written answers flow_id null: the upgrade still goes on,

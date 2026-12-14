@@ -1652,8 +1652,6 @@
   "upgrade": {
     "lead": "Mostre mais este lugar no Mesita.",
     "anyone": "Qualquer pessoa pode comprar isto para ele.",
-    "ownerManagesTitle": "O dono gerencia este plano",
-    "ownerManagesLine": "Este lugar tem dono, que gerencia o plano pelo Mesita Business.",
     "signIn": "Entre para melhorar este lugar.",
     "yourPlan": "Seu plano",
     "until": "Até {{date}}",

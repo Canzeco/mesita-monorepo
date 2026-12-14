@@ -251,11 +251,6 @@ export function samePack(a: RefillPack | undefined, b: RefillPack | undefined): 
   );
 }
 
-/** The place has an owner who is not this viewer, by the plans read. */
-export function ownerManaged(boost: PlaceBoost): boolean {
-  return boost.owner === "other" || (boost.packs.length > 0 && boost.packs.every((p) => p.code === "owner_only"));
-}
-
 /** Ask again this often, for this long, while a returned payment is open. */
 export const REFILL_POLL_MS = 2_500;
 export const REFILL_POLL_FOR_MS = 20_000;

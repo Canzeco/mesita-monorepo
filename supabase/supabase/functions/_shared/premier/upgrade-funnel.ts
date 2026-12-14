@@ -37,15 +37,19 @@ export type UpgradeNext = "tier" | "claim" | "managed";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
-/** Pure. The caller's live owner seat → tier. Another live owner → managed
- *  (an editor of that owner's place included: only the owner changes the
- *  tier). Nobody owns it → the claim, while `claimGated` (the
- *  premier_subscriptions flag); off, today's sponsor sale still runs, so tier. */
+/** Pure. The caller's live owner seat → tier. `claimGated` off (the
+ *  premier_subscriptions flag; the one-time year is sold) → tier for anyone,
+ *  on any place (MESITA-6931). On: another live owner → managed (an editor of
+ *  that owner's place included: only the owner changes the tier); nobody
+ *  owns it → the claim. */
 export function upgradeNext(seats: readonly Seat[], userId: string, claimGated: boolean, nowMs: number = Date.now()): UpgradeNext {
   const owners = seats.filter((s) => s.role === "owner" && isLiveManager(s, nowMs));
   if (owners.some((s) => s.consumer_id === userId)) return "tier";
+  // The one-time year (premier_subscriptions off) is sold to anyone, for any
+  // place, claimed or not (MESITA-6931).
+  if (!claimGated) return "tier";
   if (owners.length > 0) return "managed";
-  return claimGated ? "claim" : "tier";
+  return "claim";
 }
 
 export function placeManagedByOwner(): Response {

@@ -1,14 +1,15 @@
-// MESITA-5668 — who may buy an Upgrade. Before a place is claimed anyone may,
-// as a sponsor; once it has a live owner only that guest may. Everyone else
-// gets 403 owner_only from consumer-premier-refill-start with no purchase row
-// and no Stripe call, and consumer-premier-refill-get shows them no pack to
-// press. The database is an in-memory stand-in, Stripe a recording fake.
+// MESITA-6931 — who may buy an Upgrade: anyone, for any place, claimed or
+// not (Pato 2026-12-14; MESITA-5668's owner-only rule is gone).
+// consumer-premier-refill-start opens a Checkout at the stored price for the
+// owner, an editor and a stranger alike, and consumer-premier-refill-get
+// shows each of them the pack. The database is an in-memory stand-in, Stripe
+// a recording fake.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { mayBuyRefill, startRefill } from "./refill-checkout.ts";
+import { startRefill } from "./refill-checkout.ts";
 import { readRefill } from "./refill-read.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
@@ -102,42 +103,17 @@ async function start(w: ReturnType<typeof world>, who: string) {
   return { status: res.status, body: await res.json() as Record<string, unknown> };
 }
 
-Deno.test("mayBuyRefill: nobody owns → anyone; a live owner → only that guest", () => {
-  assert(mayBuyRefill([], GUEST));
-  assert(mayBuyRefill([], null));
-  assert(mayBuyRefill([seat(EDITOR, "editor")], GUEST), "an editor's seat is not an owner");
-  const claimed = [seat(OWNER, "owner"), seat(EDITOR, "editor")];
-  assert(mayBuyRefill(claimed, OWNER));
-  assert(!mayBuyRefill(claimed, GUEST));
-  assert(!mayBuyRefill(claimed, EDITOR), "an editor of a claimed place is not its owner");
-  assert(!mayBuyRefill(claimed, null), "signed out on a claimed place");
-});
-
-Deno.test("mayBuyRefill: a revoked or ended owner seat is no owner", () => {
-  assert(mayBuyRefill([seat(OWNER, "owner", { revoked_at: "2026-12-01T00:00:00Z" })], GUEST));
-  const ended = [seat(OWNER, "owner", { expires_at: "2026-01-01T00:00:00Z" })];
-  assert(mayBuyRefill(ended, GUEST, Date.parse("2026-12-04T00:00:00Z")));
-});
-
-Deno.test("start: a guest who is not the owner of a claimed place gets 403 owner_only, no row, no Stripe", async () => {
-  for (const who of [GUEST, EDITOR]) {
+Deno.test("start (money): any guest, the owner, an editor and a stranger each get a Checkout on a claimed place", async () => {
+  for (const who of [GUEST, EDITOR, OWNER]) {
     const w = world([seat(OWNER, "owner"), seat(EDITOR, "editor")]);
     const { status, body } = await start(w, who);
-    assertEquals(status, 403);
-    assertEquals(body.ok, false);
-    assertEquals(body.code, "owner_only");
-    assertEquals(w.purchases.length, 0);
-    assertEquals(w.stripeCalls, []);
+    assertEquals([status, body.ok], [200, true], who);
+    assertEquals(w.purchases.length, 1);
+    assertEquals(w.purchases[0].consumer_id, who);
+    // The stored price (Admin › Pricing's 9900 in this world), never another.
+    assertEquals(w.purchases[0].amount_cents, 9900);
+    assert(w.stripeCalls.includes("POST checkout/sessions"));
   }
-});
-
-Deno.test("start: the owner of a claimed place gets a Checkout url", async () => {
-  const w = world([seat(OWNER, "owner")]);
-  const { status, body } = await start(w, OWNER);
-  assertEquals(status, 200);
-  assertEquals(body, { ok: true, url: "https://checkout.stripe.com/c/pay/cs_1" });
-  assertEquals(w.purchases.length, 1);
-  assertEquals(w.purchases[0].consumer_id, OWNER);
 });
 
 Deno.test("start: any guest gets a Checkout url on an unclaimed place", async () => {
@@ -146,34 +122,17 @@ Deno.test("start: any guest gets a Checkout url on an unclaimed place", async ()
   assertEquals(status, 200);
   assertEquals(body.ok, true);
   assertEquals(w.purchases.length, 1);
-  assert(w.stripeCalls.includes("POST checkout/sessions"));
 });
 
-Deno.test("start: a revoked owner seat does not close the sale to others", async () => {
-  const w = world([seat(OWNER, "owner", { revoked_at: "2026-12-01T00:00:00Z" })]);
-  const { status, body } = await start(w, GUEST);
-  assertEquals(status, 200);
-  assertEquals(body.ok, true);
-});
-
-Deno.test("start: a claim that lands while the checks run refuses the sponsor", async () => {
+Deno.test("start: a claim that lands while the checks run no longer refuses the buyer", async () => {
   const seats: Seat[] = [];
   const w = world(seats, { duringCheck: () => seats.push(seat(OWNER, "owner")) });
   const { status, body } = await start(w, GUEST);
-  assertEquals(status, 403);
-  assertEquals(body.code, "owner_only");
-  assertEquals(w.purchases.length, 0);
-  assertEquals(w.stripeCalls, []);
+  assertEquals([status, body.ok], [200, true]);
+  assertEquals(w.purchases.length, 1);
 });
 
-Deno.test("start: strangers racing on a claimed place are all refused; the owner beside them is served", async () => {
-  const w = world([seat(OWNER, "owner")]);
-  const [a, b, mine] = await Promise.all([start(w, GUEST), start(w, EDITOR), start(w, OWNER)]);
-  assertEquals([a.status, b.status, mine.status], [403, 403, 200]);
-  assertEquals(w.purchases.map((p) => p.consumer_id), [OWNER]);
-});
-
-Deno.test("start: an owner nobody could read opens no purchase", async () => {
+Deno.test("start: a seat list nobody could read opens no purchase", async () => {
   const w = world([], { seatsError: "boom" });
   let threw = false;
   try {
@@ -194,28 +153,20 @@ async function read(seats: Seat[], who: string | null) {
   return await res.json() as { ok: boolean; owner: string; packs: Pack[] };
 }
 
-Deno.test("get: a claimed place shows no pack to anyone but its owner", async () => {
+Deno.test("get: a claimed place shows the pack for sale to everyone, signed in or not", async () => {
   const claimed = [seat(OWNER, "owner"), seat(EDITOR, "editor")];
   for (const who of [GUEST, null]) {
     const body = await read(claimed, who);
     assertEquals(body.owner, "other");
-    assertEquals(body.packs.map((p) => [p.available, p.code]), [[false, "owner_only"]]);
+    assertEquals(body.packs.map((p) => [p.available, p.code]), [[true, undefined]]);
   }
-  // The editor's ownership box still reads "you" (a seat here); the packs follow the buying rule.
   const editor = await read(claimed, EDITOR);
   assertEquals(editor.owner, "you");
-  assertEquals(editor.packs.map((p) => p.available), [false]);
-});
-
-Deno.test("get: the owner, and anyone on an unclaimed place, see the packs for sale", async () => {
-  const mine = await read([seat(OWNER, "owner")], OWNER);
-  assertEquals(mine.owner, "you");
-  assertEquals(mine.packs.map((p) => [p.available, p.code]), [[true, undefined]]);
-  for (const who of [GUEST, null]) {
-    const body = await read([], who);
-    assertEquals(body.owner, "none");
-    assertEquals(body.packs.map((p) => p.available), [true]);
-  }
+  assertEquals(editor.packs.map((p) => p.available), [true]);
+  const mine = await read(claimed, OWNER);
+  assertEquals(mine.packs.map((p) => p.available), [true]);
+  const open = await read([], null);
+  assertEquals([open.owner, open.packs.map((p) => p.available)], ["none", [true]]);
 });
 
 Deno.test("start (money, MESITA-6375): prices that cannot be read answer a retryable 503, open no row and call no Stripe", async () => {

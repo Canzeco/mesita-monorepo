@@ -1,9 +1,11 @@
 // consumer-premier-refill-start's work past the door and the body parse
 // (MESITA-5448): the checks, the purchase row and the Upgrade's Stripe Checkout.
 //
-// Who may buy (MESITA-5668): anyone while the place has no live owner, as a
-// sponsor; once it is claimed, only that owner. Everyone else is refused
-// before a purchase row or a Stripe call exists.
+// Who may buy (MESITA-6931, Pato 2026-12-14: "anyone can upgrade a place,
+// even if they don't own the place"): anyone, for any place, claimed or not.
+// Owning a place never gates the sale; it only decides whether the place's
+// saved partner code applies (the payer is its live owner). The Business
+// Console's door (startOwnerRefill) stays the owner's own.
 //
 // With genesis_premier_plans on (MESITA-5703) the server names the purchase
 // (new, upgrade for the difference, renew) and its amount, and a place holds
@@ -47,8 +49,7 @@
 // A third door, with no sign-in (MESITA-6904): consumer-premier-anonymous-start
 // (startAnonymousRefill), mesita.ai's Upgrade page for a place. `user` is null:
 // the purchase row has consumer_id null, Checkout names no Customer, and only
-// a place nobody owns is sold (mayBuyRefill with no guest; a claimed place is
-// 403 owner_only). One open purchase per place holds for this door whatever
+// any place is sold, claimed or not (MESITA-6931). One open purchase per place holds for this door whatever
 // genesis_premier_plans says: a second press with the same code gets the open
 // anonymous Checkout back, with another code it closes that one first, and a
 // signed-in guest's open Checkout answers 409 in_progress. The address's
@@ -93,22 +94,13 @@ import { startPremierSubscription, subscriptionDoorDeps } from "./subscription-c
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
-/** May this guest buy an Upgrade for a place with these seats? Yes while no
- *  live owner seat exists; then only the guest who holds it. A revoked or
- *  ended owner seat is no owner, an editor's seat never is, and a signed-out
- *  reader (null) may buy only where nobody owns. Pure. */
-export function mayBuyRefill(seats: readonly Seat[], userId: string | null, now: number = Date.now()): boolean {
-  const owners = seats.filter((r) => r.role === "owner" && isLiveManager(r, now));
-  return owners.length === 0 || (userId !== null && owners.some((r) => r.consumer_id === userId));
-}
-
 /** Does this guest hold the place's live owner seat? Pure. */
 export function isPlaceOwner(seats: readonly Seat[], userId: string | null, now: number = Date.now()): boolean {
   return userId !== null && seats.some((r) => r.role === "owner" && r.consumer_id === userId && isLiveManager(r, now));
 }
 
-/** The place's unrevoked seats, for mayBuyRefill. Throws on a failed read:
- *  a purchase is never opened on an owner nobody could read. */
+/** The place's unrevoked seats (isPlaceOwner, the saved code). Throws on a
+ *  failed read: a purchase is never opened on an owner nobody could read. */
 export async function refillSeats(admin: SupabaseClient, placeId: string): Promise<ManagerRow[]> {
   const { data, error } = await admin
     .from("place_members")
@@ -252,11 +244,10 @@ export async function startRefill(
   const check = await checkRefill(admin, start.placeId, start.tier, plans ? { upgradeOk: true } : {});
   if (check.result !== "ok") return refused(check.code ?? "not_found");
 
-  // A claimed place's plan is its owner's alone (MESITA-5668). Read last,
-  // right before the first write, so a claim that landed meanwhile counts.
+  // Anyone may buy for any place (MESITA-6931): the seats decide only whether
+  // the payer is the place's live owner, for whom the saved code applies
+  // (MESITA-6554). Read right before the first write.
   const seats = await refillSeats(admin, start.placeId);
-  if (!mayBuyRefill(seats, userId)) return ownerOnly();
-  // The place's live owner pays: the place's saved code applies (MESITA-6554).
   const payerOwns = isPlaceOwner(seats, userId);
 
   const { stripe, livemode } = money;

@@ -39,7 +39,7 @@ With `premier_subscriptions` on, the pricing page must also say Premier renews: 
 
 ## Who may buy, and where
 
-- **Who.** While nobody owns the place, any signed-in guest; once it is claimed, only its owner. Everyone else is refused 403 `owner_only`. The owner inherits the plan and the days already paid. With `premier_subscriptions` on, only the verified owner buys: Upgrade on an unclaimed place starts the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
+- **Who.** Anyone, for any place, claimed or not (MESITA-6931, Pato 2026-12-14: "anyone can upgrade a place, even if they don't own the place"): a signed-in guest in the app, anyone with no sign-in on mesita.ai, the owner in Business. Owning a place never hides or refuses the one-time year. A place with Premier running gets a year queued after it. The owner inherits the plan and the days already paid. With `premier_subscriptions` on, only the verified owner buys: Upgrade on an unclaimed place starts the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
 - **Three doors**, all priced and refused by the same server code (`startRefill` in `_shared/premier/refill-checkout.ts`):
   - the place screen's [Upgrade page](upgrade-page.md) in the guest app (`consumer-premier-refill-start`, `consumer-premier-refill-get`);
   - Mesita Business › Premier (`business-premier-start`, `business-premier-get`);

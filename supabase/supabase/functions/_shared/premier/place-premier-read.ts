@@ -36,7 +36,7 @@ import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
 import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD_TIERS } from "./premier-purchase.ts";
-import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.ts";
+import { type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
@@ -151,12 +151,10 @@ export async function readPlacePremier(
   if (!plans) return json(base);
 
   // ── The shop (MESITA-5733) ──────────────────────────────────────────────
-  let checks, seats, noRefund, partners;
+  let checks, noRefund, partners;
   try {
-    [checks, seats, noRefund, partners] = await Promise.all([
+    [checks, noRefund, partners] = await Promise.all([
       Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
-      // The shop never sells on a seat list nobody could read.
-      seatsRead ?? refillSeats(admin, placeId),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
       // A failed flag read means no code field, never a failed page.
@@ -165,9 +163,8 @@ export async function readPlacePremier(
   } catch (err) {
     return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
   }
-  // The rule business-premier-start enforces: the owner (canManage), and
-  // only where consumer-premier-refill-start would sell to them too.
-  const mayBuy = canManage(role) && opts.user != null && mayBuyRefill(seats, opts.user.id);
+  // The rule business-premier-start enforces: the owner (canManage).
+  const mayBuy = canManage(role) && opts.user != null;
   const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envMoney()).livemode, opts.user?.id ?? null));
   const quoted = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
   // The code's price is any code's: the discount is one percent for all.

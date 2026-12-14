@@ -15,11 +15,6 @@ export function businessClaimHref(placeId: string): string {
   return `${base}/claim/${encodeURIComponent(placeId)}`;
 }
 
-/** Mesita Business itself, where an owner manages a claimed place's plan. */
-export function businessHref(): string {
-  const raw = process.env.NEXT_PUBLIC_BUSINESS_URL?.trim() || BUSINESS_URL;
-  return raw.endsWith("/") ? raw.slice(0, -1) : raw;
-}
 
 /** The place's own address on the web. */
 export function placePath(idOrSlug: string): string {

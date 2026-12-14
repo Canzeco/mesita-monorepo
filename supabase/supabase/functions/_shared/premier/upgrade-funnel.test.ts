@@ -46,7 +46,9 @@ Deno.test("upgradeNext: my place → tier; someone else's (editor included) → 
   assertEquals(upgradeNext([], ME, true, NOW), "claim");
   assertEquals(upgradeNext([seat(THEM, "owner", "2026-12-01T00:00:00Z")], ME, true, NOW), "claim");
   assertEquals(upgradeNext([], ME, false, NOW), "tier");
-  assertEquals(upgradeNext([seat(THEM, "owner")], ME, false, NOW), "managed");
+  // MESITA-6931: the one-time sale is anyone's, on any place.
+  assertEquals(upgradeNext([seat(THEM, "owner")], ME, false, NOW), "tier");
+  assertEquals(upgradeNext([seat(THEM, "owner"), seat(ME, "editor")], ME, false, NOW), "tier");
 });
 
 async function press(seats: ManagerRow[], claimGated = true, place = { result: "ok" as const, level: 0, name: "Taqueria" }) {
