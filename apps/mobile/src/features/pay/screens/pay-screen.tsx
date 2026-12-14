@@ -126,10 +126,10 @@ export function PayScreen({
           onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))}
           style={({ pressed }) => [styles.tile, styles.tileBill, pressed && pressedStyle]}
         >
-          <View style={[styles.mark, { backgroundColor: colors.paper }]}>
-            <Icon strokeWidth={2.25} name="qr" size={26} color={colors.ink} />
+          <View style={[styles.mark, { backgroundColor: colors.wine }]}>
+            <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
           </View>
-          <Text role="payTitle" tone="onInk" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
+          <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
           <Text role="small" style={styles.billLine} numberOfLines={1}>
             {bill
               ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
@@ -144,8 +144,8 @@ export function PayScreen({
             onPress={() => openList("prepay")}
             style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepayWash }, pressed && pressedStyle]}
           >
-            <View style={[styles.mark, { backgroundColor: colors.prepay }]}>
-              <Text role="title" tone="onPrepay" style={styles.percent}>%</Text>
+            <View style={[styles.mark, { backgroundColor: colors.prepayInk }]}>
+              <Text role="title" tone="paper" style={styles.percent}>%</Text>
             </View>
             <Text role="payTitle" tone="prepayInk" numberOfLines={1}>Buy Credits</Text>
             <Text role="small" tone="prepayInkSoft" numberOfLines={2} style={styles.centered}>{t("pay.tile.prepay")}</Text>
@@ -157,8 +157,8 @@ export function PayScreen({
               onPress={onBid}
               style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bidWash }, pressed && pressedStyle]}
             >
-              <View style={[styles.mark, { backgroundColor: colors.bid }]}>
-                <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.onBid} />
+              <View style={[styles.mark, { backgroundColor: colors.bidInk }]}>
+                <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.paper} />
               </View>
               <Text role="payTitle" tone="bidInk" numberOfLines={1}>{t("bids.tile")}</Text>
               <Text role="small" tone="bidInkSoft" numberOfLines={2} style={styles.centered}>{t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}</Text>
@@ -364,8 +364,9 @@ const styles = StyleSheet.create({
   // The three money tiles: 183 tall, a 56 circle over a bold name and a line.
   tile: { minHeight: 152, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
   // Wine, never black (Pato, MESITA-6968).
-  tileBill: { backgroundColor: colors.wine },
-  billLine: { color: colors.onInk, opacity: 0.9, textAlign: "center" },
+  // K7 pastels (MESITA-6983): rose, mint and sky tiles, dark words, a dark circle.
+  tileBill: { backgroundColor: colors.billWash },
+  billLine: { color: colors.billInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   pair: { flexDirection: "row", gap: space.sm },
