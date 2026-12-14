@@ -12,6 +12,10 @@ How `consumer-places-list` turns the visible map into ranked pins and dots. The 
 - A GET is 405. A POST without `google: true`, or without a valid centre, is 400 `web_search_only` (or `invalid_nearby` for a broken point). A sent `minReviews`, `prefer` or `placesScope` is ignored.
 - The endpoint is open: signed-out visitors get the same answer.
 
+## A picked city
+
+The Map's rank is also how a picked city is ranked (MESITA-6912). On Search and the guest web's Discover a city pick sends the box around the city's circle, sized so R is the city's radius. Home's list of a picked city calls the same `map_rank_lanes` through `consumer-catalog-list` ([Home feed › A picked city](../discovery/home-feed.md#a-picked-city)). The admin calls the two lanes **Map and City Organic** and **Map and City Inorganic**.
+
 ## The screen radius
 
 **R** (`screenRadiusKm(bounds, cross)`) is the distance from the cross to the **nearest** edge of the visible map, × 0.9 (`SCREEN_RING_INSET`, so the ring never touches the border), and never under 0.05 km. It has no ceiling: however far out the guest zooms, the search is the ring they see; past a pole or around the globe the box spans every longitude (`nearbyBbox`). With no bounds (no view yet, or a view across the dateline) the server uses the centre inside a fixed 15 km (`NO_SCREEN_RADIUS_KM`).
