@@ -11,7 +11,10 @@ import { type AdminOffKey, listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, ty
 import { type PayBillOffBy, payBillOffBy } from "./pay-bill.ts";
 import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
-import { laneBatch, loadDiscoveryConfig, recipeRow } from "../discovery/discovery-config.ts";
+import { flagOn } from "../core/flags.ts";
+import { laneBatch, loadDiscoveryConfig, mixFor, recipeRow } from "../discovery/discovery-config.ts";
+import { paymentLaneScore, paymentPoints } from "../discovery/pipeline-signals.ts";
+import { premierFactorOf, premierRankOf } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
 
@@ -64,7 +67,14 @@ export async function listPayPlaces(
   // The Paypage lane's batch (MESITA-5263); a failed read answers the
   // defaults (loadDiscoveryConfig never throws), so Pay still lists.
   // MESITA-5312: each page its own lane; no door reads Pay Bill's.
-  const batchPromise = loadDiscoveryConfig(admin).then((cfg) => laneBatch(recipeRow(door ?? "pay", cfg)));
+  // MESITA-6911: the same row scores the door's order, with the Premier
+  // multiplier of the mix; bids earn their point only while the flag is on.
+  const lanePromise = loadDiscoveryConfig(admin).then((cfg) => {
+    const recipe = recipeRow(door ?? "pay", cfg);
+    return { recipe, batch: laneBatch(recipe), premierMultiplier: mixFor(cfg).premierMultiplier };
+  });
+  const batchPromise = lanePromise.then((l) => l.batch);
+  const bidsFlagPromise = door ? flagOn(admin, "bids").catch(() => false) : Promise.resolve(false);
   // WAVE 1 (MESITA-5504: these ran one after another): everything that
   // needs only the guest. Every active place (MESITA-4986: All places is
   // the catalog), the guest's credit, the accounts that charge in this
@@ -120,9 +130,12 @@ export async function listPayPlaces(
   const credit = new Map(balances.map((b) => [b.place_id, b]));
 
   let outsidePlaceCount = 0;
-  // Buy Credits' lead (MESITA-5312): a voucher on sale here, the list row's
-  // own rule (listRowMoney), read from the settings already in hand.
-  const sellers = new Set<string>();
+  // Payment points (MESITA-6911), 0 to 3: the Small voucher on sale, the Big
+  // voucher on sale (the list row's own rule, listRowMoney) and Bids on (the
+  // place's switch, a Stripe account that charges, the launch flag), read
+  // from the settings already in hand.
+  const bidsFlag = await bidsFlagPromise;
+  const points = new Map<string, number>();
   const rows: PayPlaceInput[] = [];
   for (const p of profiles) {
     const s = settings.get(p.id) ?? settingsFromRow(null);
@@ -133,7 +146,12 @@ export async function listPayPlaces(
     const outsideOk = cashState.cash && active;
     if (outsideOk) outsidePlaceCount++;
     const money = listRowMoney(s, charges);
-    if (active && money.vouchers_on_sale && money.sell.length > 0) sellers.add(p.id);
+    const selling = active && money.vouchers_on_sale;
+    points.set(p.id, paymentPoints({
+      small: selling && money.sell.includes("voucher_200"),
+      big: selling && money.sell.includes("voucher_5000"),
+      bids: active && bidsFlag && s.bids === true && charges,
+    }));
     const b = credit.get(p.id);
     rows.push({
       place_id: p.id,
@@ -166,8 +184,19 @@ export async function listPayPlaces(
   });
   // ONE PAGE (MESITA-5312): with a door, only this batch goes on to the
   // offer reads and the answer.
-  const batch = await batchPromise;
-  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(all, query), door, sellers), offset, batch) : { page: all, next_offset: null };
+  const { recipe, batch, premierMultiplier } = await lanePromise;
+  // THE LANE'S SCORE (MESITA-6911): Premier × Payments × Proximity.
+  const scores = new Map<string, number>();
+  if (door) {
+    for (const p of all) {
+      scores.set(p.place_id, paymentLaneScore({
+        points: points.get(p.place_id) ?? 0,
+        premierFactor: premierFactorOf(premierRankOf(p.marks.tier ?? 0), premierMultiplier),
+        distanceKm: p.distance_m === null ? null : p.distance_m / 1000,
+      }, input.coords !== null, recipe));
+    }
+  }
+  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(all, query), door, scores), offset, batch) : { page: all, next_offset: null };
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.

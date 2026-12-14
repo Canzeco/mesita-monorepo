@@ -22,22 +22,24 @@ Deno.test("the profile card uses Popular Organic and the same boost as ranking",
   const full = explainPlaceScores({ ...BASE, foursquarePopularity: 1 });
   const google = googlePopularity({ rating: 4, reviewCount: 100 }, 0.5);
   assertAlmostEquals(Number(full.rows[0].value), google * foursquareBoost(1, 20), 1e-9);
-  assertEquals(full.rows[5].href, "https://foursquare.com/v/abc");
-  assertEquals(full.rows[5].detail, "2×");
+  assertEquals(full.rows[4].href, "https://foursquare.com/v/abc");
+  assertEquals(full.rows[4].detail, "2×");
   const unavailable = explainPlaceScores(BASE);
-  assertEquals(unavailable.rows[5].value, "Unavailable");
-  assertEquals(unavailable.rows[5].detail, "Unavailable · 1×");
-  assertEquals(unavailable.rows[5].href, "https://foursquare.com/v/abc");
-  assertEquals(unavailable.rows[6].detail.includes("Your plan is Max"), true);
-  assertEquals(unavailable.rows[6].value, "1×");
-  assertEquals(unavailable.rows[7].detail, "Distance depends on the guest's location.");
+  assertEquals(unavailable.rows[4].value, "Unavailable");
+  assertEquals(unavailable.rows[4].detail, "Unavailable · 1×");
+  assertEquals(unavailable.rows[4].href, "https://foursquare.com/v/abc");
+  assertEquals(unavailable.rows[5].detail.includes("Your plan is Max"), true);
+  assertEquals(unavailable.rows[5].value, "1×");
+  assertEquals(unavailable.rows[6].detail, "Distance depends on the guest's location.");
 });
 
-Deno.test("the profile card multiplies by Stars when the lane has a stars exponent (MESITA-5510)", () => {
-  const off = explainPlaceScores(BASE);
-  const on = explainPlaceScores({ ...BASE, starsExp: 12 });
-  assertEquals(off.rows[4].value, "1×");
-  assertAlmostEquals(Number(on.rows[0].value), Number(off.rows[0].value) * Math.pow(4 / 5, 12), 0.01);
+Deno.test("the profile card puts stars inside Google, as ranking does (MESITA-6911)", () => {
+  const as1 = explainPlaceScores({ ...BASE, starsExp: 1 });
+  const sq = explainPlaceScores({ ...BASE, starsExp: 2 });
+  // No Stars row: stars^2 × reviews inside Google, raised by the Google exponent.
+  assertEquals(sq.rows.some((r) => r.label === "Stars"), false);
+  assertAlmostEquals(Number(sq.rows[0].value), Math.pow(4 * 4 * 100, 0.5), 0.01);
+  assertAlmostEquals(Number(sq.rows[0].value), Number(as1.rows[0].value) * Math.pow(4, 0.5), 0.01);
 });
 
 Deno.test("seven observed days name the growth, and one snapshot says history is collecting", () => {

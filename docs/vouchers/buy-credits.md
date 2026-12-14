@@ -5,7 +5,7 @@ A guest buys vouchers in the phone app, one charge per basket, on the place's ow
 ## Where a guest buys
 
 - **Only in the phone app**, signed in. The guest web (mesita.ai) is browse-only: a place card's green **Discounts** button there leads to the app's download page ([Guest web](../guest-web/README.md)).
-- **The entry points**: the Pay tab's **Buy Credits** tile (a list of places that sell), a place's **Buy Credits** button, the place card's preview, and the Pay Bill offer. Each lands on the place's **Offers page**, which is the checkout: pick a voucher, then the green button "Pay MX$2,000" ([Offers › The Offers page](../offers/the-offers-page.md)).
+- **The entry points**: the Pay tab's **Buy Credits** tile (every place, those that sell more and are near ranked first: [the two payment lanes](../discovery/lanes-and-feeds.md#the-two-payment-lanes)), a place's **Buy Credits** button, the place card's preview, and the Pay Bill offer. Each lands on the place's **Offers page**, which is the checkout: pick a voucher, then the green button "Pay MX$2,000" ([Offers › The Offers page](../offers/the-offers-page.md)).
 - **The native checkout** (`features/pay/screens/buy-screen.tsx`) shows the voucher, the amounts as the server priced them, the saved card ("Pay with …") and the Pay button; where the phone's wallet is ready and the server allows it, an Apple Pay or Google Pay button pays the same voucher. A guest with no saved card adds one first. The screens are [Mobile app › The money screens](../mobile-app/buy-and-pay-screens.md).
 
 ## The buy door

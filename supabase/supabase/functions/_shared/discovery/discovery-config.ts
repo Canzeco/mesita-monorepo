@@ -157,8 +157,8 @@ export type SignalParams = {
 };
 
 /** The eight lane rows: the seven lanes of MESITA-5202 plus `credits` (Buy
- *  Credits; `pay` is Pay Bill), both money rows reading only `batch` since
- *  MESITA-6209 (Pato 2026-11-29: "Nearby Organic, Nearby
+ *  Credits; `pay` is Pay Bill), both money rows scored by Premier × Payments ×
+ *  Proximity since MESITA-6911 (Pato 2026-11-29: "Nearby Organic, Nearby
  *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
  *  Inorganic, Paypage Inorganic"). `nearby`, `popular` and `map` are the
  *  organic lanes; `nearbyPremier`, `popularPremier` and `mapPremier` the
@@ -199,28 +199,31 @@ export const isOrganicRow = (row: RecipeRow) => row === "nearby" || row === "pop
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
-/** Home and Map keep Payments exponent (stored as `offersExp`) at 0. Pay edits it. */
+/** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
-/** MESITA-6209: Buy Credits and Pay Bill rank by credit (or a seller), then
- *  distance (`orderForDoor`, bills/pay-places.ts), never a score: only
- *  `batch` is read from their rows (`laneBatch`). Every other number on them
- *  reads the recipe table whatever is stored, so a save can never keep a knob
- *  that ranks nothing. Mirrors `laneScoreWired` in the admin's catalog.ts. */
-export const laneScoreWired = (row: RecipeRow) => row !== "pay" && row !== "credits";
+/** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
+ *  Pay Bill Inorganic (`pay`). They rank by Premier × Payments × Proximity
+ *  (`paymentLaneScore`), so they read exactly PAYMENT_ROW_FIELDS; every other
+ *  number on their rows reads the recipe table whatever is stored. Mirrors
+ *  `isPaymentRow` in the admin's catalog.ts. */
+export const isPaymentRow = (row: RecipeRow) => row === "pay" || row === "credits";
+export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offersExp", "batch"] as const;
 
 /** The recipe table (Pato, 2026-11-29). The Foursquare boost is 1 + raw^exponent (MESITA-6210).
  *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
  *  exponent 2), Premier long and steep with the plan factor squared
- *  (1 · 4 · 9) and Google and Foursquare softened. Pay is unchanged. */
+ *  (1 · 4 · 9) and Google and Foursquare softened. The two payment lanes
+ *  read only Half distance, Distance exponent, Premier exponent and Payments
+ *  exponent (MESITA-6911; Pato's starting values 0.5 · 5 · 2 · 10). */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
-  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  pay: { halfKm: 0.5, distanceExp: 5, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 10, timingExp: 0, batch: 20 },
+  credits: { halfKm: 0.5, distanceExp: 5, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 10, timingExp: 0, batch: 20 },
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
@@ -871,7 +874,7 @@ function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
  * number reads its default and is reported (L-1). Every organic row's
  * Premier exponent is 0 whatever is stored (C1): a plan never moves the
  * organic list. The Map leaves distance out at ranking time (`recipeFor`).
- * Pay and Credits keep only `batch` (MESITA-6209): the rest is the table's.
+ * Pay and Credits keep PAYMENT_ROW_FIELDS (MESITA-6911): the rest is the table's.
  */
 export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
   const r = asRecord(raw);
@@ -880,8 +883,15 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
     const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
     const key = (f: string) => `params.recipes.${row}.${f}`;
-    if (!laneScoreWired(row)) {
-      out[row] = { ...d, batch: reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp) };
+    if (isPaymentRow(row)) {
+      out[row] = {
+        ...d,
+        halfKm: reportedParam(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm, key("halfKm"), onClamp),
+        distanceExp: reportedParam(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp, key("distanceExp"), onClamp),
+        premierExp: reportedParam(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp, key("premierExp"), onClamp),
+        offersExp: reportedParam(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp, key("offersExp"), onClamp),
+        batch: reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp),
+      };
       continue;
     }
     out[row] = {

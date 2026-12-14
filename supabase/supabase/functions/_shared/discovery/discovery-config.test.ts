@@ -435,21 +435,24 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
   // Timing (MESITA-5421, Rush now over five periods; MESITA-6218): Nearby 4, Popular and the Map 0.5, Pay off.
   assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [4, 4, 0.5, 0.5, 0.5, 0.5, 0, 0]);
-  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
+  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
+  // MESITA-6911: the payment lanes' starting values (Pato, 2026-12-14).
+  for (const lane of [DEFAULT_RECIPES.pay, DEFAULT_RECIPES.credits]) {
+    assertEquals([lane.halfKm, lane.distanceExp, lane.premierExp, lane.offersExp], [0.5, 5, 0, 10]);
+  }
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
     popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2, offersExp: 2 },
     popularPremier: { premierExp: 3, googleExp: "0.5" },
     nearby: { halfKm: null, distanceExp: "x", batch: 999, premierExp: 2 },
     catalogNearbyOrganic: { halfKm: 3 },
-    pay: { offersExp: 9, premierExp: 0.24, halfKm: 7, batch: 99 },
+    pay: { offersExp: 19, premierExp: 0.24, halfKm: 7, distanceExp: 3, googleExp: 0.9, timingExp: 3, batch: 99 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
   assertEquals(r.popularPremier.premierExp, 2);
   assertEquals(r.popularPremier.googleExp, 0.5);
   assertEquals(r.popularPremier.offersExp, 0);
@@ -479,14 +482,19 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0 } }).nearby.foursquareExponent, 0);
   // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
-  // MESITA-6209: Pay and Credits keep only `batch`; every other stored number
-  // is the table's and is never reported. Credits reads Pay's row until migrated.
-  assertEquals(r.pay, { ...DEFAULT_RECIPES.pay, batch: 50 });
-  assertEquals(r.credits, { ...DEFAULT_RECIPES.credits, batch: 50 });
+  // MESITA-6911: Pay and Credits keep Half distance, Distance exponent,
+  // Premier exponent, Payments exponent and `batch`; every other stored
+  // number is the table's and is never reported. The Payments exponent goes
+  // to 10. Credits reads Pay's row until migrated.
+  const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
+  assertEquals(r.pay, { ...DEFAULT_RECIPES.pay, ...money });
+  assertEquals(r.credits, { ...DEFAULT_RECIPES.credits, ...money });
+  assertEquals(normalizeRecipes({ pay: { batch: 20 } }).pay, DEFAULT_RECIPES.pay);
   // The Map's lanes read the stored Popular pair until migrated, so a bad
   // Popular value is reported for them too (MESITA-5202).
   assertEquals(clamps.map(([k]) => k).sort(), [
     "params.recipes.credits.batch",
+    "params.recipes.credits.offersExp",
     "params.recipes.map.distanceExp",
     "params.recipes.map.googleExp",
     "params.recipes.map.halfKm",
@@ -495,6 +503,7 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
     "params.recipes.nearby.distanceExp",
     "params.recipes.nearby.halfKm",
     "params.recipes.pay.batch",
+    "params.recipes.pay.offersExp",
     "params.recipes.popular.distanceExp",
     "params.recipes.popular.googleExp",
     "params.recipes.popular.halfKm",

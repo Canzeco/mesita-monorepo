@@ -41,5 +41,5 @@ Mesita can switch a place's vouchers or Pay Bill off above the owner: `place_set
 
 - **Where**: Admin › Credit lines, the All places list (`apps/web-admin/src/app/(app)/credit-lines/PlaceActions.tsx`), through `admin-place-offers-set` (super admins). A note is required to switch one off; each change is an `admin_operator_events` row.
 - **A closed place** is refused with 409 `place_closed` before anything is written, and its switches are disabled until it is reopened. The trigger `internal.place_settings_closed_guard` holds the same rule for every writer: no write may turn either override back to false while `places.closed_at` is set ([Closure](../closure/README.md)).
-- **While vouchers are off**, every voucher reads "Not available", the buy door refuses `not_available`, and the place earns no voucher ranking points (`place_vouchers_on`, [Discovery](../discovery/README.md)).
+- **While vouchers are off**, every voucher reads "Not available", the buy door refuses `not_available`, and the place earns no payment points for its vouchers ([The score › Payments](../discovery/the-score.md#payments)).
 - **While Pay Bill is off**, no bill opens, the owner's switch reads Off and locked with "Mesita switched Pay Bill off at this place.", and the guest cannot spend credit there. The credit stays the place's debt.

@@ -146,7 +146,7 @@ returns text language sql as $$
       'premier2', 5)) -> 'ids') with ordinality as t(e, o)
 $$;
 select is(pg_temp.order_with(0), 'off,on', 'without the offers factor the nearer place leads');
-select is(pg_temp.order_with(1), 'on,off', 'with it, the place that offers something leads; one that offers nothing scores 0');
+select is(pg_temp.order_with(10), 'on,off', 'with it, the place that sells a voucher leads from 3 km away: (1 + 1)^10 against (1 + 0)^10 = 1 (MESITA-6911)');
 
 -- ━━━ The Credits Limit counts money in flight, under one lock ━━━━━━━━━━━━━━
 

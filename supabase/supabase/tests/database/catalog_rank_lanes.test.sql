@@ -95,8 +95,8 @@ select is(
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', 1),
       'premier1', 2,
       'premier2', 3)) -> 'ids'),
-  'ABCDEF',
-  'Offers exponent 1 and no offer points scores every place 0, so distance orders them');
+  'ADEFBC',
+  'Payments exponent 1 and no payment points is (1 + 0)^1 = 1 for every place, so the order does not move (MESITA-6911)');
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -252,10 +252,10 @@ select is(
             c.discovery_config #> '{params,recipes,nearbyPremier}',
             c.discovery_config #> '{params,recipes,popularPremier}')
      from public.app_config c where c.id = 1),
-  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "starsExp": 12, "foursquareExponent": 20, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 12, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 12, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10}]'::jsonb,
-  'both Premier lanes copy the old Premier row; Premier squares the plan (MESITA-5150, MESITA-5176); MESITA-6531 wrote starsExp and stripped the forced and unread numbers');
+  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "starsExp": 2, "foursquareExponent": 20, "batch": 10},
+    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 2, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10},
+    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 2, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10}]'::jsonb,
+  'both Premier lanes copy the old Premier row; Premier squares the plan (MESITA-5150, MESITA-5176); MESITA-6531 wrote starsExp and stripped the forced and unread numbers; MESITA-6911 set the Google Stars exponent to 2');
 
 select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),

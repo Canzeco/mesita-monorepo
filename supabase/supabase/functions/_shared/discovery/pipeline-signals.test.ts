@@ -1,12 +1,15 @@
 // The four Discovery signals (MESITA-2327): formulas and missing-data policy.
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import { growthWeight } from "./review-growth.ts";
 import {
-  starsMultiplier,
+  googleStarsFactor,
   clearsPopularityFloor,
   cutAndShuffle,
   foursquareBoost,
   googlePopularity,
   offersMultiplier,
+  paymentLaneScore,
+  paymentPoints,
   premierBoost,
   rankModeForChip,
   recipeScore,
@@ -210,15 +213,58 @@ Deno.test("v2 score: Proximity × (stars × reviews)^GoogleExp × premierFactor^
   assertEquals(recipeScore({ rating: 4, reviewCount: 100 }, null, true, 1, ORG).final, 0);
 });
 
-Deno.test("offers: exponent 0 is 1, and points to that power otherwise", () => {
+Deno.test("payment points are 0 to 3: one each for Small, Big and Bids (MESITA-6911)", () => {
+  assertEquals(paymentPoints({ small: false, big: false, bids: false }), 0);
+  assertEquals(paymentPoints({ small: true, big: false, bids: false }), 1);
+  assertEquals(paymentPoints({ small: true, big: true, bids: false }), 2);
+  assertEquals(paymentPoints({ small: true, big: true, bids: true }), 3);
+  assertEquals(paymentPoints({ small: false, big: false, bids: true }), 1);
+});
+
+Deno.test("Payments = (1 + points) ^ exponent: exponent 0 is 1, and a place that sells nothing still scores", () => {
   assertEquals(offersMultiplier(0, 0), 1);
-  assertEquals(offersMultiplier(75, 0), 1);
-  assertEquals(offersMultiplier(0, 1), 0);
-  assertEquals(offersMultiplier(75, 1), 75);
-  assertAlmostEquals(offersMultiplier(4, 0.5), 2, 1e-9);
+  assertEquals(offersMultiplier(3, 0), 1);
+  assertEquals(offersMultiplier(0, 1), 1);
+  assertEquals(offersMultiplier(3, 1), 4);
+  assertEquals(offersMultiplier(3, 10), 1048576);
+  assertAlmostEquals(offersMultiplier(3, 0.5), 2, 1e-9);
   const row = { ...ORG, halfKm: null, distanceExp: null, offersExp: 1 };
-  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 0);
-  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 4 }, 0, true, 1, row).final, 80);
+  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 20);
+  assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 0, true, 1, row).final, 80);
+  // Home and the Map send exponent 0: the points move nothing there.
+  for (const lane of [ORG, INORG]) {
+    assertEquals(
+      recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 2, true, 2, lane).final,
+      recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 2, true, 2, lane).final,
+    );
+  }
+});
+
+Deno.test("the payment lanes score Premier × Payments × Proximity, nothing else (MESITA-6911)", () => {
+  const lane = { halfKm: 0.5, distanceExp: 5, premierExp: 2, offersExp: 10 };
+  const at = (points: number, premierFactor: number, distanceKm: number | null, r = lane) =>
+    paymentLaneScore({ points, premierFactor, distanceKm }, true, r);
+  // At the guest, no plan, nothing sold: 1 × 1 × 1.
+  assertEquals(at(0, 1, 0), 1);
+  // At Half distance Proximity is one half.
+  assertAlmostEquals(at(0, 1, 0.5), 0.5, 1e-12);
+  // Each part multiplies: Premier 2^2, Payments (1 + 3)^10.
+  assertEquals(at(0, 2, 0), 4);
+  assertEquals(at(3, 1, 0), 1048576);
+  assertAlmostEquals(at(3, 2, 0.5), 4 * 1048576 * 0.5, 1e-6);
+  // A higher Payments exponent lifts the place that sells more: at 1 the
+  // seller 2 km away loses to the near place that sells nothing, at 10 it wins.
+  const weak = { ...lane, offersExp: 1 };
+  assertEquals(at(3, 1, 2, weak) < at(0, 1, 0.1, weak), true);
+  assertEquals(at(3, 1, 2) > at(0, 1, 0.1), true);
+  // Premier lifts, and the same points and plan order by distance.
+  assertEquals(at(1, 2, 1) > at(1, 1, 1), true);
+  assertEquals(at(1, 1, 0.2) > at(1, 1, 0.3), true);
+  // Exponents at 0 leave Proximity alone.
+  assertAlmostEquals(at(3, 2, 0.5, { ...lane, premierExp: 0, offersExp: 0 }), 0.5, 1e-12);
+  // No coordinates from an anchor: Proximity 0. No anchor: Proximity abstains.
+  assertEquals(at(3, 2, null), 0);
+  assertEquals(paymentLaneScore({ points: 1, premierFactor: 1, distanceKm: null }, false, lane), 1024);
 });
 
 Deno.test("growth blend keeps GoogleExp once, and cold start is the linear-stars formula", () => {
@@ -331,15 +377,33 @@ Deno.test("Timing: R^exp, uncapped; exponent 0 is off; no hours reads the floor 
   assertAlmostEquals(recipeScore({ ...c, timingX: 0.5 }, null, false, 1, { ...ORG, timingExp: 1 }).final, open / 2, 1e-9);
 });
 
-// MESITA-5510, MESITA-5523: Stars = (real stars ÷ 5)^StarsExp.
-Deno.test("starsMultiplier: quality beats review count at exponent 12", () => {
-  assertEquals(starsMultiplier(4.8, 0), 1);
-  assertEquals(starsMultiplier(null, 12), 1);
-  assertAlmostEquals(starsMultiplier(4.5, 2), 0.81, 1e-12);
-  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 12, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+// MESITA-6911: stars act only inside Google, stars^S × reviews; no outer Stars factor.
+Deno.test("the Google Stars exponent is the power of stars inside Google (MESITA-6911)", () => {
+  assertEquals(googleStarsFactor(4, 1), 1);
+  assertEquals(googleStarsFactor(4, 2), 4);
+  assertAlmostEquals(googleStarsFactor(4, 0), 0.25, 1e-12);
+  assertEquals(googleStarsFactor(4, undefined), 1);
+  assertEquals(googleStarsFactor(null, 2), 0);
+  assertEquals(googleStarsFactor(0, 0), 0);
+  // Above 5 reads 5.
+  assertEquals(googleStarsFactor(7, 2), 5);
+  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 2, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+  // Google = (stars^2 × reviews)^0.33, and no other stars term.
+  const one = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
+  assertAlmostEquals(one, Math.pow(4.8 * 4.8 * 1600, 0.33), 1e-9);
+  // S = 1 is the base as it was: stars × reviews. S = 0 leaves stars out.
+  assertAlmostEquals(recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 1 }).final, Math.pow(4.8 * 1600, 0.33), 1e-9);
+  assertAlmostEquals(recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 0 }).final, Math.pow(1600, 0.33), 1e-9);
+  // Squared, reviews still matter: 4.3★ × 8,000 beats 4.8★ × 1,600 (it lost at the old outer 12).
   const loved = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
   const busy = recipeScore({ rating: 4.3, reviewCount: 8000 }, null, false, 1, recipe).final;
-  assert(loved > busy, `4.8★ × 1,600 (${loved}) should beat 4.3★ × 8,000 (${busy})`);
-  const off = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, { ...recipe, starsExp: 0 }).final;
-  assertAlmostEquals(off, Math.pow(4.8 * 1600, 0.33));
+  assert(busy > loved, `4.3★ × 8,000 (${busy}) should beat 4.8★ × 1,600 (${loved}) at S = 2`);
+  // Growth is scaled by the same stars: (1 − w) × s^S × r + w × s^(S−1) × g.
+  const term = { kind: "grow" as const, elapsedDays: 30, growthBase: 2000 };
+  const w = growthWeight(30, null, "grow");
+  assertAlmostEquals(
+    googlePopularity({ rating: 4, reviewCount: 1000 }, 1, term, undefined, 2),
+    (1 - w) * 16 * 1000 + w * 4 * 2000,
+    1e-6,
+  );
 });

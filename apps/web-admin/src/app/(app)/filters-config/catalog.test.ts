@@ -233,12 +233,15 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
   it("read the recipe table and the mix defaults when absent", () => {
     expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
     expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
-    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
-    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
-    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
+    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
+    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
+    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
     expect(Object.keys(DEFAULT_RECIPES)).toEqual(["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
-    expect(DEFAULT_RECIPES.pay.offersExp).toBe(1);
+    // MESITA-6911: the payment lanes' starting values (Pato, 2026-12-14).
+    for (const lane of [DEFAULT_RECIPES.pay, DEFAULT_RECIPES.credits]) {
+      expect([lane.halfKm, lane.distanceExp, lane.premierExp, lane.offersExp]).toEqual([0.5, 5, 0, 10]);
+    }
   });
 
   it("clamp each field; an organic row's Premier exponent is 0; a retired row is dropped (C1, L-1, MESITA-5162)", () => {
@@ -246,10 +249,10 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
       popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2 },
       popularPremier: { premierExp: 3, googleExp: "0.5" },
       nearby: { halfKm: null, distanceExp: "x", batch: 0 },
-      pay: { offersExp: 1.24, halfKm: 7, batch: 99 },
+      pay: { offersExp: 19, premierExp: 0.24, halfKm: 7, distanceExp: 3, googleExp: 0.9, timingExp: 3, batch: 99 },
       catalogNearbyOrganic: { halfKm: 3 },
     });
-    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
     expect(r.popularPremier.premierExp).toBe(2);
     expect(r.popularPremier.googleExp).toBe(0.5);
     // A config from before MESITA-5176: its one `premier` row seeds both
@@ -265,8 +268,12 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby).not.toHaveProperty("foursquareFactor");
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
     expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);
-    // MESITA-6209: Buy Credits and Pay Bill keep only `batch`; the rest is the table's.
-    expect(r.pay).toEqual({ ...DEFAULT_RECIPES.pay, batch: 50 });
+    // MESITA-6911: Buy Credits and Pay Bill keep Half distance, Distance
+    // exponent, Premier exponent, Payments exponent and `batch`; the rest is the table's.
+    const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
+    expect(r.pay).toEqual({ ...DEFAULT_RECIPES.pay, ...money });
+    expect(r.credits).toEqual({ ...DEFAULT_RECIPES.credits, ...money });
+    expect(coerceRecipes({ pay: { batch: 20 } }).pay).toEqual(DEFAULT_RECIPES.pay);
     expect(coerceRecipes({ nearby: { offersExp: 2 } }).nearby.offersExp).toBe(0);
   });
 
