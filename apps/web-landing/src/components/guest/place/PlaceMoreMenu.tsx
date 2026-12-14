@@ -2,9 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Rocket, Store } from "lucide-react";
+import { ChevronRight, Crown, Store } from "lucide-react";
 import type { PlaceDetail } from "@mesita/place-profile";
 
+import { GHOST } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 import { businessClaimHref, isMesitaPlaceId, placeUpgradePath } from "./place-links";
@@ -17,9 +18,12 @@ import { businessClaimHref, isMesitaPlaceId, placeUpgradePath } from "./place-li
 // page, which sells a year of Premier with no sign-in, or says the owner
 // manages the plan when the place is claimed. Claim opens Mesita Business.
 // Mesita places only: a Google-only place has nothing to claim or upgrade yet.
+// The look is the Design canvas's (MESITA-6948): the place's name on top, a
+// row per action with its tile and chevron, a grey Cancel.
 
 const ROW =
-  "text-foreground hover:bg-muted/60 active:bg-muted flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-base font-semibold transition";
+  "flex w-full items-center gap-3.5 border-t border-[#ececea] px-[18px] py-3.5 text-left transition outline-none hover:bg-[#f6f6f4] focus-visible:bg-[#f6f6f4]";
+const TILE = "flex size-10 shrink-0 items-center justify-center rounded-xl";
 
 /** The dots' handler and the menu to mount beside the place. `onMore` is
  *  undefined for a place with no menu (not a Mesita place). */
@@ -34,7 +38,8 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
   const close = () => setOpen(false);
   const menu = (
     <PlaceDialog open={open} onClose={close} ariaLabel={`${place.name}: ${t("moreOptions")}`}>
-      <ul className="divide-border divide-y">
+      <p className="truncate px-[18px] pt-[18px] pb-2.5 text-base font-extrabold">{place.name}</p>
+      <ul>
         <li>
           <button
             type="button"
@@ -44,38 +49,34 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
             }}
             className={ROW}
           >
-            <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-              <Rocket className="h-5 w-5" strokeWidth={2} aria-hidden />
+            <span className={`${TILE} bg-[#fff4d6] text-[#a86b00]`}>
+              <Crown className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block">{t("upgrade")}</span>
-              <span className="text-muted-foreground block text-sm font-normal">{t("upgradeSub")}</span>
+              <span className="block text-[15px] font-bold">{t("upgrade")}</span>
+              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("upgradeSub")}</span>
             </span>
-            <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
+            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
           </button>
         </li>
         <li>
           <a href={businessClaimHref(place.id)} target="_blank" rel="noopener" onClick={close} className={ROW}>
-            <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-              <Store className="h-5 w-5" strokeWidth={2} aria-hidden />
+            <span className={`${TILE} bg-[#fef2f4] text-[#940543]`}>
+              <Store className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block">{t("claim")}</span>
-              <span className="text-muted-foreground block text-sm font-normal">{t("claimSub")}</span>
+              <span className="block text-[15px] font-bold">{t("claim")}</span>
+              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("claimSub")}</span>
             </span>
-            <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
+            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
           </a>
         </li>
-        <li>
-          <button
-            type="button"
-            onClick={close}
-            className="text-muted-foreground hover:bg-muted/60 flex min-h-14 w-full items-center justify-center text-base font-semibold transition"
-          >
-            {t("cancel")}
-          </button>
-        </li>
       </ul>
+      <div className="border-t border-[#ececea] px-[18px] pt-2.5 pb-[18px]">
+        <button type="button" onClick={close} className={GHOST}>
+          {t("cancel")}
+        </button>
+      </div>
     </PlaceDialog>
   );
   return { onMore: () => setOpen(true), menu };
