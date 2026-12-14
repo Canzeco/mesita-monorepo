@@ -16,9 +16,10 @@
 //   · Behind the `bids` flag (off: nothing is listed or written) and the
 //     admin console's switch bid_team (../notifications/policy.ts). Both are
 //     read once per tick.
-//   · Who: only the seats that can accept (MESITA-6771): the place's owner,
-//     and an editor seat held by Mesita staff (super_admins.user_id), the
-//     same people business-bid-accept lets through (canManage). Each live
+//   · Who: only the seats that can accept (MESITA-6771, MESITA-6944): the
+//     place's owner and editors, and a viewer seat held by Mesita staff
+//     (super_admins.user_id), the same people business-bid-accept lets
+//     through (canEdit). Each live
 //     seat (place_members, revoked_at null) still needs its own New bid
 //     switch on (../business/team-push.ts); never the guest who bid; one
 //     person on two teams named in one bid hears each stage once.
@@ -144,14 +145,14 @@ function isLive(bid: TeamBid | null, nowMs: number): bid is TeamBid {
 export type SeatRow = { consumer_id?: string | null; role?: string | null; notify?: unknown };
 
 /** Who of these seats hears a bid push: a seat that can accept (the owner,
- *  or Mesita staff in `staff`) with its New bid switch on, never the guest
- *  who bid. An editor who is not staff never hears it: Accept would answer
- *  owner_only (MESITA-6771). Pure. */
+ *  an editor, or Mesita staff in `staff`) with its New bid switch on, never
+ *  the guest who bid. A viewer who is not staff never hears it: Accept would
+ *  answer viewer_only (MESITA-6944). Pure. */
 export function bidRecipientsFrom(rows: SeatRow[], staff: ReadonlySet<string>, bidderId: string | null): string[] {
   const out = new Set<string>();
   for (const row of rows) {
     if (!row.consumer_id || row.consumer_id === bidderId) continue;
-    if (row.role !== "owner" && !staff.has(row.consumer_id)) continue;
+    if (row.role !== "owner" && row.role !== "editor" && !staff.has(row.consumer_id)) continue;
     if (teamSwitchesFrom(row.notify).new_bid) out.add(row.consumer_id);
   }
   return [...out];
@@ -167,11 +168,11 @@ export async function teamRecipients(admin: SupabaseClient, placeId: string, bid
     .is("revoked_at", null);
   if (error) throw new Error(`place_members: ${error.message}`);
   const rows = (data ?? []) as SeatRow[];
-  // Mesita staff on an editor seat can accept too: read only those ids.
-  const editors = rows.filter((r) => r.role !== "owner" && r.consumer_id).map((r) => r.consumer_id as string);
+  // Mesita staff on a viewer seat can accept too: read only those ids.
+  const viewers = rows.filter((r) => r.role !== "owner" && r.role !== "editor" && r.consumer_id).map((r) => r.consumer_id as string);
   const staff = new Set<string>();
-  if (editors.length > 0) {
-    const sa = await admin.from("super_admins").select("user_id").in("user_id", editors);
+  if (viewers.length > 0) {
+    const sa = await admin.from("super_admins").select("user_id").in("user_id", viewers);
     if (sa.error) throw new Error(`super_admins: ${sa.error.message}`);
     for (const r of (sa.data ?? []) as { user_id?: string | null }[]) if (r.user_id) staff.add(r.user_id);
   }

@@ -929,6 +929,12 @@ verify_jwt = true
 [functions.business-member-remove]
 verify_jwt = true
 
+[functions.business-member-role-set]
+verify_jwt = true
+
+[functions.business-invite-get]
+verify_jwt = true
+
 [functions.business-owner-transfer]
 verify_jwt = true
 

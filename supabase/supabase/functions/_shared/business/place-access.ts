@@ -4,7 +4,10 @@
 //   superadmin  the caller's email is in public.super_admins (any place)
 //   owner       the caller's live place_members row for this place has
 //               role owner (one per place, MESITA-3120): team, Premier money
-//   editor      a live row with role editor: profile; sees Premier
+//   editor      a live row with role editor: profile, customers, vouchers,
+//               gifts, bids, cash; sees Premier (MESITA-6944)
+//   viewer      a live row with role viewer: sees the profile, Premier,
+//               views, visits and the team; changes nothing (MESITA-6944)
 //   (live = revoked_at null; expires_at is 'infinity' since MESITA-3179)
 //
 // Anyone else gets 404, never 403: whether a place exists, or who runs it,
@@ -17,14 +20,15 @@ import { json } from "../core/http.ts";
 import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import type { PendingRequestView } from "./pending-verification.ts";
 
-export type PlaceRole = "superadmin" | "owner" | "editor";
+export type PlaceRole = "superadmin" | "owner" | "editor" | "viewer";
+export type SeatRole = "owner" | "editor" | "viewer";
 
 export type ManagerRow = {
   id: string;
   place_id: string;
   consumer_id: string;
   method: "phone_match" | "phone_code" | "review" | "invite";
-  role: "owner" | "editor";
+  role: SeatRole;
   verified_at: string;
   expires_at: string;
   revoked_at: string | null;
@@ -83,7 +87,24 @@ export async function placeAccess(
   const m = await managerP;
   if (!m.ok) throw m.err;
   const row = m.row;
-  return isLiveManager(row) && row ? { role: row.role === "editor" ? "editor" : "owner", manager: row } : null;
+  return isLiveManager(row) && row ? { role: seatRole(row.role), manager: row } : null;
+}
+
+/** A seat's stored role; anything unknown reads as the least, viewer. Pure. */
+export function seatRole(role: unknown): SeatRole {
+  return role === "owner" || role === "editor" ? role : "viewer";
+}
+
+/** May this caller change the place (profile, photos) and work its guests
+ *  (customers, vouchers, gifts, bids, cash)? Everyone but a viewer
+ *  (MESITA-6944). Pure. */
+export function canEdit(role: PlaceRole): boolean {
+  return role !== "viewer";
+}
+
+/** The refusal a viewer gets on a door that changes or works the place. */
+export function viewerRefused(error = "Viewers can't change this place"): Response {
+  return json({ ok: false, code: "viewer_only", error }, 403);
 }
 
 /** May this caller manage the team and Premier money? The owner and Mesita staff. Pure. */
