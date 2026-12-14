@@ -175,10 +175,12 @@ export function CreatePage() {
       {/* The phone's Mesita header, as on Discover (MESITA-6847, Pato
           2026-12-13: "same for create"), laid over the photo's top. */}
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
+      {/* From md one rhythm (MESITA-6943, Pato: "this spacing doesn't look
+          great"): pill → title 32px, title → steps 28px, steps → field 36px. */}
       {/* White lives here, not on <main>: .guest-web sets ink on its own
           element and wins there (MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-10 md:p-10 md:text-center lg:gap-12 lg:p-14">
+      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-8 md:p-10 md:text-center lg:p-14">
         {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
             centred above the title from md. */}
         <div className="flex w-full justify-center">
@@ -189,7 +191,7 @@ export function CreatePage() {
             better"), a little above true centre to balance the pill: the
             spacer under it is the pill's height taller than the one above. */}
         <div aria-hidden className="flex-1 md:hidden" />
-        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-[18px] md:items-center md:gap-5">
+        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-[18px] md:items-center md:gap-7">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
             {t("guest.create.title")}
           </h1>
@@ -212,7 +214,7 @@ export function CreatePage() {
           {/* One white pill at every width (MESITA-6941): the field and Add
               no longer stack on a phone. */}
           <form
-            className="mt-1.5 flex w-full items-center gap-2 rounded-full bg-white p-1.5 pl-5 text-[#141414] shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-1 md:p-2 md:pl-6"
+            className="mt-1.5 flex w-full items-center gap-2 rounded-full bg-white p-1.5 pl-5 text-[#141414] shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-2 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
