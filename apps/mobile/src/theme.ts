@@ -115,13 +115,16 @@ export const colors = {
   onBidSoft: "#dce7ff",
   // Pay's light money tiles (Pato, MESITA-6971, "C06" on the colour canvas):
   // mint Buy Credits and sky Bid Credits, dark words in the same hue.
-  prepayWash: "#E3F7E8",
-  prepayInk: "#14532D",
-  prepayInkSoft: "#2F6B45",
-  bidWash: "#E6EDFD",
+  prepayWash: "#BDEFD2",
+  prepayInk: "#0F4D2C",
+  prepayInkSoft: "#1F6B42",
+  bidWash: "#C7DBFF",
   bidInk: "#1E3A8A",
-  bidInkSoft: "#3A4F8F",
+  bidInkSoft: "#2C4A9A",
   bidDeep: "#1d4ed8",
+  /** Pay tab K7 (MESITA-6983): the rose Pay Bill tile and its line. */
+  billWash: "#F9C9DA",
+  billInkSoft: "#7A3550",
   onBidWash: "rgba(255, 255, 255, 0.17)",
   onBidRest: "rgba(255, 255, 255, 0.45)",
   onInkWash: "rgba(255, 255, 255, 0.16)",
