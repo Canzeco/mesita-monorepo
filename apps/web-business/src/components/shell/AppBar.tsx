@@ -6,8 +6,9 @@
 // (#2563eb, MESITA-6691, Pato: "make this alert blue, not pink"; it was the
 // brand pink):
 // a short line, in the console's language (appbar.line), and a white
-// "Get the app" pill to mesita.ai/app, which sends each phone to its store
-// (MESITA-6620), so nothing here changes when the store links land.
+// "Get the app" pill to mesita.ai/business, the Mesita Business listing,
+// whose store buttons read Mesita Business's store addresses (MESITA-6835;
+// the apps split in MESITA-6832), so nothing here changes when they land.
 //
 // Three mounts, each inside a language provider: the sign-in page (SignIn.tsx),
 // the sign-in hop (auth/post-signin/loading.tsx) and the console frame
@@ -21,8 +22,8 @@ import { DeviceMobileIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-/** The page that sends each phone to its store (web-landing's APP_URL). */
-export const APP_URL = "https://mesita.ai/app";
+/** The Mesita Business listing, with its store buttons (web-landing's /business). */
+export const APP_URL = "https://mesita.ai/business";
 
 export function AppBar({ className }: { className?: string }) {
   const t = useT();
