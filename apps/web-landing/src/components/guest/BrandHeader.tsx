@@ -51,8 +51,8 @@ export function BrandHeader({
 }
 
 /** THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "use mesita
- *  header on top of discover … same for create"): below md only, a white
- *  56px band with the side menu's top, the wine M tile and the word Mesita
+ *  header on top of discover … same for create"): below md only, a wine
+ *  56px band (white until MESITA-6921, Pato: "add mesita header … but red") with the side menu's top, the wine M tile and the word Mesita
  *  (a link to Discover), then the page's own control at the right (Discover:
  *  the city button). Sticky by default; a page that lays it over a photo
  *  passes its own position in `className`. */
@@ -66,7 +66,7 @@ export function PhoneMesitaHeader({
   return (
     <header
       className={cn(
-        "guest-web sticky top-0 z-40 flex shrink-0 items-center justify-between gap-3 border-b border-[#ebebeb] bg-white pr-3 pl-4 text-[#141414] md:hidden",
+        "guest-web sticky top-0 z-40 flex shrink-0 items-center justify-between gap-3 bg-[#940543] pr-3 pl-4 text-white md:hidden",
         HEADER_BAND_HEIGHT,
         className,
       )}
@@ -74,10 +74,10 @@ export function PhoneMesitaHeader({
     >
       <Link
         href="/"
-        className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark
       >
-        <span className="flex size-8 items-center justify-center rounded-[9px] bg-[#940543]">
+        <span className="flex size-8 items-center justify-center rounded-[9px] bg-white/15">
           <Image src="/brand/mark-white.svg" alt="" width={20} height={20} className="size-5" />
         </span>
         Mesita
