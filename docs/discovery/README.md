@@ -12,6 +12,7 @@ The model is code, not prose: `supabase/supabase/functions/_shared/discovery/dis
 - [Signals and the Premier factor](signals.md)
 - [The score](the-score.md)
 - [Lanes and feeds](lanes-and-feeds.md)
+- [One Home list](one-home-list.md)
 - [The Home feed](home-feed.md)
 - [Admin Discovery](admin-discovery.md)
 - [Known limits](known-limits.md)
