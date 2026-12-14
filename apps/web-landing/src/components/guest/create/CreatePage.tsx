@@ -1,5 +1,6 @@
 "use client";
 
+import { ReferralsPage } from "@/components/guest/referrals/ReferralsPage";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
@@ -146,8 +147,9 @@ export function CreatePage() {
 
   const showList = term.trim().length >= 2;
   return (
+    <>
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-dvh md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-[calc(100dvh-72px)] md:justify-center"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -354,5 +356,9 @@ export function CreatePage() {
         ) : null}
       </LocalDialog>
     </main>
+    {/* Referrals inside Create (MESITA-6886, Pato: "inside create page
+        include the referrals page, not outside as a subpage"). */}
+    <ReferralsPage embedded />
+    </>
   );
 }

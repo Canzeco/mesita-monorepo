@@ -61,15 +61,16 @@ export const ROUTE_MAP = {
   business: row("/business", "app", "page", "app"),
   // Referrals (MESITA-6712): its own page, no longer only a modal.
   // The bar shows here too (MESITA-6848): without it a phone had no way out.
-  // Its own tab since MESITA-6877 (Pato: the menu is Discover · Create ·
-  // Referrals · Get App).
-  referrals: row("/referrals", "referrals", "tab", null),
+  // Inside Create since MESITA-6886 (Pato: "inside create page include the
+  // referrals page"): Create's page shows it under its own block, and this
+  // address lights Create.
+  referrals: row("/referrals", "create", "page", "create"),
   // Bid Credits is coming soon (MESITA-6839): a place's Bid Credits opens it.
   bids: row("/bids", "home", "page", "home", false),
-  // Create (MESITA-6706): one big field that opens Add a place. A page inside
-  // Discover since MESITA-6880 (Pato: "not own page, it must go inside
-  // discover"): Discover's Create bar opens it and Discover stays lit.
-  create: row("/create", "home", "page", "home"),
+  // Create (MESITA-6706): one big field that opens Add a place. A tab again
+  // since MESITA-6886 (MESITA-6880 had put it inside Discover behind a bar),
+  // with Referrals inside it.
+  create: row("/create", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;
