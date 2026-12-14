@@ -10,7 +10,7 @@ It opens on one photo and a few words, drawn by `components/guest/PhotoPage.tsx`
 
 - the title "Enjoy more and pay less." (MESITA-6851; it was "Go out for less.") and one line, "Global discovery, reservations agent, visit discounts, and send gifts. Restaurants, cafés, and bars." (MESITA-6850; it was "Discovery, reservations, discounts and gifts for local restaurants, cafés and bars across Mexico, the United States and Canada.") (MESITA-6828 set the title, Pato: the old "The app for going out." was too generic; MESITA-6830 set the line);
 - from `md`, at the right, the QR to `/app` with "For iPhone and Android." under it;
-- below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "For iPhone and Android." note as a glass chip under the line. Terms · Privacy, small and grey over a hairline, sit at the very foot of the page. From `md` those two links are in the side menu. On `/app` the phone's bottom bar is ink (`.guest-photo-bar`: white words, the lit tab a white circle with an ink icon), so the photo's black foot runs into it.
+- below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "For iPhone and Android." note as a glass chip under the line. Terms · Privacy, small and grey over a hairline, sit at the very foot of the page. From `md` those two links are in the side menu. The phone's bottom bar is white here as everywhere (MESITA-6853; it was ink while `/app` was a black photo page).
 
 The page then scrolls on, on the same black (MESITA-6812, the blocks are `children` of `PhotoPage`, drawn in `AppDownload.tsx`):
 
