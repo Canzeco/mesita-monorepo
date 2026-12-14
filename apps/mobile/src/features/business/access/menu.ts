@@ -86,23 +86,23 @@ export function tabOf(pathname: string): PlaceTab | null {
   return m && (PLACE_TABS as readonly string[]).includes(m[1]) ? (m[1] as PlaceTab) : null;
 }
 
+/** The signed-in account's face on the Account row (MESITA-6846): Google's
+ *  photo, else the initials. */
+export type Face = { photo: string | null; initials: string };
+
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: Face };
+
+/** A titled group of rows; `label` null: rows above every group (live Bids). */
+export type MenuSection = { key: string; label: string | null; rows: MenuRow[] };
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: MenuRow[] };
+export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; sections: MenuSection[] };
 
-/** Activity's pages (the web's MONITOR_TABS): one menu row lights on all
- *  of them, and one select moves between them. */
+/** Activity's pages (the web's MONITOR_TABS): each is its own row under the
+ *  Activity heading (MESITA-6846); they share the period picker. */
 export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
-
-/** The select's pages, in order: Bids only with its flag; Card payments only
- *  while it is the open one (links reach it). */
-export function performanceChoices(bidsOn: boolean, open: PlaceTab | null): PlaceTab[] {
-  const tabs = PERFORMANCE_TABS.filter((k) => k !== "card-payments" && (k !== "past-bids" || bidsOn));
-  return open === "card-payments" ? [...tabs, open] : tabs;
-}
 
 /** The pages that need payments on (MESITA-6729, the web's
  *  PAYMENTS_LOCKED_TABS): one "Set up payments" panel in place of the page
@@ -138,10 +138,12 @@ export function menuOf(input: {
   /** MESITA-6729: the payments onboarding is unfinished: Payments wears a
    *  blue "Complete" box until it is. */
   complete?: boolean;
+  /** The signed-in account's face for the Account row (MESITA-6846). */
+  face?: Face;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const account: MenuRow = { key: "account", label: "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT };
+  const account: MenuRow = { key: "account", label: "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
   const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isStaff ? "Mesita staff" : null;
   const switcher: Switcher = {
     href: PLACES,
@@ -157,36 +159,61 @@ export function menuOf(input: {
     const href = placeId ? placeHref(placeId, key) : null;
     return { key, label, icon, href, active: href ? under(href) : false };
   };
+  const lit = (key: PlaceTab, also: readonly PlaceTab[]): MenuRow => ({
+    ...tab(key),
+    active: placeId !== null && also.some((k) => under(placeHref(placeId, k))),
+  });
   return {
     account,
     switcher,
     add,
-    // Pato's canvas, 2026-12-11 (MESITA-6782, the web's MESITA-6781): Bids,
-    // Activity, Profile, Premier, Payments, General and Admin.
-    rows: [
-      // Live bids first, behind the flag, with how many are live.
-      ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      // Activity: the old Monitor pages as one row, opening Customers.
+    // Pato, 2026-12-13 (MESITA-6846, the web's twin): two titled groups.
+    // Activity: Customers · Views · Visits · Vouchers · Gifts · Payouts, one
+    // row each (Bids, the past ones, with its flag). Manage: Profile ·
+    // Premier · Payments · General · Admin. Live Bids, with its flag, above both.
+    sections: [
+      ...(input.bidsOn ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: input.liveBids ?? 0 }] }] : []),
       {
-        key: "performance",
+        key: "activity",
         label: "Activity",
-        icon: "chart-column" as const,
-        href: placeId ? placeHref(placeId, "customers") : null,
-        active: placeId !== null && PERFORMANCE_TABS.some((k) => under(placeHref(placeId, k))),
+        rows: [
+          tab("customers"),
+          tab("views"),
+          tab("visits"),
+          tab("vouchers"),
+          ...(input.bidsOn ? [tab("past-bids")] : []),
+          tab("gifts"),
+          // Card payments has no row; links reach it and Payouts lights.
+          lit("payouts", ["payouts", "card-payments"]),
+        ],
       },
-      tab("profile"),
-      tab("premier"),
-      // One Payments row, onboarded or not (MESITA-6371). A credit decision's
-      // dot first, then the blue "Complete" box while the payments onboarding
-      // is unfinished (MESITA-6729), then Connect Stripe's dot.
       {
-        ...tab("payments"),
-        ...(input.creditDot ? { dot: input.creditDot } : input.complete ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+        key: "manage",
+        label: "Manage",
+        rows: [
+          tab("profile"),
+          tab("premier"),
+          // One Payments row, onboarded or not (MESITA-6371). A credit decision's
+          // dot first, then the blue "Complete" box while the payments onboarding
+          // is unfinished (MESITA-6729), then Connect Stripe's dot.
+          {
+            ...tab("payments"),
+            ...(input.creditDot ? { dot: input.creditDot } : input.complete ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+          },
+          lit("general", UNDER_GENERAL),
+          ...(isStaff ? [tab("admin")] : []),
+        ],
       },
-      { ...tab("general"), active: placeId !== null && UNDER_GENERAL.some((k) => under(placeHref(placeId, k))) },
-      ...(isStaff ? [tab("admin")] : []),
     ],
   };
+}
+
+/** Initials for a face with no photo: the first letters of the Google name's
+ *  first two words, else the email's first letter. */
+export function initialsOf(name: string | null, email: string | null): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 0) return words.slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  return (email ?? "").trim().charAt(0).toUpperCase() || "?";
 }
 
 /** The top bar's title (the web's PhoneTop): the place's name on its own
@@ -199,7 +226,8 @@ export function titleOf(pathname: string, menu: Menu): string {
 
 /** The menu button's dot: live bids first, then a row's own news. */
 export function newsOf(menu: Menu): string | null {
-  const live = menu.rows.find((r) => r.live)?.live;
+  const rows = menu.sections.flatMap((s) => s.rows);
+  const live = rows.find((r) => r.live)?.live;
   if (live) return `${live} live ${live === 1 ? "bid" : "bids"}`;
-  return menu.rows.find((r) => r.dot)?.dot ?? null;
+  return rows.find((r) => r.dot)?.dot ?? null;
 }

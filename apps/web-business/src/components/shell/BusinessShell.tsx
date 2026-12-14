@@ -8,19 +8,20 @@
 //   │         <role>         a 52px photo, the name on up to two lines, the
 //   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
 //   └                        places and a search that finds or creates one
-//   Bids · Activity · Profile · Premier · Payments · General · Admin
-//     one flat list (MESITA-6781, Pato's canvas 2026-12-11; Inbox gone).
-//     Bids: the bids live now, behind the `bids` flag; their number sits in
-//     a wine dot on the row.
-//     Activity: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
-//     one row lit on any of them; the pills on the page move between them.
+//   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
+//   ACTIVITY  Customers · Views · Visits · Vouchers · (Bids) · Gifts · Payouts
+//   MANAGE    Profile · Premier · Payments · General · Admin
+//     two titled groups (Pato, 2026-12-13, MESITA-6846), one row per page;
+//     Activity's past Bids only with the `bids` flag. Card payments has no
+//     row (links reach it) and lights Payouts.
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then; the money
 //     pages stay locked until payments are on (MESITA-6729).
 //     Admin: Mesita super-admins only.
 //   …
-//   Account — at the foot, one row under a hairline (MESITA-6720): /account
-//            holds the email, Sign out and Open Mesita
+//   Account — at the foot, one row under a hairline (MESITA-6720), wearing
+//            the Google photo or the initials (MESITA-6846): /account holds
+//            the email, Sign out and Open Mesita
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -56,7 +57,6 @@ import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowsLeftRightIcon,
-  ChartBarIcon,
   ListIcon,
   PlusIcon,
   StorefrontIcon,
@@ -73,7 +73,6 @@ import {
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
-  MONITOR_TABS,
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsOnboarding, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
@@ -95,13 +94,19 @@ export type ShellPlace = {
   onboarded?: boolean;
 };
 
+/** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
+export type AccountFace = { photo: string | null; initials: string };
+
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number };
+type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: AccountFace };
+
+/** A titled group of rows; `label` null: rows above every group (live Bids). */
+type Section = { key: string; label: string | null; rows: Row[] };
 
 /** The Places row: the current place, or plain Places without one. */
 type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-type PlaceMenu = { rows: Row[] };
+type PlaceMenu = { sections: Section[] };
 
 /** The pages General gathers (MESITA-4528): its row lights on any of them. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings", "all"];
@@ -119,9 +124,11 @@ function menu(
   /** MESITA-6729: the payments onboarding is unfinished (payments off, or no
    *  credit line yet): Payments wears a blue "Complete" box. */
   complete = false,
+  /** The Account row's face (MESITA-6846). */
+  face: AccountFace | null = null,
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
+  const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT, ...(face ? { face } : {}) };
   const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
   const switcher: Switcher = {
     href: PLACES,
@@ -138,48 +145,53 @@ function menu(
     const href = placeId ? placeTabHref(placeId, key) : null;
     return { key, label, icon, href, active: href ? under(href) : false };
   };
+  const lit = (key: PlaceTab, also: readonly PlaceTab[]): Row => ({
+    ...tab(key),
+    active: !!placeId && also.some((k) => under(placeTabHref(placeId, k))),
+  });
   return {
     account,
     switcher,
     add,
     place: {
-      // Pato's canvas, 2026-12-11 (MESITA-6781): Bids, Activity, Profile,
-      // Premier, Payments, General (and Admin). No group labels. Activity
-      // folds the Monitor rows (Customers first, MESITA-5411; Bids with its flag,
-      // MESITA-6544); every page shows even when its capability is off
-      // (MESITA-4732).
-      rows: [
-        // Bids first, where a place opens (MESITA-6781), with how many are live.
-        ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-        // Activity: the old Monitor pages as one row (MESITA-6731).
+      // Pato, 2026-12-13 (MESITA-6846, the phone's twin): Activity and
+      // Manage, titled; every page shows even when its capability is off
+      // (MESITA-4732). Reviews lives inside Profile (MESITA-3393).
+      sections: [
+        ...(bids.on ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: bids.live }] }] : []),
         {
-          key: "performance",
+          key: "activity",
           label: "Activity",
-          icon: ChartBarIcon,
-          href: placeId ? placeTabHref(placeId, "customers") : null,
-          active: !!placeId && MONITOR_TABS.some((k) => under(placeTabHref(placeId, k))),
-        },
-        // Reviews lives inside Profile (MESITA-3393).
-        tab("profile"),
-        tab("premier"),
-        // Payments, one row whether or not the place is onboarded: the
-        // page itself shows the steps until it is (MESITA-6353; the Onboard
-        // row is gone). One quiet dot until the place's Stripe account can
-        // charge (MESITA-3384), or while Mesita's decision on a credit line
-        // request is unread (MESITA-5737).
-        // While the payments onboarding is unfinished it wears a blue
-        // "Complete" box instead (MESITA-6729), so the next step is obvious.
-        {
-          ...tab("payments"),
-          ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+          rows: [
+            tab("customers"),
+            tab("views"),
+            tab("visits"),
+            tab("vouchers"),
+            ...(bids.on ? [tab("past-bids")] : []),
+            tab("gifts"),
+            // Card payments (/money) has no row; links reach it and Payouts lights.
+            lit("payouts", ["payouts", "money"]),
+          ],
         },
         {
-          ...tab("general"),
-          active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),
+          key: "manage",
+          label: "Manage",
+          rows: [
+            tab("profile"),
+            tab("premier"),
+            // Payments, one row whether or not the place is onboarded
+            // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
+            // blue "Complete" box while onboarding is unfinished (MESITA-6729),
+            // else Connect Stripe's dot (MESITA-3384).
+            {
+              ...tab("payments"),
+              ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+            },
+            lit("general", UNDER_GENERAL),
+            // Mesita staff only (MESITA-4534); the page 404s for anyone else.
+            ...(isSuperAdmin ? [tab("admin")] : []),
+          ],
         },
-        // Its own page under General, Mesita staff only (MESITA-4534, Pato:
-        // "admin must be its own page"); the page 404s for anyone else.
-        ...(isSuperAdmin ? [tab("admin")] : []),
       ],
     },
   };
@@ -238,9 +250,13 @@ function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
   const inner = (
     <>
-      <span className="flex w-5 shrink-0 justify-center">
-        {/* Solid on the open page (Pato, MESITA-3235). */}
-        <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
+      <span className="flex w-6 shrink-0 justify-center">
+        {row.face ? (
+          <FaceDot face={row.face} />
+        ) : (
+          // Solid on the open page (Pato, MESITA-3235).
+          <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
+        )}
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
@@ -278,6 +294,20 @@ function RailRow({ row }: { row: Row }) {
     >
       {inner}
     </Link>
+  );
+}
+
+/** The account's face, 24px round (MESITA-6846): Google's photo, else the
+ *  initials. Google's photo host refuses some referrers, so none is sent. */
+function FaceDot({ face }: { face: AccountFace }) {
+  if (face.photo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={face.photo} alt="" referrerPolicy="no-referrer" className="size-6 rounded-full object-cover" />;
+  }
+  return (
+    <span className="bg-(--rail-pill) text-foreground grid size-6 place-items-center rounded-full text-[0.625rem] font-bold" aria-hidden>
+      {face.initials}
+    </span>
   );
 }
 
@@ -339,10 +369,13 @@ export function BusinessShell({
   places,
   isSuperAdmin,
   bids = false,
+  face = null,
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
+  /** The signed-in account's face on the Account row (MESITA-6846). */
+  face?: AccountFace | null;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
   children: React.ReactNode;
@@ -375,6 +408,7 @@ export function BusinessShell({
     creditDecisionDot(placeId),
     { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
     complete,
+    face,
   );
 
   // Below lg (MESITA-6327): the menu is open on the page it was opened on, so
@@ -426,8 +460,9 @@ export function BusinessShell({
         : placeId && pathname.startsWith(`${PLACES}/`)
           ? switcher.name
           : "Mesita";
-  const liveNow = place.rows.find((r) => r.live)?.live;
-  const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (place.rows.find((r) => r.dot)?.dot ?? null);
+  const allRows = place.sections.flatMap((s) => s.rows);
+  const liveNow = allRows.find((r) => r.live)?.live;
+  const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (allRows.find((r) => r.dot)?.dot ?? null);
 
   return (
     <div className="min-h-dvh">
@@ -477,9 +512,14 @@ export function BusinessShell({
             <div role="group" aria-label="Place">
               <PlaceCard s={switcher} />
             </div>
-            <div role="group" aria-label="Pages" className="mt-5 flex flex-col gap-0.5">
-              {place.rows.map((r) => <RailRow key={r.key} row={r} />)}
-            </div>
+            {place.sections.map((s) => (
+              <div key={s.key} role="group" aria-label={s.label ?? "Bids"} className="mt-5 flex flex-col gap-0.5">
+                {s.label ? (
+                  <span className="type-eyebrow text-muted-foreground px-3.5 pb-1">{s.label}</span>
+                ) : null}
+                {s.rows.map((r) => <RailRow key={r.key} row={r} />)}
+              </div>
+            ))}
           </div>
           {/* The foot (MESITA-6720, Pato: "remove the ugly two buttons below
               and just call it Account"): one menu row, Account, above a

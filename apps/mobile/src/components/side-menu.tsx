@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,9 +13,9 @@ import { businessColors as colors, radius, space, type as roles, weight } from "
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
 // (MESITA-6536, MESITA-6782): the word; the place
-// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); one flat list of monochrome
-// rows (MESITA-6735, the web's MESITA-6731: no group labels), the open page a soft grey pill; at the foot one Account row
-// (MESITA-6720), where the switch to the guest app lives. A row, the scrim or
+// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); then the rows in two titled
+// groups, Activity and Manage (Pato, 2026-12-13, MESITA-6846), the open page a soft grey pill; at the foot one
+// Account row (MESITA-6720) wearing the account's photo or initials, where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
 
 export const MENU_WIDTH = 288;
@@ -31,8 +32,13 @@ export type MenuItem = {
   badge?: string;
   /** Live bids now: a wine round count. */
   live?: number;
+  /** The Account row's face: the photo, else the initials, in place of the icon. */
+  face?: { photo: string | null; initials: string };
   onPress: (() => void) | null;
 };
+
+/** A group of rows under its small title; `label` null: no title. */
+export type MenuSection = { key: string; label: string | null; rows: MenuItem[] };
 
 export type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
 
@@ -41,11 +47,11 @@ type Props = {
   onClose: () => void;
   onWordmark: () => void;
   place: MenuPlace;
-  rows: MenuItem[];
+  sections: MenuSection[];
   account: MenuItem;
 };
 
-export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Props) {
+export function SideMenu({ open, onClose, onWordmark, place, sections, account }: Props) {
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
@@ -104,11 +110,18 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
               <Pill icon="arrow-left-right" label="Switch place" active={place.active} onPress={close(place.onPress)} />
             </View>
           </View>
-          <View style={styles.group}>
-            {rows.map((row) => (
-              <Row key={row.key} row={row} onPress={row.onPress ? close(row.onPress) : null} />
-            ))}
-          </View>
+          {sections.map((section) => (
+            <View key={section.key} style={styles.group} accessibilityRole="none" accessibilityLabel={section.label ?? undefined}>
+              {section.label ? (
+                <Text role="caption" accessibilityRole="header" style={[styles.onInkSoft, styles.groupLabel]}>
+                  {section.label}
+                </Text>
+              ) : null}
+              {section.rows.map((row) => (
+                <Row key={row.key} row={row} onPress={row.onPress ? close(row.onPress) : null} />
+              ))}
+            </View>
+          ))}
         </ScrollView>
         {/* The foot (MESITA-6720, Pato: "just call it Account"): one row
             under a hairline; the switch to Mesita lives on Account. */}
@@ -138,13 +151,25 @@ function Pill({ icon, label, active = false, onPress }: { icon: IconName; label:
   );
 }
 
+/** The account's face, 24pt round: Google's photo, else the initials. */
+function Face({ face }: { face: { photo: string | null; initials: string } }) {
+  if (face.photo) return <Image source={{ uri: face.photo }} style={styles.face} contentFit="cover" accessibilityIgnoresInvertColors />;
+  return (
+    <View style={[styles.face, styles.initials]}>
+      <Text role="caption" maxFontSizeMultiplier={1} style={[styles.onInk, styles.initialsText]}>
+        {face.initials}
+      </Text>
+    </View>
+  );
+}
+
 /** Every row one size (MESITA-3153): 44pt, 15pt words, a 20pt icon slot. The
  *  open page: the grey pill, the heavier icon and word. */
 function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) {
   const inner = (
     <>
       <View style={styles.iconSlot}>
-        <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />
+        {row.face ? <Face face={row.face} /> : <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />}
       </View>
       <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
         {row.label}
@@ -214,11 +239,15 @@ const styles = StyleSheet.create({
   onInk: { color: colors.onInk },
   onInkSoft: { color: colors.onMenuSoft },
   group: { marginTop: 20, gap: 2 },
+  groupLabel: { paddingHorizontal: 14, paddingBottom: 4, textTransform: "uppercase", letterSpacing: 1.7 },
+  face: { width: 24, height: 24, borderRadius: 12, overflow: "hidden" },
+  initials: { alignItems: "center", justifyContent: "center", backgroundColor: colors.menuPill },
+  initialsText: { fontWeight: weight.bold },
   row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: radius.xl },
   pill: { backgroundColor: colors.menuRow },
   live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
   liveCount: { fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
-  iconSlot: { width: 20, alignItems: "center" },
+  iconSlot: { width: 24, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },
   on: { fontWeight: weight.semibold },
   off: { opacity: 0.4 },
