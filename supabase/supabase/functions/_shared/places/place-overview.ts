@@ -9,7 +9,7 @@
 // embedding, Google's id, the Enrich ladder and function states, and who runs
 // the place (owners, pending requests). An owner's read never carries them.
 
-import { loadEditionConfig } from "../edition/edition-config.ts";
+import { editorFieldLimits, loadEditionConfig } from "../edition/edition-config.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_PROFILE_COLUMNS } from "./place-columns.ts";
 import { readOperatorFields } from "./operator-fields.ts";
@@ -169,9 +169,9 @@ export async function buildPlaceOverview(
       .map((f) => ({ slug: f.slug, label: f.label, emoji: f.emoji, sortOrder: f.sort_order })),
     tags,
     facets: TAG_FACETS,
-    // The gallery's cap is the one a hand save obeys: Edition's number
-    // (MESITA-6908), never above Enrich's own.
-    fieldLimits: { ...ENRICH_FIELD_LIMITS, photos: { max: (await loadEditionConfig(admin)).max_gallery_photos } },
+    // The caps a hand save obeys: Edition's numbers (MESITA-6908, 6925),
+    // never above Enrich's own.
+    fieldLimits: editorFieldLimits(ENRICH_FIELD_LIMITS, await loadEditionConfig(admin)),
   };
 
   return { ok: true, overview: { place, profile } };

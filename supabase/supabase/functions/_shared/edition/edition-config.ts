@@ -7,6 +7,15 @@
 //   refused_categories  the moderation categories that refuse an edit
 //   max_photo_mb        the largest photo a place may upload
 //   max_gallery_photos  the most photos a place's gallery holds on a hand save
+//   max_description_chars  the longest description a place saves by hand
+//   max_tags            the most tags a place saves by hand
+//   max_families        the most families a place saves by hand
+//   max_guest_name_chars   the longest first or last name a guest saves
+//   instagram_photo_gap_minutes  the wait between two "Use my Instagram photo"
+//
+// The last five (MESITA-6925) were code constants on the profile edit paths;
+// docs/edition/hand-edits.md lists every hand-edit rule and why the rest stay
+// in code. Each range's ceiling is the old constant: a setting only tightens.
 //
 // A missing or bad key reads its default, so an empty blob means both checks
 // on. A settings read that fails reads the defaults too: the checks stay on.
@@ -22,6 +31,11 @@ export type EditionConfig = {
   refused_categories: ModerationCategory[];
   max_photo_mb: number;
   max_gallery_photos: number;
+  max_description_chars: number;
+  max_tags: number;
+  max_families: number;
+  max_guest_name_chars: number;
+  instagram_photo_gap_minutes: number;
 };
 
 /** The place-images bucket takes 8 MB at most, so the setting can only go lower. */
@@ -29,11 +43,30 @@ export const PHOTO_MB = { min: 1, max: 8 } as const;
 /** A gallery never holds more than Enrich's own cap. */
 export const GALLERY_PHOTOS = { min: 1, max: ENRICH_FIELD_LIMITS.photos.max } as const;
 
+/** The description's cap everywhere, Enrich included. */
+export const DESCRIPTION_CHARS = { min: 100, max: ENRICH_FIELD_LIMITS.description.max } as const;
+/** The tag cap everywhere. */
+export const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as const;
+/** The database refuses more than seven families (places_taxonomy trigger). */
+export const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max } as const;
+/** What the sign-up screen allows for a first name. */
+export const GUEST_NAME_CHARS = { min: 10, max: 60 } as const;
+/** Each copy is a paid read; once an hour was the rule (MESITA-5342). */
+export const INSTAGRAM_PHOTO_GAP_MINUTES = { min: 10, max: 1440 } as const;
+
 /** The ranges a save is refused by, sent with every answer of the section. */
 export const EDITION_LIMITS = {
   max_photo_mb: PHOTO_MB,
   max_gallery_photos: GALLERY_PHOTOS,
+  max_description_chars: DESCRIPTION_CHARS,
+  max_tags: TAGS,
+  max_families: FAMILIES,
+  max_guest_name_chars: GUEST_NAME_CHARS,
+  instagram_photo_gap_minutes: INSTAGRAM_PHOTO_GAP_MINUTES,
 } as const;
+
+/** The integer settings, each read and checked against its range. */
+const INT_KEYS = Object.keys(EDITION_LIMITS) as (keyof typeof EDITION_LIMITS)[];
 
 /** Refused from day one: sexual content, sexual content involving minors,
  *  graphic violence and self-harm. */
@@ -50,6 +83,11 @@ export const DEFAULT_EDITION_CONFIG: EditionConfig = {
   refused_categories: [...DEFAULT_REFUSED],
   max_photo_mb: PHOTO_MB.max,
   max_gallery_photos: GALLERY_PHOTOS.max,
+  max_description_chars: DESCRIPTION_CHARS.max,
+  max_tags: TAGS.max,
+  max_families: FAMILIES.max,
+  max_guest_name_chars: GUEST_NAME_CHARS.max,
+  instagram_photo_gap_minutes: 60,
 };
 
 const isCategory = (v: unknown): v is ModerationCategory =>
@@ -59,6 +97,10 @@ const isCategory = (v: unknown): v is ModerationCategory =>
 export function editionConfigFrom(raw: unknown): EditionConfig {
   const o = asRecord(raw);
   const list = o.refused_categories;
+  const ints = Object.fromEntries(INT_KEYS.map((k) => {
+    const r = EDITION_LIMITS[k];
+    return [k, Math.round(num(o[k], DEFAULT_EDITION_CONFIG[k], r.min, r.max))];
+  })) as Pick<EditionConfig, (typeof INT_KEYS)[number]>;
   return {
     check_photos: bool(o.check_photos, DEFAULT_EDITION_CONFIG.check_photos),
     check_text: bool(o.check_text, DEFAULT_EDITION_CONFIG.check_text),
@@ -66,10 +108,7 @@ export function editionConfigFrom(raw: unknown): EditionConfig {
     refused_categories: Array.isArray(list)
       ? MODERATION_CATEGORIES.filter((c) => list.includes(c))
       : [...DEFAULT_REFUSED],
-    max_photo_mb: Math.round(num(o.max_photo_mb, DEFAULT_EDITION_CONFIG.max_photo_mb, PHOTO_MB.min, PHOTO_MB.max)),
-    max_gallery_photos: Math.round(
-      num(o.max_gallery_photos, DEFAULT_EDITION_CONFIG.max_gallery_photos, GALLERY_PHOTOS.min, GALLERY_PHOTOS.max),
-    ),
+    ...ints,
   };
 }
 
@@ -101,17 +140,11 @@ export function validateEditionChanges(sent: unknown): EditionChanges {
     }
     changes.refused_categories = MODERATION_CATEGORIES.filter((c) => list.includes(c));
   }
-  if (has("max_photo_mb")) {
-    if (!isIntIn(o.max_photo_mb, PHOTO_MB)) {
-      return { ok: false, error: `max_photo_mb must be an integer ${PHOTO_MB.min}-${PHOTO_MB.max}` };
-    }
-    changes.max_photo_mb = o.max_photo_mb;
-  }
-  if (has("max_gallery_photos")) {
-    if (!isIntIn(o.max_gallery_photos, GALLERY_PHOTOS)) {
-      return { ok: false, error: `max_gallery_photos must be an integer ${GALLERY_PHOTOS.min}-${GALLERY_PHOTOS.max}` };
-    }
-    changes.max_gallery_photos = o.max_gallery_photos;
+  for (const key of INT_KEYS) {
+    if (!has(key)) continue;
+    const range = EDITION_LIMITS[key];
+    if (!isIntIn(o[key], range)) return { ok: false, error: `${key} must be an integer ${range.min}-${range.max}` };
+    changes[key] = o[key] as number;
   }
   return { ok: true, changes };
 }
@@ -130,4 +163,25 @@ export async function loadEditionConfig(admin: SupabaseClient): Promise<EditionC
     console.error(`[edition] settings read threw, defaults used: ${e instanceof Error ? e.message : String(e)}`);
     return editionConfigFrom(null);
   }
+}
+
+/** The caps the place save obeys (buildPlaceUpdate's PlaceEditLimits). */
+export function placeEditLimits(c: EditionConfig) {
+  return {
+    galleryMax: c.max_gallery_photos,
+    descriptionMax: c.max_description_chars,
+    tagsMax: c.max_tags,
+    familiesMax: c.max_families,
+  };
+}
+
+/** The editor's counters (business-place-get's fieldLimits) follow the save. */
+export function editorFieldLimits<T extends Record<string, unknown>>(base: T, c: EditionConfig) {
+  return {
+    ...base,
+    description: { max: c.max_description_chars },
+    tagsPerPlace: { max: c.max_tags },
+    familiesPerPlace: { max: c.max_families },
+    photos: { max: c.max_gallery_photos },
+  };
 }

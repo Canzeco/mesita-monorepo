@@ -14,10 +14,17 @@ import { applyMediaUpdates } from "./place-media-update.ts";
 import { readFamilyKeysBody } from "./place-families-body.ts";
 import { phoneDigits } from "../core/phone.ts";
 
-const MAX_DESCRIPTION_LEN = ENRICH_FIELD_LIMITS.description.max;
 
 export const READ_ONLY_FIELDS = ["category", "category_label", "google_types", "google_source_types"] as const;
-const MAX_TAGS = ENRICH_FIELD_LIMITS.tagsPerPlace.max;
+
+/** The caps a hand save obeys: Edition's settings (MESITA-6908, 6925). A
+ *  missing one is the code's own cap, never above it. */
+export type PlaceEditLimits = {
+  galleryMax?: number;
+  descriptionMax?: number;
+  tagsMax?: number;
+  familiesMax?: number;
+};
 
 export type UpdateBody = {
   id?: string;
@@ -81,10 +88,12 @@ const fail = (response: Response) => ({ ok: false as const, response });
 export function buildPlaceUpdate(
   body: UpdateBody,
   families: readonly PlaceFamily[],
-  /** The most photos the gallery holds: Edition's setting (MESITA-6908). */
-  galleryMax?: number,
+  limits: PlaceEditLimits = {},
 ): ({ ok: true } & PlaceUpdate) | { ok: false; response: Response } {
   const update: Record<string, unknown> = {};
+  const capped = (sent: number | undefined, code: number) => Math.min(sent ?? code, code);
+  const MAX_DESCRIPTION_LEN = capped(limits.descriptionMax, ENRICH_FIELD_LIMITS.description.max);
+  const MAX_TAGS = capped(limits.tagsMax, ENRICH_FIELD_LIMITS.tagsPerPlace.max);
   if ("hours" in body) {
     const cleaned = sanitiseHours(body.hours);
     if (cleaned === "invalid") {
@@ -116,7 +125,7 @@ export function buildPlaceUpdate(
     }
     update.phone = raw;
   }
-  const mediaError = applyMediaUpdates(body, update, galleryMax);
+  const mediaError = applyMediaUpdates(body, update, limits.galleryMax);
   if (mediaError) return { ok: false, response: mediaError };
   
   // External + social URLs — each optional, each validated to https://.
@@ -139,7 +148,7 @@ export function buildPlaceUpdate(
   // Place-redesign editable fields.
   if ("description" in body) {
     if (typeof body.description === "string" && body.description.trim().length > MAX_DESCRIPTION_LEN) {
-      return fail(json({ ok: false, error: "description too long" }, 400));
+      return fail(json({ ok: false, code: "description_too_long", error: "description too long", max: MAX_DESCRIPTION_LEN }, 400));
     }
     update.description = optString(body.description, MAX_DESCRIPTION_LEN);
   }
@@ -152,12 +161,12 @@ export function buildPlaceUpdate(
       (raw ?? []).filter((t): t is string => typeof t === "string").map((t) => t.trim()).filter(Boolean),
     )];
     if (tags.length > MAX_TAGS) {
-      return fail(json({ ok: false, error: `at most ${MAX_TAGS} tags` }, 400));
+      return fail(json({ ok: false, code: "too_many_tags", error: `at most ${MAX_TAGS} tags`, max: MAX_TAGS }, 400));
     }
     // An unknown slug is refused by the taxonomy trigger.
     update.tags = tags;
   }
-  // Mesita Families (MESITA-2893): the operator's 1–5 of the twenty-five. Validated
+  // Mesita Families (MESITA-2893): the operator's few of the twenty-five. Validated
   // against the live vocabulary here, so the 400 names the slug instead of the
   // trigger's bare "unknown family"; the handler writes them on place_profiles,
   // because the profiles view's INSTEAD OF trigger drops family_keys.
@@ -166,7 +175,7 @@ export function buildPlaceUpdate(
     if (families.length === 0) {
       return fail(json({ ok: false, error: "Family vocabulary unavailable" }, 500));
     }
-    const read = readFamilyKeysBody(body.family_keys, families);
+    const read = readFamilyKeysBody(body.family_keys, families, limits.familiesMax);
     if (!read.ok) return fail(json(read.body, read.status));
     familyKeys = read.keys;
   }

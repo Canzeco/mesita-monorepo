@@ -158,3 +158,12 @@ Deno.test("guest save: a flagged name writes nothing; switched off, the save lan
   assertEquals(off.writes, ["rpc.consumer_write"]);
   await ok.body?.cancel();
 });
+
+Deno.test("guest save: a name is cut to Edition's length before it is checked or saved (MESITA-6925)", async () => {
+  const db = fakeAdmin({ consumers: guest });
+  const e = edition({ ok: true, flagged: [] }, { ...DEFAULT_EDITION_CONFIG, max_guest_name_chars: 10 });
+  const res = await updateProfile(ctxFor(db.admin), { first_name: "Abcdefghij-overflow" }, { edition: e.deps });
+  const sent = JSON.stringify(e.calls);
+  assertEquals([sent.includes("Abcdefghij"), sent.includes("overflow")], [true, false]);
+  await res.body?.cancel();
+});

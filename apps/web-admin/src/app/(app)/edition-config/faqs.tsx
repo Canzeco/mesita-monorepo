@@ -68,6 +68,11 @@ export const EDITION_FAQS: readonly Faq[] = [
   },
   {
     q: "When does a change here apply?",
-    a: <p>From the next upload or save. Photos and text already on Mesita are not checked again.</p>,
+    a: (
+      <p>
+        From the next upload or save. Photos and text already on Mesita are not checked again, and a place that holds
+        more tags, families or photos than a lowered cap keeps them until it next saves that field.
+      </p>
+    ),
   },
 ];

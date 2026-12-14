@@ -102,3 +102,9 @@ Deno.test("Use my Instagram photo: once an hour at most (MESITA-5342)", () => {
   assertEquals(photoAskWaitMinutes("2026-12-01T11:59:30Z", now), 60);
   assertEquals(photoAskWaitMinutes("2026-12-01T11:30:00Z", now), 30);
 });
+
+Deno.test("Use my Instagram photo: Edition's wait replaces the hour (MESITA-6925)", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  assertEquals(photoAskWaitMinutes("2026-12-01T11:30:00Z", now, 10 * 60_000), 0);
+  assertEquals(photoAskWaitMinutes("2026-12-01T11:30:00Z", now, 120 * 60_000), 90);
+});
