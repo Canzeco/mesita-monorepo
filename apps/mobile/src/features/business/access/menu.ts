@@ -100,9 +100,17 @@ export type Switcher = { href: string; active: boolean; name: string; photo: str
 
 export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; sections: MenuSection[] };
 
-/** Activity's pages (the web's MONITOR_TABS): each is its own row under the
- *  Activity heading (MESITA-6846); they share the period picker. */
+/** Activity's pages (the web's MONITOR_TABS): one menu row lights on all
+ *  of them, and one select moves between them (MESITA-6878, back from
+ *  MESITA-6846's one row each). */
 export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+
+/** The select's pages, in order: Bids only with its flag; Card payments only
+ *  while it is the open one (links reach it). */
+export function performanceChoices(bidsOn: boolean, open: PlaceTab | null): PlaceTab[] {
+  const tabs = PERFORMANCE_TABS.filter((k) => k !== "card-payments" && (k !== "past-bids" || bidsOn));
+  return open === "card-payments" ? [...tabs, open] : tabs;
+}
 
 /** The pages that need payments on (MESITA-6729, the web's
  *  PAYMENTS_LOCKED_TABS): one "Set up payments" panel in place of the page
@@ -167,30 +175,24 @@ export function menuOf(input: {
     account,
     switcher,
     add,
-    // Pato, 2026-12-13 (MESITA-6846, the web's twin): two titled groups.
-    // Activity: Customers · Views · Visits · Vouchers · Gifts · Payouts, one
-    // row each (Bids, the past ones, with its flag). Manage: Profile ·
-    // Premier · Payments · General · Admin. Live Bids, with its flag, above both.
+    // Pato, 2026-12-13 (MESITA-6878, the web's twin, undoing MESITA-6846's
+    // two titled groups): one flat list, Bids · Activity · Profile ·
+    // Premier · Payments · General, then Admin for Mesita staff.
     sections: [
-      ...(input.bidsOn ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: input.liveBids ?? 0 }] }] : []),
       {
-        key: "activity",
-        label: "Activity",
+        key: "main",
+        label: null,
         rows: [
-          tab("customers"),
-          tab("views"),
-          tab("visits"),
-          tab("vouchers"),
-          ...(input.bidsOn ? [tab("past-bids")] : []),
-          tab("gifts"),
-          // Card payments has no row; links reach it and Payouts lights.
-          lit("payouts", ["payouts", "card-payments"]),
-        ],
-      },
-      {
-        key: "manage",
-        label: "Manage",
-        rows: [
+          // Live bids first, behind the flag, with how many are live.
+          ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
+          // Activity: one row lit on any of its pages, opening Customers; the
+          // page's picker moves between them.
+          {
+            ...lit("customers", PERFORMANCE_TABS),
+            key: "performance",
+            label: "Activity",
+            icon: "chart-column" as const,
+          },
           tab("profile"),
           tab("premier"),
           // One Payments row, onboarded or not (MESITA-6371). A credit decision's
