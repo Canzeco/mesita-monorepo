@@ -205,6 +205,11 @@ export type SocialConfig = {
   halfLifeHours: number;
   followerCap: number;
   unknownFollowers: number;
+  /** Home › Social's ranking at a point (MESITA-6938):
+   *  score = (1/2)^(age hours / feedHalfLifeHours) × Proximity. */
+  feedHalfKm: number;
+  feedDistanceExp: number;
+  feedHalfLifeHours: number;
 };
 export const SOCIAL_LATEST_EVENTS_MIN = 1;
 export const SOCIAL_LATEST_EVENTS_MAX = 500;
@@ -222,11 +227,28 @@ export const SOCIAL_LIKES_LABELS: Record<SocialLikesKey, string> = {
   followerCap: "Follower cap",
   unknownFollowers: "Followers when unknown",
 };
+/** The server's `SOCIAL_FEED_BOUNDS` (MESITA-6938): the lanes' Proximity
+ *  bounds and a whole number of hours. */
+export const SOCIAL_FEED_BOUNDS = {
+  feedHalfKm: { min: 0.1, max: 100, decimals: 2 },
+  feedDistanceExp: { min: 0, max: 10, decimals: 1 },
+  feedHalfLifeHours: { min: 1, max: 8760, decimals: 0 },
+} as const;
+export type SocialFeedKey = keyof typeof SOCIAL_FEED_BOUNDS;
+export const SOCIAL_FEED_KEYS = Object.keys(SOCIAL_FEED_BOUNDS) as SocialFeedKey[];
+export const SOCIAL_FEED_LABELS: Record<SocialFeedKey, string> = {
+  feedHalfKm: "Half distance (km)",
+  feedDistanceExp: "Distance exponent",
+  feedHalfLifeHours: "Recency half-life (h)",
+};
 export const DEFAULT_SOCIAL: SocialConfig = {
   latestEvents: 100,
   halfLifeHours: 48,
   followerCap: 10_000,
   unknownFollowers: 100,
+  feedHalfKm: 10,
+  feedDistanceExp: 3,
+  feedHalfLifeHours: 24,
 };
 
 /** Why a Social save is refused before it is sent, or null: each likes
@@ -239,6 +261,16 @@ export function socialLikesError(social: SocialConfig): string | null {
     const v: unknown = social?.[k];
     if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
       return `${SOCIAL_LIKES_LABELS[k]} must be a whole number from ${min} to ${max}`;
+    }
+  }
+  for (const k of SOCIAL_FEED_KEYS) {
+    const { min, max, decimals } = SOCIAL_FEED_BOUNDS[k];
+    const v: unknown = social?.[k];
+    const f = 10 ** decimals;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max || Math.round(v * f) / f !== v) {
+      return decimals === 0
+        ? `${SOCIAL_FEED_LABELS[k]} must be a whole number from ${min} to ${max}`
+        : `${SOCIAL_FEED_LABELS[k]} must be from ${min} to ${max}, at most ${decimals} decimal${decimals === 1 ? "" : "s"}`;
     }
   }
   return null;
@@ -645,6 +677,9 @@ function coerceSocial(raw: unknown): SocialConfig {
     halfLifeHours: likes("halfLifeHours"),
     followerCap: likes("followerCap"),
     unknownFollowers: likes("unknownFollowers"),
+    feedHalfKm: bounds(s.feedHalfKm, DEFAULT_SOCIAL.feedHalfKm, SOCIAL_FEED_BOUNDS.feedHalfKm),
+    feedDistanceExp: bounds(s.feedDistanceExp, DEFAULT_SOCIAL.feedDistanceExp, SOCIAL_FEED_BOUNDS.feedDistanceExp),
+    feedHalfLifeHours: bounds(s.feedHalfLifeHours, DEFAULT_SOCIAL.feedHalfLifeHours, SOCIAL_FEED_BOUNDS.feedHalfLifeHours),
   };
 }
 

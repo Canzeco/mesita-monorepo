@@ -293,7 +293,15 @@ Deno.test("social keeps latestEvents and the likes parameters; the retired engin
   const cfg = normalizeDiscoveryConfig({
     social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
   });
-  assertEquals(cfg.social, { latestEvents: 100, halfLifeHours: 48, followerCap: 10_000, unknownFollowers: 100 });
+  assertEquals(cfg.social, {
+    latestEvents: 100,
+    halfLifeHours: 48,
+    followerCap: 10_000,
+    unknownFollowers: 100,
+    feedHalfKm: 10,
+    feedDistanceExp: 3,
+    feedHalfLifeHours: 24,
+  });
   assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 0 } }).social.latestEvents, 1);
   assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 30.4 } }).social.latestEvents, 30);
 });
@@ -597,7 +605,7 @@ Deno.test("social: a config with no likes keys reads 48, 10000 and 100; latestEv
   assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 30 } }).social.latestEvents, 30);
   assertEquals(
     normalizeDiscoveryConfig({ social: { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 },
+    { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 },
   );
 });
 

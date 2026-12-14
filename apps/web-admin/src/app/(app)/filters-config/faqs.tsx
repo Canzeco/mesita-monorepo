@@ -36,6 +36,7 @@ const USES: readonly [string, string][] = [
   ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
   ["Buy Credits", "Buy Credits Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Pay Bill", "Pay Bill Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
+  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are in the Social card's Feed ranking."],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how

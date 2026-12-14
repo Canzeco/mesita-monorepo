@@ -813,7 +813,15 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
 
   const ok = await save({ halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 });
   assertEquals(ok.status, 200);
-  const landed = { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 };
+  const landed = {
+    latestEvents: 30,
+    halfLifeHours: 24,
+    followerCap: 5000,
+    unknownFollowers: 50,
+    feedHalfKm: 10,
+    feedDistanceExp: 3,
+    feedHalfLifeHours: 24,
+  };
   assertEquals((row.discovery_config as Row).social, landed);
   assertEquals(((await body(ok)).config as Row).social, landed);
 

@@ -12,7 +12,7 @@
 //                       `params.mix`; its Map section's pins and dots → two `map` keys
 //   Map                 reload timing → two `map` keys
 //   Search bars         the guest bar and the Admin & Business bar, one Save
-//   Social              Home › Social's length and the likes ranking → `social`
+//   Social              Home › Social's length and order, and the likes ranking → `social`
 //   (How ranking works is the FAQs' first questions since MESITA-5280.)
 //
 // Each card saves only its own slices (BOX_SLICES, pinned by actions.test.ts),
@@ -61,6 +61,11 @@ import {
   SOCIAL_LIKES_BOUNDS,
   SOCIAL_LIKES_LABELS,
   type SocialLikesKey,
+  SOCIAL_FEED_BOUNDS,
+  SOCIAL_FEED_KEYS,
+  SOCIAL_FEED_LABELS,
+  type SocialConfig,
+  type SocialFeedKey,
   MAP_DOTS_SHOWN_MIN,
   MAP_PLACES_SHOWN_MAX,
   MAP_PLACES_SHOWN_MIN,
@@ -912,6 +917,24 @@ const LIKES_HINTS: Record<SocialLikesKey, string> = {
 };
 const LIKES_FIELDS = ["halfLifeHours", "followerCap", "unknownFollowers"] as const satisfies readonly SocialLikesKey[];
 
+// Feed ranking (MESITA-6938, Pato: "half distance de 10 y distance exponent
+// de 3 sin límite de radio"). Its numbers live in `social` beside the likes
+// ranking, so this card saves them: the Lanes card saves only the lanes'
+// recipes.
+const FEED_HINTS: Record<SocialFeedKey, string> = {
+  feedHalfKm: "Proximity is ½ this far from the guest's point. No radius: farther events only sink.",
+  feedDistanceExp: "How fast Proximity falls past the half distance; 0 leaves distance out.",
+  feedHalfLifeHours: "An event this many hours old counts half as much as a new one.",
+};
+
+/** What the feed's numbers do, from the card as edited. */
+export function socialFeedEffect(social: SocialConfig): string {
+  const h = social.feedHalfKm;
+  const far = 3 * h;
+  const day = Math.pow(0.5, 24 / social.feedHalfLifeHours);
+  return `½ at ${h} km · ${Number(far.toFixed(2))} km ×${fmtProx(proximityAt(far, h, social.feedDistanceExp))} · a day old ×${fmtProx(day)}`;
+}
+
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.social);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
@@ -926,7 +949,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="Home › Social's length, and how a place's likes are ranked for the Home preview."
+      subtitle="Home › Social's length and order, and how a place's likes are ranked for the Home preview."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -940,6 +963,33 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
           hint="How many of the newest events the Social feed shows, then it ends."
           onChange={(latestEvents) => set({ latestEvents })}
         />
+      </div>
+      <div className="mt-6">
+        <Group title="Feed ranking">
+          <Meta>
+            The feed holds the newest events (Latest events shown) and orders them. A point: no radius,
+            Score = Recency × Proximity. A city: the city&apos;s circle, newest first. No location: newest first.
+          </Meta>
+          <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+            Social: Score = (1/2)^(age hours / half-life) × 1 ÷ (1 + (distance ÷ half distance)^exponent)
+          </code>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {SOCIAL_FEED_KEYS.map((k) => (
+              <NumberField
+                key={k}
+                label={SOCIAL_FEED_LABELS[k]}
+                value={cfg.social[k]}
+                min={SOCIAL_FEED_BOUNDS[k].min}
+                max={SOCIAL_FEED_BOUNDS[k].max}
+                decimals={SOCIAL_FEED_BOUNDS[k].decimals > 0}
+                disabled={off}
+                hint={FEED_HINTS[k]}
+                onChange={(v) => set({ [k]: v })}
+              />
+            ))}
+          </div>
+          <Meta>Effect: {socialFeedEffect(cfg.social)}</Meta>
+        </Group>
       </div>
       <div className="mt-6">
         <Group title="Likes ranking">

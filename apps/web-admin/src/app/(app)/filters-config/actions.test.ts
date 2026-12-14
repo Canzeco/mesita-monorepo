@@ -460,7 +460,7 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
   const social = (b: Blob) => rec(b.social);
 
   it("Half-life 24 is read back as 24 after a reload, and the rest of `social` is unchanged", async () => {
-    const srv = server({ ...storedBlob(), social: { latestEvents: 80, halfLifeHours: 48, followerCap: 5000, unknownFollowers: 7 } });
+    const srv = server({ ...storedBlob(), social: { latestEvents: 80, halfLifeHours: 48, followerCap: 5000, unknownFollowers: 7, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 } });
     const live = coerceConfig(srv.stored);
     const r = await updateDiscoveryConfig(
       { ...editedEverywhere(live), social: { ...live.social, halfLifeHours: 24 } },
@@ -468,13 +468,16 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
       srv.updatedAt,
     );
     expect(r.ok).toBe(true);
-    expect(social(srv.stored)).toEqual({ latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 7 });
+    expect(social(srv.stored)).toEqual({ latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 7, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
     const reloaded = await getDiscoveryConfig();
     expect(reloaded.ok && reloaded.config.social).toEqual({
       latestEvents: 80,
       halfLifeHours: 24,
       followerCap: 5000,
       unknownFollowers: 7,
+      feedHalfKm: 10,
+      feedDistanceExp: 3,
+      feedHalfLifeHours: 24,
     });
     // Nothing outside `social` moved.
     expect(coerceConfig(srv.stored).chat.prompt).toBe("live prompt");
@@ -510,11 +513,14 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
   it.each(Object.entries(BOX_SLICES).filter(([box]) => box !== "social"))(
     "the %s card leaves the likes parameters as stored",
     async (_box, slices) => {
-      const stored = { latestEvents: 80, halfLifeHours: 12, followerCap: 5000, unknownFollowers: 7 };
+      const stored = { latestEvents: 80, halfLifeHours: 12, followerCap: 5000, unknownFollowers: 7, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 };
       const srv = server({ ...storedBlob(), social: stored });
       const live = coerceConfig(srv.stored);
       await updateDiscoveryConfig(
-        { ...editedEverywhere(live), social: { latestEvents: 9, halfLifeHours: 99, followerCap: 9, unknownFollowers: 9 } },
+        {
+          ...editedEverywhere(live),
+          social: { ...live.social, latestEvents: 9, halfLifeHours: 99, followerCap: 9, unknownFollowers: 9 },
+        },
         [...slices],
         srv.updatedAt,
       );

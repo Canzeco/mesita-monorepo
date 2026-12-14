@@ -13,15 +13,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { haversineKm } from "../core/geo.ts";
-import {
-  type ActivityRow,
-  anonymousFeedEvents,
-  type FeedEvent,
-  feedEvents,
-  nearYou,
-} from "./place-activity.ts";
+import { type ActivityRow, anonymousFeedEvents, type FeedEvent, feedEvents } from "./place-activity.ts";
 import { type Card, readCards, readViewer, withInstagramProof } from "./place-activity-read.ts";
-import { loadDiscoveryConfig, NO_SCREEN_RADIUS_KM } from "../discovery/discovery-config.ts";
+import { loadDiscoveryConfig, type SocialConfig } from "../discovery/discovery-config.ts";
+import { proximityFromDistance } from "../discovery/pipeline-signals.ts";
 import { finiteOrNull } from "../core/input.ts";
 import { type FeedCursor, openCursor, sealCursor } from "./activity-cursor.ts";
 import { readBlockedMembers } from "./social-blocks.ts";
@@ -30,7 +25,48 @@ const PAGE_ITEMS = 20;
 const SCAN_ROWS = 50;
 const MAX_SCANS = 6;
 
-export type ActivityFeedBody = { lat?: number; lng?: number; before?: unknown; place_id?: string; shown?: number };
+/** Scans of SCAN_ROWS the ranked pool may read: 1,000 rows, twice the
+ *  largest Latest events cap. */
+const POOL_MAX_SCANS = 20;
+/** A ranked page's cursor carries this kind: it names a position, not a row. */
+export const RANKED_CURSOR_KIND = "ranked";
+/** A city's circle, km: the bounds Home's city question takes. */
+const CITY_RADIUS_MAX_KM = 200;
+
+export type ActivityFeedBody = {
+  lat?: number;
+  lng?: number;
+  /** A picked city's circle around lat/lng (MESITA-6938): only events at
+   *  places inside it, newest first, no distance on the row. */
+  radiusKm?: number;
+  before?: unknown;
+  place_id?: string;
+  shown?: number;
+};
+
+type Ranked = FeedEvent & { distanceKm: number | null; place: Card };
+
+/** Recency × Proximity (MESITA-6938): a day-old event at the guest's point
+ *  scores ½ at a 24 h half-life; the same event at the half distance ¼. */
+export function socialScore(
+  ageHours: number,
+  distanceKm: number | null,
+  social: Pick<SocialConfig, "feedHalfKm" | "feedDistanceExp" | "feedHalfLifeHours">,
+  hasPoint: boolean,
+): number {
+  const recency = Math.pow(0.5, Math.max(0, ageHours) / social.feedHalfLifeHours);
+  if (!hasPoint) return recency;
+  const proximity = distanceKm == null ? 0 : proximityFromDistance(distanceKm, social.feedHalfKm, social.feedDistanceExp);
+  return recency * proximity;
+}
+
+/** Sort by score, highest first; equal scores keep the pool's order (newest first). */
+export function rankPool<T>(pool: T[], score: (item: T) => number): T[] {
+  return pool
+    .map((item, i) => ({ item, i, s: score(item) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map(({ item }) => item);
+}
 
 /** One page of the Social feed, all places near the guest or one place's. */
 export async function listActivityFeed(
@@ -56,7 +92,8 @@ export async function listActivityFeed(
   if (before != null && opened == null && user) return json({ ok: false, error: "before is not a cursor" }, 400);
   const shown = typeof body.shown === "number" && Number.isFinite(body.shown) ? Math.max(0, Math.floor(body.shown)) : 0;
   const delivered = opened ? opened.n : user ? 0 : shown;
-  const latest = placeId ? Number.POSITIVE_INFINITY : (await loadDiscoveryConfig(admin)).social.latestEvents;
+  const social = placeId ? null : (await loadDiscoveryConfig(admin)).social;
+  const latest = social ? social.latestEvents : Number.POSITIVE_INFINITY;
   const room = latest - delivered;
   if (room <= 0) return json({ ok: true, viewer, items: [], next: null });
   const pageItems = Math.min(PAGE_ITEMS, room);
@@ -66,6 +103,13 @@ export async function listActivityFeed(
     const blocks = await readBlockedMembers(admin, user.id);
     if (!blocks.ok) return json({ ok: false, error: blocks.error }, 500);
     hidden = blocks.hidden;
+  }
+
+  if (!placeId) {
+    return await rankedFeed(
+      { admin, user, serviceKey, canSee, hidden, viewer, who },
+      { body, lat, lng, hasPoint, opened, delivered, social: social! },
+    );
   }
 
   const items: Array<FeedEvent & { distanceKm: number | null; place: Card }> = [];
@@ -105,7 +149,6 @@ export async function listActivityFeed(
         ? haversineKm(lat, lng, finiteOrNull(place.lat), finiteOrNull(place.lng))
         : Number.POSITIVE_INFINITY;
       const distanceKm = Number.isFinite(km) ? km : null;
-      if (!placeId && !nearYou(distanceKm, NO_SCREEN_RADIUS_KM, hasPoint)) continue;
       if (skip > 0) {
         skip--;
         continue;
@@ -139,5 +182,104 @@ export async function listActivityFeed(
     viewer,
     items,
     next: cursor ? await next(cursor, delivered + items.length) : null,
+  });
+}
+
+/** Home › Social, ranked (MESITA-6938). The pool is the newest
+ *  `latestEvents` events the viewer may see, read once at `asOf`. At a point
+ *  they are ordered by Recency × Proximity with no radius; with no point by
+ *  time alone; in a city's circle by time alone, and the row carries no
+ *  distance. A page is a slice of that order: the sealed cursor holds the
+ *  pool's time and how many events were delivered, so an event newer than the
+ *  first read waits for the next refresh and the order never shifts while the
+ *  guest scrolls. */
+async function rankedFeed(
+  ctx: {
+    admin: SupabaseClient;
+    user: AuthedUser | null;
+    serviceKey: string;
+    canSee: boolean;
+    hidden: Set<string>;
+    viewer: "member" | "anonymous";
+    who: { viewer: string; scope: string };
+  },
+  input: {
+    body: ActivityFeedBody;
+    lat: number | null;
+    lng: number | null;
+    hasPoint: boolean;
+    opened: FeedCursor | null;
+    delivered: number;
+    social: SocialConfig;
+  },
+): Promise<Response> {
+  const { admin, user, serviceKey, canSee, hidden, viewer, who } = ctx;
+  const { body, lat, lng, hasPoint, opened, delivered, social } = input;
+  const radius = finiteOrNull(body.radiusKm);
+  const city = hasPoint && radius != null && radius > 0 ? Math.min(radius, CITY_RADIUS_MAX_KM) : null;
+  const asOf = opened?.at ?? new Date().toISOString();
+  const asOfMs = Date.parse(asOf);
+
+  const pool: Array<Ranked & { ageHours: number }> = [];
+  let cursor: { at: string; consumerId: string; placeId: string; kind: string } | null = null;
+  for (let scan = 0; scan < POOL_MAX_SCANS && pool.length < social.latestEvents; scan++) {
+    const feedRes = await admin.rpc("place_activity_feed", {
+      p_limit: SCAN_ROWS,
+      ...(cursor
+        ? {
+          p_before: cursor.at,
+          p_before_consumer: cursor.consumerId,
+          p_before_place: cursor.placeId,
+          p_before_kind: cursor.kind,
+        }
+        : {}),
+    });
+    if (feedRes.error) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error.message);
+    const rawRows = await withInstagramProof(admin, (feedRes.data ?? []) as ActivityRow[]);
+    // Events written after the pool's time belong to the next refresh.
+    const rows = rawRows.filter((row) =>
+      !(user && hidden.has(row.consumer_id)) && !(Date.parse(row.created_at) > asOfMs)
+    );
+    const events = rows.flatMap((row) => {
+      const [e] = user ? feedEvents([row], user.id, canSee) : anonymousFeedEvents([row]);
+      return e ? [{ row, e }] : [];
+    });
+    const cardsRes = await readCards(admin, [...new Set(events.map(({ e }) => e.placeId))]);
+    if (!cardsRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", cardsRes.error);
+    for (const { row, e } of events) {
+      const place = cardsRes.cards.get(e.placeId);
+      if (!place) continue;
+      const km = hasPoint ? haversineKm(lat!, lng!, finiteOrNull(place.lat), finiteOrNull(place.lng)) : NaN;
+      const distanceKm = Number.isFinite(km) ? km : null;
+      if (city != null && (distanceKm == null || distanceKm > city)) continue;
+      const ageHours = (asOfMs - Date.parse(row.created_at)) / 3_600_000;
+      pool.push({ ...e, distanceKm: city != null ? null : distanceKm, place, ageHours: Number.isFinite(ageHours) ? ageHours : 0 });
+      if (pool.length === social.latestEvents) break;
+    }
+    if (rawRows.length < SCAN_ROWS) break;
+    const last = rawRows[rawRows.length - 1];
+    cursor = { at: last.created_at, consumerId: last.consumer_id, placeId: last.place_id ?? "", kind: last.kind };
+  }
+
+  // A city and no point read newest first; a point ranks (MESITA-6938).
+  const ordered = city == null && hasPoint
+    ? rankPool(pool, (it) => socialScore(it.ageHours, it.distanceKm, social, true))
+    : pool;
+  const page = ordered.slice(delivered, delivered + PAGE_ITEMS).map(({ ageHours: _age, ...it }) => it);
+  const n = delivered + page.length;
+  return json({
+    ok: true,
+    viewer,
+    items: page,
+    next: n < ordered.length && page.length > 0
+      ? await sealCursor(serviceKey, {
+        at: asOf,
+        consumerId: "",
+        placeId: "",
+        kind: RANKED_CURSOR_KIND,
+        n,
+        ...who,
+      } satisfies FeedCursor)
+      : null,
   });
 }
