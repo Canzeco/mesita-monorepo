@@ -11,7 +11,7 @@ import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useActiveLocation } from "@/features/discovery";
+import { cityOf, cityRadiusKm, useActiveLocation } from "@/features/discovery";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -164,7 +164,14 @@ export function FeedScreen({
 }) {
   const t = useT();
   const location = useActiveLocation().location;
-  const point = location ? { lat: location.lat, lng: location.lng } : null;
+  // A CITY KEEPS ITS CIRCLE (MESITA-6938): its centre and radius, read newest
+  // first; a point is ranked by recency × proximity with no radius.
+  const city = cityOf(location);
+  const point = city
+    ? { lat: city.lat, lng: city.lng, radiusKm: cityRadiusKm(city) }
+    : location
+      ? { lat: location.lat, lng: location.lng }
+      : null;
   // NEW POSTS COUNT LIVE, AND LOAD WHEN THE GUEST ASKS (MESITA-5814, the
   // web's MESITA-5798): each feed:all event adds one to the strip; the list
   // never moves by itself until the guest taps the strip, comes back to the
@@ -185,7 +192,7 @@ export function FeedScreen({
     else if (countsAsNew(event.id, shownPlaces.current)) setHeld((n) => n + 1);
   }, focused);
   const queryClient = useQueryClient();
-  const queryKey = ["social", point?.lat ?? null, point?.lng ?? null];
+  const queryKey = ["social", point?.lat ?? null, point?.lng ?? null, point?.radiusKm ?? null];
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam, signal }) => listFeed(point, pageParam, signal),

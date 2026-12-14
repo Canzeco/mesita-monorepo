@@ -73,10 +73,21 @@ const itemSchema = z
 /** `cursor` is the page after this one (MESITA-5994), or null at the end. */
 export type FeedPage = { items: FeedItem[]; next: string | null; cursor: ActivityCursor | null; blocked: string | null };
 
-export function listFeed(point: { lat: number; lng: number } | null, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<FeedPage> {
+/** `point` is Home's location; a picked city sends its centre and its
+ *  circle's `radiusKm`, and the server keeps that circle, newest first
+ *  (MESITA-6938). A point alone is ranked by recency × proximity. */
+export function listFeed(
+  point: { lat: number; lng: number; radiusKm?: number } | null,
+  cursor: ActivityCursor = FIRST_ACTIVITY_PAGE,
+  signal?: AbortSignal,
+): Promise<FeedPage> {
   return callEdge(
     "consumer-activity-list",
-    { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...pagingBody(cursor) },
+    {
+      ...(point ? { lat: point.lat, lng: point.lng } : {}),
+      ...(point?.radiusKm ? { radiusKm: point.radiusKm } : {}),
+      ...pagingBody(cursor),
+    },
     z.object({
       items: z.array(itemSchema).catch([]),
       next: text,
