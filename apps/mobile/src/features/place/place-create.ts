@@ -100,7 +100,7 @@ export function defaultPlan(options: readonly PlaceCreateOption[]): PlaceCreateP
   return options.find((o) => o.recommended)?.plan ?? (options.some((o) => o.plan === 1) ? 1 : (options[0]?.plan ?? 0));
 }
 
-/** "US$50": dollars, never a bare "$" (it reads as pesos). */
+/** "US$20": dollars, never a bare "$" (it reads as pesos). */
 export function placeCreatePrice(amountCents: number): string {
   return moneyLabel(amountCents, "USD");
 }

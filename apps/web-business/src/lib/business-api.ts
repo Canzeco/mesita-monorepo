@@ -137,7 +137,7 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
 }
 
 // ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
-// "Add place" (US$50) / "Add place with Premier" (US$250) before payment (MESITA-6697, MESITA-6759), the same
+// "Add place" (US$20) / "Add place with Premier" (US$200) before payment (MESITA-6697, MESITA-6759), the same
 // paid add as the phone's consumer door (business-place-create's `action`s).
 // Every amount is the server's; nothing here computes money.
 

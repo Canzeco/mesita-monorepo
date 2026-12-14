@@ -25,8 +25,8 @@ import { PartnerCodeField } from "./partner-code-field";
 
 // THE PAID ADD (MESITA-6289, the web's GeneratePlaceDialog paid card,
 // MESITA-5180/5745/5761). "Add {name} to Mesita", the price (or the three
-// products to pick from: "Add place" US$50 and "Add place with Premier"
-// US$250, MESITA-6697), the partner code off either one (MESITA-6759), then
+// products to pick from: "Add place" US$20 and "Add place with Premier"
+// US$200, MESITA-6697, MESITA-6951), the partner code off either one (MESITA-6759), then
 // "Pay {price} · Add to Mesita". With Premier as a subscription (MESITA-6466)
 // Standard is picked first, Pro and Max say when and at what they renew, and
 // the partner code field is gone (referral discounts do not apply). Only the start's Checkout answer opens
