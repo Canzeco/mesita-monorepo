@@ -1,9 +1,9 @@
 "use client";
 
 import {
+  ArrowUpRight,
   Banknote,
   Compass,
-  Gift,
   Globe,
   type LucideIcon,
   MapPin,
@@ -11,9 +11,9 @@ import {
   Tag,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
-import { PhoneMesitaHeader } from "./BrandHeader";
 import {
   APP_STORE_URL,
   BUSINESS_APP_STORE_URL,
@@ -29,10 +29,15 @@ import { APP_URL, AppQr } from "./AppQr";
 //
 // Phone: the photo fills the top with only the slogan on it, white; under
 // it, on white, the app's name (the wine Mesita tile, "Mesita for …", where
-// it runs), what it does in a hairline grid (2×2 for consumers, two side by
-// side for business) and the black store buttons over a hairline, then the
-// bottom bar. One screen that never scrolls ("make it not scrollable"):
-// the photo gives up the room the rest needs. The wine Mesita header tops it (MESITA-6921).
+// it runs), what it does and the black store buttons over a hairline, then
+// the bottom bar. One screen that never scrolls ("make it not scrollable"):
+// the photo gives up the room the rest needs.
+// THE CANVAS OF 2026-12-14 04:45 (MESITA-6984, Pato: "instead of the
+// headers, put Mesita for Businesses and download the app … same for Mesita
+// for Consumers"): on a phone the wine header names the app and says how to
+// get it, so the sheet drops its name row; what it does is rows split by
+// hairlines (Consumers: three UVPs, "better just mention 3"); the store
+// buttons carry an outbound arrow ("like external links").
 // From md: two halves under the top menu, the photo (a rounded card, the
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
@@ -65,6 +70,41 @@ export function AndroidMark() {
   );
 }
 
+/** THE PHONE'S HEADER ON AN APP PAGE (MESITA-6984): the wine band, the
+ *  Mesita tile (a link to Discover), the app's name and how to download it.
+ *  Below md only; from md the top menu and the name row take over. */
+function AppHeader({ name, line }: { name: string; line: string }) {
+  return (
+    <header
+      className="guest-web sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 bg-[#940543] px-5 text-white md:hidden"
+      data-phone-mesita-header
+    >
+      <Link
+        href="/"
+        aria-label="Mesita"
+        className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] bg-white/[0.18] outline-none focus-visible:ring-2 focus-visible:ring-white"
+        data-home-wordmark
+      >
+        <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
+      </Link>
+      <div className="min-w-0">
+        <p className="truncate text-xl leading-6 font-extrabold tracking-[-0.02em] text-white">{name}</p>
+        <p className="truncate text-[12.5px] leading-[17px] text-white/[0.88]">{line}</p>
+      </div>
+    </header>
+  );
+}
+
+// An outbound arrow on every store button (MESITA-6984); three in a row on a
+// phone (Businesses) leave no room for it, so "Android" stays whole.
+const OUT = (
+  <ArrowUpRight
+    aria-hidden
+    className="size-[15px] shrink-0 opacity-70 [.three_&]:hidden md:size-[17px] md:[.three_&]:block"
+    strokeWidth={2.4}
+  />
+);
+
 // Black, white words; 58px with larger words from md ("the buttons to
 // small"). Three on a phone (Business) take 15px words and tighter gaps,
 // so "Android" fits at 375px (MESITA-6893).
@@ -76,6 +116,7 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
     <>
       {icon}
       <span className="truncate">{label}</span>
+      {OUT}
     </>
   );
   return href ? (
@@ -96,7 +137,6 @@ const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
     { key: "find", Icon: Compass },
     { key: "book", Icon: Phone },
     { key: "save", Icon: Tag },
-    { key: "gift", Icon: Gift },
   ],
   business: [
     { key: "discovery", Icon: MapPin },
@@ -114,12 +154,14 @@ export function AppListing({ kind }: { kind: Kind }) {
       className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid md:h-[calc(100dvh-72px)] md:grid-cols-2 md:gap-12 md:px-10 md:py-8 lg:gap-16 lg:px-20"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
-      {/* The phone's wine Mesita header, as on every guest page (MESITA-6921). */}
-      <PhoneMesitaHeader />
+      <AppHeader
+        name={t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}
+        line={t(consumer ? "guest.apps.listing.consumerHeader" : "guest.apps.listing.businessHeader")}
+      />
       {/* THE PHOTO, the slogan on it and nothing else ("I like the idea of a
           clean image"): friends under the Cerro de la Silla, or a chef-owner
           in his busy restaurant. */}
-      <section className="relative isolate flex min-h-0 flex-1 flex-col justify-end overflow-hidden bg-[#141414] px-5 pb-5 text-white md:rounded-[28px] md:p-10">
+      <section className="relative isolate flex min-h-0 flex-1 flex-col justify-end overflow-hidden bg-[#141414] px-5 pb-[46px] text-white md:rounded-[28px] md:p-10">
         <Image
           src={consumer ? "/guest/app-consumer.webp" : "/guest/app-business.webp"}
           alt=""
@@ -137,9 +179,11 @@ export function AppListing({ kind }: { kind: Kind }) {
         </h1>
       </section>
 
-      <div className="flex shrink-0 flex-col px-5 pt-4 pb-4 md:justify-center md:gap-7 md:p-0">
-        {/* THE APP'S NAME: the wine Mesita tile, the name, where it runs. */}
-        <div className="flex items-center gap-3 pb-3 md:gap-4 md:pb-0">
+      {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
+      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-7 md:rounded-none md:bg-transparent md:p-0">
+        {/* THE APP'S NAME, from md only (a phone's header carries it,
+            MESITA-6984): the wine Mesita tile, the name, where it runs. */}
+        <div className="hidden items-center gap-4 md:flex">
           <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#940543] md:size-16 md:rounded-[17px]">
             <Image src="/brand/mark-white.svg" alt="" width={30} height={30} className="size-[30px] md:size-9" />
           </span>
@@ -153,27 +197,33 @@ export function AppListing({ kind }: { kind: Kind }) {
           </span>
         </div>
 
-        {/* WHAT IT DOES: two columns of grey tiles joined by thin white
-            seams (MESITA-6897, Pato picked B: "put uvps inside joined
-            boxes"; a phone too since MESITA-6919). */}
-        <ul className="grid grid-cols-2 gap-[3px] overflow-hidden rounded-[18px] md:rounded-[22px]">
-          {FEATURES[kind].map(({ key, Icon }) => (
-            <li key={key} className="flex flex-col gap-1.5 bg-[#f6f5f4] p-3 md:gap-3 md:p-[22px]">
-              <span className="flex items-center gap-2 text-sm leading-tight font-bold md:gap-3 md:text-[17px]">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#940543] md:size-9 md:rounded-[10px]">
-                  <Icon aria-hidden className="size-4 md:size-[19px]" strokeWidth={2} />
-                </span>
-                {t(`guest.apps.listing.${key}.title`)}
+        {/* WHAT IT DOES: rows split by hairlines (MESITA-6984, the canvas;
+            joined grey tiles since MESITA-6897 before it). */}
+        <ul className="flex flex-col">
+          {FEATURES[kind].map(({ key, Icon }, i) => (
+            <li
+              key={key}
+              className={`flex gap-3 py-2.5 md:gap-4 md:py-4 ${i ? "border-t border-[#ececea]" : ""}`}
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#fef2f4] text-[#940543] md:size-11 md:rounded-[13px]">
+                <Icon aria-hidden className="size-[19px] md:size-[22px]" strokeWidth={2} />
               </span>
-              <span className="text-[12.5px] leading-snug text-[#5d5d5d] md:text-[15px]">
-                {t(`guest.apps.listing.${key}.line`)}
+              <span className="flex min-w-0 flex-col">
+                <span className="text-[15px] leading-5 font-bold md:text-[17px] md:leading-6">
+                  {t(`guest.apps.listing.${key}.title`)}
+                </span>
+                <span className="text-[13.5px] leading-[19px] text-[#5c5c5c] md:text-[15px] md:leading-[22px]">
+                  {t(`guest.apps.listing.${key}.line`)}
+                </span>
               </span>
             </li>
           ))}
         </ul>
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing"). */}
-        <div className={`flex pt-3 md:gap-3 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}>
+        <div
+          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}
+        >
           <Store
             href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
             icon={<AppleMark />}
@@ -188,6 +238,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             <a href={BUSINESS_WEB} className={BUTTON}>
               <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
               <span className="truncate">{t("guest.apps.platform.web")}</span>
+              {OUT}
             </a>
           )}
         </div>

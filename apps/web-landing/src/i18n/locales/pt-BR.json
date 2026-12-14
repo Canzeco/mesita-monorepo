@@ -13,8 +13,8 @@
       "referrals": "Referrals",
       "create": "Adicionar",
       "consumer": "Usuário",
-      "consumerApp": "App de usuário",
-      "businessApp": "App de negócio"
+      "consumerApp": "Usuários",
+      "businessApp": "Negócios"
     },
     "getApp": {
       "title": "Baixe os apps da Mesita",
@@ -187,9 +187,11 @@
       "listing": {
         "consumerFor": "Para iPhone e Android.",
         "businessFor": "Para iPhone, Android e a web.",
+        "consumerHeader": "Baixe o app para iPhone e Android.",
+        "businessHeader": "Baixe o app, ou use na web.",
         "find": { "title": "Global Discovery", "line": "Todos os restaurantes, cafés e bares perto de você, com fotos e avaliações." },
         "book": { "title": "Reservations Agent", "line": "Esqueça a ligação. Nossa IA liga para o lugar e reserva sua mesa." },
-        "save": { "title": "Discount Credits", "line": "Compre crédito em um lugar e ganhe até 20% a mais para gastar lá." },
+        "save": { "title": "Prepaid Discounts", "line": "Pague antecipado em um lugar e ganhe até 20% a mais para gastar lá, ou dê de presente a um amigo." },
         "gift": { "title": "Gift Credits", "line": "Envie a um amigo parte do seu crédito em um lugar. Um link, e é dele." },
         "discovery": { "title": "Place Discovery", "line": "Clientes por perto encontram seu lugar quando escolhem onde comer. Fazer o Claim é grátis." },
         "prepaid": { "title": "Prepaid Sales", "line": "Clientes fiéis pagam hoje por refeições que vão comer depois. Sem banco, sem empréstimo." }
