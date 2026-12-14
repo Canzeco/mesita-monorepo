@@ -181,12 +181,12 @@
         "addLine": "Add it now. An AI builds its profile from the web in seconds.",
         "consumerFor": "For iPhone and Android.",
         "businessFor": "For iPhone, Android and the web.",
-        "find": { "title": "Global Discovery", "line": "The best and nearest restaurants, cafés and bars." },
-        "book": { "title": "Reservations Agent", "line": "An AI voice agent calls the place and books your table." },
-        "save": { "title": "Discount Credits", "line": "Buy ahead at a place and get extra credit." },
-        "gift": { "title": "Gift Credits", "line": "Send a friend credit as a link." },
-        "discovery": { "title": "Place Discovery", "line": "Be found when guests are choosing where to go." },
-        "prepaid": { "title": "Prepaid Sales", "line": "Get paid before the meal. Regulars buy credit, you serve it later." }
+        "find": { "title": "Global Discovery", "line": "Find the best restaurants, cafés and bars near you, in any city." },
+        "book": { "title": "Reservations Agent", "line": "Pick a time. An AI calls the place for you and books your table." },
+        "save": { "title": "Discount Credits", "line": "Buy credit at a place you like and get up to 20% extra to spend there." },
+        "gift": { "title": "Gift Credits", "line": "Send a friend credit at any place as a link. It covers their meal." },
+        "discovery": { "title": "Place Discovery", "line": "Guests nearby see your place while they decide where to eat." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Guests buy credit at your place ahead. You get the money now; they eat later." }
       },
       "more": {
         "eyebrow": "In the app",
