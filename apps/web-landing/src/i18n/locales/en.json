@@ -176,6 +176,16 @@
       "forBusinesses": "Mesita for Business",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "For iPhone and Android.",
+      "listing": {
+        "consumerFor": "For iPhone and Android.",
+        "businessFor": "For iPhone, Android and the web.",
+        "find": { "title": "Global Discovery", "line": "The best and nearest restaurants, cafés and bars." },
+        "book": { "title": "Reservations Agent", "line": "An AI voice agent calls the place and books your table." },
+        "save": { "title": "Discount Credits", "line": "Buy ahead at a place and get extra credit." },
+        "gift": { "title": "Gift Credits", "line": "Send a friend credit as a link." },
+        "discovery": { "title": "Place Discovery", "line": "Be found when guests are choosing where to go." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Get paid before the meal. Regulars buy credit, you serve it later." }
+      },
       "more": {
         "eyebrow": "In the app",
         "title": "Everything for a night out, in one app.",

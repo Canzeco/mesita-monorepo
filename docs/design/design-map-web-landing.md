@@ -40,7 +40,7 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
 
 ## For business
 
-`/business` is its own page for restaurants, cafés and bars (`components/guest/business/BusinessPage.tsx`), in white, grey and ink with wine accents, not the pink landing. Below `md` it draws its own sticky wine header (the mark, Mesita, Home, Search, Business, App); from `md` the shell's side menu is its menu.
+`/app` and `/business` are the Consumer App and Business App listings (`components/guest/AppListing.tsx`, MESITA-6889): on white, a photo with the slogan, the wine Mesita tile and the app's name, a hairline grid of what it does and black store buttons; one screen under the shell's menus.
 
 ## Where the code lives
 
