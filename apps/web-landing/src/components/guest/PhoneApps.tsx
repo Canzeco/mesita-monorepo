@@ -84,6 +84,7 @@ function Get({ href, icon, label }: { href: string | null; icon: ReactNode; labe
 function Card({
   photo,
   photoPosition = "object-center",
+  zoomOut = false,
   audience,
   audienceIcon: AudienceIcon,
   audienceClass,
@@ -94,6 +95,7 @@ function Card({
 }: {
   photo: string;
   photoPosition?: string;
+  zoomOut?: boolean;
   audience: string;
   audienceIcon: LucideIcon;
   audienceClass: string;
@@ -107,7 +109,17 @@ function Card({
       className="relative isolate flex min-h-[300px] flex-1 flex-col justify-end overflow-hidden rounded-[20px] bg-[#141414] p-5 text-white"
       {...{ [data]: true }}
     >
-      <Image src={photo} alt="" fill sizes="100vw" className={`-z-20 object-cover ${photoPosition}`} />
+      {zoomOut ? (
+        // ZOOMED OUT (MESITA-6859, Pato: "zoom out there"): the whole photo,
+        // never cropped, on the right over a blurred copy of itself, so a
+        // wide card shows him at full figure, not his face.
+        <>
+          <Image src={photo} alt="" fill sizes="100vw" className="-z-20 scale-110 object-cover blur-2xl" />
+          <Image src={photo} alt="" fill sizes="100vw" className="-z-20 object-contain object-right" />
+        </>
+      ) : (
+        <Image src={photo} alt="" fill sizes="100vw" className={`-z-20 object-cover ${photoPosition}`} />
+      )}
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.94),rgba(0,0,0,0.78)_40%,rgba(0,0,0,0.25)_68%,rgba(0,0,0,0)_85%)]"
@@ -167,7 +179,7 @@ export function PhoneApps() {
       <Card
         // A happy chef-owner at the pass (MESITA-6855, generated).
         photo="/guest/business-owner.webp"
-        photoPosition="object-[50%_20%]"
+        zoomOut
         audience={t("guest.apps.forBusinesses")}
         audienceIcon={Store}
         audienceClass="bg-[#940543] text-white"
