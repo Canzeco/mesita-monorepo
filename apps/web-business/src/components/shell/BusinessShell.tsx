@@ -20,7 +20,7 @@
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720): /account
-//            holds the email, Sign out and Switch to Mesita Guest
+//            holds the email, Sign out and Open Mesita
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -483,7 +483,7 @@ export function BusinessShell({
           </div>
           {/* The foot (MESITA-6720, Pato: "remove the ugly two buttons below
               and just call it Account"): one menu row, Account, above a
-              hairline. The switch to Mesita Guest lives on the Account page. */}
+              hairline. Open Mesita lives on the Account page. */}
           <div className="border-border mt-2 flex shrink-0 flex-col border-t pt-2">
             <RailRow row={account} />
           </div>

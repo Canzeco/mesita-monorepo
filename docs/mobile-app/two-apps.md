@@ -8,7 +8,7 @@
 
 | | Mesita | Mesita Business |
 | --- | --- | --- |
-| Name | Mesita (Dev, Preview) | Mesita Business (Dev, Preview) |
+| Name | Mesita (Mesita Dev for the development client) | Mesita Business (Mesita Business Dev) |
 | Bundle id, package | `com.mesita.consumer` (`.dev`) | `com.mesita.business` (`.dev`) |
 | Scheme | `mesita`, `mesita-dev` | `mesita-business`, `mesita-business-dev` |
 | Route tree | `src/app` | `src/app-business` |

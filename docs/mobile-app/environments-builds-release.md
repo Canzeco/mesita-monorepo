@@ -9,10 +9,10 @@ There is one backend (no staging) and three variants of the app: a development c
 | Variant | Name | Bundle id | Scheme |
 | --- | --- | --- | --- |
 | `development` | Mesita Dev | `com.mesita.consumer.dev` | `mesita-dev` |
-| `preview` | Mesita Preview | `com.mesita.consumer` | `mesita` |
+| `preview` | Mesita | `com.mesita.consumer` | `mesita` |
 | `production` | Mesita | `com.mesita.consumer` | `mesita` |
 
-The development client has its own id so it installs beside the real app. The EAS project is `canzeco`'s. `eas.json` has four build profiles:
+The development client has its own id and a "Dev" name so it installs beside the real app; preview and production are named exactly Mesita and Mesita Business (Pato, 2026-12-14, MESITA-6837). The EAS project is `canzeco`'s. `eas.json` has four build profiles:
 
 - `development`: the dev client, for the iOS simulator and as an Android APK, channel `development`. Never for a physical iPhone, which would need device registration at a prompt.
 - `simulator`: the preview variant built for the iOS simulator (and an APK), channel `preview`, so Maestro opens the app and not the dev launcher.

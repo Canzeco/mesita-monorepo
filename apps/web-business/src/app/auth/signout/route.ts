@@ -37,9 +37,9 @@ function confirmPage(url: URL): NextResponse {
   const action = `/auth/signout${reasonOf(url)}`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Sign out · Mesita for places</title></head>
+<meta name="robots" content="noindex"><title>Sign out · Mesita Business</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:24rem;margin:20vh auto;padding:0 1rem;text-align:center">
-<p>Sign out of Mesita for places?</p>
+<p>Sign out of Mesita Business?</p>
 <form method="post" action="${action}"><button type="submit" style="padding:.6rem 1.4rem;border-radius:999px;border:0;background:#111;color:#fff;font-size:1rem">Sign out</button></form>
 <p><a href="/">Stay signed in</a></p>
 </body></html>`;
