@@ -9,6 +9,9 @@ Deno.test("periodSince: week and month start on the place's calendar", () => {
   assertEquals(periodSince("week", "America/Mexico_City", now)?.toISOString(), "2026-12-07T06:00:00.000Z");
   assertEquals(periodSince("month", "America/Mexico_City", now)?.toISOString(), "2026-12-01T06:00:00.000Z");
   assertEquals(periodSince("90d", "America/Mexico_City", now)?.toISOString(), "2026-09-10T03:00:00.000Z");
+  // MESITA-6861: the rolling windows count back from now, whatever the weekday.
+  assertEquals(periodSince("7d", "America/Mexico_City", now)?.toISOString(), "2026-12-02T03:00:00.000Z");
+  assertEquals(periodSince("30d", "America/Mexico_City", now)?.toISOString(), "2026-11-09T03:00:00.000Z");
   assertEquals(periodSince("all", "America/Mexico_City", now), null);
   // A Monday is its own week's start.
   assertEquals(periodSince("week", "America/Mexico_City", new Date("2026-12-07T18:00:00Z"))?.toISOString(), "2026-12-07T06:00:00.000Z");

@@ -1,12 +1,15 @@
-// The Analytics pages' period (MESITA-6728, Pato 2026-12-11: "this week,
-// forever, the last 90 days … a quick selector"). One word from the page,
-// turned into the first instant it covers, on the place's own calendar: a
-// week starts Monday at midnight there, a month on the 1st. The server
+// The Analytics pages' period (MESITA-6728, Pato 2026-12-11: "a quick
+// selector"). One word from the page, turned into the first instant it
+// covers. Since MESITA-6861 (Pato, 2026-12-13: "if you say this week, if it's
+// Tuesday it might be confusing") the pages offer rolling windows: Last 7
+// days (7d), Last 30 days (30d), Last 90 days (90d), All time. `week` and
+// `month` stay for phone builds that still send them: a week from Monday at
+// midnight, a month from the 1st, on the place's calendar. The server
 // filters both the rows and the numbers by it; the page never sums.
 
 import { zoneDay, zonedInstant, zoneMonthStart, zoneOr } from "../core/local-time.ts";
 
-export const MONITOR_PERIODS = ["week", "month", "90d", "all"] as const;
+export const MONITOR_PERIODS = ["7d", "30d", "90d", "all", "week", "month"] as const;
 export type MonitorPeriod = (typeof MONITOR_PERIODS)[number];
 
 export function isMonitorPeriod(v: unknown): v is MonitorPeriod {
@@ -17,6 +20,8 @@ export function isMonitorPeriod(v: unknown): v is MonitorPeriod {
 export function periodSince(period: MonitorPeriod, zone: string | null | undefined, now: Date): Date | null {
   const z = zoneOr(zone);
   if (period === "all") return null;
+  if (period === "7d") return new Date(now.getTime() - 7 * 86_400_000);
+  if (period === "30d") return new Date(now.getTime() - 30 * 86_400_000);
   if (period === "90d") return new Date(now.getTime() - 90 * 86_400_000);
   if (period === "month") return zoneMonthStart(now, z);
   // week: back to Monday of the place's current calendar day.

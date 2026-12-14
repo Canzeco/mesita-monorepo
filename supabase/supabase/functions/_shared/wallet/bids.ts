@@ -642,7 +642,7 @@ export function parseBidListBody(body: Record<string, unknown>):
   const scope = body.scope ?? "full";
   if (scope !== "live" && scope !== "full") return { ok: false, field: "scope", error: "scope must be live or full" };
   // MESITA-6754: History and the four numbers follow the page's period.
-  if (body.period != null && !isMonitorPeriod(body.period)) return { ok: false, field: "period", error: "period must be week, month, 90d or all" };
+  if (body.period != null && !isMonitorPeriod(body.period)) return { ok: false, field: "period", error: "period must be 7d, 30d, 90d or all" };
   const period: MonitorPeriod = isMonitorPeriod(body.period) ? body.period : "all";
   const b = body.before;
   if (b === undefined || b === null) return { ok: true, scope, before: null, period };

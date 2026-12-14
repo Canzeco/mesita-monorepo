@@ -37,7 +37,7 @@ serveJson("business-place-customers-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const b = bodyRes.body;
   if (!isUuid(b.place_id)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
+  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
   const before = (b.before ?? null) as { owed?: unknown; last_seen?: unknown; key?: unknown } | null;
   if (
