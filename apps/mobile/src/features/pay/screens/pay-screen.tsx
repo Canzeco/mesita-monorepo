@@ -106,12 +106,16 @@ export function PayScreen({
 
   return (
     <View style={styles.page}>
-      {/* THE PAY PAGE (MESITA-6779, the canvas Pato approved): no header, the
-          grey page from the status bar down. A live bid first, then Pay Bill
-          as one wide wine tile (See your bill while a bill is open), green
-          Buy Credits beside blue Bid Credits, the Method and Tickets half
-          tiles, and the white My Credits box. */}
+      {/* THE PAY PAGE (MESITA-6779; E2, MESITA-6985): no header, a white page
+          from the status bar down. The grey Method and Tickets half tiles,
+          a live bid, Pay Bill (See your bill while a bill is open), Buy
+          Credits beside Bid Credits, then the grey My Credits box. */}
       <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }]}>
+        {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
+        <View style={styles.pair}>
+          <MethodTile enabled focused={focused} onPress={onMethod} />
+          <HalfTile icon="ticket" title="Tickets" line={t("pay.seeAll")} onPress={onTickets} />
+        </View>
         {live && bids.data ? (
           <LiveBidRow
             time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
@@ -165,12 +169,13 @@ export function PayScreen({
             </Pressable>
           ) : null}
         </View>
-        <View style={styles.pair}>
-          <MethodTile enabled focused={focused} onPress={onMethod} />
-          <HalfTile icon="ticket" title="Tickets" line={t("pay.seeAll")} onPress={onTickets} />
-        </View>
         <View style={styles.box}>
-          <Text role="payTitle" accessibilityRole="header" style={styles.boxTitle}>{t("pay.myCredits")}</Text>
+          <View style={styles.boxHead}>
+            <View style={styles.boxMark}>
+              <Icon strokeWidth={2} name="wallet" size={18} />
+            </View>
+            <Text role="payTitle" accessibilityRole="header">{t("pay.myCredits")}</Text>
+          </View>
           {credits.isError ? (
             <View style={styles.middle}>
               <Text role="label">{t("pay.wallet.creditsFailed")}</Text>
@@ -189,6 +194,9 @@ export function PayScreen({
                 <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.centered}>{t("pay.card.confirming")}</Text>
               ) : (
                 <>
+                  <View style={styles.emptyMark}>
+                    <Icon strokeWidth={2} name="wallet" size={24} />
+                  </View>
                   <Text role="payTitle" style={styles.centered}>{t("pay.emptyTitle")}</Text>
                   <Text role="small" tone="muted" style={styles.centered}>{t("pay.emptyLine")}</Text>
                 </>
@@ -356,7 +364,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { textAlign: "center" },
   digits: { fontVariant: ["tabular-nums"] },
-  page: { flex: 1, backgroundColor: colors.page },
+  page: { flex: 1, backgroundColor: colors.paper },
   body: { flex: 1 },
   bodyContent: { flexGrow: 1, paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.sm },
   live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
@@ -371,15 +379,18 @@ const styles = StyleSheet.create({
   percent: { fontWeight: weight.bold },
   pair: { flexDirection: "row", gap: space.sm },
   half: { flex: 1 },
-  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.paper },
-  chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
+  chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
-  box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.paper, overflow: "hidden" },
-  boxTitle: { paddingHorizontal: 20, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  // E2: light grey boxes on the white page, My Credits led by a wallet mark.
+  box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
+  boxHead: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
+  boxMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  emptyMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", marginBottom: space.sm },
   rows: { padding: space.sm, gap: space.sm },
   row: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
-  another: { backgroundColor: colors.fill, borderColor: colors.fill, paddingRight: space.md },
+  another: { backgroundColor: colors.paper, borderColor: colors.paper, paddingRight: space.md },
   bone: { backgroundColor: colors.bone },
   photo: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.bone },
   plus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },

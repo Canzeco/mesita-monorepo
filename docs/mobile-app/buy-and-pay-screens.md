@@ -4,7 +4,7 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The Pay tab
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`) holds the live bid while there is one, the rose **Pay Bill** tile (Pay Bill buttons elsewhere stay `payBill` black), mint **Buy Credits** beside sky **Bid Credits** (with the `bids` flag); pastel tiles with dark words and a dark icon circle (K7, MESITA-6983), the Method and Tickets half tiles, and My Credits, white with no border on the grey page (MESITA-6971) (one row per place, with its Send Gift button). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
+The Pay tab (`features/pay/screens/pay-screen.tsx`), white (E2, MESITA-6985), holds the light grey Method and Tickets half tiles, the live bid while there is one, the rose **Pay Bill** tile (Pay Bill buttons elsewhere stay `payBill` black), mint **Buy Credits** beside sky **Bid Credits** (with the `bids` flag; K7, MESITA-6983), and the light grey My Credits box (one row per place, with its Send Gift button). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
 
 ## The place lists
 
