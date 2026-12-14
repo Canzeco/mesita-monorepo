@@ -47,8 +47,10 @@ function AndroidMark() {
   );
 }
 
+// Black, a white border, white words (MESITA-6866, Pato: "black background
+// but with white border and white text").
 const BUTTON =
-  "flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-white px-2 text-[14px] font-bold whitespace-nowrap text-[#141414] transition outline-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+  "flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-white bg-black px-2 text-[14px] font-bold whitespace-nowrap text-white transition outline-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 function Get({ href, icon, label }: { href: string | null; icon: ReactNode; label: string }) {
   const inner = (
@@ -138,7 +140,7 @@ export function PhoneApps() {
       <Card
         photo="/guest/consumers.webp"
         audience={t("guest.apps.forConsumers")}
-        audienceColor="bg-[#940543]"
+        audienceColor="bg-black" // neutral (MESITA-6866; it was wine)
         // One sentence, no perks (MESITA-6858, Pato: "don't mention the
         // perks there").
         title={<Accent text={t("guest.apps.consumerLine")} />}
