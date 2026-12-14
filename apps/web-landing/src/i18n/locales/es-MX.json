@@ -176,6 +176,16 @@
       "forBusinesses": "Mesita para Negocios",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone y Android.",
+      "listing": {
+        "consumerFor": "Para iPhone y Android.",
+        "businessFor": "Para iPhone, Android y la web.",
+        "find": { "title": "Global Discovery", "line": "Los mejores y más cercanos restaurantes, cafés y bares." },
+        "book": { "title": "Reservations Agent", "line": "Un agente de voz con IA llama al lugar y reserva tu mesa." },
+        "save": { "title": "Discount Credits", "line": "Prepaga un lugar y recibe crédito extra." },
+        "gift": { "title": "Gift Credits", "line": "Envía crédito a un amigo con un enlace." },
+        "discovery": { "title": "Place Discovery", "line": "Que te encuentren cuando los invitados eligen a dónde ir." },
+        "prepaid": { "title": "Prepaid Sales", "line": "Cobra antes de la comida. Tus clientes compran crédito y lo sirves después." }
+      },
       "more": {
         "eyebrow": "En la app",
         "title": "Todo para salir, en una sola app.",
