@@ -12,7 +12,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
   - **Get App**, a black pill with a phone icon and a small arrow, which opens a small white menu under it: **Mesita for Consumers** (the wine tile and the hungry smile, drawn in `icons/yum.ts`, MESITA-6874, with "Discover more and pay less."), a link to `/app`; **Mesita for Business** (the blue `#2563eb` tile and a shop, with "Liquidity that comes with future customers."), a link to `/business`; then Terms and Privacy, small and grey. The page you are on has a grey row. The menu closes on a click outside it, on Escape and when a row is picked.
 - Create and Referrals are not in the wide menu. `/referrals` is a tab on the phone's bottom bar; `/create` is a page inside Discover (MESITA-6880), opened by the Create bar on top of Discover.
 
-**The Create bar** (`search/CreateBar.tsx`, MESITA-6880): a 44px ink strip on top of Discover, phone and wide, reading "Create a place" with a plus and a chevron; it opens `/create`.
+**The Create bar** (`search/CreateBar.tsx`, MESITA-6880; the search bar's look since MESITA-6882): a second white bar floating over the map right under the search field (the same shape, height and shadow), phone and wide, reading "Create a place" with a plus and a chevron; it opens `/create` and hides while a search is typed.
 
 The Add a place modal opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's height less the bar (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `md:h-[calc(100dvh-72px)]`); the photo pages and Create are at least that tall.
 

@@ -5,22 +5,28 @@ import { ChevronRight, CirclePlus } from "lucide-react";
 
 import { routeHref } from "@/components/guest/routes";
 import { useT } from "@/i18n/useT";
+import { cn } from "@/lib/utils";
 
-/** THE CREATE BAR (MESITA-6880, Pato 2026-12-13: "create a place must be a
- *  bar on top … not own page, it must go inside discover"): one ink strip
- *  on top of Discover, "Create a place", opening /create, a page inside
- *  Discover. Create is no longer a tab. */
+import { SEARCH_BAR } from "./header-classes";
+
+/** THE CREATE BAR (MESITA-6880; the search bar's look since MESITA-6882,
+ *  Pato 2026-12-13: "be a bar kinda like the searchbar"): a second bar
+ *  floating over the map right under the search field, phone and wide,
+ *  "Create a place", opening /create, a page inside Discover. */
 export function CreateBar() {
   const t = useT();
   return (
     <Link
       href={routeHref("create")}
-      className="flex h-11 shrink-0 items-center gap-2.5 bg-[#141414] px-4 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset md:px-8"
+      className={cn(
+        SEARCH_BAR,
+        "md:bg-card md:shadow-float items-center gap-2.5 px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 md:h-12 md:rounded-[12px] md:text-[15px]",
+      )}
       data-discover-create-bar
     >
-      <CirclePlus className="size-[18px]" strokeWidth={2.2} aria-hidden />
-      <span className="flex-1">{t("guest.nav.addAPlace")}</span>
-      <ChevronRight className="size-[18px] opacity-70" strokeWidth={2.2} aria-hidden />
+      <CirclePlus className="text-muted-foreground size-[18px] shrink-0" strokeWidth={2} aria-hidden />
+      <span className="flex-1 truncate">{t("guest.nav.addAPlace")}</span>
+      <ChevronRight className="text-muted-foreground size-[18px] shrink-0" strokeWidth={2} aria-hidden />
     </Link>
   );
 }
