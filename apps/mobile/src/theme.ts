@@ -113,6 +113,14 @@ export const colors = {
   bonusPillInk: "#0b6b3a",
   onPrepaySoft: "#0b3d22",
   onBidSoft: "#dce7ff",
+  // Pay's light money tiles (Pato, MESITA-6971, "C06" on the colour canvas):
+  // mint Buy Credits and sky Bid Credits, dark words in the same hue.
+  prepayWash: "#E3F7E8",
+  prepayInk: "#14532D",
+  prepayInkSoft: "#2F6B45",
+  bidWash: "#E6EDFD",
+  bidInk: "#1E3A8A",
+  bidInkSoft: "#3A4F8F",
   bidDeep: "#1d4ed8",
   onBidWash: "rgba(255, 255, 255, 0.17)",
   onBidRest: "rgba(255, 255, 255, 0.45)",

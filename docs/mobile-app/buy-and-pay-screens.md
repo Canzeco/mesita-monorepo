@@ -4,7 +4,7 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The Pay tab
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`) holds the live bid while there is one, the wine **Pay Bill** tile (black until MESITA-6968; Pay Bill buttons elsewhere stay `payBill` black), green **Buy Credits** beside blue **Bid Credits** (with the `bids` flag), the Method and Tickets half tiles, and My Credits (one row per place, with its Send Gift button). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
+The Pay tab (`features/pay/screens/pay-screen.tsx`) holds the live bid while there is one, the wine **Pay Bill** tile (black until MESITA-6968; Pay Bill buttons elsewhere stay `payBill` black), mint **Buy Credits** beside sky **Bid Credits** (with the `bids` flag; light tiles with dark words and a green or blue icon circle, MESITA-6971), the Method and Tickets half tiles, and My Credits, white with no border on the grey page (MESITA-6971) (one row per place, with its Send Gift button). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
 
 ## The place lists
 
@@ -63,7 +63,7 @@ When one side goes silent past its grace, the ticket ends as a cancel, both scre
 
 ## Bid Credits
 
-With the `bids` flag on, Pay's blue tile opens `/pay/bid` (`bid-screen.tsx`): send a bid to a place, then watch the live bid; a bid's ticket is `/me/bid`. The place screen's Bid Credits shows only where the place takes bids. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
+With the `bids` flag on, Pay's sky tile opens `/pay/bid` (`bid-screen.tsx`): send a bid to a place, then watch the live bid; a bid's ticket is `/me/bid`. The place screen's Bid Credits shows only where the place takes bids. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
 
 ## Adding a place
 
