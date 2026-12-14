@@ -14,7 +14,7 @@ const identitySchema = z.object({
         name: z.string().nullish().catch(null),
         photo: z.string().nullish().catch(null),
         state: z.string().catch(""),
-        role: z.enum(["owner", "editor"]).nullish().catch(null),
+        role: z.enum(["owner", "editor", "viewer"]).nullish().catch(null),
         decision_note: z.string().nullish().catch(null),
         onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
       }),
@@ -75,7 +75,7 @@ export type FramePlace = {
   id: string;
   name: string | null;
   photo: string | null;
-  role: "owner" | "editor" | "superadmin";
+  role: "owner" | "editor" | "viewer" | "superadmin";
   connectStripe: boolean;
   onboarded: boolean;
   /** The three Payments steps; each null when its read failed. */
@@ -94,8 +94,9 @@ export async function getFramePlace(placeId: string, signal?: AbortSignal): Prom
     id: r.place.id,
     name: r.place.name ?? null,
     photo: r.place.profile_photo ?? r.place.photos?.[0] ?? null,
-    // Only the literal "owner" grants the owner's controls (MESITA-6030).
-    role: r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor",
+    // Only the literal "owner" grants the owner's controls and "editor" an
+    // editor's; anything else reads as the narrowest, viewer (MESITA-6030, 6944).
+    role: r.role === "superadmin" || r.role === "owner" || r.role === "editor" ? r.role : "viewer",
     connectStripe: r.can_sell === false,
     onboarded: r.onboarding?.ever_approved_line !== false,
     onboarding: {

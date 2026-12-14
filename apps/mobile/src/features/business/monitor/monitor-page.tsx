@@ -49,6 +49,9 @@ export function MonitorPage({
     );
   } else if (error instanceof EdgeError && error.code === "owner_only") {
     body = <EmptyState icon="lock" title={t("monitor.ownerOnlyTitle")} message={t("monitor.ownerOnlyBody")} />;
+  } else if (error instanceof EdgeError && error.code === "viewer_only") {
+    // MESITA-6944: a viewer sees views and visits; the rest says so.
+    body = <EmptyState icon="lock" title={t("monitor.viewerOnlyTitle")} message={t("monitor.viewerOnlyBody")} />;
   } else if (error instanceof CurrencyMissing) {
     body = <EmptyState icon="rotate-cw" title={t("monitor.failedTitle")} message={t("monitor.currencyMissing")} action={{ label: "Try again", onPress: onRefresh }} />;
   } else if (error) {

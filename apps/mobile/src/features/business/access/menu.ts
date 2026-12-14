@@ -123,10 +123,13 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 /** General lights on its own page and on All, which it opens. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "all"];
 
+/** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
+export const ROLE_LABEL = { owner: "Owner", editor: "Editor", viewer: "Viewer" } as const;
+
 export function menuOf(input: {
   pathname: string;
   placeId: string | null;
-  place: { name: string | null; photo: string | null; role: "owner" | "editor" | null } | null;
+  place: { name: string | null; photo: string | null; role: "owner" | "editor" | "viewer" | null } | null;
   isStaff: boolean;
   /** The place's Stripe account cannot charge yet (MESITA-3384). */
   connectStripe: boolean;
@@ -144,7 +147,7 @@ export function menuOf(input: {
   const { pathname, placeId, place, isStaff } = input;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: MenuRow = { key: "account", label: "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
-  const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isStaff ? "Mesita staff" : null;
+  const role = place?.role ? ROLE_LABEL[place.role] : isStaff ? "Mesita staff" : null;
   const switcher: Switcher = {
     href: PLACES,
     active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/business/claim/"),

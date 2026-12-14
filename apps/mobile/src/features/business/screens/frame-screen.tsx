@@ -79,7 +79,7 @@ function Frame({ children }: { children: ReactNode }) {
       ? {
           name: read?.name ?? mine?.name ?? (last?.id === placeId ? last.name : null),
           photo: read?.photo ?? mine?.photo ?? (last?.id === placeId ? last.photo : null),
-          role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" ? read.role : null),
+          role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" || read?.role === "viewer" ? read.role : null),
         }
       : null;
   // The live count on Bids (MESITA-6544): the light read every 30 s; a 404
