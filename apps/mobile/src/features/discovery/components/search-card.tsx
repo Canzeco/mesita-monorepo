@@ -130,8 +130,9 @@ export function AddCard({
       {({ pressed }) =>
         compact ? (
           <>
+            {/* Home's compact line asks the question (MESITA-6964, Pato: "Not on Mesita yet?"). */}
             <Text style={[styles.addHead, styles.addHeadCompact]} numberOfLines={2}>
-              {t("search.add.headline")}
+              {t("home.addPlace.notYet")}
             </Text>
             <View style={[styles.addCta, styles.addCtaCompact, pressed && styles.ctaPressed]}>
               <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
