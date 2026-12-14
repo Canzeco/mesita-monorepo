@@ -2,10 +2,15 @@
 
 Every link Mesita shares, and what it does on a phone with the app and on one without. This page is the overview: for each link, what it is, who makes it, what the web shows and what the app does. The detail stays where it already lives: what mesita.ai draws at each address is [Guest web › Shared links](../guest-web/links.md), how the app reads an incoming address is [Mobile app › Routing](../mobile-app/routing.md#incoming-links).
 
+## Topics
+
+- [Link previews](previews.md): the card WhatsApp and iMessage show for each link.
+
 ## The rules every link follows
 
 - **What is shared is always an `https://mesita.ai/…` address.** It works for anyone, on any phone or computer.
 - **An https link opens the web, even on a phone that has the app.** A phone opens a site's links in an app only when the site and the app both say so. The app says so only in its preview and production Android builds, for four kinds of address (a place, a ticket, the two Me › Referrals paths), and the iPhone app says nothing yet. The site's two association files are served only once the Apple Team ID and the Android fingerprint are set in its env; until then both answer 404 and no https link opens the app by itself (MESITA-5843). A gift link and a referral link are not among the four, so they stay on the web even after that.
+- **On an iPhone every https link opens the web first.** The iPhone app declares no Associated Domains yet (MESITA-5843). On Android only the four kinds above can ever open the app directly.
 - **The way into the app is `mesita://`.** Each page on mesita.ai that the app can also show carries one line, "Have the app? Open it there": the same path as a `mesita://` link (`guestAppLink` in `apps/web-landing/src/lib/app-return.ts`). A phone with the app opens it there; a phone without it does nothing, which is why the page never leaves by itself.
 - **Nothing follows a guest through the store.** There is no deferred deep link. Someone who installs the app from a link's page opens the link again afterwards.
 - **The web is browse-only.** On mesita.ai a visitor can look at places, search the map and add a place. Taking a gift, reserving, buying or bidding credits, paying a bill, tickets and Me are the app's.
@@ -70,4 +75,4 @@ Two links belong to the waiter's side and never open the guest app: the pairing 
 - **The app's own pages.** `/me/…`, `/pay/…`, `/wallet/…`, `/reserve`, `/reservations` and `/saved` on mesita.ai are the same app-only page. Old web addresses are rewritten to today's screens in the app ([Routing](../mobile-app/routing.md#incoming-links)).
 - **Back from Stripe.** A hosted checkout returns to `mesita.ai/app/return?to=<app path>`, which sends the phone back into the app ([Guest web › /app/return](../guest-web/links.md#appreturn)).
 - **Business links.** A `business.mesita.ai` address opens in the browser from Mesita, and as its own page in Mesita Business, whose scheme is `mesita-business://` ([Two apps](../mobile-app/two-apps.md)).
-- **Link cards.** The picture a chat shows for a gift or a place link is drawn by mesita.ai ([A gift](../guest-web/links.md#a-gift-gtoken), [A place](../guest-web/place.md)).
+- **Link cards.** The picture and words a chat shows for each link are [Link previews](previews.md).
