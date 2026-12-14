@@ -369,8 +369,8 @@ const styles = StyleSheet.create({
   percent: { fontWeight: weight.bold },
   pair: { flexDirection: "row", gap: space.sm },
   half: { flex: 1 },
-  square: { aspectRatio: 1 },
-  halfTile: { flex: 1, minWidth: 0, minHeight: 72, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  square: { aspectRatio: 1.15 },
+  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   chip: { width: 40, height: 28, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
   box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
