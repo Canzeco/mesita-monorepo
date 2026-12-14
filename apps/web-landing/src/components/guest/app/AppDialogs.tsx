@@ -87,7 +87,7 @@ function GetApps({ onClose }: { onClose: () => void }) {
             data-app-side={app}
           >
             <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#940543] text-white">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#171717] text-white">
                 <Icon aria-hidden className="size-[22px]" strokeWidth={2} />
               </span>
               <span className="flex min-w-0 flex-col">
@@ -117,7 +117,7 @@ function Referrals({ onClose }: { onClose: () => void }) {
   return (
     <>
       <CloseButton onClick={onClose} dark />
-      <div className="flex flex-col gap-2.5 bg-[#940543] px-6 pt-7 pb-6 text-white">
+      <div className="flex flex-col gap-2.5 bg-[#171717] px-6 pt-7 pb-6 text-white">
         <span className="flex size-12 items-center justify-center rounded-[14px] bg-white/15">
           <Gift aria-hidden className="size-6" strokeWidth={2} />
         </span>
@@ -150,13 +150,13 @@ function AskInApp({
   return (
     <>
       <CloseButton onClick={onClose} dark />
-      <div className="relative h-[104px] shrink-0 bg-[linear-gradient(135deg,#47071f,#940543)]">
+      <div className="relative h-[104px] shrink-0 bg-[#171717]">
         {place ? (
           <span className="absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full bg-black/25 px-3 py-1.5 text-[13px] font-bold text-white">
             {place}
           </span>
         ) : null}
-        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#940543] text-white">
+        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#171717] text-white">
           <Icon aria-hidden className="size-6" strokeWidth={2} />
         </span>
       </div>
@@ -166,7 +166,7 @@ function AskInApp({
           <p className="text-[15px] leading-[22px] text-[#5c5c5c]">{t(`guest.appAsk.${kind}Line`, { place })}</p>
         </div>
         <div className="flex items-start gap-3 rounded-2xl bg-[#f6f6f4] p-3.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#940543]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#171717]">
             <FeatureIcon aria-hidden className="size-[19px]" strokeWidth={2} />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">

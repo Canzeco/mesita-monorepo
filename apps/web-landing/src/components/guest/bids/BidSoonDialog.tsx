@@ -53,7 +53,7 @@ export function BidSoonDialog() {
           title={w("title")}
           line={w("lede")}
           tag={
-            <span className="self-start rounded-full bg-[#fef2f4] px-2.5 py-1 text-xs font-bold text-[#940543]">
+            <span className="self-start rounded-full bg-[#f2f2f0] px-2.5 py-1 text-xs font-bold text-[#171717]">
               {w("soon")}
             </span>
           }
@@ -66,7 +66,7 @@ export function BidSoonDialog() {
             </div>
             <div className="relative w-full" style={{ aspectRatio: "326 / 80" }} role="img" aria-label={w("starts")}>
               <svg className="h-full w-full" viewBox="0 0 326 80" aria-hidden>
-                <path d={LINE} fill="none" stroke="#ffa9bc" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={LINE} fill="none" stroke="#ffffff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span className="absolute top-[2px] left-[9%] text-[15px] font-extrabold">50%</span>
               <span className="absolute top-[22%] right-0 text-[15px] font-extrabold">20%</span>

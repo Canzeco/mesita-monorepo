@@ -10,7 +10,7 @@ import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { PRIMARY_WINE } from "../modal/parts";
+import { PRIMARY_INK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759, design C2 "Two cards"): the place, then
 // Create and Create + Premier side by side (stacked on a phone), a referral
@@ -143,7 +143,7 @@ export function CreateDialog({
           type="button"
           disabled={paying || code.checking}
           onClick={() => void pay()}
-          className={PRIMARY_WINE}
+          className={PRIMARY_INK}
           data-create-pay
         >
           {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
@@ -180,13 +180,13 @@ function PlanCard({
     <label
       className={cn(
         "flex cursor-pointer flex-col gap-3.5 rounded-[18px] border-2 p-4 transition has-[:focus-visible]:ring-2 md:p-5",
-        on ? "border-[#940543] bg-[#fef2f4]" : "border-[#ececea] bg-white",
+        on ? "border-[#171717] bg-[#f2f2f0]" : "border-[#ececea] bg-white",
       )}
     >
       <span className="flex items-center gap-2 text-[17px] font-bold">
-        {premier ? <Crown className="h-[18px] w-[18px] shrink-0 text-[#940543]" strokeWidth={2.2} aria-hidden /> : null}
+        {premier ? <Crown className="h-[18px] w-[18px] shrink-0 text-[#171717]" strokeWidth={2.2} aria-hidden /> : null}
         <span className="flex-1">{name}</span>
-        <input type="radio" name="create-plan" checked={on} onChange={onPick} className="size-5 shrink-0 accent-[#940543] outline-none" />
+        <input type="radio" name="create-plan" checked={on} onChange={onPick} className="size-5 shrink-0 accent-[#171717] outline-none" />
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="flex items-baseline gap-2">
@@ -198,7 +198,7 @@ function PlanCard({
       <span role="list" className="flex flex-col gap-2">
         {items.map((line) => (
           <span role="listitem" key={line} className="flex gap-2 text-[15px] leading-[1.4]">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#940543]" strokeWidth={2.6} aria-hidden />
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
             <span>{line}</span>
           </span>
         ))}
