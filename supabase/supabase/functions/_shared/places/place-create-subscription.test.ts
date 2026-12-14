@@ -338,7 +338,7 @@ Deno.test("MESITA-6577 (money): a code on Max at add comes off the first invoice
   assert(s.calls.includes(`POST coupons [place-create-coupon-${row.id}]`));
 });
 
-Deno.test("MESITA-6577 (money): a paid Premier add with a code: the commission reads the first invoice's PaymentIntent, 50% of the Premier part only (MESITA-6698)", async () => {
+Deno.test("MESITA-6577 (money): a paid Premier add with a code: the commission reads the first invoice's PaymentIntent, 50% of the whole charge, the place's line too (MESITA-6902)", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
@@ -350,7 +350,7 @@ Deno.test("MESITA-6577 (money): a paid Premier add with a code: the commission r
   assert(m.commissions.length > 0);
   assert(m.commissions.every((c) => c.partner_code === "MESA2026" && c.payment_intent_id === after.payment_intent_id));
   const facts = await chargeFacts(s.stripe, fromPlaceCreate(after));
-  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [8000, 4000]);
+  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [8800, 4400]);
 });
 
 Deno.test("flag off: Pro at add is the one-time year in one payment, exactly as before", async () => {
