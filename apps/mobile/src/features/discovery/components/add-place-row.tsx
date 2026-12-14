@@ -51,8 +51,8 @@ function HalfPlaceCardHeight() {
 
 /** The one banner that closes each Home batch (MESITA-6533): Search's Add
  *  card (Pato, 2026-12-14, MESITA-6956: "just like this, but use word add")
- *  at HALF a place card's height (MESITA-6959), compact: "Add a new place to
- *  Mesita" beside Add a place. Search keeps the full-size card.
+ *  at HALF a place card's height (MESITA-6959), compact: "Not on Mesita yet?"
+ *  beside Add a place (MESITA-6964). Search keeps the full-size card.
  *  The Earn 50% referrals tile is gone from Home; Me › Referrals stays. */
 export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
