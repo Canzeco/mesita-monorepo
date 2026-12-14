@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Store, Laugh, X } from "lucide-react";
+import { Store, X } from "lucide-react";
+import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
 import { AppQr } from "../AppQr";
 import { StoreBoxes } from "../AppDownload";
@@ -82,7 +83,7 @@ export function AppDialogs() {
                 [
                   {
                     app: "mesita",
-                    Icon: Laugh,
+                    Icon: Yum,
                     name: "consumers",
                     line: "iphoneLine",
                   },

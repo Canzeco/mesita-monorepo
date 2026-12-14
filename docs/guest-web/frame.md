@@ -10,7 +10,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **In the middle**, five rows in one group, each a 26px thin line icon and a word:
   - **Create** (a plus in a circle, MESITA-6872; the AI sparkles before), a link to `/create` ([Add a place](add-a-place.md));
   - **Discover** (a compass), a link to `/`;
-  - **Consumer** (a smiling face, MESITA-6865; it was a person), a link to `/app`;
+  - **Consumer** (a hungry smile, tongue out, drawn in `icons/yum.ts`, MESITA-6874; a laughing face in MESITA-6865, a person before), a link to `/app`;
   - **Business** (a shop), a link to `/business`;
   - **Referrals** (a gift), a link to `/referrals`.
 - **At the foot**, a black **App** button with a phone icon (MESITA-6746; it read Get App until MESITA-6843), which opens the Get the app modal, and under it two small grey links, Terms and Privacy.
