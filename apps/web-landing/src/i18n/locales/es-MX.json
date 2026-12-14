@@ -374,8 +374,8 @@
       "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí."
     },
     "create": {
-      "title": "Crea un lugar",
-      "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",
+      "title": "Crea un lugar.",
+      "lede": "Escribe su nombre. Una IA lee toda la web y arma su perfil en segundos.",
       "placeholder": "Nombre del restaurante, café o bar",
       "go": "Crear",
       "aiPill": "Hecho con IA",
@@ -397,16 +397,16 @@
       },
       "uvps": {
         "ai": {
-          "name": "Hecho por IA",
-          "line": "Una IA lee toda la web sobre el lugar y escribe su perfil: fotos, horario, ubicación, reseñas, precios y contacto."
+          "name": "La IA lo arma",
+          "line": "Desde toda la web, en segundos."
         },
         "seen": {
-          "name": "Lo ve todo el mundo, al instante",
-          "line": "En cuanto está listo, cualquier persona en Mesita lo encuentra en el mapa, en cualquier ciudad."
+          "name": "Todos lo encuentran",
+          "line": "En el mapa de cada cliente, al instante."
         },
         "claim": {
-          "name": "El dueño sigue desde ahí",
-          "line": "El lugar puede reclamar su perfil gratis y vender visitas por adelantado a nuevos clientes."
+          "name": "El dueño lo reclama",
+          "line": "Gratis, y vende visitas prepagadas."
         }
       },
       "choice": {

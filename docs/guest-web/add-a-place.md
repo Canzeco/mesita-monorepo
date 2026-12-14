@@ -4,13 +4,13 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 
 ## The Create page, `/create`
 
-`src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Add a place" and the canonical is `/create`. One white centred column, with no phone header; the bottom bar shows, Create lit (Create is its first tab, MESITA-6826):
+`src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Create a place" and the canonical is `/create`. Since MESITA-6836 (Pato: "make a better design for this. responsive too") it is a photo page like Consumers, Businesses and Referrals: a street of small restaurants, cafés and bars at dusk (`public/guest/create.webp`, a generated picture) fills the window and falls to black at the foot, where everything sits in white. On a phone the word Mesita sits on the photo and the bottom bar shows, Create lit (Create is its first tab, MESITA-6826):
 
-- a purple **Built by AI** pill, the title "Add a place" and the line "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.";
-- one big rounded field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a black **Create** button;
-- the results: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more (MESITA-6745). The page is a faint pink (`#fdf5f8`), its tiles white;
-- under it, until the visitor types, six grey pills of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
-- three reasons as grey tiles: **Built by AI**, **Seen by everyone, instantly**, **The owner takes it from there**.
+- the title "Create a place." and the line "Type its name. An AI reads the whole web and builds its profile in seconds.";
+- one big field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a wine **Create** button: one white pill from `md`, the field and a full-width button stacked on a phone;
+- the results, in a white card under the field: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more (MESITA-6745);
+- under it, until the visitor types, six glass chips of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
+- from `md`, three steps in a dark glass card at the bottom right, where the QR sits on the other photo pages: **The AI builds it**, **Everyone finds it**, **The owner claims it**.
 
 From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
 
