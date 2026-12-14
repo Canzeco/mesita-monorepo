@@ -2,7 +2,6 @@
 
 import { BadgePercent, CalendarCheck } from "lucide-react";
 import type { OfferInput } from "@mesita/place-profile";
-import { VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { cn } from "@/lib/utils";
@@ -85,7 +84,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
         aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground", big && BIG)}
+        className={cn(CELL, LIVE, "bg-[#141414] text-white", big && BIG)}
         data-tile-reserve
       >
         <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
@@ -95,7 +94,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("discounts", place.name)}
         aria-label={t("home.card.creditsInApp", { words, place: place.name })}
-        className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000, big && BIG)}
+        className={cn(CELL, LIVE, "bg-[#141414] text-white", big && BIG)}
         data-tile-bonus
       >
         <BadgePercent aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
