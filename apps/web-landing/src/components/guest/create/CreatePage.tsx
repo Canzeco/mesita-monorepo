@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
+import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { LocalDialog } from "../home/LocalDialog";
@@ -25,7 +25,7 @@ import { codeFromLink } from "@/lib/referral-code";
 import { openAppDialog } from "../app/open-app-dialogs";
 
 // THE CREATE PAGE (MESITA-6706): a photo page since MESITA-6836, the title,
-// one line, one big search field, what the AI gathers under it (MESITA-6711).
+// three numbered steps and one big search field (MESITA-6941).
 // MESITA-6712 (Pato: "fix this stupid ugly ass interface … only places from
 // google"): no popup while searching. As the guest types, the places the map
 // knows by that name (the suggest lane, places only, no addresses) list
@@ -41,14 +41,11 @@ const LOOKUP_REST_MS = 250;
 // Pato: "call text search every second without typing … also autocomplete,
 // to show more possible results"): autocomplete plus text search, one list.
 const DEEP_REST_MS = 1000;
-const GATHERS = [
-  "photos",
-  "hours",
-  "location",
-  "reviews",
-  "prices",
-  "contact",
-] as const;
+// Three numbered steps in place of the long line and the six "what the AI
+// gathers" words (MESITA-6941, Pato 2026-12-14, the Design canvas's "Add ·
+// centered": "remove photos hours location reviews prices, contact and all
+// that"; "order and mention visible to everyone").
+const STEPS = ["name", "build", "find"] as const;
 const WINE = "#940543";
 
 export function CreatePage() {
@@ -155,7 +152,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col justify-end overflow-hidden bg-[#141414] md:min-h-[calc(100dvh-72px)] md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] md:min-h-[calc(100dvh-72px)] md:justify-center"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -173,39 +170,58 @@ export function CreatePage() {
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.78)_32%,rgba(0,0,0,0.2)_62%,rgba(0,0,0,0)_76%)] md:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72),rgba(0,0,0,0.42)_70%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(10,10,20,0.35),rgba(10,10,20,0.6)_38%,rgba(10,10,20,0.6)_68%,rgba(10,10,20,0.4))] md:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72),rgba(0,0,0,0.42)_70%)]"
       />
       {/* The phone's Mesita header, as on Discover (MESITA-6847, Pato
           2026-12-13: "same for create"), laid over the photo's top. */}
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on <main>: .guest-web sets ink on its own
-          element and wins there (MESITA-6838). From md the words, the bar
-          and the chips sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-1 flex-col gap-10 px-3.5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:p-10 md:text-center lg:gap-12 lg:p-14">
-        {/* Referrals on top (MESITA-6888): at the photo's top on a phone
-            (mb-auto pushes the rest to the foot), centred above the title
-            from md. */}
-        <div className="mb-auto flex w-full justify-center md:mb-0">
+          element and wins there (MESITA-6838). From md the words, the steps
+          and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
+      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-10 md:p-10 md:text-center lg:gap-12 lg:p-14">
+        {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
+            centred above the title from md. */}
+        <div className="flex w-full justify-center">
           <ReferralsCard />
         </div>
-        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-3 md:items-center md:gap-5">
+        {/* On a phone the title, the steps and the field sit as one block in
+            the photo's middle (MESITA-6941, Pato: "vertically centered … it's
+            better"), a little above true centre to balance the pill: the
+            spacer under it is the pill's height taller than the one above. */}
+        <div aria-hidden className="flex-1 md:hidden" />
+        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-[18px] md:items-center md:gap-5">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
             {t("guest.create.title")}
           </h1>
-          <p className="max-w-[640px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
-            {t("guest.create.lede")}
-          </p>
+          <ol className="flex flex-col gap-2.5 text-left md:gap-3">
+            {STEPS.map((k, i) => (
+              <li key={k} className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-extrabold md:size-7 md:text-sm"
+                  style={{ color: WINE }}
+                >
+                  {i + 1}
+                </span>
+                <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-lg lg:text-xl">
+                  {t(`guest.create.steps.${k}`)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {/* One white pill at every width (MESITA-6941): the field and Add
+              no longer stack on a phone. */}
           <form
-            className="mt-2 flex w-full flex-col gap-2.5 text-[#141414] md:mt-1 md:flex-row md:items-center md:gap-2 md:rounded-full md:bg-white md:p-2 md:pl-6"
+            className="mt-1.5 flex w-full items-center gap-2 rounded-full bg-white p-1.5 pl-5 text-[#141414] shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-1 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
             }}
             data-create-search
           >
-            <div className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 md:h-auto md:bg-transparent md:px-0">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <Search
-                className="h-6 w-6 shrink-0 text-[#5d5d5d]"
+                className="hidden h-6 w-6 shrink-0 text-[#5d5d5d] md:block"
                 strokeWidth={2}
                 aria-hidden
               />
@@ -218,16 +234,16 @@ export function CreatePage() {
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
                 ref={field}
-                className="h-14 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-[#8a8a8a] md:text-xl"
+                className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#8a8a8a] md:h-14 md:text-xl"
               />
             </div>
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="inline-flex h-13 shrink-0 items-center justify-center gap-2 rounded-full px-7 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 md:h-14 md:text-lg"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 md:h-14 md:text-lg"
               style={{ background: WINE }}
             >
-              <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+              <Sparkles className="h-4 w-4 md:h-5 md:w-5" strokeWidth={2.2} aria-hidden />
               {t("guest.create.go")}
             </button>
           </form>
@@ -300,25 +316,10 @@ export function CreatePage() {
                 </ul>
               )}
             </div>
-          ) : (
-            <ul
-              className="flex flex-wrap gap-x-4 gap-y-1.5 md:justify-center"
-              aria-label={t("guest.create.gathersLabel")}
-            >
-              {GATHERS.map((k) => (
-                <li
-                  key={k}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white/90 md:text-sm"
-                >
-                  {/* Words, not buttons (MESITA-6864, Pato: "looks like
-                      buttons"): a small check, no border or fill. */}
-                  <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={3} />
-                  {t(`guest.create.gathers.${k}`)}
-                </li>
-              ))}
-            </ul>
-          )}
+          ) : null}
         </div>
+        <div aria-hidden className="flex-1 md:hidden" />
+        <div aria-hidden className="h-11 shrink-0 md:hidden" />
       </div>
       <LocalDialog
         open={chosen !== null}

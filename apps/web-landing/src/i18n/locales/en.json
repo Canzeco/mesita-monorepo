@@ -384,19 +384,10 @@
     },
     "create": {
       "title": "Add a place.",
-      "lede": "Type its name. An AI builds its profile from the whole web in seconds, and every Mesita user around the world can find it.",
+      "steps": { "name": "Type the place’s name.", "build": "Our AI builds its full profile.", "find": "Everyone on Mesita can find it." },
       "placeholder": "Restaurant, café or bar name",
       "go": "Add",
       "aiPill": "Built by AI",
-      "gathersLabel": "What the AI gathers",
-      "gathers": {
-        "photos": "Photos",
-        "hours": "Hours",
-        "location": "Location",
-        "reviews": "Reviews",
-        "prices": "Prices",
-        "contact": "Contact"
-      },
       "results": {
         "searching": "Searching…",
         "none": "No place by that name. Try another spelling or type the city too.",
