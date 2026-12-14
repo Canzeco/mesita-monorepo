@@ -182,6 +182,12 @@ async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<
 const fullName = (c: ConsumerFacts | undefined) =>
   c ? [c.first_name, c.last_name].filter(Boolean).join(" ").trim() || null : null;
 
+/** One person's "First Last" for an invite email (MESITA-6944), else null.
+ *  A failed read is logged and answers null. */
+export async function personName(admin: SupabaseClient, consumerId: string): Promise<string | null> {
+  return fullName((await consumerFacts(admin, [consumerId])).get(consumerId));
+}
+
 /** Who runs a place and who asked to (staff only). A failed read answers
  *  `{ error }`: an empty list would read as "no owners, nothing pending". */
 export async function listPlaceOwners(

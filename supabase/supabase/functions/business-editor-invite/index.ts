@@ -20,7 +20,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canManage, ownerOnly, personName, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
 import { INVITE_DAYS, insertInvite, revokeOpenInviteTo } from "../_shared/business/place-invites.ts";
 import { sendInviteEmail } from "../_shared/business/invite-email.ts";
@@ -65,12 +65,11 @@ serveJson("business-editor-invite", async (req) => {
     placeId,
     email,
     role,
-    inviter: await inviterName(admin, user.id, user.emailLower),
+    // "Ana Ríos", else the part of the email before the @.
+    inviter: (await personName(admin, user.id)) ?? (user.emailLower ?? "Mesita").split("@")[0],
     createdAt: invite.created_at,
     days: INVITE_DAYS,
   });
-  if (mailed.status === "failed") console.error(`[business-editor-invite] email ${invite.id}: ${mailed.error}`);
-  if (mailed.status === "skipped") console.warn(`[business-editor-invite] email ${invite.id} skipped: ${mailed.reason}`);
 
   await recordTeamChange(admin, {
     source: "business-editor-invite",
@@ -82,19 +81,3 @@ serveJson("business-editor-invite", async (req) => {
   });
   return json({ ok: true, invite, emailed: mailed.status });
 });
-
-/** "Ana Ríos", else the part of the email before the @. Never throws. */
-async function inviterName(
-  admin: Parameters<typeof sendInviteEmail>[0],
-  userId: string,
-  email: string | null,
-): Promise<string> {
-  const fallback = email ? email.split("@")[0] : "Mesita";
-  try {
-    const { data } = await admin.from("consumers").select("first_name, last_name").eq("id", userId).maybeSingle();
-    const row = data as { first_name?: string | null; last_name?: string | null } | null;
-    return [row?.first_name, row?.last_name].filter(Boolean).join(" ").trim() || fallback;
-  } catch {
-    return fallback;
-  }
-}

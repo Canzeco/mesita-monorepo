@@ -94,8 +94,20 @@ export function inviteEmail(a: {
   return { subject: t.subject(v), text, html };
 }
 
-/** Reads the place and sends the invite email. Never throws. */
+/** Reads the place and sends the invite email; logs a failed or skipped
+ *  send. Never throws. */
 export async function sendInviteEmail(
+  admin: SupabaseClient,
+  a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number },
+  deps: EmailDeps = {},
+): Promise<EmailResult> {
+  const r = await sendInviteEmailOnce(admin, a, deps);
+  if (r.status === "failed") console.error(`[invite-email] ${a.inviteId}: ${r.error}`);
+  if (r.status === "skipped") console.warn(`[invite-email] ${a.inviteId} skipped: ${r.reason}`);
+  return r;
+}
+
+async function sendInviteEmailOnce(
   admin: SupabaseClient,
   a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number },
   deps: EmailDeps = {},
