@@ -168,6 +168,8 @@
       "heroTitle": "Disfruta más y paga menos.",
       "heroLine": "Descubrimiento global, agente de reservas, descuentos en visitas y envío de regalos.",
       "whereLine": "Restaurantes, cafés y bares.",
+      "forConsumers": "Para usuarios",
+      "forBusinesses": "Para negocios",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
       "soonLine": "Para iPhone y Android.",
       "more": {
