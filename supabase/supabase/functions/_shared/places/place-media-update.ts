@@ -16,7 +16,8 @@ type MediaUpdateBody = {
 };
 
 const MENU_NAME_MAX = 80;
-/** The most photos a gallery holds: the same cap as Enrich's gallery. */
+/** The most photos a gallery ever holds: the same cap as Enrich's gallery.
+ *  A hand save obeys Edition's own number under it (MESITA-6908). */
 export const GALLERY_MAX = ENRICH_FIELD_LIMITS.photos.max;
 const PLACE_IMAGES_BUCKET = "place-images";
 
@@ -135,7 +136,9 @@ function normalizeMenuEntries(
 export function applyMediaUpdates(
   body: MediaUpdateBody,
   update: Record<string, unknown>,
+  galleryMax: number = GALLERY_MAX,
 ): Response | null {
+  const maxPhotos = Math.min(GALLERY_MAX, Math.max(1, Math.floor(galleryMax)));
   if ("mesita_photos" in body) {
     return json({
       ok: false,
@@ -159,8 +162,8 @@ export function applyMediaUpdates(
       seen.add(url);
       photos.push(url);
     }
-    if (photos.length > GALLERY_MAX) {
-      return json({ ok: false, code: "too_many_photos", error: `a gallery holds at most ${GALLERY_MAX} photos` }, 400);
+    if (photos.length > maxPhotos) {
+      return json({ ok: false, code: "too_many_photos", max: maxPhotos, error: `a gallery holds at most ${maxPhotos} photos` }, 400);
     }
     update.photos = photos;
   }
@@ -231,4 +234,21 @@ export function applyMediaUpdates(
   }
 
   return null;
+}
+
+/** The text of a profile save a person typed freely (MESITA-6908): the
+ *  Presentation and the menu names. Tags and families are picked from
+ *  Mesita's own lists, and links are not text. Pure. */
+export function typedProfileText(body: MediaUpdateBody & { description?: unknown }): string[] {
+  const out: string[] = [];
+  const add = (v: unknown) => {
+    if (typeof v === "string" && v.trim()) out.push(v.trim());
+  };
+  add(body.description);
+  add(body.menu_pdf_name);
+  const menu = (body.products as { menu?: unknown } | null | undefined)?.menu;
+  if (Array.isArray(menu)) {
+    for (const row of menu) if (row && typeof row === "object") add((row as { name?: unknown }).name);
+  }
+  return out;
 }

@@ -1,6 +1,12 @@
 // consumer-profile-update's work past the door and the body read
 // (MESITA-5448): the guest's own onboarding details, the consumer row created
 // on first call, and the Instagram photo copy.
+//
+// A guest's hand edits obey Admin › Configurations › Edition (MESITA-6908):
+// a typed name passes OpenAI's moderation before anything is written, and a
+// new profile photo (uploaded by the app straight to consumer-avatars, shown
+// nowhere until this save) is read back from the bucket and checked before
+// the row points at it. A refused photo is deleted from the bucket.
 
 import { phoneVerified } from "./sign-in-code.ts";
 import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.ts";
@@ -13,6 +19,9 @@ import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { type CheckDeps, checkPhoto, checkText, type CheckVerdict, refusalResponse } from "../edition/check.ts";
+import { loadEditionConfig } from "../edition/edition-config.ts";
+import { sniffImageType } from "../places/photo-upload.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
 import {
   buildProfilePatch,
@@ -52,8 +61,27 @@ function photoTooSoon(wait: number): Response {
   }, 429);
 }
 
+/** The new avatar, read back from the bucket and checked (MESITA-6908). An
+ *  object that cannot be read counts as a check that could not run. */
+async function checkUploadedAvatar(
+  admin: UserRequest["admin"],
+  userId: string,
+  path: string,
+  deps: CheckDeps,
+): Promise<CheckVerdict> {
+  const got = await admin.storage.from(AVATAR_BUCKET).download(path);
+  if (got.error || !got.data) return { outcome: "unavailable", reason: "avatar_unreadable" };
+  const bytes = new Uint8Array(await got.data.arrayBuffer());
+  const mime = sniffImageType(bytes)?.mime ?? (got.data.type || "image/jpeg");
+  return await checkPhoto(admin, { door: "guest-photo", userId, placeId: null }, { bytes, mime }, deps);
+}
+
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
-export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): Promise<Response> {
+export async function updateProfile(
+  ctx: UserRequest,
+  body: UpdateProfileBody,
+  deps: { edition?: CheckDeps } = {},
+): Promise<Response> {
   const { env, admin, user } = ctx;
   const userId = user.id;
 
@@ -143,6 +171,33 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   if (isDeletedConsumer(existing.data)) return accountDeletedResponse();
   const refused = privacyRefusal(body, existing.data as SocialStanding | null, birthYear);
   if (refused) return refused;
+
+  // MESITA-6908: the typed name, then the new photo, before any write. The
+  // settings are read once for both.
+  const newAvatarPath = typeof avatarUrl === "string" && avatarUrl !== existing.data?.avatar_url
+    ? avatarUrl.slice(`${env.url.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/`.length)
+    : null;
+  const typedName = [body.first_name !== undefined ? firstName : null, body.last_name !== undefined ? lastName : null];
+  if (newAvatarPath || typedName.some(Boolean)) {
+    const edition: CheckDeps = { ...deps.edition, config: deps.edition?.config ?? await loadEditionConfig(admin) };
+    const nameRefused = refusalResponse(
+      "text",
+      await checkText(admin, { door: "guest-text", userId, placeId: null }, typedName, edition),
+    );
+    if (nameRefused) return nameRefused;
+    if (newAvatarPath && edition.config?.check_photos) {
+      const verdict = await checkUploadedAvatar(admin, userId, newAvatarPath, edition);
+      const photoRefused = refusalResponse("photo", verdict);
+      if (photoRefused) {
+        // A flagged photo leaves the public bucket at once.
+        if (verdict.outcome === "refused") {
+          const rm = await admin.storage.from(AVATAR_BUCKET).remove([newAvatarPath]);
+          if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: newAvatarPath }));
+        }
+        return photoRefused;
+      }
+    }
+  }
   if (!existing.data) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const codeResult = await admin.rpc("consumer_code_generate");
@@ -264,7 +319,8 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     const before = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
     runInBackground((async () => {
       const pic = await instagramPictureUrl(photoHandle, apifyKey);
-      if (pic) await storeInstagramPhoto({ admin, supabaseUrl: env.url }, userId, pic, before);
+      // The guest's own tap is a hand edit: the copy is checked (MESITA-6908).
+      if (pic) await storeInstagramPhoto({ admin, supabaseUrl: env.url, edition: deps.edition ?? {} }, userId, pic, before);
     })());
   }
 

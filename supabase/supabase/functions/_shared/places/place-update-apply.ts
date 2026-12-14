@@ -4,6 +4,12 @@
 // operator-field marks, embedding refresh and ledger row. The profile is read
 // back through readPlaces, which joins the five place tables.
 //
+// A hand save obeys Admin › Configurations › Edition (MESITA-6908): the
+// gallery holds at most its number of photos, and the text a person typed
+// (the Presentation, the menu names) passes OpenAI's moderation before
+// anything is written. This is the only place save that runs the check;
+// Create, Enrich and the Updation levels write through their own paths.
+//
 // It does not Sync. Sync is the Reviews header and the enrichment draft, through
 // one core (save-does-not-sync.test.ts pins it).
 //
@@ -26,7 +32,9 @@ import { persistBusinessFieldPins } from "./field-correction-writer.ts";
 import { markOperatorFields, operatorFieldsInPatch } from "./operator-fields.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 import { buildPlaceUpdate, READ_ONLY_FIELDS, type UpdateBody } from "./place-update.ts";
-import { firstForeignPhoto } from "./place-media-update.ts";
+import { firstForeignPhoto, typedProfileText } from "./place-media-update.ts";
+import { type CheckDeps, checkText, refusalResponse } from "../edition/check.ts";
+import { loadEditionConfig } from "../edition/edition-config.ts";
 import { readPlaces } from "./place-read.ts";
 
 export type PlaceUpdateActor = "admin" | "owner";
@@ -83,7 +91,7 @@ function writeFailureStatus(res: { error: string; code?: string }): number {
 export async function applyPlaceUpdate(
   admin: SupabaseClient,
   body: UpdateBody,
-  opts: { actor: PlaceUpdateActor; userId: string; source: string },
+  opts: { actor: PlaceUpdateActor; userId: string; source: string; edition?: CheckDeps },
 ): Promise<Response> {
   const { actor, userId, source } = opts;
 
@@ -133,9 +141,20 @@ export async function applyPlaceUpdate(
     }
   }
 
+  const edition = opts.edition?.config ?? await loadEditionConfig(admin);
   const families = await fetchPlaceFamilies(admin);
-  const built = buildPlaceUpdate(body, families);
+  const built = buildPlaceUpdate(body, families, edition.max_gallery_photos);
   if (!built.ok) return built.response;
+  // The typed text, once the save is known to be well formed and before
+  // anything is written: a refused text changes nothing.
+  const textVerdict = await checkText(
+    admin,
+    { door: "place-text", userId, placeId },
+    typedProfileText(body as Record<string, unknown>),
+    { ...opts.edition, config: edition },
+  );
+  const textRefused = refusalResponse("text", textVerdict);
+  if (textRefused) return textRefused;
   const { update: builtUpdate, familyKeys, resetFields } = built;
   // profile_photo and family_keys are `places` columns like the rest of the
   // profile: one writePlace update carries all three, so a refused save

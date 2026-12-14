@@ -22,6 +22,7 @@
 - [Creation](creation/README.md): how a place enters Mesita.
 - [Enrichment](enrichment/README.md): the ladder that fills a profile, its machine, sources and models.
 - [Updation](updation/README.md): how a place stays current: Fast Update and Deep Update.
+- [Edition](edition/README.md): the rules a hand edit must pass: the safety checks on uploaded photos and typed text, and the photo limits.
 
 ## Finding a place
 

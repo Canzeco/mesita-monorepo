@@ -24,6 +24,7 @@ import {
   CREATION_PARENT,
   UPRICH_PARENT,
 } from "@/app/(app)/enricher-config/nav";
+import { EDITION_PARENT } from "@/app/(app)/edition-config/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
@@ -122,6 +123,8 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   // Creation, then Updation: Fast Update, Deep Update and Deep Enrich on one page (MESITA-3934).
   CREATION_PARENT,
   UPRICH_PARENT,
+  // Edition: the rules for what a person changes by hand (MESITA-6908).
+  EDITION_PARENT,
   // Discovery.
   FILTERS_PARENT,
   RESERVATIONS_PARENT,

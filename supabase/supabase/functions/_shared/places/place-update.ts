@@ -81,6 +81,8 @@ const fail = (response: Response) => ({ ok: false as const, response });
 export function buildPlaceUpdate(
   body: UpdateBody,
   families: readonly PlaceFamily[],
+  /** The most photos the gallery holds: Edition's setting (MESITA-6908). */
+  galleryMax?: number,
 ): ({ ok: true } & PlaceUpdate) | { ok: false; response: Response } {
   const update: Record<string, unknown> = {};
   if ("hours" in body) {
@@ -114,7 +116,7 @@ export function buildPlaceUpdate(
     }
     update.phone = raw;
   }
-  const mediaError = applyMediaUpdates(body, update);
+  const mediaError = applyMediaUpdates(body, update, galleryMax);
   if (mediaError) return { ok: false, response: mediaError };
   
   // External + social URLs — each optional, each validated to https://.

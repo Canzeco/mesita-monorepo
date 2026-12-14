@@ -1,6 +1,6 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Seven jsonb columns on the public.app_config singleton (money_config holds
+// Eight jsonb columns on the public.app_config singleton (money_config holds
 // two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -38,6 +38,8 @@ import {
   readCheckoutCopySection,
   writeCheckoutCopySection,
 } from "./config-section-checkout-copy.ts";
+import { editionConfigFrom } from "../edition/edition-config.ts";
+import { readEditionSection, writeEditionSection } from "./config-section-edition.ts";
 import {
   moneySectionFrom,
   readMoneySection,
@@ -133,6 +135,16 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: checkoutCopySectionFrom,
     read: readCheckoutCopySection,
     write: writeCheckoutCopySection,
+  },
+  // The rules for what a person changes by hand (MESITA-6908): the photo and
+  // text safety checks, the categories that refuse and the photo limits.
+  // Read carries the ranges, the category list and the refusals trail; write
+  // merges per key and refuses a bad value.
+  edition: {
+    column: "edition_config",
+    normalize: editionConfigFrom,
+    read: readEditionSection,
+    write: writeEditionSection,
   },
 };
 

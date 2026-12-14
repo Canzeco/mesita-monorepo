@@ -29,6 +29,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Atlas (`/families`): Mesita families, Google categories and tags. [Configurations](configurations.md)
 - Creation (`/enricher-config/creation`): how a new place is created. [Configurations](configurations.md)
 - Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Deep Enrich run. [Configurations](configurations.md)
+- Edition (`/edition-config`): the safety checks on hand-uploaded photos and typed text, and the photo limits. [Configurations](configurations.md)
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Configurations](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Configurations](configurations.md)
 - Payments (`/payments`): every price on the platform, what every place sells, the money switches, checkout copy, sales, money issues, the add and upgrade funnels. [Configurations](configurations.md), [Money and Notifications](money-and-notifications.md)
