@@ -102,7 +102,8 @@ export function AddCard({
   filterLabel,
   onAdd,
 }: {
-  width: number;
+  /** Omitted: the box it lies in (Home's banner, MESITA-6956). */
+  width?: number;
   empty: boolean;
   filterLabel: string | null;
   onAdd: () => void;
@@ -115,14 +116,15 @@ export function AddCard({
         ? t("search.add.nothing")
         : t("search.add.notYet");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Create a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
+    <Pressable accessibilityRole="button" accessibilityLabel={t("home.addPlace.cta")} onPress={onAdd} style={[styles.add, styles.addFill, width === undefined ? null : { width }]} testID="search-add">
       {({ pressed }) => (
         <>
           <Text style={styles.addHead}>{t("search.add.headline")}</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-            <Text role="label">Create a place</Text>
+            {/* Guests Add, admin keeps Create (MESITA-6890, MESITA-6956). */}
+            <Text role="label">{t("home.addPlace.cta")}</Text>
           </View>
         </>
       )}
@@ -132,7 +134,7 @@ export function AddCard({
 
 /** The empty area's Add card: a hidden card skeleton sizes it, so it is the
  *  rail's Add card to the point (MESITA-5292). */
-export function EmptyAddCard(props: Parameters<typeof AddCard>[0]) {
+export function EmptyAddCard(props: Parameters<typeof AddCard>[0] & { width: number }) {
   return (
     <View>
       <View style={styles.hidden} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

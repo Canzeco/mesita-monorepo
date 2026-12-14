@@ -598,12 +598,6 @@
       "none": "Not on Mesita yet? Add it first.",
       "failed": "The search didn't load. Try again.",
       "openFailed": "Couldn't open this place's upgrade. Try again."
-    },
-    "banner": {
-      "placeEyebrow": "Run a restaurant or bar?",
-      "placeTitle": "Add your place",
-      "refTitle": "Earn 50%",
-      "refLine": "Know restaurants not on Mesita?"
     }
   },
   "notifications": {
