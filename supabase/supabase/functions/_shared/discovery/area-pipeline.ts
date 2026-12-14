@@ -59,7 +59,7 @@ import {
   rankArea,
 } from "./area-score.ts";
 import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } from "./pipeline-signals.ts";
-import { FEEDS, splitBatch } from "./discovery-feeds.ts";
+import { FEEDS, HOME_SPLIT, homeFeedKey, splitBatch } from "./discovery-feeds.ts";
 import {
   type DiscoveryConfig,
   isPremierRow,
@@ -750,7 +750,7 @@ const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(
  *  from the one feed definition the admin's Feeds box mirrors
  *  (discovery-feeds.ts). */
 const homeFeed = (mode: RankMode) => {
-  const f = FEEDS[mode];
+  const f = FEEDS[homeFeedKey(mode)];
   return { organic: f.organic as readonly RecipeRow[], inorganic: f.inorganic as RecipeRow };
 };
 
@@ -857,7 +857,8 @@ export async function selectCatalogPool<T extends PoolRow>(
     adSlot,
     seen: new Set(deps.seen ?? []),
     poolWeaves: POOL_WEAVES[mode],
-    temperature: mix.temperature[mode],
+    // One Home list reads one Temperature (MESITA-6958): Nearby's.
+    temperature: mix.temperature[HOME_SPLIT ? mode : "nearby"],
     seed: deps.seed,
   });
   const rankOf = new Map(woven.order.map((id, i) => [id, i + 1] as const));

@@ -74,6 +74,9 @@ export type CatalogBody = {
 /** The rows a Home card can be woven from (MESITA-5162, four since
  *  MESITA-5176). */
 const FEED_ROWS: readonly RecipeRow[] = [
+  // Home's one list (MESITA-6958).
+  "places",
+  "placesPremier",
   "nearby",
   "popular",
   "nearbyPremier",

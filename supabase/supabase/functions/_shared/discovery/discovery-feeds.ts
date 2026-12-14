@@ -18,7 +18,14 @@
 // (apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts) and
 // `discovery-surface.contract.test.ts` pins the two equal.
 
-export const FEED_KEYS = ["nearby", "popular", "map"] as const;
+/** MESITA-6958 (Pato 2026-12-14): Home is one list, Places, while the
+ *  catalog is thin. False = every Home rank (nearby, popular or no mode)
+ *  reads the Places lanes, and the Nearby and Popular lanes are read by
+ *  nothing: their stored rows stay as they were. True brings the two Home
+ *  feeds back with those rows; the phone's `SPLIT_POINT_BAR` goes with it. */
+export const HOME_SPLIT: boolean = false;
+
+export const FEED_KEYS = ["places", "nearby", "popular", "map"] as const;
 export type FeedKey = (typeof FEED_KEYS)[number];
 
 export type Feed = {
@@ -34,10 +41,25 @@ export type Feed = {
 
 /** Every feed and the lanes it is woven from. The keys are recipe rows. */
 export const FEEDS: Record<FeedKey, Feed> = {
+  places: { name: "Home Places", organic: ["places"], inorganic: "placesPremier", distance: true },
   nearby: { name: "Home Nearby", organic: ["nearby"], inorganic: "nearbyPremier", distance: true },
   popular: { name: "Home Popular", organic: ["popular"], inorganic: "popularPremier", distance: true },
   map: { name: "Map", organic: ["map"], inorganic: "mapPremier", distance: false },
 };
+
+/** The feeds in use: Home Places and the Map, or Home Nearby, Home Popular
+ *  and the Map when Home is split. */
+export const LIVE_FEED_KEYS: readonly FeedKey[] = HOME_SPLIT ? ["nearby", "popular", "map"] : ["places", "map"];
+
+/** The feed a Home rank weaves: the mode's own when Home is split, else Places. */
+export const homeFeedKey = (mode: "nearby" | "popular"): FeedKey => (HOME_SPLIT ? mode : "places");
+
+/** True for a recipe row no live feed reads (the Nearby and Popular lanes
+ *  while Home is one list). Rows outside every feed (the payment lanes) are
+ *  never idle. */
+export const isIdleLane = (row: string): boolean =>
+  FEED_KEYS.some((k) => FEEDS[k].organic.includes(row) || FEEDS[k].inorganic === row) &&
+  !LIVE_FEED_KEYS.some((k) => FEEDS[k].organic.includes(row) || FEEDS[k].inorganic === row);
 
 /** One organic lane's share of a round in a feed of `lanes` organic lanes:
  *  its batch split evenly, at least 1 (every feed has one lane since
