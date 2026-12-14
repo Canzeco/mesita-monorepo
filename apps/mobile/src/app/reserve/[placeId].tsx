@@ -1,7 +1,6 @@
 import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { rememberTarget } from "@/features/auth";
 import { ReserveScreen } from "@/features/reservations/screens/reserve-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -36,23 +35,10 @@ export default function Route() {
     firstName: one(params.firstName),
     lastName: one(params.lastName),
   };
-  const query = new URLSearchParams({
-    requestId: draft.requestId,
-    date: draft.date,
-    time: draft.time,
-    party: draft.party,
-    notes: draft.notes,
-    firstName: draft.firstName,
-    lastName: draft.lastName,
-  }).toString();
   return (
     <ReserveScreen
       draft={draft}
       onChange={(next) => router.setParams(next)}
-      onSignIn={() => {
-        rememberTarget(`/reserve/${placeId}?${query}`);
-        router.push("/sign-in");
-      }}
       onBooked={(id) => router.replace({ pathname: "/reservations/[id]", params: { id } })}
       onReschedule={(id) => router.push({ pathname: "/reservations/[id]/reschedule", params: { id } })}
       onOpenReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}

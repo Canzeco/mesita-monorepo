@@ -1,6 +1,6 @@
 # Signed out, sessions and sign out
 
-A visitor needs no account to look around. Signed out, the app shows Home, Search, any place with its menu and contact, and asks for sign-in only when the visitor tries something only a member can do. Once signed in, the app is always in exactly one state, decided by one small function: starting, update required, suspended, onboarding, or open. Sign out signs out this phone only.
+The phone app has no guest mode: signed out, it shows the sign-in page and nothing else (Pato, 2026-12-13, MESITA-6842: "the hard filter is downloading the app, not creating an account"). The app is always in exactly one state, decided by one small function: starting, update required, suspended, onboarding, or open. Sign out signs out this phone only.
 
 ## The app's gate
 
@@ -8,22 +8,18 @@ A visitor needs no account to look around. Signed out, the app shows Home, Searc
 
 | Gate | When | What shows |
 | --- | --- | --- |
-| `starting` | The phone's own storage has not answered yet (at most 5 seconds; then the app opens as signed out and adopts a late session) | The app waits |
+| `starting` | The phone's own storage has not answered yet (at most 5 seconds; then the app opens on sign-in and adopts a late session) | The app waits |
 | `update` | A function answered 426 `update_app` ("Update Mesita to continue."): the build's contract number is under the `MOBILE_MIN_CONTRACT` secret (`_shared/core/http.ts`) | The Update page |
 | `suspended` | A function answered 403 `suspended` | The Suspended page with the server's sentence ([The account](../consumers/the-account.md#other-guest-tables)) |
-| `onboarding` | Signed in, profile incomplete | [Onboarding](onboarding.md) |
-| `open` | Everything else, signed in or not | The app |
+| `onboarding` | Signed in, profile incomplete | Only [Onboarding](onboarding.md) |
+| `open` | Everything else | Signed out: only the sign-in page. A member: the app |
 
-## Signed out (anonymous mode)
+## Signed out
 
-The bottom bar is **Create · Discover · Sign** (Discover is Home); Sign opens the sign-in page. A visitor who is signed in but not onboarded counts as signed out.
+Sign-in is the whole app: no bar, no Home, no place. A link opened signed out lands there and opens once the guest is a member ([Routing: who may open what](../mobile-app/route-access.md)). An account that has not finished onboarding sees only onboarding.
 
-- **One table decides what a visitor may call.** Every Edge Function call goes through `anonymousGate` (`packages/place-profile/src/lib/anonymous-gate.ts`, copied to the phone by `deno task sync-shared`) inside `callEdge` (`apps/mobile/src/lib/edge.ts`). Each function is one of:
-  - **open:** public reads and the sign-in and onboarding calls go through.
-  - **quiet:** tracking and background reads are answered without a call, so no Social event, no 401 and no paid Google call ever leaves.
-  - **action:** a real action (Save, Buy, opening a person, Ask) opens the "Sign in to …" card, which remembers where the visitor stood (and a pending Save) and brings them back after sign-in.
-  - A function missing from the table fails quietly without a call.
-- **What the server shows a visitor.** Functions that serve visitors use `consumerOrAnonymousRequest`. In Social (`consumer-activity-list`) each person is "Guest" with age and sex, no photo, handle or mark, and every time is rounded to the day. A broken session gets 401 `session_invalid`, never the anonymous view.
+- **Nothing a member owns leaves the phone without a session.** `callEdge` (`apps/mobile/src/lib/edge.ts`) asks the shared call table (`anonymousGate`, `packages/place-profile/src/lib/anonymous-gate.ts`, copied to the phone by `deno task sync-shared`) before any call with no session: the sign-in and onboarding calls and public reads go; a background read answers empty, unsent; an action is refused with `sign_in`, unsent. It only matters on the sign-in page and for a call caught by a sign-out.
+- **Anonymous browsing is the guest web's.** Functions that serve visitors use `consumerOrAnonymousRequest`. In Social (`consumer-activity-list`) each person is "Guest" with age and sex, no photo, handle or mark, and every time is rounded to the day. A broken session gets 401 `session_invalid`, never the anonymous view.
 
 ## Sessions
 

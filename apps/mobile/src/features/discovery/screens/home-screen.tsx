@@ -1,6 +1,5 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
-  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -23,7 +22,6 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { useGate, useRequireAccount } from "@/features/auth";
 import { useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
@@ -65,7 +63,6 @@ type Nav = {
   onOffers: (placeId: string) => void;
   onChooseLocation: () => void;
   onMenu: () => void;
-  onWelcome: () => void;
   /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
   onAdd: (at: Point | null) => void;
   /** Me › Referrals, from the card closing every other batch (MESITA-6300). */
@@ -86,10 +83,6 @@ export type HomeState =
   | { kind: "error"; offline: boolean }
   | { kind: "places"; places: CatalogPlace[] };
 
-// Asked once each time the app opens, like the web's each load, until the
-// guest has an account.
-let welcomed = false;
-
 // The family row's sideways offset, kept across its remounts (MESITA-5182).
 let stripX = 0;
 const keepStripX = (x: number) => {
@@ -99,9 +92,6 @@ const keepStripX = (x: number) => {
 export function HomeScreen(nav: Nav) {
   const { location, lens, selectLens, rankLens, chip, selectChip } =
     useActiveLocation();
-  // An account mid-onboarding browses as anonymous (MESITA-5522); only a
-  // guest with no account at all is welcomed.
-  const { signedIn } = useGate();
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social asks nothing.
   const question = questionOf(rankLens, chip);
@@ -112,14 +102,6 @@ export function HomeScreen(nav: Nav) {
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [generate, setGenerate] = useState<GenerateTarget | null>(null);
   const share = useSharePlace();
-  const requireAccount = useRequireAccount();
-  const { onWelcome } = nav;
-
-  useEffect(() => {
-    if (signedIn || welcomed) return;
-    welcomed = true;
-    onWelcome();
-  }, [signedIn, onWelcome]);
 
   const state = (): HomeState => {
     if (location === undefined) return { kind: "loading" };
@@ -177,7 +159,6 @@ export function HomeScreen(nav: Nav) {
         moreFailed={catalog.isFetchNextPageError}
         onMore={() => void catalog.fetchNextPage()}
         onSave={(place, at) => {
-          if (!requireAccount("/", { kind: "save", placeId: place.id })) return;
           if (isSaved(place.id)) return setDrop(place);
           toggle.mutate({ place, on: true });
           trackEvent("home_card_save", { mode: "places", place_id: place.id, ...tileFacts(place, at) });

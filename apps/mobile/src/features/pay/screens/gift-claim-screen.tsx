@@ -10,13 +10,12 @@ import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useGate, useRequireAccount } from "@/features/auth";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink, previewGiftLink } from "../api";
+import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../api";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
@@ -29,7 +28,6 @@ import i18n from "@/lib/i18n/config";
 const FINAL_REFUSALS = new Set(["gone", "claimed", "taken_back", "own_gift"]);
 
 export function GiftClaimScreen({ token }: { token: string }) {
-  const { member } = useGate();
   if (!token) {
     return (
       <View style={styles.missing}>
@@ -37,63 +35,13 @@ export function GiftClaimScreen({ token }: { token: string }) {
       </View>
     );
   }
-  return member ? <MemberClaim token={token} /> : <SignedOutPreview token={token} />;
-}
-
-/** The gift before sign-in: what it holds and who sent it; Take asks to sign in. */
-function SignedOutPreview({ token }: { token: string }) {
-  const t = useT();
-  const requireAccount = useRequireAccount();
-  const preview = useQuery({
-    queryKey: ["gift-preview", token],
-    queryFn: ({ signal }) => previewGiftLink(token, signal),
-    retry: (count, err) => !(err instanceof EdgeError && err.kind === "refusal") && count < 2,
-  });
-  const copy = useErrorCopy(preview.error);
-  if (preview.isPending) return <Skeleton style={styles.fill} />;
-  if (preview.isError) {
-    if (preview.error instanceof EdgeError && preview.error.kind === "refusal") {
-      return (
-        <Frame>
-          <Text role="small">{GIFT_LINK_REFUSAL.gone}</Text>
-        </Frame>
-      );
-    }
-    return <ErrorState title={t("pay.claim.openFailed")} message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void preview.refetch()} />;
-  }
-  const gift = preview.data;
-  // A taken-back link answers its status alone (MESITA-6455): it reads as a
-  // gone link, with no amount, like any status this screen does not know.
-  if (gift.status !== "open" && gift.status !== "claimed") {
-    return (
-      <Frame>
-        <Text role="small">{GIFT_LINK_REFUSAL.gone}</Text>
-      </Frame>
-    );
-  }
-  const amount = moneyLabel(gift.amountCents, gift.currency);
-  const place = gift.placeName;
-  const claimed = gift.status === "claimed";
-  return (
-    <Frame>
-      <GiftFace name={place ?? "Mesita"} photo={gift.placePhoto} amount={amount} />
-      <Text role="small" tone="muted">
-        {claimed
-          ? place ? t("pay.claim.claimed", { amount, place }) : t("pay.claim.claimedNoPlace", { amount })
-          : place ? t("pay.claim.open", { amount, place }) : t("pay.claim.openNoPlace", { amount })}
-      </Text>
-      {claimed ? null : (
-        <Button label="Take the credit" onPress={() => void requireAccount(`/pay/gift/${encodeURIComponent(token)}`)} />
-      )}
-    </Frame>
-  );
+  return <MemberClaim token={token} />;
 }
 
 function MemberClaim({ token }: { token: string }) {
   const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const requireAccount = useRequireAccount();
   const [busy, setBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   // A refusal that ends the link (MESITA-5993): no Try again under it.
@@ -130,7 +78,6 @@ function MemberClaim({ token }: { token: string }) {
   const placeId = claimed?.placeId ?? gift.placeId;
 
   const take = () => {
-    if (!requireAccount(`/pay/gift/${encodeURIComponent(token)}`)) return;
     setBusy(true);
     setClaimError(null);
     claimGiftLink(token)

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import { useGate } from "@/features/auth";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
-import { anonymousSessionId } from "@/lib/sign-gate";
 
 import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
 import type { MoneyRead } from "./money-merge";
@@ -36,7 +35,7 @@ export function useRecordView(placeId: string): boolean {
     if (!settled || !placeId) return;
     let cancelled = false;
     void knownFix()
-      .then((at) => recordView(placeId, member ? null : anonymousSessionId(), at))
+      .then((at) => recordView(placeId, null, at))
       .then((answer) => {
         if (!cancelled && answer.enriching) setEnrichingId(placeId);
       })
@@ -69,14 +68,13 @@ export function usePlaceMoney(placeId: string): MoneyRead {
 
 /** What adding a new place costs now (MESITA-5180), or null while it is
  *  unknown (loading, or a failed read: a member's free Add, and a 402 from
- *  the create turns the add paid). A visitor reads it too (MESITA-6761). */
+ *  the create turns the add paid). */
 export function useAddPricing(): PlaceCreatePricing | null {
-  const member = useGate().member;
   // MESITA-6405: one price in every country, so one read serves every place.
   const pricing = useQuery({
-    queryKey: ["place-create-pricing", member],
+    queryKey: ["place-create-pricing"],
     staleTime: 5 * 60_000,
-    queryFn: ({ signal }) => getPlaceCreatePricing(member, signal),
+    queryFn: ({ signal }) => getPlaceCreatePricing(signal),
   });
   return pricing.data ?? null;
 }

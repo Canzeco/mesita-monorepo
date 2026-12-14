@@ -10,8 +10,6 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useGate } from "@/features/auth";
-import type { SignIntent } from "@/generated/shared/lib/anonymous-gate";
 import { useErrorCopy } from "@/lib/error-copy";
 import { notePremierAd } from "@/lib/track";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
@@ -64,9 +62,6 @@ type Nav = {
   onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
-  /** Asks a guest for an account; a Save passes its intent so the place
-   *  is saved once they sign in, as on Home and Place (MESITA-5991). */
-  onSignIn: (intent?: SignIntent | null) => void;
   /** A Google place opened by its id (MESITA-5400, /place/google/<gid>):
    *  the same Generate sheet a tap on a googleOnly result opens, shown on
    *  mount instead of from the results list. */
@@ -85,10 +80,9 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn, initialGid = null }: Nav) {
+export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, initialGid = null }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
-  const member = useGate().member;
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
   const saved = useSaved();
   const toggle = useToggleSaved();
@@ -137,7 +131,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
 
   const map = useMapPlaces(loadAt, shown);
   const querying = term.trim().length >= 2;
-  const suggestions = usePlaceSearch(term, token, member, loadAt?.point ?? null);
+  const suggestions = usePlaceSearch(term, token, true, loadAt?.point ?? null);
   const resolve = useResolveLocation(token);
   const resolveCopy = useErrorCopy(resolve.error);
 
@@ -467,16 +461,11 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
 
   const add = () => {
     const at = loadAt?.point ?? null;
-    if (onAdd) onAdd(at);
-    else onSignIn();
+    onAdd?.(at);
   };
 
   const savedIds = saved.data?.ids ?? [];
   const onSave = (place: CatalogPlace) => {
-    if (!member) {
-      onSignIn({ kind: "save", placeId: place.id });
-      return;
-    }
     if (savedIds.includes(place.id)) setDrop(place);
     else toggle.mutate({ place, on: true });
   };
@@ -559,7 +548,6 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               searching={suggestions.waiting || suggestions.isFetching}
               error={searchError}
               maxHeight={Math.round(screenHeight * 0.55)}
-              onSignIn={member ? undefined : () => onSignIn()}
               onPick={pickRow}
               onAction={actRow}
               onRetry={() => {

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { useMemberPush } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { HomeScreen } from "@/features/discovery/screens/home-screen";
 import { useLiveTables, whenLine } from "@/features/reservations";
@@ -16,10 +15,6 @@ const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.ha
 
 export default function Route() {
   const router = useRouter();
-  // Reserve, Offers and a person ask a guest without an account to sign in
-  // first (MESITA-5511); Create a place does not (MESITA-6761).
-  const memberPush = useMemberPush();
-  const welcome = useCallback(() => router.push("/welcome"), [router]);
   // Menu wears its open state while the Categories window is up.
   const [menuOpen, setMenuOpen] = useState(false);
   useFocusEffect(useCallback(() => setMenuOpen(false), []));
@@ -38,8 +33,8 @@ export default function Route() {
   return (
     <HomeScreen
       onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
-      onReserve={(placeId) => memberPush(`/reserve/${encodeURIComponent(placeId)}`)}
-      onOffers={(placeId) => memberPush(`/place/${encodeURIComponent(placeId)}/offers`)}
+      onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
       onChooseLocation={() => router.push("/location")}
       onMenu={() => {
         setMenuOpen(true);
@@ -47,14 +42,13 @@ export default function Route() {
       }}
       menuOpen={menuOpen}
       onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
-      onReferrals={() => memberPush("/me/partners")}
-      onWelcome={welcome}
+      onReferrals={() => router.push("/me/partners")}
       tables={tables}
       // Social is a chip: the feed under Home's own header and strip.
       social={
         <FeedScreen
           onOpen={(item) =>
-            memberPush(`/social/person?${new URLSearchParams({ placeId: item.placeId, kind: item.kind, at: item.at }).toString()}`)
+            router.push({ pathname: "/social/person", params: { placeId: item.placeId, kind: item.kind, at: item.at } })
           }
           onOpenPlace={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
           onFix={() => router.push("/me/profile")}

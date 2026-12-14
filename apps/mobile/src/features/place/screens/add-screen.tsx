@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useGate } from "@/features/auth";
 import { colors, maxFontSizeMultiplier, radius, space, text, weight } from "@/theme";
 
 import { createPlace, suggestPlaces } from "../api";
@@ -31,7 +30,6 @@ const UVPS: readonly { key: string; icon: IconName; bg: string; fg: string }[] =
 /** Anyone adds a Google place Mesita does not have yet, paying with no account
  *  (MESITA-6761). Only a free add (charging off) asks to sign in. */
 export function AddPlaceScreen({
-  onSignIn,
   onCreated,
   near = null,
   initialTerm = "",
@@ -39,7 +37,6 @@ export function AddPlaceScreen({
   ownHeader = false,
   autoFocus = true,
 }: {
-  onSignIn: () => void;
   onCreated: (id: string) => void;
   /** The map's point when Search opened it: the search leans there. */
   near?: { lat: number; lng: number } | null;
@@ -47,16 +44,15 @@ export function AddPlaceScreen({
   initialTerm?: string;
   /** A Referrals link's code (MESITA-6283): the checkout starts with it. */
   referralCode?: string | null;
-  /** The Create tab draws no navigation header: the page clears the status bar itself. */
+  /** No navigation header: the page clears the status bar itself. */
   ownHeader?: boolean;
-  /** Search's Add opens typing; the Create tab does not (a keyboard would hide the bar). */
+  /** Whether the search field opens typing. */
   autoFocus?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const t = useT();
   // Held before the paid card can open, so its field starts with the code.
   useState(() => holdReferralCode(referralCode));
-  const member = useGate().member;
   const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);
@@ -114,14 +110,8 @@ export function AddPlaceScreen({
     if (adding) return;
     const row = rows.find((r) => r.placeId === placeId);
     const target: PaidAddTarget = { gid: placeId, name: row?.mainText ?? "", address: row?.secondaryText ?? null };
-    // A visitor whose price has not loaded still gets the paid card: it waits
-    // for the price, and Pay stays off until then.
-    if (paid || (!member && !pricing)) {
+    if (paid) {
       setPaying(target);
-      return;
-    }
-    if (!member) {
-      onSignIn();
       return;
     }
     setAdding(true);

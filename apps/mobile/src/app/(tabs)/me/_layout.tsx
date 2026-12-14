@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
 import { headerOptions, taskHeaderOptions } from "@/components/header";
-import { ME_PAGES, useGate } from "@/features/auth";
+import { ME_PAGES } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -36,13 +36,11 @@ const TITLE: Record<string, string> = {
 const CARDS = new Set<string>(["card", "add-card", "saved-card"]);
 const OWN_HEADER = new Set<string>(["tickets", "credit", "visit", "gift", "bid"]);
 
-/** Every Me page but index is a member's. */
+/** Me and its pages; the root layout lets only a member this far. */
 export default function MeLayout() {
-  const { member } = useGate();
   return (
     <Stack screenOptions={headerOptions}>
-      <Stack.Screen name="index" options={{ title: "Me", headerShown: member, statusBarStyle: member ? "dark" : "light" }} />
-      <Stack.Protected guard={member}>
+      <Stack.Screen name="index" options={{ title: "Me" }} />
         {ME_PAGES.filter((name) => !OWN_HEADER.has(name)).map((name) => (
           <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name, ...(CARDS.has(name) ? { header: taskHeaderOptions.header } : {}) }} />
         ))}
@@ -53,7 +51,6 @@ export default function MeLayout() {
         <Stack.Screen name="visit" options={{ title: "Visit", headerShown: false }} />
         <Stack.Screen name="gift" options={{ title: "Gift", headerShown: false }} />
         <Stack.Screen name="bid" options={{ title: "Bid", headerShown: false }} />
-      </Stack.Protected>
     </Stack>
   );
 }

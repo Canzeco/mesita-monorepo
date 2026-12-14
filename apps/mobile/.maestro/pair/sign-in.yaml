@@ -18,15 +18,11 @@ appId: com.mesita.consumer
     when: { visible: "Allow While Using App" }
     commands:
       - tapOn: "Allow While Using App"
-- extendedWaitUntil: { visible: "Home", timeout: 60000 }
+# A member lands on Home; signed out, the app is the sign-in page (MESITA-6842).
+- extendedWaitUntil: { visible: "Home|Text me the code", timeout: 60000 }
 - runFlow:
-    when: { visible: "Just browse" }
+    when: { visible: "Text me the code" }
     commands:
-      - tapOn: "Just browse"
-- runFlow:
-    when: { visible: "Sign" }
-    commands:
-      - tapOn: "Sign"
       - tapOn: { id: "phone" }
       - inputText: ${MAESTRO_TEST_PHONE}
       - tapOn: "Text me the code"

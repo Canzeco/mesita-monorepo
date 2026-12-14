@@ -15,7 +15,6 @@ Every screen draws the same small set of states: a skeleton while it first loads
 | A status the app does not know | A neutral badge with the server's label if it sent one, no actions, "Update Mesita to see this" | `Badge` |
 | Gone (a deleted place, a claimed or expired gift, an expired join link, someone else's receipt) | "This is no longer available" and a way Home | The screen |
 | Permission not given | Asked at the moment of use, never at launch. Denied: what it is for, and Open Settings. Approximate location and limited photos both work | The screen |
-| Anonymous on a member tab | One line of what the tab is for, and Sign in | The screen |
 | Money result | Paid; cancelled (not an error, back to the screen); failed, with the server's sentence; outcome unknown ("We could not confirm this. Checking."), then the truth or "Check your wallet before trying again"; paid with the bonus still arriving | The money screen |
 
 **Crashes stay local.** The root, every layout and every route export `RouteError` as their `ErrorBoundary`. It shows that screen's error state and reports it, while the tab bar and the screens around it keep working. `lint/layers.mjs` refuses a route or layout without it.
@@ -27,7 +26,7 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 ## The gate screens
 
 - **Update.** Downloading; download failed (Try again and the store button); nothing to download, or still refused after updating (the store button, never a loop). Before a store release exists the button opens TestFlight or the Android builds page.
-- **Starting.** If the device's storage has not answered in 5 seconds, the app opens as anonymous, reports `storage_slow`, and adopts the session if it arrives late.
+- **Starting.** If the device's storage has not answered in 5 seconds, the app opens on sign-in, reports `storage_slow`, and adopts the session if it arrives late.
 - **Suspended.** The server's sentence, the support address as a mail link, Sign out, Delete account.
 
 ## The pay screens, where signal is worst
@@ -48,7 +47,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 ## Small behaviours worth knowing
 
 - **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
-- **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount. Signed out, Pay shows the sign-in line.
+- **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
 - **Add a place** waits 250 ms before looking a name up, drops answers older than the latest, and disables its rows while an add runs.
 - **The menu viewer** lays the image out at zoom size inside scroll views in both directions, so a zoomed menu pans on both platforms.
 - **Contact links** open https only, and each service row opens only its own domain or a subdomain. The phone row opens `tel:` with digits only.

@@ -3,9 +3,8 @@
 appId: com.mesita.consumer
 ---
 - runFlow: shared/launch-deny.yaml
-- extendedWaitUntil: { visible: "Just browse", timeout: 30000 }
-- tapOn: "Just browse"
-- tapOn: "Sign"
+# Signed out, the app is the sign-in page (MESITA-6842).
+- extendedWaitUntil: { visible: "Text me the code", timeout: 30000 }
 - tapOn: { id: "phone" }
 - inputText: ${MAESTRO_TEST_PHONE}
 - tapOn: "Text me the code"
