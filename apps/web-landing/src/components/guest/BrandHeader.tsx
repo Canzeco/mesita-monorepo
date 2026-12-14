@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,43 @@ export function BrandHeader({
         <Wordmark />
         {children}
       </div>
+    </header>
+  );
+}
+
+/** THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "use mesita
+ *  header on top of discover … same for create"): below md only, a white
+ *  56px band with the side menu's top, the wine M tile and the word Mesita
+ *  (a link to Discover), then the page's own control at the right (Discover:
+ *  the city button). Sticky by default; a page that lays it over a photo
+ *  passes its own position in `className`. */
+export function PhoneMesitaHeader({
+  children,
+  className,
+}: {
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <header
+      className={cn(
+        "guest-web sticky top-0 z-40 flex shrink-0 items-center justify-between gap-3 border-b border-[#ebebeb] bg-white pr-3 pl-4 text-[#141414] md:hidden",
+        HEADER_BAND_HEIGHT,
+        className,
+      )}
+      data-phone-mesita-header
+    >
+      <Link
+        href="/"
+        className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        data-home-wordmark
+      >
+        <span className="flex size-8 items-center justify-center rounded-[9px] bg-[#940543]">
+          <Image src="/brand/mark-white.svg" alt="" width={20} height={20} className="size-5" />
+        </span>
+        Mesita
+      </Link>
+      {children}
     </header>
   );
 }

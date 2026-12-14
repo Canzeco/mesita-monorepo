@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { Wordmark } from "../BrandHeader";
-import { HEADER_BAND_HEIGHT } from "../chrome";
+import { PhoneMesitaHeader } from "../BrandHeader";
 import { cn } from "@/lib/utils";
 import { LocalDialog } from "../home/LocalDialog";
 import { CreateDialog } from "./CreateDialog";
@@ -161,18 +160,9 @@ export function CreatePage() {
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.78)_32%,rgba(0,0,0,0.2)_62%,rgba(0,0,0,0)_76%)] md:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72),rgba(0,0,0,0.42)_70%)]"
       />
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-32 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55),rgba(0,0,0,0))] md:hidden"
-      />
-      <header
-        className={cn(
-          HEADER_BAND_HEIGHT,
-          "absolute inset-x-0 top-0 flex items-center px-5 md:hidden",
-        )}
-      >
-        <Wordmark className="text-[28px] text-white" />
-      </header>
+      {/* The phone's Mesita header, as on Discover (MESITA-6847, Pato
+          2026-12-13: "same for create"), laid over the photo's top. */}
+      <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on <main>: .guest-web sets ink on its own
           element and wins there (MESITA-6838). From md the words, the bar
           and the chips sit centred on the photo, the steps one row under

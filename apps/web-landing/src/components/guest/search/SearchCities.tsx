@@ -49,7 +49,10 @@ export function SearchCities({
   city,
   label,
   onPick,
+  inHeader = false,
 }: {
+  /** In the phone's Mesita header (MESITA-6847): 40px tall, no shadow. */
+  inHeader?: boolean;
   /** The city the map was last sent to, while it is still there. */
   city: City | null;
   /** What the box reads: the picked city, else the active one, else
@@ -88,7 +91,11 @@ export function SearchCities({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="focus-visible:ring-primary shadow-float inline-flex h-12 items-center gap-2 rounded-[12px] border border-transparent bg-[#141414] px-3.5 text-sm font-semibold text-white transition outline-none hover:bg-[#2a2a2a] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]"
+        className={cn(
+          "focus-visible:ring-primary inline-flex items-center",
+          inHeader ? "h-10 rounded-full" : "shadow-float h-12 rounded-[12px]",
+          "gap-2 border border-transparent bg-[#141414] px-3.5 text-sm font-semibold text-white transition outline-none hover:bg-[#2a2a2a] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
+        )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span>{label}</span>
