@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -64,6 +64,7 @@ export function PayScreen({
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
   const [open, setOpen] = useState(false);
+  const [pageHeight, setPageHeight] = useState(0);
   // The tile that opened the list: its title and order (MESITA-5207).
   const [door, setDoor] = useState<PayDoor>("pay");
   const openList = (d: PayDoor) => {
@@ -110,7 +111,15 @@ export function PayScreen({
           from the status bar down. The grey Method and Tickets half tiles,
           a live bid, Pay Bill (See your bill while a bill is open), Buy
           Credits beside Bid Credits, then the grey My Credits box. */}
-      <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }]}>
+      {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
+          scroller's own height, so the Credits box ends above the tab bar
+          and its rows scroll inside it. A screen too short for the tiles
+          and a 200 box (under 560) scrolls the page instead. */}
+      <ScrollView
+        style={styles.body}
+        onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
+        contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
+      >
         {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
         <View style={styles.pair}>
           <MethodTile enabled focused={focused} onPress={onMethod} />
@@ -203,7 +212,9 @@ export function PayScreen({
               )}
             </View>
           ) : (
-            <View style={styles.rows}>
+            // THE ROWS SCROLL INSIDE THE BOX (MESITA-6986, Pato: "the credits
+            // box must be scrollable"): the tiles above stay put.
+            <ThinScroll contentContainerStyle={styles.rows}>
               {credits.data.settling ? (
                 <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.settling}>{t("pay.card.confirming")}</Text>
               ) : null}
@@ -216,22 +227,24 @@ export function PayScreen({
                   onGift={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
                 />
               ))}
+              {/* THE LAST ROW ADDS A PLACE (MESITA-6986, Pato: "the last item
+                  must be a special placeholder to add a place"): a dashed
+                  row with a plus; it only says how a place gets here. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Buy Credits. ${t("pay.anotherPlace")}`}
-                onPress={() => openList("prepay")}
-                style={({ pressed }) => [styles.row, styles.another, pressed && pressedStyle]}
+                accessibilityLabel={t("pay.addPlace")}
+                onPress={() => Alert.alert(t("pay.addPlace"), t("pay.addPlaceSay"))}
+                style={({ pressed }) => [styles.row, styles.addRow, pressed && pressedStyle]}
               >
-                <View style={[styles.photo, styles.plus]}>
-                  <Icon strokeWidth={2.25} name="plus" size={20} />
+                <View style={[styles.photo, styles.addPlus]}>
+                  <Icon strokeWidth={2} name="plus" size={18} color={colors.ink} />
                 </View>
                 <View style={styles.flex}>
-                  <Text role="strong">Buy Credits</Text>
-                  <Text role="small" tone="muted">{t("pay.anotherPlace")}</Text>
+                  <Text role="strong" numberOfLines={1}>{t("pay.addPlace")}</Text>
+                  <Text role="small" tone="muted" numberOfLines={1}>{t("pay.addPlaceLine")}</Text>
                 </View>
-                <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
               </Pressable>
-            </View>
+            </ThinScroll>
           )}
         </View>
       </ScrollView>
@@ -250,6 +263,42 @@ export function PayScreen({
           onCode(id);
         }}
       />
+    </View>
+  );
+}
+
+/** A SCROLLER WITH A BAR THAT STAYS (MESITA-6986, Pato: "always display
+ *  scrollbar at the right, like really thin and subtle and clean"): the
+ *  platform's own bar hides, and a 3px grey thumb on a faint track sits at
+ *  the right edge whenever the rows overflow, moving as they scroll. */
+function ThinScroll({ contentContainerStyle, children }: { contentContainerStyle: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  const [box, setBox] = useState(0);
+  const [content, setContent] = useState(0);
+  const [y] = useState(() => new Animated.Value(0));
+  const overflow = content > box + 1 && box > 0;
+  const thumb = overflow ? Math.max(28, (box * box) / content) : 0;
+  const travel = box - thumb - 8;
+  const top = overflow
+    ? y.interpolate({ inputRange: [0, content - box], outputRange: [4, 4 + travel], extrapolate: "clamp" })
+    : 0;
+  return (
+    <View style={styles.flex} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={contentContainerStyle}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onContentSizeChange={(_, h) => setContent(h)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false })}
+      >
+        {children}
+      </ScrollView>
+      {overflow ? (
+        <View pointerEvents="none" style={styles.track}>
+          <Animated.View style={[styles.thumb, { height: thumb, top }]} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -309,7 +358,7 @@ function CreditRow({ row, now, onOpen, onGift }: { row: Credit; now: number; onO
       </Pressable>
       {row.canGift ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t("pay.row.sendGift", { place: row.name })} onPress={onGift} style={({ pressed }) => [styles.gift, pressed && pressedStyle]}>
-          <Icon strokeWidth={2} name="gift" size={20} color={colors.onInk} />
+          <Icon strokeWidth={2} name="gift" size={17} color={colors.onInk} />
         </Pressable>
       ) : null}
     </View>
@@ -383,20 +432,26 @@ const styles = StyleSheet.create({
   chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
   // E2: light grey boxes on the white page, My Credits led by a wallet mark.
-  box: { flexGrow: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
+  box: { flex: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
   boxHead: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
   boxMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   emptyMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", marginBottom: space.sm },
-  rows: { padding: space.sm, gap: space.sm },
-  row: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  addRow: { borderStyle: "dashed", backgroundColor: "transparent", paddingRight: space.md },
+  addPlus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  // Scrollbar: a faint 3px track inset 3 from the right, a grey thumb.
+  track: { position: "absolute", top: 0, bottom: 0, right: 3, width: 3 },
+  thumb: { position: "absolute", left: 0, width: 3, borderRadius: 1.5, backgroundColor: colors.muted, opacity: 0.45 },
+  // Rows 4 apart (MESITA-6986, Pato: "less space between each place card").
+  rows: { padding: space.sm, paddingTop: space.sm + 6, paddingRight: space.sm + 6, gap: space.xs },
+  // Shorter rows (MESITA-6986, Pato: "keep bars of places smaller"): 46 tall,
+  // a 36 photo and a 36 gift button.
+  row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5, paddingLeft: 8, paddingRight: 5, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
-  another: { backgroundColor: colors.paper, borderColor: colors.paper, paddingRight: space.md },
   bone: { backgroundColor: colors.bone },
-  photo: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.bone },
-  plus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  photo: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.bone },
   amounts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   pill: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: 10, backgroundColor: colors.bonusPill },
-  gift: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
+  gift: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   gone: { opacity: disabledOpacity },
   settling: { paddingHorizontal: space.xs },
   middle: { flex: 1, padding: 20, gap: space.xs, alignItems: "center", justifyContent: "center" },
