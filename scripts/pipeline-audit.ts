@@ -12,11 +12,12 @@
 // those gates assume, so that is all this script reads:
 //
 //   required checks   the main-protection ruleset vs .github/required-checks.json
-//   merged PRs        the last 5 merges: each passed every required check it owed
+//   merged PRs        every merge of the last 7 days (the newest 150 at most): each passed every
+//                     required check it owed
 //   workflows         red on main, or red on half of the last 20 human PR runs; supabase CI, the
 //                     only place pgTAP always runs, with no finished run on main for a day (MESITA-5656)
 //   edge functions    cloud slugs vs folders on main; the last functions merge redeployed
-//   bot PRs           Dependabot PRs open over 7 days (re-land the month's set under one issue)
+//   bot PRs           bot PRs (Dependabot) open over 7 days (re-land the month's set under one issue)
 //   membership        cloud catalog_membership: not empty, enabled, one row per allowed Google type and no other (MESITA-4576),
 //                     each type's switch equal to the category gate's answer (MESITA-2974)
 //   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
@@ -24,6 +25,8 @@
 //   welcome gift      a number to watch, never a finding (MESITA-5139): how many Welcome
 //                     purchases had their credit sent onward as a gift within 7 days, and
 //                     to how many distinct receivers
+//   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
+//                     first and pg_temp last (MESITA-6202)
 //   vercel deploys    each Vercel project's newest main commit its ignore step builds has a READY
 //                     production deployment, that commit's or a later one's (MESITA-5959). With no
 //                     VERCEL_TOKEN it is SKIPPED, never failed: Pato declined that repo secret
