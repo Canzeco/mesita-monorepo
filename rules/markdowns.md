@@ -6,7 +6,7 @@ Every markdown file the repo may hold, and who reads it. Four kinds: the law (`r
 
 - **Law** — `rules/README.md`, `rules/lifecycle.md` and this file.
 - **Docs** — `docs/<domain>/<topic>.md`, the knowledge (KADLC in `rules/lifecycle.md`).
-- **Diagrams** — `diagrams/<name>.md`, one lifecycle a file, beside `docs/`.
+- **Diagrams** — `diagrams/<name>.md`, one lifecycle a page, beside `docs/`; each drawing is its own Mermaid file, `diagrams/<name>[-<part>].mmd`.
 - **Boot cards** — §0 and package law for coding agents (`CLAUDE.md`, each package's `CLAUDE.md`, `rules/redeye.md`).
 - **Chat cards** — pasted into a chat project's Instructions box (`rules/chat-instructions.md`).
 - **GitHub cards** — what a human sees on the public repo (README, SECURITY, CONTRIBUTING, the PR template); one paragraph and pointers.
@@ -20,7 +20,7 @@ Every markdown file the repo may hold, and who reads it. Four kinds: the law (`r
 | `rules/lifecycle.md` | every agent | SADLC and KADLC: stages, adapters, gotchas | its `RULES_BUDGETS` row | hand |
 | `rules/markdowns.md` | whoever adds or changes a markdown file | this list and the law below | its `RULES_BUDGETS` row | hand |
 | `docs/README.md`, `docs/<domain>/README.md`, `docs/<domain>/<topic>.md` | every agent before it writes code (I-8); humans | how a domain works now; the READMEs are indexes | 2,000 a file | hand |
-| `diagrams/README.md`, `diagrams/<name>.md` | humans; every agent that changes a lifecycle | one lifecycle as a picture, linked to its Docs; the names are `DIAGRAMS` in `scripts/sync-rules.ts`; redrawn in the PR that changes the states | 2,000 a file | hand |
+| `diagrams/README.md`, `diagrams/<name>.md` | humans; every agent that changes a lifecycle | one lifecycle's rules, linked to its Docs and its `.mmd` drawings (title and description inside, never an image); the names are `DIAGRAMS` in `scripts/sync-rules.ts`; redrawn in the PR that changes the states | 2,000 a file | hand |
 | root `CLAUDE.md` | Claude Code | generated §0 block plus a hand tail: packages, deploys, CI, the MVP test rule, workspaces | tail: the `root` row of `TARGETS` | generated + hand |
 | each package's `CLAUDE.md` | Claude Code | package law only; a test a card names must exist (`sync-rules --check`); markers forbidden; no `AGENTS.md` twin | its `TARGETS` row; a new package 220 | hand |
 | `rules/chat-instructions.md` | Claude desktop Chat/Cowork, claude.ai and ChatGPT projects, pasted verbatim | Work-agent card: pointers at Rules, Docs, Core; the claim line; the door; the prohibitions | 250 | hand |

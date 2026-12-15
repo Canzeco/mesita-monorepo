@@ -4,23 +4,7 @@ A **place** is everything Mesita knows and does with one restaurant. Its **profi
 
 ## The whole life
 
-```mermaid
-flowchart TD
-  G["On Google only"] -->|"Admin, a guest, an owner or a web visitor adds it"| B["Building: hidden"]
-  B -->|"the first build ends, about 2 minutes"| L["Live: guests see it"]
-  L -->|"someone proves they run it"| O["Owned"]
-  O -->|"connects Stripe"| S["Can charge cards"]
-  S -->|"signs the Credit Account"| C["Credit Account signed"]
-  C -->|"asks for a credit line, Mesita approves, the owner accepts"| V["Sells vouchers"]
-  L -.->|"Google says it closed, or a person hides it"| D["Disabled: hidden"]
-  D -->|"a person enables it"| L
-  L -.->|"Mesita closes it"| X["Closed: hidden, sells nothing"]
-  D -.->|"Mesita closes it"| X
-  X -->|"its guests still hold credit"| R["Refund ticket"]
-  X -->|"it owes nothing"| A["Deleted: archived for good"]
-  R -->|"every guest is paid"| A
-  X -.->|"Mesita reopens it"| D
-```
+**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, and how it is disabled, closed, refunded and deleted.
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
@@ -43,19 +27,7 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 
 ## How it closes
 
-```mermaid
-flowchart TD
-  GO["Google says closed"] -->|"the place is disabled at once"| Q["Places to check"]
-  GU["A guest taps Report as closed"] -->|"nothing else changes"| Q
-  OW["The owner tells Mesita"] --> ST
-  Q --> ST{"Mesita staff check"}
-  ST -->|"still open"| K["Still open: reports answered"]
-  ST -->|"closed for good"| CL["Close place"]
-  CL --> OWES{"Do guests hold credit?"}
-  OWES -->|"yes"| RT["Open refund ticket"]
-  OWES -->|"no"| DE["Delete, if wanted"]
-  RT -->|"completed"| DE
-```
+**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it, close it, and open a refund ticket when guests still hold credit.
 
 - Neither Google nor a guest closes a place. Only a person at Mesita does.
 - A place whose guests still hold credit cannot be deleted.

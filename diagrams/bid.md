@@ -2,21 +2,7 @@
 
 A guest offers the same cash to 2 to 10 places for an hour. The bonus falls from 50% to 20%, and the first place to accept wins. **Bids are off at launch**: guests see Coming soon on Pay.
 
-```mermaid
-stateDiagram-v2
-  [*] --> live: Send bid, the card is checked for MX$0
-  live --> accepting: a place presses Accept, the bonus is fixed
-  accepting --> accepted: the card is charged
-  accepting --> failed: the bank refuses the card
-  accepting --> live: the place's Stripe refuses, or it takes over 2 minutes
-  accepting --> expired: the same, past the hour
-  live --> expired: 1 hour passes
-  live --> cancelled: the guest takes it back
-  accepted --> [*]
-  failed --> [*]
-  expired --> [*]
-  cancelled --> [*]
-```
+**Diagram:** [bid.mmd](bid.mmd). Cash offered to 2 to 10 places for an hour: the first place to accept wins and the card is charged only then.
 
 | Stored in `wallet_bids.status` | The guest reads | The other places read |
 | --- | --- | --- |

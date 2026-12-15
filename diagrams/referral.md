@@ -4,43 +4,15 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 
 ## The whole path
 
-```mermaid
-flowchart TD
-  A["A guest with a consumer account"] --> C["Makes a code on Me › Referrals"]
-  A --> S["Connects Stripe, to receive money only"]
-  C -->|"shares the code or its link"| P["Someone adds a place, or buys its first Premier"]
-  P -->|"types the code: 20% off"| PAY["Pays Mesita by card"]
-  PAY -->|"the purchase settles"| COM["Commission recorded: 50% of what was paid"]
-  COM --> READY{"Is the referrer's Stripe ready?"}
-  S --> READY
-  READY -->|"yes"| T["Mesita transfers it, Stripe pays their bank"]
-  READY -->|"not yet"| W["It waits"]
-  W -->|"Stripe is ready"| T
-```
+**Diagram:** [referral.mmd](referral.mmd). A guest shares a code, a place pays with 20% off, and the referrer earns 50% of what was paid once their Stripe account is ready.
 
 ## The commission
 
-```mermaid
-stateDiagram-v2
-  [*] --> pending: the purchase settles
-  pending --> transferred: the referrer's Stripe is ready
-  pending --> void: the purchase is refunded first
-  transferred --> reversed: a refund or dispute takes it back
-  transferred --> owed_back: Stripe cannot take it back
-  owed_back --> owed_back: the next commissions pay it off
-  void --> [*]
-  reversed --> [*]
-```
+**Diagram:** [referral-commission.mmd](referral-commission.mmd). The referrer's money, from the purchase to the transfer, and what a refund or dispute takes back.
 
 ## The referrer's Stripe account
 
-```mermaid
-stateDiagram-v2
-  [*] --> none
-  none --> onboarding: taps Connect
-  onboarding --> ready: Stripe can pay them out
-  ready --> onboarding: Stripe asks for more
-```
+**Diagram:** [referral-stripe.mmd](referral-stripe.mmd). The referrer connects Stripe to receive money. The account is ready once Stripe can pay them out.
 
 ## The numbers
 

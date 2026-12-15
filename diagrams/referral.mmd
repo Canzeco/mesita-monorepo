@@ -1,0 +1,17 @@
+---
+title: "Referral: the whole path"
+---
+flowchart TD
+  accTitle: Referral: the whole path
+  accDescr: A guest shares a code, a place pays with 20% off, and the referrer earns 50% of what was paid once their Stripe account is ready.
+
+  A["A guest with a consumer account"] --> C["Makes a code on Me › Referrals"]
+  A --> S["Connects Stripe, to receive money only"]
+  C -->|"shares the code or its link"| P["Someone adds a place, or buys its first Premier"]
+  P -->|"types the code: 20% off"| PAY["Pays Mesita by card"]
+  PAY -->|"the purchase settles"| COM["Commission recorded: 50% of what was paid"]
+  COM --> READY{"Is the referrer's Stripe ready?"}
+  S --> READY
+  READY -->|"yes"| T["Mesita transfers it, Stripe pays their bank"]
+  READY -->|"not yet"| W["It waits"]
+  W -->|"Stripe is ready"| T

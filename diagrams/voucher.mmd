@@ -1,0 +1,21 @@
+---
+title: "Voucher"
+---
+stateDiagram-v2
+  accTitle: Voucher
+  accDescr: Credit bought ahead: the card payment, the bonus that lands 3 hours later, and refunds and disputes.
+
+  state "Paid, bonus pending" as B
+  [*] --> Processing: the guest pays by card
+  Processing --> B: paid, with a bonus
+  Processing --> Completed: paid, no bonus
+  Processing --> Failed: the card did not go through
+  B --> Completed: the bonus lands
+  B --> Refunded: refunded to the card
+  Completed --> Refunded: refunded to the card
+  B --> Disputed: the bank opens a dispute
+  Completed --> Disputed: the bank opens a dispute
+  Disputed --> Completed: the place wins
+  Disputed --> Refunded: the place loses
+  Failed --> [*]
+  Refunded --> [*]

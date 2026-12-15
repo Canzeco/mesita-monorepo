@@ -1,0 +1,25 @@
+---
+title: "Reservation"
+---
+stateDiagram-v2
+  accTitle: Reservation
+  accDescr: A guest asks for a table, Mesita's phone agent calls the place, and the reservation ends Completed, Declined, Expired or Cancelled.
+
+  [*] --> Pending: the guest taps Reserve
+  Pending --> Calling: the agent calls the place
+  Calling --> Pending: no answer, it tries again later
+  Calling --> Pending: the place offers other times
+  Pending --> Confirmed: the guest picks an offered time
+  Calling --> Confirmed: the place says yes
+  Calling --> Declined: the place says no
+  Calling --> Expired: every try failed
+  Pending --> Expired: nobody picks, or its time came
+  Confirmed --> Pending: the guest asks for another time
+  Confirmed --> Completed: 4 hours after its time
+  Pending --> Cancelled: the guest cancels
+  Calling --> Cancelled: the guest cancels
+  Confirmed --> Cancelled: the guest or the place cancels
+  Completed --> [*]
+  Declined --> [*]
+  Expired --> [*]
+  Cancelled --> [*]
