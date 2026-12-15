@@ -1,19 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  brandFromWebsite,
-  candidateLine,
-  confirmedLink,
-  discoverLinks,
-  hitsFromFirecrawl,
-  rateLimitWaitMs,
-  ownSiteAmong,
-  sameOfficialUrl,
-  poolFromHits,
-  resolverBackground,
-  searchQueries,
-  validateLink,
-} from "./links.ts";
+import { confirmedLink, sameOfficialUrl, validateLink } from "./links-fields.ts";
+import { hitsFromFirecrawl, rateLimitWaitMs } from "./links-firecrawl.ts";
+import { brandFromWebsite, candidateLine, ownSiteAmong, poolFromHits, searchQueries } from "./links-pool.ts";
+import { resolverBackground } from "./links-resolver.ts";
+import { discoverLinks } from "./links.ts";
 
 test("a channel URL is kept and the wrong shape is dropped", () => {
   assert.equal(validateLink("instagram_url", "https://www.instagram.com/pujol/"), "https://www.instagram.com/pujol");
