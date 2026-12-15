@@ -8,7 +8,7 @@ The changes that could collide run inside SQL functions that first take `pg_advi
 
 ## Changing a role
 
-`business-member-role-set` with `{ place_id, manager_id, role }`, where `role` is `editor` or `viewer` (else 400 `bad_role`), owner or staff only (403 `owner_only`). MESITA-6944.
+`business-member-role-set` with `{ place_id, manager_id, role }`, where `role` is `editor` or `viewer` (else 400 `bad_role`), owner or staff only (403 `owner_only`).
 
 - The seat must be live on this place, else 404 "Member not found".
 - The owner's seat has no role to change: 409 `cannot_change_owner`, "Make someone else the owner first".
