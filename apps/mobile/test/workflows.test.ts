@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = join(__dirname, "..");
+// The device workflows are Mesita's (consumer/.eas/workflows).
+const ROOT = join(__dirname, "..", "consumer");
 const { build } = JSON.parse(readFileSync(join(ROOT, "eas.json"), "utf8"));
 
 // step-end and screens test the simulator builds; deliver publishes to the

@@ -46,7 +46,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 
 ## Small behaviours worth knowing
 
-- **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
+- **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`shared/src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
 - **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
 - **Add a place** waits 250 ms before looking a name up, drops answers older than the latest, and disables its rows while an add runs.
 - **The menu viewer** lays the image out at zoom size inside scroll views in both directions, so a zoomed menu pans on both platforms.
@@ -57,7 +57,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 
 ## How the phone says something failed
 
-- **Outbound links** go through one helper, `openExternal(url)` in `src/lib/open-external.ts`; no screen calls `Linking.openURL` itself. It alerts when nothing on the phone can open the link and returns whether it opened.
+- **Outbound links** go through one helper, `openExternal(url)` in `shared/src/lib/open-external.ts`; no screen calls `Linking.openURL` itself. It alerts when nothing on the phone can open the link and returns whether it opened.
 - **Delete account** shows, before the guest confirms, the credits held at each place (one line per currency, never added across currencies) and the server's statement of what happens to them. It is busy while the request runs; a refusal shows "Your account wasn't deleted" with the server's message, or "No connection." offline.
 - **Instagram.** Tapping the code copies it. "Send my code" marks the code sent only after the link opens. Remove is busy while it runs.
 - **Phone number.** After a right code, a failed profile re-read says so and offers Try again. The dial code starts at the saved number's country.

@@ -2,7 +2,7 @@
 
 Plan is the guest's subscription: **Free**, or **Mesita One** at US$1 a month.
 
-**Mesita One is off at launch.** Every guest gets 10 reservations a month, Free included; Me has no Plan cell; the Reserve page never offers the upgrade; `/me/plan` (title Subscriptions) shows only the Premier a guest pays for places, reached from Settings › Subscriptions while there is one. The code stays behind `MESITA_ONE_ON` (`apps/mobile/src/features/reservations/reserve-plan.ts`); to sell it again, turn that on and lower Free's cap in `RESERVATION_CAP_BY_PLAN`. The web landing does not list it.
+**Mesita One is off at launch.** Every guest gets 10 reservations a month, Free included; Me has no Plan cell; the Reserve page never offers the upgrade; `/me/plan` (title Subscriptions) shows only the Premier a guest pays for places, reached from Settings › Subscriptions while there is one. The code stays behind `MESITA_ONE_ON` (`apps/mobile/shared/src/features/reservations/reserve-plan.ts`); to sell it again, turn that on and lower Free's cap in `RESERVATION_CAP_BY_PLAN`. The web landing does not list it.
 
 What it is, for when it returns (Pato, 2026-12-14):
 
@@ -36,9 +36,9 @@ Closing the account ends Mesita One at Stripe at once ([Closing an account](clos
 
 ## Me › Plan
 
-`apps/mobile/src/features/settings/screens/plan-screen.tsx`, on a white page. While Mesita One is off it draws only the Premier list below. When on:
+`apps/mobile/shared/src/features/settings/screens/plan-screen.tsx`, on a white page. While Mesita One is off it draws only the Premier list below. When on:
 
-Two photo boxes (MESITA-6959), one blue-hour street photo (`apps/mobile/assets/plan/`): in colour behind Mesita One, washed grey behind Mesita Free.
+Two photo boxes (MESITA-6959), one blue-hour street photo (`apps/mobile/shared/assets/plan/`): in colour behind Mesita One, washed grey behind Mesita Free.
 
 - **Mesita Free:** the name, a black Current pill when it is the plan, "{Free's cap} reservations a month · US$0", then this month: "{used} of {cap} reservations used", a red "Limit reached" pill at the cap, a bar and the reset day.
 - **Mesita One:** on the colour photo, the name, its Current pill, the price a month, one line per perk (10 reservations a month, then a Soon pill on each perk not built yet), and the action the guest's state calls for: Upgrade (Free), Renews · Cancel (paid), Keep (cancelled), or nothing (an operator's grant, or a payment still processing). The Reserve flow's Mesita One step keeps the older pink-band card (`mesita-one-card.tsx`).

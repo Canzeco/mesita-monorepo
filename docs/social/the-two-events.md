@@ -8,7 +8,7 @@ Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**
 - **Taking it back:** tapping Liked asks for confirmation, then deletes the row (`on: false`) and says so in a toast.
 - **One per member and place.** Liking a place already liked moves nothing: the like keeps its first time, so re-liking never pushes it back to the top of the feed.
 - **Signed out:** a like is refused (401 `sign_in_required`). The app asks the visitor to sign in first and finishes the like after.
-- **The guest's own list:** `consumer-saved-places-list` returns the guest's likes, newest first, capped at the newest 100 (`truncated` is true when there are more). It feeds Me › Liked (`apps/mobile/src/app/(tabs)/me/saved.tsx`) and the heart's state everywhere.
+- **The guest's own list:** `consumer-saved-places-list` returns the guest's likes, newest first, capped at the newest 100 (`truncated` is true when there are more). It feeds Me › Liked (`apps/mobile/consumer/src/app/(tabs)/me/saved.tsx`) and the heart's state everywhere.
 - **Quiet likes:** a like backfilled from before Social existed is stored with `quiet` true. It fills the member's own Liked list but never appears in the feed, on a place, in a count or in the likes preview. A real tap on a quiet like makes it loud, with the time of the tap.
 
 ## Viewed

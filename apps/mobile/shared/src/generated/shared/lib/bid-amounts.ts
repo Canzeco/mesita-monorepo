@@ -4,7 +4,7 @@
 //
 // ONE source, read by the server and the phone: this file is copied
 // byte-identical to supabase/supabase/functions/_shared/wallet/bid-amounts.ts
-// and apps/mobile/src/generated/shared/lib/bid-amounts.ts by
+// and apps/mobile/shared/src/generated/shared/lib/bid-amounts.ts by
 // `deno task sync-shared`; never edit a copy. The SQL twin is
 // wallet_bid_open's amount list and the wallet_bids CHECK (the newest
 // *bid*currency* migration); _shared/wallet/bids.test.ts pins them equal.

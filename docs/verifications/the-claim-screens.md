@@ -6,8 +6,8 @@ The claim is one small flow, the same on the web console and the phone: a panel 
 
 - **Web, as a dialog.** `ClaimDialog.tsx` opens over Places from the search's Claim, and after Add and claim. It is a native `<dialog>` (the page behind is inert, Escape closes) with the onboarding steps above, at the third step, "Prove it's yours".
 - **Web, as a page.** `/claim/<placeId>` (`apps/web-business/src/app/(console)/claim/[placeId]/page.tsx`) serves deep links, Claim again and View on a waiting request. It answers 404 for an unknown place and sends someone who already runs the place to its Profile (or, with an upgrade flow, to its Premier page).
-- **Phone.** `/business/claim/<placeId>` (`apps/mobile/src/features/business/screens/claim-screen.tsx`) is the page's twin: "Not found" for an unknown place, the place's Profile for someone who already runs it.
-- Both draw one form: `apps/web-business/src/components/claim/ClaimForm.tsx` and `apps/mobile/src/features/business/components/claim-form.tsx`. Sentences come from the `claim` catalog (`apps/web-business/src/i18n/locales/claim/`); buttons stay English.
+- **Phone.** `/business/claim/<placeId>` (`apps/mobile/business/src/features/business/screens/claim-screen.tsx`) is the page's twin: "Not found" for an unknown place, the place's Profile for someone who already runs it.
+- Both draw one form: `apps/web-business/src/components/claim/ClaimForm.tsx` and `apps/mobile/business/src/features/business/components/claim-form.tsx`. Sentences come from the `claim` catalog (`apps/web-business/src/i18n/locales/claim/`); buttons stay English.
 
 The place comes from `business-place-find` with `place_id`, which returns `phone_on_listing`, `masked_phone` (`+52 ••• ••• 12 34`, `maskPhone`), the caller's own state on it (`mine`: `owner`, `expired`, `pending` or null) and `claimed_by`.
 

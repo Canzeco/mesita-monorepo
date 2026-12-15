@@ -2,7 +2,7 @@
 
 The person card is one member's page: who they are, as far as their privacy level allows, and every place they viewed or liked, laid out like an Instagram profile grid. A guest opens it by tapping the face or sentence of any feed row. It is for members only: a signed-out visitor is asked to sign in first. The app never holds a member id, so the card asks the server for "the member behind this event" (`place_id`, `kind`, `at`) through `consumer-person-get`.
 
-The route is `/social/person` (`apps/mobile/src/app/social/person.tsx`); the screen is `features/social/screens/person-screen.tsx`. It is a full page pushed on the stack, not a floating card.
+The route is `/social/person` (`apps/mobile/consumer/src/app/social/person.tsx`); the screen is `features/social/screens/person-screen.tsx`. It is a full page pushed on the stack, not a floating card.
 
 ## What it shows
 

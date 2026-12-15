@@ -14,7 +14,8 @@ const inputs = process.argv.includes("--testflight") ? ["-F", "testflight=true"]
 const run = spawnSync(
   "pnpm",
   ["dlx", "eas-cli@27.11.0", "workflow:run", ".eas/workflows/step-end.yml", "--wait", "--non-interactive", "--json", ...inputs],
-  { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  // Mesita's EAS project: its eas.json and workflows are in consumer/.
+  { cwd: new URL("../consumer/", import.meta.url).pathname, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
 );
 let result = {};
 try {

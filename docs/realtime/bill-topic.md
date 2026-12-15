@@ -30,7 +30,7 @@ The waiter's page has no Supabase session, so the topic cannot be private. Its n
 
 ## The guest's QR screen
 
-`useLiveBill` (`apps/mobile/src/lib/realtime/use-live-bill.ts`, `bill-channel.ts`) joins the topic on the app's one socket, beside the guest's own channel, only while the app is in front.
+`useLiveBill` (`apps/mobile/shared/src/lib/realtime/use-live-bill.ts`, `bill-channel.ts`) joins the topic on the app's one socket, beside the guest's own channel, only while the app is in front.
 
 - It re-reads on every `{ version }` and every rejoin.
 - It tracks presence under key `guest` and shows the waiter's `typing` as the Bill step's live digits. "Show my QR" over the live digits lasts until the next change (new digits or a new bill version).

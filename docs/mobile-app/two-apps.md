@@ -1,23 +1,31 @@
 # Two apps: Mesita and Mesita Business
 
-`apps/mobile` builds two store apps from one package: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). They share one account, one backend and every line of shared code; they share no screen. What Mesita Business shows, page by page, is [The Business side](business-side.md).
+`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). They share one account, one backend and every line of shared code; they share no screen. What Mesita Business shows, page by page, is [The Business side](business-side.md).
 
-## What tells them apart
+## Three packages, one install
 
-`APP` (consumer unless it says `business`) picks the app in `app.config.ts`; `APP_VARIANT` still picks development, preview or production inside it.
+`apps/mobile` is a pnpm workspace (Pato, 2026-12-15, MESITA-6935: "make the app split"), one lockfile and one hoisted `node_modules`, so both apps run the same React Native and the same native modules:
+
+- `consumer/` is Mesita: its `package.json`, `app.config.ts`, `eas.json`, Expo Workflows (`.eas/`), Maestro flows, icon, permission strings (`locales/`) and route tree (`src/app`).
+- `business/` is Mesita Business: its `package.json`, `app.config.ts`, `eas.json`, icon, route tree (`src/app`), the Business feature (`src/features/business`) and the Business console's words (`src/generated/business`).
+- `shared/` is what both import, not a package of its own: `src/` (every other feature, components, lib, theme, generated), `assets/` (fonts, splash, icons, pictures), `plugins/`, and `app-config.js`, the Expo config both apps' `app.config.ts` call with what is their own.
+- The workspace root holds the tooling both share: lint, the scripts, jest's tests across the app (`test/`), and the commands (`pnpm check` runs both apps).
+
+`@/` is `shared/src` in both apps; in Mesita Business, `@/features/business` and `@/generated/business` are its own folder (each app's `tsconfig.json`). `APP_VARIANT` picks development, preview or production inside each app.
 
 | | Mesita | Mesita Business |
 | --- | --- | --- |
 | Name | Mesita (Mesita Dev for the development client) | Mesita Business (Mesita Business Dev) |
 | Bundle id, package | `com.mesita.consumer` (`.dev`) | `com.mesita.business` (`.dev`) |
 | Scheme | `mesita`, `mesita-dev` | `mesita-business`, `mesita-business-dev` |
-| Route tree | `src/app` | `src/app-business` |
+| Folder | `consumer/` | `business/` |
+| Route tree | `consumer/src/app` | `business/src/app` |
 | EAS project | `mesita-mobile-consumer` | `mesita-business` |
-| EAS profiles | `development` · `simulator` · `preview` · `production` | the same with `business-` in front |
-| Icon | the white flame on pink | the white flame on the console's wine (`assets/business/icon.png`) |
+| EAS profiles | `development` · `simulator` · `preview` · `production` (`consumer/eas.json`) | the same four (`business/eas.json`) |
+| Icon | the white flame on pink | the white flame on the console's wine (`business/assets/icon.png`) |
 | Sign in | Apple, Google, phone | Google only |
 
-Each app's expo-router root is its own route tree, so a bundle carries only its own screens and the features they import. `features/business` is only reachable from `src/app-business`; lint refuses an import of it from `src/app`. Mesita Business keeps the English permission strings and drops Sign in with Apple and app links.
+Each app's expo-router root is its own route tree, so a bundle carries only its own screens and the features they import. `features/business` lives in `business/`, so Mesita's bundle cannot reach it; lint refuses an import of it from Mesita's routes, and an import of either app's routes from `shared/`. Mesita Business keeps the English permission strings and drops Sign in with Apple and app links.
 
 ## Mesita Business
 
@@ -30,7 +38,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Between the two
 
-`src/lib/other-app.ts` opens a path in the other app by its scheme (`extra.otherScheme`, the same variant's) and, when that app is not installed, the same page on the web in the in-app browser.
+`shared/src/lib/other-app.ts` opens a path in the other app by its scheme (`extra.otherScheme`, the same variant's) and, when that app is not installed, the same page on the web in the in-app browser.
 
 - Mesita's **Business** tile on Me, **Claim this business** on a place and Upgrade's claim, a **Premier** notice and a team's **bid push** open Mesita Business, else business.mesita.ai.
 - Mesita's sign-in has no Business line. A business.mesita.ai link opens in Mesita's browser.
@@ -39,8 +47,8 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Checks
 
-`pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): Mesita's tree for everything but Business's own files, then Mesita Business's tree for `src/app-business` and `features/business`. `pnpm export` exports both bundles. `lint/check-top-band.mjs` holds both trees.
+`pnpm check`, from `apps/mobile`, is CI for both apps. `pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): in `consumer/`, Mesita's tree for its routes, `shared/` and `test/`; in `business/`, Mesita Business's tree for its own files. `pnpm export` exports each app's bundle into its `dist/`. `pnpm install-check` runs `expo install --check` in each app. `lint/check-top-band.mjs` holds both trees. `pnpm start` and `pnpm start:business` start each app's development server.
 
 ## Still to do outside the repo
 
-The Mesita Business EAS project (`APP=business eas init`, then its id in `BUSINESS_PROJECT_ID`), the `com.mesita.business` App Store Connect record and Play listing, its store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's. Until then the business app runs and exports here, and an EAS build of it stops.
+The Mesita Business EAS project (`eas init` in `business/`, then its id in `business/app.config.ts`), the `com.mesita.business` App Store Connect record and Play listing, its store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's. Until then the business app runs and exports here, and an EAS build of it stops.

@@ -1,5 +1,5 @@
 // The waiter's page on its bill's Realtime topic. The guest's side is
-// apps/mobile/src/lib/realtime/bill-channel.ts; the database announces each
+// apps/mobile/shared/src/lib/realtime/bill-channel.ts; the database announces each
 // change. The two apps are separate install roots, so this file speaks the
 // same wire contract rather than importing it:
 //

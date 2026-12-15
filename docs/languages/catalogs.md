@@ -8,7 +8,7 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 
 ## The catalogs, app by app
 
-**Phone app** (`apps/mobile/src/lib/i18n/`). One file per language in `locales/` (`en.json`, `es-MX.json`, `pt-BR.json`), nested by namespace: `app`, `bids`, `bookings`, `create`, `guest`, `home`, `me`, `mePartners`, `notifications`, `partners`, `pay`, `place`, `search`, `settings`, `signIn`, `social`, `tickets`, `upgrade`. The instance is `config.ts`; screens call `useT()` (`useT.ts`), and `useLocale()` gives the active code.
+**Phone app** (`apps/mobile/shared/src/lib/i18n/`). One file per language in `locales/` (`en.json`, `es-MX.json`, `pt-BR.json`), nested by namespace: `app`, `bids`, `bookings`, `create`, `guest`, `home`, `me`, `mePartners`, `notifications`, `partners`, `pay`, `place`, `search`, `settings`, `signIn`, `social`, `tickets`, `upgrade`. The instance is `config.ts`; screens call `useT()` (`useT.ts`), and `useLocale()` gives the active code.
 
 - Code outside a component reads `i18n.t` when it runs. A code-to-sentence map, such as the refusal maps in `features/pay/api.ts` and `features/wallet/api.ts`, is built with `catalogMap` (`catalog-map.ts`): each read returns the sentence in the language on screen at that moment.
 - `components/` sits below the features and takes its few sentences from the root layout's `WordsProvider`.
@@ -21,7 +21,7 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 - Components call `useT()` (`useT.ts`); server components call `getServerT()` (`server.ts`). Both read the same catalogs, so a server page and its client children say the same sentence.
 - A `lib/` function that builds a sentence takes the caller's `t` and defaults to `EN_T` (`english.ts`), so a test and an English reader read the same words from the catalog, never from a second literal.
 - `attempt()` (`src/lib/attempt.ts`) has no `t`. Its no-answer sentence (`errors.noAnswer`) follows the `lang` attribute `I18nProvider` writes on `<html>`.
-- The phone app's Business side reads these same files. `deno task sync-shared` copies them to `apps/mobile/src/generated/business/i18n`; never edit the copy.
+- The phone app's Business side reads these same files. `deno task sync-shared` copies them to `apps/mobile/business/src/generated/business/i18n`; never edit the copy.
 
 **Guest web** (`apps/web-landing/src/i18n/`). One file per language in `locales/`, with the namespaces `guest`, `home`, `place` and `social`. Components call `useT()`. Code outside a component calls `say(key, vars, lng)` (`say.ts`), which reads the catalog files directly before i18next starts (on the server, in a test). A line said during render names its language, so the server HTML and the first frame never mix English with the visitor's language.
 

@@ -16,4 +16,5 @@ jobs:
     steps:
       - uses: eas/checkout
       - name: Hold, or refuse the fast order
-        run: node scripts/release.mjs
+        # Steps run in this app's folder, consumer/; the scripts are the workspace's.
+        run: node ../scripts/release.mjs

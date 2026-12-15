@@ -13,7 +13,7 @@ if (missing.length > 0) {
 }
 
 if (args.includes("--test-code")) {
-  const { env } = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build.preview;
+  const { env } = JSON.parse(readFileSync(new URL("../consumer/eas.json", import.meta.url), "utf8")).build.preview;
   const phone = process.env.MAESTRO_TEST_PHONE;
   const post = (path, body) =>
     fetch(`${env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/${path}`, {

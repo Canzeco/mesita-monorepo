@@ -22,7 +22,7 @@ Saving a handle shares it: `consumer_instagram_set_handle` sets `instagram_handl
 
 ## Where the guest sets it
 
-Me › Profile has a **Privacy** row that opens a window with two choices, Private (lock) and Public (eye), saved on the pick. For a locked member the window says why instead. The app sends `social_level` `private` or `public` to `consumer-profile-update`, which writes the one column `consumers.social_private` (`levelPatch`). A stored or sent `instagram` level is read as Public and never written by the app. The profile screen is `apps/mobile/src/features/identity/screens/profile-screen.tsx`; the field itself is described in [Profile](../consumers/profile.md).
+Me › Profile has a **Privacy** row that opens a window with two choices, Private (lock) and Public (eye), saved on the pick. For a locked member the window says why instead. The app sends `social_level` `private` or `public` to `consumer-profile-update`, which writes the one column `consumers.social_private` (`levelPatch`). A stored or sent `instagram` level is read as Public and never written by the app. The profile screen is `apps/mobile/shared/src/features/identity/screens/profile-screen.tsx`; the field itself is described in [Profile](../consumers/profile.md).
 
 ## The rule, written once
 

@@ -89,7 +89,7 @@
         "contrast": 10.23,
         "means": "Money that works for the guest: buying credits ahead and the bonus that comes with them.",
         "use": "The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white.",
-        "today": "apps/mobile/src/theme.ts colors.prepay"
+        "today": "apps/mobile/shared/src/theme.ts colors.prepay"
       },
       "pay-bill": {
         "hex": "#0a0a0a",
@@ -97,7 +97,7 @@
         "contrast": 19.8,
         "means": "Paying at the table: the bill of a visit that is happening now.",
         "use": "The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before).",
-        "today": "apps/mobile/src/theme.ts colors.payBill"
+        "today": "apps/mobile/shared/src/theme.ts colors.payBill"
       },
       "bid-credits": {
         "hex": "#2563eb",
@@ -105,7 +105,7 @@
         "contrast": 5.17,
         "means": "Bidding for credits: a guest names an amount and the places that want it answer with a bonus.",
         "use": "The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's.",
-        "today": "apps/mobile/src/theme.ts colors.bid"
+        "today": "apps/mobile/shared/src/theme.ts colors.bid"
       },
       "reserve": {
         "hex": "#da3743",
@@ -113,7 +113,7 @@
         "contrast": 4.56,
         "means": "Booking a table for later.",
         "use": "The Reserve button and the reservation pickers. White words on it. Never an error: that is each app's --destructive.",
-        "today": "apps/mobile/src/theme.ts colors.reserve (apps/mobile/src/design-tokens.ts WEB_COLORS.reserve and reserveForeground)"
+        "today": "apps/mobile/shared/src/theme.ts colors.reserve (apps/mobile/shared/src/design-tokens.ts WEB_COLORS.reserve and reserveForeground)"
       },
       "business": {
         "oklch": "oklch(0.16 0.035 15)",
@@ -136,7 +136,7 @@
         "contrast": 6.49,
         "means": "It worked: the ticket reached the result the person wanted.",
         "use": "The status box of Confirmed, Completed and Received.",
-        "today": "apps/mobile/src/theme.ts colors.statusGreen and statusGreenInk"
+        "today": "apps/mobile/shared/src/theme.ts colors.statusGreen and statusGreenInk"
       },
       "amber": {
         "oklch": "oklch(0.962 0.059 95.617)",
@@ -146,7 +146,7 @@
         "contrast": 8.13,
         "means": "Waiting on someone: nothing is final yet.",
         "use": "The status box of Pending, In progress, Processing and Sent.",
-        "today": "apps/mobile/src/theme.ts colors.statusAmber and statusAmberInk"
+        "today": "apps/mobile/shared/src/theme.ts colors.statusAmber and statusAmberInk"
       },
       "blue": {
         "oklch": "oklch(0.932 0.032 255.585)",
@@ -156,7 +156,7 @@
         "contrast": 7.23,
         "means": "Under way: Mesita is working on it and the person has nothing to do.",
         "use": "The status box of Calling and of Paid, bonus pending.",
-        "today": "apps/mobile/src/theme.ts colors.statusBlue and statusBlueInk"
+        "today": "apps/mobile/shared/src/theme.ts colors.statusBlue and statusBlueInk"
       },
       "grey": {
         "oklch": "oklch(0.952 0 0)",
@@ -166,7 +166,7 @@
         "contrast": 5.73,
         "means": "Over, with nothing lost: nothing more happens.",
         "use": "The status box of Cancelled and Expired reservations, Refunded and Taken back.",
-        "today": "apps/mobile/src/theme.ts colors.fill and colors.muted"
+        "today": "apps/mobile/shared/src/theme.ts colors.fill and colors.muted"
       },
       "red": {
         "oklch": "oklch(0.936 0.032 17.717)",

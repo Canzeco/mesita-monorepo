@@ -1,6 +1,6 @@
 # The feed
 
-The feed is Home's **Social** chip: every shown member's likes and views, one event per row, with no grouping and no "and N others". It is ranked like Places. It reads one Edge Function, `consumer-activity-list`, and shows nothing the server did not send: no sample or mock rows. On the phone it is `apps/mobile/src/features/social/screens/feed-screen.tsx`, drawn under Home's own header; a link with `?lens=social` opens it.
+The feed is Home's **Social** chip: every shown member's likes and views, one event per row, with no grouping and no "and N others". It is ranked like Places. It reads one Edge Function, `consumer-activity-list`, and shows nothing the server did not send: no sample or mock rows. On the phone it is `apps/mobile/shared/src/features/social/screens/feed-screen.tsx`, drawn under Home's own header; a link with `?lens=social` opens it.
 
 ## Which events
 

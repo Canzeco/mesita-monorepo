@@ -4,7 +4,7 @@ How the phone handles amounts. The rule is simple: what a guest is charged, rece
 
 ## Amounts
 
-Amounts are integer cents end to end. They are printed by the shared `moneyLabel` (`src/generated/shared/lib/money.ts`): the currency first, no cents on a whole amount, both on one with cents ("MX$1,150", "MX$170.50", "US$29"). No feature formats money itself. Amounts in different currencies are never added together; a total is one line per currency.
+Amounts are integer cents end to end. They are printed by the shared `moneyLabel` (`shared/src/generated/shared/lib/money.ts`): the currency first, no cents on a whole amount, both on one with cents ("MX$1,150", "MX$170.50", "US$29"). No feature formats money itself. Amounts in different currencies are never added together; a total is one line per currency.
 
 ## One wallet read
 
@@ -24,7 +24,7 @@ The server stores only "pay by card". Which saved card is the default is this ph
 
 ## Apple Pay and Google Pay
 
-On the buy screen, when the phone's wallet is ready and `consumer-express-pay-setup` says yes (Admin's express-wallets switch and the voucher's own gates), Stripe's wallet button sits above the saved card. It pays the one PaymentIntent `consumer-voucher-buy` opens with `express: true` on the place's Stripe account, for the server's amount, and the same request id settles it. A closed sheet or a declined wallet card cancels that PaymentIntent (`consumer-voucher-cancel`), so the card path is free at once. Apple Pay also needs the build's merchant id, `EXPO_PUBLIC_APPLE_MERCHANT_ID` (read by `app.config.ts` and `src/lib/env.ts`); without it Apple Pay is never offered and Payment methods reads "Not available yet".
+On the buy screen, when the phone's wallet is ready and `consumer-express-pay-setup` says yes (Admin's express-wallets switch and the voucher's own gates), Stripe's wallet button sits above the saved card. It pays the one PaymentIntent `consumer-voucher-buy` opens with `express: true` on the place's Stripe account, for the server's amount, and the same request id settles it. A closed sheet or a declined wallet card cancels that PaymentIntent (`consumer-voucher-cancel`), so the card path is free at once. Apple Pay also needs the build's merchant id, `EXPO_PUBLIC_APPLE_MERCHANT_ID` (read by `shared/app-config.js` and `shared/src/lib/env.ts`); without it Apple Pay is never offered and Payment methods reads "Not available yet".
 
 ## Reservation times
 
@@ -32,12 +32,12 @@ Every reservation time reads in the place's time zone (`whenLine` through the sh
 
 ## The generated rules
 
-Shared rules come from `src/generated/`, never from a second hand-written copy:
+Shared rules come from `shared/src/generated/`, never from a second hand-written copy:
 
-- `src/generated/shared/` is laid out like `packages/place-profile/src`, so relative imports between copied modules still resolve.
+- `shared/src/generated/shared/` is laid out like `packages/place-profile/src`, so relative imports between copied modules still resolve.
 - `money-state.ts` and `money-codes.ts` are copied straight from `supabase/supabase/functions/_shared/`, the same bytes the web's copies carry.
 - The pure modules of `packages/place-profile/src` the app uses are copied beside them (`lib/offers.ts` stays `lib/offers.ts`).
 
-`scripts/sync-shared.ts` (`deno task sync-shared`) writes them. It copies each listed module and every module it imports by relative path, and refuses a module that reaches a package import (React, Next, `clsx`) or a browser global, naming the module, the import, the line and the fix. The app's own `tsc`, which has no browser types, type-checks the copies. `src/generated/` is left out of the caller scan, because a copied comment may name another app's function.
+`scripts/sync-shared.ts` (`deno task sync-shared`) writes them. It copies each listed module and every module it imports by relative path, and refuses a module that reaches a package import (React, Next, `clsx`) or a browser global, naming the module, the import, the line and the fix. The app's own `tsc`, which has no browser types, type-checks the copies. `shared/src/generated/` is left out of the caller scan, because a copied comment may name another app's function.
 
 The required check "shared modules in sync" (`deno task sync-shared:check` in `.github/workflows/shared.yml`) fails a PR whose copy drifted. A module joins the list when a feature first needs it. A rule changes at its source, and both clients get it.

@@ -1,6 +1,6 @@
 # Routing
 
-The file tree under `src/app` is the route table: one file is one address, and typed routes make a wrong `href` a compile error. Tabs hold what a guest browses; tasks and objects open above the tabs; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
+The file tree under `consumer/src/app` is the route table: one file is one address, and typed routes make a wrong `href` a compile error. Tabs hold what a guest browses; tasks and objects open above the tabs; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
 
 ## The rules
 
@@ -12,7 +12,7 @@ The file tree under `src/app` is the route table: one file is one address, and t
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
 7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md); every shared link, with the app and without it, is [Links](../links/README.md).
 8. **A tap pushes; only Back, ✕ or a finished task pops.** A finished task that made something replaces itself with that thing, so Back never returns to a spent form.
-9. **Every incoming link passes through one file**, `src/app/+native-intent.tsx`.
+9. **Every incoming link passes through one file**, `consumer/src/app/+native-intent.tsx`.
 
 ## Incoming links
 
@@ -23,13 +23,13 @@ The file tree under `src/app` is the route table: one file is one address, and t
 - **Purchases that leave the app.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens Search on that place. Stripe's bank-check return (`<scheme>://safepay`) is left to Stripe.
 - **Business addresses.** A business.mesita.ai link opens in Mesita's browser. In Mesita Business (`readBusinessLink`), `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments` ([Two apps](two-apps.md)).
 - **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens Home.
-- **App links (Android only for now).** Five `https://mesita.ai` prefixes open the installed app: `/place/`, `/g/` (a gift, MESITA-6907), `/me/tickets`, `/me/partners` and `/me/referrals` (`APP_LINK_PATHS` in `app.config.ts`; both Referrals paths open the `partners` screen, a gift opens `pay/gift/[token]`). A referral link, `/r/<CODE>`, is not one: it opens the web. Only preview and production Android builds declare them (an `autoVerify` intent filter); the development client has its own id. mesita.ai serves the two association files with the same prefixes ([Guest web › links](../guest-web/links.md#the-apps-association-files)). A build declares the prefixes it was made with, so `/g/` waits for the next native build. A ticket, a gift and Referrals are members' screens, so a signed-out guest lands on sign-in with the path remembered.
-- **iPhone: one build with an Apple sign-in.** The iOS app declares no Associated Domains yet, so on an iPhone every https link still opens the web. The capability has to be in the provisioning profile, and the profile EAS holds was made before the app asked for it. EAS renews a profile only while signed in to Apple, which an unattended build (`--non-interactive`) is not; declared before that, every iOS build fails at signing. So, once: the change that adds `associatedDomains: ["applinks:mesita.ai"]` to `ios` in `app.config.ts` (store variant only) is built with `eas build -p ios --profile production` in a terminal, without `--non-interactive`, and Pato signs in to Apple when it asks (Apple ID, password, the six-digit code). EAS turns Associated Domains on for `com.mesita.consumer` and renews the profile; every later build runs unattended again.
+- **App links (Android only for now).** Five `https://mesita.ai` prefixes open the installed app: `/place/`, `/g/` (a gift, MESITA-6907), `/me/tickets`, `/me/partners` and `/me/referrals` (`APP_LINK_PATHS` in `shared/app-config.js`; both Referrals paths open the `partners` screen, a gift opens `pay/gift/[token]`). A referral link, `/r/<CODE>`, is not one: it opens the web. Only preview and production Android builds declare them (an `autoVerify` intent filter); the development client has its own id. mesita.ai serves the two association files with the same prefixes ([Guest web › links](../guest-web/links.md#the-apps-association-files)). A build declares the prefixes it was made with, so `/g/` waits for the next native build. A ticket, a gift and Referrals are members' screens, so a signed-out guest lands on sign-in with the path remembered.
+- **iPhone: one build with an Apple sign-in.** The iOS app declares no Associated Domains yet, so on an iPhone every https link still opens the web. The capability has to be in the provisioning profile, and the profile EAS holds was made before the app asked for it. EAS renews a profile only while signed in to Apple, which an unattended build (`--non-interactive`) is not; declared before that, every iOS build fails at signing. So, once: the change that adds `associatedDomains: ["applinks:mesita.ai"]` to `ios` in `shared/app-config.js` (Mesita's store variant only) is built with `eas build -p ios --profile production` in `consumer/`, in a terminal, without `--non-interactive`, and Pato signs in to Apple when it asks (Apple ID, password, the six-digit code). EAS turns Associated Domains on for `com.mesita.consumer` and renews the profile; every later build runs unattended again.
 
 ## The tree
 
 ```txt
-src/app/
+consumer/src/app/
   _layout.tsx                 providers, fonts, splash, the root Stack and its guards
   +native-intent.tsx          every incoming link
   +not-found.tsx
@@ -73,7 +73,7 @@ src/app/
 Mesita Business's tree is its own root ([Two apps](two-apps.md)):
 
 ```txt
-src/app-business/
+business/src/app/
   _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx  suspended.tsx
   kit.tsx                                     the Business kit, for screenshots
   business/                                   the Business frame
@@ -84,7 +84,7 @@ src/app-business/
 A route file is about ten lines: read the params, set screen options, render the feature's screen.
 
 ```ts
-// src/app/reserve/[placeId].tsx, in outline
+// consumer/src/app/reserve/[placeId].tsx, in outline
 export default function Route() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
   return <ReserveScreen placeId={placeId} />;

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import { planRelease, readContract } from "./release-order.mjs";
 
-const source = readFileSync(new URL("../src/lib/build.ts", import.meta.url), "utf8");
+const source = readFileSync(new URL("../shared/src/lib/build.ts", import.meta.url), "utf8");
 const decision = planRelease({
   storeReleased: process.env.MOBILE_STORE_RELEASE === "1",
   contract: readContract(source),

@@ -28,5 +28,5 @@ The `instagram-*` and `share-*` files in the same folder belong to [Consumers](.
 
 ## The apps
 
-- **Phone:** `apps/mobile/src/features/social/` (`api.ts`, `new-posts.ts`, `history.ts`, screens `feed-screen.tsx`, `person-screen.tsx`, `report-screen.tsx`), routes under `src/app/social/`, the place's tab at `features/place/screens/social.tsx`, the likes bar at `features/discovery/components/likes-bar.tsx`, Me › Liked at `features/discovery/screens/saved-screen.tsx`.
+- **Phone:** `apps/mobile/shared/src/features/social/` (`api.ts`, `new-posts.ts`, `history.ts`, screens `feed-screen.tsx`, `person-screen.tsx`, `report-screen.tsx`), routes under `src/app/social/`, the place's tab at `features/place/screens/social.tsx`, the likes bar at `features/discovery/components/likes-bar.tsx`, Me › Liked at `features/discovery/screens/saved-screen.tsx`.
 - **Guest web:** `apps/web-landing/src/lib/api/activity.ts` and `components/guest/home/Social*.tsx` ([Social on the guest web](guest-web.md)).

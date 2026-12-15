@@ -19,4 +19,4 @@ Top to bottom, one scroll that pulls to refresh (the standing, the purchases and
 
 ## Code
 
-`apps/mobile/src/features/settings/`: `partners.ts` (the reads, `typedCode`, `checkCodeFree`, `summaryRows`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws the one page from `partners-setup.tsx`'s cards and `partners-payouts.tsx`). Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.
+`apps/mobile/shared/src/features/settings/`: `partners.ts` (the reads, `typedCode`, `checkCodeFree`, `summaryRows`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws the one page from `partners-setup.tsx`'s cards and `partners-payouts.tsx`). Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile/shared/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.

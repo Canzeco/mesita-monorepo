@@ -1,6 +1,6 @@
 # Me › Profile
 
-Me › Profile is where a guest edits who they are: photo, first and last name, sex, year of birth, and privacy level. Names, sex and year are saved together with one Save button; the photo uploads the moment it is picked, and the privacy level is saved the moment it is chosen. The screen is `apps/mobile/src/features/identity/screens/profile-screen.tsx`; every write goes through `consumer-profile-update`.
+Me › Profile is where a guest edits who they are: photo, first and last name, sex, year of birth, and privacy level. Names, sex and year are saved together with one Save button; the photo uploads the moment it is picked, and the privacy level is saved the moment it is chosen. The screen is `apps/mobile/shared/src/features/identity/screens/profile-screen.tsx`; every write goes through `consumer-profile-update`.
 
 ## The page
 

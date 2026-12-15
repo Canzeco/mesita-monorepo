@@ -9,7 +9,7 @@ Pato, 2026-12-14 (MESITA-6958): with few places, Nearby and Popular showed nearl
 They move together:
 
 - `HOME_SPLIT` in `_shared/discovery/discovery-feeds.ts` (and its admin twin). False: every Home rank weaves the feed **Home Places**, and reads Nearby's Temperature. `LIVE_FEED_KEYS` lists the feeds in use and `isIdleLane` the rows nothing reads; the admin shows only the rest.
-- `SPLIT_POINT_BAR` in `apps/mobile/src/features/discovery/families.ts`. False: the phone's bar for a point is Places · Social.
+- `SPLIT_POINT_BAR` in `apps/mobile/shared/src/features/discovery/families.ts`. False: the phone's bar for a point is Places · Social.
 
 The four idle rows are never edited, renamed or dropped: the Lanes table hides them, and every Lanes save sends them back as stored. Setting both switches to true brings Nearby · Popular · Social back with the numbers under [The split-bar values](#the-split-bar-values) still live.
 

@@ -14,8 +14,8 @@ test("a missing variable fails with its name", () => {
   }
 });
 
-test("every profile that builds names the backend", () => {
-  const { build } = jest.requireActual("../../eas.json");
+test.each(["consumer", "business"])("every profile of %s that builds names the backend", (app) => {
+  const { build } = jest.requireActual(`../../../${app}/eas.json`);
   for (const name of ["development", "simulator", "preview", "production"]) {
     expect(() => readEnv(build[name].env)).not.toThrow();
   }

@@ -45,7 +45,7 @@ The web's wide grid card (4:3 photo, shown only behind a pasted place address) i
 
 ## The place's Tags
 
-Each family chip in a place's Overview › Tags wears the family's bundled picture, the same as Home's and Search's chips (`src/components/family-pictures.ts`), then its name. The family's emoji is never drawn as text, because iOS drew one as "?". A family with no picture shows its name alone ([Families](../families/README.md)).
+Each family chip in a place's Overview › Tags wears the family's bundled picture, the same as Home's and Search's chips (`shared/src/components/family-pictures.ts`), then its name. The family's emoji is never drawn as text, because iOS drew one as "?". A family with no picture shows its name alone ([Families](../families/README.md)).
 
 ## Share codes
 

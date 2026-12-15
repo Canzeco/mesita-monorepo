@@ -18,7 +18,7 @@ The one surface where pink leads. `:root` sets `--primary` to `--brand-pink-text
 
 ## The guest web: the phone's greys
 
-The guest web's tokens live in one scoped `.guest-web {}` block, value for value the phone app's `WEB_COLORS` (`apps/mobile/src/design-tokens.ts`): page `#f2f2f2`, paper `#fff`, fill `#efefef`, border `#dbdbdb`, ink and primary `#171717`, muted words `#5d5d5d`, destructive `#e31418`. The block also holds the place screen's tokens (`--paper`, `--fill`, `--bone`, the fact colours, Premier's gold, the on-media words), the soft fill, hairline and control border, and the shadows; inside it both gradients turn ink. Utilities beside it: `scrollbar-hide`, `scrollbar-thin-dark`, the `type-*` roles. When the phone app and the guest web differ, the phone wins, except the menus.
+The guest web's tokens live in one scoped `.guest-web {}` block, value for value the phone app's `WEB_COLORS` (`apps/mobile/shared/src/design-tokens.ts`): page `#f2f2f2`, paper `#fff`, fill `#efefef`, border `#dbdbdb`, ink and primary `#171717`, muted words `#5d5d5d`, destructive `#e31418`. The block also holds the place screen's tokens (`--paper`, `--fill`, `--bone`, the fact colours, Premier's gold, the on-media words), the soft fill, hairline and control border, and the shadows; inside it both gradients turn ink. Utilities beside it: `scrollbar-hide`, `scrollbar-thin-dark`, the `type-*` roles. When the phone app and the guest web differ, the phone wins, except the menus.
 
 `.guest-web` sits on the top menu, the bottom bar, the phone header, the place slot (`RightColumn`) and each guest page's own wrapper, never on the shell root.
 

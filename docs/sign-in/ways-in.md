@@ -1,6 +1,6 @@
 # The ways in
 
-A guest signs in with Apple, Google or a phone code; there is no email door for guests. Whatever the way, Supabase Auth lands a session, and then the app's second step, `consumer-phone-signin`, makes the guest's row. Only when both succeed is the guest signed in. The screens are `apps/mobile/src/features/auth/screens/phone-screen.tsx` and `code-screen.tsx`; the logic is `apps/mobile/src/features/auth/session.ts`.
+A guest signs in with Apple, Google or a phone code; there is no email door for guests. Whatever the way, Supabase Auth lands a session, and then the app's second step, `consumer-phone-signin`, makes the guest's row. Only when both succeed is the guest signed in. The screens are `apps/mobile/shared/src/features/auth/screens/phone-screen.tsx` and `code-screen.tsx`; the logic is `apps/mobile/shared/src/features/auth/session.ts`.
 
 ## The sign-in page
 

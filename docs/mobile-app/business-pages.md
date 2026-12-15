@@ -32,4 +32,4 @@ Each Business page on the phone and the `apps/web-business` parts it mirrors, pl
 
 ## The kit
 
-`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each the twin of a web component. `/kit` (`features/business/screens/kit-screen.tsx`) draws them all for `pnpm shot`. `DataTable` is used only there; Monitor pages use phone rows.
+`shared/src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each the twin of a web component. `/kit` (`features/business/screens/kit-screen.tsx`) draws them all for `pnpm shot`. `DataTable` is used only there; Monitor pages use phone rows.

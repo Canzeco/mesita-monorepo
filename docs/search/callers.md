@@ -12,7 +12,7 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 
 ## The guest Search bar
 
-- The phone's Search tab sends what the guest typed once they have stopped typing for `name.idleSec` seconds (`suggestPlaces` in `apps/mobile/src/features/discovery/api.ts`), in deep mode, biased to the map's point. A new session token starts after every pick or clear.
+- The phone's Search tab sends what the guest typed once they have stopped typing for `name.idleSec` seconds (`suggestPlaces` in `apps/mobile/shared/src/features/discovery/api.ts`), in deep mode, biased to the map's point. A new session token starts after every pick or clear.
 - It is the only caller that gets Locations and the Minimum Google order ([The Name pipeline](name-pipeline.md)).
 - A caller that still sends `mesita` as the mode is served deep; no mode at all is fast.
 - **Signed-out visitors** never reach Google. The anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`, shared by the phone and the web) answers `consumer-places-suggest` with an empty list without calling it. On mesita.ai the bar instead filters the places the last map load already brought, by name, ignoring accents and case, and nothing leaves the browser (`apps/web-landing/src/components/guest/search/name-filter.ts`); a miss means "not on this map", never "not on Mesita". See [Guest web](../guest-web/README.md).

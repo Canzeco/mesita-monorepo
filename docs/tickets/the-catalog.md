@@ -6,7 +6,7 @@ The catalog is the one list of ticket statuses: five ticket types, each with a f
 
 - **Source:** `packages/place-profile/src/lib/ticket-catalog.ts`. It imports nothing, so the same bytes compile under Deno and under the package's TypeScript.
 - **Edge Functions:** `supabase/supabase/functions/_shared/tickets/catalog.ts`, a byte-identical copy.
-- **Phone:** `apps/mobile/src/generated/shared/lib/ticket-catalog.ts`.
+- **Phone:** `apps/mobile/shared/src/generated/shared/lib/ticket-catalog.ts`.
 - `deno task sync-shared` writes the copies. `sync-shared:check` and `_shared/guards/ticket-catalog-twin.test.ts` refuse drift.
 
 ## What a status is

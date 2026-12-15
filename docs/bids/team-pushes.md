@@ -49,7 +49,7 @@ Every number is the bid's own at the moment of the push: the amount, the bonus n
 - A tick that finds a higher stage due closes the lower ones `skipped_lower_stage`, so a stale "New bid" never follows the halfway push.
 - The bid is read again just before Expo is called, so nothing is pushed once the bid is accepting, accepted, expired, cancelled or failed.
 
-The team push's `data` is `{ kind: "bid_team", place_id, bid_id }`. These pushes have no Me › Notifications row and no catch-up. On the phone, `tappedPushPath` in `apps/mobile/src/features/notifications/push.ts` turns it into `/business/place/<placeId>/bids?open=<bidId>`, from a running app or a cold start ([Bids on the Business side](business-app.md)).
+The team push's `data` is `{ kind: "bid_team", place_id, bid_id }`. These pushes have no Me › Notifications row and no catch-up. On the phone, `tappedPushPath` in `apps/mobile/shared/src/features/notifications/push.ts` turns it into `/business/place/<placeId>/bids?open=<bidId>`, from a running app or a cold start ([Bids on the Business side](business-app.md)).
 
 ## The sender
 

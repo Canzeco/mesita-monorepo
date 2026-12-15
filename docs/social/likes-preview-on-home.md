@@ -4,7 +4,7 @@ Each Mesita place card on Home can carry one line of social proof: up to three s
 
 ## What the card shows
 
-The bar is `apps/mobile/src/features/discovery/components/likes-bar.tsx`, on the phone only; the guest web has no Home cards and draws no bar. The sentence rule is `likesSentence` (`packages/place-profile/src/lib/likes.ts`), with the words in the app's `home.likes.*` catalog keys.
+The bar is `apps/mobile/shared/src/features/discovery/components/likes-bar.tsx`, on the phone only; the guest web has no Home cards and draws no bar. The sentence rule is `likesSentence` (`packages/place-profile/src/lib/likes.ts`), with the words in the app's `home.likes.*` catalog keys.
 
 - **No shown likes:** no bar. The same when every member in the stored three has since gone Private or closed their account. Google-only cards never show it, and neither does the phone's map card.
 - **One like:** one face and "Ana likes this".

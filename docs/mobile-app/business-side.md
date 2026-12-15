@@ -1,10 +1,10 @@
 # The Business side: Mesita Business
 
-**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `src/app-business` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
+**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `business/src/app` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
 
 ## The mirror rule
 
-Build a Business page from the web's code on the day: when this doc and `apps/web-business` differ, the web's behaviour is the target. The look is the web's too: a wine `#940543` header band, an ink menu, a paper ground, cards of settings rows, and wine for the page's main action. Two things stay the app's own: Inter, never the web's Fraunces titles, and the app's radii ([Design system](design-system.md)). `businessColors` in `src/theme.ts` carries the colours, and every Business screen draws with it; shared components read the side's palette from `components/palette.tsx`, so guest screens keep their ink buttons. A relevant change under `features/business` lands on `apps/web-business` too, in the same PR or a linked one (package law in `apps/mobile/CLAUDE.md`).
+Build a Business page from the web's code on the day: when this doc and `apps/web-business` differ, the web's behaviour is the target. The look is the web's too: a wine `#940543` header band, an ink menu, a paper ground, cards of settings rows, and wine for the page's main action. Two things stay the app's own: Inter, never the web's Fraunces titles, and the app's radii ([Design system](design-system.md)). `businessColors` in `shared/src/theme.ts` carries the colours, and every Business screen draws with it; shared components read the side's palette from `components/palette.tsx`, so guest screens keep their ink buttons. A relevant change under `features/business` lands on `apps/web-business` too, in the same PR or a linked one (package law in `apps/mobile/CLAUDE.md`).
 
 ## Getting there
 
@@ -24,7 +24,7 @@ Build a Business page from the web's code on the day: when this doc and `apps/we
 ## Routes
 
 ```txt
-src/app-business/
+business/src/app/
   _layout.tsx                the app: Sign in, or the frame; update and suspended gates
   index.tsx · sign-in.tsx · delete-account.tsx · kit.tsx
 business/
@@ -68,16 +68,16 @@ Each page and the web parts it mirrors: [The Business side, page by page](busine
 ## Code
 
 ```txt
-src/features/business/
+business/src/features/business/
   access/      the door, the identity read, the last place, the menu model, the words
   places/  monitor/  profile/  premier/  payments/  general/  bids/  admin/
   components/  screens/
 ```
 
-- `business` is last in `FEATURES`, so no guest feature may import it, and only `src/app-business` routes import it; lint refuses a `business-*` name outside it and a `consumer-*` name inside it ([How the code is organised](code-organisation.md)).
+- `business` is last in `FEATURES`, so no guest feature may import it, and only `business/src/app` routes import it; lint refuses a `business-*` name outside it and a `consumer-*` name inside it ([How the code is organised](code-organisation.md)).
 - `lib/edge.ts` has `callBusiness` (the same path as `callEdge` without the anonymous gate), `callBusinessForm` for a photo upload, and `callAdmin`, which takes exactly two admin functions: `admin-place-enrichment-get` (kept, unused since MESITA-6926) and `admin-place-reviews-reload` (Deep Update). `ef-caller-acl.test.ts` lists them as reviewed exceptions for `mobile`; they open only for a Google-only staff account. `google_only` is heard through `onRefusal`; `owner_only` is a page's own state.
 - **Realtime:** one Business topic, `place:<id>` (event `change`), open only while a live Monitor list is on screen, the app is in front and the `realtime` flag is on (`useLivePlace` in `lib/realtime/`).
-- **Words and rules are generated, never retyped.** `deno task sync-shared` copies the place-states rules with the guest's shared rules, and the web console's catalogs into `src/generated/business/i18n/`. `access/words.ts` reads them in the app's language while `business_language` is on, else English ([Languages](../languages/README.md)). The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/`; money and statuses stay generated. Menu, button and column labels stay English, as on the web.
+- **Words and rules are generated, never retyped.** `deno task sync-shared` copies the place-states rules with the guest's shared rules, and the web console's catalogs into `business/src/generated/business/i18n/`. `access/words.ts` reads them in the app's language while `business_language` is on, else English ([Languages](../languages/README.md)). The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/`; money and statuses stay generated. Menu, button and column labels stay English, as on the web.
 - Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app needs no return rule of its own.
 - Tests cover the door (auth), Profile's patch (unwanted writes) and Payments' money rules.
 

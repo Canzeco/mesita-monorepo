@@ -1,6 +1,6 @@
 # On screen and reloads
 
-What the guest sees on the Search map, and when it asks the server again. The map is a screen of the ring the server searched: a dashed ring marks it, the best places are pins with a card rail, the next ones are dots, and the map reloads only when the guest moves it enough. The phone's code is `apps/mobile/src/features/discovery/search-map.ts` (geometry and reload rules) and `screens/search-screen.tsx`; mesita.ai mirrors it in `apps/web-landing/src/components/guest/search/`. The full look of the screen and its cards is [Mobile app › Home, Search and the place cards](../mobile-app/home-search-cards.md).
+What the guest sees on the Search map, and when it asks the server again. The map is a screen of the ring the server searched: a dashed ring marks it, the best places are pins with a card rail, the next ones are dots, and the map reloads only when the guest moves it enough. The phone's code is `apps/mobile/shared/src/features/discovery/search-map.ts` (geometry and reload rules) and `screens/search-screen.tsx`; mesita.ai mirrors it in `apps/web-landing/src/components/guest/search/`. The full look of the screen and its cards is [Mobile app › Home, Search and the place cards](../mobile-app/home-search-cards.md).
 
 ## The ring
 
