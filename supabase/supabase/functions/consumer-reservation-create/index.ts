@@ -31,7 +31,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
-import { type CreateBody, createReservation, readCreateInput } from "../_shared/reservations/reservation-book.ts";
+import { createReservation } from "../_shared/reservations/reservation-book.ts";
+import { type CreateBody, readCreateInput } from "../_shared/reservations/reservation-book-input.ts";
 
 serveJson("consumer-reservation-create", async (req) => {
   const ctx = await requireConsumerRequest(req);
