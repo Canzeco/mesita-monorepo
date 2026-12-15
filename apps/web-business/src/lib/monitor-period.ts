@@ -1,7 +1,7 @@
 // The Analytics pages' period (MESITA-6728): Last 7 days · Last 30 days ·
-// Last 90 days · All time, rolling windows since MESITA-6863 (Pato: "if you
-// say this week, if it's Tuesday it might be confusing"; This week and This
-// month before; a remembered one falls back to the default). The server (business-place-monitor-list) cuts both the
+// Last 90 days · All time, rolling windows (MESITA-6863, Pato: "if you
+// say this week, if it's Tuesday it might be confusing"; a remembered period
+// this list lacks falls back to the default). The server (business-place-monitor-list) cuts both the
 // rows and the numbers on the place's calendar; the page only says which.
 // The pick is remembered per browser in one cookie, so the server reads it
 // on the first frame; a `?period=` in the address wins. Default Last 30 days.

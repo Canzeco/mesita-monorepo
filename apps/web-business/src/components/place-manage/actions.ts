@@ -147,8 +147,8 @@ export type AdminPlace = {
   /** THE Enriched fact (MESITA-2154): an Enrich run completed —
    *  `enriched_at` set. Never the Crenup high-water, never content_state. */
   enriched?: boolean;
-  /** Premier (MESITA-2995; MESITA-2925, was Boost — MESITA-2789): the paid tier,
-   *  `places.boost_tier`, 0 none · 1 2X · 2 5X. Derived from the
+  /** Premier: the paid tier, `places.boost_tier`, 0 none · 1 Premier ·
+   *  2 Max (old Max days only). Derived from the
    *  paid period covering now; never set here. Profile States shows it (MESITA-2795). */
   boost_tier?: number;
   /** Guest request count — still on the row for enrich threshold; not in admin UI. */

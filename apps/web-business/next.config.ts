@@ -61,8 +61,8 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
 // compares it with the live /api/version (MESITA-3181).
 const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev";
 
-// Security headers on every response (MESITA-5970), the full policy enforced
-// since MESITA-6059. The console is never framed. Origins: Supabase (auth,
+// Security headers on every response (MESITA-5970), the full policy enforced.
+// The console is never framed. Origins: Supabase (auth,
 // Edge Functions, Realtime), photos from any HTTPS host, and the Google Maps
 // embeds (Profile and the place profile preview). Scripts keep
 // 'unsafe-inline': Next's inline bootstrap needs it without per-request

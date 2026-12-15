@@ -1,7 +1,5 @@
 // Browser-side resize + JPEG re-encode before a Storage upload (MESITA-2936;
-// JPEG, not WebP, since MESITA-2938).
-// Copied from the web guest app (deleted by MESITA-6289) for Profile's
-// Photos box, MESITA-3504.
+// JPEG, not WebP, MESITA-2938), for Profile's Photos box (MESITA-3504).
 //
 // Storage keeps whatever bytes we send, so shrinking here is the only thing
 // that stops a 40px avatar from downloading a multi-megabyte phone photo.

@@ -1,7 +1,7 @@
 "use client";
 
 // The Business app's frame (MESITA-3103; menu Pato, 2026-11-02, MESITA-3136;
-// the phone's dark menu since MESITA-6555, mirroring MESITA-6536):
+// the phone's dark menu, MESITA-6555, mirroring MESITA-6536):
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
 //   [<photo> <place> ⇅]  — the place card, one step lighter than the menu and
@@ -198,8 +198,7 @@ function menu(
   };
 }
 
-/** The place card (MESITA-6555; one card that switches since MESITA-6852,
- *  Pato's pick A): one step lighter than the menu, the current place by a
+/** The place card (MESITA-6555; one card that switches, MESITA-6852): one step lighter than the menu, the current place by a
  *  40px photo, its name and your role, and an up-down caret; the whole card
  *  opens /places. */
 function PlaceCard({ s }: { s: Switcher }) {

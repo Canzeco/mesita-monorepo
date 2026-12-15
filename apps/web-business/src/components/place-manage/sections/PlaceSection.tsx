@@ -202,8 +202,7 @@ function compactCount(n: number, language: string): string {
   return new Intl.NumberFormat(locale, { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 }
 
-/** The number a link earns, on a quiet line under it (MESITA-6781; its own
- *  box beside it since MESITA-3401). Update Reviews fills the numbers. Its
+/** The number a link earns, on a quiet line under it (MESITA-6781). Update Reviews fills the numbers. Its
  *  words and numbers read in the console's language (MESITA-5955). */
 function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: AdminPlace }) {
   const t = useT();

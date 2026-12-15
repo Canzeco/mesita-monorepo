@@ -38,7 +38,7 @@ export const PACKAGE_SEED = {
 /** THE PAY BILL SWITCH (MESITA-5605, Pato 2026-12-04: "Pay Bill is
  *  switchable per place"): the owner's switch on Offers › Visit Checkout. The
  *  stored key is `cash_payments`, the one that already meant "a bill can be
- *  paid here" (on at every place since MESITA-4752; the key keeps its name:
+ *  paid here" (MESITA-4752; the key keeps its name:
  *  renaming resets live config). Off, and service-bill-open opens no bill. */
 export const PAY_BILL_KEY = "cash_payments" as const;
 
@@ -52,7 +52,7 @@ export function payBillSwitch(settings: PaymentSettings): { on: boolean; byMesit
 
 /** MESITA-5134: the offers a place turns on or off, one key each: Small
  *  and Big (Welcome gone for the MVP, MESITA-6212; Medium off sale, MESITA-6667). The rates are Mesita's, fixed for every place.
- *  CASHBACK OFF IN THE MVP (MESITA-5145): `loyalty_cards` is no longer a
+ *  CASHBACK OFF IN THE MVP (MESITA-5145): `loyalty_cards` is not a
  *  switch here; business-payment-set refuses it (`unknown_switch`). */
 export const OFFER_KEYS = ["voucher_200", "voucher_5000"] as const;
 export type OfferKey = (typeof OFFER_KEYS)[number];

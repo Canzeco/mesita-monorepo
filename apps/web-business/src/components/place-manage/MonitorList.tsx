@@ -2,9 +2,8 @@
 
 // One Monitor list (MESITA-4538, Pato: "SIMPLE LISTS. NOTHING ELSE … the
 // lists have ids and those ids redirect to other tickets"). One card, newest
-// first, 50 at a time with Older; every kind is a table (MESITA-4682, the
-// credit ledger list gone since MESITA-6038); since MESITA-6549 the card has
-// a title and count on top and "Showing N of M" with Older at the bottom, on
+// first, 50 at a time with Older; every kind is a table (MESITA-4682). The
+// card has a title and count on top (MESITA-6549) and "Showing N of M" with Older at the bottom, on
 // every Monitor page. No buttons on a row (Pato:
 // "don't add button to refund"). The server names guests (masked) and refuses
 // editors before this renders. Since MESITA-5379 a click on a row opens its

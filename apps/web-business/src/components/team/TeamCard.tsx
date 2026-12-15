@@ -29,7 +29,7 @@
 // MESITA-6552 (Pato, 2026-12-09: "your role must be displayed in team"): the
 // card's grey line says who you are here ("You are the owner", "You are an
 // editor", "Mesita staff"), and your own row reads "<name> · You" beside its
-// role box, so the old Place card's Your role row is no longer needed.
+// role box.
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";

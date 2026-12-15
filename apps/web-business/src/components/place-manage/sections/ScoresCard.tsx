@@ -1,6 +1,6 @@
 "use client";
 
-// Read-only Scores box (MESITA-4515), on Admin since MESITA-4556. The numbers come from
+// Read-only Scores box (MESITA-4515), on Admin (MESITA-4556). The numbers come from
 // business-place-get, which uses the same Popular Organic formula as
 // the place screen. This card does not fetch Foursquare.
 

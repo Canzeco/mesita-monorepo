@@ -7,7 +7,7 @@
 //              (`voucher_200`), Voucher - Big (`voucher_5000`), Bid (`bids`,
 //              only with the bids flag). Why a switch is locked or vouchers
 //              are not selling sits above the table.
-// No Analytics here since MESITA-6731 (Pato: "avoid redundancies, no
+// No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
 // Analytics on the Payments page"): the numbers live under Activity.
 //   Accounts   ./AccountsCard: Stripe account, Credit Account, Credit line,
 //              then the bid fee card with its flag

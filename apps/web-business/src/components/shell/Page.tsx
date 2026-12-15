@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
 // One header on every page (Pato, MESITA-3232): a band across the whole page,
-// the name and one line. Wine since MESITA-6781; `.business-header` swaps the
+// the name and one line. Wine (MESITA-6781); `.business-header` swaps the
 // tokens, so an outlined pill in it reads white on wine. The negative margins undo <main>'s padding in
 // BusinessShell, and the space below matches its top padding.
 export function PageHeader({

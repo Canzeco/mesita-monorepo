@@ -1,7 +1,7 @@
 // One Monitor page (MESITA-4538): the place's list of one kind, read on the
 // server with the URL's filters (?id= one row, ?customer= one guest), in one
 // card. The server is the door: an editor gets the owner-only card. Live
-// since MESITA-5806: an event on the place's channel re-reads it in place.
+// (MESITA-5806): an event on the place's channel re-reads it in place.
 import { pagePeriod } from "@/lib/monitor-period-server";
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
@@ -81,8 +81,7 @@ export async function MonitorPage({
   );
 }
 
-/** Payouts to the bank, its own page (MESITA-4679; the right column of
- *  Payments since MESITA-4564). The payments read is the door (an editor gets
+/** Payouts to the bank, its own page (MESITA-4679). The payments read is the door (an editor gets
  *  the owner-only card) and gives the place's timezone, which a payout's
  *  start reads in (MESITA-6026). */
 export async function PayoutsPage({ placeId, period }: { placeId: string; period: MonitorPeriod }) {

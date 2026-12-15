@@ -1,5 +1,5 @@
 // The console's one settings card (MESITA-6301; Profile, Payments and Account
-// wear it too since MESITA-6781): a Fraunces title (at most one grey line, one
+// wear it too, MESITA-6781): a Fraunces title (at most one grey line, one
 // quiet action at its end), then hairline rows of label · value · at most one
 // quiet action. The label column has one width from sm, so values line up
 // across every card; on a phone the label sits above the value and the action
