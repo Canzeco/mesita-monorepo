@@ -12,6 +12,7 @@ export const HEADER_BAND_HEIGHT = "h-14";
  *  header and menus. */
 export const GUEST_PINK = "#940543";
 
-/** FROM md THE MENU IS AT THE SIDE (MESITA-7100, shell/SideBar), so a page
- *  that fills the window (Discover) is the window's whole height. */
-export const WIDE_PAGE_H = "md:h-dvh";
+/** FROM lg THE MENU IS AT THE SIDE (shell/SideBar), so a page that fills the
+ *  window (Discover) is the window's whole height; below it the page leaves
+ *  the bottom bar its room (MESITA-7103). */
+export const WIDE_PAGE_H = "lg:h-dvh";

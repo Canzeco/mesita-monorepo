@@ -150,7 +150,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const android = t("guest.apps.platform.android");
   return (
     <main
-      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid md:h-dvh md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
+      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid lg:h-dvh md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
       <AppHeader
