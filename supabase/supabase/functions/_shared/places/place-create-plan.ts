@@ -4,7 +4,7 @@
 
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { REFILL_PACK_DAYS } from "../premier/premier-purchase.ts";
-import { stateOf } from "../premier/subscription-events.ts";
+import { stateOf } from "../premier/subscription-state.ts";
 import type { SyncResult } from "../premier/premier-subscriptions.ts";
 import {
   isSubscriptionRow,

@@ -46,7 +46,7 @@ import { type PushLocale, pushText } from "../notifications/push-text.ts";
 import { PLATFORM_PRICE_CURRENCY } from "../pricing/platform-prices.ts";
 import { SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscriptions.ts";
 import { liveOwnerOf } from "./renewal-control.ts";
-import { stateOf } from "./subscription-events.ts";
+import { stateOf } from "./subscription-state.ts";
 import { trimmedText } from "../core/input.ts";
 import { isUuid } from "../places/place-id.ts";
 

@@ -61,7 +61,7 @@ import { ensureCustomer } from "./boost-writes.ts";
 import { checkRefill, type RefillCheck, type RefillTier, REFILL_REFUSED } from "./premier-purchase.ts";
 import { type RenewalStore, renewalStore, SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscriptions.ts";
 import { longDay, ownerGate, RENEWAL_BEFORE_UPGRADE, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
-import { stateOf } from "./subscription-events.ts";
+import { stateOf } from "./subscription-state.ts";
 import { resumeOtherCollection } from "./keep-collection.ts";
 import { placeManagedByOwner } from "./upgrade-funnel.ts";
 
