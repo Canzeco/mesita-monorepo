@@ -2,7 +2,7 @@ import { PageContainer, PageHeader } from "@/components/admin-ui";
 import { listCreditLines } from "./actions";
 import { CreditLinesClient } from "./CreditLinesClient";
 
-// MANAGE › CREDIT LINES (MESITA-5409, Pato 2026-12-01). A place's limit is
+// PLACES › CREDIT LINES (MESITA-5409, Pato 2026-12-01). A place's limit is
 // the sum of the credit lines it signed and Mesita approved. Pending first,
 // then live and History; "All places" lists every place with a Stripe
 // account and its limit (it replaces Offers › Credits Limit).

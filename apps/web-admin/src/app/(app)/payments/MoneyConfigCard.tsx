@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Offers › Money (MESITA-5595, Pato 2026-12-04, Genesis M, Global
+// Admin › Payments › Money (MESITA-5595, Pato 2026-12-04, Genesis M, Global
 // configuration: "checkout grace periods and the money switches are global
 // configuration, edited in the admin console"). The `money` section of
 // admin-config-get / admin-config-update, for every place at once:
@@ -227,7 +227,7 @@ export function MoneyConfigCard({
             body={
               <ul className="flex flex-col gap-1 text-sm" data-money-confirm>
                 {pauseChange === true ? <li>No voucher can be bought at any place, and the offers leave every list. Credit already bought still pays bills.</li> : null}
-                {pauseChange === false ? <li>Vouchers can be bought again at every place with Offers on, and the offers return to the lists.</li> : null}
+                {pauseChange === false ? <li>Vouchers can be bought again at every place that sells them, and the offers return to the lists.</li> : null}
                 {walletsOff ? <li>Checkout offers no express wallet at any place: Apple Pay and Google Pay are both off.</li> : null}
               </ul>
             }

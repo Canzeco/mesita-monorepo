@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Offers › Prepay preview (Pato, 2026-11-28, MESITA-5158: "first the
+// Admin › Payments › Prepay preview (Pato, 2026-11-28, MESITA-5158: "first the
 // welcome if available, then medium if available, then small if available,
 // then big available … add that configuration to decide which item must be
 // shown at the top"). Home's card, Search, the Wallet and the place screen
