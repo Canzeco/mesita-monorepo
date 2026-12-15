@@ -119,14 +119,13 @@ export function readPlatformPricesForCharge(admin: SupabaseClient): Promise<{ pr
   return readPlatformPrices(admin, { strict: true, requireRow: true });
 }
 
-/** The Premier price (tier 1) and the stored Max price (tier 2, not sold),
- *  for a door that shows them. */
+/** Premier Pro and Max, for a door that shows them. */
 export async function premierPackCents(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
   const { prices } = await readPlatformPrices(admin);
   return premierPackCentsFor(prices);
 }
 
-/** The same prices as a charge door reads them. THROWS when the prices
+/** Premier Pro and Max as a charge door reads them. THROWS when the prices
  *  cannot be read (MESITA-6375). */
 export async function premierPackForCharge(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
   const { prices } = await readPlatformPricesForCharge(admin);
