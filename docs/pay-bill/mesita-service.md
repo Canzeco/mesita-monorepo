@@ -8,7 +8,7 @@ The page is hidden from search engines, light, and speaks the waiter's language,
 
 - **`/pair/<token>`** (`src/app/pair/[token]/page.tsx`): the owner's pairing QR lands here. The page calls `service-phone-pair` on load and keeps the place's key in localStorage (`src/lib/waiter-phone.ts`); it says which place the phone is paired with ([Paired waiter phones](the-waiters-side.md#paired-waiter-phones)).
 - **`/pay/<token>`** (`src/app/pay/[token]/page.tsx`): the scan lands here. On load the page signs in with the QR (`service-sign-in`, [The waiter's key and cancel](the-waiters-side.md)) and opens the bill (`service-bill-open`), then shows one screen with the guest's photo and first name: "Yes, this is my guest" or "Not this guest". Yes opens the keypad: Bill, Tip and Send bill (`service-bill-send`; the keypad logic is `src/lib/waiter-pad.ts`). The typed amounts are kept in the tab as a draft, so a reload loses nothing. The staff key lives in the tab's sessionStorage only.
-- **`/bill/<id>`** (`src/app/bill/[id]/`): the bill after it is sent, drawn by its state:
+- **`/bill/<id>`** (`src/app/bill/[id]/`: `BillScreen.tsx` draws it, `useBillSession.ts` holds its reads, sign-in and calls, `BillTicket.tsx` the ticket's guest and lines): the bill after it is sent, drawn by its state:
   - sent: what to collect, Guest paid me (Receive), Edit and Cancel; the bill, the credit it uses and the tip sit behind Why?;
   - declined: the guest sent it back; fix and send again;
   - accepted: the guest paid; Receive;
