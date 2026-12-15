@@ -1,8 +1,9 @@
 // Waiter-led pay (MESITA-4823). The guest shows one general QR;
 // the waiter scans it on service.mesita.ai, types the bill and
-// the tip and sends. THE HANDSHAKE (MESITA-4889): the guest's Pay and the
-// waiter's Receive, in any order, on the same version; the second one spends
-// the credits and grants the cashback.
+// the tip and sends. THE GUEST PICKS HOW (MESITA-7096): a card, or credit that
+// covers it all, pays the bill with their one tap. Cash or the place's own
+// terminal goes in order: the guest's "I paid", then the waiter's "I
+// received", which spends the credit, or "Not yet", which gives it back.
 //
 //   consumer-pay-code-get  pay_code_set         the QR, and the guest's poll
 //   consumer-bill-answer   pay_bill_accept | pay_bill_decline | cancel
@@ -10,13 +11,14 @@
 //   service-bill-open        pay_bill_open        the scan
 //   service-bill-send        pay_bill_send        the bill, or an edit
 //   service-bill-get         reads                the waiter's poll
-//   service-bill-close       receive | unreceive | cancel
+//   service-bill-close       receive | not_yet | cancel
 //
 // TEN MINUTES (MESITA-5236): a ticket ends at deadline_at (created + 10 min),
 // never moved. Every bad ending goes through endTicket → pay_bill_end:
 //
 //   open ─send─▶ sent ─Pay─▶ accepted ─Receive─▶ paid
-//    │  ◀─fix──  │ ⇅ declined     │
+//    │  ◀─fix──  │ ⇅ declined     │       (a card, or credit alone: straight to paid)
+//    │           │ ◀───Not yet────│
 //    └───────────┴───────────────┴──▶ ended { guest ✕ | waiter ✕ | timer | left:<side> }
 //
 //   open / sent / declined  one locked update: status cancelled + ended_by
@@ -27,9 +29,8 @@
 // ONE ROW (MESITA-5452): pay_bills is the bill from open to paid or ended,
 // its payment included (tender, credit, cash, paid_at); a visit is a paid
 // bill. Its money row is the wallet_payments row with its bill_id.
-// The waiter reads the guest's photo and first name (MESITA-4878) and, from the
-// moment the bill is sent, what to collect and the credits this bill uses (Pato,
-// MESITA-4889: "Build it"): they may tap first. Never the cashback.
+// The waiter reads the guest's first name and, from the moment the bill is
+// sent, what to collect and the credits this bill uses. Never the cashback.
 //
 // THE MODULES (MESITA-7045): this file keeps the row, its state and its reads;
 // pay-bill-view.ts (both screens' reads), pay-bill-quiet.ts (a quiet side),
@@ -76,10 +77,8 @@ export type BillRow = {
   expires_at: string;
   created_at: string;
   updated_at: string;
-  /** The version the waiter tapped Receive on, before the guest paid. */
-  received_version: number | null;
-  /** What they said they took with it; outlives a change (MESITA-4889). */
-  took_cents: number | null;
+  /** MESITA-7096: the waiter tapped "Not yet" on the guest's "I paid". */
+  not_received_at?: string | null;
   /** MESITA-5230: the side that went silent mid-handshake, so it ended. */
   left_by: "guest" | "waiter" | null;
   /** MESITA-5236: the ticket's one clock, created + 10 minutes. */
@@ -119,7 +118,7 @@ export type EndedBy = "guest" | "waiter" | "timer";
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 export const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, guest_away_until, waiter_away_until, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, not_received_at, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, guest_away_until, waiter_away_until, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
 
 type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
   Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason" | "cancel_reason">>;

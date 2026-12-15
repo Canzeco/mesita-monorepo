@@ -118,14 +118,14 @@ select is((public.pay_bill_end((select (v->>'bill_id')::uuid from t where k='o3'
 select is((select status || ':' || end_reason from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='o3')), 'cancelled:cancelled', 'the bill is released');
 select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823', 'mxn', false) b), 22000, 'the credit is free again');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '2')->>'code'), 'already_final', 'a released bill is over');
--- Nothing owed outside: both taps close it.
+-- Nothing owed outside: the guest's tap closes it.
 insert into t select 'o4', public.pay_bill_open(null, (select (v->>'bill_id')::uuid from t where k='o3'), '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 insert into t select 's4', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o4'), '00000000-0000-4000-8000-000000024823', 0, 20000, 0, repeat('d', 64));
 insert into t select 'a4', public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o4'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '3');
-select is((select v->>'status' from t where k='a4'), 'opening', 'credits cover everything and no tip: it still waits for the waiter (MESITA-4889)');
-select is((public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='o4'), '00000000-0000-4000-8000-000000024823', 1, repeat('d', 64))->>'outcome'), 'paid', 'whose Receive closes it');
+select is((select v->>'status' from t where k='a4'), 'closed', 'credits cover everything and no tip: the guest''s tap pays it (MESITA-7096)');
+select is((public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='o4'), '00000000-0000-4000-8000-000000024823', 1, repeat('d', 64))->>'outcome'), 'paid', 'and a Receive after it moves nothing');
 select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000024823', 'mxn', false) b), 2000, 'the credit is spent');
-select is((select confirmed_key_hash from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='o4')), repeat('d', 64), 'the waiter who received it is the one on record');
+select is((select confirmed_key_hash from public.pay_bills where id = (select (v->>'bill_id')::uuid from t where k='o4')), null, 'no waiter received it, so none is on record');
 -- The offer changed between Send and Accept.
 insert into t select 'o5', public.pay_bill_open(repeat('7', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));
 insert into t select 's5', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-000000024823', 0, 10000, 0, repeat('d', 64));
@@ -143,7 +143,7 @@ do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000001e4823
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '4')->>'code'), 'quote_changed', 'numbers that changed are shown again');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 2, repeat('a', 63) || '4')->>'outcome'), 'accepted', 'and then accepted');
 select ok(not has_table_privilege('authenticated', 'public.pay_bills', 'select'), 'guests never read pay_bills');
-select ok(not has_function_privilege('authenticated', 'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz)', 'execute'), 'guests never call accept');
+select ok(not has_function_privilege('authenticated', 'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean)', 'execute'), 'guests never call accept');
 
 update public.pay_codes set place_id = '00000000-0000-4000-8000-000000014823' where token_hash = repeat('7', 64);
 insert into t select 'qr', public.pay_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1');

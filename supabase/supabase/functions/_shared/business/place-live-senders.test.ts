@@ -169,7 +169,7 @@ function bill(id: string, placeId: string, over: Partial<BillRow> = {}): BillRow
   return {
     id, consumer_id: `guest-${id}`, place_id: placeId, livemode: false, currency: "mxn", status: "sent", version: 1,
     bill_cents: 50000, tip_cents: 5000, expires_at: at(-600), created_at: at(0), updated_at: at(400),
-    received_version: null, took_cents: null, left_by: null,
+    left_by: null,
     deadline_at: at(5), ended_by: null, not_mine: false,
     quote: null, tender: null, credit_cents: null, cash_cents: null, card_cents: null, held_at: null, charging_at: null,
     paid_at: null, needs_review_at: null, ending_at: null, end_reason: null, ticket: null,

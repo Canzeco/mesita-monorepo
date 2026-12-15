@@ -8,7 +8,7 @@ import { EdgeError } from "@/lib/edge";
 import type { PrepayCardStep } from "./api";
 import { billCardNext } from "./bill-card";
 
-export type CardPay = { billId: string; version: number; cardId: string };
+export type CardPay = { billId: string; version: number; cardId: string; useCredits: boolean };
 
 export type CardPayEnd =
   /** Paid, or the bank is still working: the bill's read says which. */
@@ -78,6 +78,14 @@ export const sentCardPays = {
   get: (billId: string): CardPay | null => sentByBill.get(billId) ?? null,
   set: (pay: CardPay) => void sentByBill.set(pay.billId, pay),
   clear: (billId: string) => void sentByBill.delete(billId),
+};
+
+// The bill "Use my credits" was switched off on (MESITA-7096): a guest who
+// leaves and comes back still owes the whole amount they were shown.
+let offBill: string | null = null;
+export const creditsOffBill = {
+  get: (): string | null => offBill,
+  set: (billId: string | null) => void (offBill = billId),
 };
 
 // The card added from a bill, by that bill: Pay Bill picks this id, never a

@@ -312,9 +312,9 @@ const billSchema = z
     tip_cents: z.number().catch(0),
     expires_at: z.string().catch(""),
     attempt_id: z.string().nullish().catch(null),
-    waiter_ready: z.boolean().optional().catch(undefined),
     checking: z.boolean().optional().catch(undefined),
-    took_cents: z.number().nullish().catch(null),
+    not_received: z.boolean().optional().catch(false),
+    paid_at: z.string().nullish().catch(null),
     other_quiet: z.object({ quiet_s: z.number(), closes_in_s: z.number() }).nullish().catch(null),
     left_by: z.enum(["guest", "waiter"]).nullish().catch(null),
     deadline_at: z.string().nullish().catch(null),
@@ -345,9 +345,9 @@ const billSchema = z
       tipCents: bill.tip_cents,
       expiresAt: bill.expires_at,
       attemptId: bill.attempt_id ?? null,
-      waiterReady: bill.waiter_ready === true,
       checking: bill.checking === true,
-      tookCents: bill.took_cents ?? null,
+      notReceived: bill.not_received === true,
+      paidAt: bill.paid_at ?? null,
       otherQuietS: bill.other_quiet ? bill.other_quiet.closes_in_s : null,
       leftBy: bill.left_by ?? null,
       deadlineAt: bill.deadline_at ?? bill.expires_at,
@@ -421,17 +421,21 @@ export function readPayCode(
 /** THE AWAY READ (MESITA-5940): the app is leaving the screen (a locked
  *  phone, another app) with `billId` live. The server stamps the guest seen
  *  and excuses their silence for its lock allowance; it ends nothing. Fire
- *  and forget. */
-export function awayPayBill(billId: string): void {
-  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
+ *  and forget. `atTable` (MESITA-7096): the guest is paying their waiter, so
+ *  they are excused for the rest of the ticket. */
+export function awayPayBill(billId: string, atTable = false): void {
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
 }
 
 export function answerBill(
   billId: string,
   action: "accept" | "decline" | "not_mine" | "cancel" | "other_way",
   version?: number,
+  // Accept only (MESITA-7096): false spends no credit on this bill.
+  useCredits = true,
 ): Promise<void> {
-  const body: Record<string, string | number> = { bill_id: billId, action };
+  const body: Record<string, string | number | boolean> = { bill_id: billId, action };
+  if (action === "accept") body.use_credits = useCredits;
   if (version !== undefined && (action === "accept" || action === "decline")) body.version = version;
   return callEdge("consumer-bill-answer", body, z.object({ outcome: z.string().optional() }).passthrough(), {
     mutation: true,
@@ -439,15 +443,16 @@ export function answerBill(
 }
 
 /** PAY BILL BY CARD (MESITA-6656, consumer-bill-answer tender card): the
- *  guest's saved card pays the rest of the bill and the tip, credit first,
+ *  guest's saved card pays the rest of the bill and the tip, credit first
+ *  (none with `useCredits` false),
  *  as a direct charge on the place's Stripe account. `card` says what Stripe
  *  did: succeeded (paid), processing (the bill poll says when) or
  *  requires_action (the bank's check, runBankCheck, then the poll). A
  *  refusal throws an EdgeError with the server's code (bill-card.ts). */
-export function payBillByCard(billId: string, version: number, cardPmId: string): Promise<{ status: string | null; card: PrepayCardStep | null }> {
+export function payBillByCard(billId: string, version: number, cardPmId: string, useCredits: boolean): Promise<{ status: string | null; card: PrepayCardStep | null }> {
   return callEdge(
     "consumer-bill-answer",
-    { bill_id: billId, action: "accept", version, tender: "card", card_pm_id: cardPmId },
+    { bill_id: billId, action: "accept", version, tender: "card", card_pm_id: cardPmId, use_credits: useCredits },
     z.object({ status: z.string().nullish().catch(null), card: cardStepSchema.nullish().catch(null) }).passthrough(),
     { mutation: true },
   ).then((r) => ({ status: r.status ?? null, card: r.card ?? null }));

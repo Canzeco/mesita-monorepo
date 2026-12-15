@@ -547,6 +547,8 @@ export const type = {
   /** Pay Bill's amounts (MESITA-6786): You pay, and the one big amount. */
   payTotal: { fontFamily, fontSize: 36, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -1, fontVariant: ["tabular-nums"] },
   payHuge: { fontFamily, fontSize: 56, lineHeight: 64, fontWeight: weight.bold, letterSpacing: -2, fontVariant: ["tabular-nums"] },
+  /** The small caps over an amount and over a choice (MESITA-7096). */
+  payKicker: text.eyebrow,
   /** The one header of Pay, Tickets and Reserve (Pato, MESITA-6786): its title,
    *  the place under it, the word that leaves and the clock. */
   taskTitle: { fontFamily, fontSize: 17, lineHeight: 22, fontWeight: weight.bold, letterSpacing: -0.2 },

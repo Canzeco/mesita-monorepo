@@ -23,7 +23,7 @@ const before = "2026-11-24T11:50:00Z";
 const bill: BillRow = {
   id: "b", consumer_id: "c", place_id: "p", livemode: false, currency: "mxn", status: "sent", version: 1,
   bill_cents: 50000, tip_cents: 5000, expires_at: later, created_at: before, updated_at: before,
-  received_version: null, took_cents: null, left_by: null,
+  left_by: null,
   deadline_at: later, ended_by: null, not_mine: false,
   quote: {
     line: "welcome", credit_cents: 20000, outside_bill_cents: 30000,
@@ -63,9 +63,11 @@ Deno.test("the waiter reads what to collect once the bill is sent, never the cas
   assertEquals([a.credit_cents, a.outside_cents], [20000, 35000]);
 });
 
-Deno.test("the waiter is ready only on the version on screen", () => {
-  assertEquals(staffBillView({ ...bill, received_version: 1 }, NOW, GRACE).waiter_ready, true);
-  assertEquals(staffBillView({ ...bill, version: 2, received_version: 1 }, NOW, GRACE).waiter_ready, false);
+Deno.test("MESITA-7096: Not yet shows on a bill back with the guest, and no waiter is ever ready first", () => {
+  assertEquals(guestBillView({ ...bill, not_received_at: before }, NOW, GRACE).not_received, true);
+  assertEquals(guestBillView(bill, NOW, GRACE).not_received, false);
+  assertEquals(staffBillView({ ...acc, not_received_at: before }, NOW, GRACE).not_received, false);
+  assertEquals(guestBillView(bill, NOW, GRACE).waiter_ready, false);
   assertEquals(billState({ ...acc, ending_at: before }, NOW), "cancelled");
 });
 
@@ -105,8 +107,8 @@ Deno.test("who ended it decides the state", () => {
 Deno.test("both screens read one clock and the ending", () => {
   const v = guestBillView({ ...acc, status: "cancelled", ended_by: "waiter", end_reason: "rejected" }, NOW, GRACE);
   assertEquals([v.expires_at, v.deadline_at, v.ended_by, v.state], [later, later, "waiter", "cancelled"]);
-  const w = staffBillView({ ...bill, took_cents: 35000, status: "cancelled", ended_by: "timer" }, NOW, GRACE);
-  assertEquals([w.took_cents, w.state], [35000, "expired"]);
+  const w = staffBillView({ ...bill, status: "cancelled", ended_by: "timer" }, NOW, GRACE);
+  assertEquals(w.state, "expired");
 });
 
 Deno.test("the guest's notification names what ended it", () => {
@@ -133,12 +135,13 @@ Deno.test("the other phone is quiet only on its turn, counted from Send", () => 
   const open = { ...sent, status: "open" as const, updated_at: at(200), waiter_seen_at: at(30) };
   assertEquals(otherQuiet(open, "waiter", NOW, GRACE), null);
   assertEquals(otherQuiet(open, "guest", NOW, GRACE), { quiet_s: 30, closes_in_s: 30 });
-  // The waiter tapped Receive: they may walk away.
-  assertEquals(otherQuiet({ ...sent, received_version: 1 }, "guest", NOW, GRACE), null);
-  // The guest tapped Pay: the guest may pocket the phone, the waiter is watched.
-  const paid = { ...sent, status: "accepted" as const, waiter_seen_at: at(70) };
+  // From Send on the waiter may walk away (MESITA-7096).
+  assertEquals(otherQuiet({ ...sent, waiter_seen_at: at(300) }, "guest", NOW, GRACE), null);
+  // MONEY: the guest said "I paid" and the waiter's phone is in a pocket: the
+  // bill waits for "I received", neither silence ends it.
+  const paid = { ...sent, status: "accepted" as const, waiter_seen_at: at(300) };
   assertEquals(otherQuiet(paid, "waiter", NOW, GRACE), null);
-  assertEquals(otherQuiet(paid, "guest", NOW, GRACE), { quiet_s: 40, closes_in_s: 20 });
+  assertEquals(otherQuiet(paid, "guest", NOW, GRACE), null);
   // Confirming and ended tickets are never "quiet".
   assertEquals(otherQuiet({ ...paid, charging_at: at(2) }, "guest", NOW, GRACE), null);
   assertEquals(otherQuiet({ ...sent, ended_by: "waiter" }, "waiter", NOW, GRACE), null);
@@ -152,11 +155,11 @@ Deno.test("the other phone is quiet only on its turn, counted from Send", () => 
 Deno.test("the silent sweep ends the side whose turn it is, past its limit", () => {
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   const sent = { ...bill, status: "sent" as const, updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) };
-  // Both gone 200 s after Send: the waiter's 60 s ran out first.
-  assertEquals(silentSide(sent, NOW, GRACE), "waiter");
-  // The waiter tapped Receive: only the guest is watched, 180 s.
-  assertEquals(silentSide({ ...sent, received_version: 1 }, NOW, GRACE), "guest");
-  assertEquals(silentSide({ ...sent, received_version: 1, updated_at: at(100), guest_seen_at: at(100) }, NOW, GRACE), null);
+  // After Send only the guest is watched, 180 s.
+  assertEquals(silentSide(sent, NOW, GRACE), "guest");
+  assertEquals(silentSide({ ...sent, updated_at: at(100), guest_seen_at: at(100) }, NOW, GRACE), null);
+  // After "I paid" nobody is: the clock ends it.
+  assertEquals(silentSide({ ...sent, status: "accepted" as const }, NOW, GRACE), null);
   // Before Send only the waiter is watched.
   assertEquals(silentSide({ ...sent, status: "open" as const, waiter_seen_at: at(30), updated_at: at(30) }, NOW, GRACE), null);
   // Past its clock it is the timer's.
@@ -201,15 +204,16 @@ Deno.test("MESITA-5715: the poll's limit and the Closes-in line count down to th
   // What seeBill hands pay_bill_seen as p_gone_seconds.
   assertEquals([goneSeconds("waiter", grace), goneSeconds("guest", grace)], [90, 45]);
   const sent = { ...bill, status: "sent" as const, updated_at: at(40), guest_seen_at: at(40), waiter_seen_at: at(40) };
+  const open = { ...sent, status: "open" as const };
   // The waiter's screen counts the guest down to 90, the guest's the waiter to 45.
   assertEquals(staffBillView(sent, NOW, grace).other_quiet, { quiet_s: 40, closes_in_s: 50 });
-  assertEquals(guestBillView(sent, NOW, grace).other_quiet, { quiet_s: 40, closes_in_s: 5 });
+  assertEquals(guestBillView(open, NOW, grace).other_quiet, { quiet_s: 40, closes_in_s: 5 });
   // The same bill on 180 and 60.
   assertEquals(staffBillView(sent, NOW, GRACE).other_quiet, { quiet_s: 40, closes_in_s: 140 });
-  assertEquals(guestBillView(sent, NOW, GRACE).other_quiet, { quiet_s: 40, closes_in_s: 20 });
+  assertEquals(guestBillView(open, NOW, GRACE).other_quiet, { quiet_s: 40, closes_in_s: 20 });
   // With nothing stored both are past their grace: closes now.
   assertEquals(staffBillView(sent, NOW, DEFAULT).other_quiet, { quiet_s: 40, closes_in_s: 0 });
-  assertEquals(guestBillView(sent, NOW, DEFAULT).other_quiet, { quiet_s: 40, closes_in_s: 0 });
+  assertEquals(guestBillView(open, NOW, DEFAULT).other_quiet, { quiet_s: 40, closes_in_s: 0 });
 });
 
 /** The database the silent sweep touches: app_config's money blob, the live
@@ -246,11 +250,10 @@ function sweepAdmin(o: { money: unknown; bills?: BillRow[]; configError?: string
   return { admin, ended, cuts };
 }
 
-/** A sent bill the waiter already tapped Receive on, so only the guest is
- *  watched, and the guest last polled `s` seconds ago. Nobody polls now. */
+/** A sent bill, so only the guest is watched, and the guest last polled `s` seconds ago. Nobody polls now. */
 function guestSilentFor(id: string, s: number): BillRow {
   const t = new Date(NOW - s * 1000).toISOString();
-  return { ...bill, id, received_version: 1, updated_at: t, guest_seen_at: t, waiter_seen_at: t };
+  return { ...bill, id, updated_at: t, guest_seen_at: t, waiter_seen_at: t };
 }
 
 Deno.test("MESITA-5715: with guest_grace_seconds 90 stored, the sweep ends a guest silent 100 s and not one silent 80 s", async () => {
@@ -289,14 +292,13 @@ Deno.test("MESITA-5715: with guest_grace_seconds 90 stored, the sweep ends a gue
 // Data loss: an unwanted cancel frees the guest's hold and drops the waiter's
 // bill. The boundaries are pinned to the second, on the sweep's own reader.
 
-/** A sent bill whose waiter already tapped Receive (only the guest watched),
- *  or a sent bill the guest last read `g` s ago and the waiter `w` s ago. */
-function quietFor(o: { guest: number; waiter: number; received?: boolean; status?: BillRow["status"]; charging?: boolean }): BillRow {
+/** A bill (sent unless said) the guest last read `guest` s ago and the waiter
+ *  `waiter` s ago. Sent: only the guest is watched; open: only the waiter. */
+function quietFor(o: { guest: number; waiter: number; status?: BillRow["status"]; charging?: boolean }): BillRow {
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   return {
     ...(o.status === "accepted" ? acc : bill),
     status: o.status ?? "sent",
-    received_version: o.received ? 1 : null,
     updated_at: at(Math.max(o.guest, o.waiter)),
     guest_seen_at: at(o.guest),
     waiter_seen_at: at(o.waiter),
@@ -305,26 +307,25 @@ function quietFor(o: { guest: number; waiter: number; received?: boolean; status
 }
 
 Deno.test("MESITA-5823: with nothing saved, a guest quiet 30 s is gone and 29 s is not", () => {
-  // The waiter tapped Receive: only the guest is watched.
-  assertEquals(silentSide(quietFor({ guest: 29, waiter: 1, received: true }), NOW, DEFAULT), null);
-  assertEquals(silentSide(quietFor({ guest: 30, waiter: 1, received: true }), NOW, DEFAULT), "guest");
+  assertEquals(silentSide(quietFor({ guest: 29, waiter: 1 }), NOW, DEFAULT), null);
+  assertEquals(silentSide(quietFor({ guest: 30, waiter: 1 }), NOW, DEFAULT), "guest");
   // What the waiter's read hands pay_bill_seen for the guest.
   assertEquals(goneSeconds("waiter", DEFAULT), 30);
 });
 
 Deno.test("MESITA-5823: with nothing saved, a waiter quiet 15 s is gone and 14 s is not", () => {
-  // The guest tapped Pay (accepted, nothing charging yet): only the waiter is watched.
-  assertEquals(silentSide(quietFor({ guest: 1, waiter: 14, status: "accepted" }), NOW, DEFAULT), null);
-  assertEquals(silentSide(quietFor({ guest: 1, waiter: 15, status: "accepted" }), NOW, DEFAULT), "waiter");
-  // Sent, both watched: the waiter's 15 runs out before the guest's 30.
-  assertEquals(silentSide(quietFor({ guest: 14, waiter: 14 }), NOW, DEFAULT), null);
-  assertEquals(silentSide(quietFor({ guest: 15, waiter: 15 }), NOW, DEFAULT), "waiter");
+  // Still typing the bill: only the waiter is watched.
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 14, status: "open" }), NOW, DEFAULT), null);
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 15, status: "open" }), NOW, DEFAULT), "waiter");
+  // Sent or accepted: the waiter gave their half (MESITA-7096).
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 500 }), NOW, DEFAULT), null);
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 500, status: "accepted" }), NOW, DEFAULT), null);
   // What the guest's read hands pay_bill_seen for the waiter.
   assertEquals(goneSeconds("guest", DEFAULT), 15);
   // The line under the shown threshold (20 s) is answered once the grace is out,
   // so the screens and the sweep agree on 15, not 20.
-  assertEquals(otherQuiet(quietFor({ guest: 1, waiter: 15, status: "accepted" }), "guest", NOW, DEFAULT), { quiet_s: 15, closes_in_s: 0 });
-  assertEquals(otherQuiet(quietFor({ guest: 1, waiter: 14, status: "accepted" }), "guest", NOW, DEFAULT), null);
+  assertEquals(otherQuiet(quietFor({ guest: 1, waiter: 15, status: "open" }), "guest", NOW, DEFAULT), { quiet_s: 15, closes_in_s: 0 });
+  assertEquals(otherQuiet(quietFor({ guest: 1, waiter: 14, status: "open" }), "guest", NOW, DEFAULT), null);
 });
 
 // ── MESITA-5940: a locked phone does not end a checkout; a quiet side ends on time ──
@@ -333,29 +334,29 @@ Deno.test("MESITA-5823: with nothing saved, a waiter quiet 15 s is gone and 14 s
 const inS = (s: number) => new Date(NOW + s * 1000).toISOString();
 const agoS = (s: number) => new Date(NOW - s * 1000).toISOString();
 
-Deno.test("MESITA-5940: a waiter who locked the phone 20 s ago during a sent bill is still there", () => {
+Deno.test("MESITA-5940: a waiter who locked the phone 20 s ago while typing the bill is still there", () => {
   // Locked at -20 s: the away read stamped seen and an allowance to -20 + 45 = +25 s.
-  const locked = { ...quietFor({ guest: 1, waiter: 20 }), waiter_away_until: inS(AWAY_SECONDS - 20) };
+  const locked = { ...quietFor({ guest: 1, waiter: 20, status: "open" }), waiter_away_until: inS(AWAY_SECONDS - 20) };
   assertEquals(silentSide(locked, NOW, DEFAULT), null);
   assertEquals(otherQuiet(locked, "guest", NOW, DEFAULT), null);
   // Without the away read the same 20 s is past the waiter's 15.
-  assertEquals(silentSide(quietFor({ guest: 1, waiter: 20 }), NOW, DEFAULT), "waiter");
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 20, status: "open" }), NOW, DEFAULT), "waiter");
 });
 
 Deno.test("MESITA-5940: a locked side ends at its allowance plus its grace, to the second", () => {
   // The waiter: away 45 s, then 15 s of grace = 60 s after the lock.
-  const waiter = (since: number) => ({ ...quietFor({ guest: 1, waiter: since, status: "accepted" }), waiter_away_until: agoS(since - AWAY_SECONDS) });
+  const waiter = (since: number) => ({ ...quietFor({ guest: 1, waiter: since, status: "open" }), waiter_away_until: agoS(since - AWAY_SECONDS) });
   assertEquals(silentSide(waiter(AWAY_SECONDS + 14), NOW, DEFAULT), null);
   assertEquals(silentSide(waiter(AWAY_SECONDS + 15), NOW, DEFAULT), "waiter");
   // The guest: 45 + 30 = 75 s.
-  const guest = (since: number) => ({ ...quietFor({ guest: since, waiter: 1, received: true }), guest_away_until: agoS(since - AWAY_SECONDS) });
+  const guest = (since: number) => ({ ...quietFor({ guest: since, waiter: 1 }), guest_away_until: agoS(since - AWAY_SECONDS) });
   assertEquals(silentSide(guest(AWAY_SECONDS + 29), NOW, DEFAULT), null);
   assertEquals(silentSide(guest(AWAY_SECONDS + 30), NOW, DEFAULT), "guest");
 });
 
 Deno.test("MESITA-5940: an allowance never shortens a silence, and a side not watched is never due", () => {
   // An old allowance (ran out before the last read) changes nothing.
-  const old = { ...quietFor({ guest: 1, waiter: 14 }), waiter_away_until: agoS(100) };
+  const old = { ...quietFor({ guest: 1, waiter: 14, status: "open" }), waiter_away_until: agoS(100) };
   assertEquals(quietSince(old, "guest"), NOW - 14_000);
   // Before Send only the waiter is watched: an away guest is never due.
   const open = { ...bill, status: "open" as const, updated_at: agoS(5), waiter_seen_at: agoS(5), guest_away_until: agoS(1000) };
@@ -364,15 +365,17 @@ Deno.test("MESITA-5940: an allowance never shortens a silence, and a side not wa
 
 Deno.test("MESITA-5940: billDueMs is the first moment silentSide answers, or the clock", () => {
   const sent = { ...quietFor({ guest: 3, waiter: 2 }), deadline_at: inS(400) };
-  // Both watched: the waiter (15 s grace) from -2 s is due at +13 s; the guest at +27.
+  // The guest alone is watched (30 s grace) from -3 s: due at +27.
   const due = billDueMs(sent, DEFAULT)!;
-  assertEquals(due, NOW + 13_000);
+  assertEquals(due, NOW + 27_000);
   assertEquals(silentSide(sent, due - 1, DEFAULT), null);
-  assertEquals(silentSide(sent, due, DEFAULT), "waiter");
-  // A locked waiter (excused to +40 s, due +55 s): the guest's +27 s comes first;
-  // with the guest locked too (to +40 s, due +70 s), the waiter's +55 s.
-  assertEquals(billDueMs({ ...sent, waiter_away_until: inS(40) }, DEFAULT), NOW + 27_000);
-  assertEquals(billDueMs({ ...sent, waiter_away_until: inS(40), guest_away_until: inS(40) }, DEFAULT), NOW + 55_000);
+  assertEquals(silentSide(sent, due, DEFAULT), "guest");
+  // A locked guest (excused to +40 s) is due at +70 s; one paying at the table
+  // is excused past the clock, which then ends it (MESITA-7096).
+  assertEquals(billDueMs({ ...sent, guest_away_until: inS(40) }, DEFAULT), NOW + 70_000);
+  assertEquals(billDueMs({ ...sent, guest_away_until: inS(600) }, DEFAULT), NOW + 400_000);
+  // "I paid": only the clock.
+  assertEquals(billDueMs({ ...sent, status: "accepted" }, DEFAULT), NOW + 400_000);
   // The clock comes first when it is sooner.
   assertEquals(billDueMs({ ...sent, deadline_at: inS(5) }, DEFAULT), NOW + 5_000);
   // MONEY: a payment going through, a paid or an ended bill is never due.
@@ -385,7 +388,7 @@ Deno.test("MESITA-5823: one missed heartbeat cancels nothing", () => {
   // A stamp up to the 5 s throttle old, plus one 5 s heartbeat missed: 10 s.
   const gap = SEEN_STAMP_SECONDS + BILL_POLL_SECONDS;
   assertEquals(gap, 10);
-  for (const b of [quietFor({ guest: gap, waiter: gap }), quietFor({ guest: gap, waiter: 1, received: true }), quietFor({ guest: 1, waiter: gap, status: "accepted" })]) {
+  for (const b of [quietFor({ guest: gap, waiter: gap }), quietFor({ guest: 1, waiter: gap, status: "open" })]) {
     assertEquals(silentSide(b, NOW, DEFAULT), null);
   }
 });

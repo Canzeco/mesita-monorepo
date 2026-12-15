@@ -374,12 +374,37 @@ button.verify-reject:disabled {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* The top of every bill screen: the place, whose bill, the clock, the ✕. */
 .wp-head {
   display: flex;
   align-items: center;
-  align-self: stretch;
-  gap: 10px;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 -12px 12px;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid #e5e5e5;
+  text-align: left;
+}
+
+.wp-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.wp-who > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-who span {
+  color: #525252;
+  font-size: 12px;
+}
+
+.wp-who b {
+  font-size: 18px;
 }
 
 button.wp-back {
@@ -388,39 +413,51 @@ button.wp-back {
   height: 44px;
   margin: 0;
   border-radius: 12px;
-  background: #f5f5f5;
+  background: transparent;
   color: #171717;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
 }
 
-.wp-steps {
-  display: flex;
-  flex: 1;
-  gap: 6px;
+/* Why the bill is typed again. */
+.wp-note {
   margin: 0;
-  padding: 0;
-  border: 0;
-  list-style: none;
-}
-
-.wp-steps li {
-  display: block;
-  flex: 1;
-  min-height: 0;
-  padding-top: 6px;
-  border: 0;
-  border-top: 4px solid #e5e5e5;
-  color: #737373;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.wp-steps li.wp-on {
-  border-color: #171717;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f0f0f0;
   color: #171717;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Back to the bill while the keys type the tip. */
+button.wp-swap {
+  width: auto;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  color: #525252;
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.wp-ring {
+  width: 22px;
+  height: 22px;
+  margin-top: 14px;
+  box-sizing: border-box;
+  border: 2px solid #d4d4d4;
+  border-top-color: #171717;
+  border-radius: 999px;
+  animation: wp-ring 0.9s linear infinite;
+}
+
+@keyframes wp-ring {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .wp-body {
@@ -468,33 +505,23 @@ button.wp-back {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  align-self: stretch;
-  margin-top: 16px;
+  margin-bottom: 6px;
 }
 
 .wp-tips button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 60px;
+  height: 48px;
   margin: 0;
   padding: 0;
-  border-radius: 16px;
-  background: #f5f5f5;
+  border: 1px solid #d4d4d4;
+  border-radius: 14px;
+  background: #ffffff;
   color: #171717;
-  font-size: 12px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.wp-tips button b {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .wp-tips button[aria-pressed="true"] {
-  background: #171717;
+  border-color: #0a0a0a;
+  background: #0a0a0a;
   color: #ffffff;
 }
 
@@ -506,10 +533,12 @@ button.wp-back {
 }
 
 button.wp-key {
+  display: grid;
+  place-items: center;
   height: auto;
   margin: 0;
   border-radius: 16px;
-  background: #f5f5f5;
+  background: #ffffff;
   color: #171717;
   font-size: 26px;
   font-variant-numeric: tabular-nums;
@@ -519,195 +548,111 @@ button.wp-key {
 }
 
 button.wp-key:active {
-  background: #d4d4d4;
+  background: #f0f0f0;
 }
 
 button.wp-go {
   flex-shrink: 0;
-  height: 60px;
+  height: 56px;
   margin-top: 10px;
+  border-radius: 16px;
+  background: #0a0a0a;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
-/* Whose QR it is (MESITA-4878). */
-.wp-face {
-  display: grid;
-  place-items: center;
-  width: min(220px, 34dvh);
-  aspect-ratio: 1;
-  margin-top: 16px;
-  border-radius: 999px;
-  background: #f5f5f5;
-  color: #525252;
-  font-size: 80px;
-  font-weight: 700;
-  overflow: hidden;
-}
-
-.wp-face img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.wp-name {
-  margin-top: 12px;
-  color: #171717;
-  font-size: 28px;
-  font-weight: 700;
-}
-
-button.wp-no {
-  flex-shrink: 0;
-  margin-top: 8px;
-  background: #f5f5f5;
+/* The second choice: an outline. */
+button.wp-go.wp-no {
+  border: 1px solid #d4d4d4;
+  background: #ffffff;
   color: #171717;
 }
 
-/* The ticket (MESITA-4886): the guest's own, on the waiter's screen. */
-.tk {
+/* The solid box: the guest says they paid, paid, or ended. */
+.tk-box {
   flex-shrink: 0;
-  margin-top: 12px;
-  border: 1px solid #e5e5e5;
+  padding: 20px;
   border-radius: 24px;
-  overflow: hidden;
   text-align: left;
 }
 
-.tk-top {
-  padding: 16px 20px 20px;
-  background: #171717;
-  color: #ffffff;
-}
-
-.tk-top p {
+.tk-box .tk-title,
+.tk-box .tk-amount,
+.tk-box .tk-line {
+  margin: 0;
   color: inherit;
 }
 
+.tk-ink {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
 .tk-green {
-  background: #15803d;
+  background: #00d66f;
+  color: #0a0a0a;
 }
 
-.tk-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.tk-red {
+  background: #e31414;
+  color: #ffffff;
 }
 
-.tk-photo {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
+.tk-title {
+  font-size: 16px;
 }
 
-.tk-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.tk-names {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.tk-names > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tk-names b {
-  font-size: 17px;
-}
-
-.tk-names span,
-.tk-words {
-  font-size: 15px;
-  opacity: 0.75;
-}
-
-.tk-words {
-  margin-top: 16px;
+.tk-green .tk-title,
+.tk-red .tk-title {
+  font-size: 24px;
+  font-weight: 700;
 }
 
 .tk-amount {
-  margin-top: 2px;
-  font-size: min(48px, 12vw);
+  font-size: min(40px, 11vw);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.tk-lines {
-  margin: 0;
-  padding: 4px 20px;
-  border: 0;
-}
-
-.tk-lines li {
-  min-height: 48px;
-  color: #525252;
+.tk-line {
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-.tk-lines li:last-child {
+.tk-green .tk-line {
+  font-weight: 600;
+}
+
+.tk-red .tk-line {
+  margin-top: 4px;
+  font-size: 17px;
+}
+
+.tk-red .tk-gap {
+  margin-top: 16px;
+}
+
+.tk-lines {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 16px;
+}
+
+.tk-lines li {
+  min-height: 32px;
   border: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .tk-lines b {
-  color: #171717;
-  font-weight: 600;
+  font-weight: 400;
 }
 
-.tk-good,
-.tk-lines .tk-good,
-.tk-lines .tk-good b {
-  color: #15803d;
-  font-weight: 600;
-}
-
-.tk-dots {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: 4px;
-}
-
-.tk-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: currentColor;
-  animation: tk-dot 1s ease-in-out infinite;
-}
-
-.tk-dots i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.tk-dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes tk-dot {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tk-dots i {
-    animation: none;
-  }
-
+.tk-lines .tk-soft {
+  color: #525252;
 }
 
 .wp-space {
@@ -719,196 +664,12 @@ button.wp-no {
   text-align: center;
 }
 
-.wp-actions {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.wp-actions.wp-half {
-  grid-template-columns: 1fr 1fr;
-}
-
-.wp-actions button {
-  height: 60px;
-  margin: 0;
-  font-size: 17px;
-}
-
-button.wp-yes {
-  background: #00d66f;
-  color: #0a0a0a;
-}
-
-/* THE HANDSHAKE (MESITA-4889): both sides, an icon and a word each. */
-.hs {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  margin-top: 12px;
-  padding: 12px 16px;
-  border: 1px solid #e5e5e5;
-  border-radius: 16px;
-}
-
-.hs-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 88px;
-  gap: 2px;
-  font-size: 13px;
-  color: #525252;
-}
-
-.hs-side i {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 2px dashed #d4d4d4;
-  border-radius: 999px;
-  font-style: normal;
-  font-size: 22px;
-  font-weight: 700;
-  transition: background 0.3s;
-}
-
-.hs-side b {
-  max-width: 100%;
-  overflow: hidden;
-  color: #171717;
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hs-side.hs-on {
-  color: #15803d;
-  font-weight: 600;
-}
-
-.hs-side.hs-on i {
-  border: 2px solid #00d66f;
-  background: #00d66f;
-  color: #171717;
-}
-
-.hs-line {
-  flex: 1;
-  height: 2px;
-  border-radius: 999px;
-  background: #e5e5e5;
-}
-
-.hs-line.hs-on {
-  background: #00d66f;
-}
-
+/* Amber: the clock's last minute. */
 .hs-warn {
   color: #b45309;
-  font-weight: 600;
 }
 
-button.hs-go {
-  margin: 10px 0 8px;
-}
-
-/* Short enough for a phone without scrolling (Pato, MESITA-4890). */
-[data-bill="handshake"] .tk {
-  margin-top: 8px;
-  border-radius: 20px;
-}
-
-[data-bill="handshake"] .tk-top {
-  padding: 12px 16px;
-}
-
-[data-bill="handshake"] .tk-photo {
-  width: 32px;
-  height: 32px;
-}
-
-[data-bill="handshake"] .tk-words {
-  margin-top: 8px;
-}
-
-[data-bill="handshake"] .tk-amount {
-  margin: 0;
-  font-size: min(36px, 10vw);
-}
-
-[data-bill="handshake"] .tk-lines {
-  padding: 2px 16px;
-}
-
-[data-bill="handshake"] .tk-lines li {
-  min-height: 36px;
-  padding: 0;
-}
-
-/* Handshake (MESITA-4955): the sentence and the cash or card, not the black ticket. */
-.tk-open {
-  border: 0;
-  background: transparent;
-  overflow: visible;
-  text-align: left;
-}
-
-.tk-open .tk-who {
-  color: #171717;
-}
-
-.tk-open .tk-photo {
-  background: #f5f5f5;
-  color: #171717;
-}
-
-.tk-open .tk-names span {
-  color: #525252;
-  opacity: 1;
-}
-
-.tk-say {
-  margin: 16px 0 0;
-  color: #171717;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.15;
-  opacity: 1;
-}
-
-.tk-box {
-  margin-top: 12px;
-  border-radius: 24px;
-  background: #00d66f;
-  color: #171717;
-  padding: 24px 20px;
-  text-align: center;
-}
-
-.tk-box .tk-amount {
-  margin: 0;
-  color: #171717;
-  font-size: min(48px, 12vw);
-}
-
-button.tk-why {
-  width: 100%;
-  height: 48px;
-  min-height: 48px;
-  margin-top: 12px;
-  padding: 0 16px;
-  border-radius: 16px;
-  background: #171717;
-  color: #ffffff;
-  text-align: center;
-  text-decoration: none;
-  font-size: 16px;
-}
-
-/* Why is a modal over the whole page (MESITA-4962). */
+/* The ✕'s picker is a modal over the whole page (MESITA-4962). */
 .why-modal {
   position: fixed;
   inset: 0;
@@ -940,121 +701,12 @@ button.why-back {
   text-align: left;
 }
 
-.why-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 12px 4px 20px;
-}
-
-.why-head h2 {
-  margin: 0;
-  font-size: 20px;
-}
-
-button.why-x {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #171717;
-}
-
-[data-bill="handshake"] .tk-box .tk-amount {
-  font-size: min(48px, 12vw);
-}
-
-[data-bill="handshake"] .hs {
-  gap: 8px;
-  margin-top: 8px;
-  padding: 8px 12px;
-}
-
-[data-bill="handshake"] .hs-side {
-  display: grid;
-  grid-template-columns: 32px auto;
-  justify-items: start;
-  width: auto;
-  max-width: 45%;
-  column-gap: 8px;
-  row-gap: 0;
-}
-
-[data-bill="handshake"] .hs-side i {
-  grid-row: span 2;
-  width: 32px;
-  height: 32px;
-  font-size: 16px;
-}
-
-[data-bill="handshake"] .wp-actions button,
-[data-bill="handshake"] button.hs-go {
-  height: 52px;
-}
-
-[data-bill="handshake"] button.hs-go {
-  margin: 8px 0;
-}
-
-/* The ticket's clock and its ✕ (MESITA-5236): the clock over the step bar
-   (MESITA-5290), the ✕ at its end; under a minute the clock takes .hs-warn. */
+/* The ticket's clock, in the header. */
 .wp-timer {
   font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* ONE STRIP AT THE TOP (MESITA-5290): the ticket's counter, then the step
-   bar under it, on every waiter screen. */
-.wp-strip {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  gap: 8px;
-}
-
-.wp-clock {
-  display: flex;
-  justify-content: center;
-  min-height: 24px;
-}
-
-.wp-clock .wp-timer {
-  font-size: 17px;
-}
-
-.wp-outcome {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.wp-outcome-amber {
-  background: #fef3c6;
-  color: #7b3306;
-}
-
-.wp-outcome-green {
-  background: #dcfce7;
-  color: #016630;
-}
-
-.wp-outcome-grey {
-  background: #f5f5f5;
-  color: #737373;
 }
 
 .tc-card {
@@ -1132,42 +784,4 @@ button.cx-keep {
   color: var(--status-amber-foreground);
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-/* CHECKOUT ENDED: the whole screen in the catalog's red, the reason and
-   what to do next. Over the body's padding so no white edge shows. */
-.proof.pay-end.pay-red {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  max-width: none;
-  min-height: 100dvh;
-  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  overflow-y: auto;
-  justify-content: center;
-  text-align: center;
-  background: var(--status-red);
-  color: var(--status-red-foreground);
-}
-
-.pay-red > * {
-  width: 100%;
-  max-width: 372px;
-}
-
-.pay-red h1,
-.pay-red .proof-line,
-.pay-red .proof-status {
-  color: inherit;
-}
-
-.pay-red .pay-red-reason {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.pay-red .pay-red-scan {
-  margin-top: 16px;
-  font-weight: 700;
 }

@@ -20,7 +20,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(40);
+select plan(43);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000016653', 'mesita-6653-card', 'active', 'generating', 'MXN', 'Card Probe');
@@ -144,16 +144,26 @@ select is((select public.wallet_settle_payment(id, 'pi_test_6653_a')->>'outcome'
   'the failed row''s charge succeeded after all');
 select is((select split_part(pg_temp.row(id), '|', 1) from s where k = 'pa'), 'needs_review', 'it reads needs_review');
 
--- ── 7. Stripe's minimum, a bill the waiter received, a bill credit covers ──
+-- ── 7. Stripe's minimum, a bill paid outside, a bill credit covers ──
 insert into s select 'min', pg_temp.sent(2, 1, 800, 0);
 select is((select pg_temp.card(2, id, 1)->>'code' from s where k = 'min'), 'card_minimum', 'MX$8 is under Stripe''s MX$10');
 select public.pay_bill_end(id, 'guest', null, pg_temp.guest(2)) from s where k = 'min';
 insert into s select 'rec', pg_temp.sent(2, 2, 30000, 0);
-select public.pay_bill_receive(id, '00000000-0000-4000-8000-000000016653', 1, repeat('e', 64)) from s where k = 'rec';
-select is((select pg_temp.card(2, id, 1)->>'code' from s where k = 'rec'), 'received',
-  'the waiter already took it outside: no card on top');
+select public.pay_bill_accept(id, pg_temp.guest(2), 1, repeat('f', 64)) from s where k = 'rec';
+select is((select pg_temp.card(2, id, 1)->>'code' from s where k = 'rec'), 'already_final',
+  'the guest already said they paid it outside: no card on top');
 insert into s select 'cov', pg_temp.sent(3, 1, 10000, 0);
 select is((select pg_temp.card(3, id, 1)->>'code' from s where k = 'cov'), 'nothing_to_charge', 'credit covers it: the plain Pay');
+
+-- ── 7b. "Use my credits" off (MESITA-7096): the card takes it all ──
+insert into s select 'poff', (public.pay_bill_accept_card(id, pg_temp.guest(3), 1, repeat('9', 64),
+  (select stripe_account_id from public.place_payment_accounts where place_id = '00000000-0000-4000-8000-000000016653'),
+  p_use_credits => false)->>'payment_id')::uuid from s where k = 'cov';
+select is((select pg_temp.row(id) from s where k = 'poff'), 'open|card|0|10000|0|500|-',
+  'no credit held: the whole MX$100 on the card, Mesita''s 5% of it');
+select is((select public.wallet_release_payment(id, 'failed', 'card_declined:generic')->>'outcome' from s where k = 'poff'), 'released', 'declined');
+select is((select (quote->>'credit_cents') || '|' || version from public.pay_bills where id = (select id from s where k = 'cov')), '10000|2',
+  'back with the guest, the bill is priced with the credit again');
 
 -- ── 8. A card that fails past the clock ends the ticket as the timer's ──
 insert into s select 'late', pg_temp.sent(4, 1, 30000, 0);

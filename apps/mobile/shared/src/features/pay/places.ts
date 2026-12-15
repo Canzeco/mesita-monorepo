@@ -42,11 +42,17 @@ export type PayPlace = {
   visit_line?: VisitLine;
 };
 
+/** How far it is: "350 m", "2.4 km", or null with no distance. */
+export function placeFar(p: Pick<PayPlace, "distance_m">): string | null {
+  const m = p.distance_m;
+  if (m === null || m === undefined) return null;
+  return m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+}
+
 /** Where it is, one line (the web's placeWhere, MESITA-5256): "350 m · Av.
  *  Garza Sada 2501"; the distance alone, the address alone, or null. */
 export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
-  const m = p.distance_m;
-  const far = m === null || m === undefined ? null : m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+  const far = placeFar(p);
   const address = p.address?.trim() || null;
   return far && address ? `${far} · ${address}` : (far ?? address);
 }

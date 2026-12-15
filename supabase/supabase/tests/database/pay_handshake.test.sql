@@ -1,9 +1,11 @@
--- MESITA-4889 — the pay handshake: the guest's Pay and the waiter's Receive, in
--- any order, close the same bill the same way, with or without credit and tip
--- (Cashback is off in the MVP, MESITA-5145: no bill earns any); alone neither does; a changed bill clears the waiter's tap.
+-- MESITA-4889, MESITA-7096 — how a bill closes: the guest's Pay first, then the
+-- waiter's "I received". A Receive before the guest paid does nothing; credit
+-- that covers the whole bill is paid by the guest's tap alone; "Not yet" frees
+-- the hold and sends the bill back; the credits switch off spends none
+-- (Cashback is off in the MVP, MESITA-5145: no bill earns any).
 begin;
 create extension if not exists pgtap with schema public;
-select plan(69);
+select plan(76);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -74,7 +76,7 @@ create function pg_temp.pay(b public.pay_bills, p_version integer default 1) ret
 create function pg_temp.take(b public.pay_bills, p_version integer default 1) returns jsonb language sql as $$
   select public.pay_bill_receive(b.id, b.place_id, p_version, repeat('e', 64)); $$;
 
--- ── Every place × credit × tip, both orders: 18 × 2 ──
+-- ── Every place × credit × tip, with and without an early Receive: 18 × 2 ──
 create temp table m (n integer, place uuid, credit boolean, bill integer, tip integer, first text, got text, alone text, want text);
 insert into m (n, place, credit, bill, tip, first, want)
 select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
@@ -94,61 +96,77 @@ declare r record; b public.pay_bills;
 begin
   for r in select * from m order by n loop
     b := pg_temp.sent(r.n, r.place, r.credit, r.bill, r.tip);
-    if r.first = 'guest' then perform pg_temp.pay(b); else perform pg_temp.take(b); end if;
+    if r.first = 'waiter' and pg_temp.take(b)->>'code' is distinct from 'not_accepted' then
+      raise exception 'an early Receive moved bill %', r.n;
+    end if;
+    perform pg_temp.pay(b);
     update m set alone = case when pg_temp.paid_count(b.consumer_id) > 0 then 'paid' else 'waits' end where n = r.n;
-    if r.first = 'guest' then perform pg_temp.take(b); else perform pg_temp.pay(b); end if;
+    perform pg_temp.take(b);
     update m set got = pg_temp.came(b.id) where n = r.n;
   end loop;
 end $$;
-select is(m.alone || ' ' || m.got, 'waits ' || m.want,
+select is(m.alone || ' ' || m.got, case when m.credit and m.bill <= 22000 and m.tip = 0 then 'paid ' else 'waits ' end || m.want,
   format('%s bill %s credit %s tip %s, %s first', m.place, m.bill, m.credit, m.tip, m.first)) from m order by n;
 
 -- ── The edges ──
 create temp table s (k text primary key, b public.pay_bills);
+create function pg_temp.not_yet(b public.pay_bills, p_version integer default 1) returns jsonb language sql as $$
+  select public.pay_bill_not_received(b.id, b.place_id, p_version); $$;
+-- status|version|tender|marked not received?|the guest's held credit
+create function pg_temp.now_is(b public.pay_bills) returns text language sql as $$
+  select concat_ws('|', x.status, x.version, coalesce(x.tender, '-'), x.not_received_at is not null,
+    (select held_cents from public.wallet_balance(x.consumer_id, x.place_id, 'mxn', false)))
+  from public.pay_bills x where x.id = b.id; $$;
 insert into s select 'edit', pg_temp.sent(101, '00000000-0000-4000-8000-000000014889', true, 50000, 1000);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'edit'), 'ready', 'the waiter taps first');
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'edit'), 'ready', 'twice is once');
+select is((select pg_temp.take(b)->>'code' from s where k = 'edit'), 'not_accepted', 'the waiter cannot receive before the guest paid');
 select is((select public.pay_bill_receive((b).id, '00000000-0000-4000-8000-000000024889', 1, repeat('e', 64))->>'code' from s where k = 'edit'), 'forbidden', 'never another place');
-select is((select took_cents from public.pay_bills where id = (select (b).id from s where k = 'edit')), 29000, 'what they took is kept');
 select is((select public.pay_bill_send((b).id, (b).place_id, 1, 60000, 1000, repeat('d', 64))->>'version' from s where k = 'edit'), '2', 'the bill is edited');
-select is((select received_version from public.pay_bills where id = (select (b).id from s where k = 'edit')), null, 'an edit clears the tap');
-select is((select pg_temp.take(b)->>'code' from s where k = 'edit'), 'stale', 'the old numbers are not received');
-select is((select pg_temp.pay(b)->>'code' from s where k = 'edit'), 'quote_changed', 'nor paid');
+select is((select pg_temp.pay(b)->>'code' from s where k = 'edit'), 'quote_changed', 'the old numbers are not paid');
 select is((select pg_temp.pay(b, 2)->>'status' from s where k = 'edit'), 'due', 'the new ones wait for the waiter');
-select is((select public.pay_bill_unreceive((b).id, (b).place_id)->>'code' from s where k = 'edit'), 'accepted', 'nothing is undone after Pay');
-select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'edit'), 'paid', 'and then both coincide');
+select is((select pg_temp.take(b)->>'code' from s where k = 'edit'), 'stale', 'the old numbers are not received');
+select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'edit'), 'paid', 'the waiter receives them');
 select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'edit'), 'paid', 'a third tap moves nothing');
+select is((select pg_temp.not_yet(b, 2)->>'code' from s where k = 'edit'), 'paid', 'a paid bill is never sent back');
 select is((select pg_temp.paid_count((b).consumer_id) from s where k = 'edit'), 1, 'one paid bill');
 
-insert into s select 'undo', pg_temp.sent(102, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'undo'), 'ready', 'tapped');
-select is((select public.pay_bill_unreceive((b).id, (b).place_id)->>'outcome' from s where k = 'undo'), 'undone', 'and taken back');
-select is((select took_cents from public.pay_bills where id = (select (b).id from s where k = 'undo')), null, 'nothing was taken');
-select is((select pg_temp.pay(b)->>'status' from s where k = 'undo'), 'due', 'Pay alone does not close it');
-select is((select pg_temp.guest_ends(b)->>'outcome' from s where k = 'undo'), 'ended', 'the guest cancels');
-select is((select pg_temp.take(b)->>'code' from s where k = 'undo'), 'ended', 'a cancelled bill is not received');
+insert into s select 'ends', pg_temp.sent(102, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
+select is((select pg_temp.pay(b)->>'status' from s where k = 'ends'), 'due', 'Pay alone does not close it');
+select is((select pg_temp.guest_ends(b)->>'outcome' from s where k = 'ends'), 'ended', 'the guest cancels');
+select is((select pg_temp.take(b)->>'code' from s where k = 'ends'), 'ended', 'a cancelled bill is not received');
+select is((select pg_temp.not_yet(b)->>'code' from s where k = 'ends'), 'ended', 'nor sent back');
 
-insert into s select 'drift', pg_temp.sent(103, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'drift'), 'ready', 'tapped with no credit');
--- MESITA-5145: a Prepay bought at the table settles; what was paid is
--- spendable at once, so the open bill re-quotes with it.
-insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
-                                     voucher, bonus_cents, application_fee_cents, origin)
-values ('00000000-0000-4000-8000-0000a1034889', '00000000-0000-4000-8000-000001034889', '00000000-0000-4000-8000-000000024889',
-        100000, 'mxn', 'open', 'acct_test_24889', 'voucher_1000', 15000, 5000, 'pay_bill');
-do $$ begin perform public.wallet_credit_purchase('00000000-0000-4000-8000-0000a1034889', 'pi_test_4889_drift', null); end $$;
-select is((select pg_temp.pay(b)->>'code' from s where k = 'drift'), 'quote_changed', 'a Prepay that landed changes the quote: the old version is refused');
-select is((select concat_ws('|', version, coalesce(received_version::text, 'none'), took_cents) from public.pay_bills where id = (select (b).id from s where k = 'drift')), '2|none|50000', 'both tap again; what was taken is remembered');
+-- "Not yet" (MESITA-7096).
+insert into s select 'ny', pg_temp.sent(103, '00000000-0000-4000-8000-000000014889', true, 50000, 1000);
+select is((select pg_temp.not_yet(b)->>'code' from s where k = 'ny'), 'not_accepted', 'nothing to refuse before I paid');
+select is((select pg_temp.pay(b)->>'status' from s where k = 'ny'), 'due', 'the guest says I paid');
+select is((select pg_temp.now_is(b) from s where k = 'ny'), 'accepted|1|cash|f|22000', 'the credit is held');
+select is((select public.pay_bill_not_received((b).id, '00000000-0000-4000-8000-000000024889', 1)->>'code' from s where k = 'ny'), 'forbidden', 'never from another place');
+select is((select pg_temp.not_yet(b)->>'outcome' from s where k = 'ny'), 'not_received', 'the waiter says Not yet');
+select is((select pg_temp.now_is(b) from s where k = 'ny'), 'sent|2|-|t|0', 'it is the guest''s again and the credit is free');
+select is((select pg_temp.not_yet(b)->>'outcome' from s where k = 'ny'), 'already', 'twice is once');
+update public.wallet_payments set created_at = created_at - interval '1 minute' where bill_id = (select (b).id from s where k = 'ny');
+select is((select pg_temp.pay(b, 2)->>'status' from s where k = 'ny'), 'due', 'I paid, again');
+select is((select pg_temp.now_is(b) from s where k = 'ny'), 'accepted|2|cash|f|22000', 'held once more, the mark gone');
+select is((select pg_temp.take(b, 2)->>'outcome' from s where k = 'ny'), 'paid', 'and received');
+select is((select pg_temp.came((b).id) from s where k = 'ny'), 'paid|22000|28000|1000|-22000|0', 'the credit is spent once');
 
-insert into s select 'gone', pg_temp.sent(104, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'gone'), 'ready', 'tapped');
-select is((select public.pay_bill_decline((b).id, (b).consumer_id, 1)->>'outcome' from s where k = 'gone'), 'declined', 'the guest declines');
-select is((select concat_ws('|', coalesce(received_version::text, 'none'), took_cents) from public.pay_bills where id = (select (b).id from s where k = 'gone')), 'none|50000', 'the tap is gone, the money is not forgotten');
+-- "Use my credits" off (MESITA-7096).
+insert into s select 'off', pg_temp.sent(104, '00000000-0000-4000-8000-000000014889', true, 10000, 0);
+select is((select public.pay_bill_accept((b).id, (b).consumer_id, 1, repeat(md5('off'), 2), p_use_credits => false)->>'status' from s where k = 'off'), 'due', 'credit that covers it all, switched off: the table takes it');
+select is((select pg_temp.now_is(b) from s where k = 'off'), 'accepted|1|cash|f|0', 'no credit is held');
+select is((select quote->>'outside_cents' from public.pay_bills where id = (select (b).id from s where k = 'off')), '10000', 'the waiter reads the whole amount');
+select is((select pg_temp.not_yet(b)->>'outcome' from s where k = 'off'), 'not_received', 'Not yet');
+select is((select quote->>'credit_cents' from public.pay_bills where id = (select (b).id from s where k = 'off')), '10000', 'the bill is priced again with the credit');
+update public.wallet_payments set created_at = created_at - interval '1 minute' where bill_id = (select (b).id from s where k = 'off');
+select is((select pg_temp.pay(b, 2)->>'status' from s where k = 'off'), 'closed', 'switched back on, one tap pays it');
+select is((select pg_temp.came((b).id) from s where k = 'off'), 'paid|10000|0|0|-10000|0', 'with credit alone');
 
 select is((select count(*)::int
              from unnest(array['anon', 'authenticated']) r,
                   unnest(array['public.pay_bill_receive(uuid, uuid, integer, text, timestamptz)',
-                               'public.pay_bill_unreceive(uuid, uuid, timestamptz)']) f
+                               'public.pay_bill_not_received(uuid, uuid, integer, timestamptz)',
+                               'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean)',
+                               'public.pay_bill_accept_card(uuid, uuid, integer, text, text, timestamptz, boolean)']) f
             where has_function_privilege(r, f, 'execute')), 0, 'clients never call them');
 insert into s select 'late', pg_temp.sent(106, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
 select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), now() + interval '11 minutes')->>'code' from s where k = 'late'), 'ended', 'a bill past its ten minutes is not received (MESITA-5236)');
