@@ -121,7 +121,7 @@ export type EndBy = EndedBy | "left:guest" | "left:waiter";
 export const BILL_COLUMNS =
   "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, guest_away_until, waiter_away_until, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
 
-export type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
+type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
   Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason" | "cancel_reason">>;
 
 /** One truth, the bill row. A ticket past its clock reads `expired` ("Time

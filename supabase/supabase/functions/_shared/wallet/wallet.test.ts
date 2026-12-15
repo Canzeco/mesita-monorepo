@@ -4,7 +4,7 @@
 
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { availableAtFor, balancesOf, creditTimesFor, classifySession, type OpenPurchase, settleAll, settlePurchase, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
+import { availableAtFor, balancesOf, classifySession, type OpenPurchase, settleAll, settlePurchase, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 
 const PURCHASE = "00000000-0000-4000-8000-0000000a3097";
@@ -140,7 +140,6 @@ Deno.test("availableAtFor splits paid and bonus: paid at once, bonus 3 hours lat
     assertEquals(availableAtFor(key, now, "paid"), "2026-11-07T00:05:00.000Z", key);
     assertEquals(availableAtFor(key, now, "bonus"), "2026-11-07T03:05:00.000Z", key);
   }
-  assertEquals(creditTimesFor("voucher_1000", now), { paid: "2026-11-07T00:05:00.000Z", bonus: "2026-11-07T03:05:00.000Z" });
   // A retired key or a legacy prepay: the RPC's own defaults (paid now, bonus never before now + 3 hours).
   assertEquals(availableAtFor("voucher_story", now, "bonus"), null);
   assertEquals(availableAtFor(null, now, "paid"), null);

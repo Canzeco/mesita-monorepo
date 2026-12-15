@@ -46,7 +46,7 @@ export type PlaceBalance = {
 export type VoucherCatalogLine = { price_cents: number; bonus_cents: number; credit_cents: number; available_after_sec: number; bonus_after_sec: number };
 
 /** What the place screen's Vouchers tab and the buy door read. */
-export type VoucherOffer = {
+type VoucherOffer = {
   test_mode: boolean;
   currency: string;
   charges_enabled: boolean;
@@ -108,11 +108,11 @@ export type VoucherOfferCore = Omit<VoucherOffer, "checkout_copy">;
 /** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
  *  the only limit is the place's real capacity (Genesis B4), no invented
  *  scarcity. */
-export type StockWord = "plenty" | "sold_out";
-export type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max_qty: number }>>;
+type StockWord = "plenty" | "sold_out";
+type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max_qty: number }>>;
 
 /** The place's credit as the guest reads it (MESITA-5583). */
-export type PlaceCredit = { available_cents: number; limit_cents: number };
+type PlaceCredit = { available_cents: number; limit_cents: number };
 
 /** Available = limit − outstanding, never below zero nor above the limit:
  *  the same room the buy door counts (overCreditLimit, wallet_open_purchase)
@@ -159,7 +159,7 @@ export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, Vouc
 /** MESITA-5744: `no_line` is a place with no approved, live credit line (it
  *  cannot issue credit yet; the guest reads "No offers"), apart from `limit`
  *  (its credit is used up; the guest reads "Sold out"). */
-export type VouchersPaused = "off" | "stripe" | "paused" | "no_line" | "limit" | null;
+type VouchersPaused = "off" | "stripe" | "paused" | "no_line" | "limit" | null;
 
 export type { CreditRoom };
 
@@ -212,9 +212,6 @@ export function catalogLines(currency: string = MONEY_CURRENCY, bonus?: VoucherB
     }),
   ) as Record<MoneyVoucherKey, VoucherCatalogLine>;
 }
-
-/** The pesos' catalog (the default currency) at the code's seed prices. */
-export const CATALOG_LINES = catalogLines(MONEY_CURRENCY);
 
 export type OfferInput = {
   settings: PaymentSettings;

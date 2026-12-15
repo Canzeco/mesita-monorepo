@@ -164,11 +164,6 @@ function rateFor(rates: CashbackRates, line: CashbackLine): number {
   return 0;
 }
 
-/** The place's one Cashback rate. */
-export function maxCashbackBps(rates: Pick<CashbackRates, "returning_bps">): number {
-  return Math.max(rates.returning_bps, 0);
-}
-
 /** What a bill earns: the rate on the part not paid with credit (no tip),
  *  rounded down, at most CASHBACK_CAP_CENTS a bill (MESITA-4831). Pure (mirrors pay_bill_pay). */
 export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCents: number): number {

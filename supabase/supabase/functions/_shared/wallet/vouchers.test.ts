@@ -11,10 +11,13 @@ import type { AccountRow } from "../business/payments.ts";
 import type { PaymentSettings } from "../business/payments-settings.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
 import { moneyConfigFrom } from "./money-config.ts";
-import { CATALOG_LINES, guestSell, offerFrom, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit } from "./vouchers.ts";
+import { guestSell, offerFrom, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit } from "./vouchers.ts";
 import { basketUnits, parseBasket, sameUnits, BASKET_MAX_QTY } from "./voucher-basket.ts";
 import { buyRefusal, openPurchaseRow, overCreditLimit, priceChanged, voucherMetadata } from "./voucher-open.ts";
 import { settledOverLimit } from "./voucher-limit.ts";
+
+/** The pesos' catalog at the code's seed prices. */
+const CATALOG_LINES = catalogLines("mxn");
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
 const GUEST = "00000000-0000-4000-8000-0000000b3303";
@@ -613,7 +616,7 @@ Deno.test("MESITA-5551: the catalog prices from the stored table, and the bonus,
   const lines = catalogLines("mxn", { voucher_200: 1000, prices });
   assertEquals(lines.voucher_200, { ...lines.voucher_200, price_cents: 150_00, bonus_cents: 15_00, credit_cents: 165_00 });
   assertEquals(lines.voucher_5000.price_cents, 7_500_00);
-  assertEquals(catalogLines("mxn"), CATALOG_LINES);
+  assertEquals(catalogLines(), CATALOG_LINES, "the default currency is pesos");
   assertEquals(catalogLines("mxn", { prices: voucherPricesFrom(null) }), CATALOG_LINES);
   assertEquals(CATALOG_LINES.voucher_200.price_cents, 200_00);
   // The Credits Limit counts the stored price's credit.
