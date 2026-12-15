@@ -74,8 +74,8 @@ export type PlaceHit = {
   enriched: boolean;
   /** When the last Enrich run completed; null for a Created place. */
   enriched_at: string | null;
-  /** Premier (MESITA-2925, was Boost — MESITA-2809): the paid tier,
-   *  0 · 1 · 2 = Off · Pro · Max. Null when the payload does not
+  /** Premier: the paid tier, 0 · 1 · 2 = Off · Premier · Max (Max only for
+   *  old Max days). Null when the payload does not
    *  carry it. */
   boost_tier?: number | null;
   /** Reservations (docs/atlas/place-states.md): the guest Reserve CTA's switch; null = not

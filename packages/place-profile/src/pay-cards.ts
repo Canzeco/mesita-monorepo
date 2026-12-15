@@ -20,7 +20,7 @@ export type PayCards =
       cardFirst?: boolean;
     };
 
-/** How many cards one guest may save (the server's rule: one since MESITA-4168). */
+/** How many cards one guest may save (the server's rule, MESITA-4168). */
 export const MAX_PAY_CARDS = 1;
 
 export function isCardExpired(c: Pick<PayCard, "exp_month" | "exp_year">, now: Date = new Date()): boolean {

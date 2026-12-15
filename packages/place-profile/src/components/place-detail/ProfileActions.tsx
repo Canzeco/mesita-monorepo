@@ -59,7 +59,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // out in them. The ink row is the tiles' 56px.
 
 /** The tiles row's wrapper in the band (the Mesita row rides in the sticky
- *  block since MESITA-3330; ONE GAP EVERY WAY, Pato, MESITA-2823). */
+ *  block; ONE GAP EVERY WAY, Pato, MESITA-2823). */
 export const PROFILE_ACTIONS_CLASS = "flex flex-col gap-2";
 /** Row 1: four grey tiles, 8px apart, Like · Maps · Contact · Share
  *  (MESITA-6568: Upgrade moved to the ⋯ menu; five from MESITA-3426). */
@@ -273,9 +273,7 @@ export function ProfileActions({
  *  place sells vouchers; it opens the Offers page. Bid Credits is blue,
  *  shown only where the place read's `bids` is true (the `bids` flag on and
  *  the place taking bids, MESITA-6568). With none of the three the row is not
- *  drawn: no empty row. It was Reserve · Offers, dark tiles with a moving coloured
- *  box inside (MESITA-4159 to MESITA-6374), and an Off tile for a missing
- *  one (MESITA-3583). */
+ *  drawn: no empty row. */
 export function MesitaActions({
   place,
   actions,
@@ -416,12 +414,12 @@ function MoneyButton({
   );
 }
 
-/** THE CREDITS ROW (MESITA-5142, a long row since MESITA-5157): the guest's
+/** THE CREDITS ROW, a long row: the guest's
  *  spendable credit at this place, drawn only when there is some. A REASON TO
  *  COME BACK (Pato, 2026-12-08, MESITA-6380): it says "You have MX$1,150
  *  here" (the server's number) and, while a bonus is pending, "+MX$150 bonus
  *  ready at 21:30" under it, in the guest's language (lib/credits-row.ts). The
- *  Reserve · Offers row's 52px, in Mesita pink so the eye lands on it first.
+ *  Mesita row's 52px, in Mesita pink so the eye lands on it first.
  *  Tap: the Loyalty Card. */
 function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOpen?: () => void; mark?: boolean }) {
   const t = usePlaceProfileT();

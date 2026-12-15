@@ -122,8 +122,8 @@ export function GoogleReviewsBox({
   );
 
   // NO REVIEWS YET (Pato, MESITA-2682: "write the frontend in the case a
-  // place doesn't has reviews yet"): the tab used to draw nothing at all.
-  // It is the Soon tabs' empty screen, with a speech bubble.
+  // place doesn't has reviews yet"): the Soon tabs' empty screen, with a
+  // speech bubble, never an empty tab.
   if (reviews.length === 0) {
     return (
       <div className="flex flex-col pb-4">

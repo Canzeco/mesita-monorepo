@@ -129,8 +129,8 @@ function priceValue(line: VoucherCatalogLine | undefined, currency: string): str
   return line ? pesos(line.price_cents, currency) : UNREAD;
 }
 
-/** A section title on the one-screen Offers page: 16px (MESITA-3452). */
-// The Panel heading's face since MESITA-4196 (16px display, as the Reserve page).
+/** A section title on the one-screen Offers page: the Panel heading's face,
+ *  16px display, as the Reserve page. */
 const OFFERS_TITLE_CLASS = "text-foreground text-base leading-tight font-semibold tracking-tight";
 
 /** A card: one hairline edge, white, rounded. */
@@ -207,15 +207,13 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
  *  Instant / Prepayment Vouchers in MESITA-4198. One "Prepaid Vouchers" group from MESITA-4173,
  *  Special and Bonus Vouchers in MESITA-4154. The host still opens it by
  *  `?rewards=prepayment` or `?rewards=special`. */
-// SPECIAL · CLASSIC NOW LIVE IN HOW IT WORKS (MESITA-5177): the page is one
-// list; MESITA-4645 / MESITA-5134's two panels are gone.
+// SPECIAL · CLASSIC LIVE IN HOW IT WORKS (MESITA-5177): the page is one list.
 
 /** The vouchers a guest is shown: EVERY ONE, LOCKED OR NOT (Pato,
  *  2026-11-17, MESITA-4220). A voucher not on sale yet is a locked row,
- *  never a missing one; it was dropped from the page from MESITA-3831. */
+ *  never a missing one. */
 function listedProducts(): Product[] {
-  // Welcome, then Small, Medium, Big (MESITA-4645: the specials lead;
-  // no Story since MESITA-4641).
+  // The specials lead, then the standard packs (MESITA-4645).
   return [...SPECIAL, ...STANDARD];
 }
 
@@ -247,7 +245,7 @@ export function readyClock(iso: string, now = new Date(), locale?: string | null
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
  *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
- *  and, since MESITA-5134, Big). The server refuses past them whatever this says. */
+ *  and Big). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
   voucher_welcome: 1,
   voucher_200: 5,

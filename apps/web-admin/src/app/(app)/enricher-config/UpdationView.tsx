@@ -4,7 +4,7 @@
 // holds its controls; the explanations live in UPDATION_FAQS (MESITA-5324).
 //   Fast Update · Deep Update · Rebuild
 // Each card says who it runs on, what it costs, what it refreshes and when it
-// runs. Rebuild (MESITA-6926, was Deep Enrich) runs the build again with the
+// runs. Rebuild (MESITA-6926) runs the build again with the
 // settings that live under Create on Creation: its step chips link there
 // rather than repeat them. It has one number, every M views; Create already
 // ran the whole pipeline, so there is no "first after".

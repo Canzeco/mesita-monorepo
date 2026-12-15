@@ -31,7 +31,7 @@ import {
 // and by ProfileSummarySkeleton.
 
 /** The white band: p-4, 16px between its groups. */
-// No hairline under the band since MESITA-3330: the sticky block with the
+// No hairline under the band: the sticky block with the
 // Mesita row and the strip follows it on the same white, 8px under the tiles.
 export const PROFILE_SUMMARY_BAND_CLASS =
   "bg-card flex flex-col gap-4 p-4 pb-2";

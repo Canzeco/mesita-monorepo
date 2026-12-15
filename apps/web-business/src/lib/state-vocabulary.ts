@@ -65,9 +65,9 @@ export function stateBoolChip(
   return value ? "true" : "false";
 }
 
-/** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
- *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 · 3 reads
- *  Off · Pro · Max (never a multiplier, MESITA-6389). */
+/** Premier tier chip: Premier is a tier, not a yes/no — `places.boost_tier`
+ *  0 · 1 · 2 reads Off · Premier · Max (Max only for old Max days; never a
+ *  multiplier, MESITA-6389). */
 const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
 
 export function premierTierChip(tier: number | null | undefined): string {
