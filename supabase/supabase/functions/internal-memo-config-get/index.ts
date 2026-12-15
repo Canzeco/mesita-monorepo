@@ -19,7 +19,6 @@
 // The Chat persona writes through admin-config-update's `discovery` section
 // (discovery_config.chat.prompt).
 //
-// Naming: actor-origin-verb-noun → supabase · edgefunc · get · memo-config.
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

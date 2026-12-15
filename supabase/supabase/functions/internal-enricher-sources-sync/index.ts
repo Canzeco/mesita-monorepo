@@ -2,6 +2,11 @@
 //
 // The same Sync the Reviews button persists, returned to Render and not
 // written. Render folds the patch into the draft and commits once.
+//
+// Body: { googlePlaceId?, instagramUrl?, facebookUrl?, skipGoogleSummary?: true }
+// Response: { ok: true, lastSyncedAt, sources: [{ source, status, error }], patch }
+// Auth: verify_jwt = false + requireEnrichWriteRequest: `Authorization: Bearer
+// <ENRICH_WRITE_KEY>` (500 when the key is unset, 401 on a mismatch).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

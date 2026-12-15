@@ -5,8 +5,10 @@
 // ELEVENLABS_KEY never leaves EF env, so an operator (or an agent session with
 // SQL access) can wire everything without touching the console.
 //
-// Body: { mode?: "inspect" | "fleet" | "prune" | "workflows" | "knowledge"
-//          | "phones" | "webhook" | … }
+// Body: { mode?: "inspect" (default) | "fleet" | "prune" | "workflows"
+//          | "knowledge" | "calls" | "transcript" | "phones" | "tests"
+//          | "run_tests" | "test_results" | "version" | "webhook" }
+// Another mode: 400. No ELEVENLABS_KEY (sk_…): 503.
 //
 //   inspect    read-only: each agent read back and compared with the repo
 //              (prompt hash, tools, knowledge doc, end_call, workflow).
@@ -16,9 +18,12 @@
 //              that FLEET no longer has) and drop their key; nothing else
 //              is touched (fleet tools are managed by fleet mode
 //              and never deleted here).
-//   workflows  Commit AgentWorkflowRequestModel for a1–a3 from fleetWorkflows()
+//   workflows  Commit AgentWorkflowRequestModel for a1–a3 (the whole fleet) from fleetWorkflows()
 //              onto each agent's Main branch (?branch_id + version_description).
 //              Workflows only — Procedures stay unused (Alpha).
+//   calls      read-only: the newest conversations ({ limit?: 1..30, default 10 }).
+//   transcript read-only: one conversation ({ conversation_id }) turn by turn
+//              with every tool call.
 //   phones     Import Mesita's reservations number (and the old guest line, if
 //              any) into ElevenLabs and bind every line to the one inbound
 //              agent, a3, which answers places and guests alike (MESITA-3974).
@@ -49,7 +54,8 @@
 // vault scheduler_service_role_key, exactly like the cron schedulers do.
 //
 // Status: a read-back that fails verification on some agents (workflows,
-// knowledge) is a 502 with "N of 4 agents failed verification"; a run whose
+// knowledge) is a 502 with "N of M agents failed verification" (M: the
+// agents read back, the 3-agent fleet); a run whose
 // agents_config save failed (fleet, knowledge) is a 500 "config_save: …".
 // Both bodies still carry the full report.
 //

@@ -4,7 +4,8 @@
 // retired (2026-07-27): every ticket is a real public.reservations row and
 // testing happens through the consumer app with config testCall mode ON (the
 // place leg dials the test line instead of a real place). Invoked with
-// { reservation_id } by:
+// { reservation_id, intent?: "book" (default) | "callback_retry" |
+// "cancel_notice" | "reminder" } (no reservation_id or another intent: 400) by:
 //   · consumer-reservation-create  (guest tapped Reserve)
 //   · agent-confirmer-reservation-confirm    (negotiation re-fire: the guest picked
 //     an alternative or proposed a new datetime → fresh Booker call)
@@ -23,7 +24,7 @@
 //   Leg 1 · consumer → business  up to retry.maxAttempts call intents, on the
 //     retry protocol's clock (_shared/reservations/reservation-retry.ts) — the
 //     agent calls the place ON BEHALF OF the guest; no answer → next intent.
-//     Once answered, the verdict: what a1 RECORDED via a1_report_outcome
+//     Once answered, the verdict: what a1 RECORDED via agent-booker-outcome-report
 //     (confirmed / counter_offer + alternatives / declined) outranks the
 //     post-call analysis heuristic (call_successful=success → CONFIRMED).
 //   Leg 2 · business → consumer  after a confirmation (call_context
