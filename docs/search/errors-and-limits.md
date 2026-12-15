@@ -8,7 +8,7 @@ A Google failure is never shown as "nothing found": every search function answer
 |---|---|---|
 | (no code) "Missing sessionToken" | 400 | a search of 2 or more characters with no session token |
 | `bad_session_token` | 400 | a session token that is not a UUID; it never reaches Google |
-| `unknown_mode` | 400 | a mode other than `fast` or `deep` (no mode is fast; `mesita` is deep) |
+| `unknown_mode` | 400 | a mode other than `fast`, `deep` or `address` (no mode is fast; `mesita` is deep; `address`, on `consumer-places-suggest` only, is the street-address search of [Saved locations](../map/saved-locations.md)) |
 | "Missing anchorPlaceId" | 400 | an empty anchor request |
 
 Under 2 characters the answer is an empty list, not an error.
