@@ -9,7 +9,7 @@ export function placesTheWaveDidNotFinish(
   return jobs.map((job) => job.placeId).filter((id) => !done.has(id));
 }
 
-export type WavesOutcome = {
+type WavesOutcome = {
   /** Places whose task finished. */
   finished: { placeId: string }[];
   /** Places whose task threw or was killed, each with why. */

@@ -7,19 +7,19 @@ import { charge, PERPLEXITY_CALL_FALLBACK_USD, perplexityUsd } from "./cost.ts";
 
 const AGENT_URL = "https://api.perplexity.ai/v1/agent";
 /** fast-search and pro-search answer in seconds. */
-export const AGENT_TIMEOUT_MS = 45_000;
+const AGENT_TIMEOUT_MS = 45_000;
 /** deep-research and advanced-deep-research take minutes (MESITA-6260): cut
  *  at 45 s they timed out on every call, were billed, and found nothing. */
-export const DEEP_AGENT_TIMEOUT_MS = 300_000;
+const DEEP_AGENT_TIMEOUT_MS = 300_000;
 
 /** How long one Agent call may take on this preset. */
-export function agentTimeoutMs(preset: string): number {
+function agentTimeoutMs(preset: string): number {
   return preset.trim().toLowerCase().includes("deep-research") ? DEEP_AGENT_TIMEOUT_MS : AGENT_TIMEOUT_MS;
 }
 
 type FetchImpl = typeof fetch;
 
-export type AgentAnswer = { answer: Record<string, unknown> };
+type AgentAnswer = { answer: Record<string, unknown> };
 
 export async function callAgent(opts: {
   apiKey: string;
@@ -72,7 +72,7 @@ export async function callAgent(opts: {
   }
 }
 
-export function agentResult(payload: unknown): AgentAnswer {
+function agentResult(payload: unknown): AgentAnswer {
   const output = payload && typeof payload === "object"
     ? (payload as { output?: { type?: string; content?: { text?: string }[] }[] }).output
     : undefined;
@@ -86,7 +86,7 @@ export function agentResult(payload: unknown): AgentAnswer {
   return { answer: parseJsonObject(text) ?? {} };
 }
 
-export function parseJsonObject(text: string): Record<string, unknown> | null {
+function parseJsonObject(text: string): Record<string, unknown> | null {
   const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
   const tryParse = (value: string): Record<string, unknown> | null => {
     try {

@@ -27,9 +27,9 @@ const TIP_PCTS = [10, 15, 20] as const;
 
 // GUEST (MESITA-5271, on every checkout since MESITA-5727): "Is this your
 // guest?" is a step of its own; the step bar shows it when `guest` is set.
-export const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
-export const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
-export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
+const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
+const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
+type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
 
 /** The counter spot once the clock no longer matters (MESITA-5290): the
  *  outcome in its status box. */
@@ -109,7 +109,7 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
  *  "MX$", "US$", "CA$", "€", the one money format's own, so the big amount
  *  and the line under it never disagree. No currency, no prefix: a guessed
  *  "$" reads as pesos in Mexico and as dollars everywhere else. */
-export function amountPrefix(currency: string | null): string {
+function amountPrefix(currency: string | null): string {
   if (!currency) return "";
   // The one format's own mark (MESITA-5889); a code with none reads by name.
   const p = moneyParts(0, currency);
@@ -204,7 +204,7 @@ export function entryMoney(currency: string | null, billCents: number, tipCents:
   };
 }
 
-export type BillEntryProps = {
+type BillEntryProps = {
   /** The bill's currency (ISO 4217, any case), from the server's bill. Null
    *  while the caller has not read it: then no amount is printed. */
   currency: string | null;

@@ -5,13 +5,13 @@
 // sign-in (service-sign-in) carries the keys, and only a phone paired with
 // the QR's place gets a waiter's key.
 
-export type Pairing = { place_id: string; place_name: string | null; key: string; paired_at: string };
+type Pairing = { place_id: string; place_name: string | null; key: string; paired_at: string };
 
 const STORE = "mesita.waiter-phones";
 const KEY = /^[A-Za-z0-9_-]{43}$/;
 const MAX = 20;
 
-export function readPairings(): Pairing[] {
+function readPairings(): Pairing[] {
   try {
     const v = JSON.parse(localStorage.getItem(STORE) ?? "[]") as unknown;
     return Array.isArray(v) ? (v as Pairing[]).filter((p) => p && typeof p.place_id === "string" && KEY.test(p.key)) : [];

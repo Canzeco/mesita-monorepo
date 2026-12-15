@@ -17,7 +17,7 @@ export const WAITER_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
 export type WaiterLanguage = (typeof WAITER_LANGUAGES)[number];
 
 /** The catalog one browser language tag maps to, or null when none does. */
-export function languageFromTag(tag: string): WaiterLanguage | null {
+function languageFromTag(tag: string): WaiterLanguage | null {
   const base = tag.trim().toLowerCase().split(/[-_]/)[0];
   if (base === "es") return "es-MX";
   if (base === "pt") return "pt-BR";

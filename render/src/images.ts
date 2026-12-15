@@ -41,7 +41,7 @@ export type ImageKnobs = {
   sortModel: string;
 };
 
-export type InstagramPost = { displayUrl?: unknown; likesCount?: unknown };
+type InstagramPost = { displayUrl?: unknown; likesCount?: unknown };
 
 export function defaultImageKnobs(): ImageKnobs {
   return {
@@ -58,7 +58,7 @@ export function defaultImageKnobs(): ImageKnobs {
 }
 
 // The description prompt answers "VERDICT: white | gray | black" first.
-export function isBlack(description: string | undefined): boolean {
+function isBlack(description: string | undefined): boolean {
   return /^\s*VERDICT:\s*black\b/im.test(description ?? "");
 }
 
@@ -101,7 +101,7 @@ function likesOf(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-export function instagramHandle(url: string | null | undefined): string | null {
+function instagramHandle(url: string | null | undefined): string | null {
   const match = /instagram\.com\/([^/?#]+)/i.exec(url ?? "");
   if (!match) return null;
   const handle = match[1].replace(/^@/, "").trim();
@@ -159,7 +159,7 @@ export type PhotoAnalysis = {
   text: string;
 };
 
-export type GalleryRank = {
+type GalleryRank = {
   urls: string[];
   analyses: PhotoAnalysis[];
 };

@@ -4,7 +4,7 @@
 import { charge, syncSourcesUsd } from "./cost.ts";
 import { deadline, SYNC_TIMEOUT_MS } from "./timeout.ts";
 
-export type DraftLinks = {
+type DraftLinks = {
   googlePlaceId: string;
   instagramUrl: string | null;
   facebookUrl: string | null;
