@@ -1,7 +1,7 @@
-// The waiter's page on its bill's Realtime topic (MESITA-5812). The guest's
-// side is apps/mobile/src/lib/realtime/bill-channel.ts (MESITA-5780);
-// the server side is MESITA-5740. The two apps are separate install roots,
-// so this file speaks the same wire contract rather than importing it:
+// The waiter's page on its bill's Realtime topic. The guest's side is
+// apps/mobile/src/lib/realtime/bill-channel.ts; the database announces each
+// change. The two apps are separate install roots, so this file speaks the
+// same wire contract rather than importing it:
 //
 //   topic     `bill:<channel_key>`, PUBLIC. service-bill-get answers it as
 //             `bill.topic` while the bill runs and the flag `bill_realtime`
@@ -19,9 +19,9 @@
 //             "Reconnecting…". Presence never ends anything: only the
 //             server's read does.
 //
-// A join that fails or a socket that closes leaves the page on its 5 s read
-// (MESITA-5824), with nothing on screen. Framework-free BillLink, with useBillLive
-// wiring it to React; bill-live.test.ts drives the class with a fake client.
+// A join that fails or a socket that closes leaves the page on its 5 s read,
+// with nothing on screen. Framework-free BillLink, with useBillLive wiring it
+// to React; bill-live.test.ts drives the class with a fake client.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Typing } from "./bill-api";
@@ -79,7 +79,7 @@ type LinkHandlers = {
   change(): void;
   /** Whether the guest is on the topic now. */
   guest(here: boolean): void;
-  /** Joined or not: the page polls fast only while it is not. */
+  /** Joined or not: typing goes out only while joined. */
   joined(joined: boolean): void;
 };
 
@@ -147,7 +147,7 @@ export class BillLink {
   }
 
   /** The digits on the keypad. Sent at most every TYPING_EVERY_MS, the
-   *  newest wins; false while not joined (then the digits go nowhere: MESITA-5824). */
+   *  newest wins; false while not joined (then the digits go nowhere). */
   typing(t: Typing): boolean {
     if (!this.subscribed) return false;
     this.pending = { bill_cents: t.bill_cents, tip_cents: t.tip_cents, step: t.step };
@@ -264,20 +264,21 @@ function same(a: Typing, b: Typing): boolean {
 }
 
 type BillLive = {
-  /** Joined now: the page reads every LISTEN_READ_MS and sends typing here. */
+  /** Joined now: typing goes to the guest. The page reads every
+   *  LISTEN_READ_MS joined or not. */
   joined: boolean;
   /** The guest was on the topic and has been gone AWAY_AFTER_MS: the amber. */
   guestAway: boolean;
-  /** The keypad's digits; false when not joined (nothing else carries them, MESITA-5824). */
+  /** The keypad's digits; false when not joined (nothing else carries them). */
   typing(t: Typing): boolean;
 };
 
-/** One read every 5 s while joined: the safety net, and the waiter's
+/** One read every 5 s, joined or not: the safety net, and the waiter's
  *  heartbeat (service-bill-get stamps waiter_seen_at). */
 export const LISTEN_READ_MS = 5000;
 
 /** The page on `topic` (service-bill-get's bill.topic). Null or not a topic:
- *  nothing opens and the page runs on its 5 s read (MESITA-5824). `onChange` hears every
+ *  nothing opens and the page runs on its 5 s read. `onChange` hears every
  *  { version } and every rejoin, and the guest's going away: re-read. */
 export function useBillLive(topic: string | null | undefined, onChange: () => void): BillLive {
   const latest = useRef(onChange);

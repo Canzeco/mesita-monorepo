@@ -4,20 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, moneyParts, readAmount } from "@mesita/place-profile/lib/money";
 import type { TFunction } from "i18next";
 import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
+import type { BillDraft } from "@/lib/bill-api";
 import { EN_T } from "@/i18n/config";
 import { useT } from "@/i18n/I18nProvider";
 
-// THE WAITER'S FOUR STEPS, one thing per screen, on keys drawn in the page
-// (MESITA-4871). The scan of the guest's QR opens the bill (MESITA-5464).
+// THE WAITER'S FOUR STEPS, one thing per screen, on keys drawn in the page.
+// The scan of the guest's QR opens the bill.
 //
-//   Guest    whose QR it is, on every checkout (MESITA-5727)
+//   Guest    whose QR it is, on every checkout
 //   Bill     the bill, before tip; then the tip, 10 · 15 · 20% · Other, nothing is no tip; Send bill
 //   Payment  the handshake: this tap and the guest's Pay, in any order
 //   Receipt  what was paid
 //
 // The tip is never picked for the guest.
 //
-// WORDS (MESITA-5845): every explanation reads from the catalogs in the
+// WORDS: every explanation reads from the catalogs in the
 // waiter's language (src/i18n); the step bar and the buttons stay English in
 // every language, as the product's navigation does.
 
@@ -25,14 +26,14 @@ const KEYS: Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "bac
 const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
-// GUEST (MESITA-5271, on every checkout since MESITA-5727): "Is this your
-// guest?" is a step of its own; the step bar shows it when `guest` is set.
+// GUEST: "Is this your guest?" is a step of its own, on every checkout; the
+// step bar shows it when `guest` is set.
 const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
 const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
 type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
 
-/** The counter spot once the clock no longer matters (MESITA-5290): the
- *  outcome in its status box. */
+/** The counter spot once the clock no longer matters: the outcome in its
+ *  status box. */
 export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "green" | "grey" }) {
   return (
     <span className={`wp-outcome wp-outcome-${tone}`} data-ticket-clock="outcome">
@@ -41,8 +42,7 @@ export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "
   );
 }
 
-/** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP (Pato,
- *  MESITA-5290: "the counter must be on top of the progress bar"): the
+/** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP: the
  *  ticket's counter, then the step bar under it. */
 export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode }) {
   const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
@@ -62,7 +62,7 @@ export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { a
           </li>
         ))}
       </ol>
-      {/* The ticket's ✕ (MESITA-5236). */}
+      {/* The ticket's ✕. */}
       {end}
     </div>
     </div>
@@ -105,13 +105,13 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
   );
 }
 
-/** The prefix the typed amount reads with (MESITA-5860, Genesis Rule 4):
- *  "MX$", "US$", "CA$", "€", the one money format's own, so the big amount
- *  and the line under it never disagree. No currency, no prefix: a guessed
- *  "$" reads as pesos in Mexico and as dollars everywhere else. */
+/** The prefix the typed amount reads with: "MX$", "US$", "CA$", "€", the one
+ *  money format's own, so the big amount and the line under it never
+ *  disagree. No currency, no prefix: a guessed "$" reads as pesos in Mexico
+ *  and as dollars everywhere else. */
 function amountPrefix(currency: string | null): string {
   if (!currency) return "";
-  // The one format's own mark (MESITA-5889); a code with none reads by name.
+  // The one format's own mark; a code with none reads by name.
   const p = moneyParts(0, currency);
   return (p.prefix || p.suffix).trim();
 }
@@ -137,9 +137,9 @@ const Alert = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-/** ONE SCREEN AFTER THE SCAN (MESITA-5793): whose QR it is. "Yes, this is
- *  my guest" opens the amount; "Not this guest" ends the checkout. No
- *  waiter code (MESITA-6304): the scan is the waiter's key. */
+/** ONE SCREEN AFTER THE SCAN: whose QR it is. "Yes, this is my guest" opens
+ *  the amount; "Not this guest" ends the checkout. No waiter code: the scan
+ *  is the waiter's key. */
 export function GuestCheck({
   name,
   photo,
@@ -160,7 +160,7 @@ export function GuestCheck({
   onNo: () => void;
   timer?: React.ReactNode;
   cancel?: React.ReactNode;
-  /** Under the step bar: the amber "Reconnecting…" (MESITA-5812). */
+  /** Under the step bar: the test band and the amber "Reconnecting…". */
   top?: React.ReactNode;
 }) {
   const t = useT();
@@ -190,7 +190,7 @@ export function GuestCheck({
   );
 }
 
-/** THE MONEY THE TIP STEP PRINTS (MESITA-5830, Genesis Rule 4): the "Bill ·
+/** THE MONEY THE TIP STEP PRINTS: the "Bill ·
  *  Total" line and each percent's chip, in the bill's own currency. No
  *  currency, no amounts: a guessed one reads US$ at a place that charges
  *  pesos. The words are the waiter's language; the amounts are the one
@@ -208,23 +208,22 @@ type BillEntryProps = {
   /** The bill's currency (ISO 4217, any case), from the server's bill. Null
    *  while the caller has not read it: then no amount is printed. */
   currency: string | null;
-  /** Cents to start from, on an edit. `pct` is the percent chip the tip was
-   *  picked with (MESITA-6134): without it the tip comes back as typed. */
-  start?: { bill: number; tip: number; pct?: number | null };
+  /** Cents to start from, on an edit or a reload. `pct` is the percent chip
+   *  the tip was picked with: without it the tip comes back as typed. */
+  start?: BillDraft;
   busy: boolean;
   error: string | null;
   /** Above the amount: the test band, or why it is typed again. */
   top?: React.ReactNode;
-  /** Every key, for the guest's screen (MESITA-4883). */
+  /** Every key, for the guest's screen and the tab's draft. */
   onTyping?: (billCents: number, tipCents: number, step: "bill" | "tip", pct: number | null) => void;
   onSend: (billCents: number, tipCents: number) => void;
   /** Back only navigates: the ticket stays live. */
   onLeave?: () => void;
-  /** MESITA-5236: the ticket's timer, beside the title from the first key,
-   *  and its ✕ in the step bar. */
+  /** The ticket's timer, above the step bar, and its ✕ in the step bar. */
   timer?: React.ReactNode;
   cancel?: React.ReactNode;
-  /** MESITA-5271: the place asks "Is this your guest?", so the bar names it. */
+  /** The checkout asked "Is this your guest?", so the bar names it. */
   guest?: boolean;
 };
 
@@ -234,7 +233,7 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed. On an edit it
   // is a percent only when it was picked as one: a typed tip that happens to
-  // equal 10/15/20% stays the amount the guest agreed to (MESITA-6134).
+  // equal 10/15/20% stays the amount the guest agreed to.
   const [picked, setPicked] = useState<number | null>(() =>
     start?.tip ? (TIP_PCTS.find((p) => p === start.pct && percentTip(start.bill, p) === start.tip) ?? null) : null,
   );
@@ -294,7 +293,7 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
                   {money?.chips[i]}
                 </button>
               ))}
-              {/* OTHER (Pato, MESITA-4878: "10 15 20 other"): typed on the keys. */}
+              {/* OTHER: typed on the keys. */}
               <button
                 type="button"
                 aria-pressed={typing}

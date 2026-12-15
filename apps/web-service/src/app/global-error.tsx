@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-// The root layout itself threw (MESITA-6133): this replaces the whole
+// The root layout itself threw: this replaces the whole
 // document, so it draws its own <html> and <body>, and the catalogs (mounted
 // by that layout) are out of reach: plain English. Reload keeps the URL.
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {

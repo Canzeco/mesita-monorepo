@@ -2,14 +2,10 @@
 
 import { useT } from "@/i18n/I18nProvider";
 
-// service.mesita.ai (MESITA-3221, Pato: "keep it super simple"). The close-visit
-// flow of the discount product (the guest's QR, the member number and the
-// place code, the bill and the Instagram check) left with MESITA-3299.
-// The payment proof lives at /proof/<token> (MESITA-3304): a guest's QR opens
-// it. The waiter's pay flow is /pay/<token> then /bill/<id> (MESITA-4823); the
-// old tab, charge and payments pages left with MESITA-5238. This home says
-// what the page is for, in the waiter's language (MESITA-5938); the product's
-// name stays English.
+// service.mesita.ai's home. The waiter's pay flow is /pay/<token> then
+// /bill/<id>; a phone is paired at /pair/<token>; a payment proof is
+// /proof/<token>. This home says what the page is for, in the waiter's
+// language; the product's name stays English.
 export default function VisitHome() {
   const t = useT();
   return (

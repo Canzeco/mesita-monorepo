@@ -1,6 +1,5 @@
-// Waiter-led pay (MESITA-4823), the waiter's calls. Every rule and peso is
-// the server's. The waiter sees the guest's first name and photo, never the
-// balance.
+// The waiter's calls for Pay Bill. Every rule and peso is the server's. The
+// waiter sees the guest's first name and photo, never the balance.
 
 import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
@@ -16,13 +15,13 @@ export type Bill = {
   currency: string;
   bill_cents: number | null;
   tip_cents: number;
-  /** From the moment the bill is sent (MESITA-4889). */
+  /** The credit the bill uses, from the moment it is sent. */
   credit_cents: number;
   outside_bill_cents: number | null;
-  /** 0 on a card bill: nothing to collect at the table (MESITA-6653). */
+  /** What to collect at the table; 0 on a card bill. */
   outside_cents: number | null;
-  /** How the guest pays (MESITA-6653): credits alone, cash at the table, or a
-   *  card through Mesita. Null until the guest's Pay; older servers lack it. */
+  /** How the guest pays: credits alone, cash at the table, or a card through
+   *  Mesita. Null until the guest's Pay. */
   tender?: "credits" | "card" | "cash" | null;
   /** A card bill's charge (the rest of the bill and the tip); null otherwise. */
   card_cents?: number | null;
@@ -31,28 +30,28 @@ export type Bill = {
   test_mode: boolean;
   /** The waiter tapped Receive on this version. */
   waiter_ready?: boolean;
-  /** MESITA-5274: a payment past the review cap; Mesita settles it by hand. */
+  /** A payment past the review cap: Mesita settles it by hand. */
   checking?: boolean;
   /** What that tap said was taken, even if the bill changed since. */
   took_cents?: number | null;
-  /** MESITA-5271: the other phone is quiet on its turn; the poll ends the ticket at closes_in_s (about). */
+  /** The guest's phone is quiet on its turn; the server ends the ticket in
+   *  about `closes_in_s`. */
   other_quiet?: { quiet_s: number; closes_in_s: number } | null;
-  /** MESITA-5230: the side that left mid-handshake, so the bill ended. */
+  /** The side that went silent mid-handshake, so the bill ended. */
   left_by?: "guest" | "waiter" | null;
-  /** MESITA-5236: the ticket's one clock (== expires_at): the scan + 10 min
-   *  (MESITA-5464), never moves. */
+  /** The ticket's one clock (== expires_at): the scan plus 10 minutes; it
+   *  never moves. */
   deadline_at?: string;
   /** Who ended it: the waiter's or guest's cancel, or the clock. */
   ended_by?: "guest" | "waiter" | "timer" | null;
   /** The guest said this is not their bill. */
   not_mine?: boolean;
   /** Why a cancelled or expired ticket ended, a key of the catalog's
-   *  VISIT_CANCEL_REASONS (MESITA-5543); null while it runs. */
+   *  VISIT_CANCEL_REASONS; null while it runs. */
   cancel_reason?: string | null;
-  /** MESITA-5740/5812: the bill's public Realtime topic, `bill:<channel_key>`,
-   *  while it runs and the flag bill_realtime is on; else null (older
-   *  servers lack it). With one the page listens (useBillLive) instead of
-   *  polling fast; without, it polls as before. */
+  /** The bill's public Realtime topic, `bill:<channel_key>`, while it runs
+   *  and the flag bill_realtime is on; else null. With one the page also
+   *  listens (useBillLive); the 5 s read runs either way. */
   topic?: string | null;
 };
 
@@ -62,16 +61,21 @@ export type BillRead = { bill: Bill; place: { id: string; name: string | null };
 export type Refused = { refused: true; code: string; error: string };
 
 /** A refusal keeps the server's code and sentence. The screens say it in the
- *  waiter's language where the catalog has the code: MESITA-5762's
- *  checkout_limit (refusalText in src/i18n/words.ts, MESITA-5845). */
+ *  waiter's language where the catalog has the code (refusalText in
+ *  src/i18n/words.ts). */
 const refused = (data: Record<string, unknown>, fallback: string): Refused => {
   const code = typeof data.code === "string" ? data.code : "refused";
   return { refused: true, code, error: typeof data.error === "string" ? data.error : fallback };
 };
 
+/** Whether a door's answer is a refusal. */
+export const isRefused = (r: unknown): r is Refused => typeof r === "object" && r !== null && (r as Partial<Refused>).refused === true;
+
+/** One waiter door: its answer, the server's refusal, or "failed" (no answer,
+ *  a 5xx, or a body that is not JSON). */
 async function call<T>(name: string, body: Record<string, unknown>, fallback: string): Promise<T | Refused | "failed"> {
   const { res, data } = await post(name, body);
-  if (data?.ok) return data as unknown as T;
+  if (data?.ok) return data as T;
   if (!res || res.status >= 500 || !data) return "failed";
   return refused(data, fallback);
 }
@@ -79,64 +83,56 @@ async function call<T>(name: string, body: Record<string, unknown>, fallback: st
 export type Staff = { place_id: string; staff_token: string };
 const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token });
 
-/** The staff key, from the guest's QR or a bill (MESITA-4833): the scan is
- *  the key (MESITA-5464). 404 code_gone: the QR expired. MESITA-6780: the
- *  call carries this phone's pairing keys; 403 pair_needed when none is the
- *  place's. */
+/** The staff key, from the guest's QR or a bill: the scan is the key. 404
+ *  code_gone: the QR expired. The call carries this phone's pairing keys;
+ *  403 pair_needed when none is the place's. */
 export const signIn = (by: { token: string } | { bill_id: string }) =>
   call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", { ...by, phone_keys: phoneKeys() }, "Couldn't open the bill. Try again.");
 
-/** Pairs this phone with a place from the owner's pairing link (MESITA-6780). */
+/** Pairs this phone with a place from the owner's pairing link. */
 export const pairPhone = (pairToken: string, label: string) =>
   call<{ place: { id: string; name: string | null }; phone_key: string }>("service-phone-pair", { pair_token: pairToken, label }, "Couldn't pair this phone. Try again.");
 
-/** The 403 that asks for a new key (MESITA-5464): sign in again, silently, and retry. */
+/** The 403 that asks for a new key: sign in again, silently, and retry. */
 export const SCAN_NEEDED = "scan_needed";
 
-// The staff key of one bill, in this tab only: nothing about the phone is
-// remembered (MESITA-4827).
-const keyOf = (billId: string) => `mesita.bill.${billId}`;
-export function readBillStaff(billId: string): Staff | null {
+/** A value kept in this tab's sessionStorage, or null when none is (or the
+ *  storage cannot be read). */
+function readTab<T>(key: string): T | null {
   try {
-    return JSON.parse(sessionStorage.getItem(keyOf(billId)) ?? "null") as Staff | null;
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") as T | null;
   } catch {
     return null;
   }
 }
-export function keepBillStaff(billId: string, staff: Staff | null) {
+/** Keeps a value in this tab's sessionStorage; null removes it. In private
+ *  mode nothing is kept and the caller falls back on its own. */
+function keepTab(key: string, value: unknown): void {
   try {
-    if (staff) sessionStorage.setItem(keyOf(billId), JSON.stringify(staff));
-    else sessionStorage.removeItem(keyOf(billId));
+    if (value) sessionStorage.setItem(key, JSON.stringify(value));
+    else sessionStorage.removeItem(key);
   } catch {
-    // Private mode: the bill signs in again by its id.
+    // Private mode: nothing kept.
   }
 }
 
-// What is typed and not sent yet, in this tab: a reload loses nothing (MESITA-4916).
-/** `pct` is the percent chip the tip was picked with; absent = typed (MESITA-6134). */
-type BillDraft = { bill: number; tip: number; pct?: number | null };
-const draftOf = (billId: string) => `mesita.bill-draft.${billId}`;
-export function readBillDraft(billId: string): BillDraft | undefined {
-  try {
-    return (JSON.parse(sessionStorage.getItem(draftOf(billId)) ?? "null") as BillDraft | null) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-export function keepBillDraft(billId: string, draft: BillDraft | null) {
-  try {
-    if (draft) sessionStorage.setItem(draftOf(billId), JSON.stringify(draft));
-    else sessionStorage.removeItem(draftOf(billId));
-  } catch {
-    // Private mode: a reload types it again.
-  }
-}
+// The staff key of one bill, in this tab only: nothing about the phone is
+// remembered. Without it the bill signs in again by its id.
+const staffKey = (billId: string) => `mesita.bill.${billId}`;
+export const readBillStaff = (billId: string): Staff | null => readTab<Staff>(staffKey(billId));
+export const keepBillStaff = (billId: string, staff: Staff | null): void => keepTab(staffKey(billId), staff);
 
-/** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
- *  a lost one is nothing. It travels only as a `typing` Broadcast event on
- *  the bill's topic (MESITA-5812); the old typing door is
- *  retired (MESITA-5824), so off the topic the guest sees the bill once it
- *  is sent. */
+/** What is typed and not sent yet, kept in this tab so a reload loses
+ *  nothing. `pct` is the percent chip the tip was picked with; absent, the
+ *  tip was typed. */
+export type BillDraft = { bill: number; tip: number; pct?: number | null };
+const draftKey = (billId: string) => `mesita.bill-draft.${billId}`;
+export const readBillDraft = (billId: string): BillDraft | undefined => readTab<BillDraft>(draftKey(billId)) ?? undefined;
+export const keepBillDraft = (billId: string, draft: BillDraft | null): void => keepTab(draftKey(billId), draft);
+
+/** What is on the keypad, for the guest's screen. Display only: a lost one is
+ *  nothing. It travels only as a `typing` Broadcast event on the bill's
+ *  topic, so off the topic the guest sees the bill once it is sent. */
 export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" };
 
 export const openBill = (staff: Staff, by: { token: string } | { again_bill_id: string }) =>
@@ -147,7 +143,7 @@ export const sendBill = (staff: Staff, args: { bill_id: string; version: number;
 
 export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("service-bill-get", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
 
-/** THE AWAY READ (MESITA-5940): the page is leaving the screen (a locked
+/** THE AWAY READ: the page is leaving the screen (a locked
  *  phone) with `bill_id` live. The server stamps the waiter seen and excuses
  *  their silence for its lock allowance; it ends nothing. Fire and forget:
  *  kept alive past the page, never retried. */
@@ -155,23 +151,22 @@ export function awayBill(staff: Staff, bill_id: string): void {
   void post("service-bill-get", { ...keyed(staff), bill_id, away: true }, { keepalive: true });
 }
 
-/** The waiter's side of the handshake (MESITA-4889): `paid` when the guest
- *  already paid, `ready` when not. */
+/** The waiter's side of the handshake: `paid` when the guest already paid,
+ *  `ready` when not. Unreceive takes the tap back until the guest pays. */
 export const receiveBill = (staff: Staff, bill_id: string, version: number) =>
   call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "receive", version }, "Couldn't reach Mesita. Tap again.");
 export const unreceiveBill = (staff: Staff, bill_id: string) =>
   call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
 
-/** The ✕ (MESITA-5236): ends the ticket for both sides in every live state.
- *  Always with the reason the waiter picked (MESITA-5808; the catalog's
- *  WAITER_CANCEL_REASONS, stored on the ticket, MESITA-5777) and, for
- *  "other", an optional note; a blank note is none. No cancel leaves this
- *  page without a reason. 409 paid | confirming | ended; 503 try_again reads
- *  as "failed". */
+/** The ✕: ends the ticket for both sides in every live state. Always with
+ *  the reason the waiter picked (the catalog's WAITER_CANCEL_REASONS, stored
+ *  on the ticket) and, for "other", an optional note; a blank note is none.
+ *  No cancel leaves this page without a reason. 409 paid | confirming |
+ *  ended; a 5xx (503 try_again) reads as "failed". */
 export type CancelWhy = { reason: WaiterCancelReason; note?: string | null };
 
 /** The note as typed, cut at WAITER_CANCEL_NOTE_MAX characters counted as
- *  the server counts them (code points, MESITA-5938): an emoji is one, so a
+ *  the server counts them (code points): an emoji is one, so a
  *  note the field takes is a note service-bill-close takes. */
 export const clipNote = (text: string): string => {
   const chars = [...text];

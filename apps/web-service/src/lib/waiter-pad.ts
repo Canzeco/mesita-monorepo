@@ -1,4 +1,4 @@
-// The waiter's keypad (MESITA-4871): amounts are typed on keys drawn in the
+// The waiter's keypad: amounts are typed on keys drawn in the
 // page, as in the guest app; the phone keyboard never opens.
 
 import { readAmount } from "@mesita/place-profile/lib/money";

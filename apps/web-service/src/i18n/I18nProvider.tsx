@@ -1,6 +1,6 @@
 "use client";
 
-// The waiter page's language (MESITA-5845), mounted once by the root layout
+// The waiter page's language, mounted once by the root layout
 // with the server's reading of the browser's language. There is no setting:
 // the page has no account.
 

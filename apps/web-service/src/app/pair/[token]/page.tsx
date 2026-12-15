@@ -7,8 +7,8 @@ import { refusalText } from "@/i18n/words";
 import { pairPhone } from "@/lib/bill-api";
 import { keepPairing, phoneLabel } from "@/lib/waiter-phone";
 
-// /pair/<token> — the owner pairs this waiter phone with the place
-// (MESITA-6780). Business shows a QR of this address, good for 15 minutes,
+// /pair/<token> — the owner pairs this waiter phone with the place.
+// Business shows a QR of this address, good for 15 minutes,
 // that pairs one phone once. The page pairs on load and keeps the place's
 // key on the phone (waiter-phone.ts); from then on a guest's QR scanned on
 // this phone opens their bill. Nothing else about the phone is kept.

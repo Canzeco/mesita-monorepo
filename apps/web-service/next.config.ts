@@ -1,13 +1,12 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
-// The proof page (MESITA-3304) imports two plain modules from
-// packages/place-profile (the test band's words and the money format), so
-// the build transpiles that package and Turbopack's root is the repo.
+// The pages import plain modules from packages/place-profile's lib/ (the
+// money format, the test band's words, the ticket catalog), so the build
+// transpiles that package and Turbopack's root is the repo.
 const repoRoot = path.resolve(__dirname, "../..");
 
-// Security headers on every response (MESITA-5970), the full policy enforced
-// since MESITA-6059. The page may only be framed by itself; it reads Edge
+// Security headers on every response, the policy enforced. The page may only be framed by itself; it reads Edge
 // Functions and Realtime on Supabase. Scripts keep 'unsafe-inline': Next's
 // inline bootstrap needs it without per-request nonces.
 const CSP = [

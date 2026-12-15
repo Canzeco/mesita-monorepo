@@ -1,12 +1,9 @@
 /**
- * THE ONE LABELLED BUTTON on the place screen (Pato, MESITA-2623:
- * "standardize the size of the buttons here"): 44px (the touch floor,
- * MESITA-2324), rounded-lg, 14px semibold, one line (12px until MESITA-2932:
- * "standarize the fonts here", the body and chip size now). The action row's
- * Reserve and Directions, Location's Google Maps and Ask Uber, and every
- * Links button wear it; each adds only its own fill. Its icon is
- * PLACE_BUTTON_ICON_CLASS (16px). Until MESITA-2623 Location's pair was
- * ~36px, the row's type 11px and the boxes' icons 14px.
+ * THE ONE LABELLED BUTTON on the place screen: 44px (the touch floor),
+ * rounded-lg, 14px semibold (the body and chip size), one line. The action
+ * row's Reserve and Directions, Location's Google Maps and Ask Uber, and
+ * every Links button wear it; each adds only its own fill. Its icon is
+ * PLACE_BUTTON_ICON_CLASS (16px).
  */
 export const PLACE_BUTTON_CLASS =
   "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition active:scale-[0.99]";
@@ -15,19 +12,17 @@ export const PLACE_BUTTON_CLASS =
 export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
 
 /**
- * THE PLACE PROFILE'S SCALE (Pato, MESITA-2636: "standardize everything
- * there, the colors the fonts the styles the sizes the spacings"). Inter only
- * on the place screen (an <h3> would otherwise inherit the app's serif
- * display face), and no host `type-*`, `shadow-media` or `bg-on-media` utility: only
- * the web guest app defined them, so they did nothing in the Business preview;
- * this package draws plain Tailwind values and does not depend on host CSS
- * (MESITA-3379, MESITA-6167). The one host hook left is `scrollbar-thin-dark`
- * on the screen's scroller: a host without it shows the native one. Achromatic (a
- * brand's own logo is the only colour).
+ * THE PLACE PROFILE'S SCALE: the colors, fonts, sizes and spacings of the
+ * place screen, in one file. Inter only on the place screen (an <h3> would
+ * otherwise inherit the app's serif display face), and no host utility: this
+ * package draws plain Tailwind values and does not depend on host CSS. The
+ * one host hook left is `scrollbar-thin-dark` on the screen's scroller: a
+ * host without it shows the native one. Achromatic (a brand's own logo is
+ * the only colour).
  *
- * THE RADIUS LADDER (MESITA-3379, after ~60 one-card PRs had drifted it):
- *   card      rounded-xl (12px, one step down from 16px, MESITA-3325), p-4,
- *             12px inside; the gift cards on Rewards are cards too
+ * THE RADIUS LADDER:
+ *   card      rounded-xl (12px), p-4, 12px inside; the gift cards on Rewards
+ *             are cards too
  *   inside    rounded-lg: every button, tile, list, map and icon box inside
  *             a card; the one labelled button above is one of these
  *   pill      rounded-md: a small badge on a tile or card,
@@ -41,7 +36,7 @@ export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
  * Spacing: 16px sides; 16px under the sticky strip (12 + the strip's mb-1,
  * ProfileActions.tsx); 12px between cards. One row literal lives outside
  * this file: HOURS_ROW_CLASS in location-hours.tsx, next to the summary and
- * tile constants the skeleton already reads (MESITA-2701).
+ * tile constants the skeleton already reads.
  */
 /** A card's title: sentence case, 16px semibold ink. */
 export const PLACE_TITLE_CLASS =
@@ -50,43 +45,34 @@ export const PLACE_TITLE_CLASS =
 export const PLACE_BODY_CLASS = "text-foreground text-sm leading-relaxed";
 /** A secondary line: 12px muted. */
 export const PLACE_META_CLASS = "text-muted-foreground text-xs leading-snug";
-/** Information, never a button: 1px hairline, no fill, 32px. Tags and
- *  Mesita Families both wear it (MESITA-2932). */
-// BETWEEN THE TWO (Pato, MESITA-3332: "make the tags a bit larger, in
-// between from this and past version"): 13px on a 30px chip; MESITA-3325
-// had 12px on 28px ("a bit smaller, just a bit"), MESITA-2636 14px on
-// 32px. Families and Tags wear the same box, so they follow.
+/** Information, never a button: 1px hairline, no fill, 13px on a 30px
+ *  chip. Tags and Mesita Families both wear it. */
 export const PLACE_OUTLINE_CHIP_CLASS =
   "border-border text-foreground inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[0.8125rem] leading-normal font-semibold whitespace-nowrap tabular-nums";
 /** A screen-level title (Soon, vote, creating): Inter 18px semibold. */
 export const PLACE_SCREEN_TITLE_CLASS =
   "text-foreground font-sans text-lg font-semibold tracking-tight";
-/** The one big number a card may show (Stats, the
- *  no-photo initial): 24px, one line box, no ink of its own, like
- *  PLACE_BUTTON_CLASS carries no fill; the site adds the colour (MESITA-3379;
- *  the initial was 30px, the Stats line 32px tall). */
+/** The one big number a card may show (Stats, the no-photo initial): 24px,
+ *  one line box, no ink of its own, like PLACE_BUTTON_CLASS carries no fill;
+ *  the site adds the colour. */
 export const PLACE_FIGURE_CLASS = "text-2xl leading-none font-semibold tabular-nums";
-/** The empty state's tile: a 56px grey square with a 28px ink glyph
- *  (MESITA-3379; the failed-create band and the Menu box drew 48px circles).
- *  Screen-level, so rounded-xl; the one site inside a Box (menus.tsx) adds
- *  rounded-lg, the ladder's in-card corner. */
+/** The empty state's tile: a 56px grey square with a 28px ink glyph.
+ *  Screen-level, so rounded-xl; a site inside a Box adds rounded-lg, the
+ *  ladder's in-card corner. */
 export const PLACE_EMPTY_ICON_CLASS =
   "bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl";
 
 /**
- * A block of the place screen that has not loaded yet (Pato, MESITA-2701:
- * "the placeholders must be similar to the page you are loading, like the
- * sizes"): the consumer's Skeleton look (bg-muted, pulsing, rounded-lg),
- * which the package cannot import. The skeleton's bones and the top bar's
- * pending name both wear it.
+ * A block of the place screen that has not loaded yet, sized like what it
+ * stands for: the apps' one bone grey (--bone, #e6e6e6 where an app has no
+ * token), rounded-lg and still, no pulse anywhere. The skeleton's bones and
+ * the top bar's pending name both wear it.
  */
-// MESITA-5317: the apps' one bone grey (--bone, #e6e6e6 where an app has no
-// token), still: no pulse anywhere.
 export const PLACE_BONE_CLASS = "bg-[var(--bone,#e6e6e6)] rounded-lg";
 
+/** An error line inside a card: small, red on a red tint. */
 export const ERROR_BOX_CLASS =
   "rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive";
 
-/** A map box before its map paints: the map's green (Pato, 2026-11-23,
- *  MESITA-4803), the consumer's MAP_WAIT_CLASS. */
+/** A map box before its map paints: the map's green. */
 export const PLACE_MAP_WAIT_CLASS = "bg-[#cdeec4]";

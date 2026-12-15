@@ -9,42 +9,41 @@ import { useT } from "@/i18n/I18nProvider";
 import { refusalText } from "@/i18n/words";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
-import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
+import { awayBill, type BillDraft, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
 
-// /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
-// (MESITA-5464): the page signs in by the QR on load. Then ONE SCREEN
-// (MESITA-5793): the guest's photo and first name and one "Yes, this is my
-// guest" (no waiter code, MESITA-6304). Then Bill, Tip and Send bill. Nothing
-// about the phone is kept. The ticket's 10-minute
-// clock starts at the scan (MESITA-5236): from the first read the page counts
-// it and polls the ticket, and any ending opens the bill's own screen, which
-// says why and offers Send again.
+// /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key.
+// On load the page signs in by the QR (service-sign-in) and opens the bill
+// (service-bill-open). Then ONE SCREEN: the guest's photo and first name and
+// "Yes, this is my guest" or "Not this guest". Then Bill, Tip and Send bill.
+// Nothing about the phone is kept here (its pairing is waiter-phone.ts). The
+// ticket's 10-minute clock starts at the scan: from the first read the page
+// counts it and reads the ticket, and any ending opens the bill's own screen,
+// which says why and offers Send again.
 //
-// LISTENING (MESITA-5812): when the read answers a `topic`, the page joins
-// it (useBillLive): the digits go to the guest as `typing` events, every
-// change re-reads, and one read every 5 s stays (the safety net and the
-// waiter's heartbeat). No topic, or the join failing: the same 5 s read
-// alone (MESITA-5824 took out the 250 ms typing loop and the 500 ms read).
+// LISTENING: when the read answers a `topic`, the page joins it
+// (useBillLive): the digits go to the guest as `typing` events and every
+// change re-reads. One read every 5 s stays either way (the safety net and
+// the waiter's heartbeat).
 
 type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; testMode: boolean };
-/** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
+/** Why this page's own ended screen shows: "Not this guest", or a plain cancel. */
 type EndedWhy = "not_guest" | "plain";
 
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
   const t = useT();
-  const [start, setStart] = useState<{ bill: number; tip: number; pct?: number | null } | undefined>();
+  const [start, setStart] = useState<BillDraft | undefined>();
   const [view, setView] = useState<"start" | "refused" | "guest" | "type" | "ended">("start");
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState<"start" | "send" | "no" | "cancel" | null>("start");
   const [endedWhy, setEndedWhy] = useState<EndedWhy>("plain");
-  // The code pad: each wrong or lost code clears it; a wrong one shakes it.
+  // The refusal or lost call the screen says, in the waiter's language.
   const [error, setError] = useState<string | null>(null);
   const [clock, setClock] = useState<Clock | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const keepTicket = useCallback(() => setCancelling(false), []);
-  // The bill's Realtime topic, from the newest read; null polls.
+  // The bill's Realtime topic, from the newest read; null: the 5 s read alone.
   const [topic, setTopic] = useState<string | null>(null);
   const kick = useRef<(() => void) | null>(null);
   const onChange = useCallback(() => kick.current?.(), []);
@@ -52,10 +51,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const listening = live.joined;
   const liveTyping = live.typing;
 
-  // THE GUEST WATCHES IT BEING TYPED (MESITA-4887) over the bill's topic
-  // (MESITA-5812): each change as a `typing` event, at most 10 a second. Off
-  // the topic the digits go nowhere and the guest sees the bill once it is
-  // sent: the old typing door is retired (MESITA-5824).
+  // THE GUEST WATCHES IT BEING TYPED over the bill's topic: each change as a
+  // `typing` event, at most 10 a second. Off the topic the digits go nowhere
+  // and the guest sees the bill once it is sent.
   const typing = useRef<Typing>({ bill_cents: 0, tip_cents: 0, step: "bill" });
   const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
     typing.current = { bill_cents, tip_cents, step };
@@ -80,10 +78,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     router.replace(`/bill/${billId}`);
   }, [router]);
 
-  // THE TICKET LIVES (MESITA-5236): read while the guest check and the keys
-  // are up. On the topic (MESITA-5812) every change reads now; on or off it,
-  // one read every 5 s (MESITA-5824).
-  // A Send or a cancel in flight answers for itself.
+  // THE TICKET LIVES: read while the guest check and the keys are up. On the
+  // topic every change reads now; on or off it, one read every 5 s. A Send or
+  // a cancel in flight answers for itself.
   const quiet = useRef(false);
   useEffect(() => {
     quiet.current = busy === "send" || busy === "cancel" || busy === "no";
@@ -109,7 +106,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
           if (!alive) return;
           if (r !== "failed" && !quiet.current) {
             // Only a bill that is gone or a key that is needed leaves the keys;
-            // any other refusal reads like a lost read (MESITA-6137).
+            // any other refusal reads like a lost read.
             if ("refused" in r) {
               if (r.code === "gone" || r.code === SCAN_NEEDED) return go(polled.billId, polled.staff);
             } else {
@@ -133,7 +130,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const now = () => void loop();
     kick.current = now;
     timer = setTimeout(now, 500);
-    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the waiter is
+    // A LOCKED PHONE DOES NOT END A CHECKOUT: the waiter is
     // watched while typing, and the loop reads only on screen, so locking the
     // phone sends one away read: the server excuses the waiter for its lock
     // allowance. Back on screen, read at once.
@@ -154,7 +151,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setBusy(null);
   };
 
-  // THE SCAN IS THE KEY (MESITA-5464): sign in by the QR, open the ticket,
+  // THE SCAN IS THE KEY: sign in by the QR, open the ticket,
   // read it. A refusal (an expired QR, a ticket over) says so; a lost
   // connection offers Try again.
   const begin = useCallback(async () => {
@@ -169,16 +166,15 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const staff: Staff = { place_id: key.place.id, staff_token: key.staff_token };
     const opened = await openBill(staff, { token });
     if (opened === "failed" || "refused" in opened) return fail(opened);
-    const now = await getBill(staff, opened.bill_id);
-    if (now === "failed" || "refused" in now) return fail(now);
-    const readAt = Date.now();
-    setClock(clockOf(now.bill.deadline_at ?? now.bill.expires_at, now.server_time, readAt, null));
-    setTopic(now.bill.topic ?? null);
+    const read = await getBill(staff, opened.bill_id);
+    if (read === "failed" || "refused" in read) return fail(read);
+    setClock(clockOf(read.bill.deadline_at ?? read.bill.expires_at, read.server_time, Date.now(), null));
+    setTopic(read.bill.topic ?? null);
     setBusy(null);
     // A bill already sent, accepted or over: its own screen, never typed again.
-    if (now.bill.state !== "open") return go(opened.bill_id, staff);
-    // MESITA-5727/5828: every checkout asks "Is this your guest?" first.
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, testMode: now.bill.test_mode === true });
+    if (read.bill.state !== "open") return go(opened.bill_id, staff);
+    // Every checkout asks "Is this your guest?" first.
+    setFound({ billId: opened.bill_id, staff, version: read.bill.version, currency: read.bill.currency, name: read.guest_name ?? null, photo: read.guest_photo, testMode: read.bill.test_mode === true });
     setView("guest");
   }, [token, go, t]);
   const begun = useRef(false);
@@ -201,16 +197,16 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     let at = found;
     let r = await sendBill(at.staff, { bill_id: at.billId, version: at.version, ...bill_tip });
     // The old "expired" answer only: a new one, sent once. A ticket that
-    // ended (MESITA-5236, "ended") is never reopened silently: its screen
-    // says why, with Send again.
+    // ended ("ended") is never reopened silently: its screen says why, with
+    // Send again.
     if (r !== "failed" && "refused" in r && r.code === "expired") {
       const old = await getBill(at.staff, at.billId);
       if (old !== "failed" && !("refused" in old) && old.bill.state === "expired") {
         const next = await openBill(at.staff, { again_bill_id: at.billId });
-        const now = next === "failed" || "refused" in next ? next : await getBill(at.staff, next.bill_id);
-        if (now === "failed" || "refused" in now) return say(now);
-        at = { ...at, billId: now.bill.id, version: now.bill.version };
-        if (now.bill.state !== "open") return go(at.billId, at.staff);
+        const fresh = next === "failed" || "refused" in next ? next : await getBill(at.staff, next.bill_id);
+        if (fresh === "failed" || "refused" in fresh) return say(fresh);
+        at = { ...at, billId: fresh.bill.id, version: fresh.bill.version };
+        if (fresh.bill.state !== "open") return go(at.billId, at.staff);
         setFound(at);
         r = await sendBill(at.staff, { bill_id: at.billId, version: at.version, ...bill_tip });
       }
@@ -222,14 +218,14 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       if (["accepted", "stale", "expired", "ended", "gone", SCAN_NEEDED].includes(r.code)) return go(at.billId, at.staff);
       return say(r);
     }
-    // Sent: the typed bill has done its work (MESITA-6137).
+    // Sent: the typed bill has done its work.
     keepBillDraft(found.billId, null);
     keepBillDraft(at.billId, null);
     go(at.billId, at.staff);
   }
 
-  /** "Not this guest" (MESITA-5793): ends the checkout with the reason
-   *  not_same_person (MESITA-5777), so the guest's screen says why. */
+  /** "Not this guest": ends the checkout with the reason not_same_person, so
+   *  the guest's screen says why. */
   async function no() {
     if (!found || busy) return;
     setBusy("no");
@@ -246,7 +242,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setView("ended");
   }
 
-  /** The ✕'s reason (MESITA-5808): ends the ticket for both sides with
+  /** The ✕'s reason: ends the ticket for both sides with
    *  why; the bill's screen says so and names the reason. No answer in 5 s:
    *  back to the keys, "Couldn't cancel", ✕ enabled. */
   async function cancelTicket(why: CancelWhy) {
@@ -298,7 +294,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
   const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
-  // THE GUEST LEFT THE TOPIC (MESITA-5812): amber; it ends nothing.
+  // THE GUEST LEFT THE TOPIC: amber; it ends nothing.
   const away = live.guestAway ? <ReconnectingLine closesInS={null} readAtMs={0} /> : null;
   const top = (
     <>
