@@ -4,7 +4,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { validateProfilePatch, writePlace } from "../places/place-doc.ts";
+import { writePlace } from "../places/place-doc.ts";
+import { validateProfilePatch } from "../places/place-patch-validate.ts";
 import { mirrorPlacePhotos, saveGalleryAnalyses } from "../places/store-place-images.ts";
 import { pairedAnalyses } from "./photo-analysis.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "./enrich-corrections.ts";

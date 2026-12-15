@@ -16,7 +16,7 @@
 // are !inner, so an invisible place is simply absent.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PLACE_COLUMN_TABLE, PLACE_DB_COLUMN, placeDbColumn, type PlaceTable } from "./place-doc.ts";
+import { PLACE_COLUMN_TABLE, PLACE_DB_COLUMN, placeDbColumn, type PlaceTable } from "./place-column-table.ts";
 
 /** Every readable column's table: the writable ones plus what only Postgres writes. */
 const PLACE_READ_TABLE: Record<string, PlaceTable> = {

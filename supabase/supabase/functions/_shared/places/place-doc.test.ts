@@ -21,10 +21,14 @@ import {
   type PlaceProfilePatch,
   PLACE_PATCH_KEYS,
   type PlacePatch,
+} from "./place-row-shape.ts";
+import {
   validatePlaceProfilePatch,
   validateProfilePatch,
   validatePlacePatch,
-  PLACE_COLUMN_TABLE,
+} from "./place-patch-validate.ts";
+import { PLACE_COLUMN_TABLE } from "./place-column-table.ts";
+import {
   writePlace,
   writePlaceEnrichmentPins,
 } from "./place-doc.ts";
