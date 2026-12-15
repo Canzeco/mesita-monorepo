@@ -18,6 +18,11 @@ export function nonBlank(v: unknown): string | null {
   return s ? s : null;
 }
 
+/** A string trimmed, or "" when it is not a string. */
+export function trimmedText(v: unknown): string {
+  return typeof v === "string" ? v.trim() : "";
+}
+
 /** A string trimmed and capped at maxLen, or null when it is not a string or
  *  trims to nothing. Unlike clean(), a non-string is null, never String()-ed. */
 export function optString(v: unknown, maxLen: number): string | null {

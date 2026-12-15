@@ -34,15 +34,12 @@ import { DEFAULT_CURRENCY, moneyLabel } from "../core/money-label.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import type { PushEventType } from "../notifications/policy.ts";
 import { type PushLocale, pushText, waitText } from "../notifications/push-text.ts";
+import { trimmedText } from "../core/input.ts";
 
 const CREDIT_ARRIVED_KIND = "credit_arrived";
 const CREDIT_READY_KIND = "credit_ready";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 type CreditKind = typeof CREDIT_ARRIVED_KIND | typeof CREDIT_READY_KIND;
 
@@ -75,9 +72,9 @@ type CreditAmounts = {
 function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
   const amountCents = cents(source.amount_cents);
   if (amountCents === null) return null;
-  const currency = text(source.currency) || DEFAULT_CURRENCY;
+  const currency = trimmedText(source.currency) || DEFAULT_CURRENCY;
   const wait = source.bonus_wait_minutes;
-  const bidId = text(source.bid_id);
+  const bidId = trimmedText(source.bid_id);
   return {
     amountCents,
     bonusCents: cents(source.bonus_cents),
@@ -143,8 +140,8 @@ export async function sendCreditArrivedPush(
 ): Promise<void> {
   try {
     const said = (answer && typeof answer === "object" ? answer : {}) as CreditAnswer;
-    const notificationId = text(said.notification_id);
-    const consumerId = text(said.consumer_id);
+    const notificationId = trimmedText(said.notification_id);
+    const consumerId = trimmedText(said.consumer_id);
     if (!UUID.test(notificationId) || !UUID.test(consumerId)) return;
     const { data, error } = await admin.from("consumer_notifications")
       .select("payload").eq("id", notificationId).maybeSingle();
@@ -153,8 +150,8 @@ export async function sendCreditArrivedPush(
     const event = creditPushEvent(CREDIT_ARRIVED_KIND, {
       notificationId,
       consumerId,
-      subjectId: text(payload.key),
-      placeName: text(payload.place_name) || null,
+      subjectId: trimmedText(payload.key),
+      placeName: trimmedText(payload.place_name) || null,
       amounts: creditAmounts(payload),
     });
     if (event) await sendPush(admin, event, post);
@@ -183,10 +180,10 @@ export async function sendBonusReadyPushes(
   let offered = 0;
   for (const row of rows) {
     const event = creditPushEvent(CREDIT_READY_KIND, {
-      notificationId: text(row.notification_id),
-      consumerId: text(row.consumer_id),
-      subjectId: text(row.place_id),
-      placeName: text(row.place_name) || null,
+      notificationId: trimmedText(row.notification_id),
+      consumerId: trimmedText(row.consumer_id),
+      subjectId: trimmedText(row.place_id),
+      placeName: trimmedText(row.place_name) || null,
       amounts: creditAmounts(row as Record<string, unknown>),
     });
     if (!event) continue;
@@ -209,8 +206,8 @@ function creditCatchUp(kind: CreditKind): CatchUpSource {
         const event = creditPushEvent(kind, {
           notificationId: row.id,
           consumerId,
-          subjectId: kind === CREDIT_ARRIVED_KIND ? text(row.payload.key) : text(row.payload.place_id),
-          placeName: text(row.payload.place_name) || null,
+          subjectId: kind === CREDIT_ARRIVED_KIND ? trimmedText(row.payload.key) : trimmedText(row.payload.place_id),
+          placeName: trimmedText(row.payload.place_name) || null,
           amounts: creditAmounts(row.payload),
         });
         // Each row's own switch: a won bid's credit is bid_guest's.

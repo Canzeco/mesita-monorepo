@@ -25,6 +25,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
+import { trimmedText } from "../core/input.ts";
 
 const RENEWAL_FAILED_KIND = "premier_renewal_failed";
 export const PREMIER_ENDED_KIND = "premier_ended";
@@ -42,13 +43,9 @@ type Obj = Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function idOf(v: unknown): string {
   if (typeof v === "string") return v;
-  if (v && typeof v === "object") return text((v as Obj).id);
+  if (v && typeof v === "object") return trimmedText((v as Obj).id);
   return "";
 }
 
@@ -86,9 +83,9 @@ function premierNoticeMessage(kind: PremierNoticeKind, placeName: string | null,
 
 /** One notice row as a push; null when it does not name what it needs. */
 function premierNoticePushEvent(kind: PremierNoticeKind, row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
-  const subjectId = text(row.payload.subscription_id);
+  const subjectId = trimmedText(row.payload.subscription_id);
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId)) return null;
-  const placeName = text(row.payload.place_name) || null;
+  const placeName = trimmedText(row.payload.place_name) || null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
@@ -108,8 +105,8 @@ export function premierNoticeSender(admin: SupabaseClient, post: Post = expoPost
     if (error) throw new Error(`premier_subscription_notice: ${error.message}`);
     const answer = (data ?? {}) as NoticeAnswer;
     console.log("[premier-notice]", JSON.stringify({ row_id: notice.rowId, kind: notice.kind, ok: answer.ok ?? false, code: answer.code ?? null, owner_email: Boolean(answer.owner_email_id) }));
-    const nid = text(answer.notification_id);
-    const payer = text(answer.payer_id);
+    const nid = trimmedText(answer.notification_id);
+    const payer = trimmedText(answer.payer_id);
     if (answer.ok !== true || !nid || !payer) return;
     const read = await admin.from("consumer_notifications").select("payload").eq("id", nid).maybeSingle();
     if (read.error || !read.data) return;
@@ -168,9 +165,9 @@ export function premierTakeOverMessage(placeName: string | null, locale: PushLoc
 /** One premier_take_over row as a push; null when it does not name what it
  *  needs. The subject is the ended subscription row. */
 function premierTakeOverPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
-  const subjectId = text(row.payload.subscription_id);
-  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId) || !UUID.test(text(row.payload.place_id))) return null;
-  const placeName = text(row.payload.place_name) || null;
+  const subjectId = trimmedText(row.payload.subscription_id);
+  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId) || !UUID.test(trimmedText(row.payload.place_id))) return null;
+  const placeName = trimmedText(row.payload.place_name) || null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
@@ -191,8 +188,8 @@ export function premierTakeOverSender(admin: SupabaseClient, post: Post = expoPo
     if (error) throw new Error(`premier_take_over_notice: ${error.message}`);
     const answer = (data ?? {}) as TakeOverAnswer;
     console.log("[premier-take-over]", JSON.stringify({ row_id: rowId, ok: answer.ok ?? false, code: answer.code ?? null, new: answer.new ?? false }));
-    const nid = text(answer.notification_id);
-    const owner = text(answer.owner_id);
+    const nid = trimmedText(answer.notification_id);
+    const owner = trimmedText(answer.owner_id);
     if (answer.ok !== true || !nid || !owner) return;
     const read = await admin.from("consumer_notifications").select("payload").eq("id", nid).maybeSingle();
     if (read.error || !read.data) return;

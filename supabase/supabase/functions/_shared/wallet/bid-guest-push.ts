@@ -32,6 +32,7 @@ import { flagOn } from "../core/flags.ts";
 import { pushAllowed } from "../notifications/policy.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
+import { trimmedText } from "../core/input.ts";
 
 const BID_ENDED_KIND = "bid_ended";
 
@@ -41,10 +42,6 @@ export const GUEST_DUE_PER_TICK = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Obj = Record<string, unknown>;
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 type BidEndedOutcome = "failed" | "expired";
 
@@ -63,11 +60,11 @@ export function bidEndedMessage(outcome: BidEndedOutcome, bidId: string, placeNa
 /** One bid_ended row as a push. Null when the row does not name its bid,
  *  its guest or an outcome it knows. Pure. */
 export function bidEndedPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
-  const bidId = text(row.payload.bid_id) || text(row.payload.key);
-  const outcome = text(row.payload.outcome);
+  const bidId = trimmedText(row.payload.bid_id) || trimmedText(row.payload.key);
+  const outcome = trimmedText(row.payload.outcome);
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(bidId)) return null;
   if (outcome !== "failed" && outcome !== "expired") return null;
-  const placeName = text(row.payload.place_name) || null;
+  const placeName = trimmedText(row.payload.place_name) || null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
@@ -87,8 +84,8 @@ export async function sendBidEndedPush(admin: SupabaseClient, bidId: string, pos
     if (error || !data) return;
     const row = data as { id?: unknown; consumer_id?: unknown; payload?: unknown };
     const event = bidEndedPushEvent({
-      notificationId: text(row.id),
-      consumerId: text(row.consumer_id),
+      notificationId: trimmedText(row.id),
+      consumerId: trimmedText(row.consumer_id),
       payload: (row.payload && typeof row.payload === "object" ? row.payload : {}) as Obj,
     });
     if (event) await sendPush(admin, event, post);
@@ -121,8 +118,8 @@ export async function runBidGuestPushes(
     report.due = rows.length;
     for (const row of rows) {
       const event = bidEndedPushEvent({
-        notificationId: text(row.notification_id),
-        consumerId: text(row.consumer_id),
+        notificationId: trimmedText(row.notification_id),
+        consumerId: trimmedText(row.consumer_id),
         payload: (row.payload && typeof row.payload === "object" ? row.payload : {}) as Obj,
       });
       if (!event) continue;

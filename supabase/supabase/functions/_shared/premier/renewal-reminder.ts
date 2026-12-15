@@ -46,6 +46,7 @@ import { PLATFORM_PRICE_CURRENCY } from "../pricing/platform-prices.ts";
 import { SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscriptions.ts";
 import { liveOwnerOf } from "./renewal-control.ts";
 import { stateOf } from "./subscription-events.ts";
+import { trimmedText } from "../core/input.ts";
 
 const PREMIER_RENEWAL_KIND = "premier_renewal";
 
@@ -199,10 +200,6 @@ export async function runRenewalReminders(deps: ReminderDeps, limit = 200): Prom
 
 // ── The words ──────────────────────────────────────────────────────────────
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** "Jun 1, 2027", "1 jun 2027", "1 de jun. de 2027": the day the year
  *  renews, in the device's language, read in UTC as the other Premier
  *  answers (longDay). */
@@ -218,9 +215,9 @@ type RenewalWords = { tier: 1 | 2; renewsAt: string; amountCents: number; curren
 /** The words a row's payload names; null when it lacks any. Pure. */
 function renewalWords(payload: Record<string, unknown>): RenewalWords | null {
   const tier = Number(payload.tier);
-  const renewsAt = text(payload.renews_at);
+  const renewsAt = trimmedText(payload.renews_at);
   const amount = Number(payload.amount_cents);
-  const currency = text(payload.currency);
+  const currency = trimmedText(payload.currency);
   if ((tier !== 1 && tier !== 2) || !renewsAt || Number.isNaN(Date.parse(renewsAt))) return null;
   if (!Number.isInteger(amount) || amount <= 0 || !currency) return null;
   return { tier, renewsAt, amountCents: amount, currency, role: payload.role === "owner" ? "owner" : "payer" };
@@ -247,11 +244,11 @@ export function premierRenewalPushEvent(row: {
   consumerId: string;
   payload: Record<string, unknown>;
 }): PushEvent | null {
-  const subscriptionId = text(row.payload.key);
+  const subscriptionId = trimmedText(row.payload.key);
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subscriptionId)) return null;
   const words = renewalWords(row.payload);
   if (!words) return null;
-  const placeName = text(row.payload.place_name) || null;
+  const placeName = trimmedText(row.payload.place_name) || null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
