@@ -354,7 +354,7 @@ select is((select pg_temp.said(r) from w where n = 22), 'ended > already waited'
   'one sweep''s end in flight: the other waits for it, then reads it as already ended');
 select is((select pg_temp.stands(id) from w where n = 22), 'cancelled|0|0|none|22000|0|22000', 'ended once: nothing held, nothing spent');
 
-select is((select pg_temp.now_do(pg_temp.pay(n, id))->>'status' from w where n = 23), 'opening', 'a guest paid and both phones went: the credit is held');
+select is((select pg_temp.now_do(pg_temp.pay(n, id))->>'status' from w where n = 23), 'due', 'a guest paid and both phones went: the credit is held');
 update w set r = pg_temp.at_once(pg_temp.timer_ends(id), pg_temp.timer_ends(id), false) where n = 23;
 select is((select array(select x from unnest(array[coalesce(r->'one'->>'outcome', r->'one'->>'code', r->>'error'),
                                                     coalesce(r->'other'->>'outcome', r->'other'->>'code', r->>'error')]) x order by x)
