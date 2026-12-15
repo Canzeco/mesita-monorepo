@@ -46,7 +46,7 @@ function placeProfileInsertPatch(
   return patch as PlaceProfilePatch;
 }
 
-// The place_profiles-shaped profile from fetchGoogleBasics. Required spine:
+// The place profile (places + place_google columns) from fetchGoogleBasics. Required spine:
 // google_place_id + google_name (the same fields fetchGoogleBasics guarantees).
 // `name` (Google's name, MESITA-6669) is seeded here from google_name; a
 // caller-supplied `name` is ignored.

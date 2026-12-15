@@ -19,8 +19,8 @@
 // Response: { ok, role, level: 0|1|2,
 //             upgrades: [{ tier, starts_at, ends_at, origin: owner|guest|mesita }],
 //             ads: { impressions, taps },
-//             catalog: [{ tier, days, price_cents, currency }],  (MESITA-6246: Pro and
-//               Max as guests buy them, shown read-only)
+//             catalog: [{ tier, days, price_cents, currency }],  (MESITA-6246: Premier,
+//               tier 1, as guests buy it, shown read-only)
 //             -- genesis_premier_plans on:
 //             plans: true,
 //             plan: { tier: 1|2, ends_at } | null,
@@ -36,7 +36,8 @@
 //               price_cents, currency, payer: you|guest, can_toggle, can_turn_on,
 //               upgrade: available|past_due|null } | null }
 // Renewal: business-premier-renewal (MESITA-6468); card and invoices:
-// business-premier-portal-start; Pro → Max: business-premier-start with tier 2.
+// business-premier-portal-start. Premier (tier 1) is the one plan sold; Max is
+// retired (MESITA-6696, MESITA-6818), so packs quote tier 1 only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -71,7 +71,7 @@ const FunctionStateSchema: Schema<FunctionState> = object({
 });
 
 /**
- * A `FunctionStateMap` is a PARTIAL record — most place_profiles have not run every
+ * A `FunctionStateMap` is a PARTIAL record — most places have not run every
  * one of the 8 steps yet, and an absent key means exactly that, not
  * `{state:"pending",...}`. `object()` iterates every key of its shape
  * regardless of presence, which is the right behavior for a fixed-shape
@@ -116,7 +116,7 @@ function foldSemanticPair(
 
 /**
  * Pre-MESITA-1542 maps spell the per-function field `status`. The identifier
- * rename did not rewrite stored `place_profiles.enrichment` JSONB, so the fold
+ * rename did not rewrite stored `place_enrichment.enrichment` JSONB, so the fold
  * absorbs the old spelling on read — the same read-side absorption
  * CRENUP_RENAMES gives a renamed KEY. The next successful write
  * re-materializes the map in the new spelling.
@@ -199,7 +199,7 @@ const PulseBlockSchema: Schema<CrenupBlock> = object({
 
 // ── The materialized enrichment state map (MESITA-1249) ────────────────────
 //
-// `place_profiles.enrichment`: the ONE-READ replacement for "RPC + fold over
+// `place_enrichment.enrichment`: the ONE-READ replacement for "RPC + fold over
 // place_enrichment_events on every request" (admin-places-search through
 // place-search.ts, business-place-get through place-overview.ts). `functions`/`highWater`/`blockedAt` are the
 // exact three values `crenupHighWater`/`crenupBlockedAt` already compute from

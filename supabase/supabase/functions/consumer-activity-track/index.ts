@@ -49,7 +49,7 @@
 // update the place"). The count keeps going after Enrich; each new view that
 // lands it on a multiple of "Update every N views" (updateEveryViews) runs
 // the same Google Update the admin Update runs (Google factuals into
-// place_profiles), in the background after the answer.
+// places and place_google), in the background after the answer.
 //
 // A SIGNED-OUT OPEN IS A VIEW WITH NO PERSON (Pato, 2026-11-18, MESITA-4326:
 // "anonymous users must not be created in the database at all … the only

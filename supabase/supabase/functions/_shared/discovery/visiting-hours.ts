@@ -6,7 +6,7 @@
 // either Foursquare data or Google data or inferred by an LLM … Deep Update,
 // not Fast Update … Visiting hours is not the same as opening hours."
 //
-// place_profiles.visiting_hours = { source, at, share }, share[day][hour] =
+// place_enrichment.visiting_hours = { source, at, share }, share[day][hour] =
 // percent of the week's visits in that hour of that CALENDAR day on the
 // place's own clock, 24 a day (Pato, 2026-12-01, MESITA-5364: "one per hour.
 // Is cleaner"; 3-hour blocks before, and an old 8-a-day table reads as no

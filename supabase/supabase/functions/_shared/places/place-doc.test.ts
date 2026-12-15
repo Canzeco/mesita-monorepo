@@ -11,7 +11,7 @@
 //      exactly the insert/update/delete shape each caller needs.
 //   3. Structural guards: PLACE_PROFILE_PATCH_KEYS / PLACE_PATCH_KEYS never
 //      collide, and `name` / `google_place_id` are refused the way repo
-//      law requires (place_profiles.name writers, google_place_id
+//      law requires (places.name writers, google_place_id
 //      immutable spine).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
@@ -200,7 +200,7 @@ Deno.test("validatePlaceProfilePatch: rejects a hallucinated key or wrong-typed 
   assert(!badPopular.ok, "a popular_times entry missing range must be rejected");
 });
 
-// MESITA-1249: place_profiles.enrichment (the materialized progress meter) — NOT
+// MESITA-1249: place_enrichment.enrichment (the materialized progress meter) — NOT
 // nullable, unlike google_reviews/popular_times above, since the
 // column carries a NOT NULL default. Full accept/reject coverage lives in
 // schema-catalog.test.ts next to EnrichmentMapSchema itself; these two just

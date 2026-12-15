@@ -2,7 +2,7 @@
 // (MESITA-2156; one number, one switch, MESITA-3622)
 //
 // Reservations are received by phone (Pato). Two facts decide Reserve:
-//   · the switch — `place_profiles.reservations_enabled`, Business ›
+//   · the switch — `place_settings.reservations_enabled`, Business ›
 //     Reservations' On/Off. Off only on an explicit false.
 //   · a number — the Reservations phone (`reservation_target`), else
 //     Google's (`phone`).
@@ -29,7 +29,7 @@ export const RESERVATIONS_OFF_CODE = "reservations_off";
 export const RESERVATIONS_OFF_MESSAGE =
   "This place isn't taking reservations through Mesita right now.";
 
-/** The place_profiles columns the rule reads. */
+/** The place columns the rule reads (place_settings and places, through readPlaces). */
 const RESERVABLE_COLUMNS = "reservations_enabled, reservation_target, phone";
 
 export type ReservableRow = {

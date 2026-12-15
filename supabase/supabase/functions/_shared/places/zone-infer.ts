@@ -2,7 +2,7 @@
 // CALLED MESITA ZONE. THAT FIELD MUST BE INFERRED WITH LLM … is the one we
 // show in profile header after category".
 //
-// Mesita Zone is `place_profiles.zone`, the fact the place header draws after
+// Mesita Zone is `places.zone`, the fact the place header draws after
 // the category. The Description step's one model call (Create's door and
 // every Enrich) returns `zone` beside the families and the tags; this module
 // is the rule it is shown and the validator its reply passes through.
