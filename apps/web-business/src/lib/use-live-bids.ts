@@ -12,7 +12,7 @@
 // marks it stale.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getLiveBids, type PlaceBidsLive } from "@/lib/business-api";
+import { getLiveBids, type PlaceBidsLive } from "@/lib/api/bids";
 
 type LiveBids = {
   data: PlaceBidsLive | null;

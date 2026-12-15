@@ -1,4 +1,4 @@
-import { getPremier } from "@/lib/business-api";
+import { getPremier } from "@/lib/api/premier";
 import { PremierPanel } from "./PremierPanel";
 
 export const dynamic = "force-dynamic";

@@ -2,7 +2,7 @@
 // Monitor's off states both import these, so a Monitor page says "off"
 // exactly when Offers does.
 
-import type { PaymentSettings, PlacePayments } from "@/lib/business-api";
+import type { PaymentSettings, PlacePayments } from "@/lib/api/payments";
 
 /** The vouchers Offers lists: Small and Big (Welcome gone for the MVP,
  *  MESITA-6212; Medium off sale, MESITA-6667). */

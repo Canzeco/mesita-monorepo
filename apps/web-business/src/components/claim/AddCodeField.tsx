@@ -6,7 +6,7 @@
 // (business-partner-code-check), and the start checks the code again.
 
 import { useEffect, useState } from "react";
-import { addCodesOn, checkAddCode, type AddCodeAnswer } from "@/lib/business-api";
+import { addCodesOn, checkAddCode, type AddCodeAnswer } from "@/lib/api/claim";
 import { attempt } from "@/lib/attempt";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { cn } from "@/lib/utils";

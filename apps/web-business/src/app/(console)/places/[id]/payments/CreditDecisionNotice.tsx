@@ -16,7 +16,7 @@ import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Card } from "@/components/shell/Page";
-import { markCreditDecisionSeen } from "@/lib/business-api";
+import { markCreditDecisionSeen } from "@/lib/api/credit";
 import { attempt } from "@/lib/attempt";
 import { money, type CreditDecision } from "@/lib/credit-lines";
 import { markCreditDecisionShown } from "@/lib/shell-place";

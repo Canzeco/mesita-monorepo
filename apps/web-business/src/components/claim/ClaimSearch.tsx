@@ -39,7 +39,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
-import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
+import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
 import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
 import { addPrice, firstPlan } from "./AddTierStep";

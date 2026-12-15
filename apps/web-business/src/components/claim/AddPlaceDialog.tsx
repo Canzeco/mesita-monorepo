@@ -18,7 +18,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin, Plus, Star, X } from "lucide-react";
-import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/business-api";
+import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/api/claim";
 import type { AddCode } from "./AddCodeField";
 import { AddTierStep } from "./AddTierStep";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";

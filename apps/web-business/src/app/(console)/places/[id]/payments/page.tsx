@@ -1,4 +1,4 @@
-import { getPlacePayments } from "@/lib/business-api";
+import { getPlacePayments } from "@/lib/api/payments";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";

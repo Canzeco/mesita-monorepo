@@ -39,17 +39,8 @@ import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/componen
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import {
-  decideVerification,
-  getTeam,
-  type InviteRole,
-  inviteMember,
-  removeMember,
-  setMemberRole,
-  transferOwner,
-  type Team,
-  type TeamMember,
-} from "@/lib/business-api";
+import { getTeam, type InviteRole, inviteMember, removeMember, setMemberRole, transferOwner, type Team, type TeamMember } from "@/lib/api/team";
+import { decideVerification } from "@/lib/api/verifications";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
 import { ROLE_LABEL } from "@/lib/roles";

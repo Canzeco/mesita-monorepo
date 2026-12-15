@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { offersSaleState, offersTestBand } from "@/lib/offers-switch";
 import { CONSOLE_CATALOGS } from "@/i18n/catalogs";
-import type { PaymentSettings } from "@/lib/business-api";
+import type { PaymentSettings } from "@/lib/api/payments";
 
 describe("Payments in test mode", () => {
   it("wears the TestBand exactly when the server says test_mode", () => {

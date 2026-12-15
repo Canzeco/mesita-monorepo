@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { TagIcon } from "@phosphor-icons/react/dist/ssr";
-import type { PlacePayments } from "@/lib/business-api";
+import type { PlacePayments } from "@/lib/api/payments";
 import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
 import { placeTabHref } from "@/lib/routes";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";

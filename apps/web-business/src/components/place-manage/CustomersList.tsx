@@ -16,7 +16,7 @@
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
 import { ReceiptIcon, TicketIcon, EyeIcon, GiftIcon, CreditCardIcon } from "@phosphor-icons/react/dist/ssr";
-import { listCustomers } from "@/lib/business-api";
+import { listCustomers } from "@/lib/api/monitor";
 import { customerLabel, customerListHref, money, when, type CustomerRow, type CustomersPage } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import { MonitorTable } from "./MonitorTable";

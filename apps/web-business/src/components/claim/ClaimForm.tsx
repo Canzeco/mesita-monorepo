@@ -32,7 +32,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, FlaskConical, Phone, ShieldAlert, type LucideIcon } from "lucide-react";
-import { callPlaceCode, checkPlaceCode, requestVerification, type ClaimOutcome, type ClaimablePlace } from "@/lib/business-api";
+import { callPlaceCode, checkPlaceCode, requestVerification, type ClaimOutcome, type ClaimablePlace } from "@/lib/api/claim";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";

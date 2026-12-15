@@ -19,7 +19,7 @@ import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
-import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/business-api";
+import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { LoadFailed } from "@/components/shell/Page";
 import { useModalKeys } from "@/lib/use-modal-keys";

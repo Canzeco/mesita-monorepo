@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { findPlaces, type ClaimablePlace } from "@/lib/business-api";
+import { findPlaces, type ClaimablePlace } from "@/lib/api/claim";
 import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";

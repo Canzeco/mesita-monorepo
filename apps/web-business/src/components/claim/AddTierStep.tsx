@@ -8,7 +8,7 @@
 // the place: the claim follows as always. Product names stay English.
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import type { AddTierOption, AddTiers } from "@/lib/business-api";
+import type { AddTierOption, AddTiers } from "@/lib/api/claim";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 import { AddCodeField, type AddCode } from "./AddCodeField";

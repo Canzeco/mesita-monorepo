@@ -19,7 +19,7 @@
 
 import Link from "next/link";
 import { CheckCircle2, Clock, Store } from "lucide-react";
-import type { MyPlace, MyPlaceState } from "@/lib/business-api";
+import type { MyPlace, MyPlaceState } from "@/lib/api/identity";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
 import { claimHref, placeTabHref } from "@/lib/routes";

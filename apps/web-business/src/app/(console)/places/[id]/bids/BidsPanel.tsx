@@ -29,7 +29,7 @@ import { MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList
 import { useOpenRow } from "@/components/place-manage/RowModal";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
-import { acceptBid, getBids, type PlaceBid, type PlaceBids } from "@/lib/business-api";
+import { acceptBid, getBids, type PlaceBid, type PlaceBids } from "@/lib/api/bids";
 import { BIDS_PAGE_POLL_MS, bidMoney, clockLabel, guestName, pctLabel, secondsLeftNow } from "@/lib/bids";
 import { placeTabHref } from "@/lib/routes";
 import { useLiveBids } from "@/lib/use-live-bids";

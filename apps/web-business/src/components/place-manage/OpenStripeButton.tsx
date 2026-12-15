@@ -9,7 +9,7 @@
 // dims the purple instead of naming a second hex.
 import { useState } from "react";
 import { ArrowSquareOutIcon, StripeLogoIcon } from "@phosphor-icons/react/dist/ssr";
-import { openPaymentDashboard } from "@/lib/business-api";
+import { openPaymentDashboard } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
