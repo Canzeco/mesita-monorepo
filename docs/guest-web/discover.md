@@ -4,7 +4,7 @@ Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita'
 
 ## Where it lives
 
-`src/proxy.ts` rewrites `/` to `src/app/(guest)/search/page.tsx`, which draws `components/guest/search/SearchClient.tsx`. `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/`. The page renders per request (`force-dynamic`).
+`src/proxy.ts` rewrites `/` to `src/app/(guest)/search/page.tsx`, which draws `components/guest/search/SearchClient.tsx`. Three hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the search field's words and `?q=`, and `use-clear-window.ts` measures the clear window (below). `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/`. The page renders per request (`force-dynamic`).
 
 ## From `md`: map and places column
 

@@ -3,8 +3,9 @@
 // or ONE family (MESITA-2412). The visitor never picks a source, and How many
 // and the Map's Popularity root are the operator's, Admin › Discovery.
 //
-// The SERVER is the one selector (MESITA-1699 law kept): SearchClient posts
-// the family keys to consumer-places-list and paints what comes back.
+// The SERVER is the one selector (MESITA-1699 law kept): SearchClient (its
+// catalog load, use-catalog-load.ts) posts the family keys to
+// consumer-places-list and paints what comes back.
 
 import type { FamilyKey } from "@/lib/place-families";
 

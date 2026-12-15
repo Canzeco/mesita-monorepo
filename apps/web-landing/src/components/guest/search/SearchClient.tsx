@@ -54,7 +54,6 @@ import { MAP_USER_ZOOM } from "@/lib/map-defaults";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { CONTINENTS } from "@/lib/cities";
 import { placeHref } from "@/lib/place-route";
-import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { useMapFilters } from "@/lib/use-map-filters";
@@ -67,20 +66,12 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 import {
-  clampReloadIdleSec,
-  clampReloadMinViewportPct,
   gpsFixMovesCamera,
   isUnderSight,
-  RELOAD_IDLE_SEC_DEFAULT,
-  RELOAD_MIN_VIEWPORT_PCT_DEFAULT,
-  reloadMoveMeetsMin,
-  reloadWaitMs,
   selectionMovesCamera,
   type CameraIntent,
   type SelectionSource,
 } from "./camera-intent";
-import { apiFetchNearbyCatalog, type MapBounds, type MapDot } from "./catalog-api";
-import { filterByName, MIN_QUERY } from "./name-filter";
 import {
   RAIL_LEAD_PAGES,
   RAIL_PAGE_SIZE,
@@ -95,8 +86,6 @@ import {
   defaultRailSelection,
   railCenterIndex,
   shouldCenterRailCard,
-  sightBounds,
-  viewportSight,
   withDistances,
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
@@ -106,21 +95,11 @@ import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { useWide } from "../use-wide";
-import {
-  mapFingerIsDown,
-  SearchMap,
-  type ViewportBox,
-  type ViewportMeta,
-} from "./SearchMap";
+import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
-import {
-  getSightFrame,
-  setSightFrame,
-  writeSightFrameVars,
-} from "./sight-frame";
-
-/** A due reload under a resting finger checks again this often. */
-const FINGER_RECHECK_MS = 250;
+import { useCatalogLoad } from "./use-catalog-load";
+import { useClearWindow } from "./use-clear-window";
+import { useSearchQuery } from "./use-search-query";
 
 /** Omit over each member of a union, keeping it a union. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
@@ -140,14 +119,6 @@ export function SearchClient({
   const router = useRouter();
   const supabase = useMemo(() => browserSupabase(), []);
   const userLocation = useUserLocation();
-  const [places, setPlaces] = useState<Place[]>([]);
-  // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
-  const [dots, setDots] = useState<MapDot[]>([]);
-  // The last load failed: the alert says so in the visitor's language.
-  const [fetchFailed, setFetchFailed] = useState(false);
-  const [catalogLoading, setCatalogLoading] = useState(() => Boolean(apiKey));
-  const [cameraCenter, setCameraCenter] = useState<Coords | null>(null);
-  const viewportGen = useRef(0);
   const railRefs = useRef(new Map<string, HTMLElement | null>());
   const railScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -194,6 +165,29 @@ export function SearchClient({
   const pickedRef = useRef(false);
   // The location disc was tapped with no fix yet: the answering fix centres.
   const locateAskedRef = useRef(false);
+  const {
+    places,
+    dots,
+    fetchFailed,
+    catalogLoading,
+    cameraCenter,
+    lastBoxRef,
+    lastFetchedCenter,
+    clearPendingReload,
+    loadAt,
+    onFirstViewport,
+    onMapFailed,
+    retryCatalog,
+    onUserViewport,
+  } = useCatalogLoad({
+    apiKey,
+    supabase,
+    filters,
+    chosen,
+    location,
+    userMovedRef,
+    setCity,
+  });
 
   // Distances follow the camera the catalog was fetched for.
   const distanceCenter = cameraCenter ?? location;
@@ -213,204 +207,18 @@ export function SearchClient({
     return dots.filter((d) => !pinned.has(d.id));
   }, [dots, catalog]);
 
-  // THE BAR: a local filter over the loaded places (name-filter.ts).
-  const [query, setQuery] = useState(initialQuery);
-  // `q` in the address follows the field (MESITA-6628): replaced, never
-  // pushed, so Back still leaves Search; dropped when the field is cleared.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const q = query.trim();
-    if ((url.searchParams.get("q") ?? "") === q) return;
-    if (q) url.searchParams.set("q", q);
-    else url.searchParams.delete("q");
-    window.history.replaceState(window.history.state, "", url);
-  }, [query]);
-  // HOME'S HAND-OFF IS LOSSLESS (MESITA-6636): Home's wide field opens
-  // Search on the first letter, so a Search that opens with `?q=` takes the
-  // keyboard with the caret after the words and the typing carries on here.
-  // Letters typed on Home while the page was still loading push a longer
-  // `?q=` into this same Search: the field takes those words too. A bare
-  // /search leaves focus alone (the phone's keyboard stays down).
-  const [seenQuery, setSeenQuery] = useState(initialQuery);
-  if (seenQuery !== initialQuery) {
-    setSeenQuery(initialQuery);
-    setQuery(initialQuery);
-  }
-  const barInputRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    const input = barInputRef.current;
-    if (!initialQuery || !input) return;
-    input.focus({ preventScroll: true });
-    const end = input.value.length;
-    input.setSelectionRange(end, end);
-  }, [initialQuery]);
-  const querying = query.trim().length >= MIN_QUERY;
-  const matches = useMemo(
-    () => (querying ? filterByName(catalog, query) : []),
-    [querying, catalog, query],
-  );
+  const { query, setQuery, barInputRef, querying, matches } =
+    useSearchQuery(initialQuery, catalog);
   // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
   // keeps it open after blur.
   const [barFocused, setBarFocused] = useState(false);
   const searchMode = barFocused || querying;
 
-  const lastBoxRef = useRef<ViewportBox | null>(null);
-  // Where the catalog was last ASKED for: set when the request leaves.
-  const lastFetchedCenter = useRef<Coords | null>(null);
-  const reloadIdleMsRef = useRef(RELOAD_IDLE_SEC_DEFAULT * 1000);
-  const reloadMinViewportPctRef = useRef(RELOAD_MIN_VIEWPORT_PCT_DEFAULT);
-  // The view the last catalog load asked for (MESITA-2732).
-  const lastReloadBoxRef = useRef<ViewportBox | null>(null);
-  // When the last catalog load left: the throttle counts from here (MESITA-2451).
-  const lastLoadAtRef = useRef<number | null>(null);
-  const pendingReload = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // A visitor's move whose reload has not left yet (MESITA-2510).
-  const moveUnservedRef = useRef(false);
   // A tap picked the card, so centre it even when the pager still names it.
   const centerOnSelect = useRef(false);
   // The pin the camera last FLEW to on a second tap (MESITA-2488).
   const arrivedRef = useRef<string | null>(null);
 
-  const clearPendingReload = useCallback(() => {
-    if (pendingReload.current == null) return;
-    clearTimeout(pendingReload.current);
-    pendingReload.current = null;
-  }, []);
-
-  // The view as it is now. A ref, never state (MESITA-3040).
-  const markViewport = useCallback((box: ViewportBox) => {
-    lastBoxRef.current = box;
-  }, []);
-
-  // The blue dot read through a ref, so a GPS fix never changes `loadAt`.
-  const locationRef = useRef(location);
-  useEffect(() => {
-    locationRef.current = location;
-  }, [location]);
-
-  // A load asks for the centre AND the visible map (MESITA-2499).
-  const loadAt = useCallback(
-    async (
-      nextCenter: Coords,
-      box: ViewportBox | null,
-      /** Exact bounds to send, past the clear-window trim: a city's circle
-       *  (MESITA-6912). */
-      exact?: MapBounds | null,
-    ) => {
-      lastFetchedCenter.current = nextCenter;
-      lastLoadAtRef.current = Date.now();
-      lastReloadBoxRef.current = box;
-      moveUnservedRef.current = false;
-      const gen = ++viewportGen.current;
-      setCatalogLoading(true);
-      setFetchFailed(false);
-      try {
-        const result = await apiFetchNearbyCatalog(
-          supabase,
-          nextCenter,
-          exact ?? sightBounds(box),
-          filters.familyKeys,
-        );
-        if (gen !== viewportGen.current) return;
-        reloadIdleMsRef.current =
-          clampReloadIdleSec(result.reloadIdleSec) * 1000;
-        reloadMinViewportPctRef.current = clampReloadMinViewportPct(
-          result.reloadMinViewportPct,
-        );
-        setCameraCenter(nextCenter);
-        setPlaces(result.places);
-        setDots(result.dots);
-      } catch {
-        if (gen !== viewportGen.current) return;
-        // This view never loaded: the next rest retries, however small the move.
-        lastReloadBoxRef.current = null;
-        setFetchFailed(true);
-      } finally {
-        if (gen === viewportGen.current) setCatalogLoading(false);
-      }
-    },
-    [filters.familyKeys, supabase],
-  );
-
-  // RELOAD WHEN THE MAP COMES TO REST (MESITA-2451, MESITA-2732).
-  const armIdleReload = useCallback(() => {
-    clearPendingReload();
-    const fire = () => {
-      if (mapFingerIsDown()) {
-        pendingReload.current = setTimeout(fire, FINGER_RECHECK_MS);
-        return;
-      }
-      pendingReload.current = null;
-      const box = lastBoxRef.current;
-      if (!box) return;
-      if (
-        !reloadMoveMeetsMin(
-          lastReloadBoxRef.current,
-          box,
-          reloadMinViewportPctRef.current,
-        )
-      )
-        return;
-      void loadAt(viewportSight(box), box);
-    };
-    pendingReload.current = setTimeout(
-      fire,
-      reloadWaitMs(lastLoadAtRef.current, Date.now(), reloadIdleMsRef.current),
-    );
-  }, [clearPendingReload, loadAt]);
-
-  const onFirstViewport = useCallback(
-    (box: ViewportBox) => {
-      lastBoxRef.current = box;
-      void loadAt(viewportSight(box), box);
-    },
-    [loadAt],
-  );
-
-  // No map, no first viewport: load the rail from the visitor's point instead.
-  const onMapFailed = useCallback(() => {
-    if (lastFetchedCenter.current) return;
-    void loadAt(chosen ?? locationRef.current ?? DISTRITO_TEC_POINT, null);
-  }, [chosen, loadAt]);
-
-  // Try again after a failed load.
-  const retryCatalog = () => {
-    clearPendingReload();
-    const box = lastBoxRef.current;
-    const at = box ? viewportSight(box) : lastFetchedCenter.current;
-    if (at) void loadAt(at, box);
-  };
-
-  const onUserViewport = useCallback(
-    (box: ViewportBox, meta: ViewportMeta) => {
-      markViewport(box);
-      if (meta.resized) {
-        // A resize is not the visitor's move (MESITA-2510).
-        if (moveUnservedRef.current) armIdleReload();
-        return;
-      }
-      if (meta.programmatic) {
-        // A move the page made does not reload; rebase the origin.
-        lastFetchedCenter.current = viewportSight(box);
-        clearPendingReload();
-        return;
-      }
-      userMovedRef.current = true;
-      moveUnservedRef.current = true;
-      setCity(null);
-      armIdleReload();
-    },
-    [armIdleReload, clearPendingReload, markViewport],
-  );
-
-  useEffect(() => () => clearPendingReload(), [clearPendingReload]);
-
-  // A family chip changes the Area pool (`loadAt` changes with it).
-  useEffect(() => {
-    if (!lastFetchedCenter.current || !lastBoxRef.current) return;
-    clearPendingReload();
-    void loadAt(viewportSight(lastBoxRef.current), lastBoxRef.current);
-  }, [clearPendingReload, loadAt]);
 
   // A GPS FIX MOVES THE BLUE DOT, NOT THE MAP (MESITA-2440).
   const firstFixSeen = useRef(location !== null);
@@ -447,7 +255,7 @@ export function SearchClient({
           void loadAt(fix, boxAtSight(lastBoxRef.current, fix));
         }
       },
-      [askCamera, chosen, clearPendingReload, loadAt],
+      [askCamera, chosen, clearPendingReload, lastBoxRef, lastFetchedCenter, loadAt],
     ),
   );
 
@@ -611,65 +419,7 @@ export function SearchClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogKey, railShown]);
 
-  // THE CLEAR WINDOW (MESITA-3020): the map between the chip row's foot and
-  // the card rail's top, measured live into CSS variables, never React state
-  // (MESITA-3035).
-  const mapFrameRef = useRef<HTMLDivElement | null>(null);
-  const clearInsetsRef = useRef<{ top: number; bottom: number } | null>(null);
-  useLayoutEffect(() => {
-    const frame = mapFrameRef.current;
-    if (!frame) return;
-    const measure = () => {
-      const box = frame.getBoundingClientRect();
-      if (box.height <= 0) return;
-      const last = clearInsetsRef.current;
-      const root = frame.parentElement ?? frame;
-      // DISCOVER (MESITA-6686): on every width the bar row covers the map's
-      // top and the carousel its foot.
-      // From md the city chips sit under the bar: the top edge is theirs.
-      const chips = root.querySelector<HTMLElement>("[data-search-city-chips]");
-      const barRow =
-        chips && chips.getBoundingClientRect().height > 0
-          ? chips
-          : root.querySelector<HTMLElement>("[data-search-bar-row]");
-      const barBox = barRow?.getBoundingClientRect();
-      const top =
-        barBox && barBox.height > 0
-          ? barBox.bottom - box.top
-          : (last?.top ?? 0);
-      // From md the places sit in the column beside the map: no carousel.
-      const wideNow = window.matchMedia("(min-width: 48rem)").matches;
-      const rail = wideNow
-        ? null
-        : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
-      const railBox = rail?.getBoundingClientRect();
-      const bottom = wideNow
-        ? 0
-        : railBox && railBox.height > 0
-          ? box.bottom - railBox.top
-          : (last?.bottom ?? 0);
-      clearInsetsRef.current = { top, bottom };
-      if (
-        setSightFrame({
-          top: top / box.height,
-          bottom: 1 - bottom / box.height,
-          left: 0,
-          right: 1,
-        })
-      ) {
-        writeSightFrameVars(frame, getSightFrame());
-      }
-    };
-    writeSightFrameVars(frame, getSightFrame());
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(frame);
-    for (const sel of ["[data-search-bar-row]", "[data-search-city-chips]", "[data-search-rail-cards]"]) {
-      const el = (frame.parentElement ?? frame).querySelector(sel);
-      if (el) ro.observe(el);
-    }
-    return () => ro.disconnect();
-  }, [searchMode, catalogLoading]);
+  const mapFrameRef = useClearWindow(searchMode, catalogLoading);
 
   return (
     // DISCOVER. Below md (MESITA-6686) the map fills the page; the bar and
