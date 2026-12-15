@@ -12,7 +12,9 @@
 //
 // Scope is re-verified server-side: the calling line must belong to the place
 // (places.phone or the reservation_target endpoint), and only that place's
-// book is searched. Auth: anon bearer + x-agent-secret.
+// book is searched. No usable caller number (under 10 digits): 200
+// { verified: false }; no clue and no code: 400. Auth: anon bearer +
+// x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

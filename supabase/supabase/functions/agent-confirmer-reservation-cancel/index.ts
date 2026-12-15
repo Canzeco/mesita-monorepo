@@ -3,10 +3,12 @@
 // Caller = eleven-a2: the b2c OUTBOUND Confirmer. On the confirmation call the
 // guest may simply cancel — this records it:
 //
-//   { reference_code, reason? }
+//   { reference_code, reason?, run_id? }   (run_id: an orphaned run writes nothing)
 //
 // state → cancelled, cancelled_by = consumer (it is the guest's decision,
-// captured by the agent). Auth: anon bearer + x-agent-secret.
+// captured by the agent). Answers { ok, cancelled, reference_code,
+// place_notified } · 404 unknown code · a refusal from cancelRefusalReply.
+// Auth: anon bearer + x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

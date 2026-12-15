@@ -2,7 +2,7 @@
 //
 // Naming: caller-verb-words. Caller = eleven-agent — the ElevenLabs
 // Reservationist calling home MID-CONVERSATION as a server tool (webhook on the
-// agent), the same vendor-caller family as stripe-webhook-* / twilio-*. This is
+// agent), the same vendor-caller family as the webhook-* doors. This is
 // how "connect ElevenLabs to Supabase" works in Mesita: the agent never touches
 // the DB — it calls an EF, like every other client.
 //
@@ -15,7 +15,10 @@
 // The name search is gone (MESITA-3973): this tool serves a3's unknown-number
 // lane, and a name let any caller hear another guest's table ("la reservación
 // a nombre de Juan Pérez"). A known caller hears only their own tickets
-// (a3_verify_caller); a place searches only its own (a4_find_reservation).
+// (agent-caller-identify); a place searches only its own
+// (agent-place-reservation-find).
+//
+// Answers { ok: true, found, tickets } · 400 no 8-digit code · 500 a failed read.
 //
 // Auth (two locks):
 //   1. Gateway verify_jwt — the tool sends `Authorization: Bearer <anon key>`
