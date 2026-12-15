@@ -51,7 +51,7 @@ import {
 } from "./cashback.ts";
 import { MESITA_FEE_BPS_VOUCHER, VOUCHER_BASE_MAX_CENTS, VOUCHER_BASE_MIN_CENTS, VOUCHER_PRICE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, voucherPriceConfigFrom } from "./money.ts";
 import { errorMessage } from "../core/errors.ts";
-import { type FeeTerms, readFeeInput } from "../business/credit-lines.ts";
+import { type FeeTerms, readFeeInput } from "../business/credit-lines-catalog.ts";
 
 function internal(where: string, err: unknown): Response {
   const requestId = crypto.randomUUID();

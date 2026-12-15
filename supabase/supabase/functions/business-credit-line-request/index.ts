@@ -60,7 +60,8 @@ import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { creditLineError, parseCreditLineRequest } from "../_shared/business/credit-lines.ts";
+import { creditLineError } from "../_shared/business/credit-lines.ts";
+import { parseCreditLineRequest } from "../_shared/business/credit-lines-parse.ts";
 import { sendCreditLineRequest } from "../_shared/business/credit-line-send.ts";
 
 serveJson("business-credit-line-request", async (req) => {

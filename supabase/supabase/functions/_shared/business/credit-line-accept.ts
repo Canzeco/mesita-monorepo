@@ -34,13 +34,12 @@ import {
   type AcceptWriteResult,
   CREDIT_LINE_COLUMNS,
   CREDIT_TERMS_VERSION,
-  type CreditLineAccept,
   type CreditLineErrorCode,
   creditLineError,
   type CreditLineRow,
-  lineState,
-  lineViews,
 } from "./credit-lines.ts";
+import type { CreditLineAccept } from "./credit-lines-parse.ts";
+import { lineState, lineViews } from "./credit-lines-views.ts";
 
 export type AcceptDeps = {
   /** owner or Mesita staff (canManage) */

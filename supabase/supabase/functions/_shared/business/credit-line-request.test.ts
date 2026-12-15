@@ -1,16 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type NewLine, type RequestDeps, requestCreditLine } from "./credit-line-request.ts";
-import {
-  CREDIT_LINE_ERRORS,
-  CREDIT_TERMS_VERSION,
-  type CreditLineRow,
-  creditQuestions,
-  lineViews,
-  markCatalogOptions,
-  parseCreditLineRequest,
-  type SizeHistoryLine,
-  sizeOpening,
-} from "./credit-lines.ts";
+import { CREDIT_LINE_ERRORS, CREDIT_TERMS_VERSION, type CreditLineRow } from "./credit-lines.ts";
+import { creditQuestions, markCatalogOptions, type SizeHistoryLine, sizeOpening } from "./credit-lines-catalog.ts";
+import { lineViews } from "./credit-lines-views.ts";
+import { parseCreditLineRequest } from "./credit-lines-parse.ts";
 import { checkQuestionnaire, type Question, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 import { ANSWERS } from "./credit-questionnaire.test.ts";
 
@@ -454,7 +447,7 @@ Deno.test("chain: only live lines in the place's currency are in the chain, in s
 });
 
 Deno.test("fee inputs: 0 ≤ min ≤ current ≤ max ≤ 20 %, absent keeps the saved one", async () => {
-  const { readFeeInput } = await import("./credit-lines.ts");
+  const { readFeeInput } = await import("./credit-lines-catalog.ts");
   const saved = { min_bps: 200, max_bps: 1000, fee_bps: 500 };
   assertEquals(readFeeInput({}, saved), { ok: true, fee: saved, changed: false });
   assertEquals(readFeeInput({ voucher_fee_bps: 700 }, saved), { ok: true, fee: { ...saved, fee_bps: 700 }, changed: true });

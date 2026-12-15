@@ -9,17 +9,10 @@ import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts"
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { fxStore, usdRate } from "./fx.ts";
-import {
-  CREDIT_LINE_COLUMNS,
-  type CreditLineRequest,
-  type CreditLineRow,
-  creditLineError,
-  insertCreditLine,
-  lineViews,
-  readCreditTerms,
-  readFeeTerms,
-  type SizeHistoryLine,
-} from "./credit-lines.ts";
+import { CREDIT_LINE_COLUMNS, type CreditLineRow, creditLineError, insertCreditLine } from "./credit-lines.ts";
+import type { CreditLineRequest } from "./credit-lines-parse.ts";
+import { lineViews } from "./credit-lines-views.ts";
+import { readCreditTerms, readFeeTerms, type SizeHistoryLine } from "./credit-lines-catalog.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
