@@ -14,14 +14,15 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places` | Places | signed in | Your places, the one you are working on, Add a place |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
-| `/account` | Account | signed in | Your Google email, Sign out, Language |
-| `/places/<id>/customers` | Customers | owner, staff | Every guest with money or a like at the place |
-| `/places/<id>/views` | Views | owner, staff | Every open, like and share of the place |
-| `/places/<id>/visits` | Visits | owner, staff | Bills and how they were paid |
-| `/places/<id>/vouchers` | Vouchers | owner, staff | Vouchers guests bought |
-| `/places/<id>/bids` | Bids | owner, staff | Live bids, waiting for an answer (flag `bids`); where a place opens |
-| `/places/<id>/past-bids` | Past bids | owner, staff | Every bid sent and the four numbers (flag `bids`) |
-| `/places/<id>/gifts` | Gifts | owner, staff | Credit guests sent to friends here |
+| `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
+| `/account` | Account | signed in | Your Google email, Sign out, Language, your places, Open Mesita |
+| `/places/<id>/customers` | Customers | owner, editors, staff | Every guest with money or a like at the place |
+| `/places/<id>/views` | Views | team | Every open, like and share of the place |
+| `/places/<id>/visits` | Visits | team | Bills and how they were paid |
+| `/places/<id>/vouchers` | Vouchers | owner, editors, staff | Vouchers guests bought |
+| `/places/<id>/bids` | Bids | team (viewers cannot Accept) | Live bids, waiting for an answer (flag `bids`); where a place opens |
+| `/places/<id>/past-bids` | Past bids | team | Every bid sent and the four numbers (flag `bids`) |
+| `/places/<id>/gifts` | Gifts | owner, editors, staff | Credit guests sent to friends here |
 | `/places/<id>/payouts` | Payouts | owner, staff | Stripe payouts to the bank |
 | `/places/<id>/money` | Card payments | owner, staff | Stripe card charges (no menu row) |
 | `/places/<id>/profile` | Profile | team | The place editor and Preview |
@@ -31,7 +32,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
-"Team" means the owner, editors, viewers and staff. The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
+"Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
 
 ## Topics
 

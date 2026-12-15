@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
 
 // The account (MESITA-3123): one person's Google sign-in. Places and accounts
-// are the only layers; each place's team lives in that place's Settings.
+// are the only layers; each place's team lives on that place's General page.
 // Nothing here is billed: Mesita never charges a place (MESITA-5423).
 //
 // Full width, the console's settings rows (MESITA-6781). A failed identity read still
