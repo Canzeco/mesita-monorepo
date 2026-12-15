@@ -71,7 +71,7 @@ jobs:
               # that touches only apps/** must still run them. Anything a
               # supabase test reads belongs in this filter (MESITA-5980):
               # `app-ef-calls-exist.test.ts` and `offer-package.test.ts` read
-              # web-landing, the twin tests and `offer-lists.test.ts` read
+              # web-landing, the twin tests and `bids.test.ts` read
               # packages/place-profile, `mirror.test.ts` reads elevenlabs/,
               # `leftover-efs.test.ts` reads supabase-deploy.yml and
               # `place-families-parity.test.ts` scans every workflow.
