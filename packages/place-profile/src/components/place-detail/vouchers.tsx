@@ -15,7 +15,7 @@ import { type Basket, basketItems, basketTotals, listedProducts, type ReceiptLin
 import { pesos } from "./voucher-money";
 
 export { CreditsHowItWorks } from "./offers-how-it-works";
-export { BASKET_MAX, basketItems } from "./voucher-basket";
+export { basketItems } from "./voucher-basket";
 export { payGetAmounts, pesos, readyClock } from "./voucher-money";
 
 // THE PREPAYMENT OFFERS: ONE ROW PER PACK AND ONE PAY BAR. The packs are the
