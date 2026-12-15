@@ -39,7 +39,7 @@ The sender can also see an open link again: `consumer-gift-link-get` opens the k
 
 ## What the place sees
 
-The place's Business app has a Gifts page for gifts at the place (`src/app-business/business/place/[placeId]/gifts.tsx` in `apps/mobile`); a claim or a take-back moves it live (`tellPlace`). The gift's amount never changes the place's outstanding: it moves between two guests' balances. [Business app › Monitor](../business-app/monitor.md).
+The place's Business app has a Gifts page for gifts at the place (`apps/mobile/business/src/app/business/place/[placeId]/gifts.tsx`); a claim or a take-back moves it live (`tellPlace`). The gift's amount never changes the place's outstanding: it moves between two guests' balances. [Business app › Monitor](../business-app/monitor.md).
 
 ## Limits
 

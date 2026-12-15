@@ -138,6 +138,12 @@ function appsReferencing(
   return hits;
 }
 
+/** An app's source folders: the phone apps are one workspace of three,
+ *  shared/, consumer/ and business/ (apps/mobile, MESITA-6935). */
+const appSrcDirs = (app: string): URL[] =>
+  (app === "mobile" ? ["shared/src/", "consumer/src/", "business/src/"] : ["src/"])
+    .map((dir) => new URL(`apps/${app}/${dir}`, REPO_ROOT));
+
 Deno.test("EF-NAME-IS-THE-ACL: an <actor>-web-* function is referenced only from its own app(s)", async () => {
   const efNames = await efActorPrefixes();
   const allApps = [...new Set(Object.values(ACTOR_APPS).flat())];
@@ -148,10 +154,10 @@ Deno.test("EF-NAME-IS-THE-ACL: an <actor>-web-* function is referenced only from
   const appSources = new Map<string, string[]>();
   for (const app of allApps) {
     const files: string[] = [];
-    for await (
-      const text of walkSourceFiles(new URL(`apps/${app}/src/`, REPO_ROOT))
-    ) {
-      files.push(text);
+    for (const dir of appSrcDirs(app)) {
+      for await (const text of walkSourceFiles(dir)) {
+        files.push(text);
+      }
     }
     appSources.set(app, files);
   }

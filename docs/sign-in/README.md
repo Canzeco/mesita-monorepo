@@ -4,7 +4,7 @@ Sign-in is how a person becomes a known guest in the Mesita phone app. There are
 
 The phone code is the part Mesita runs itself. Auth makes and checks the code; its Send SMS hook, the Edge Function `webhook-auth-sms-send`, hands the code to Twilio, records each text's delivery, and guards against abuse with a country list and per-number and daily limits. A phone number can also be added later on Me › Phone, where its code makes it Verified and a way in.
 
-The code lives in `apps/mobile/src/features/auth/` (the sign-in screens, `session.ts`, the gate model), `apps/mobile/src/features/identity/screens/onboarding-screen.tsx`, `supabase/supabase/functions/consumer-phone-signin/`, `webhook-auth-sms-send`, `webhook-twilio-sms-status` and `_shared/consumers/sign-in-code.ts`. The guest account itself is [Consumers](../consumers/README.md); the Business and Admin doors are [Business app](../business-app/README.md) and [Admins](../admins/README.md).
+The code lives in `apps/mobile/shared/src/features/auth/` (the sign-in screens, `session.ts`, the gate model), `apps/mobile/shared/src/features/identity/screens/onboarding-screen.tsx`, `supabase/supabase/functions/consumer-phone-signin/`, `webhook-auth-sms-send`, `webhook-twilio-sms-status` and `_shared/consumers/sign-in-code.ts`. The guest account itself is [Consumers](../consumers/README.md); the Business and Admin doors are [Business app](../business-app/README.md) and [Admins](../admins/README.md).
 
 ## Topics
 

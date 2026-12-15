@@ -3,11 +3,16 @@ import { join } from "node:path";
 
 import { forcedFetch, forcedPairState, forcePairState, PAIR_STATES_ON, readPairState } from "@/lib/pair-state";
 
-const { build } = JSON.parse(readFileSync(join(__dirname, "../../eas.json"), "utf8"));
+const builds = ["consumer", "business"].map(
+  (app) => [app, JSON.parse(readFileSync(join(__dirname, `../../../${app}/eas.json`), "utf8")).build] as const,
+);
 
-test.each(["preview", "production"])("the %s profile (TestFlight, the store) never sets the constant", (profile) => {
-  expect(build[profile].env).not.toHaveProperty("EXPO_PUBLIC_PAIR_STATES");
-});
+test.each(builds.flatMap(([app, build]) => ["preview", "production"].map((profile) => [app, profile, build] as const)))(
+  "%s's %s profile (TestFlight, the store) never sets the constant",
+  (_app, profile, build) => {
+    expect(build[profile].env).not.toHaveProperty("EXPO_PUBLIC_PAIR_STATES");
+  },
+);
 
 test("without the constant nothing can be forced", () => {
   expect(PAIR_STATES_ON).toBe(false);

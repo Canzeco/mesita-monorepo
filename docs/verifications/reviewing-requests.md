@@ -15,7 +15,7 @@ Each row reads top to bottom: the place's name (a link to its Admin page in Busi
 
 ## Deciding: the place's Admin page
 
-The Admin page is staff only: `apps/web-business/src/app/(console)/places/[id]/admin/page.tsx` on the web (an owner who opens it lands on Profile), and `apps/mobile/src/features/business/screens/admin-screen.tsx` on the phone. Its **Verification** card ("Requests to run this place, and reports from the claim window. Approve or reject each.") reads `business-verifications-list` with `place_id`, which returns the place's live seats and its pending requests, oldest first, each with the person's phone, handle and member number. A tag counts what waits. The web card is `apps/web-business/src/components/admin/VerificationQueue.tsx`.
+The Admin page is staff only: `apps/web-business/src/app/(console)/places/[id]/admin/page.tsx` on the web (an owner who opens it lands on Profile), and `apps/mobile/business/src/features/business/screens/admin-screen.tsx` on the phone. Its **Verification** card ("Requests to run this place, and reports from the claim window. Approve or reject each.") reads `business-verifications-list` with `place_id`, which returns the place's live seats and its pending requests, oldest first, each with the person's phone, handle and member number. A tag counts what waits. The web card is `apps/web-business/src/components/admin/VerificationQueue.tsx`.
 
 Each request is one card: the name and role, "Asked <date>", the person's phone, handle and member number, a WhatsApp link, the note in a quiet box, a field "Note to the guest (shown if you reject)", then **Approve** and **Reject**.
 

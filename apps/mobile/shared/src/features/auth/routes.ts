@@ -49,7 +49,7 @@ export const ME_PAGES: readonly string[] = [
   "saved",
 ];
 
-/** Who may open which of Mesita Business's root screens (`src/app-business`,
+/** Who may open which of Mesita Business's root screens (`business/src/app`,
  *  docs/mobile-app/two-apps.md); its layout renders from this table and
  *  rules.test.ts walks the tree against it. Any signed-in account enters the
  *  frame, a finished guest profile or not. */

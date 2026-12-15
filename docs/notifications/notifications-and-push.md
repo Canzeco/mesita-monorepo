@@ -4,7 +4,7 @@ A push is the phone's copy of one Me › Notifications row. Every push to a pers
 
 ## A phone registers
 
-The phone app (`apps/mobile/src/features/notifications/push.ts`) sends this install's Expo push token to `consumer-push-register` whenever the phone already allows notifications, without a tap: when the app starts or a member signs in, when it comes back to the front (someone who just turned notifications on in Settings), when the phone's languages change, and when Expo rolls the token. The same token and languages are sent once per run. Only a member registers: an account still in onboarding is anonymous to the server. A failed registration is reported to Sentry as `push_register` with its reason.
+The phone app (`apps/mobile/shared/src/features/notifications/push.ts`) sends this install's Expo push token to `consumer-push-register` whenever the phone already allows notifications, without a tap: when the app starts or a member signs in, when it comes back to the front (someone who just turned notifications on in Settings), when the phone's languages change, and when Expo rolls the token. The same token and languages are sent once per run. Only a member registers: an account still in onboarding is anonymous to the server. A failed registration is reported to Sentry as `push_register` with its reason.
 
 `consumer-push-register` (body `{ install_id, token, locale?, app? }`) is the only way in, through `_shared/consumers/push-tokens.ts`, the one writer of `consumer_push_tokens`:
 

@@ -10,7 +10,7 @@
 //
 // TOKENS: every Tailwind value packages/place-profile/src writes (colours,
 // corner radii, shadows, type sizes) against the phone's tokens
-// (apps/mobile/src/theme.ts, which reads design-tokens.ts and the
+// (apps/mobile/shared/src/theme.ts, which reads design-tokens.ts and the
 // generated brand.ts). A web value with no equal phone token is a difference.
 // The reverse is not listed: the phone's theme serves every guest screen, not
 // only the place screen. Radii and named shadows resolve through the host's
@@ -18,7 +18,7 @@
 // host) and otherwise through Tailwind v4's defaults.
 //
 // WORDS: the place catalog (packages/place-profile/src/i18n/catalog.ts, the
-// phone's copy in apps/mobile/src/generated/shared/i18n) against the
+// phone's copy in apps/mobile/shared/src/generated/shared/i18n) against the
 // phone. Each catalog key either side names as a string literal outside the
 // catalog and its tests; a key one side reads and the other never does is a
 // difference. A phone `place.*` key whose English is word for word a catalog
@@ -64,7 +64,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 const root = join(import.meta.dirname!, "..");
-const PHONE = "apps/mobile/src";
+const PHONE = "apps/mobile/shared/src";
 const WEB = "packages/place-profile/src";
 const HOST_CSS = "apps/web-business/src/app/globals.css";
 const read = (path: string) => Deno.readTextFileSync(join(root, path));
@@ -361,7 +361,10 @@ function readInputs(): Inputs {
     brand: read(`${PHONE}/generated/brand.ts`),
     hostCss: read(HOST_CSS),
     web: sources(WEB, (p) => p === `${WEB}/i18n/catalog.ts`),
-    phone: sources(PHONE, (p) => p === `${PHONE}/generated/shared/i18n/catalog.ts`),
+    // Both phone apps' code: the shared folder and each app's own (MESITA-6935).
+    phone: [PHONE, "apps/mobile/consumer/src", "apps/mobile/business/src"].flatMap((dir) =>
+      sources(dir, (p) => p === `${PHONE}/generated/shared/i18n/catalog.ts`)
+    ),
     catalog: read(`${WEB}/i18n/catalog.ts`),
     locales,
   };

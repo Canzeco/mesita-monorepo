@@ -8,11 +8,11 @@
 
 Every file is read as text, never imported (`theme.ts` imports React Native), with comments stripped first.
 
-- **Colours:** every Tailwind colour a place-profile class writes (`bg-[#00D66F]`, `text-emerald-600`, `/15` opacity included) against the values of `colors` in `apps/mobile/src/theme.ts`, with `WEB_COLORS` and `BRAND` resolved. A palette step resolves through the script's `PALETTE` (Tailwind v4, as hex); a step the web starts using and `PALETTE` lacks is printed as unresolved.
+- **Colours:** every Tailwind colour a place-profile class writes (`bg-[#00D66F]`, `text-emerald-600`, `/15` opacity included) against the values of `colors` in `apps/mobile/shared/src/theme.ts`, with `WEB_COLORS` and `BRAND` resolved. A palette step resolves through the script's `PALETTE` (Tailwind v4, as hex); a step the web starts using and `PALETTE` lacks is printed as unresolved.
 - **Radii:** each `rounded-<step>` the web uses, resolved through the host's `--radius` (`apps/web-business/src/app/globals.css`; the other web hosts set the same value), against `radius.<step>`. Plain `rounded` is Tailwind's fixed 4px against `radius.base`.
 - **Shadows:** each `shadow-<step>`, the host's `--shadow-<step>` or Tailwind's default, against `shadow` in `theme.ts`.
 - **Type:** each `text-<step>` against the phone's `text.<step>` (size and line height); an arbitrary size (`text-[13px]`) against every font size the phone's theme defines.
-- **Words:** each key of the place catalog (`packages/place-profile/src/i18n/catalog.ts`, copied to `apps/mobile/src/generated/shared/i18n/catalog.ts`) that one side names and the other never does; the catalog's languages against the phone's locales; a phone `place.*` key missing in one locale; a phone `place.*` English sentence that is word for word a catalog sentence.
+- **Words:** each key of the place catalog (`packages/place-profile/src/i18n/catalog.ts`, copied to `apps/mobile/shared/src/generated/shared/i18n/catalog.ts`) that one side names and the other never does; the catalog's languages against the phone's locales; a phone `place.*` key missing in one locale; a phone `place.*` English sentence that is word for word a catalog sentence.
 
 Only web → phone is listed for tokens: the phone's theme serves every guest screen, so a phone token the place screen never uses is not drift.
 

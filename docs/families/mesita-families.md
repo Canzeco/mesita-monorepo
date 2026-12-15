@@ -15,7 +15,7 @@ The catalog is the table `public.place_families`, seeded by `seed_place_families
 
 **Labels and slugs.** Each label is one word a guest says, at most nine letters so Home's family column draws it on one line; Restaurants is the one exception. A slug never changes when its label does: `quick_bite` reads Quick, `sweet` reads Dessert, `drinks` reads Bar, `night_out` reads Club.
 
-**Pictures.** Each family has an emoji in the table, shown on the family row and in Admin. The phone draws each family as a Fluent Emoji Flat picture (`apps/mobile/src/components/family-pictures.ts`), the same on Home's and Search's chips and in the place's Tags box. No Google category wears a family's emoji.
+**Pictures.** Each family has an emoji in the table, shown on the family row and in Admin. The phone draws each family as a Fluent Emoji Flat picture (`apps/mobile/shared/src/components/family-pictures.ts`), the same on Home's and Search's chips and in the place's Tags box. No Google category wears a family's emoji.
 
 ## What each family means
 

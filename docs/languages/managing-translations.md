@@ -9,7 +9,7 @@ This page is the working half of the translation system: how a sentence, a names
 - **The glossary words stay English.** Navigation, buttons, tabs, product names and ticket statuses read the same English word in every language ([The glossary](glossary.md)).
 - **Slots, never amounts.** A sentence names a slot (`{{amount}}`, or `{amount}` in place-profile and the push catalog) and the code fills it with `moneyLabel`'s text. A translation keeps every slot English has, and its written MX$ and US$.
 - **One source per sentence.** Words two apps share are written once and copied by a script, never retyped (below).
-- **Generated copies are never hand-edited.** Anything under `apps/mobile/src/generated/` is rewritten by `deno task sync-shared`.
+- **Generated copies are never hand-edited.** Anything under `apps/mobile/shared/src/generated/` is rewritten by `deno task sync-shared`.
 - **The server answers with codes.** An Edge Function never translates a refusal; the client keys its catalog by the `code` ([The server's language](server-language.md)).
 - **Spanish is Mexican, informal, Spanglish by design** ([The Spanish the product uses](spanish-words.md)).
 
@@ -36,8 +36,8 @@ The repo has no shared JavaScript workspace: every app is its own install root. 
 
 | Source (edit here) | Copy (never edit) | Who reads the copy |
 |---|---|---|
-| `apps/web-business/src/i18n/locales/**` | `apps/mobile/src/generated/business/i18n/**` | the phone's Business side, through `useBusinessT` |
-| `packages/place-profile/src/i18n/catalog.ts` | `apps/mobile/src/generated/shared/i18n/catalog.ts` | the phone's place screen, through `usePlaceT` |
+| `apps/web-business/src/i18n/locales/**` | `apps/mobile/business/src/generated/business/i18n/**` | the phone's Business side, through `useBusinessT` |
+| `packages/place-profile/src/i18n/catalog.ts` | `apps/mobile/shared/src/generated/shared/i18n/catalog.ts` | the phone's place screen, through `usePlaceT` |
 | `packages/place-profile/src/lib/ticket-catalog.ts` | `_shared/tickets/catalog.ts` and the phone's copy | every ticket status label |
 | `packages/place-profile/src/lib/money.ts` | `_shared/core/money-label.ts` and the phone's copy | the one money format, in every sentence |
 
@@ -48,10 +48,10 @@ The guest web and the Business Console import `@mesita/place-profile` directly, 
 A fourth language touches every place that lists the three codes. None of it is automatic:
 
 - **Catalogs**: a new file beside each `en.json` in the phone, the guest web, the waiter page and each console namespace; a new map in `PLACE_PROFILE_CATALOGS` and its `PlaceProfileLocale` type; a new block in `PUSH_TEXT`.
-- **The picks**: the language lists and base-language mapping in `apps/mobile/src/lib/i18n/language.ts`, `apps/web-landing/src/i18n/language.ts`, `apps/web-business/src/i18n/languages.ts` and `apps/web-service/src/i18n/languages.ts`; each Language row's options.
+- **The picks**: the language lists and base-language mapping in `apps/mobile/shared/src/lib/i18n/language.ts`, `apps/web-landing/src/i18n/language.ts`, `apps/web-business/src/i18n/languages.ts` and `apps/web-service/src/i18n/languages.ts`; each Language row's options.
 - **The server**: `GUEST_LOCALES` (`_shared/consumers/consumer-doc-patch.ts`), `pushLocaleOf` (`push-text.ts`), `QUESTIONNAIRE_LANGUAGES` (`_shared/business/credit-questionnaire.ts`) and the credit-line emails (`_shared/admin/credit-line-notify.ts`).
 - **The database**: a migration widening the CHECK constraints `consumers_locale_known` and `consumer_push_tokens_locale_known`.
-- **iOS**: a file in `apps/mobile/locales/` and a line in `app.config.ts`'s `locales`, for the permission prompts.
+- **iOS**: a file in `apps/mobile/consumer/locales/` and a line in `app.config.ts`'s `locales`, for the permission prompts.
 - **Config-held legal lines**: `CHECKOUT_COPY_LANGS` holds only `en` and `es`; any other language falls back to the package's built-in defaults.
 
 `check-glossary` finds a new catalog file on its own, so the new language is held to English's keys and the glossary the day it lands.

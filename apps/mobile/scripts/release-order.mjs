@@ -7,10 +7,10 @@ export const MIN_REACH_SHARE = 0.9;
 
 const HOLD = "Store release 1 has not shipped. MOBILE_MIN_CONTRACT stays unset.";
 
-/** @param {string} source src/lib/build.ts */
+/** @param {string} source shared/src/lib/build.ts */
 export function readContract(source) {
   const found = source.match(/export const CONTRACT = (\d+);/);
-  if (!found) throw new Error("src/lib/build.ts has no CONTRACT number");
+  if (!found) throw new Error("shared/src/lib/build.ts has no CONTRACT number");
   return Number(found[1]);
 }
 

@@ -1108,10 +1108,11 @@ for (const [app, tile] of Object.entries(brand.appIcons)) {
 // the pink colors the mark and nothing else) and its type from a
 // typed module. Sizes are points and weights are React Native's strings. The
 // Beta tag goes with them, as numbers: the phone draws it with its own views.
+// The phone apps share one module: apps/mobile/shared/src (MESITA-6935).
 for (const app of brand.targets.native) {
   const body = TYPE.body.family;
   await write(
-    `apps/${app}/src/generated/brand.ts`,
+    `apps/${app}/shared/src/generated/brand.ts`,
     `// ${FILE_NOTICE}\n\n` +
       `export const BRAND = { pink: "${PINK}" } as const;\n\n` +
       `export const BRAND_TYPE = {\n` +

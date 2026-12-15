@@ -20,7 +20,7 @@ The tag is type, not outlines: the body family (Inter), semibold, tracking 0.02e
 
 - `svg/beta-tag`, `svg/wordmark-beta` (minimum 170px wide) and `svg/logo-horizontal-beta` (minimum 231px wide), in the four fills, with public copies in every web app;
 - `MesitaBetaTag.tsx` and `BRAND_BETA_TAG` (in `brand-data.ts`) for every web app given them;
-- `BRAND_BETA_TAG` in `apps/mobile/src/generated/brand.ts`.
+- `BRAND_BETA_TAG` in `apps/mobile/shared/src/generated/brand.ts`.
 
 At those minimum widths the tag reaches its 10px floor. Below them, and at the wordmark's own minimum size, use the component, which holds the tag at 10px while the wordmark keeps shrinking. In the SVG files the word is live Inter with its width pinned by `textLength`, so a file loaded as an image on a machine without Inter draws a fallback face inside the same pill; on a screen, prefer the component. No PNG or PDF of the tagged lockups exists.
 

@@ -61,7 +61,7 @@ Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonu
 
 - **Temperature** (`params.mix.temperature`, one per mode) is keyed noise on rank: each place's weight falls with its rank, and the noise is a hash of the seed and the place id, so the same seed gives the same list. 0 keeps the ranked order exactly; a small value keeps the order among unseen places; larger values mix the top; very large is close to random.
 - **Seen** (`packages/place-profile/src/lib/home-seen.ts`, shared with the phone): the first 5 cards of the first page count as shown, once per reload. A rank sends the ids shown at least once, most recent first, at most 40, with `seenV: 2`. The list is kept only on the device (key `mesita.home-seen.v1`, at most 200 ids). A request without `seenV: 2` instead sinks ids shown 3 or more times to the end of the first page.
-- **When the phone reloads** (`apps/mobile/src/features/discovery/reload.ts`): a cold start, a pull-to-refresh, coming back after 30 minutes or more, or a move past 300 m. A remount, switching a chip back or retrying after an error keeps the order. A pull keeps the old list until the new first page arrives.
+- **When the phone reloads** (`apps/mobile/shared/src/features/discovery/reload.ts`): a cold start, a pull-to-refresh, coming back after 30 minutes or more, or a move past 300 m. A remount, switching a chip back or retrying after an error keeps the order. A pull keeps the old list until the new first page arrives.
 
 ## Caching
 

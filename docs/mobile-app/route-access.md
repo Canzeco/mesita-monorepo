@@ -4,7 +4,7 @@ The file tree says which screens exist; one layout says who may enter them. The 
 
 ## The gates
 
-The guards live in one file, `src/app/_layout.tsx`. It reads `gate`, `signedIn` and `member` from `auth` (`useGate`).
+The guards live in one file, `consumer/src/app/_layout.tsx`. It reads `gate`, `signedIn` and `member` from `auth` (`useGate`).
 
 | Gate | Set by | Sees |
 | --- | --- | --- |
@@ -46,11 +46,11 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 
 `signedIn` means a session exists; `member` means an account past onboarding. `wall` is `/sign-in` signed out and `/onboarding` for a new account, so a link to any screen lands on the one screen that gate has. No screen inside the app checks for an account: the bar is always Home · Search · Pay · Me, and there is no "Sign in to …" card, Welcome window or signed-out view of a tab.
 
-A screen left out of the table could not be opened at all, and one in two groups would be open to the wrong people, so a jest test (`features/auth/rules.test.ts`) walks `src/app` and fails unless every root route is in exactly one group. It walks `src/app-business` the same way.
+A screen left out of the table could not be opened at all, and one in two groups would be open to the wrong people, so a jest test (`features/auth/rules.test.ts`) walks `consumer/src/app` and fails unless every root route is in exactly one group. It walks `business/src/app` the same way.
 
 ## Mesita Business
 
-Its own layout (`src/app-business/_layout.tsx`) has the same gates and renders from `BUSINESS_ROUTE_GROUPS`:
+Its own layout (`business/src/app/_layout.tsx`) has the same gates and renders from `BUSINESS_ROUTE_GROUPS`:
 
 | Group | Routes |
 | --- | --- |

@@ -15,7 +15,7 @@
 
 ## Naming a point: `consumer-geocode-reverse`
 
-The phone's Location page calls it to name the area under Current location (`reverseGeocodeHere` in `apps/mobile/src/features/discovery/api.ts`), so the row reads "Current location · Tecnológico". mesita.ai never calls it, because every web visitor is signed out and the anonymous gate keeps it quiet; a point picked on the web map reads "Pinned spot".
+The phone's Location page calls it to name the area under Current location (`reverseGeocodeHere` in `apps/mobile/shared/src/features/discovery/api.ts`), so the row reads "Current location · Tecnológico". mesita.ai never calls it, because every web visitor is signed out and the anonymous gate keeps it quiet; a point picked on the web map reads "Pinned spot".
 
 **Request**: `POST { lat, lng }`. The point is snapped to 3 decimals (about 110 m) and the answer filtered to neighbourhood, sublocality and locality. The `pin` precision, which named a retired saved pin at about 11 m, is gone; a body with any `precision` answers `bad_precision`.
 

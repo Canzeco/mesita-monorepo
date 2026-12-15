@@ -4,7 +4,7 @@ A guest can put their confirmed Mesita tables in Google Calendar, Apple Calendar
 
 ## Where the guest finds it
 
-- **Me › Settings › Integrations**, whose first rows are the calendars (`Calendars` in `apps/mobile/src/features/settings/components/calendars.tsx`, reading `features/reservations/calendar.ts`). It lists Google Calendar, Apple Calendar and Outlook, in that fixed order (`ROWS`), and no other calendar. The old address `/me/calendar` forwards there.
+- **Me › Settings › Integrations**, whose first rows are the calendars (`Calendars` in `apps/mobile/shared/src/features/settings/components/calendars.tsx`, reading `features/reservations/calendar.ts`). It lists Google Calendar, Apple Calendar and Outlook, in that fixed order (`ROWS`), and no other calendar. The old address `/me/calendar` forwards there.
 - **Add to calendar**, the button on a confirmed reservation's page while the table is still ahead, which opens the sheet Keep in your calendar (`features/reservations/screens/keep-in-calendar.tsx`). It offers the same three, the phone's own calendar first (Apple on iOS, Google elsewhere). A tap subscribes that calendar to the guest's feed, or switches a connected-but-off one back on, so every confirmed table from then on appears by itself. Once that calendar has read its link, its row reads "In your Google Calendar" over when it last synced; coming back from the calendar app, the page asks again, so a calendar that just subscribed shows at once.
 
 ## Connecting and switching off

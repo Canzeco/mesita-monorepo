@@ -4,7 +4,7 @@ The web apps deploy with the backend; an installed phone app does not. Four laye
 
 ## 1. Same-day JavaScript updates
 
-Expo Update checks on launch and on resume. The runtime version is the native fingerprint, so an update reaches only binaries with the same native code. A downloaded update applies on the next cold start, or when the app returns after 30 minutes in the background with no task open (`AWAY_MS` in `src/lib/updates.ts`), never in the middle of a task. The `update` screen applies one at once, since no task is open there. If an update crashed and the app fell back to its built-in code, that screen shows the store button and does not apply the same update again.
+Expo Update checks on launch and on resume. The runtime version is the native fingerprint, so an update reaches only binaries with the same native code. A downloaded update applies on the next cold start, or when the app returns after 30 minutes in the background with no task open (`AWAY_MS` in `shared/src/lib/updates.ts`), never in the middle of a task. The `update` screen applies one at once, since no task is open there. If an update crashed and the app fell back to its built-in code, that screen shows the store button and does not apply the same update again.
 
 ## 2. Tolerant readers
 
@@ -12,14 +12,14 @@ Added fields and new kinds never break a screen ([Data](data.md)). An answer a s
 
 ## 3. The contract: the server can refuse an old app
 
-- The app carries one integer, its contract number (`CONTRACT` in `src/lib/build.ts`, 2 today), and sends it on every call as the `x-mesita-contract` header.
+- The app carries one integer, its contract number (`CONTRACT` in `shared/src/lib/build.ts`, 2 today), and sends it on every call as the `x-mesita-contract` header.
 - `serveJson` in `supabase/supabase/functions/_shared/core/http.ts` wraps every function. Its check, `refuseOldApp`, runs only for function names starting `consumer-` and skips `OPTIONS`.
 - It compares the header with the secret `MOBILE_MIN_CONTRACT`. When the app's number is lower it answers HTTP 426 with `{ ok: false, code: "update_app", error, min_contract, seen_contract }`.
 - No header (the web) means no check. A header that is not a whole number counts as 0.
 - An unset or malformed `MOBILE_MIN_CONTRACT` means no check, so a bad secret can never lock every guest out; a malformed one also logs `min_contract_malformed`.
 - When the header is present, `serveJson` logs `{ contract, request_id }`, so a backend log line says which client called. The request id is Supabase's own `sb-request-id`.
 - The header is for compatibility only; it never grants or refuses access.
-- `update_app` is the one answer that opens the app-wide `update` screen: apply a waiting update, and if there is none or the app is still refused, show the store button. Until store release 1 (`STORE_RELEASED` in `src/lib/build.ts` is `false`) that button opens TestFlight on iOS and the Expo builds page on Android.
+- `update_app` is the one answer that opens the app-wide `update` screen: apply a waiting update, and if there is none or the app is still refused, show the store button. Until store release 1 (`STORE_RELEASED` in `shared/src/lib/build.ts` is `false`) that button opens TestFlight on iOS and the Expo builds page on Android.
 - Only a function that boots can answer 426. The test guest's refusal is 403 `test_guest`, which opens no app-wide screen.
 - Raising the minimum is changing a secret; it needs no deploy. After a raise, two probes prove it: a call with the header set to 0 must answer 426, and a call with the number production runs must not. The second catches a typo that would lock everyone out.
 

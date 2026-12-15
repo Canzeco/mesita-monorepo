@@ -6,7 +6,7 @@ Edge Functions do not translate their answers. No function reads a request's Acc
 
 A refusal carries `ok: false`, a `code` and an English `error` sentence. The bill functions, for example, build theirs with `billRefusal` from the `REFUSALS` table in `supabase/supabase/functions/_shared/bills/pay-bill-refusals.ts`. The client keys its catalog by the code:
 
-- The phone app maps codes to catalog keys with `catalogMap` (`BUY_REFUSAL`, `GIFT_LINK_REFUSAL` in `apps/mobile/src/features/pay/api.ts`; `GIFT_REFUSAL` in `features/wallet/api.ts`).
+- The phone app maps codes to catalog keys with `catalogMap` (`BUY_REFUSAL`, `GIFT_LINK_REFUSAL` in `apps/mobile/shared/src/features/pay/api.ts`; `GIFT_REFUSAL` in `features/wallet/api.ts`).
 - The waiter page reads `refusal.<code>` through `refusalText` (`apps/web-service/src/i18n/words.ts`).
 
 A code the client's catalog lacks reads the server's English sentence. So a new refusal code works in English the day it ships, and is translated when a client adds its key.
@@ -18,7 +18,7 @@ Two columns hold a language, each limited to `en`, `es-MX`, `pt-BR` or `null` by
 - **`consumers.locale`**: the guest's own choice. `consumer-profile-update` writes it; any other value is a 400 that writes nothing, and `null` means "follow the device". `consumer-profile-get` returns it with `flags.guest_language`. The valid codes are `GUEST_LOCALES` in `_shared/consumers/consumer-doc-patch.ts`.
 - **`consumer_push_tokens.locale`**: the language a phone registered with. `consumer-push-register` takes `{ install_id, token, locale? }` and stores the locale through `pushLocaleOf` (`_shared/notifications/push-text.ts`): `es-*` is `es-MX`, `pt-*` is `pt-BR`, `en-*` is `en`, and anything else is `null`. A build that sends no locale stores `null`.
 
-The phone sends its locale from `registerPush` (`apps/mobile/src/lib/push.ts`), using the same `deviceLanguage` pick as its catalogs. It registers again when the phone's languages change. When and how a phone registers is [Notifications](../notifications/notifications-and-push.md).
+The phone sends its locale from `registerPush` (`apps/mobile/shared/src/lib/push.ts`), using the same `deviceLanguage` pick as its catalogs. It registers again when the phone's languages change. When and how a phone registers is [Notifications](../notifications/notifications-and-push.md).
 
 ## Pushes
 
@@ -56,4 +56,4 @@ Each of these keeps its own words beside its code, in the three languages unless
 
 ## Dates
 
-A date the server writes into a sentence uses `dateLocale(locale)` (`_shared/core/money-label.ts`): the locale when the runtime accepts it, else `en-US`, so a bad tag never throws. The phone does the same with `dateTag` (`apps/mobile/src/lib/i18n/date-tag.ts`).
+A date the server writes into a sentence uses `dateLocale(locale)` (`_shared/core/money-label.ts`): the locale when the runtime accepts it, else `en-US`, so a bad tag never throws. The phone does the same with `dateTag` (`apps/mobile/shared/src/lib/i18n/date-tag.ts`).

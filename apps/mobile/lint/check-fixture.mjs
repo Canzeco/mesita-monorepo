@@ -19,7 +19,11 @@ const eslint = new ESLint({
   overrideConfigFile: true,
   overrideConfig: [
     ...expoConfig,
-    ...layers("./lint/fixture/src"),
+    ...layers({
+      shared: "./lint/fixture/src",
+      routes: { consumer: "./lint/fixture/src/app", business: "./lint/fixture/src/app-business" },
+      business: "./lint/fixture/src/features/business",
+    }),
     { settings: { "import/resolver": { typescript: { project: "lint/fixture/tsconfig.json" } } } },
   ],
 });
@@ -48,7 +52,7 @@ if (wrong < 10) problems.push(`only ${wrong} wrong files were linted`);
 
 // The app's own config carries every layer rule as an error.
 const own = new ESLint({ cwd: app });
-for (const path of ["src/features/pay/queries.ts", "src/features/pay/index.ts"]) {
+for (const path of ["shared/src/features/pay/queries.ts", "shared/src/features/pay/index.ts"]) {
   const { rules, linterOptions } = await own.calculateConfigForFile(join(app, path));
   for (const rule of LAYER_RULES) {
     const level = [rules?.[rule]].flat()[0];

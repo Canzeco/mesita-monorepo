@@ -1,6 +1,6 @@
 # The mobile app
 
-`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 from one package ([Two apps](two-apps.md)): Mesita, the only guest app that signs in, and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
+`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 as one workspace of two app packages on shared code ([Two apps](two-apps.md)): Mesita, the only guest app that signs in, and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
 
 ## Who uses it
 
@@ -19,11 +19,11 @@ mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Gue
 
 ## What holds everywhere
 
-- **One way to the backend.** `src/lib/edge.ts` is the only code that calls a function. It sends the contract number, sets timeouts, classifies every failure and parses the answer with a tolerant schema ([Data](data.md)).
+- **One way to the backend.** `shared/src/lib/edge.ts` is the only code that calls a function. It sends the contract number, sets timeouts, classifies every failure and parses the answer with a tolerant schema ([Data](data.md)).
 - **The server's numbers.** Amounts are integer cents from the server, printed by one shared formatter ([Data: money](data-money.md)).
 - **Old apps are handled.** The server can refuse an outdated app with `update_app`, and the app updates its JavaScript the same day ([Surviving a backend that changes daily](surviving-backend-changes.md)).
-- **Config comes from `eas.json`.** Every local command reads the public config of a build profile through `scripts/with-env.mjs`.
-- **Sign-out is never a network accident.** A session refresh that Auth answers with a 5xx or a 429 counts as a network failure, so it never signs a guest out (`src/lib/supabase.ts`).
+- **Config comes from `eas.json`.** Every local command reads the public config of a build profile of its app's `eas.json` through `scripts/with-env.mjs`.
+- **Sign-out is never a network accident.** A session refresh that Auth answers with a 5xx or a 429 counts as a network failure, so it never signs a guest out (`shared/src/lib/supabase.ts`).
 - **Updates never interrupt a task.** A downloaded update applies on a cold start, or after 30 minutes away with no task open.
 - **Crash reports** go to Sentry only when the build has a DSN, and carry no personal data ([Environments, builds, release](environments-builds-release.md)).
 - **Push** for a reservation carries the place name and the state, never an amount.

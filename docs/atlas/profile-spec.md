@@ -28,7 +28,7 @@ A place profile is a set of fields, and every field has one owner: Google, the E
 
 ## Basics, row by row
 
-Profile › Basics shows six rows in this order, on the web (`apps/web-business/src/components/place-manage/sections/PlaceSection.tsx`) and on the phone (`apps/mobile/src/features/business/screens/profile-screen.tsx`):
+Profile › Basics shows six rows in this order, on the web (`apps/web-business/src/components/place-manage/sections/PlaceSection.tsx`) and on the phone (`apps/mobile/business/src/features/business/screens/profile-screen.tsx`):
 
 1. Google name: read-only.
 2. Google price: read-only.

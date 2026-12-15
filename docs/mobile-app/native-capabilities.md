@@ -1,6 +1,6 @@
 # Native capabilities
 
-What the app asks of the phone, and where. Every permission is asked at the moment of use, never at launch, and the app works when one is refused. The system's prompts follow the phone's language: English in `app.config.ts`, Spanish and Brazilian Portuguese in `apps/mobile/locales/`.
+What the app asks of the phone, and where. Every permission is asked at the moment of use, never at launch, and the app works when one is refused. The system's prompts follow the phone's language: English in `shared/app-config.js`, Spanish and Brazilian Portuguese in `apps/mobile/consumer/locales/`.
 
 | Capability | Feature | How it is used |
 | --- | --- | --- |

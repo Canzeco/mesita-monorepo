@@ -1,10 +1,10 @@
 # Onboarding
 
-Onboarding is the four questions a new guest answers before the app opens: first name, sex, year of birth, and an optional Instagram handle. One question per page, nothing saved until the last tap, and only the year of birth is asked, never a day or month. The screen is `apps/mobile/src/features/identity/screens/onboarding-screen.tsx`; its rules are `checkSignUp` and `birthYears` in `apps/mobile/src/features/identity/model.ts`.
+Onboarding is the four questions a new guest answers before the app opens: first name, sex, year of birth, and an optional Instagram handle. One question per page, nothing saved until the last tap, and only the year of birth is asked, never a day or month. The screen is `apps/mobile/shared/src/features/identity/screens/onboarding-screen.tsx`; its rules are `checkSignUp` and `birthYears` in `apps/mobile/shared/src/features/identity/model.ts`.
 
 ## When it shows
 
-The app's gate (`gateOf` in `apps/mobile/src/features/auth/model.ts`) opens onboarding for a signed-in guest whose profile is not complete: no first name, no year of birth, or no sex. A failed profile read is never a reason to ask. Mesita Business never asks it; that account is asked the first time it signs in to Mesita.
+The app's gate (`gateOf` in `apps/mobile/shared/src/features/auth/model.ts`) opens onboarding for a signed-in guest whose profile is not complete: no first name, no year of birth, or no sex. A failed profile read is never a reason to ask. Mesita Business never asks it; that account is asked the first time it signs in to Mesita.
 
 ## The four pages
 

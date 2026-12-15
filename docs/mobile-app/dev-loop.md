@@ -27,7 +27,7 @@ Errors are typed on stderr with the fixing command after them: `NO SIM SESSION`,
 
 ## Forced states
 
-A link ending in `?pairState=` changes the backend's answers at the fetch layer (`src/lib/pair-state.ts`): `loading` never answers, `error` answers 500, `empty` empties every list, `long` lengthens names and titles. `mesita://gate/<gate>` forces a gate. Both exist only in a bundle built with `EXPO_PUBLIC_PAIR_STATES=1` (the development and simulator profiles); preview and production never set it, and tests pin that.
+A link ending in `?pairState=` changes the backend's answers at the fetch layer (`shared/src/lib/pair-state.ts`): `loading` never answers, `error` answers 500, `empty` empties every list, `long` lengthens names and titles. `mesita://gate/<gate>` forces a gate. Both exist only in a bundle built with `EXPO_PUBLIC_PAIR_STATES=1` (the development and simulator profiles); preview and production never set it, and tests pin that.
 
 ## Upgrades
 
@@ -46,6 +46,6 @@ The package's `CLAUDE.md` holds law only (the layers, the commands, the nevers).
 - The `mobile` job (`.github/workflows/mobile.yml`) and its name in `.github/required-checks.json`.
 - `apps/mobile` in `.github/dependabot.yml`.
 - `apps/mobile` in the package table of `scripts/sync-rules.ts`, which budgets its `CLAUDE.md`.
-- `apps/mobile/src/generated/**` in the paths of `shared.yml`, and `brand.ts` in those of `brand.yml`.
+- `apps/mobile/shared/src/generated/**` in the paths of `shared.yml`, and `brand.ts` in those of `brand.yml`.
 - `mobile` in `ef-caller-acl.test.ts` and in the `APPS` list of `app-ef-calls-exist.test.ts`.
 - The contract check in `supabase/supabase/functions/_shared/core/http.ts`.

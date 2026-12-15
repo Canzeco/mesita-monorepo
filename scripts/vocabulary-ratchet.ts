@@ -27,7 +27,9 @@ export const SCAN_ROOTS = [
   "apps/web-landing/src",
   "apps/web-business/src",
   "apps/web-service/src",
-  "apps/mobile/src",
+  "apps/mobile/shared/src",
+  "apps/mobile/consumer/src",
+  "apps/mobile/business/src",
   "packages/place-profile/src",
   "supabase/supabase/functions",
 ] as const;

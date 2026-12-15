@@ -136,13 +136,13 @@ async function business(
 }
 
 const WEB = "apps/web-business/src/app/places/[id]/bids/page.tsx";
-const PHONE = "apps/mobile/src/features/business/screens/bids-screen.tsx";
+const PHONE = "apps/mobile/business/src/features/business/screens/bids-screen.tsx";
 
 Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business line", async () => {
   for (
     const files of [[WEB], [PHONE], [
       PHONE,
-      "apps/mobile/src/app-business/business/places.tsx",
+      "apps/mobile/business/src/app/business/places.tsx",
     ]]
   ) {
     const r = await business("Closes MESITA-1\nDocs: docs/a.md", files);
@@ -159,10 +159,10 @@ Deno.test("closes.yml: both surfaces, neither, tests only, or a valid Business l
   const cases: [string, string[]][] = [
     ["Closes MESITA-1", [WEB, PHONE]],
     // MESITA-6860: the Business side menu lives in shared components.
-    ["Closes MESITA-1", [WEB, "apps/mobile/src/components/side-menu.tsx"]],
+    ["Closes MESITA-1", [WEB, "apps/mobile/shared/src/components/side-menu.tsx"]],
     ["Closes MESITA-1", [
       "apps/web-admin/src/app/page.tsx",
-      "apps/mobile/src/app/(tabs)/pay/index.tsx",
+      "apps/mobile/consumer/src/app/(tabs)/pay/index.tsx",
     ]],
     ["Closes MESITA-1", ["apps/web-business/src/lib/money.test.ts"]],
     ["Closes MESITA-1\nBusiness: MESITA-42", [WEB]],

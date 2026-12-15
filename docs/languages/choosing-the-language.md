@@ -21,7 +21,7 @@ Both flags live in `app_config.feature_flags`, are declared in `FLAGS` (`supabas
 
 ## The phone app, guest side
 
-The pick lives in `apps/mobile/src/lib/i18n/language.ts` (`activeLanguage`, `deviceLanguage`):
+The pick lives in `apps/mobile/shared/src/lib/i18n/language.ts` (`activeLanguage`, `deviceLanguage`):
 
 1. Flag off: English.
 2. Else the saved `consumers.locale`, if it is one of the three codes.
