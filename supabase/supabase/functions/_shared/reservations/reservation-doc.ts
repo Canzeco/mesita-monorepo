@@ -83,8 +83,8 @@
 // reservation_target, the place aggregate's concern, not this one's).
 //
 // THE CALL ENGINE (internal-reservation-call-place, its legs in
-// call-legs.ts) writes through this door too. Its run writes go through
-// call-legs.ts `guardedRecord`: writeReservation with `match: { run_id }`, a
+// call-legs.ts and its call-leg-*.ts siblings) writes through this door too.
+// Its run writes go through call-leg-io.ts `guardedRecord`: writeReservation with `match: { run_id }`, a
 // compare-and-swap that stops an orphaned background run from racing a newer
 // one (no row matched = the run is orphaned and stops).
 //
