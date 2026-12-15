@@ -18,21 +18,20 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge (MESITA-6768), off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
 - **The Welcome voucher** and its requirements: off sale 2026-12-06 (MESITA-6212). Its key stays only so old purchases read ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
-- **The 95% split** (the place nets 95% of every purchase): replaced 2026-12-10 by 0% on vouchers and bills, 10% on bids (MESITA-6645).
+- **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers and card bills and 10% on bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
 - **Discount**: gone 2026-11-27.
 - **VIP and split bills**: dropped from the schema 2026-12-02. **The Story reward**: gone.
 - **The fee invoice through Stripe Billing**: off 2026-12-01.
 - **The Credits Limit tiers** and Admin › Credits Limit: replaced by credit lines.
 - **A code, a name or an account per waiter**: gone 2026-12-02. The scan of the guest's QR is the waiter's key ([Pay bill](../pay-bill/README.md)).
 - **A per-place switch to skip "Is this your guest?"**: gone 2026-12-04. Every checkout asks.
-- **The US$100,000 credit line size**: closed to new requests 2026-12-08.
 - **A Stripe Mexico platform** of Mesita's Mexican company: cancelled 2026-12-08. It reopens only if Pato reverses the US-platform model.
 
 ## Out of the MVP, may come back: the MX$10,000 +50% voucher
 
-Big used to cost MX$10,000 and pay +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20%. Why it left:
+Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20%. Why it left:
 
-- It can hurt Mesita badly and cannot help it much. Mesita earns 0% on vouchers, and a place that sells a few MX$10,000 vouchers, spends the cash and closes leaves guests holding credit they cannot use, bought through Mesita.
+- It can hurt Mesita badly and cannot help it much. Mesita earns only its 5% on a voucher, and a place that sells a few MX$10,000 vouchers, spends the cash and closes leaves guests holding credit they cannot use, bought through Mesita.
 - The owners keenest on MX$10,000 up front are the ones short of cash, so it puts guests' money where it is least safe.
 - It mostly discounts a place's regulars, who already pay full price.
 - A MX$10,000 purchase is a way to pull cash from a card, and a dispute on it is ten times a MX$1,000 one.
