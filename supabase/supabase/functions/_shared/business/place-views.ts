@@ -6,18 +6,17 @@ import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { type ViewsSummaryRow, viewsAnalytics } from "./views-analytics.ts";
 import { periodSince, type MonitorPeriod } from "./monitor-period.ts";
+import { DEFAULT_ZONE } from "../core/local-time.ts";
 
 const CHART_DAYS = 30;
-const DEFAULT_TIMEZONE = "America/Mexico_City";
-
 /** The place's timezone when the runtime knows it. A bad value would fail the SQL. */
-function usableTimezone(timezone: string | null | undefined): string {
-  if (!timezone) return DEFAULT_TIMEZONE;
+export function usableTimezone(timezone: string | null | undefined): string {
+  if (!timezone) return DEFAULT_ZONE;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: timezone });
     return timezone;
   } catch {
-    return DEFAULT_TIMEZONE;
+    return DEFAULT_ZONE;
   }
 }
 

@@ -24,23 +24,17 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { DEFAULT_CURRENCY, moneyLabel } from "../core/money-label.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
-import { trimmedText } from "../core/input.ts";
+import { positiveCents, trimmedText } from "../core/input.ts";
 import { isUuid } from "../places/place-id.ts";
 
 const BILL_PAID_KIND = "bill_paid";
-
-/** Whole positive cents, or null. */
-function cents(value: unknown): number | null {
-  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
-}
 
 /** What a bill_paid push says: the amount paid and its currency. */
 type BillPaidAmount = { amountCents: number; currency: string };
 
 /** The amount a row's payload names; null when it names none. */
 function billPaidAmount(payload: Record<string, unknown>): BillPaidAmount | null {
-  const amountCents = cents(payload.amount_cents);
+  const amountCents = positiveCents(payload.amount_cents);
   if (amountCents === null) return null;
   return { amountCents, currency: trimmedText(payload.currency) || DEFAULT_CURRENCY };
 }

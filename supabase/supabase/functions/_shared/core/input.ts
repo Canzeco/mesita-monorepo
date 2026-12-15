@@ -34,3 +34,9 @@ export function optString(v: unknown, maxLen: number): string | null {
 export function finiteOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
+
+/** Whole positive cents, from a number or a numeric string; else null. */
+export function positiveCents(value: unknown): number | null {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}

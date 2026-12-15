@@ -19,6 +19,8 @@
 // link (their senders take them back); that is the cost of a hash only the
 // Edge Functions can compute.
 
+import { base64Url } from "../core/link-token.ts";
+
 const INFO = new TextEncoder().encode("mesita gift-token seal v1");
 const SALT = new TextEncoder().encode("mesita-gift-token");
 
@@ -70,12 +72,6 @@ export async function hmacGiftToken(token: string, secret: string): Promise<stri
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function toB64url(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
 function fromB64url(s: string): Uint8Array | null {
   try {
     const bin = atob(s.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - (s.length % 4)) % 4));
@@ -94,7 +90,7 @@ export async function sealGiftToken(token: string, secret: string): Promise<stri
   const out = new Uint8Array(iv.length + ct.length);
   out.set(iv);
   out.set(ct, iv.length);
-  return `v1.${toB64url(out)}`;
+  return `v1.${base64Url(out)}`;
 }
 
 /** The key back, or null when it cannot be opened (no seal, another
