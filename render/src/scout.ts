@@ -25,12 +25,15 @@ export const SCOUT_WORD_CAP = 110;
 /** The prompt asks for at most 60 words of identity. */
 export const IDENTITY_WORD_CAP = 70;
 
+/** A note cut to `cap` words; blank or the word "null" is null. */
 export function capSummary(raw: unknown, cap: number = SCOUT_WORD_CAP): string | null {
   const text = typeof raw === "string" ? raw.trim() : "";
   if (!text || text.toLowerCase() === "null") return null;
   return text.split(/\s+/).slice(0, cap).join(" ");
 }
 
+/** Runs the Scout on the job's message. A missing key or instructions, or no
+ *  answer, fails the step; an answer with neither note is a result. */
 export async function scoutPlace(opts: {
   input: string;
   instructions?: string;

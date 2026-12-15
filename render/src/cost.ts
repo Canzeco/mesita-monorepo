@@ -64,6 +64,7 @@ export function roundUsd(usd: number): number {
 
 type OpenAiUsage = { prompt_tokens?: number; completion_tokens?: number } | undefined;
 
+/** One OpenAI call's cost from its token usage. */
 export function openaiUsd(model: string, usage: OpenAiUsage): number {
   const rate = OPENAI_PER_MTOK[model] ?? OPENAI_FALLBACK;
   const input = num(usage?.prompt_tokens);

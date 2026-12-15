@@ -22,6 +22,8 @@ type FetchImpl = typeof fetch;
 
 type AgentAnswer = { answer: Record<string, unknown> };
 
+/** One Perplexity Agent call with a JSON-schema answer, charged to the current
+ *  step. Null when the agent did not answer; an unreadable answer is `{}`. */
 export async function callAgent(opts: {
   apiKey: string;
   input: string;

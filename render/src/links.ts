@@ -49,6 +49,8 @@ const SEARCH_TERM: Record<LinkField, string> = {
 
 type FetchImpl = typeof fetch;
 
+/** Candidates per field's search: the knob when it is a number (0 to 10),
+ *  else DEFAULT_COUNTS. */
 export function linkCounts(counts?: LinkCounts): Record<LinkField, number> {
   const out = { ...DEFAULT_COUNTS };
   if (!counts) return out;
@@ -61,6 +63,8 @@ export function linkCounts(counts?: LinkCounts): Record<LinkField, number> {
   return out;
 }
 
+/** `raw` in the field's shape (an OpenTable /r/ page, an Uber Eats store, a
+ *  profile rather than a post), canonical and without trackers; else null. */
 export function validateLink(field: LinkField, raw: string): string | null {
   const channel = channelFromUrl(raw);
   if (!channel || channel.key !== (field as GoogleChannel)) return null;
@@ -100,6 +104,8 @@ function isDeepSocialPath(field: LinkField, raw: string): boolean {
   }
 }
 
+/** One field's candidates: the hits in that field's shape, one per official
+ *  URL, a post's account marked as such. */
 export function poolFromHits(field: LinkField, hits: Hit[]): Hit[] {
   const out: Hit[] = [];
   for (const hit of hits) {
@@ -114,6 +120,7 @@ export function poolFromHits(field: LinkField, hits: Hit[]): Hit[] {
   return out;
 }
 
+/** One candidate as the Resolver reads it: URL, origin, title, description. */
 export function candidateLine(candidate: Hit): string {
   const clip = (value: string | undefined, max: number) => value?.replace(/\s+/g, " ").trim().slice(0, max) ?? "";
   const title = clip(candidate.title, 100);
@@ -124,9 +131,9 @@ export function candidateLine(candidate: Hit): string {
     (description ? ` — ${description}` : "");
 }
 
-// Host and path, ignoring www and a trailing slash. Query strings are not
-// identity: a tracking parameter must not make a sourced URL look new. The one
-// exception is Facebook's profile.php, whose page is its id parameter.
+/** Host and path, ignoring www and a trailing slash. Query strings are not
+ *  identity: a tracking parameter must not make a sourced URL look new. The one
+ *  exception is Facebook's profile.php, whose page is its id parameter. */
 export function sameOfficialUrl(a: string, b: string): boolean {
   try {
     const left = new URL(a);
@@ -142,7 +149,7 @@ export function sameOfficialUrl(a: string, b: string): boolean {
   }
 }
 
-// The Resolver's pick survives only when it is one of the URLs Firecrawl returned.
+/** The Resolver's pick, kept only when it is one of the URLs Firecrawl returned. */
 export function confirmedLink(field: LinkField, pool: string[], answer: unknown): string | null {
   if (typeof answer !== "string") return null;
   const picked = answer.trim();
@@ -260,9 +267,9 @@ function isGoogles(field: LinkField, url: string, google: Partial<Record<LinkFie
   return !!own && sameOfficialUrl(own, url);
 }
 
-// The brand a chain branch belongs to: the website's first host label
-// (starbucks.com.mx → "starbucks") when the place's name carries it. A host the
-// name does not carry (a group site, a link page) names no brand.
+/** The brand a chain branch belongs to: the website's first host label
+ *  (starbucks.com.mx → "starbucks") when the place's name carries it. A host the
+ *  name does not carry (a group site, a link page) names no brand. */
 export function brandFromWebsite(name: string, website: string | null): string | null {
   if (!website) return null;
   let label: string;
@@ -286,10 +293,10 @@ function coreName(name: string): string {
   return core || name.trim();
 }
 
-// The searches behind one field's pool. Measured on 20 real places, a second
-// search per social source added no pick its first did not find, and Firecrawl
-// allows 10 a minute. Instagram's name + city finds the profile; Facebook's own
-// site does, on the name without a branch's tail. A chain branch adds its brand's.
+/** The searches behind one field's pool. Measured on 20 real places, a second
+ *  search per social source added no pick its first did not find, and Firecrawl
+ *  allows 10 a minute. Instagram's name + city finds the profile; Facebook's own
+ *  site does, on the name without a branch's tail. A chain branch adds its brand's. */
 export function searchQueries(field: LinkField, name: string, city: string | null, brand: string | null): string[] {
   const join = (...parts: (string | null)[]) => parts.map((part) => part?.trim()).filter(Boolean).join(" ");
   const first = field === "facebook_url"
@@ -337,10 +344,10 @@ const GENERIC_NAME_WORDS = new Set([
   "club", "lounge", "bistro", "mariscos", "burger", "burgers", "sushi", "bakery", "panaderia",
 ]);
 
-// With no website from Google, the search's first result whose host carries a
-// distinctive word of the name is the site worth reading. A generic word
-// ("tacos", "cafe") is in every other host, so it never counts. Any other host
-// names no one.
+/** With no website from Google, the search's first result whose host carries a
+ *  distinctive word of the name is the site worth reading. A generic word
+ *  ("tacos", "cafe") is in every other host, so it never counts. Any other host
+ *  names no one. */
 export function ownSiteAmong(name: string, pool: Hit[]): string | null {
   const fold = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
   const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4 && !GENERIC_NAME_WORDS.has(word));
@@ -437,8 +444,9 @@ export async function firecrawlRemainingCredits(
 // A minute's window with two places running: a few waits always clear it.
 const RATE_LIMIT_ATTEMPTS = 6;
 
-// Firecrawl's 429 says "please retry after 5s". The jitter keeps two places from
-// waking in the same instant.
+/** How long to wait after a 429: Firecrawl says "please retry after 5s" (10 s
+ *  when it does not), plus a second and jitter that keeps two places from
+ *  waking in the same instant. */
 export function rateLimitWaitMs(body: string): number {
   const seconds = Number(/retry after (\d+)\s*s/i.exec(body)?.[1] ?? 10);
   return (seconds + 1) * 1000 + Math.floor(Math.random() * 1000);
@@ -516,6 +524,8 @@ async function firecrawlPost<T>(
   }
 }
 
+/** The rows of a Firecrawl Search answer, in any of its shapes (`data` as a
+ *  list or split by source, or `results`), as hits with a URL. */
 export function hitsFromFirecrawl(payload: unknown): Hit[] {
   const data = payload && typeof payload === "object" ? (payload as { data?: unknown; results?: unknown }).data : undefined;
   const results = payload && typeof payload === "object" ? (payload as { results?: unknown }).results : undefined;
@@ -540,6 +550,8 @@ export function hitsFromFirecrawl(payload: unknown): Hit[] {
 // The console's own wording: buildResolverInput in
 // supabase/.../_shared/enrich/enrich-channel-discovery.ts renders this same message,
 // pinned by twins.test.ts, so admin Enrichment shows what Perplexity receives.
+
+/** The Scout's identity note as the Resolver's background, or "" without one. */
 export function resolverBackground(context: string): string {
   const text = context.trim();
   return text
@@ -547,6 +559,8 @@ export function resolverBackground(context: string): string {
     : "";
 }
 
+/** The Resolver's whole message: the place, its background, Google's links,
+ *  the brand, and each field's candidate lines. */
 export function resolverInput(
   place: {
     name: string;

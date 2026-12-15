@@ -11,6 +11,7 @@ export const SYNC_TIMEOUT_MS = 150_000;
  *  it sends can never race a commit that is still landing. */
 export const WRITE_TIMEOUT_MS = 420_000;
 
+/** An abort signal that fires after `ms` (60 s by default). */
 export function deadline(ms: number = FETCH_TIMEOUT_MS): AbortSignal {
   return AbortSignal.timeout(ms);
 }

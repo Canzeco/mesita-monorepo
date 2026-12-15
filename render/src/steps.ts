@@ -10,10 +10,12 @@ export type StepReport = { state: "completed" | "failed"; detail: string };
 
 export type RanSteps = Partial<Record<"serp" | "links", StepReport>>;
 
+/** The step ran; finding nothing is a result. */
 export function completed(detail: string): StepReport {
   return { state: "completed", detail };
 }
 
+/** The step had something to do and could not do it. */
 export function failed(detail: string): StepReport {
   return { state: "failed", detail };
 }

@@ -27,6 +27,8 @@ const DAY_KEYS: DayKey[] = [
 
 type WeeklyHours = Partial<Record<DayKey, { open: string; close: string }[]>>;
 
+/** Google's periods as the profile's weekly hours. One period that opens at
+ *  midnight and never closes is open all week; no usable period is null. */
 export function weeklyHoursFromPeriods(periods: GooglePeriod[] | undefined): WeeklyHours | null {
   if (!periods || periods.length === 0) return null;
   const out: WeeklyHours = {};
