@@ -23,11 +23,10 @@ export const pesos = (mult: number) =>
 // no discounts. Core's Instagram Stories is left out until
 // the app pays a Story Reward. Change Core first.
 //
-// Three guest solutions since MESITA-6561 (Pato 2026-12-09): Global
-// Discovery · Reservations Agent · Discount Credits. Pay Ahead and Gift
-// Credits folded into Discount Credits, as its two ways (Buy Credits, Gift
-// Credits). Bids went on in production with MESITA-6574, so Bid Credits is
-// its third way and Prepaid Sales names bids (MESITA-6633); the bid numbers
+// Three guest solutions (MESITA-6561, Pato 2026-12-09): Global
+// Discovery · Reservations Agent · Discount Credits. Discount Credits has
+// three ways: Buy Credits, Gift Credits and Bid Credits (bids are on in
+// production, MESITA-6574), and Prepaid Sales names bids (MESITA-6633); the bid numbers
 // come from lib/credit-terms.ts, twins of the server's.
 
 /** The bid amounts as words: "MX$200, MX$500 or MX$1,000". */

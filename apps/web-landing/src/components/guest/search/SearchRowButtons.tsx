@@ -16,7 +16,7 @@ import { Skeleton } from "../home/Skeleton";
 // - Reserve is red and Discounts green when the place offers them ("the red
 //   and green must ask you to use the app in an special modal"): each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
-// - Never locked since MESITA-6738: a place that takes no reservations or
+// - Never locked (MESITA-6738): a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
 // - EACH WEARS ITS ICON (MESITA-6749, Pato 2026-12-11: "both discounts and
 //   reserve must have icons"): Reserve a calendar check, Discounts the

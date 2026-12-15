@@ -20,8 +20,7 @@ import { EmbedFallback, ImagePane } from "./menu-viewer-panes";
 import { PdfPane } from "./pdf-pane";
 import { PlaceSubpage } from "./PlaceSubpage";
 
-// ONE MENU FILE (MESITA-4111; on the web since MESITA-6437, the old guest
-// web's MenuViewer): an image or a PDF drawn here with zoom, a Drive file in
+// ONE MENU FILE (MESITA-4111): an image or a PDF drawn here with zoom, a Drive file in
 // Google's own /preview frame (the CSP's frame-src names drive.google.com
 // and docs.google.com), anything else the "open in a new tab" fallback. A
 // PDF from a host the CSP's connect-src does not name fails to load and

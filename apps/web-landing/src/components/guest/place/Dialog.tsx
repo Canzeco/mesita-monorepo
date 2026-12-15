@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 
 // A SMALL MODAL CARD for the place screens (MESITA-6437): the dots menu and
 // the Maps ask. A backdrop, Escape and a tap outside close it. Not a sheet,
-// and no animation. The Design canvas's sheet since MESITA-6948: white, 24px
+// and no animation. The Design canvas's sheet (MESITA-6948): white, 24px
 // corners, over a darker blurred backdrop.
 export function PlaceDialog({
   open,

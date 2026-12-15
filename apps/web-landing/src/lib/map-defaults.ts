@@ -210,7 +210,7 @@ export function mapPinIcon(
 // was a neutral grey, MESITA-2469), pins and dots alike.
 // PREMIER YELLOW (Pato, 2026-11-28, MESITA-5154: "premier places in the map
 // must be yellow, not red"; its red selected pin is purple again, below):
-// Premier is yellow. A STRONG yellow since MESITA-5156 (Pato:
+// Premier is yellow. A STRONG yellow (MESITA-5156, Pato:
 // "premier must have a stronger yellow in the map"): the pill's soft gold
 // #E9C46A read as beige on the map's light tiles.
 // AMBER, NOT YELLOW (Pato, 2026-11-30, MESITA-5261: "the yellow of premier must
@@ -219,7 +219,7 @@ export function mapPinIcon(
 export const MAP_PREMIER_PIN_COLOR = "#FF9F00";
 export const MAP_PLACE_PIN_COLOR = "#111111";
 // iOS systemBlue: the one blue on the screen, and it means "you"
-// (MESITA-2469; was Tailwind #2563eb).
+// (MESITA-2469).
 export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";
 
 // Every place pin rings WHITE, so a black disk reads on the map (it rang

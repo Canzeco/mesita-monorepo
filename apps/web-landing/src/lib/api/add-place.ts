@@ -109,7 +109,7 @@ export async function previewToAdd(
 }
 
 /** One way to pay (MESITA-6756): the place alone (plan 0) or + a year of
- *  Premier (1; 2, Max, is retired). The server prices every part. */
+ *  Premier (1; 2, Max, is not sold). The server prices every part. */
 export type AddOption = {
   plan: 0 | 1 | 2;
   totalCents: number;

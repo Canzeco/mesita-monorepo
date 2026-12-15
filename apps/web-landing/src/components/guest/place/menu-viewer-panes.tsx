@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { usePlaceCopy } from "./copy";
 
-// A menu file's panes (on the web since MESITA-6437): an image, sized by
+// A menu file's panes: an image, sized by
 // width so zoom scrolls, and the fallback that opens the file in a new tab.
 
 export function ImagePane({

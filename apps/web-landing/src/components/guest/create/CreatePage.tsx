@@ -24,7 +24,7 @@ import { useT } from "@/i18n/useT";
 import { codeFromLink } from "@/lib/referral-code";
 import { openAppDialog } from "../app/open-app-dialogs";
 
-// THE CREATE PAGE (MESITA-6706): a photo page since MESITA-6836, the title,
+// THE CREATE PAGE (MESITA-6706): a photo page (MESITA-6836), the title,
 // three numbered steps and one big search field (MESITA-6941).
 // MESITA-6712 (Pato: "fix this stupid ugly ass interface … only places from
 // google"): no popup while searching. As the guest types, the places the map

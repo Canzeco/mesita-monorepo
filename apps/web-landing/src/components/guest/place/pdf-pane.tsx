@@ -5,8 +5,8 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { cn } from "@/lib/utils";
 
-// (On mesita.ai since MESITA-6437: the worker is served from this site, so
-// the CSP's worker-src is 'self' blob:.)
+// (The worker is served from this site, so the CSP's worker-src is
+// 'self' blob:.)
 // In-app PDF reader built on pdf.js — each page renders into a canvas card.
 // A plain <iframe src="…pdf"> hands the file to the browser's PDF plumbing,
 // which iOS Safari clips to page one and Android Chrome often turns into a

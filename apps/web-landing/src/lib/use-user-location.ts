@@ -288,11 +288,11 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-// EVERY READ THROUGH useSyncExternalStore (MESITA-2616). The hooks used to
-// copy the store into useState at render and subscribe in an effect; the
-// first ask (started by useUserLocation's own effect) emitted before the
-// sibling hooks subscribed, so they kept "not asked": the box read "Use my
-// location" while the browser was in fact locating.
+// EVERY READ THROUGH useSyncExternalStore (MESITA-2616). Copying the store
+// into useState at render and subscribing in an effect would miss the first
+// ask (started by useUserLocation's own effect), which emits before the
+// sibling hooks subscribe: they would keep "not asked", and the box would
+// read "Use my location" while the browser is in fact locating.
 const serverNull = () => null;
 const serverFalse = () => false;
 

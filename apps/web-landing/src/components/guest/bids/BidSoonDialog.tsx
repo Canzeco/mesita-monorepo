@@ -6,13 +6,13 @@ import { useT } from "@/i18n/useT";
 import { LocalDialog } from "../home/LocalDialog";
 import { CloseButton, ModalHead, PRIMARY, Steps } from "../modal/parts";
 
-// BID CREDITS IS COMING SOON (MESITA-6839; a modal since MESITA-6887, Pato
+// BID CREDITS IS COMING SOON (MESITA-6839; a modal, MESITA-6887, Pato
 // 2026-12-13: "add a coming soon, and when someone click it, display a modal
 // of how it works"): the phone's bid-soon sheet
 // (apps/mobile/src/features/pay/screens/bid-soon-screen.tsx) on the web. A
 // Soon tag, the title and one line, the blue box with the bonus falling
 // from 50% to 20% over the hour, 1 point every 2 minutes (MESITA-6953), then
-// five steps. Got it closes. The Design canvas's look since MESITA-6946;
+// five steps. Got it closes. The Design canvas's look (MESITA-6946);
 // blue, Bids' colour (MESITA-6955, Pato: "bids must actually be blue"). No server read:
 // bids are off at launch. A place's Bid Credits opens it (openBidsSoon); the
 // one BidSoonDialog in the shell listens, as AppDialogs does.

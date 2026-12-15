@@ -4,8 +4,7 @@ import { fetchPlaceDetail, toCanonicalPlaceHrefOrNull } from "@/lib/load-place";
 import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
 import { PLACE_PREVIEW_SIZE, placePreviewLine } from "@/lib/place-preview";
 
-// /og/place/<slug>.jpg — a shared place link's card (MESITA-4334, on
-// mesita.ai since MESITA-6437): the place's first photo across the top, a
+// /og/place/<slug>.jpg — a shared place link's card (MESITA-4334): the place's first photo across the top, a
 // white band with the name (Fraunces), the line, and the Mesita mark. Drawn
 // by next/og (PNG), then sent as JPEG: a photo PNG runs past 300 KB, where
 // WhatsApp drops the preview. A place that is gone, or has no photo, gets

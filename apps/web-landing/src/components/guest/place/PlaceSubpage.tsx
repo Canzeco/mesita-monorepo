@@ -11,7 +11,7 @@ import { goBack } from "./nav";
 import { PlaceLayer } from "./PlaceLayer";
 import { placePath } from "./place-links";
 
-/** A place sub-page (MESITA-4111; on the web since MESITA-6437): Back, the
+/** A place sub-page (MESITA-4111): Back, the
  *  title, the place's name under it, then the body. Contact and a menu file
  *  wear it. Like the place, it is a full screen below lg. */
 export function PlaceSubpage({
