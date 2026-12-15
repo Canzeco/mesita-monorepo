@@ -39,7 +39,7 @@ export const AT_ONCE = 2;
 
 /** The Enrichment page's knobs as the job carries them. A missing one takes
  *  the code default. */
-export type EnrichmentKnobs = {
+type EnrichmentKnobs = {
   discoverWebsiteN?: number;
   discoverInstagramN?: number;
   discoverFacebookN?: number;
@@ -97,7 +97,7 @@ export type BuiltEnrichment = {
 };
 
 /** One timed step: how long it took and what it produced, for the steps log line. */
-export type StepRun = { step: string; ms: number; produced: string };
+type StepRun = { step: string; ms: number; produced: string };
 
 /** A listing Google calls permanently closed. The run stops at Details. */
 export type ClosedListing = { closed: true };
