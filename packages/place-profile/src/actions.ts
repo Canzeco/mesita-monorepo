@@ -49,6 +49,10 @@ export type PlaceActions = {
   saved?: boolean;
   onContact?: () => void;
   onShare?: () => void;
+  /** Upgrade, the fifth tile (MESITA-7101): the place's Upgrade page, where
+   *  anyone buys it a year of Premier. Null hides the tile (a Google-only
+   *  place has no Upgrade page); absent, it is drawn and inert. */
+  onUpgrade?: (() => void) | null;
   /** The top bar's three dots: a menu of the place's actions, Report last
    *  (MESITA-2692; they opened Report alone, MESITA-2684). */
   onMore?: () => void;
@@ -57,9 +61,6 @@ export type PlaceActions = {
    *  a bonus (MESITA-6542). Drawn only where the place read's `bids` is true
    *  (MESITA-6568); absent there, the button is drawn and inert. */
   onBidCredits?: () => void;
-  /** Bids are coming soon (MESITA-6839): Bid Credits is drawn at every place
-   *  with a "Coming soon" tag, whatever the place read's `bids` says. */
-  bidsSoon?: string;
   /** Reserve and Buy Credits in ink with white words, not red and green
    *  (MESITA-6918, the guest web only: Pato "make the buttons for reserve
    *  and discount black"). */

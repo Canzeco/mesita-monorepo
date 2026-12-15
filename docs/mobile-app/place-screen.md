@@ -1,13 +1,13 @@
 # The place screen
 
-The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is where a guest decides: it shows who the place is, whether it is open, and the three ways to act (Reserve, Buy Credits, Bid Credits). It matches the shared web place screen (`packages/place-profile`) detail for detail, and `scripts/token-parity.ts` checks the tokens ([Token parity](token-parity.md)). The place's data model is [Atlas](../atlas/README.md); what its money buttons do is [The money screens](buy-and-pay-screens.md).
+The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is where a guest decides: it shows who the place is, whether it is open, and the ways to act (Reserve, Buy Credits, and Bid Credits once bids are on). It matches the shared web place screen (`packages/place-profile`) detail for detail, and `scripts/token-parity.ts` checks the tokens ([Token parity](token-parity.md)). The place's data model is [Atlas](../atlas/README.md); what its money buttons do is [The money screens](buy-and-pay-screens.md).
 
 ## What it shows
 
 1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Upgrade where the place read's `can_upgrade` allows, Claim this business, Cancel).
 2. **The white band:** photos, identity, the facts row (Premier chip, open or closed, distance, price; no Google rating), the channel counts.
-3. **Four grey tiles:** Like · Maps · Contact · Share. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
-4. **The Mesita row:** Reserve (red), Buy Credits (green), Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
+3. **Five grey tiles:** Like · Maps · Contact · Share · Upgrade. Upgrade opens [the Upgrade page](../premier/upgrade-page.md) on every Mesita place, owned or not; a Google-only place has four tiles. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
+4. **The Mesita row:** Reserve (red), Buy Credits (green), and, only once bids are on, Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
 5. **Four tabs:** Overview, Reviews, Social, Menu.
 
 Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an account ([Routing: who may open what](route-access.md)).
@@ -20,7 +20,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 | facts row | `profile-summary.tsx` | Premier is the gold chip with the black seal; the zone stops at 180pt; open or closed comes from the place's hours on the phone's clock, read again every ten minutes (`lib/ten-minute-clock.ts`), and Overview's Hours reads the same |
 | counts | `channel-stats.ts` (generated) | A count with no number fades its mark, Google's G included, and is read aloud with the reason |
 | grey tiles | `ProfileActions` | Maps is always drawn and fades, doing nothing, without a point; it opens `buildDirectionsUrl` (generated); tiles press to 0.99 |
-| `offer-row.tsx` | `mesita-row.ts` (generated) | Three solid buttons, nothing moves: Reserve where the place takes bookings (Booking or Booked and the time with a table here); Buy Credits while vouchers sell, inert while the first money read is out; Bid Credits only where the place read's `bids` is true; no row when none shows |
+| `offer-row.tsx` | `mesita-row.ts` (generated) | Solid buttons, nothing moves: Reserve where the place takes bookings (Booking or Booked and the time with a table here); Buy Credits while vouchers sell, inert while the first money read is out; Bid Credits only where the place read's `bids` is true (nowhere while bids are off); no row when none shows |
 | `money-merge.ts` | `vouchersLoading` | The money read's answer wins once it has one, "no offer" included; a failed later read keeps the last answer |
 | loading | `skeleton.tsx` | Still bones in the page's shape under a working Back; the error screen has Back too |
 | Overview, Social, Menu | `box.tsx`, `popular-times.tsx`, `location-hours.tsx`, `empty-screen.tsx` | Card titles tracking tight; "Busiest" muted then the range in semibold; the map's green box while it loads; the distance when known; "No activity here" on an untouched Social; a failed later page says "Couldn't load more." |

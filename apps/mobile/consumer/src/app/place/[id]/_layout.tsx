@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import { headerOptions, taskHeaderOptions } from "@/components/header";
+import { headerOptions } from "@/components/header";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -15,9 +15,6 @@ export default function Layout() {
       <Stack.Screen name="offers" options={{ title: "Offers", headerShown: false }} />
       {/* Premier's Upgrade page (MESITA-6289, the web's /place/<id>/upgrade). */}
       <Stack.Screen name="upgrade" options={{ title: "Upgrade" }} />
-      {/* Bid Credits while bids are off: a pushed page in Buy Credits' header,
-          never a sheet (MESITA-6959). */}
-      <Stack.Screen name="bid-soon" options={{ ...taskHeaderOptions, title: "Bid Credits" }} />
     </Stack>
   );
 }

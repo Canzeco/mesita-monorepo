@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useActiveLocation, useSaved, useSharePlace, useToggleSaved, type CatalogPlace } from "@/features/discovery";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 import { useLiveTables, whenLine } from "@/features/reservations";
-import { BIDS_SOON } from "@/features/pay";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -40,7 +39,7 @@ export default function Route() {
       onOffers={() => go("offers")}
       // Coming soon needs no account (MESITA-6839); its own page in the
       // place's stack, like Buy Credits (MESITA-6959).
-      onBid={() => (BIDS_SOON ? router.push({ pathname: "/place/[id]/bid-soon", params: { id: placeId } }) : router.push("/pay/bid"))}
+      onBid={() => router.push("/pay/bid")}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
       // The native Loyalty Card (MESITA-5428).
       onCredits={() => router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } })}

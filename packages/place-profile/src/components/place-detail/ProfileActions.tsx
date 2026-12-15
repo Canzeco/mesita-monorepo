@@ -8,6 +8,7 @@ import {
   Heart,
   Map as MapIcon,
   Phone,
+  Rocket,
   Share2,
   Smartphone,
   Wallet,
@@ -32,12 +33,13 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // THE PLACE SCREEN'S BUTTONS (Pato, 2026-12-09, MESITA-6568: "just the 4
 // buttons on top and then below my 3 buttons, not dancing. use buttons."):
 //
-//   [ Like ] [ Maps ] [ Contact ] [ Share ]              dark grey, glyph over label
+//   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]  dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
 //   [ Reserve ] [ Buy Credits ] [ Bid Credits ]          pinned, solid buttons
 //
-// Row 1 is always four tiles. Upgrade left it for the ⋯ menu (MESITA-6568;
-// a fifth tile from MESITA-3200). Like is the heart (MESITA-2521); once liked
+// Upgrade is the fifth tile on every Mesita place, owned or not, since anyone
+// may buy it (Pato, MESITA-7101: "we need to maximize participation"); the ⋯
+// menu keeps it too. Like is the heart (MESITA-2521); once liked
 // only the heart turns red (MESITA-2635). Maps opens Google Maps routing to
 // the place (MESITA-2619).
 //
@@ -61,18 +63,18 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 /** The tiles row's wrapper in the band (the Mesita row rides in the sticky
  *  block; ONE GAP EVERY WAY, Pato, MESITA-2823). */
 export const PROFILE_ACTIONS_CLASS = "flex flex-col gap-2";
-/** Row 1: four grey tiles, 8px apart, Like · Maps · Contact · Share
- *  (MESITA-6568: Upgrade moved to the ⋯ menu; five from MESITA-3426). */
-export const PROFILE_TILES_ROW_CLASS = "grid grid-cols-4 gap-2";
+/** Row 1: the grey tiles in equal parts, 8px apart, Like · Maps · Contact ·
+ *  Share · Upgrade (MESITA-7101); four where a place has no Upgrade. */
+export const PROFILE_TILES_ROW_CLASS = "grid auto-cols-fr grid-flow-col gap-2";
 /** A tile's box: 52px, the glyph over the label (MESITA-3426: five a row is
  *  ~59px wide on a 360px phone, too narrow for them side by side). It was
  *  40px with the glyph beside the label (MESITA-3421, MESITA-3423) and 56px
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1";
-/** Row 2, pinned: Reserve · Buy Credits · Bid Credits, thirds (MESITA-6565;
- *  Reserve · Offers halves from MESITA-4169). Credits is its own long row above. */
-export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-3 gap-2";
+/** Row 2's bones, pinned: Reserve · Buy Credits, halves (MESITA-7101: Bid
+ *  Credits is off every profile while bids are off). */
+export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
 
 /** The tiles' ink: dark grey, not black (MESITA-5157). */
 const TILE_INK = "bg-[#3a3a3a] text-paper";
@@ -189,6 +191,7 @@ export function ProfileActions({
   const onSave = actions?.onSave;
   const onContact = actions?.onContact;
   const onShare = actions?.onShare;
+  const onUpgrade = actions?.onUpgrade;
   const onOpenLink = actions?.onOpenLink;
   const directionsUrl = buildDirectionsUrl(place);
 
@@ -255,6 +258,9 @@ export function ProfileActions({
           onClick={onShare}
           ariaLabel="Share"
         />
+        {onUpgrade !== null ? (
+          <ActionTile Icon={Rocket} label="Upgrade" live={Boolean(onUpgrade)} onClick={onUpgrade} ariaLabel="Upgrade" />
+        ) : null}
       </div>
     </div>
   );
@@ -290,9 +296,7 @@ export function MesitaActions({
   const lead = row.offers.slides[0];
   const onBuy = row.offers.works && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const onBid = actions?.onBidCredits;
-  // Coming soon (MESITA-6839): drawn everywhere, tagged with the given words.
-  const bidsSoon = actions?.bidsSoon;
-  const showBid = place.bids === true || Boolean(bidsSoon);
+  const showBid = place.bids === true;
   const count = (showReserve ? 1 : 0) + (showBuy ? 1 : 0) + (showBid ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
   const credit = place.money?.balance?.spendable_cents ?? 0;
@@ -336,9 +340,8 @@ export function MesitaActions({
           word="Bid Credits"
           tone={BID_BUTTON}
           onClick={onBid}
-          ariaLabel={bidsSoon ? `Bid Credits, ${bidsSoon}` : "Bid Credits: name an amount and let places compete with a bonus"}
-          mark={!bidsSoon && needsApp(actions, "bid")}
-          tag={bidsSoon}
+          ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
+          mark={needsApp(actions, "bid")}
           data="bid"
         />
       ) : null}
@@ -374,7 +377,6 @@ function MoneyButton({
   onClick,
   ariaLabel,
   mark,
-  tag,
   data,
 }: {
   Icon: LucideIcon;
@@ -383,8 +385,6 @@ function MoneyButton({
   onClick?: () => void;
   ariaLabel: string;
   mark: boolean;
-  /** A small white tag on the top edge, "Coming soon" (MESITA-6839). */
-  tag?: string;
   data: string;
 }) {
   return (
@@ -399,15 +399,6 @@ function MoneyButton({
       )}
     >
       {mark ? <NeedsAppMark /> : null}
-      {tag ? (
-        <span
-          aria-hidden
-          data-soon-tag
-          className="pointer-events-none absolute -top-2 right-1.5 rounded-full border border-[#2563EB] bg-white px-1.5 text-[10px] leading-4 font-bold text-[#2563EB]"
-        >
-          {tag}
-        </span>
-      ) : null}
       <Icon className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
       <span className="truncate">{word}</span>
     </button>

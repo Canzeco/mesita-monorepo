@@ -46,8 +46,6 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
-**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet in Bids' blue `#2563EB`, the one exception to the black modals: a blue Coming soon tag over the head, a blue box with the bonus falling in one straight line from 50% now to 20% at 1 hour in white, five numbered steps and a blue Got it.
-
 ## The place modal
 
 A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain white modal centred over a light dim (`overlay/SlideOverShell.tsx`), up to 440px wide and 880px tall. It appears and closes at once, with no slide, scale or fade, and the page under it (Discover's map) stays sharp, never blurred, and does not move. The scrim, Escape or the place's Back closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell and its bottom bar.

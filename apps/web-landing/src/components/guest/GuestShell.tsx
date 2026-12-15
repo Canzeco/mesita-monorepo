@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { AddPlaceDialog } from "./add/AddPlaceDialog";
 import { AppDialogs } from "./app/AppDialogs";
-import { BidSoonDialog } from "./bids/BidSoonDialog";
 import { BottomBar } from "./BottomBar";
 import { NoPageZoom } from "./NoPageZoom";
 import { RightColumn } from "./RightColumn";
@@ -16,8 +15,8 @@ import { TopBar } from "./shell/TopBar";
 //   below md    one column: the page (each draws its own header), then the
 //               bottom bar (Discover · Add · Referrals · Consumers · Businesses)
 //
-// It also mounts the modals any page can open: Add a place, the app modals
-// and Bid Credits' Coming soon.
+// It also mounts the modals any page can open: Add a place and the app
+// modals.
 // PHONE OR WIDE IS CSS ALONE (md 768px), never a script, so the server's
 // first paint is already the right frame.
 //
@@ -38,7 +37,6 @@ export function GuestShell({ children, place }: { children: ReactNode; place?: R
       <BottomBar />
       <AddPlaceDialog />
       <AppDialogs />
-      <BidSoonDialog />
       <NoPageZoom />
     </div>
   );

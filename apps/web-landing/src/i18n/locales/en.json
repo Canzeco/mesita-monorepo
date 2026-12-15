@@ -445,26 +445,6 @@
         "remove": "Remove",
         "failed": "The code could not be checked. Try again."
       }
-    },
-    "bidsSoon": {
-      "soon": "Coming soon",
-      "title": "Bid Credits is coming soon",
-      "lede": "In a Dutch auction, the price starts high and drops until someone says “yes”. Here, what drops is your bonus: it starts at 50%, falls 1 point every 2 minutes and reaches 20% when the hour is up. The first place to accept wins, and if no one accepts, you pay nothing.",
-      "yourBonus": "Your bonus",
-      "starts": "Starts at 50% and drops to 20%",
-      "now": "Now",
-      "later": "1 hour",
-      "send": "Send your bid",
-      "sendLine": "Pick MX$200, MX$500 or MX$1,000 and 2 to 10 places",
-      "compete": "Places compete",
-      "competeLine": "The sooner a place accepts, the bigger your bonus",
-      "credits": "You get your credits",
-      "creditsLine": "Your card is charged only when a place accepts",
-      "bonus": "Your bonus lands",
-      "bonusLine": "1 hour after the place accepts",
-      "none": "If no place accepts",
-      "noneLine": "You pay nothing; the bid ends after 1 hour",
-      "gotIt": "Got it"
     }
   },
   "home": {
