@@ -1,0 +1,28 @@
+# Finding out a place closed
+
+Mesita hears that a place closed from Google, from its guests, or from its owner. None of them closes the place: Google's word hides it, a guest's report only lists it, and a staff member decides. Both lists meet on Admin › Places › Credit Lines › Closures › **Places to check**.
+
+## Google says so
+
+Every build and every Fast Update reads Google's `business_status`. When it turns `CLOSED_TEMPORARILY` or `CLOSED_PERMANENTLY`, the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`: the place is **disabled**, hidden from guests, selling nothing ([Place states](../atlas/place-states.md)). Its guests' credit stays valid and no money moves. Google is sometimes wrong, and Google saying the place operates again never re-enables it: a person does.
+
+## A guest says so
+
+On the phone, a Mesita place's three dots hold **Report as closed**. It asks once ("Is … closed for good?") and calls `consumer-place-report` with the place's id (`_shared/places/closed-reports.ts`). The rules:
+
+- One waiting report per guest and place (`place_closed_reports`); a second is the first.
+- At most 20 reports an hour per guest, over every place: `too_many_reports`.
+- The test guest's report is not stored.
+- A report hides nothing, closes nothing and tells the place nothing, however many there are.
+
+The guest web has no sign-in on a place, so it has no report row.
+
+## What staff do
+
+Places to check (`admin-closures-list`) lists every place not closed and not deleted that a guest reported or Google calls closed: how many reports and since when, Google's word, and what its guests hold there. For each one, look at Google Maps and call or message the owner.
+
+- **Still open.** Press **Still open** (`admin-closed-reports-dismiss`): the waiting reports are answered and leave the list. If Google disabled the place, enable it from Multiple Places or the place's Admin tab (`admin-place-listed-set`). A place Google still calls closed stays on the list until Google changes its word.
+- **Closed for a while.** Leave it disabled. Its guests' credit stays valid.
+- **Closed for good.** Press **Close place** and follow [Closing a place](closure.md). Closing answers its waiting reports.
+
+Nothing stores which writer disabled a place. One with Google's word against it was most likely Google's; one Google calls operating was switched off by hand.

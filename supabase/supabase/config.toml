@@ -333,6 +333,10 @@ verify_jwt = true
 [functions.consumer-person-report]
 verify_jwt = true
 
+# MESITA-7097: a guest says a place closed; staff check it in Admin.
+[functions.consumer-place-report]
+verify_jwt = true
+
 [functions.consumer-person-block]
 verify_jwt = true
 
@@ -789,9 +793,19 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
-# MESITA-6355: at a closed place, staff refund one guest's unspent paid money
-# to the card and cancel the bonus. super_admins only.
-[functions.admin-place-closure-refund]
+# MESITA-7097: the places to check, the closed ones and their refund tickets;
+# dismiss a place's reports; open a refund ticket; record the place's and each
+# guest's transfer, or cancel. No money moves. super_admins only.
+[functions.admin-closures-list]
+verify_jwt = true
+
+[functions.admin-closed-reports-dismiss]
+verify_jwt = true
+
+[functions.admin-place-refund-open]
+verify_jwt = true
+
+[functions.admin-place-refund-update]
 verify_jwt = true
 
 # MESITA-5906: Mesita reopens a closed place (the closure cleared; the two

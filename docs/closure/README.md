@@ -1,12 +1,14 @@
 # Closure
 
-Closure is how Mesita handles a place that stops trading while its guests still hold credit there. The credit a guest bought is the place's debt to that guest, so when a place closes for good, Mesita stops all new sales, works out what the place owes, refunds each guest's unspent money to their card from the place's Stripe balance, and asks the owner to pay the rest. Everything after the close is done by a staff member, by hand, one step at a time: Pato's rule is do not automate.
+Closure is how Mesita handles a place that stops trading while its guests still hold credit there. That credit is the place's debt to its guests. When a place closes for good, staff close it in Admin, which hides it and stops its sales, then open one **refund ticket**: the place pays Mesita in money what its guests' credit is worth, and Mesita pays each guest. Both payments are bank transfers made by a person. Pato's rule is to do things that do not scale: Mesita records each transfer and moves no money itself.
 
-Three words matter. **Disabled** is a place that is switched off (often automatically, when Google reports it closed): it sells nothing and its guests cannot spend there, but no money moves and its guests' credit stays valid. **Closed** is a deliberate staff action on Admin › Places › Credit Lines › All places that stamps the place closed and locks its sales off. **Reopen** undoes a close. The **statement** is the live list of what a place owes and to whom; the **closure refund** is the per-guest button on a closed place's statement.
+Five words matter. **Disabled** is a place switched off, often by Google's word: it is hidden and sells nothing, and its guests' credit stays valid. A **report** is a guest saying, from the place's three dots, that it closed; it changes nothing until staff check. **Closed** is a staff decision that stamps the place closed, hides it and locks its sales off. **Reopen** undoes a close. The **refund ticket** settles what a closed place owes, one ticket per place.
+
+All of it lives on Admin › Places › Credit Lines › **Closures**, in order: Places to check, Closed places, Refund tickets.
 
 ## Topics
 
+- [Finding out a place closed](finding-out.md)
 - [Closing a place](closure.md)
-- [The closure refund](closure-refund.md)
+- [The refund ticket](refund-ticket.md)
 - [Negative Stripe balances](negative-balances.md)
-- [Staff procedures](procedures.md)

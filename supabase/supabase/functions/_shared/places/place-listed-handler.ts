@@ -44,7 +44,7 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
 
   const { data: current, error: readCurrent } = await admin
     .from("places")
-    .select("state:status")
+    .select("state:status, closed_at")
     .eq("id", placeId)
     .maybeSingle();
   if (readCurrent) {
@@ -67,6 +67,11 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
   // A deleted place never comes back through this toggle (MESITA-4909).
   if (listed && isPlaceDeleted(currentState)) {
     return json({ ok: false, code: "deleted", error: "This place was deleted. Enable can't bring it back." }, 409);
+  }
+
+  // MESITA-7097: a place Mesita closed stays hidden until it is reopened.
+  if (listed && (current as { closed_at: string | null }).closed_at) {
+    return json({ ok: false, code: "place_closed", error: "Mesita closed this place. Reopen it first, in Credit Lines." }, 409);
   }
 
   const nextState = listed ? LISTED_STATE : UNLISTED_STATE;
