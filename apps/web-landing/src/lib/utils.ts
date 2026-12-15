@@ -5,13 +5,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Imported from the old guest web's src/lib/utils.ts for Home (MESITA-6436).
-
-/** An arbitrary thrown value as a message, else the call site's default. */
-export function errMsg(err: unknown, fallback: string): string {
-  return err instanceof Error ? err.message : fallback;
-}
-
 const EARTH_RADIUS_KM = 6371;
 
 function toRad(deg: number): number {

@@ -7,9 +7,3 @@ export const PLACE_HOST = "https://mesita.ai";
 export function placeHref(idOrSlug: string): string {
   return `/place/${encodeURIComponent(idOrSlug)}`;
 }
-
-/** The address Share sends: the same one the phone shares
- *  (apps/mobile discovery/model.ts shareUrl), with no share code. */
-export function placeShareUrl(place: { id: string; slug?: string | null }): string {
-  return `${PLACE_HOST}${placeHref(place.slug || place.id)}`;
-}

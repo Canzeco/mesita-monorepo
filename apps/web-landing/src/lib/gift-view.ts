@@ -2,17 +2,6 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 
 import type { GiftPreviewResult } from "@/lib/gift-preview";
 
-// WHAT THE GIFT PAGE MAY SAY (MESITA-6439): one pure mapping from the preview
-// to the page, so the money rule has one place to be tested. Nothing can be
-// taken on the web: an open gift offers only the download page (/app), and
-// every other state shows no amount that could be taken.
-//
-// The status words are the ticket catalog's, in English in every language
-// (docs/gifts/ticket.md): an open link is Sent, a claimed one Received, a
-// taken-back one Taken back (MESITA-6455), with no amount and no Take.
-
-export type GiftStatusWord = "Sent" | "Received" | "Taken back";
-
 export type GiftView =
   | {
       state: "open" | "claimed";

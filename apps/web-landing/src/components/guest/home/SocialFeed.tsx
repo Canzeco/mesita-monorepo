@@ -37,7 +37,6 @@ import {
   apiListActivityFeed,
   type ActivityFeedItem,
   type ActivityFeedPage,
-  type ActivityKind,
   type ActivityPerson,
   type ActivityPlace,
 } from "@/lib/api/activity";
@@ -47,13 +46,6 @@ import { cn } from "@/lib/utils";
 
 import { SocialFace } from "./SocialFace";
 import { LINK_WORD_CLASS, SocialRowSentence } from "./SocialRowSentence";
-
-/** The English words for the stored kinds; the keys never change. Rows say
- *  them through the catalogs (`home.social.row.<kind>`). */
-export const VERB: Record<ActivityKind, string> = {
-  saved: "liked",
-  viewed: "viewed",
-};
 
 /** "now", "5m", "2h", "3d", "1w": the phone's ago() (apps/mobile
  *  lib/when.ts). */

@@ -56,13 +56,3 @@ export function acceptLanguage(
     .map((t) => t.tag);
   return tags.length ? deviceLanguage(tags) : null;
 }
-
-/** A locale's catalog family for words kept outside the catalogs (a
- *  server's { en, es, pt } line): es-* reads Spanish, pt-* Portuguese,
- *  anything else English (MESITA-5899). */
-export function wordsLanguage(
-  locale: string | null | undefined,
-): "en" | "es" | "pt" {
-  const base = (locale ?? "").trim().toLowerCase().split(/[-_]/)[0];
-  return base === "es" ? "es" : base === "pt" ? "pt" : "en";
-}

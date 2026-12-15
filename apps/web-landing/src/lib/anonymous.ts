@@ -7,9 +7,6 @@
 
 export {
   anonymousGate,
-  NEEDS_SESSION,
-  type AnonymousGate,
-  type Viewer,
 } from "@mesita/place-profile/lib/anonymous-gate";
 
 /** Where everything the web cannot do goes: the download page we own. */

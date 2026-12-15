@@ -23,12 +23,6 @@ import {
 
 export type LandingLang = "en" | "es";
 
-/** The landing's language for an app language: es-* reads Spanish,
- *  anything else English. */
-export function landingLang(locale: string | null | undefined): LandingLang {
-  return (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
-}
-
 const pesos = (mult: number) =>
   `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
 
