@@ -30,8 +30,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const places = identity.ok
     ? identity.data.places
       .filter((p) => p.state === "owner")
-      // MESITA-5865: each place's Manage gate, so the menu lists Onboard or
-      // Offers and Credit from the first frame and on /places and /account.
+      // MESITA-5865: whether each place is onboarded, so the menu's Payments
+      // row is right from the first frame and on /places and /account.
       .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;

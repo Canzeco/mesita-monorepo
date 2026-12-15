@@ -16,7 +16,7 @@ export const metadata = { title: "Payments" };
 // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
 // page called Payments"). Mesita never bills a place (MESITA-5423).
 // Configuration only (MESITA-3596): the owner's money and its log are
-// Monitor's.
+// Activity's.
 // TWO VIEWS (MESITA-6353, Pato 2026-12-08): a place that is not onboarded
 // sells no vouchers, so it sees only the steps that get it there
 // (./OnboardingView, which replaced the Onboard page); an onboarded place

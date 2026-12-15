@@ -40,8 +40,8 @@ export default async function PlaceLayout({
         // yes; it wins over the console layout's answer from the place list
         // (MESITA-5865).
         onboarded={placeOnboarded(manage.onboarding)}
-        // MESITA-5737: a dot on Credit (or Onboard) until a decision on a
-        // credit line request is read.
+        // MESITA-5737: a dot on Payments until a decision on a credit line
+        // request is read.
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}
         // MESITA-6729: the money pages lock until Stripe charges and the

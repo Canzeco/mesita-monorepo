@@ -3,7 +3,7 @@
 // The decision notice (MESITA-5737, Genesis A1 point 33): Mesita approved or
 // rejected the place's credit line request, and nobody who runs the place has
 // read it yet (business-place-get's `credit_decision`). At the top of Payments,
-// or of Onboard before the place is onboarded: one sentence with the amount
+// in either of its views: one sentence with the amount
 // in the one money format and, for a rejection, Mesita's reason.
 //
 // Drawing it marks it read: the menu's dot goes at once, and the server

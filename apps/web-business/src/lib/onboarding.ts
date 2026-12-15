@@ -47,7 +47,7 @@ export type OnboardSteps = {
   line: StepStatus;
   /** Mesita's reason on the last request, when `line` is "rejected". */
   rejection: string | null;
-  /** The place holds an approved credit line: Onboard is finished. */
+  /** The place holds an approved credit line: onboarding is finished. */
   complete: boolean;
 };
 
@@ -86,17 +86,17 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
   return { stripe, account, line, rejection, complete: o.has_approved_line === true };
 }
 
-/** Whether the place has its Manage pages Offers and Credit, or Onboard in
- *  their place (MESITA-5683, Genesis A1 point 33): Onboard until the first
- *  credit line is approved (which needs a Stripe account that charges and
- *  the signed Credit Account first), Offers and Credit after.
- *  ONE-WAY (MESITA-5865): a place that has ever held an approved line keeps
- *  Offers and Credit; a line ended since, or a Stripe account that stopped
- *  charging, shows on those pages (Credit's request button, the Connect
- *  Stripe dot), never as a way back to Onboard. The one rule for the side
- *  menu and for the three addresses; derived on each read, never stored.
+/** Whether the place is onboarded, so Payments shows its management view
+ *  rather than the three onboarding steps (MESITA-5683, MESITA-6353, Genesis
+ *  A1 point 33): not until the first credit line is approved (which needs a
+ *  Stripe account that charges and the signed Credit Account first).
+ *  ONE-WAY (MESITA-5865): a place that has ever held an approved line stays
+ *  onboarded; a line ended since, or a Stripe account that stopped charging,
+ *  shows on the management view (the request button, the Connect Stripe
+ *  dot, the payments lock), never as a way back to the steps. The one rule
+ *  for the side menu and for Payments; derived on each read, never stored.
  *  An unread step is unknown, never "no": it counts as onboarded, so a
- *  failed read cannot lock an owner out of Offers. */
+ *  failed read cannot lock an owner out of the management view. */
 export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): boolean {
   return o.ever_approved_line !== false;
 }

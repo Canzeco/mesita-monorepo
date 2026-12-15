@@ -24,8 +24,8 @@ import { cn } from "@/lib/utils";
 
 // Every product, current and future (MESITA-3238, Pato: "call that page (All)
 // ... mention current and future and divide"; a catalog since MESITA-3237, was
-// Soon, MESITA-3197). A current tile is a Capabilities row of the rail, same name
-// and icon, and opens its page; Views stays out as Operations (Pato,
+// Soon, MESITA-3197). A current tile is a Manage row of the menu, same name
+// and icon, and opens its page; Views stays out as Activity (Pato,
 // MESITA-3243); Reservations joined Current with the rail (MESITA-3853). A
 // future tile is copy only: no links, forms, dates or sign-up, so it has no
 // hover. One card of rows at every width (MESITA-6954, Pato: "in general

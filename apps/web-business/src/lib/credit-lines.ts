@@ -308,8 +308,8 @@ export type CreditLineCaseInputs = {
   now: number;
   /** Formats a timestamp the app's way (`day()`). */
   formatDay: (iso: string | null) => string;
-  /** Where "Connect Stripe first" goes: the Stripe card on Offers, a page
-   *  away from the Credit page (MESITA-5460). */
+  /** Where "Connect Stripe first" goes: Payments' Stripe row by default
+   *  (MESITA-5460). */
   stripeHref?: string;
   /** Where "Sign the Credit Account" goes when the agreement row is on
    *  another page; this page's own row by default. */
@@ -424,7 +424,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
 
 /** business-place-get's `credit_decision`: the place's newest credit line
  *  request Mesita approved or rejected that nobody who runs the place has
- *  read yet. The side menu's dot and the notice on Credit or Onboard. */
+ *  read yet. The side menu's dot and the notice on Payments. */
 export type CreditDecision = {
   line_id: string;
   decision: "approved" | "rejected";
