@@ -31,7 +31,8 @@ const num = (src: string, re: RegExp): number => {
 describe("the Business page's credit numbers", () => {
   const money = read("wallet/money.ts");
   const bids = read("wallet/bids.ts");
-  const payments = read("business/payments.ts");
+  // CONNECT_COUNTRIES moved with the payments.ts split (MESITA-7042).
+  const payments = read("business/payments-connect.ts");
 
   it("the two vouchers on sale equal the server's catalog (MESITA-6667)", () => {
     const keys = {
