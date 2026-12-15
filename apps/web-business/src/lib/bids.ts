@@ -65,11 +65,3 @@ export function pieFractions(placeCents: number, creditCents: number): { cash: n
 export function bidMoney(cents: number, currency: string): string {
   return moneyLabel(cents, currency.toUpperCase());
 }
-
-/** "3 hours" from now until `iso`, rounded up to the hour; "a moment" when
- *  it already passed. */
-export function hoursUntil(iso: string | null, nowMs: number): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso) - nowMs;
-  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 3600_000)) : null;
-}

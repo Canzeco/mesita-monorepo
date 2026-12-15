@@ -5,7 +5,6 @@
 
 import { voucherName } from "@/lib/ticket-desk";
 import {
-  customerLabel,
   isoLocal,
   linkLabel,
   money,
@@ -149,10 +148,6 @@ export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers) },
   whenColumn<CustomerRow>("Last seen", (c) => c.last_seen),
 ];
-
-export function customerGuestText(c: CustomerRow): string {
-  return `${c.guest} (${customerLabel(c.customer)})`;
-}
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete
  *  number keeps a leading minus unquoted (MESITA-6032). */

@@ -356,16 +356,6 @@ export function FilterBanner({ text, clearHref }: { text: string; clearHref: str
   );
 }
 
-/** A card's title row: the title on the left, one quiet action on the right. */
-export function CardHeader({ title, action }: { title: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-4 pt-4.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
-      <h2 className={CARD_TITLE_CLASS}>{title}</h2>
-      {action}
-    </div>
-  );
-}
-
 export function MonitorList({
   placeId,
   kind,

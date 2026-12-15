@@ -253,44 +253,6 @@ export function PhoneField({
   );
 }
 
-export function TextArea({
-  label,
-  labelRight,
-  value,
-  onChange,
-  rows = 4,
-  maxLength,
-  placeholder,
-  disabled,
-}: {
-  label: string;
-  labelRight?: React.ReactNode;
-  value: string;
-  onChange: (v: string) => void;
-  rows?: number;
-  maxLength?: number;
-  placeholder?: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-foreground/80 type-body font-medium">{label}</span>
-        {labelRight}
-      </span>
-      <textarea
-        value={value}
-        rows={rows}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={INPUT_BASE + " px-3.5 py-2.5 leading-relaxed"}
-      />
-    </label>
-  );
-}
-
 /** Shared confirm modal — native <dialog>: showModal() renders the page
  *  behind inert and handles Escape (fired as `cancel`, blocked while `busy`
  *  so a mid-write confirm can't be dismissed — the old `Escape && !busy`
@@ -391,11 +353,6 @@ export function ConfirmDialog({
       </div>
     </dialog>
   );
-}
-
-/** Content loading: bones shaped like rows, never a spinner (MESITA-4378). */
-export function Spinner({ label, rows = 3 }: { label?: string; rows?: number }) {
-  return <SkeletonRows label={label} rows={rows} />;
 }
 
 export function SkeletonRows({ label, rows = 3 }: { label?: string; rows?: number }) {

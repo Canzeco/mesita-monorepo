@@ -7,14 +7,6 @@ export type ReviewFoundFlags = {
   facebook_found: boolean;
 };
 
-export function emptyReviewFound(): ReviewFoundFlags {
-  return {
-    google_found: false,
-    instagram_found: false,
-    facebook_found: false,
-  };
-}
-
 /** Strict read: only `true` counts as found (matches admin EFs). */
 export function reviewFoundFlags(raw: {
   google_found?: unknown;

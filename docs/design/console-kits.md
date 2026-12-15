@@ -8,7 +8,7 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 **Colours come only from brand tokens:** no hex, oklch or raw palette colour in the kit. `globals.css` names the roles as utilities: `bg-action-business` and `text-action-business-foreground`, `bg-status-<colour>` and `text-status-<colour>-foreground`, `bg-action-buy-credits`.
 
-**The owner's main action is wine** (`#940543`, the web console's own value for the `business` [action colour](../brand/colour.md#action-colours), MESITA-6781), like the header band of every page: the kit's primary `Button`, the ON `Switch`, the picked `ChoicePill`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never Reserve red.
+**The owner's main action is wine** (`#940543`, the web console's own value for the `business` [action colour](../brand/colour.md#action-colours), MESITA-6781), like the header band of every page: the kit's primary `Button`, the ON `Switch`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never Reserve red.
 
 **Chips:** `StatusBox` is a ticket status in its catalog colour, with a dot while a state runs (On, Visible). `TagBox` is a role, a count, Coming or You. Both live in `components/place-manage/VoucherBadge.tsx`. No page draws its own.
 
