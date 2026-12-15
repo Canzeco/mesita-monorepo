@@ -23,7 +23,7 @@ Home and the Map order places by one product of six multipliers, the same formul
 **Payments = (1 + payment points)^Payments exponent**, and 1 whenever the exponent is 0. Code, SQL and the stored config still say offers (`offersExp`, `offer_points`).
 
 - **Payment points** are 0 to 3, one for each thing the place sells: the Small voucher, the Big voucher, Bids. Nothing else counts (`paymentPoints` in `_shared/discovery/pipeline-signals-score.ts`; SQL `place_payment_points`).
-- **A voucher counts** while it is on sale: its own switch on, and Mesita has not switched the place's vouchers off. **Bids count** while the launch flag `bids` is on, the place's Bids switch is on and its Stripe account can charge. While the flag is off no place earns the Bids point.
+- **A voucher counts** while it is on sale: the place's Prepayments switch on, Mesita has not switched the place's vouchers off, and the voucher's own switch on. **Bids count** while the launch flag `bids` is on, the place's Bids switch is on and its Stripe account can charge. While the flag is off no place earns the Bids point.
 - A place that sells nothing reads (1 + 0) = 1, so it keeps its score; selling one, two or three things multiplies it by 2, 3 or 4 to the exponent. At exponent 10 that is ×1,024, ×59,049 and ×1,048,576.
 - **Who reads it.** The Buy Credits and Pay Bill lists, where the operator sets the exponent (0 to 10). Home and Map lanes lock it at 0, so what a place sells never moves them; the SQL ranks skip the count when the exponent is 0.
 - What vouchers are is [Vouchers](../vouchers/README.md); what Bids are is [Bids](../bids/README.md).

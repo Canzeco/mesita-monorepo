@@ -21,8 +21,8 @@ Google's full Table A list lives only in code (`GOOGLE_TYPE_SUPER` in `_shared/i
 **What is allowed.** A Mesita place is a table: somewhere a guest sits, orders and pays a bill, which is what reservations and prepayments need. Allowed are every restaurant cuisine, cafés and bars, and the venues of Fun and Casino (bowling, arcades, karts, golf, paintball, race courses, rinks, water and amusement parks, casinos), kept because they sell early deals. Not allowed are:
 
 - places that are not a table: zoos, cinemas, spas, museums, markets, concert halls, stadiums, vineyards, candy and chocolate shops, roasteries, stands, delivery and takeaway counters, food courts (`RETIRED_RAIL_TYPES`);
-- public places nobody runs: parks, plazas, fountains, monuments, beaches, marinas (`NO_FAMILY_TYPES`);
-- shops, lodging, offices, services, transit, gyms, courts, salons, barbers and tattoo studios.
+- public places nobody runs (parks, plazas, fountains, monuments, beaches, marinas) and the places a guest goes to alone (gyms, courts, studios, salons, barbers, tattoo studios) (`NO_FAMILY_TYPES`);
+- shops, lodging, offices, services and transit.
 
 These sit in no family.
 
