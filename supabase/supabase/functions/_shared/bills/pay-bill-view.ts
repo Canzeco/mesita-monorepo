@@ -44,6 +44,8 @@ export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
     // The app's two ids for a bill it accepted and a bill paid: one row now.
     attempt_id: b.tender ? b.id : null,
     tab_id: b.status === "paid" ? b.id : null,
+    // The receipt's date and time (MESITA-7096).
+    paid_at: b.paid_at ?? null,
     other_quiet: otherQuiet(b, "guest", nowMs, grace),
   };
 }

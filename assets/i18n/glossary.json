@@ -309,18 +309,6 @@
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.openBill.atPlace",
-      "term": "Pay",
-      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
-      "key": "pay.openBill.atPlace",
-      "term": "Pay",
-      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "search.placeholder",
       "term": "Search",
       "reason": "The verb in the search box's hint, not the Search tab's name (MESITA-5954)."
