@@ -7,7 +7,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import { PAY_BILL_GRACE_DEFAULT } from "../wallet/money-config.ts";
 import { cancelWhy, closeBillAction, WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS } from "./close-bill.ts";
-import { type BillRow, guestBillView, staffBillView } from "./pay-bill.ts";
+import type { BillRow } from "./pay-bill.ts";
+import { guestBillView, staffBillView } from "./pay-bill-view.ts";
 
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const later = "2026-12-04T12:10:00Z";

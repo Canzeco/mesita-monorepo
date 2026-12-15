@@ -12,7 +12,7 @@
 // place_waiter_phones), so a call holding only the guest's QR token, with no
 // session, gets 403 pair_needed and cannot open, send or Receive a bill.
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { hashPayCode, mintPayCode } from "./pay-bill.ts";
+import { hashPayCode, mintPayCode } from "./pay-bill-input.ts";
 import { mintScanToken, scanTokenSecret } from "./scan-token.ts";
 import { hashPhoneKey, mintPhoneKey } from "./waiter-phones.ts";
 

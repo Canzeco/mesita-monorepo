@@ -9,7 +9,7 @@ import { moneyState, previewVoucher } from "../wallet/money-state.ts";
 import { guestSell } from "../wallet/vouchers.ts";
 import { type AdminOffKey, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, withVouchersUpTo } from "../business/payments-list-row.ts";
-import { type PayBillOffBy, payBillOffBy } from "./pay-bill.ts";
+import { type PayBillOffBy, payBillOffBy } from "./pay-bill-refusals.ts";
 import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";

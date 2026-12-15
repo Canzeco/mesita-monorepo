@@ -4,7 +4,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { checkoutOk, NEAR_RADIUS_M, OPEN_ALL_BELOW, orderForDoor, pageOf, PAY_PLACES_LIMIT, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
-import { payBillOffBy, readPayBillOff } from "./pay-bill.ts";
+import { payBillOffBy, readPayBillOff } from "./pay-bill-refusals.ts";
 
 const AT = { lat: 25.6866, lng: -100.3161 };
 

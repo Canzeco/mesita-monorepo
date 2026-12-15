@@ -28,7 +28,7 @@
 // The tunables live here, one file for the server side; the client's twins
 // (the 3-decimal rounding, the 12-hour "Paid" line) live in PayPage.
 
-import type { PayBillOffBy } from "./pay-bill.ts";
+import type { PayBillOffBy } from "./pay-bill-refusals.ts";
 
 /** Outside places listed past this many: only those within NEAR_RADIUS_M. */
 export const OPEN_ALL_BELOW = 20;

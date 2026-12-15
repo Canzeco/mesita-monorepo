@@ -22,7 +22,9 @@ import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billRefusal, billStaff, hashPayCode, ownBillRefusal, readOpenBy, readPayBillOff } from "../_shared/bills/pay-bill.ts";
+import { hashPayCode, readOpenBy } from "../_shared/bills/pay-bill-input.ts";
+import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
+import { billRefusal, readPayBillOff } from "../_shared/bills/pay-bill-refusals.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("service-bill-open", async (req) => {

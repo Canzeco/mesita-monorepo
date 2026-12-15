@@ -22,7 +22,8 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { hashPayCode, ownBillRefusal, readSignInBy } from "../_shared/bills/pay-bill.ts";
+import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill-input.ts";
+import { ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
 import { mintScanToken, readScanEpoch, scanTokenSecret } from "../_shared/bills/scan-token.ts";
 import { pairedPhone, readPhoneKeys } from "../_shared/bills/waiter-phones.ts";
 

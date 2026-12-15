@@ -9,7 +9,7 @@ import { PAY_BILL_KEY, plainSwitchRefusal } from "./payment-offers.ts";
 import { setPaymentSwitch } from "./payment-switch.ts";
 import { setAdminOffers } from "./admin-offers.ts";
 import { isPaymentKey, settingsFromRow } from "./payments-settings.ts";
-import { billRefusal, payBillOff, payBillOffBy, readPayBillOff } from "../bills/pay-bill.ts";
+import { billRefusal, payBillOff, payBillOffBy, readPayBillOff } from "../bills/pay-bill-refusals.ts";
 import { SEEDED } from "./credit-account-terms.fixtures.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 

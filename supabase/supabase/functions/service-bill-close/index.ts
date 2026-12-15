@@ -26,7 +26,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { billStaff, ownBillRefusal, readBill } from "../_shared/bills/pay-bill.ts";
+import { readBill } from "../_shared/bills/pay-bill.ts";
+import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
 import { cancelWhy, closeBillAction } from "../_shared/bills/close-bill.ts";
 
 serveJson("service-bill-close", async (req) => {

@@ -26,7 +26,7 @@
 // again, so a quiet side ends within about a second of its stated time.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { nextBillDueMs, sweepBills, sweepSilentBills } from "./pay-bill.ts";
+import { nextBillDueMs, sweepBills, sweepSilentBills } from "./pay-bill-sweep.ts";
 import { tellPlaces } from "../business/place-live.ts";
 import { errorMessage } from "../core/errors.ts";
 
