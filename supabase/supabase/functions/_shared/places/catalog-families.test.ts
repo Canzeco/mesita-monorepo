@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { familyChips, NO_FAMILY_TYPES, RETIRED_RAIL_TYPES } from "./catalog-families.ts";
+import { familyChips } from "./catalog-families.ts";
+import { NO_FAMILY_TYPES, RETIRED_RAIL_TYPES } from "./catalog-families-excluded.ts";
 import { placeFamilies, familiesForGoogleType } from "../discovery/sourcing.ts";
 import { GOOGLE_TYPE_SUPER } from "../integrations/google/google-type-super.ts";
 
