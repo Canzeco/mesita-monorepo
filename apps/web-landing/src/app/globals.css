@@ -279,7 +279,7 @@
 }
 
 /* THE GUEST WEB'S GREYS (MESITA-6435). The phone app is the source of the
-   look: these are apps/mobile/src/design-tokens.ts WEB_COLORS, value for
+   look: these are apps/mobile/shared/src/design-tokens.ts WEB_COLORS, value for
    value (page #f2f2f2, paper #fff, fill #efefef, border #dbdbdb, ink
    #171717, muted words #5d5d5d, destructive #e31418). Scoped like
    web-business's `.member-phone`: the menus, the bar, the headers, the

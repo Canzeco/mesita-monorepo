@@ -1,6 +1,6 @@
 # Me › Notifications
 
-Me › Notifications is the list of everything Mesita told a person, newest first, on the phone app (`/me/notifications`, `apps/mobile/src/features/notifications/`). Each line is one `consumer_notifications` row: the place's photo and name, a sentence, and how long ago. Tapping a line opens what it is about. A red bubble on the bar counts what this phone has not shown yet. The guest web (mesita.ai) is browse-only and has no notifications ([Guest web](../guest-web/README.md)).
+Me › Notifications is the list of everything Mesita told a person, newest first, on the phone app (`/me/notifications`, `apps/mobile/shared/src/features/notifications/`). Each line is one `consumer_notifications` row: the place's photo and name, a sentence, and how long ago. Tapping a line opens what it is about. A red bubble on the bar counts what this phone has not shown yet. The guest web (mesita.ai) is browse-only and has no notifications ([Guest web](../guest-web/README.md)).
 
 ## Reading the list
 

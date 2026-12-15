@@ -10,7 +10,7 @@ The rules every screen of every app obeys about its look: the brand is generated
 
 - **The pink look** belongs to Admin and the landing kit. Admin (web-admin) sets `--primary` and `--ring` to `--brand-pink` on a warm near-white ground (`--background` `oklch(0.978 0.005 15)`). The landing kit on mesita.ai (`/pricing`, `/terms`, `/privacy`) sets `--primary` to `--brand-pink-text` (pink 600) and `--ring` to `--brand-pink`, on a ground with a whisper of the brand hue. In a console pink is an accent, never a canvas.
 - **The wine look** belongs to Mesita Business (web-business): warm paper (`--background` `#f7f3f1`), ink words and one colour, wine (`--wine`, `--brand-pink-800` `#940543`), which `--primary`, `--ring`, the main button, an ON switch and each page's header band wear (Pato, 2026-12-11).
-- **The achromatic look** belongs to the guest. The phone app is ink on white and grey (`apps/mobile/src/theme.ts` and `design-tokens.ts`), and the guest web on mesita.ai copies it inside web-landing's `.guest-web` scope. Colour appears only where it means something: an [action colour](colour.md#action-colours), a status, danger.
+- **The achromatic look** belongs to the guest. The phone app is ink on white and grey (`apps/mobile/shared/src/theme.ts` and `design-tokens.ts`), and the guest web on mesita.ai copies it inside web-landing's `.guest-web` scope. Colour appears only where it means something: an [action colour](colour.md#action-colours), a status, danger.
 
 Never carry one look into another without Pato.
 

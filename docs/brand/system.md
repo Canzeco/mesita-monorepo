@@ -14,7 +14,7 @@ How the brand is stored, generated and used in code: one source file, one script
 - Each web app's `src/components/brand/*`: the logo components, the Beta tag and `brand-data.ts`.
 - Each web app's `public/brand/*.svg`: the coloured, black and white copies, for OG images and `<img>` tags.
 - Each web app's icons: `src/app/icon.svg`, `src/app/apple-icon.tsx` and `src/app/favicon.ico/route.tsx`.
-- The phone's `apps/mobile/src/generated/brand.ts`.
+- The phone's `apps/mobile/shared/src/generated/brand.ts`.
 
 `deno task sync-brand:check` writes nothing and exits 1 on any drift; the `brand.yml` workflow runs it. `node scripts/render-brand-raster.mjs` rebuilds the PNG and PDF copies under `assets/brand/png` and `assets/brand/pdf` (it needs a local Chrome), and `deno task sync-brand:raster:check` checks them. `deno task test:brand` runs the script's tests. A merge conflict on a generated file is solved by regenerating, never by hand.
 
@@ -53,4 +53,4 @@ Each web app's `src/components/brand/` holds:
 
 An app gets only the components `brand.json` `targets.components` gives it; an app not named there gets every one. web-landing is given `MesitaLogo`, `MesitaMark` and `MesitaBetaTag`. The script deletes a component an app is no longer given, and `--check` counts one left behind as drift.
 
-The phone reads `apps/mobile/src/generated/brand.ts` and passes its values through `apps/mobile/src/theme.ts`. Its own design system is [Mobile app › Design system](../mobile-app/design-system.md).
+The phone reads `apps/mobile/shared/src/generated/brand.ts` and passes its values through `apps/mobile/shared/src/theme.ts`. Its own design system is [Mobile app › Design system](../mobile-app/design-system.md).

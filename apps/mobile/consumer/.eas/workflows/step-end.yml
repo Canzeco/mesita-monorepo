@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: eas/checkout
       - name: Every credential is here
-        run: node scripts/preflight.mjs MAESTRO_TEST_PHONE MAESTRO_TEST_CODE --test-code
+        run: node ../scripts/preflight.mjs MAESTRO_TEST_PHONE MAESTRO_TEST_CODE --test-code
 
   fingerprint:
     needs: [preflight]

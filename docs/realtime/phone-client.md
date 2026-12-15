@@ -4,7 +4,7 @@ How the phone app (`apps/mobile`) listens. One socket, one channel per guest, op
 
 ## One folder, one socket
 
-Everything lives in `apps/mobile/src/lib/realtime/`. A test, `no-other-channel.test.ts`, fails if any other file of the app opens a channel. Screens listen through hooks (`useLiveEvent`, `useLiveFeed`, `useLivePlace`, `useLiveBill`), never through a channel of their own. All channels ride the app's one Supabase client, so a guest holds one Realtime connection.
+Everything lives in `apps/mobile/shared/src/lib/realtime/`. A test, `no-other-channel.test.ts`, fails if any other file of the app opens a channel. Screens listen through hooks (`useLiveEvent`, `useLiveFeed`, `useLivePlace`, `useLiveBill`), never through a channel of their own. All channels ride the app's one Supabase client, so a guest holds one Realtime connection.
 
 `live-channel.ts` is framework-free on purpose: `LiveChannel` joins a topic and hands each event to `LiveListeners`, a registry of handlers by kind that outlives any one channel. A payload that is not `{ kind, id? }` is dropped (`liveEventFrom`). `provider.tsx` wires it to React.
 

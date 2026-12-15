@@ -1,8 +1,9 @@
 name: mobile
 
-# The guest app for iPhone and Android (apps/mobile). One required check:
-# everything that can be proven without a device. Builds and device flows are
-# Expo Workflows (apps/mobile/.eas/workflows).
+# The two phone apps (apps/mobile: Mesita in consumer/, Mesita Business in
+# business/, both built on shared/). One required check: everything that can be
+# proven without a device, for both apps. Builds and device flows are Expo
+# Workflows (apps/mobile/consumer/.eas/workflows).
 on:
   push:
     branches: [main]
@@ -51,13 +52,15 @@ jobs:
         with:
           dir: apps/mobile
           scripts: lint typecheck test export
-      # Every package is at the version this Expo SDK pins.
+      # Every package of each app is at the version this Expo SDK pins.
       - name: expo install --check
         working-directory: apps/mobile
-        run: pnpm exec expo install --check
+        run: pnpm install-check
       # Calls the network, so it reports and never blocks. Pinned: an unpinned
       # dlx runs whatever npm published last; raise it with the Expo SDK.
       - name: expo-doctor
         working-directory: apps/mobile
         continue-on-error: true
-        run: pnpm dlx expo-doctor@1.21.9
+        run: |
+          (cd consumer && pnpm dlx expo-doctor@1.21.9)
+          (cd business && pnpm dlx expo-doctor@1.21.9)

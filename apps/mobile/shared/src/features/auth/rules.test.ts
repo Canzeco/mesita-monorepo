@@ -356,7 +356,8 @@ describe("the remembered target", () => {
 });
 
 describe("the route groups", () => {
-  const APP = join(__dirname, "../../app");
+  // Each app's own route tree (docs/mobile-app/two-apps.md).
+  const APP = join(__dirname, "../../../../consumer/src/app");
   const names = (dir: string) =>
     readdirSync(dir)
       .filter((f) => !f.startsWith("_") && !f.startsWith("+"))
@@ -366,7 +367,7 @@ describe("the route groups", () => {
     expect(Object.values(ROUTE_GROUPS).flat().sort()).toEqual(names(APP));
   });
   test("every root route of Mesita Business is in exactly one group", () => {
-    expect(Object.values(BUSINESS_ROUTE_GROUPS).flat().sort()).toEqual(names(join(__dirname, "../../app-business")));
+    expect(Object.values(BUSINESS_ROUTE_GROUPS).flat().sort()).toEqual(names(join(__dirname, "../../../../business/src/app")));
   });
   test("every Me page but index is behind Me's guard", () => {
     expect([...ME_PAGES, "index"].sort()).toEqual(names(join(APP, "(tabs)/me")));

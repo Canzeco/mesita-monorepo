@@ -5,7 +5,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-export const ROOT = new URL("..", import.meta.url).pathname;
+// Mesita's folder: the device builds and flows are the guest app's (consumer/).
+export const ROOT = new URL("../consumer/", import.meta.url).pathname;
 export const EAS = ["dlx", "eas-cli@27.11.0"];
 const DRIVER = ["dlx", "agent-device@0.21.44"];
 const SESSION_ENV = `${ROOT}.env.eas-simulator`;

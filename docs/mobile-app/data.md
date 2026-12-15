@@ -1,10 +1,10 @@
 # Data
 
-The app reads and writes only through Edge Functions, by one function in `src/lib/edge.ts`. Every answer is parsed by a tolerant zod schema, every failure becomes one error type that says whether a retry is safe, and server data is cached with TanStack Query. A mutation is never retried blindly: when its outcome is unknown, the app re-reads before it offers the action again. Money-specific rules are [Data: money](data-money.md).
+The app reads and writes only through Edge Functions, by one function in `shared/src/lib/edge.ts`. Every answer is parsed by a tolerant zod schema, every failure becomes one error type that says whether a retry is safe, and server data is cached with TanStack Query. A mutation is never retried blindly: when its outcome is unknown, the app re-reads before it offers the action again. Money-specific rules are [Data: money](data-money.md).
 
 ## One way to call the backend
 
-`src/lib/edge.ts` exports the only ways to call a function, one code path under four names:
+`shared/src/lib/edge.ts` exports the only ways to call a function, one code path under four names:
 
 ```ts
 callEdge(name, body, schema, { signal }?)      // `consumer-${string}`: the guest side
@@ -42,7 +42,7 @@ Each `api.ts` writes the function's name as a string literal, because the repo's
 
 ## Server data
 
-TanStack Query is set up once in `src/lib/query.ts`, as its React Native guide says: focus follows `AppState`, online follows `expo-network`. A feature keeps its keys and hooks in its `queries.ts`. The rules:
+TanStack Query is set up once in `shared/src/lib/query.ts`, as its React Native guide says: focus follows `AppState`, online follows `expo-network`. A feature keeps its keys and hooks in its `queries.ts`. The rules:
 
 - A failed first read shows the error state with Try again. A failed re-read keeps what is on screen.
 - A mutation invalidates by key; it never patches another feature's cache by hand.
@@ -53,7 +53,7 @@ TanStack Query is set up once in `src/lib/query.ts`, as its React Native guide s
 - **A 401 gets one session refresh and one retry** before the guest is signed out. Parallel 401s share one refresh. Only an explicit refusal from Auth, or a coded 401 after a successful refresh, signs a guest out; a network failure or a 5xx on refresh never does. Auto-refresh runs only while the app is in front.
 - On sign-out, in-flight reads are cancelled before the cache is cleared, so a late answer cannot fill the next guest's cache.
 - A list never calls a function per row.
-- **Waiting on the other side** (the waiter confirms, the place answers a reservation) is a `refetchInterval` while the state is pending, plus a push, plus Realtime. `src/lib/realtime/` is the phone's Realtime client; the root layout mounts `useReservationsLive` and `useWalletLive`, and the QR screen follows its bill with `useLiveBill`. An event triggers a re-read; the poll stays the floor ([Realtime](../realtime/README.md)).
+- **Waiting on the other side** (the waiter confirms, the place answers a reservation) is a `refetchInterval` while the state is pending, plus a push, plus Realtime. `shared/src/lib/realtime/` is the phone's Realtime client; the root layout mounts `useReservationsLive` and `useWalletLive`, and the QR screen follows its bill with `useLiveBill`. An event triggers a re-read; the poll stays the floor ([Realtime](../realtime/README.md)).
 
 ## A call with no session
 
@@ -61,7 +61,7 @@ The app has no guest mode (MESITA-6842), so a call with no session comes only fr
 
 ## Offline and persisted reads
 
-A short allowlist of reads (the wallet, my profile, my reservations) is persisted, marked `meta.persist` and written by `src/lib/query.ts`, so a guest with no signal still sees their credits after a restart, labelled as last known. Persisted reads are at most 24 hours old, stored per guest in the sealed store ([Stack](stack.md)), dropped whenever the app's update or contract number changes (so old-shaped data never loads into new screens), and cleared on sign-out, account deletion, suspension and an expired session. Money actions always need the network, and the guest QR cannot be shown offline: the server mints it with an expiry.
+A short allowlist of reads (the wallet, my profile, my reservations) is persisted, marked `meta.persist` and written by `shared/src/lib/query.ts`, so a guest with no signal still sees their credits after a restart, labelled as last known. Persisted reads are at most 24 hours old, stored per guest in the sealed store ([Stack](stack.md)), dropped whenever the app's update or contract number changes (so old-shaped data never loads into new screens), and cleared on sign-out, account deletion, suspension and an expired session. Money actions always need the network, and the guest QR cannot be shown offline: the server mints it with an expiry.
 
 ## Device state
 

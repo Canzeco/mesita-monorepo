@@ -1,4 +1,4 @@
-// One channel per guest (MESITA-5814; spec L1): only src/lib/realtime/ opens
+// One channel per guest (MESITA-5814; spec L1): only shared/src/lib/realtime/ opens
 // a Realtime channel. A screen that called `.channel(` itself would add a
 // second channel and a second join per screen; it listens with useLiveEvent
 // instead.
@@ -6,7 +6,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-const SRC = path.resolve(__dirname, "../..");
+// Every source folder of both apps: shared/src, consumer/src, business/src.
+const ROOT = path.resolve(__dirname, "../../../..");
+const SOURCES = ["shared/src", "consumer/src", "business/src"].map((dir) => path.join(ROOT, dir));
 const HERE = path.resolve(__dirname);
 const OPENS_A_CHANNEL = /\.channel\s*\(|\.realtime\s*\.\s*connect\s*\(/;
 
@@ -20,11 +22,11 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
-test("no file outside src/lib/realtime/ opens a channel", () => {
-  const offenders = sourceFiles(SRC)
+test("no file outside shared/src/lib/realtime/ opens a channel", () => {
+  const offenders = SOURCES.flatMap(sourceFiles)
     .filter((file) => !file.startsWith(HERE + path.sep))
     .filter((file) => OPENS_A_CHANNEL.test(readFileSync(file, "utf8")))
-    .map((file) => path.relative(SRC, file));
+    .map((file) => path.relative(ROOT, file));
   expect(offenders).toEqual([]);
 });
 

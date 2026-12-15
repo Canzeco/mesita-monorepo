@@ -56,6 +56,12 @@ async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
   }
 }
 
+/** An app's source folders: the phone apps are one workspace of three,
+ *  shared/, consumer/ and business/ (apps/mobile, MESITA-6935). */
+const appSrcDirs = (app: string): URL[] =>
+  (app === "mobile" ? ["shared/src/", "consumer/src/", "business/src/"] : ["src/"])
+    .map((dir) => new URL(`apps/${app}/${dir}`, REPO_ROOT));
+
 Deno.test("every Edge Function an app names has a folder", async () => {
   const folders = new Set<string>();
   for await (const entry of Deno.readDir(FUNCTIONS_DIR)) {
@@ -65,7 +71,7 @@ Deno.test("every Edge Function an app names has a folder", async () => {
   let scanned = 0;
   let matched = 0;
   for (const app of APPS) {
-    for await (const file of sourceFiles(new URL(`apps/${app}/src/`, REPO_ROOT))) {
+    for (const dir of appSrcDirs(app)) for await (const file of sourceFiles(dir)) {
       scanned++;
       const text = await Deno.readTextFile(file);
       for (const m of text.matchAll(NAME)) {

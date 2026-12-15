@@ -1,6 +1,6 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the ink identity card, a grid of eight cells, and one wide card, Referrals. The screen is `apps/mobile/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/src/app/(tabs)/me/`.
+Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the ink identity card, a grid of eight cells, and one wide card, Referrals. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 

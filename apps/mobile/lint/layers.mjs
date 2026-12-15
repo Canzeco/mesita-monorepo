@@ -1,15 +1,16 @@
 // The layer rule (docs/mobile-app/code-organisation.md):
 //
-//   app · app-business  →  features  →  components · theme · lib · generated
+//   app  →  features  →  components · theme · lib · generated
 //
-// Two route trees, one per store app (docs/mobile-app/two-apps.md): app is
-// Mesita's, app-business Mesita Business's. Mesita's never imports
-// features/business; each is a route layer like the other.
+// Two route trees, one per store app (docs/mobile-app/two-apps.md):
+// consumer/src/app is Mesita's, business/src/app Mesita Business's. Mesita's
+// never imports features/business (business/src/features/business); each is a
+// route layer like the other, and shared/src imports neither.
 //
 // Every zone below is generated from FEATURES, the one ordered list: a feature
 // imports only features above it, and only through their index.ts.
-// `layers(dir)` takes the source folder, so lint/check-fixture.mjs holds the
-// deliberately wrong fixture to the very same rules.
+// `layers(layout)` takes the folders (APP_LAYOUT), so lint/check-fixture.mjs
+// holds the deliberately wrong fixture to the very same rules.
 
 export const FEATURES = [
   "auth",
@@ -29,27 +30,42 @@ export const FEATURES = [
   "business",
 ];
 
-/** The route trees, one per store app. */
-export const ROUTE_DIRS = ["app", "app-business"];
+/** Where each layer lives. The app runs on three folders (docs/mobile-app/two-apps.md):
+ *  shared/src (features, components, lib, generated, theme), each app's own
+ *  route tree (consumer/src/app, business/src/app) and Business's feature,
+ *  business/src/features/business. lint/check-fixture.mjs points every one
+ *  into its fixture. */
+export const APP_LAYOUT = {
+  shared: "./shared/src",
+  routes: { consumer: "./consumer/src/app", business: "./business/src/app" },
+  business: "./business/src/features/business",
+};
 
-function zones(src) {
+function zones({ shared: src, routes, business }) {
   const at = (path) => `${src}/${path}`;
+  const feature = (name) => (name === "business" ? business : at(`features/${name}`));
+  const ROUTES = [routes.consumer, routes.business];
   const out = [
-    ...ROUTE_DIRS.flatMap((dir) =>
+    ...ROUTES.flatMap((dir) =>
       FEATURES.map((name) => ({
-        target: at(dir),
-        from: at(`features/${name}`),
+        target: dir,
+        from: feature(name),
         except: ["./screens", "./index.ts"],
         message: `A route imports @/features/${name}/screens/… or @/features/${name}, nothing else of a feature.`,
       })),
     ),
     {
-      target: at("app"),
-      from: at("features/business"),
-      message: "Mesita's routes never import Business: its pages are the Mesita Business app's (src/app-business, docs/mobile-app/two-apps.md).",
+      target: routes.consumer,
+      from: business,
+      message: "Mesita's routes never import Business: its pages are the Mesita Business app's (business/, docs/mobile-app/two-apps.md).",
     },
-    { target: at("app"), from: at("app-business"), message: "One app's routes never import the other's." },
-    { target: at("app-business"), from: at("app"), message: "One app's routes never import the other's." },
+    { target: routes.consumer, from: routes.business, message: "One app's routes never import the other's." },
+    { target: routes.business, from: routes.consumer, message: "One app's routes never import the other's." },
+    ...ROUTES.map((from) => ({
+      target: at("components"),
+      from,
+      message: "components may import only components and theme: pass the data in as props.",
+    })),
     {
       target: at("components"),
       from: src,
@@ -63,18 +79,18 @@ function zones(src) {
       message: "theme.ts may import only generated/brand.ts and design-tokens.ts.",
     },
     ...["lib", "generated"].flatMap((target) =>
-      [...ROUTE_DIRS, "features", "components"].map((from) => ({
+      [...ROUTES, at("features"), business, at("components")].map((from) => ({
         target: at(target),
-        from: at(from),
+        from,
         message: `${target} may not import ${from}: a feature listens to lib instead (onRefusal in lib/edge.ts).`,
       })),
     ),
   ];
   FEATURES.forEach((name, i) => {
-    ROUTE_DIRS.forEach((dir) =>
+    ROUTES.forEach((dir) =>
       out.push({
-        target: at(`features/${name}`),
-        from: at(dir),
+        target: feature(name),
+        from: dir,
         message: `features/${name} may not import ${dir}: routes import features, never the reverse.`,
       }),
     );
@@ -83,13 +99,13 @@ function zones(src) {
       out.push(
         j > i
           ? {
-              target: at(`features/${name}`),
-              from: at(`features/${other}`),
+              target: feature(name),
+              from: feature(other),
               message: `features/${name} may not import features/${other}: it comes later in FEATURES (lint/layers.mjs). Move the shared rule up, or the screen down.`,
             }
           : {
-              target: at(`features/${name}`),
-              from: at(`features/${other}`),
+              target: feature(name),
+              from: feature(other),
               except: ["./index.ts"],
               message: `features/${name} may not import inside features/${other}: import from @/features/${other}.`,
             },
@@ -100,8 +116,8 @@ function zones(src) {
 }
 
 const COLOR = "/^(#[0-9a-fA-F]{3,8}|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\\(.*)$/";
-const COLOR_MESSAGE = "A color literal lives only in src/theme.ts or src/design-tokens.ts: use a token from @/theme.";
-const SIZE_MESSAGE = "A raw font size lives only in src/theme.ts: spread a type role from @/theme.";
+const COLOR_MESSAGE = "A color literal lives only in shared/src/theme.ts or shared/src/design-tokens.ts: use a token from @/theme.";
+const SIZE_MESSAGE = "A raw font size lives only in shared/src/theme.ts: spread a type role from @/theme.";
 const TOKENS = [
   { selector: `Literal[value=${COLOR}]`, message: COLOR_MESSAGE },
   { selector: `TemplateElement[value.raw=${COLOR}]`, message: COLOR_MESSAGE },
@@ -140,46 +156,44 @@ const ROUTE_ERROR = {
 const EF = (caller) => `/^${caller}-[a-z0-9]+(-[a-z0-9]+)*$/`;
 const NOT_BUSINESS = {
   selector: `Literal[value=${EF("business")}]`,
-  message: "A business-* Edge Function is called only from src/features/business (docs/mobile-app/business-side.md).",
+  message: "A business-* Edge Function is called only from business/src/features/business (docs/mobile-app/business-side.md).",
 };
 const NOT_CONSUMER = {
   selector: `Literal[value=${EF("consumer")}]`,
   message: "The Business side calls business-* Edge Functions only, never a consumer-* one (docs/mobile-app/business-side.md).",
 };
-const BUSINESS = "features/business";
 
-/** The flat-config entries that enforce the layer rule under `src`. */
-export function layers(src) {
-  const files = (glob) => [
-    `${src}/${glob}/*.ts`,
-    `${src}/${glob}/*.tsx`,
-    `${src}/${glob}/**/*.ts`,
-    `${src}/${glob}/**/*.tsx`,
-  ];
+/** The flat-config entries that enforce the layer rule on `layout` (APP_LAYOUT). */
+export function layers(layout = APP_LAYOUT) {
+  const { shared: src, routes, business } = layout;
+  const ROUTES = [routes.consumer, routes.business];
+  const feature = (name) => (name === "business" ? business : `${src}/features/${name}`);
+  const files = (dir) => [`${dir}/*.ts`, `${dir}/*.tsx`, `${dir}/**/*.ts`, `${dir}/**/*.tsx`];
+  const all = [...files(src), ...ROUTES.flatMap(files), ...files(business)];
   return [
     {
-      files: [`${src}/**/*.ts`, `${src}/**/*.tsx`],
+      files: all,
       // No eslint-disable: a layer rule has no exceptions.
       linterOptions: { noInlineConfig: true },
       rules: {
-        "import/no-restricted-paths": ["error", { zones: zones(src) }],
+        "import/no-restricted-paths": ["error", { zones: zones(layout) }],
         "import/no-cycle": ["error", { ignoreExternal: true }],
         "import/no-unresolved": "error",
       },
     },
     {
-      files: [`${src}/**/*.ts`, `${src}/**/*.tsx`],
-      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`, ...files(BUSINESS)],
+      files: all,
+      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`, ...files(business)],
       rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_BUSINESS] },
     },
     // The Business side: the same, the other way round.
-    { files: files(BUSINESS), rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_CONSUMER] } },
+    { files: files(business), rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_CONSUMER] } },
     // The one file that writes a full-screen Modal: it pads the status bar.
     { files: [`${src}/${SHEET}`], rules: { "no-restricted-syntax": ["error", ...TOKENS, NOT_BUSINESS] } },
     // A route or a layout: the same syntax rules, and its ErrorBoundary.
-    ...ROUTE_DIRS.map((dir) => ({
-      files: [`${src}/${dir}/*.tsx`, `${src}/${dir}/**/*.tsx`],
-      ignores: [`${src}/${dir}/**/+*`, `${src}/${dir}/+*`],
+    ...ROUTES.map((dir) => ({
+      files: [`${dir}/*.tsx`, `${dir}/**/*.tsx`],
+      ignores: [`${dir}/**/+*`, `${dir}/+*`],
       rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, ROUTE_ERROR, NOT_BUSINESS] },
     })),
     // The caller's own test calls one door of each kind.
@@ -187,14 +201,14 @@ export function layers(src) {
     // Another feature, only through its index.ts (the alias form; the zones
     // above hold the relative form).
     ...FEATURES.map((name) => ({
-      files: files(`features/${name}`),
-      ignores: [`${src}/features/${name}/index.ts`],
+      files: files(feature(name)),
+      ignores: [`${feature(name)}/index.ts`],
       rules: {
         "no-restricted-imports": ["error", { patterns: otherFeatures(name) }],
       },
     })),
     ...FEATURES.map((name) => ({
-      files: [`${src}/features/${name}/index.ts`],
+      files: [`${feature(name)}/index.ts`],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -210,11 +224,11 @@ export function layers(src) {
         ],
       },
     })),
-    ...ROUTE_DIRS.map((dir) => ({
+    ...ROUTES.map((dir) => ({
       // A route file reads params and renders one screen. Layouts and Expo
       // Router's own + files may also import chrome and providers.
       files: files(dir),
-      ignores: [`${src}/${dir}/**/_layout.tsx`, `${src}/${dir}/_layout.tsx`, `${src}/${dir}/**/+*`, `${src}/${dir}/+*`],
+      ignores: [`${dir}/**/_layout.tsx`, `${dir}/_layout.tsx`, `${dir}/**/+*`, `${dir}/+*`],
       rules: {
         "no-restricted-imports": [
           "error",

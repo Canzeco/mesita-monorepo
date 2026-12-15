@@ -1,6 +1,6 @@
 # The phone's Pay tab
 
-The Pay tab is where a guest starts every money action in the phone app: Buy Credits, Pay Bill and Bid Credits (marked Coming soon at launch). It also shows what is in flight (an open bill, a live bid), the guest's cards and their credit at each place. This page is the tab's look; what each tile opens, including Pay Bill's QR screen, is [Mobile app › the money screens](../mobile-app/buy-and-pay-screens.md). The tab is drawn in `apps/mobile/src/features/pay/screens/pay-screen.tsx`; signed out, it shows a sign-in line.
+The Pay tab is where a guest starts every money action in the phone app: Buy Credits, Pay Bill and Bid Credits (marked Coming soon at launch). It also shows what is in flight (an open bill, a live bid), the guest's cards and their credit at each place. This page is the tab's look; what each tile opens, including Pay Bill's QR screen, is [Mobile app › the money screens](../mobile-app/buy-and-pay-screens.md). The tab is drawn in `apps/mobile/shared/src/features/pay/screens/pay-screen.tsx`; signed out, it shows a sign-in line.
 
 The look is the Pay canvas Pato approved on 2026-12-11 (MESITA-6779). One color means one action everywhere: **rose** is Pay Bill, **mint** is Buy Credits, **sky** is Bid Credits. The page has no header; it is white from the status bar down (E2, MESITA-6985). It is one screen tall: the Credits box ends above the tab bar and only its rows scroll; a screen under 560 points, too short for the tiles and a 200 box, scrolls the whole page instead (MESITA-6986). Top to bottom:
 

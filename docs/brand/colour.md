@@ -16,7 +16,7 @@ Two darker steps are used as surfaces: 800 wine `#940543` (the guest web's menus
 
 ## Action colours
 
-One colour per thing a person does, in `brand.json` `color.action`. The script writes them as `--action-<role>` and `--action-<role>-foreground` into `assets/brand/tokens.css` and each web app's BRAND-TOKENS block, and as `BRAND_ACTIONS` in `brand-data.ts`. The phone draws the same values from `colors.prepay`, `colors.payBill`, `colors.bid` and `colors.reserve` in `apps/mobile/src/theme.ts`.
+One colour per thing a person does, in `brand.json` `color.action`. The script writes them as `--action-<role>` and `--action-<role>-foreground` into `assets/brand/tokens.css` and each web app's BRAND-TOKENS block, and as `BRAND_ACTIONS` in `brand-data.ts`. The phone draws the same values from `colors.prepay`, `colors.payBill`, `colors.bid` and `colors.reserve` in `apps/mobile/shared/src/theme.ts`.
 
 | Role | Means | Fill | Words on it | Contrast | Where |
 | --- | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ One colour per thing a person does, in `brand.json` `color.action`. The script w
 | `reserve` | Booking a table for later | red `#da3743` | white | 4.56:1 | The Reserve button and the reservation pickers |
 | `business` | The owner's main action on a Mesita Business page | near-black `#1a0708` (`oklch(0.16 0.035 15)`) | the page ground `#fbf6f7` | 18.21:1 | Mesita Business's primary buttons (Save, Continue, sign in) and its ON switches |
 
-Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`. There the role is the wine `#940543` on white (Pato's canvas, 2026-12-11), set under the generated block of its `globals.css`, and the phone's Business side (`businessColors` in `apps/mobile/src/theme.ts`).
+Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`. There the role is the wine `#940543` on white (Pato's canvas, 2026-12-11), set under the generated block of its `globals.css`, and the phone's Business side (`businessColors` in `apps/mobile/shared/src/theme.ts`).
 
 ## Status colours
 

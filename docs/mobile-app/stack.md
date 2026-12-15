@@ -5,9 +5,9 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | Job | Tool | Why |
 | --- | --- | --- |
 | Framework | Expo SDK 58, New Architecture, Hermes, React Compiler on | The current SDK and its template defaults |
-| Language | TypeScript strict, `@/*` → `src/*` | Template default |
-| Routing | Expo Router: file routes in `src/app`, typed routes on | Expo's router; a wrong `href` fails to compile |
-| Tab bar | Mesita's own bar (`src/components/tab-bar.tsx`) on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look |
+| Language | TypeScript strict, `@/*` → `shared/src/*` | Template default |
+| Routing | Expo Router: file routes in `consumer/src/app`, typed routes on | Expo's router; a wrong `href` fails to compile |
+| Tab bar | Mesita's own bar (`shared/src/components/tab-bar.tsx`) on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look |
 | Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push, `modal`, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
 | Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and Me's layout | Expo Router's own auth pattern |
 | Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls, not drawn ones |
@@ -44,8 +44,8 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 
 ## Details that matter
 
-**The sealed store.** A value is stored as `g1:` plus base64 of nonce, text and tag (`src/lib/storage.ts`). A changed byte or a lost key reads as null, never as noise. `aes-js` stays only to read values written before GCM (AES-CTR, marked `mesita1:`); the next write of that name seals it with GCM, and a read never rewrites. An app rolled back to JavaScript older than GCM cannot read GCM values, so it signs out every guest who opened the newer one and drops their persisted reads. The persisted query cache uses the same sealed store.
+**The sealed store.** A value is stored as `g1:` plus base64 of nonce, text and tag (`shared/src/lib/storage.ts`). A changed byte or a lost key reads as null, never as noise. `aes-js` stays only to read values written before GCM (AES-CTR, marked `mesita1:`); the next write of that name seals it with GCM, and a read never rewrites. An app rolled back to JavaScript older than GCM cannot read GCM values, so it signs out every guest who opened the newer one and drops their persisted reads. The persisted query cache uses the same sealed store.
 
-**Stripe.** Stripe starts only through `startStripe` in `src/lib/stripe.ts`, which passes the build's link scheme, so a bank's check page returns to `<scheme>://safepay`. The root layout hands that link to Stripe and the link reader ignores it. iOS needs `expo-build-properties` with `useFrameworks: "dynamic"` (Stripe and Google Maps share one binary). Android needs `plugins/with-stripe-release-lint.js` and `-dontwarn com.stripe.android.pushProvisioning.**` for the shrinker. A saved card pays through the whole of its expiry month, and a purchase uses the first card not expired (`src/lib/card.ts`).
+**Stripe.** Stripe starts only through `startStripe` in `shared/src/lib/stripe.ts`, which passes the build's link scheme, so a bank's check page returns to `<scheme>://safepay`. The root layout hands that link to Stripe and the link reader ignores it. iOS needs `expo-build-properties` with `useFrameworks: "dynamic"` (Stripe and Google Maps share one binary). Android needs `shared/plugins/with-stripe-release-lint.js` and `-dontwarn com.stripe.android.pushProvisioning.**` for the shrinker. A saved card pays through the whole of its expiry month, and a purchase uses the first card not expired (`shared/src/lib/card.ts`).
 
 **Left out on purpose:** Redux, Zustand and MobX (React state and TanStack Query cover it), NativeWind, Tamagui, gluestack, React Native Paper, a Realtime library of its own (Supabase Realtime is enough), a GraphQL client, a form library, Storybook.

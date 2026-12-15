@@ -1,4 +1,4 @@
-// Writes src/components/icon-nodes.ts from assets/icons/*.svg, so `Icon` can
+// Writes shared/src/components/icon-nodes.ts from shared/assets/icons/*.svg, so `Icon` can
 // draw each one at any stroke weight. `--check` fails when the file is stale.
 //
 //   node scripts/sync-icons.mjs [--check]
@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "shared");
 const from = join(root, "assets/icons");
 const to = join(root, "src/components/icon-nodes.ts");
 

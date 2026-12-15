@@ -1,3 +1,11 @@
+# Two store apps, one install (docs/mobile-app/two-apps.md, MESITA-6935):
+# consumer/ is Mesita, business/ is Mesita Business, shared/ is the code both
+# import (no package of its own). Hoisted: one node_modules here, so a file
+# in shared/ resolves the same React Native, the same once, from either app.
+packages:
+  - consumer
+  - business
+nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': false
   '@sentry/cli': false

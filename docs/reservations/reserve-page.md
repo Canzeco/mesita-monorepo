@@ -1,6 +1,6 @@
 # The Reserve page
 
-The Reserve page is where a guest asks for a table. It is a full page on the phone, `/reserve/<placeId>` (`apps/mobile/src/features/reservations/screens/reserve-screen.tsx`), with one step per screen: **When**, **People**, **Details**, and a fourth, **Test**, only while calls are in test mode. Sending it creates a pending reservation and Mesita's agent rings the place at once. The server re-checks every rule the page shows, because a stale screen or a direct call never sees the page.
+The Reserve page is where a guest asks for a table. It is a full page on the phone, `/reserve/<placeId>` (`apps/mobile/shared/src/features/reservations/screens/reserve-screen.tsx`), with one step per screen: **When**, **People**, **Details**, and a fourth, **Test**, only while calls are in test mode. Sending it creates a pending reservation and Mesita's agent rings the place at once. The server re-checks every rule the page shows, because a stale screen or a direct call never sees the page.
 
 ## The header and the foot
 

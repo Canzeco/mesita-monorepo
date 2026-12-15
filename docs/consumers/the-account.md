@@ -35,7 +35,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 
 `consumers.avatar_url` is a public URL in the `consumer-avatars` storage bucket. A new photo, and a typed name, pass [Edition's safety check](../edition/safety-checks.md) before the save writes them.
 
-- **The phone's upload** (`apps/mobile/src/features/identity/avatar.ts`) shrinks the picked image to a 512px square JPEG at quality 0.85 and stores it at `<auth uid>/<epoch ms>-<uuid>.jpg`, the only name the bucket's insert and update policies accept. It then sends the URL to `consumer-profile-update`, which accepts only a public object this account just uploaded and builds the three sizes screens load.
+- **The phone's upload** (`apps/mobile/shared/src/features/identity/avatar.ts`) shrinks the picked image to a 512px square JPEG at quality 0.85 and stores it at `<auth uid>/<epoch ms>-<uuid>.jpg`, the only name the bucket's insert and update policies accept. It then sends the URL to `consumer-profile-update`, which accepts only a public object this account just uploaded and builds the three sizes screens load.
 - **A second folder**, the guest's random `consumers.avatar_key`, holds the copied Instagram photo (`<avatar_key>/instagram-photo-<ms>.<ext>`, [Instagram on the account](instagram.md)); `consumer-profile-update` accepts a URL under it too.
 - **A replaced or cleared photo is deleted:** after a changed or cleared `avatar_url` is saved, the previous object and its three sizes are removed, but only when they sit directly in the guest's own folder. Another folder, bucket or foreign URL is never touched.
 - With no photo, screens show the name's initial.
@@ -45,7 +45,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 `consumers.locale` is null or one of `en`, `es-MX`, `pt-BR` (a CHECK; the list is `GUEST_LOCALES` in `consumer-doc-patch.ts`; any `es-*` device maps to `es-MX`). **Null means follow the device.** A value is the guest's own choice and follows them to any phone.
 
 - `consumer-profile-update` takes one of the three, or null to go back to the device; anything else is 400 `bad_locale` before the row is read.
-- The phone app follows the saved language while the feature flag `guest_language` is on (it is): the saved `locale`, else the phone's first language with a catalog, else English (`apps/mobile/src/features/settings/language.ts`). Settings' Language row writes it; Device language saves null. Signed out, or before the profile is read, the app reads English. Server-written text (a push, a notification) uses the same choice. See [Languages](../languages/README.md).
+- The phone app follows the saved language while the feature flag `guest_language` is on (it is): the saved `locale`, else the phone's first language with a catalog, else English (`apps/mobile/shared/src/features/settings/language.ts`). Settings' Language row writes it; Device language saves null. Signed out, or before the profile is read, the app reads English. Server-written text (a push, a notification) uses the same choice. See [Languages](../languages/README.md).
 
 ## Other guest columns
 

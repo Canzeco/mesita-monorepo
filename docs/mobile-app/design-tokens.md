@@ -1,6 +1,6 @@
 # Design tokens
 
-The values screens draw with, all in `src/theme.ts`. Colours and radii come from `src/design-tokens.ts` (`WEB_COLORS`, `WEB_RADII`: hand-owned copies of the web hosts' values); type and shadows are set in `theme.ts`; the brand's pink and type scale come from the generated `src/generated/brand.ts`. How to use them is [Design system](design-system.md).
+The values screens draw with, all in `shared/src/theme.ts`. Colours and radii come from `shared/src/design-tokens.ts` (`WEB_COLORS`, `WEB_RADII`: hand-owned copies of the web hosts' values); type and shadows are set in `theme.ts`; the brand's pink and type scale come from the generated `shared/src/generated/brand.ts`. How to use them is [Design system](design-system.md).
 
 | Token | Value |
 | --- | --- |
@@ -22,7 +22,7 @@ The values screens draw with, all in `src/theme.ts`. Colours and radii come from
 | Spinner | A ring (`components/spinner.tsx`): 16, 24 or 32 with a 2, 2 or 3pt ring, `fill` track and `ink` head (white at 40 percent on an ink fill), one turn a second |
 | Motion | The system's transitions; own animations 150 or 250 ms, ease-out |
 
-**Icons.** `Icon` draws every file in `assets/icons/` (lucide icons, plus Mesita's mark, the Premier seal and the Google, Instagram and Facebook marks) through `react-native-svg`, from `src/components/icon-nodes.ts`, which `pnpm icons` writes and `pnpm lint` checks. Its stroke defaults to 1.75 (`iconStroke`). A brand mark keeps its own colours, named by token in `theme.ts`.
+**Icons.** `Icon` draws every file in `shared/assets/icons/` (lucide icons, plus Mesita's mark, the Premier seal and the Google, Instagram and Facebook marks) through `react-native-svg`, from `shared/src/components/icon-nodes.ts`, which `pnpm icons` writes and `pnpm lint` checks. Its stroke defaults to 1.75 (`iconStroke`). A brand mark keeps its own colours, named by token in `theme.ts`.
 
 **Location.** The Location page's cities wear no colour: each country is headed by its flag, so the theme has no country or region colours (MESITA-6959, [Home, Search and the place cards](home-search-cards.md#location)). `lensPill` and `lensPillInk` draw the pill on each Location card that names its lenses.
 

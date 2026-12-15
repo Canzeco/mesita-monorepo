@@ -1,6 +1,6 @@
 # On the place profile
 
-A place's profile carries Social in two spots: the **Like** tile, where the guest likes or unlikes the place, and the **Social** tab, which lists who viewed and liked this place. Nothing above the actions says who liked it, there is no social block inside Reviews, and there is no "I went" button. The screen is `apps/mobile/src/features/place/screens/place-screen.tsx`.
+A place's profile carries Social in two spots: the **Like** tile, where the guest likes or unlikes the place, and the **Social** tab, which lists who viewed and liked this place. Nothing above the actions says who liked it, there is no social block inside Reviews, and there is no "I went" button. The screen is `apps/mobile/shared/src/features/place/screens/place-screen.tsx`.
 
 ## The Like tile
 

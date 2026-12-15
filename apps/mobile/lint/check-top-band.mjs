@@ -13,7 +13,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-/** A route file under src/app → the file under src whose top band pads the
+/** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 export const OWN_TOP_BAND = {
   // The tabs' first pages: each draws Home's band.
@@ -48,7 +48,8 @@ export const OWN_TOP_BAND = {
   "reservations/[id]/reschedule.tsx": "components/task-header.tsx",
 };
 
-/** The same, for Mesita Business's tree, src/app-business (docs/mobile-app/two-apps.md). */
+/** The same, for Mesita Business's tree, business/src/app: a band file is
+ *  business/src's own, else shared/src's (docs/mobile-app/two-apps.md). */
 export const BUSINESS_OWN_TOP_BAND = {
   // The Business kit's sample page (MESITA-6350).
   "kit.tsx": "features/business/screens/kit-screen.tsx",
@@ -164,8 +165,9 @@ function hiddenScreens(file) {
   return { names, unread };
 }
 
-/** What is wrong under `src`, held to `list`. */
-export function topBandProblems(src, list, routes = "app") {
+/** What is wrong under `src`, held to `list`; a band file is found under the
+ *  first of `bands` that has it. */
+export function topBandProblems(src, list, routes = "app", bands = [src]) {
   const appDir = join(src, routes);
   const problems = [];
   const hidden = new Set();
@@ -195,7 +197,7 @@ export function topBandProblems(src, list, routes = "app") {
       continue;
     }
     for (const file of [band ?? []].flat()) {
-      const path = join(src, file);
+      const path = bands.map((dir) => join(dir, file)).find((p) => existsSync(p)) ?? join(src, file);
       const text = existsSync(path) ? readFileSync(path, "utf8") : "";
       if (/useSafeAreaInsets\(\)/.test(text) && /\binsets\.top\b/.test(text)) continue;
       problems.push(`${file}: the top band of ${routes}/${route} must pad the status bar: read useSafeAreaInsets() and pad insets.top.`);
@@ -223,8 +225,9 @@ for (const want of WRONG) {
 }
 if (refused.length !== WRONG.length) failures.push(`fixture: expected ${WRONG.length} refusals, got ${refused.length}:\n  ${refused.join("\n  ")}`);
 
-failures.push(...topBandProblems(join(app, "src"), OWN_TOP_BAND));
-failures.push(...topBandProblems(join(app, "src"), BUSINESS_OWN_TOP_BAND, "app-business"));
+const shared = join(app, "shared/src");
+failures.push(...topBandProblems(join(app, "consumer/src"), OWN_TOP_BAND, "app", [shared]));
+failures.push(...topBandProblems(join(app, "business/src"), BUSINESS_OWN_TOP_BAND, "app", [join(app, "business/src"), shared]));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));

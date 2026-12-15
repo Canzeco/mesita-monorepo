@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { isAbsolute, join } from "node:path";
 
 import { device, EAS, exitWith, PairError, readSession, ROOT, SESSION_FILE } from "./device.mjs";
-import { PAIR_STATES, stubAnswer } from "../src/lib/pair-state.ts";
+import { PAIR_STATES, stubAnswer } from "../shared/src/lib/pair-state.ts";
 
 const HELP = `pnpm pair <route> [--width 390|440] [--state ${PAIR_STATES.join("|")}] [--out dir] [--web url]
 

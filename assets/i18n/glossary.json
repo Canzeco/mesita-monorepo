@@ -44,13 +44,13 @@
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
   "exceptions": [
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "home.location.kind.home",
       "term": "Home",
       "reason": "A saved address's name, the guest's house, not the Home screen (MESITA-6914)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "home.location.kind.home",
       "term": "Home",
       "reason": "A saved address's name, the guest's house, not the Home screen (MESITA-6914)."
@@ -80,121 +80,121 @@
       "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Cancelled your table.\"), as the unnamed sentence \"The place cancelled your table.\" does in lower case (MESITA-5826)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.choice.otherWay",
       "term": "Pay",
       "reason": "A verb on a button, not the Pay tab (MESITA-6799)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.look.creditsRemoved",
       "term": "Credits",
       "reason": "The money on a ticket's row, not the Credits screen's name (MESITA-6803)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "bookings.event.calling",
       "term": "Calling",
       "reason": "A verb on a ticket's list of events, not the ticket status; the status chip stays Calling (MESITA-6803)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.choice.otherWay",
       "term": "Pay",
       "reason": "A verb on a button, not the Pay tab (MESITA-6799)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "tickets.look.creditsRemoved",
       "term": "Credits",
       "reason": "The money on a ticket's row, not the Credits screen's name (MESITA-6803)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "bookings.event.calling",
       "term": "Calling",
       "reason": "A verb on a ticket's list of events, not the ticket status; the status chip stays Calling (MESITA-6803)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "search.add.placeholder",
       "term": "Search",
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "search.add.placeholder",
       "term": "Search",
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.buy.spentInPerson",
       "term": "Credits",
       "reason": "The money in a sentence, not the Credits screen's name (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.buy.payWith",
       "term": "Pay",
       "reason": "A verb heading the card list, not the Pay tab or button (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.offer.declined",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.offer.expired",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.pick.payAt",
       "term": "Pay",
       "reason": "A verb in a row's spoken label, not the Pay tab or button (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.pick.searchPlace",
       "term": "Search",
       "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.buy.spentInPerson",
       "term": "Credits",
       "reason": "The money in a sentence, not the Credits screen's name (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.buy.payWith",
       "term": "Pay",
       "reason": "A verb heading the card list, not the Pay tab or button (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.offer.declined",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.offer.expired",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.pick.payAt",
       "term": "Pay",
       "reason": "A verb in a row's spoken label, not the Pay tab or button (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.pick.searchPlace",
       "term": "Search",
       "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
@@ -308,25 +308,25 @@
       "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the sign-in card's line says what signing in is for (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.openBill.atPlace",
       "term": "Pay",
       "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.openBill.atPlace",
       "term": "Pay",
       "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the open bill's line tells the guest to pay at the place (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "search.placeholder",
       "term": "Search",
       "reason": "The verb in the search box's hint, not the Search tab's name (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "search.placeholder",
       "term": "Search",
       "reason": "The verb in the search box's hint, not the Search tab's name (MESITA-5954)."
@@ -368,85 +368,85 @@
       "reason": "The verb in the wide Search box's hint with the city, not the Search tab's name, as guest.search.placeholder (MESITA-6571)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.entry.giftOut",
       "term": "Sent",
       "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "tickets.entry.giftOut",
       "term": "Sent",
       "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.guest.confirmedByStaff",
       "term": "Confirmed",
       "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "search.paid.pay",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "me.plan.upgrade",
       "term": "Upgrade",
       "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "pay.guest.confirmedByStaff",
       "term": "Confirmed",
       "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "search.paid.pay",
       "term": "Pay",
       "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "me.plan.upgrade",
       "term": "Upgrade",
       "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.look.sentTo",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.look.sentToPlaces_one",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.look.sentToPlaces_other",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "tickets.look.sentTo",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "tickets.look.sentToPlaces_one",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "file": "apps/mobile/shared/src/lib/i18n/locales/pt-BR.json",
       "key": "tickets.look.sentToPlaces_other",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."

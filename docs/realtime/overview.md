@@ -66,7 +66,7 @@ First done by `20270201020000_realtime_on.sql`, undone by `20270201140300_realti
 
 - Server: `supabase/supabase/functions/_shared/core/realtime.ts`, `_shared/business/place-live.ts`, `_shared/bills/pay-bill.ts` (`liveBillTopic`), `_shared/core/flags.ts`.
 - Database: the migrations named above, `20270126092400_realtime_guest_balance.sql`, `20270126092500_realtime_notification_badge.sql`, `20270126092600_bill_realtime_topic.sql`.
-- Phone: `apps/mobile/src/lib/realtime/` ([The phone's client](phone-client.md)).
+- Phone: `apps/mobile/shared/src/lib/realtime/` ([The phone's client](phone-client.md)).
 - Business console: `apps/web-business/src/lib/realtime/`.
 - Waiter's page: `apps/web-service/src/lib/bill-live.ts`.
 - pgTAP: `realtime_feed_topic`, `bill_realtime_topic`.

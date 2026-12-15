@@ -10,7 +10,7 @@
 // (packages/place-profile/src/lib/ticket-catalog.ts), read from it here so a
 // status added there is covered with no edit to the glossary.
 //
-// THE CATALOGS. Every `locales/` directory under apps/*/src and
+// THE CATALOGS. Every `locales/` directory under apps/*/src (or apps/*/*/src) and
 // packages/*/src, or folder inside one (a namespace's own, MESITA-5898), that
 // holds an en.json: en.json is English and every other
 // .json beside it is one language. And place-profile's flat map
@@ -195,10 +195,20 @@ export async function jsonCatalogSets(repoRoot: string): Promise<CatalogSet[]> {
   for (const root of CATALOG_ROOTS) {
     for await (const pkg of Deno.readDir(join(repoRoot, root))) {
       if (!pkg.isDirectory) continue;
-      try {
-        await walk(join(repoRoot, root, pkg.name, "src"));
-      } catch (err) {
-        if (!(err instanceof Deno.errors.NotFound)) throw err;
+      // A package's src, and each of its workspace packages' src: apps/mobile
+      // is shared/, consumer/ and business/ (MESITA-6935).
+      const srcs = [join(repoRoot, root, pkg.name, "src")];
+      for await (const sub of Deno.readDir(join(repoRoot, root, pkg.name))) {
+        if (sub.isDirectory && !skip.has(sub.name) && !sub.name.startsWith(".") && sub.name !== "src") {
+          srcs.push(join(repoRoot, root, pkg.name, sub.name, "src"));
+        }
+      }
+      for (const src of srcs) {
+        try {
+          await walk(src);
+        } catch (err) {
+          if (!(err instanceof Deno.errors.NotFound)) throw err;
+        }
       }
     }
   }
