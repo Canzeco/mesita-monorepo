@@ -26,7 +26,7 @@ Every call that rings (or would ring, in test) writes `claim_started` on the cal
 
 ## What the call says
 
-`placeCodeCall` posts to Twilio's Calls API with inline TwiML, from the place-facing number the Reservationist already uses to dial places (`reservationFromNumber`). The voice says hello, the code digit by digit, then "Again:" and the code a second time, then thanks. A number starting `+52` hears Spanish (Polly Mia, "Hola, le llama Mesita. Su código para reclamar este lugar es…"); any other hears English (Polly Joanna, "Hello, this is Mesita. Your code to claim this place is…"). Twilio answers once the call is queued; whether anyone picked up is never known, since there is no status webhook. That is why the screen waits 30 seconds before it offers Call again.
+`placeCodeCall` posts to Twilio's Calls API with inline TwiML, from the place-facing number the Reservationist already uses to dial places (`reservationFromNumber`). The voice says hello, the code digit by digit, then "Again:" ("Repito:" in Spanish) and the code a second time, then thanks. A number starting `+52` hears Spanish (Polly Mia, "Hola, le llama Mesita. Su código para reclamar este lugar es…"); any other hears English (Polly Joanna, "Hello, this is Mesita. Your code to claim this place is…"). Twilio answers once the call is queued; whether anyone picked up is never known, since there is no status webhook. That is why the screen waits 30 seconds before it offers Call again.
 
 The account is the same Twilio account (`TWILIO_ACCOUNT_SID`) that sends the guests' sign-in texts. When its balance runs out Twilio suspends it and both stop until it is topped up; the call then fails as `call_failed`.
 

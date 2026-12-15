@@ -45,6 +45,8 @@ Saves have no rate limit. A changed Instagram or Facebook link starts Update Rev
 
 | Setting | Default | Range | Why the range |
 |---|---|---|---|
+| Largest photo upload | 8 MB | 1–8 | the `place-images` bucket takes 8 MB at most |
+| Most gallery photos | 10 | 1–10 | 10 is the gallery's cap everywhere, Enrich included |
 | Longest description | 2000 characters | 100–2000 | 2000 is the description's cap everywhere, Enrich included |
 | Most tags | 20 | 1–20 | 20 is the tag cap everywhere |
 | Most families | 7 | 1–7 | the database refuses more than 7 |

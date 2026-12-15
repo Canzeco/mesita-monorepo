@@ -4,7 +4,7 @@ Every profile is built by one numbered sequence of steps, the ladder, shared by 
 
 ## Two flows
 
-- **Create runs 0 · 1 · 7 · 8**, awaiting each in one function ([Create](../creation/create.md)). Seed is Create-only and never stamped: the row existing is the seed.
+- **Create's own function runs 0 · 1 · 7 · 8**, awaiting each, then starts Enrich for the full build ([Create](../creation/create.md)). Seed is Create-only and never stamped: the row existing is the seed.
 - **Enrich runs 1–8** in one Render task that writes once ([Enrich 1–8](ladder-enrich.md), [the machine](machine.md)). Steps 2–6 are Enrich-only.
 
 | Step | Key | What it does |
