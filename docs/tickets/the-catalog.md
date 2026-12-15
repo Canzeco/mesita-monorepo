@@ -69,7 +69,7 @@ The status is worked out on each request and never stored.
 - **Reservations.** `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, beside `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line, and Pending again when the call ends. How each status is reached: [Reservations](../reservations/README.md).
 - **Vouchers and gifts.** `consumer-wallet-get` returns `ticket_status` on every balance entry (the status of the purchase or gift the line belongs to; null on a line that belongs to neither, such as a payment), on every `gifts` row and on every `sent_links` row. `consumer-voucher-purchase-get` returns it beside the poll's `status`. `ticketStatusesOf` in `_shared/wallet/wallet.ts` does the reading.
 - **Visits.** `consumer-visits-list` returns it on every visit.
-- **Bids.** Bids are newer and send the catalog key in the bid's own `status` field, not `ticket_status`: `consumer-bids-list` for the guest and `business-bid-list` for the place reading it (`bidView` in `_shared/wallet/bids.ts`, which also sends `status_label`).
+- **Bids.** Bids are newer and send the catalog key in the bid's own `status` field, not `ticket_status`: `consumer-bids-list` for the guest and `business-bid-list` for the place reading it (`bidView` in `_shared/wallet/bid-view.ts`, which also sends `status_label`).
 - **Business Monitor and Admin › Payments:** [Monitor and admin tickets](monitor-tickets.md).
 
 ## A voucher's status in detail

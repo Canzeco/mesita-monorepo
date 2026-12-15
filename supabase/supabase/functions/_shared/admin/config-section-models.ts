@@ -35,7 +35,7 @@
 // always complete). See 20260726010000_models_config_reshape.sql.
 //
 // Live binding (MESITA-941): Enricher/Memo/embeddings read this blob via
-// _shared/models-config.ts. (Until MESITA-1048 the Lineup rankers read
+// _shared/core/models-config.ts. (Until MESITA-1048 the Lineup rankers read
 // it too — recommender-rank-map is deleted, so don't look for it.)
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { jsonError, jsonOk } from "../core/http.ts";

@@ -5,7 +5,7 @@
 // where the guest holds credit, where a bill can be paid outside
 // (`outside_ok`) or where there are offers, nearest first (MESITA-3536).
 // Which places are listed, the radius and the cap are
-// _shared/pay-places.ts. MESITA-4708: no `card_ok` or `card_min_cents` (no
+// _shared/bills/pay-places.ts. MESITA-4708: no `card_ok` or `card_min_cents` (no
 // card for a bill).
 // consumer-bill-answer is unchanged: this only lists.
 //

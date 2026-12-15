@@ -16,7 +16,7 @@
 //
 // `onboarded` is the browse gate: first name, birth_year (MESITA-4302) and
 // sex — no last name since MESITA-6256 (the booking asks it) — the same
-// predicate as web lib/consumer-onboarding.ts `consumerCanBrowse`
+// predicate as the phone's `isComplete` (apps/mobile features/auth/model.ts)
 // (MESITA-1829). Keep them in lock-step or the guest ping-pongs.
 
 /** The one 410 body, the words accountDeletedResponse and ensureConsumer say. */

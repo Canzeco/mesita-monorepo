@@ -85,7 +85,7 @@
 // stripped them from the stored row, and the normalizers still emit them, so
 // a save writes them back at their defaults.
 // `params.popularity.root` is NOT unread: the Name floor reads it
-// (name-pipeline.ts, demoteGoogleUnderFloor), and the Search bars card edits
+// (name-lane.ts demoteGoogleUnderFloor), and the Search bars card edits
 // it (MESITA-6210); the Map, Home and Chat do not read it.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object

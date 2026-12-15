@@ -11,7 +11,7 @@
 // Create, Enrich and the Updation levels write through their own paths.
 //
 // It does not Sync. Sync is the Reviews header and the enrichment draft, through
-// one core (save-does-not-sync.test.ts pins it).
+// one core (place-update-apply.test.ts pins it).
 //
 // An OWNER may write only OWNER_WRITABLE_FIELDS: the profile a guest reads,
 // plus the Reservations switch and phone (MESITA-4137). Prepayments stay

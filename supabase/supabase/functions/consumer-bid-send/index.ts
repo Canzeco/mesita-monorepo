@@ -2,7 +2,7 @@
 //
 // MESITA-6542 (Bids 1): a signed-in guest sends ONE bid for credits to the
 // places they pick (pull only). Behind the `bids` flag: off, 404
-// not_available. The rules are _shared/wallet/bids.ts and the SQL
+// not_available. The rules are _shared/wallet/bid-guest.ts sendBid and the SQL
 // wallet_bid_open: MX$200, MX$500 or MX$1,000 in pesos, US$20, 50, 100, 200
 // or 500 in dollars (the places' currency, one per bid: MESITA-6773,
 // bid-amounts.ts); bid_config.min_places
