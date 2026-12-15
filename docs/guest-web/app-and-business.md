@@ -21,7 +21,7 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 ## Referrals
 
-`/referrals` (`components/guest/referrals/ReferralsPage.tsx`) is a page with its own menu item, between Add and Consumers (Pato, 2026-12-15, MESITA-7099). It looks like Add: one photo that fills the window (a restaurant at dusk, its owner at the door, `public/guest/referrals.webp`), "Earn 50%.", three numbered steps that say the whole deal (share your code with a restaurant; they add their place for 20% less; you get 50% of what they pay), one wine button, **Get your code**, and "Your code lives in the Mesita app, under Referrals." The button opens `/app`, because the web signs no one in and makes no codes; `/add` takes one ([Referrals](../referrals/README.md)). Add's Referrals pill links here. `/add?referrals`, where `/referrals` once redirected, goes on to this page.
+`/referrals` (`components/guest/referrals/ReferralsPage.tsx`) is a page with its own menu item, between Add and Consumers (Pato, 2026-12-15, MESITA-7099). It looks like Add: one photo that fills the window (a restaurant at dusk, its owner at the door, `public/guest/referrals.webp`), "Earn 50%.", three numbered steps that say the whole deal (share your code with a restaurant; they add their place for 20% less; you get 50% of what they pay), and one wine button, **Get your code in the app**, which opens `/app`. A referrer gets their code and link only in the phone app; the web signs no one in and makes no codes, though `/add` takes one ([Referrals](../referrals/README.md)). Add's Referrals pill links here. `/add?referrals`, where `/referrals` once redirected, goes on to this page.
 
 ## `/business`
 

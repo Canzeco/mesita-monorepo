@@ -146,8 +146,7 @@
         "add": "Ele adiciona o lugar por 20% menos.",
         "earn": "Você recebe 50% do que ele paga."
       },
-      "get": "Pegue seu código",
-      "where": "Seu código fica no app da Mesita, em Referrals."
+      "get": "Pegue seu código no app"
     },
     "apps": {
       "title": "Os apps da Mesita",

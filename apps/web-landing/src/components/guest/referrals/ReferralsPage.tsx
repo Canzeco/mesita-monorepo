@@ -8,9 +8,9 @@ import { routeHref } from "../routes";
 
 // THE REFERRALS PAGE (MESITA-7099, Pato 2026-12-15: "keep that clean"): Add's
 // twin. One photo (a restaurant at dusk, its owner at the door), the title,
-// three numbered steps that say the whole deal, one button. The web signs no
-// one in and makes no codes, so the button opens the Consumers page, where
-// the app is.
+// three numbered steps that say the whole deal, one button. A guest
+// gets their code and link only in the phone app, so the button says so and
+// opens the Consumers page, where the app is.
 const STEPS = ["share", "add", "earn"] as const;
 
 export function ReferralsPage() {
@@ -55,15 +55,12 @@ export function ReferralsPage() {
             </li>
           ))}
         </ol>
-        <div className="mt-1.5 flex flex-col gap-3 md:mt-2 md:items-center">
-          <Link
-            href={routeHref("app")}
-            className="flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
-          >
-            {t("guest.referralsPage.get")}
-          </Link>
-          <p className="text-center text-sm text-white/80">{t("guest.referralsPage.where")}</p>
-        </div>
+        <Link
+          href={routeHref("app")}
+          className="mt-1.5 flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:mt-2 md:text-lg"
+        >
+          {t("guest.referralsPage.get")}
+        </Link>
       </div>
     </div>
   );
