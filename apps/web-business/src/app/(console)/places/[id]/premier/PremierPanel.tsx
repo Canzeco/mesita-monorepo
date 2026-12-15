@@ -80,11 +80,11 @@ import {
   startPremier,
   upgradePremierToMax,
 } from "@/lib/business-api";
-import { INPUT_BASE } from "@/components/ui/manage";
 import { Card, CARD_TITLE_CLASS, LoadFailed } from "@/components/shell/Page";
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
+import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
 import { placeTabHref } from "@/lib/routes";
@@ -120,24 +120,7 @@ const POLL_TRIES = 24;
 
 /** The pause after the last keystroke before a typed code is checked. */
 const CODE_PAUSE_MS = 450;
-/** A code as it is stored: capitals and digits, at most 15 (partner_codes.code). */
-const CODE_MAX = 15;
-
-/** The Partner code field's state: nothing typed, waiting for the pause or
- *  the server, a valid code (as stored, with its percent), or the sentence
- *  for what is wrong. */
-type CodeState =
-  | { kind: "empty" }
-  | { kind: "checking" }
-  | { kind: "ok"; code: string; percent: number }
-  | { kind: "bad"; message: string };
-
 type T = ReturnType<typeof useT>;
-
-/** The typed text as a code: no spaces, capitals. */
-function asCode(raw: string): string {
-  return raw.replace(/\s+/g, "").toUpperCase().slice(0, CODE_MAX);
-}
 
 /** The visibility a level gives, in the guest Upgrade's words (MESITA-3910). */
 function visibility(t: T, level: 0 | 1 | 2): string {
@@ -875,120 +858,5 @@ function Tier({
         ))}
       </ul>
     </li>
-  );
-}
-
-/** The place's saved code (MESITA-6554): the code, a green "20% off" box
- *  (or why it no longer works), Change and Remove. */
-function SavedCodeStrip({
-  saved,
-  disabled,
-  onChange,
-  onRemove,
-}: {
-  saved: SavedPartnerCode;
-  disabled: boolean;
-  onChange: () => void;
-  onRemove: () => void;
-}) {
-  const t = useT();
-  const ok = saved.status === "ok";
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="font-mono text-base font-semibold tracking-wider">{saved.code}</span>
-        {ok ? (
-          <span className="bg-status-green text-status-green-foreground rounded-full px-2.5 py-0.5 text-sm font-semibold">
-            {t("premier.percentOff", { percent: saved.discount_percent ?? 0 })}
-          </span>
-        ) : null}
-        <span className="ml-auto flex gap-2">
-          <button
-            type="button"
-            onClick={onChange}
-            disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-          >
-            {t("premier.savedCodeChange")}
-          </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-          >
-            {t("premier.savedCodeRemove")}
-          </button>
-        </span>
-      </div>
-      <p className={cn("text-sm", ok ? "text-muted-foreground" : "text-destructive")} role="status">
-        {ok ? t("premier.savedCodeNote") : t(`premier.savedRefused.${saved.status}`)}
-      </p>
-    </div>
-  );
-}
-
-/** The optional Partner code: capitals as typed, then a tick and the
- *  discount, or the server's sentence for what is wrong. With a saved code
- *  (MESITA-6554) it is the change, and Cancel goes back to the strip. */
-function PartnerCodeField({
-  value,
-  state,
-  disabled,
-  onChange,
-  onCancel = null,
-}: {
-  value: string;
-  state: CodeState;
-  disabled: boolean;
-  onChange: (v: string) => void;
-  onCancel?: (() => void) | null;
-}) {
-  const t = useT();
-  const bad = state.kind === "bad";
-  return (
-    <div className="flex flex-col gap-1.5 sm:max-w-xs">
-      <label htmlFor="partner-code" className="text-sm font-medium">
-        Code <span className="text-muted-foreground font-normal">(optional)</span>
-      </label>
-      <div className="flex items-center gap-2">
-      <input
-        id="partner-code"
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        maxLength={CODE_MAX}
-        autoComplete="off"
-        autoCapitalize="characters"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="done"
-        aria-invalid={bad || undefined}
-        aria-describedby="partner-code-state"
-        className={cn(INPUT_BASE, "h-11 min-w-0 flex-1 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
-      />
-      {onCancel ? (
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={disabled}
-          className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-        >
-          {t("premier.codeCancel")}
-        </button>
-      ) : null}
-      </div>
-      <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
-        {state.kind === "checking" ? <span className="text-muted-foreground">{t("premier.checking")}</span> : null}
-        {state.kind === "ok" ? (
-          <span className="text-status-green-foreground font-medium">
-            <span aria-hidden>✓ </span>
-            {t("premier.percentOff", { percent: state.percent })}
-          </span>
-        ) : null}
-        {bad ? <span className="text-destructive">{state.message}</span> : null}
-      </p>
-    </div>
   );
 }
