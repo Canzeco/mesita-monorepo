@@ -328,7 +328,7 @@ function decideLeg(
         ...owedNotice(owed),
         // A pick's notice nobody heard (MESITA-5945): the place still holds
         // every time it offered, the one the guest took included, so the
-        // owed call frees them all (offer_release, call-launch.ts) rather
+        // owed call frees them all (offer_release, call-launch-intents.ts) rather
         // than cancelling only the taken time.
         ...(t.notice_kind === "offer_taken" && !heard && owed === "place_cancel"
           ? { reported_verdict: "counter_offer" as const }
@@ -495,7 +495,7 @@ const LIVE_TABLE_NOTICES = ["change_declined", "offer_taken"];
  *  did not cancel hears it, as cancelTicket arms it: a place's cancel
  *  (cancelled_by business) owes the guest, any other the place. The engine
  *  reads it too, for such a notice the reaper put back unplaced
- *  (MESITA-5927, call-launch.ts). */
+ *  (MESITA-5927, call-launch-gates.ts). */
 export function cancelOwedAfter(
   t: {
     state: string;

@@ -67,16 +67,18 @@
 // Auth: verify_jwt = true + requireInternalRequest — internal callers only.
 //
 // Layout: this file authenticates and validates the body;
-// _shared/reservations/call-launch.ts gates, resolves numbers and claims the
-// ticket (one launch<Intent> per errand); _shared/reservations/call-legs.ts
-// holds the background leg runners (MESITA-5448).
+// _shared/reservations/call-launch.ts gates and resolves numbers (the pure
+// gates in call-launch-gates.ts); call-launch-intents.ts claims the ticket (one
+// launch<Intent> per errand); _shared/reservations/call-legs.ts and
+// call-leg-*.ts hold the background leg runners (MESITA-5448).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { type Intent, launchReservationCall } from "../_shared/reservations/call-launch.ts";
+import { launchReservationCall } from "../_shared/reservations/call-launch.ts";
+import type { Intent } from "../_shared/reservations/call-launch-intents.ts";
 
-// intent: see Intent in call-launch.ts.
+// intent: see Intent in call-launch-intents.ts.
 type Body = { reservation_id?: string; intent?: string };
 
 serveJson("internal-reservation-call-place", async (req) => {
