@@ -20,8 +20,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clampIntRange, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { listGuestReservations, type ReservationListScope } from "../_shared/reservations/reservation-list.ts";
+import { isUuid } from "../_shared/places/place-id.ts";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
@@ -43,7 +43,7 @@ serveJson("consumer-reservations-list", async (req) => {
     }
     if (body.scope === "past" || body.scope === "all") scope = body.scope;
     // One ticket by id: the reservation page reads its own row, not the first 200.
-    if (typeof body.id === "string" && UUID.test(body.id)) id = body.id;
+    if (isUuid(body.id)) id = body.id;
   }
 
   return await listGuestReservations(admin, consumerId, scope, limit, id);

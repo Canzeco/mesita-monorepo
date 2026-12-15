@@ -47,6 +47,7 @@ import { SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscripti
 import { liveOwnerOf } from "./renewal-control.ts";
 import { stateOf } from "./subscription-events.ts";
 import { trimmedText } from "../core/input.ts";
+import { isUuid } from "../places/place-id.ts";
 
 const PREMIER_RENEWAL_KIND = "premier_renewal";
 
@@ -54,7 +55,6 @@ const PREMIER_RENEWAL_KIND = "premier_renewal";
 const REMIND_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIER_NAME = { 1: "Pro", 2: "Max" } as const;
 
 type ReminderRole = "payer" | "owner";
@@ -245,7 +245,7 @@ export function premierRenewalPushEvent(row: {
   payload: Record<string, unknown>;
 }): PushEvent | null {
   const subscriptionId = trimmedText(row.payload.key);
-  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subscriptionId)) return null;
+  if (!isUuid(row.notificationId) || !isUuid(row.consumerId) || !isUuid(subscriptionId)) return null;
   const words = renewalWords(row.payload);
   if (!words) return null;
   const placeName = trimmedText(row.payload.place_name) || null;

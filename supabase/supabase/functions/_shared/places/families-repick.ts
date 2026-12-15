@@ -33,6 +33,7 @@ import {
 } from "./families-infer.ts";
 import { readOperatorFields } from "./operator-fields.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
+import { isUuid } from "./place-id.ts";
 
 type RepickArm = "repick" | "enrich";
 export type RepickSource = "repick-families" | "repick-families-agent";
@@ -68,8 +69,6 @@ const PLACE_IDS_MAX = 50;
 const CALL_TIMEOUT_MS = 25_000;
 const ERROR_MAX = 200;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** The models a dry run (the eval) may override with: the Models page's code
  *  defaults for the Enricher and Discovery chat. A live run always runs the
  *  saved enricher model. */
@@ -97,12 +96,12 @@ export function parseRepickRequest(body: unknown, newRunId: () => string): Repic
     if (!Array.isArray(b.place_ids) || b.place_ids.length === 0 || b.place_ids.length > PLACE_IDS_MAX) {
       return `place_ids must be 1–${PLACE_IDS_MAX} ids`;
     }
-    if (!b.place_ids.every((id) => typeof id === "string" && UUID.test(id))) return "place_ids must be uuids";
+    if (!b.place_ids.every((id) => isUuid(id))) return "place_ids must be uuids";
     placeIds = [...new Set(b.place_ids as string[])];
   }
   let cursor: string | null = null;
   if (b.cursor !== undefined && b.cursor !== null) {
-    if (typeof b.cursor !== "string" || !UUID.test(b.cursor)) return "cursor must be a place uuid";
+    if (!isUuid(b.cursor)) return "cursor must be a place uuid";
     cursor = b.cursor;
   }
   let batch = BATCH_DEFAULT;

@@ -35,11 +35,10 @@ import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessa
 import type { PushEventType } from "../notifications/policy.ts";
 import { type PushLocale, pushText, waitText } from "../notifications/push-text.ts";
 import { trimmedText } from "../core/input.ts";
+import { isUuid } from "../places/place-id.ts";
 
 const CREDIT_ARRIVED_KIND = "credit_arrived";
 const CREDIT_READY_KIND = "credit_ready";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type CreditKind = typeof CREDIT_ARRIVED_KIND | typeof CREDIT_READY_KIND;
 
@@ -80,7 +79,7 @@ function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
     bonusCents: cents(source.bonus_cents),
     currency,
     waitMinutes: typeof wait === "number" && Number.isInteger(wait) ? wait : null,
-    bidId: UUID.test(bidId) ? bidId : null,
+    bidId: isUuid(bidId) ? bidId : null,
   };
 }
 
@@ -115,7 +114,7 @@ function creditPushEvent(
   kind: CreditKind,
   row: { notificationId: string; consumerId: string; subjectId: string; placeName: string | null; amounts: CreditAmounts | null },
 ): PushEvent | null {
-  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(row.subjectId)) return null;
+  if (!isUuid(row.notificationId) || !isUuid(row.consumerId) || !isUuid(row.subjectId)) return null;
   const amounts = row.amounts;
   if (!amounts) return null;
   return {
@@ -142,7 +141,7 @@ export async function sendCreditArrivedPush(
     const said = (answer && typeof answer === "object" ? answer : {}) as CreditAnswer;
     const notificationId = trimmedText(said.notification_id);
     const consumerId = trimmedText(said.consumer_id);
-    if (!UUID.test(notificationId) || !UUID.test(consumerId)) return;
+    if (!isUuid(notificationId) || !isUuid(consumerId)) return;
     const { data, error } = await admin.from("consumer_notifications")
       .select("payload").eq("id", notificationId).maybeSingle();
     if (error || !data) return;

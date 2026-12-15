@@ -24,6 +24,7 @@ import { type FxError, type FxRate, fxStore, fxSupported, localCents, rate4, usd
 import type { NewLine } from "./credit-line-request.ts";
 import { creditQuestionnaire, type Question, type QuestionnaireLanguage, questionnaireLanguage } from "./credit-questionnaire.ts";
 import { moneyLabel } from "../core/money-label.ts";
+import { isUuid } from "../places/place-id.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable.
  *  MESITA-6354 took US$100,000 out; MESITA-6750 (Pato, MESITA-6702) put it
@@ -471,13 +472,11 @@ export type CreditLineRequest = {
   lang?: QuestionnaireLanguage;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function parseCreditLineRequest(
   body: Record<string, unknown>,
 ): CreditLineRequest | { code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> } {
   const requestId = body.request_id;
-  if (typeof requestId !== "string" || !UUID.test(requestId)) return { code: "bad_request", error: "request_id must be a uuid" };
+  if (!isUuid(requestId)) return { code: "bad_request", error: "request_id must be a uuid" };
   const usd = body.usd_cents;
   if (typeof usd !== "number" || !Number.isInteger(usd)) return { code: "amount_not_in_catalog", error: NOT_IN_CATALOG_SENTENCE };
   const fxDate = body.fx_date;
@@ -582,7 +581,7 @@ export function parseCreditLineAccept(
   body: Record<string, unknown>,
 ): CreditLineAccept | { code: CreditLineErrorCode; error: string } {
   const lineId = body.line_id;
-  if (typeof lineId !== "string" || !UUID.test(lineId)) return { code: "bad_request", error: "line_id must be a uuid" };
+  if (!isUuid(lineId)) return { code: "bad_request", error: "line_id must be a uuid" };
   const fxDate = body.fx_date;
   if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
     return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };

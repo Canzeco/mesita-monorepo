@@ -33,13 +33,12 @@ import { pushAllowed } from "../notifications/policy.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
 import { trimmedText } from "../core/input.ts";
+import { isUuid } from "../places/place-id.ts";
 
 const BID_ENDED_KIND = "bid_ended";
 
 /** At most this many pushes a tick; the rest wait for the next. */
 export const GUEST_DUE_PER_TICK = 200;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Obj = Record<string, unknown>;
 
@@ -62,7 +61,7 @@ export function bidEndedMessage(outcome: BidEndedOutcome, bidId: string, placeNa
 export function bidEndedPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
   const bidId = trimmedText(row.payload.bid_id) || trimmedText(row.payload.key);
   const outcome = trimmedText(row.payload.outcome);
-  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(bidId)) return null;
+  if (!isUuid(row.notificationId) || !isUuid(row.consumerId) || !isUuid(bidId)) return null;
   if (outcome !== "failed" && outcome !== "expired") return null;
   const placeName = trimmedText(row.payload.place_name) || null;
   return {
@@ -78,7 +77,7 @@ export function bidEndedPushEvent(row: { notificationId: string; consumerId: str
  *  Never throws; a row not written yet is left to the cron. */
 export async function sendBidEndedPush(admin: SupabaseClient, bidId: string, post: Post = expoPost): Promise<void> {
   try {
-    if (!UUID.test(bidId)) return;
+    if (!isUuid(bidId)) return;
     const { data, error } = await admin.from("consumer_notifications")
       .select("id, consumer_id, payload").eq("kind", BID_ENDED_KIND).eq("payload->>key", bidId).maybeSingle();
     if (error || !data) return;
