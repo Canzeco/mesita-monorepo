@@ -1,6 +1,6 @@
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { Chip, EmptyState, Notice, PageContainer, PageHeader, SectionCard } from "@/components/admin-ui";
-import { formatShortDate } from "@/lib/format";
+import { formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 
 // Manage › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
@@ -12,8 +12,6 @@ import { listManagers, type Manager } from "./actions";
 export const dynamic = "force-dynamic";
 
 const METHOD: Record<string, string> = { phone_code: "Phone call code" };
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
-const count = (n: number) => n.toLocaleString("en-US");
 
 type Person = {
   consumerId: string;
@@ -90,8 +88,8 @@ function PlaceLines({ places }: { places: Manager[] }) {
           </div>
           <p className="type-label text-muted-foreground">
             {[
-              m.role ? cap(m.role) : null,
-              m.method ? `Proved by ${METHOD[m.method] ?? cap(m.method)}` : null,
+              m.role ? humanizeCode(m.role) : null,
+              m.method ? `Proved by ${METHOD[m.method] ?? humanizeCode(m.method)}` : null,
               `Since ${formatShortDate(m.verifiedAt ?? m.createdAt)}`,
             ]
               .filter(Boolean)
@@ -120,7 +118,7 @@ export default async function ManagersPage() {
         <SectionCard
           icon={<StorefrontIcon aria-hidden />}
           title="Managers"
-          subtitle={`${count(people.length)} ${people.length === 1 ? "person" : "people"} · ${count(placeCount)} ${placeCount === 1 ? "place" : "places"}`}
+          subtitle={`${formatCountOf(people.length, "person", "people")} · ${formatCountOf(placeCount, "place", "places")}`}
         >
           <div className="mt-4">
             {people.length === 0 ? (

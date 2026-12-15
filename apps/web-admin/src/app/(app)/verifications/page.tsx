@@ -12,7 +12,7 @@ import {
 } from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
-import { formatAbsoluteUtc } from "@/lib/format";
+import { formatAbsoluteUtc, formatCount, formatCountOf, humanizeCode } from "@/lib/format";
 import { listVerifications, type PendingVerification } from "./actions";
 import { VERIFICATIONS_PARENT } from "./nav";
 
@@ -32,8 +32,6 @@ function waited(iso: string, now: number): string {
   if (mins < 1440) return `${Math.floor(mins / 60)}h`;
   return `${Math.floor(mins / 1440)}d`;
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 
 // The row's two doors: underlined text, each with the kit's 44px hit area so
 // a thumb finds it at 375 px (MESITA-5751).
@@ -55,7 +53,7 @@ function Row({ r, now }: { r: PendingVerification; now: number }) {
         >
           {r.place_name ?? "Unnamed place"}
         </PlaceDoor>
-        <Chip>{cap(r.role)}</Chip>
+        <Chip>{humanizeCode(r.role)}</Chip>
         {r.place_has_owner ? <Chip>Already has an owner: approving makes them an editor</Chip> : null}
         <span className="text-muted-foreground type-label whitespace-nowrap" title={formatAbsoluteUtc(r.created_at)}>
           waiting {waited(r.created_at, now)}
@@ -113,8 +111,8 @@ export default async function VerificationsPage() {
           title="Waiting"
           subtitle={
             res.ok && res.more
-              ? `${n.toLocaleString("en-US")} shown, more waiting`
-              : `${n.toLocaleString("en-US")} ${n === 1 ? "request" : "requests"}`
+              ? `${formatCount(n)} shown, more waiting`
+              : formatCountOf(n, "request", "requests")
           }
         >
           <div className="mt-4">
