@@ -77,9 +77,6 @@ export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-3 gap-2";
 /** The tiles' ink: dark grey, not black (MESITA-5157). */
 const TILE_INK = "bg-[#3a3a3a] text-paper";
 
-/** A Mesita tile's box: the grey tile's own (MESITA-3419, MESITA-3421). */
-export const PROFILE_MESITA_TILE_BOX_CLASS = PROFILE_TILE_BOX_CLASS;
-
 // THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
 // first thing the eye lands on"): the whole 52px row in Mesita pink
 // (brand-pink-text, #e10069, white words at 4.77:1), the glyph at the left

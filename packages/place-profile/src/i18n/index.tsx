@@ -10,7 +10,6 @@ import { createContext, useContext, type ReactNode } from "react";
 import { PLACE_PROFILE_CATALOGS, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./catalog";
 
 export type { PlaceProfileCatalogKey, PlaceProfileLocale } from "./catalog";
-export { PLACE_PROFILE_CATALOGS } from "./catalog";
 
 const PlaceProfileLocaleContext = createContext<PlaceProfileLocale>("en");
 
