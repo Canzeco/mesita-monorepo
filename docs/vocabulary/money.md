@@ -12,14 +12,14 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 ## Getting credits
 
 - **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and the bonus 3 hours later. Two are on sale, the same at every place: **Small** (MX\$200, +10%) and **Big** (MX\$2,000, +20%, one per purchase). Stored keys keep older amounts: `voucher_200` is Small, `voucher_5000` is Big. **Medium** (`voucher_1000`) and **Welcome** (`voucher_welcome`) are off sale (`OFF_SALE_VOUCHERS`); their keys and columns stay. Prices live in `cashback_defaults`, set on Admin › Payments. [Vouchers](../vouchers/README.md).
-- **Buy Credits** — buying a voucher: a tile on the Pay tab ("Prepay to Get Bonus"), a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
+- **Buy Credits** — buying a voucher: a tile on the Pay tab ("Prepay to get a bonus"), a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
 - **Offers** — a place's page where the guest buys its vouchers. A place that cannot sell reads "No offers". The owner switches each voucher on Mesita Business's **Payments** page.
-- **Bid Credits** — a guest offers to prepay MX\$200, MX\$500 or MX\$1,000 at two or more places; the first place to **Accept** is paid, and the guest gets that credit plus a bonus that falls over time. Behind the `bids` flag. [Bids](../bids/README.md).
+- **Bid Credits** — a guest offers to prepay MX\$200, MX\$500 or MX\$1,000 (in dollars, US\$20, US\$50, US\$100, US\$200 or US\$500; `BID_AMOUNTS_BY_CURRENCY`) at two or more places; the first place to **Accept** is paid, and the guest gets that credit plus a bonus that falls over time. Behind the `bids` flag. [Bids](../bids/README.md).
 - **Gift** — part of a guest's credit at one place, sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back until then. A gift changes who holds the credit, never what the place owes. [Gifts](../gifts/README.md).
 
 ## Spending credits
 
-- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, Card, or Credits"), and the owner's switch on Payments (`place_settings.cash_payments`). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** on (`pay_cards`). [Pay bill](../pay-bill/README.md).
+- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, card, or credits"), and the owner's switch on Payments (`place_settings.cash_payments`). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** on (`pay_cards`). [Pay bill](../pay-bill/README.md).
 - **Pay Bill offer** — one optional box on the guest's bill, before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder (`_shared/bills/bill-offer.ts`). It reads "Buy credits for {{price}} here and pay this bill with it". The admin console's **Pay Bill offer** card shows how it does.
 - **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work reads "No checkout here". How many checkouts a guest or a place may open an hour is a live setting.
 

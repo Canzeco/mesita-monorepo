@@ -16,7 +16,7 @@ The Chat Agent is complete on the server and unreachable from every guest screen
 ## What it cannot do
 
 - **Names Mesita places only.** A place not on Mesita is never recommended, even when the guest names it; the model is told to say so and point to Search.
-- **No time of day.** The intent has no "tonight" or "open now", and the model is told never to claim a place is open. Timing ranking is Home's ([Discovery › The score › Timing](../discovery/the-score.md#timing)).
+- **No time of day.** The intent has no "tonight" or "open now", and the model is told never to claim a place is open. The only clock in a turn is the Area pipeline's ranking, which borrows Home's Nearby recipe and so its Timing ([Discovery › The score › Timing](../discovery/the-score.md#timing)).
 - **No events.** Mesita Social Search has no engine.
 - **No web.** No source searches the open web, and the model has no tools.
 - **No memory across sessions.** The server stores no conversation; the app owns the thread.

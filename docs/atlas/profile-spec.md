@@ -48,6 +48,7 @@ Profile › Basics shows six rows in this order, on the web (`apps/web-business/
 `business-place-update` runs the shared save `_shared/places/place-update-apply.ts`.
 
 - **The place's owner and editors** write only `OWNER_WRITABLE_FIELDS`: Presentation, hours, phone, the links, tags, families, menus (`products`, `menu_pdf_url`, `menu_pdf_name`), photos, the profile picture, `reset_fields`, the Reservations switch and the reservation number. Any other key refuses the whole save with 400 `not_owner_field`.
+- **A viewer** (a team member with the `viewer` role) changes nothing: 403 `viewer_only`.
 - **A Mesita super-admin** writes every editable field through the same function.
 - **Anyone else** gets 404.
 - Every save also refuses the review fields Sync owns (400 `reviews_owned`) and a photo the place did not show or upload (400 `photo_not_ours`).
