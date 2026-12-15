@@ -165,7 +165,8 @@ const KIT_SELECTORS_BRAND = [
   KIT_IMPORT,
 ];
 
-const BRAND_FILES = ["src/app/page.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/brand/page.tsx"];
+// The brand page is page.tsx plus its sibling sections (MESITA-7056 split it).
+const BRAND_FILES = ["src/app/page.tsx", "src/app/(app)/layout.tsx", "src/app/(app)/brand/*.tsx"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
