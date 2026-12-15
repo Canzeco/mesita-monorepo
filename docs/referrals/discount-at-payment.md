@@ -10,7 +10,7 @@ Five Edge Functions start a payment a place makes to Mesita, and each takes an o
 - `consumer-premier-refill-start`: a Premier pack from the phone's Upgrade page (`_shared/premier/refill-checkout.ts`).
 - `business-premier-start`: a Premier pack from the Business Console's Premier page (same file).
 
-With `premier_subscriptions` on, the two Premier starts sell a yearly subscription to a place that already exists, and they refuse any sent code with `partner_codes_off` (`_shared/premier/subscription-checkout.ts`; [Premier at add](../premier/at-add.md)).
+With `premier_subscriptions` on, the two Premier starts sell a yearly subscription to a place that already exists, and they refuse any sent code with `partner_codes_off` (`_shared/premier/subscription-start.ts`; [Premier at add](../premier/at-add.md)).
 
 ## What a start does with a code
 

@@ -13,7 +13,8 @@
 // MESITA-5651: every request carries its answers (none is refused); a retry
 // of a stored request is compared with what was stored, never with today's
 // list (sameAnswers); and the sales ranges read in the place's currency
-// (creditQuestionnaire; credit-lines.ts' creditQuestions names the currency).
+// (creditQuestionnaire; credit-lines-catalog.ts' creditQuestions names the
+// currency).
 //
 // To edit: change a label, a limit, the options or the sales ranges below;
 // add or remove a question. Never reuse a key for a different question: the
@@ -188,7 +189,7 @@ const COPY: Record<QuestionnaireLanguage, Copy> = {
 
 /** The list as one place reads it, in `lang` (English unless named).
  *  `money` writes a whole amount in the place's currency ("MX$100,000",
- *  "US$100,000"); credit-lines.ts' creditQuestions passes the one money
+ *  "US$100,000"); credit-lines-catalog.ts' creditQuestions passes the one money
  *  format for a currency code. */
 export function creditQuestionnaire(
   money: (wholeUnits: number) => string,

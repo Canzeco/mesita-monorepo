@@ -36,7 +36,7 @@
 // always the text the owner read. A replay is answered before this check,
 // so the retry of a stored request still answers its line after a bump.
 //
-// MESITA-5686: sizes open in order (sizeOpening in credit-lines.ts). Right
+// MESITA-5686: sizes open in order (sizeOpening in credit-lines-catalog.ts). Right
 // after the catalog check, a size whose smaller size the place never held as
 // an approved catalog line is size_locked with needs_usd_cents, and nothing
 // is stored. A replay is answered before it, so a request stored before this

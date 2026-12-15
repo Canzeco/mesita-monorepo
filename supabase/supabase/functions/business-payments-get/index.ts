@@ -40,7 +40,7 @@
 //                          today and fee_line_id the line it comes from;
 //                          outstanding is wallet_place_outstanding, the
 //                          voucher buy's read. null when either read fails.
-//             credit_lines: CreditLineView[] (_shared/business/credit-lines.ts), every
+//             credit_lines: CreditLineView[] (_shared/business/credit-lines-views.ts), every
 //                          line oldest first, the live ones with seq, used
 //                          and remaining by the chain rule; null on a failed read
 //             credit_line_catalog: { currency, supported, fx, fx_error,

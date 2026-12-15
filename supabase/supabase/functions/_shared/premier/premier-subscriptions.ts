@@ -1,6 +1,6 @@
 // THE ONE WRITER of public.premier_subscriptions (MESITA-6461 reserved it,
 // MESITA-6462 writes it first). Every module that changes a row goes through
-// here: the checkout doors (subscription-checkout.ts) today, the webhook
+// here: the checkout doors (subscription-start.ts) today, the webhook
 // handlers (C8) and admin-premier-ops (C10) next. Reads are free.
 //
 // What the doors write, all of it reservations:

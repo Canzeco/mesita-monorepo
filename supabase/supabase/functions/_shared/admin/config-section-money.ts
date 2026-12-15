@@ -44,7 +44,7 @@
 // switches on the card (the buying pause among them) must not wait on a
 // provider they have nothing to do with. The one writer of fx_daily_rates
 // stays usdRate() in _shared/business/fx.ts, run when a credit line is
-// previewed or signed (credit-lines.ts, credit-line-send.ts) and when a
+// previewed or signed (credit-lines-catalog.ts, credit-line-send.ts) and when a
 // reservation call is costed (reservations/call-cost.ts). On a day none of
 // those ran, the card shows the last stored rate under its own date.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
