@@ -33,7 +33,8 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Activity** — Mesita Business's record of the place (code and function names say monitor) ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
 - **Mesita's fee** — 5% of a voucher's price and of a card bill's card part; 10% of what the guest pays on an accepted bid; all charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
 - **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's switches and never write them.
-- **closed** — a place with both overrides on until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
+- **closed** — a place Mesita hid, with both overrides on, until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
+- **refund ticket** — what one closed place owes its guests: the place pays Mesita, then Mesita pays each guest, by bank transfer. Waiting for the place · Refunding · Completed · Cancelled. [The refund ticket](../closure/refund-ticket.md).
 
 ## Trouble
 

@@ -30,10 +30,17 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 
 - **Mesita allows** holds two switches, **Vouchers** and **Pay Bill**, set through `admin-place-offers-set`. These are Mesita's switches, above the owner's own (which are not shown here). Each change confirms first; turning one off says what it stops and needs a note. An off switch reads "Off. Last changed by (email), (date and time)" with the note.
 - **Closure** holds **Close place**, **Reopen** and **Statement**:
-  - **Close place** confirms first, naming the place and what it owes today (its outstanding, at face value), says "Voucher sales and Pay Bill stop at once. Guests keep their credits. Nothing is charged.", and needs a note. It calls `admin-place-close`, which stamps the place closed and turns both switches off in one transaction. A closed place reads "Closed (date) by (email)" with the note.
-  - While a place is closed, its switches cannot be turned on (the server refuses `place_closed`). **Reopen**, behind a confirm with a required note, calls `admin-place-reopen`: the closure is cleared and both switches stay off, to be turned back on by hand.
+  - **Close place** confirms first, naming the place and what it owes today (its outstanding, at face value), says what stops, and needs a note. It calls `admin-place-close`, which stamps the place closed, hides it and turns both switches off in one transaction. A closed place reads "Closed (date) by (email)" with the note.
+  - While a place is closed, its switches cannot be turned on (the server refuses `place_closed`). **Reopen**, behind a confirm with a required note, calls `admin-place-reopen`: the closure is cleared; the place stays hidden and both switches stay off, to be turned back on by hand.
   - **Statement**, on any place, open or closed, shows under the row what the place owes, from `admin-place-closure-statement-get`: each guest by name (or "No name yet", or "Deleted account"), their balance at the place and any open gifts in it, purchases still being paid shown apart, and "Total outstanding" once. A place that owes nothing reads "No guest holds credit here". **Download CSV** saves the same rows and total.
-  - On a closed place, each guest row with credit has **Refund**, behind a confirm. `admin-place-closure-refund` sends the unspent money the guest paid back to their card and cancels the bonus, then the statement reloads and a line names what was refunded and what was cancelled.
+
+### The Closures tab
+
+`?tab=closures`, from one read (`admin-closures-list`), in the order the work happens:
+
+- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**.
+- **Closed places**: each with what it owes, and **Open refund ticket** (`admin-place-refund-open`) when that is more than nothing.
+- **Refund tickets**: live ones first, each with its guests, their phone and their amount. **Place paid**, **Guest paid** and **Cancel ticket** call `admin-place-refund-update`; each needs the transfer's reference, or the reason. Nothing here moves money.
 
 What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Payments › Prices ([Configurations](configurations.md)).
 

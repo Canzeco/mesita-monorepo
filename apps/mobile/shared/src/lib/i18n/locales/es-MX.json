@@ -1484,7 +1484,14 @@
     },
     "now": "Ahora",
     "todayAt": "Hoy {{time}}",
-    "answer": "Responde"
+    "answer": "Responde",
+    "refund": {
+      "title": "Reembolso de {{amount}}",
+      "body": "{{place}} cerró. Mesita te devuelve por transferencia bancaria el crédito que tenías ahí. Te contactaremos para hacerlo.",
+      "paid": "{{place}} cerró. Mesita te devolvió por transferencia bancaria el crédito que tenías ahí.",
+      "ok": "OK",
+      "line": "El lugar cerró"
+    }
   },
   "place": {
     "photos": {
@@ -1518,7 +1525,13 @@
       "instagramSub": "Envía un mensaje directo"
     },
     "report": {
-      "thanks": "Gracias por avisarnos"
+      "thanks": "Gracias por avisarnos",
+      "title": "Reportar como cerrado",
+      "sub": "Avísanos si este lugar cerró para siempre",
+      "ask": "¿{{place}} cerró para siempre?",
+      "askSub": "Revisamos cada reporte antes de cambiar algo.",
+      "send": "Sí, cerró",
+      "failed": "No pudimos enviarlo. Inténtalo de nuevo."
     },
     "spoken": {
       "reserve": "Reservar una mesa",

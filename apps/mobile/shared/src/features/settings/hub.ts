@@ -517,6 +517,22 @@ export function voucherTickets(answer: Pick<WalletRead, "balances" | "purchases"
   return [...purchaseLines(answer.purchases ?? []), ...voucherLines(answer.balances)];
 }
 
+/** Tickets › Vouchers' Refund rows (MESITA-7097): one per closed place that
+ *  owes the guest, from opened to paid. */
+export function refundTickets(answer: Pick<WalletRead, "refunds">): WalletLine[] {
+  return answer.refunds.map((r) => ({
+    id: r.refund_id,
+    place: r.place?.name ?? i18n.t("pay.code.aPlace"),
+    placeId: r.place_id,
+    photo: r.place?.photo ?? null,
+    entryKey: r.refund_id,
+    line: i18n.t("tickets.refund.line"),
+    amount: moneyLabel(r.amount_cents, r.currency),
+    state: statusFrom("refund", r.ticket_status, () => "waiting"),
+    at: r.paid_at ?? r.created_at,
+  }));
+}
+
 /** One row of Tickets › Gifts: the place, who it is with, the signed
  *  amount, and whether a Take back pill sits on it (a waiting gift the
  *  guest sent, the web's GiftTicketRow, MESITA-4324). */

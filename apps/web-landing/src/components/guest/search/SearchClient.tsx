@@ -428,133 +428,139 @@ export function SearchClient({
     // side menu and a 480px places column; the bar and the city chips float
     // over its top. A place opens as the modal (MESITA-6563).
     <div
-      className="relative flex min-h-0 flex-1 flex-col md:flex-row"
+      className="relative flex min-h-0 flex-1 flex-col"
       data-search-grid
     >
       {/* THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "header
           location / searchbar / map / bottom menu"): the mark and Mesita,
           the city button at its right, above the map; the search field
-          floats over the map's top under it. md:hidden. */}
+          floats over the map's top under it. Below lg; from md the city
+          chips on the map take the button's place. */}
       <PhoneMesitaHeader>
-        <SearchCities city={city} label={cityLabel} onPick={jumpToCity} inHeader />
-      </PhoneMesitaHeader>
-      <div
-        ref={mapFrameRef}
-        className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
-      >
-        <div
-          className="contents"
-          data-search-left
-        >
-          <SearchHeader
-            chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
-            bar={
-              <SearchBar
-                query={query}
-                inputRef={barInputRef}
-                showClear={query.length > 0}
-                onQueryChange={setQuery}
-                onFocus={() => setBarFocused(true)}
-                onBlur={() => setBarFocused(false)}
-                onClear={() => setQuery("")}
-                placeholder={
-                  wide
-                    ? t("guest.search.placeholderIn", { city: cityLabel })
-                    : t("guest.search.placeholder")
-                }
-                label={t("guest.search.label")}
-                clearLabel={t("guest.search.clear")}
-              />
-            }
-          >
-            {querying && (
-              <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
-                <SearchResultsPanel
-                  matches={matches}
-                  onSelect={handlePickResult}
-                  onOpen={openPlace}
-                  onClearSearch={() => setQuery("")}
-                />
-              </div>
-            )}
-
-            {fetchFailed && (
-              <div className="flex flex-col items-center gap-2">
-                <p
-                  role="alert"
-                  className={cn(
-                    ERROR_BOX_CLASS,
-                    "w-full rounded-xl backdrop-blur",
-                  )}
-                >
-                  {t("guest.search.areaFailed")}
-                </p>
-                <button
-                  type="button"
-                  onClick={retryCatalog}
-                  className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
-                >
-                  <RotateCw className="h-3.5 w-3.5" aria-hidden />
-                  {t("guest.search.tryAgain")}
-                </button>
-              </div>
-            )}
-          </SearchHeader>
+        <div className="contents md:hidden">
+          <SearchCities city={city} label={cityLabel} onPick={jumpToCity} inHeader />
         </div>
-        <SearchMap
-          apiKey={apiKey}
-          places={catalog}
-          dots={mapDots}
-          userLocation={userLocation}
-          chosenLocation={chosen}
-          selectedId={shownSelectedId}
-          searching={catalogLoading}
-          cameraIntent={cameraIntent}
-          onTapPlacePin={handleTapPlacePin}
-          onFirstViewport={onFirstViewport}
-          onMapFailed={onMapFailed}
-          onUserViewport={onUserViewport}
-          onCameraMoveStart={clearPendingReload}
-        />
-        {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
-            it: its cards are the catalog, not the results. */}
-        {!searchMode && !wide && (
-          <SearchRailOverlay
+      </PhoneMesitaHeader>
+      {/* The map, then from md its places column beside it. */}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <div
+          ref={mapFrameRef}
+          className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
+        >
+          <div
+            className="contents"
+            data-search-left
+          >
+            <SearchHeader
+              chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
+              bar={
+                <SearchBar
+                  query={query}
+                  inputRef={barInputRef}
+                  showClear={query.length > 0}
+                  onQueryChange={setQuery}
+                  onFocus={() => setBarFocused(true)}
+                  onBlur={() => setBarFocused(false)}
+                  onClear={() => setQuery("")}
+                  placeholder={
+                    wide
+                      ? t("guest.search.placeholderIn", { city: cityLabel })
+                      : t("guest.search.placeholder")
+                  }
+                  label={t("guest.search.label")}
+                  clearLabel={t("guest.search.clear")}
+                />
+              }
+            >
+              {querying && (
+                <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
+                  <SearchResultsPanel
+                    matches={matches}
+                    onSelect={handlePickResult}
+                    onOpen={openPlace}
+                    onClearSearch={() => setQuery("")}
+                  />
+                </div>
+              )}
+
+              {fetchFailed && (
+                <div className="flex flex-col items-center gap-2">
+                  <p
+                    role="alert"
+                    className={cn(
+                      ERROR_BOX_CLASS,
+                      "w-full rounded-xl backdrop-blur",
+                    )}
+                  >
+                    {t("guest.search.areaFailed")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retryCatalog}
+                    className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" aria-hidden />
+                    {t("guest.search.tryAgain")}
+                  </button>
+                </div>
+              )}
+            </SearchHeader>
+          </div>
+          <SearchMap
+            apiKey={apiKey}
             places={catalog}
-            filterLabel={
-              FILTERABLE_PLACE_FAMILIES.find(
-                (f) => f.key === filters.familyKeys[0],
-              )?.label ?? null
-            }
-            catalogLoading={catalogLoading}
-            failed={fetchFailed}
-            selectedId={railSelectedId}
-            railScrollRef={railScrollRef}
-            onRailScroll={handleRailScroll}
-            onOpenPlace={openPlace}
-            setRailCardRef={(placeId, el) => {
-              if (el) railRefs.current.set(placeId, el);
-              else railRefs.current.delete(placeId);
-            }}
+            dots={mapDots}
+            userLocation={userLocation}
+            chosenLocation={chosen}
+            selectedId={shownSelectedId}
+            searching={catalogLoading}
+            cameraIntent={cameraIntent}
+            onTapPlacePin={handleTapPlacePin}
+            onFirstViewport={onFirstViewport}
+            onMapFailed={onMapFailed}
+            onUserViewport={onUserViewport}
+            onCameraMoveStart={clearPendingReload}
           />
+          {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
+              it: its cards are the catalog, not the results. */}
+          {!searchMode && !wide && (
+            <SearchRailOverlay
+              places={catalog}
+              filterLabel={
+                FILTERABLE_PLACE_FAMILIES.find(
+                  (f) => f.key === filters.familyKeys[0],
+                )?.label ?? null
+              }
+              catalogLoading={catalogLoading}
+              failed={fetchFailed}
+              selectedId={railSelectedId}
+              railScrollRef={railScrollRef}
+              onRailScroll={handleRailScroll}
+              onOpenPlace={openPlace}
+              setRailCardRef={(placeId, el) => {
+                if (el) railRefs.current.set(placeId, el);
+                else railRefs.current.delete(placeId);
+              }}
+            />
+          )}
+        </div>
+        {wide && (
+          <aside
+            aria-label={t("guest.search.listLabel")}
+            className="border-hairline flex min-h-0 w-[clamp(340px,36%,480px)] shrink-0 flex-col border-l bg-[#fafafa]"
+            data-search-places-column
+          >
+            <SearchListPanel
+                places={catalog}
+                loading={catalogLoading}
+                failed={fetchFailed}
+                filterLabel={null}
+                selectedId={shownSelectedId}
+                onSelect={(p) => setSelectedId(p.id)}
+              />
+          </aside>
         )}
       </div>
-      {wide && (
-        <aside
-          aria-label={t("guest.search.listLabel")}
-          className="border-hairline flex min-h-0 w-[clamp(340px,36%,480px)] shrink-0 flex-col border-l bg-[#fafafa]"
-          data-search-places-column
-        >
-          <SearchListPanel
-              places={catalog}
-              loading={catalogLoading}
-              failed={fetchFailed}
-              filterLabel={null}
-              selectedId={shownSelectedId}
-              onSelect={(p) => setSelectedId(p.id)}
-            />
-        </aside>
-      )}
     </div>
   );
 }
