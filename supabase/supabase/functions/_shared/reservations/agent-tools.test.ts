@@ -1,9 +1,10 @@
 // _shared/reservations/agent-tools.test.ts
 //
-// get_reservation and a4_find_reservation find a reservation by the name it
-// is under. A place says "a nombre de Ana López" — the name the guest TYPED
-// on Reserve — so matching the profile name instead finds nothing (or the
-// wrong person's table).
+// The Reservationist's lookups: get_reservation is reached only from the
+// unknown-number lane, and tool results (not the LLM) route place → guest →
+// unknown. A caller's number touches only its own tickets; get_reservation
+// answers a code, never a name (lookup by name retired, MESITA-3973). Plus
+// the line helpers: lineEndingPattern, lineName, and dialable.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { dialable } from "../integrations/elevenlabs/elevenlabs.ts";

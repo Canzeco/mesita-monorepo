@@ -205,7 +205,7 @@ export async function createMinimalPlace(opts: {
   }
 
   // ── Early dedupe (idempotency on google_place_id): reject already-onboarded
-  // place_profiles BEFORE spending any budget. savePlaceData dedupes again as a race
+  // places BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
   const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
   if (existing && !isPlaceOpenable(existing.state)) {
@@ -373,7 +373,7 @@ export async function createMinimalPlace(opts: {
 
   // ── CREATE Details — first Google photo into storage ────────────────────
   // Enrich Images (function 6) later ranks and replaces the gallery. Created
-  // but not-yet-Enriched place_profiles still need ONE thumb in the app. Awaited so
+  // but not-yet-Enriched places still need ONE thumb in the app. Awaited so
   // the row the caller just got already has a public URL. Mirror failure
   // leaves the row without a photo (the asset row stays failed; Enrich mirrors it) and never fails the create.
   if (typeof firstPhoto === "string" && firstPhoto && supabaseUrl) {
@@ -429,7 +429,7 @@ export async function createMinimalPlace(opts: {
         city: (place.city ?? null) as string | null,
         googleTypes,
         // Google's blurb rides the envelope, not `basics` — it is a
-        // classifier input, not a place_profiles column (MESITA-2144).
+        // classifier input, not a place column (MESITA-2144).
         editorialSummary: basicsRes.editorialSummary,
         priceLevel: typeof place.price_level === "number"
           ? place.price_level

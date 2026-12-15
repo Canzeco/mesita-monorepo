@@ -54,9 +54,8 @@ export async function buildPlaceOverview(
   opts: { internal: boolean },
 ): Promise<PlaceOverviewResult> {
   const { internal } = opts;
-  // `enrichment` is read off `place_profiles` directly, not `profiles` — it is
-  // deliberately NOT in the profiles view's column list (adding it means
-  // rebuilding the view's two INSTEAD OF triggers).
+  // `enrichment` (place_enrichment.enrichment) and the raw stored columns are
+  // a second readPlaces with `{ raw: true }`, beside the profile read.
   const [placeRow, enrichmentRow, families, tags, requestThreshold, assetsRow, profileStats] =
     await Promise.all([
       readPlaces(admin, PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_EMBEDDING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,)

@@ -44,7 +44,7 @@ export function assertGoogleUpdatePatchSafe(patch: Record<string, unknown>): voi
 }
 
 /**
- * Build the place_profiles patch from a Google basics fetch (before pins).
+ * Build the place patch (places + place_google columns) from a Google basics fetch (before pins).
  * The gallery is never in it: Update writes no photos (MESITA-3931).
  * Nor is Google's five-review list: the review list is Enrich's and Update
  * Reviews' (Apify, 100 newest), and Google's five would replace it (MESITA-3844).

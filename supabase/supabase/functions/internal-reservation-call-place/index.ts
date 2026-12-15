@@ -47,8 +47,8 @@
 // Number resolution, per side:
 //   business — reservations.place_phone when pre-resolved (test tickets),
 //     else config testCall (test mode defaults ON → never rings a real place
-//     by accident), else the Reservations phone (place_profiles.reservation_target),
-//     else Google's place_profiles.phone (MESITA-3622, _shared/reservations/place-reservable.ts).
+//     by accident), else the Reservations phone (place_settings.reservation_target),
+//     else Google's places.phone (MESITA-3622, _shared/reservations/place-reservable.ts).
 //   consumer — reservations.consumer_phone when pre-resolved, else the
 //     consumer's own phone; empty → leg 2 is skipped.
 //

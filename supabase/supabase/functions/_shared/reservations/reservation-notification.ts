@@ -75,9 +75,9 @@ export type ReservationNotice = {
   reservationId: string;
   referenceCode: string | null;
   outcome: ReservationOutcome;
-  /** place_profiles.name — the generated display name. */
+  /** places.name — the display name. */
   placeName: string | null;
-  /** place_profiles.photos; the first one is the row's thumbnail. */
+  /** places.photos; the first one is the row's thumbnail. */
   placePhotos: unknown;
 };
 

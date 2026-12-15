@@ -1,5 +1,5 @@
-// Peel google_found / instagram_found / facebook_found off a profiles patch
-// before PostgREST updates the view; write them to place_profiles instead.
+// Peel google_found / instagram_found / facebook_found off a profile patch so
+// they are written on their own (place_google, place_enrichment) after it.
 
 import {
   REVIEW_FOUND_FLAG_KEYS,
