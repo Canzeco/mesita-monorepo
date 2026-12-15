@@ -4,7 +4,7 @@ A dispute (a chargeback) is a guest's bank taking a card payment back. While a d
 
 ## How Mesita hears of it
 
-Stripe sends `charge.dispute.created` and `charge.dispute.closed` to the Connect webhook, `webhook-stripe-event` (`_shared/wallet/connect-events.ts`). The webhook is signed with `STRIPE_CONNECT_WEBHOOK_SECRET`; with no secret it answers 503 `not_configured`, and the cron and wallet reads settle purchases without it. Every voucher purchase sharing the dispute's PaymentIntent is flagged with Stripe's dispute status the moment it opens, and a purchase with an open dispute reads **Disputed** in Admin.
+Stripe sends `charge.dispute.created` and `charge.dispute.closed` to the Connect webhook, `webhook-stripe-event` (`_shared/wallet/connect-events.ts`; the dispute work is in `connect-event-dispatch.ts` and `connect-event-dispute.ts`). The webhook is signed with `STRIPE_CONNECT_WEBHOOK_SECRET`; with no secret it answers 503 `not_configured`, and the cron and wallet reads settle purchases without it. Every voucher purchase sharing the dispute's PaymentIntent is flagged with Stripe's dispute status the moment it opens, and a purchase with an open dispute reads **Disputed** in Admin.
 
 A dispute on a bill payment flags nothing on the guest's credit: only a purchase of credit is held.
 

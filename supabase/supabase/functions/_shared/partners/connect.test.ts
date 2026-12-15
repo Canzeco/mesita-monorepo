@@ -14,7 +14,8 @@ import { StripeError } from "../integrations/stripe/stripe.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { type ConnectEvent, handleConnectEvent } from "../wallet/connect-events.ts";
+import { handleConnectEvent } from "../wallet/connect-events.ts";
+import type { ConnectEvent } from "../wallet/connect-event-shape.ts";
 import {
   answerPartnerGet,
   ACCOUNT_KEY_IN_USE_WAIT_MS,

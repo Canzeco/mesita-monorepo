@@ -7,7 +7,7 @@
 // session each row reads back.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { signPayload } from "../wallet/connect-events.ts";
+import { signPayload } from "../wallet/connect-event-signature.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CreatePlaceOutcome } from "../places/create-place.ts";
