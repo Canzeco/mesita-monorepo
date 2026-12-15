@@ -27,18 +27,18 @@ Every step is idempotent: deleting an archived place writes no status and no sec
 `/manage-multiple` (`apps/web-admin/src/app/(app)/manage-multiple/`, list in `pipeline.ts`) has five boxes: **Google Search** · **Mesita Search** · **Mesita Create** · **Mesita Edit** · **Mesita Delete**.
 
 - **Google Search** looks Google up; its CSV export neutralises cells that start with `=`, `+`, `-` or `@` (`csvCell`), and its summary names the results Discovery's place rules removed.
-- **Mesita Search** lists every place on Mesita, paged and read-only, with a Premier column (Pro or Max), and sends the shown IDs on.
+- **Mesita Search** lists every place on Mesita, paged and read-only, with a Premier column (Off, Premier or Max), and sends the shown IDs on.
 - **Mesita Create** runs Create, one call per Google Place ID ([Creation](../creation/doors.md)).
 - **Mesita Edit** holds five writes: Fast Update, Deep Update, Rebuild (places with no owner only), Enable, Disable.
 - **Mesita Delete** archives.
 
-The write boxes (`WriteBox.tsx`) share one Google Place ID field; while one box runs, every box is locked. Each ID is resolved to its Mesita place first (`resolveMesitaIds`), and an archived place is never sent to a paid write (Rebuild, Fast Update, Deep Update). `pipeline.test.ts` pins the box list. A place's Special actions card (web-business `SpecialActionsCard.tsx`, on the place page's staff-only Admin tab, which admin Single Place opens) runs the same writes on one place: Enrich, Fast Update, Deep Update, Enable, Disable. Single Place › Find loads the whole catalogue or fails (`listAllPlaces`, `maxDuration = 300`), so a name search never reads a missing batch as "not on Mesita".
+The write boxes (`WriteBox.tsx`) share one Google Place ID field; while one box runs, every box is locked. Each ID is resolved to its Mesita place first (`resolveMesitaIds`), and an archived place is never sent to a paid write (Rebuild, Fast Update, Deep Update). `pipeline.test.ts` pins the box list. A place's Special actions card (web-business `SpecialActionsCard.tsx`, on the place page's staff-only Admin tab, which admin Single Place opens) runs the same writes on one place: Rebuild, Fast Update, Deep Update, Enable, Disable. Single Place › Find loads the whole catalogue or fails (`listAllPlaces`, `maxDuration = 300`), so a name search never reads a missing batch as "not on Mesita".
 
 ## Safeguards
 
 **Confirm before running** (`confirmFor`, `confirmRun`):
 
-- Create: "Create N places? Each create is a paid Google and OpenAI call."
+- Create: "Create N places? Each create runs the whole paid build (Google, Apify, Firecrawl, Perplexity and OpenAI)."
 - Rebuild: names the paid runs and that owned places are refused.
 - Deep Update: names the paid scrapes.
 - Enable and Disable: confirm past 10 places.

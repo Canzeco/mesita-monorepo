@@ -4,12 +4,12 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
 
 ## Where each setting is edited
 
-- **Configurations › Creation** — the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)).
-- **Configurations › Updation** — the view schedules of all three levels and, on the Rebuild card, its schedule; the build's settings moved to Configurations › Creation ([the Updation page](../updation/updation-page.md)):
+- **Configurations › Creation** — the build's settings, under the Create card (Create runs the build and Rebuild repeats it), then the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)). The build's settings (`PipelineSettings.tsx`):
   - **Links**: how many candidates each Firecrawl search may return for the website, Instagram, Facebook, OpenTable and Uber Eats (0 skips that source, 10 at most), plus the Resolver's prompt.
   - **Reviews**: the 100 newest Google reviews, fixed in code, not a knob.
   - **Images**: the image funnel (how many Google photos and Instagram posts to gather and analyze, vision on or off, mirror to storage on or off, how many to keep, ten at most) and the two editable prompts ([Images](ladder-images.md)).
   - **Models and prompts**: links to the model choices and the read-only prompts.
+- **Configurations › Updation** — the view schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M views ([the Updation page](../updation/updation-page.md)).
 - **Admin › Models** (`/models-config`) — the Enricher's web-search preset (`enrichPerplexityPreset`), saved through the same section; the Enricher's OpenAI model is shown but not chosen there ([channels, sources and models](channels-sources-models.md)).
 
 The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no console ([triggers and pins](triggers-and-pins.md)).
