@@ -56,7 +56,7 @@ function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
 // intent) and returns once its conversation id is saved. A placement that
 // fails parks the ticket for the cron; the call's outcome (and the guest call
 // that follows a yes or a counter-offer) is applied by
-// _shared/reservation-call-outcome.ts.
+// _shared/reservations/reservation-call-outcome.ts.
 export async function runIntents(input: {
   admin: SupabaseClient;
   reservationId: string;

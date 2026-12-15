@@ -275,7 +275,7 @@ function fakeAdmin(state: State) {
           }),
         };
       }
-      // withLegs (reservation-doc.ts): the ticket's calls and changes, by its id.
+      // withLegs (reservation-legs-read.ts): the ticket's calls and changes, by its id.
       if (table === "reservation_calls" || table === "reservation_changes") {
         return {
           select: () => ({

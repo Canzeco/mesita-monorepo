@@ -697,7 +697,7 @@ export async function reapUnplacedClaims(
  * again before it is written, so a claim made since the read is left alone,
  * and a release leaves updated_at as it was: nothing the guest sees changed.
  * `inFlight` is each leg's status field and its in-flight states
- * (reservation-call-outcome.ts IN_FLIGHT).
+ * (IN_FLIGHT in call-outcome-legs.ts).
  */
 export async function releaseIdleClaims(
   admin: SupabaseClient,
