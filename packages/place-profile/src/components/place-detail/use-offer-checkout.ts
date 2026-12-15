@@ -10,13 +10,13 @@ import { BASKET_MAX } from "./voucher-basket";
 
 /** Who may buy what, once for the Offers page's vouchers. */
 function offerRules(money: PlaceDetail["money"], locale?: string | null) {
-  // A Google-only card or an older read has no money: every switch reads off.
+  // A Google-only card has no money: every switch reads off.
   // Only `unavailable` is valid from this local call: the read strips
   // `pay_cards`, so its mesita_pay is not the server's.
   const state = moneyState(
     {
-      // Loyalty Cards as the server says; an older read without it is
-      // read as on, so the server's own unavailable reasons stand.
+      // Loyalty Cards as the server says; a read without it is read as on,
+      // so the server's own unavailable reasons stand.
       loyalty_cards: money?.loyalty_cards !== false,
       voucher_welcome: money?.vouchers.voucher_welcome === true,
       voucher_200: money?.vouchers.voucher_200 === true,
@@ -35,10 +35,9 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // IN TEST MODE NOTHING IS GREYED (Pato, MESITA-3334); live mode dims a row
   // not for sale.
   const dim = money?.test_mode !== true;
-  // Buyable: the server sells it, in every mode (MESITA-4399: in test mode
-  // MESITA-3342 let any row through, so a voucher the place switched off
-  // showed Pay and no Apple Pay / Google Pay, and every buy was refused).
-  // Test mode still greys nothing (`dim`).
+  // Buyable: the server sells it, in every mode (MESITA-4399): a voucher the
+  // place switched off is never buyable, test mode or not, since the server
+  // refuses every buy of it. Test mode still greys nothing (`dim`).
   const buyable = (k: MoneyVoucherKey) => {
     // Off sale (Welcome, Medium): never buyable, even by a `?voucher=` link.
     if (RETIRED_VOUCHERS.includes(k)) return false;
@@ -50,8 +49,8 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
     if (NOT_YET_SELLABLE[k]) return false;
     return unavailable[k] === undefined;
   };
-  // THE THREE, ALWAYS (Pato, 2026-12-02, MESITA-5439): Small, Medium
-  // and Big are never hidden; a voucher not buyable reads blocked.
+  // EVERY PACK, ALWAYS (Pato, 2026-12-02, MESITA-5439): a pack is never
+  // hidden; a voucher not buyable reads blocked.
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
   const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
   // MESITA-5744: no credit line has no stock to count, never Sold out.

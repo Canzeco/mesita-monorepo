@@ -6,81 +6,39 @@ import type { VoucherCatalogLine } from "../../place-detail";
 
 export type Product = {
   key: MoneyVoucherKey;
-  /** The product's name, small under the deal. */
+  /** The product's name on a receipt line and a spoken label. */
   name: string;
-  /** The card's title in a three-across row (MESITA-3451). */
+  /** The card's title, in capitals on the row. */
   short: string;
-  /** The card's limit in a three-across row, a catalog key (MESITA-5923). */
+  /** The card's rule line, a catalog key (MESITA-5923); null says none. */
   brief: PlaceProfileCatalogKey | null;
 };
 
-// SMALL, MEDIUM AND BIG VOUCHER SINCE MESITA-3452 (Pato: "rename the other
-// packages to small voucher, medium voucher, big voucher ... welcome
-// voucher"); Standard, Standard Medium, Standard Large before.
-// THE STANDARD THREE ARE NAMED, NOT PRICED (Pato, MESITA-3362): the deal
-// line carries the amounts.
+// THE PACKS, NAMED, NEVER PRICED (MESITA-3362, MESITA-5134): every place
+// sells the same packs, and the numbers on a row are the server's catalog
+// line only, so a stale copy can never show an old price or bonus.
+// TWO PACKS (Pato, 2026-12-11, MESITA-6667): Small and Big; Medium is off
+// sale and has no row.
 const STANDARD: Product[] = [
-  // SMALL · MEDIUM · BIG (Pato, 2026-11-15, MESITA-4056): MX$200 +10%,
-  // MX$500 +20% (the voucher_5000 key), MX$1,000 +30%. EACH KEY ITS PRICE
-  // (Pato, 2026-11-16, MESITA-4152): Small MX$200 +10%, Medium MX$1,000 +20%
-  // (voucher_1000), Big MX$5,000 +30% (voucher_5000). THE FULL NAME ON
-  // EVERY ROW (Pato, 2026-11-23, MESITA-4737: "call them Small Voucher,
-  // Medium Voucher, Big Voucher"): `short` reads the same as `name` now.
-  // SMALL · MEDIUM · BIG BONUS FOR THE GUEST (Pato, 2026-11-24, MESITA-4875:
-  // "voucher is confusing"); Business keeps Voucher.
   // THE ROW SAYS THE SIZE, THE BADGE SAYS BONUS (Pato, 2026-11-28,
-  // MESITA-5133: "use (Welcome) (Small) (Medium) (Big). mention word bonus
-  // in the percentage"): `short` is the row's name, Welcome · Small · Medium ·
-  // Big; `name` keeps "Small Bonus" for a receipt line and a spoken label,
-  // where no badge stands beside it.
-  // ONE PACKAGE FOR EVERY PLACE (MESITA-5134): the numbers are the server's
-  // catalog lines only (Small MX$100, Medium MX$1,000, Big MX$10,000 today);
-  // no row carries a price or a bonus of its own, so a stale copy can never
-  // show an old one. Big is one per purchase.
-  // EVERY ROW SAYS ITS RULE, THE SAME WORD (Pato, 2026-11-30, MESITA-5254:
-  // "the subtitle must repeat: Only one. Unlimited. Unlimited. Unlimited ...
-  // express that small medium and big are unlimited"): a guest can buy these
-  // again and again. The basket's caps (BASKET_MAX) are the server's and
-  // stay; "As many as you like" and "One Big per purchase" before.
-  // STOCK, SAID AS STOCK (Pato, 2026-11-30, MESITA-5291: "Unlimited items or
-  // stock for it to be clearer"): "Unlimited stock"; "Unlimited" before.
-  // NOT UNLIMITED (Pato, 2026-11-30, MESITA-5300: "the stock is not
-  // unlimited … like it's not unlimited but we have a lot"): the row's stock
-  // word is the server's (Sold out; plenty says nothing, MESITA-5362; "Few
-  // left" left with MESITA-5583); no word when the room is unknown.
-  // TWO PACKS (Pato, 2026-12-11, MESITA-6667): Small MX$200 +10% and Big
-  // MX$2,000 +20%; Medium is off sale and has no row.
+  // MESITA-5133): `short` is the row's name (Small · Big); `name` reads
+  // "Small Bonus" for a receipt line and a spoken label, where no badge
+  // stands beside it. A guest can buy these again and again: the row says no
+  // rule while it fits (MESITA-5362), and the basket's caps (BASKET_MAX) are
+  // the server's. The row's stock word is the server's too (MESITA-5300):
+  // Sold out, or nothing while there is plenty or the room is unknown.
   { key: "voucher_200", name: "Small Bonus", short: "Small", brief: null },
   { key: "voucher_5000", name: "Big Bonus", short: "Big", brief: null },
 ];
 
-// SPECIAL OFFERS: WELCOME (Pato, 2026-11-22, MESITA-4645: "RETURN
-// THE WELCOME BONUS. WELCOME AND THEN THE OTHER BONUSES."). Welcome is once
-// per guest per place.
-// WELCOME IS ON SALE AGAIN AT +30% OR +60% (Pato, 2026-11-28, MESITA-5124:
-// "the welcome thing is the voucher, not the visit ... Welcome Voucher (+30%
-// or 60%) $100MX just one"): a cashback line from MESITA-4698 until then.
-// Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
-// Welcome sold). The numbers are the server's catalog line.
-// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212): no special
-// offer; the page lists Small · Big (Medium left with MESITA-6667).
+// THE SPECIAL OFFERS, LISTED BEFORE THE PACKS: none for the MVP (Pato,
+// 2026-12-06, MESITA-6212). Welcome is off sale (RETIRED_VOUCHERS).
 const SPECIAL: Product[] = [];
 
-/** The Offers page's voucher list: TWO PANELS BY HOW MANY YOU CAN BUY
- *  (Pato, 2026-11-16, MESITA-4203: "both are prepayments ... IDK" → "Yes,
- *  rename"): SPECIAL OFFERS (Welcome once per place), then CLASSIC OFFERS, the three sizes, as many as you like (Pato,
- *  2026-11-17, MESITA-4218: "Classic Offers · Special Offers"; Standard Offers
- *  in MESITA-4216; Limited and
- *  Unlimited Vouchers in MESITA-4203).
- *  What the guest paid and the bonus land together 3 hours later (MESITA-4717).
- *  Instant / Prepayment Vouchers in MESITA-4198. One "Prepaid Vouchers" group from MESITA-4173,
- *  Special and Bonus Vouchers in MESITA-4154. The host still opens it by
- *  `?rewards=prepayment` or `?rewards=special`. */
-// SPECIAL · CLASSIC LIVE IN HOW IT WORKS (MESITA-5177): the page is one list.
-
-/** The vouchers a guest is shown: EVERY ONE, LOCKED OR NOT (Pato,
- *  2026-11-17, MESITA-4220). A voucher not on sale yet is a locked row,
- *  never a missing one. */
+/** The vouchers a guest is shown, in one list (MESITA-5177): EVERY ONE,
+ *  LOCKED OR NOT (Pato, 2026-11-17, MESITA-4220). A voucher not on sale yet
+ *  is a locked row, never a missing one. The host opens the list by
+ *  `?rewards=prepayment`. */
 export function listedProducts(): Product[] {
   // The specials lead, then the standard packs (MESITA-4645).
   return [...SPECIAL, ...STANDARD];

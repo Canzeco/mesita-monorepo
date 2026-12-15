@@ -16,9 +16,9 @@ import { creditValue, pesos, priceValue, UNREAD } from "./voucher-money";
 /** HOW IT WORKS BEHIND AN (i) (Pato, 2026-11-23, MESITA-4725: "don't
  *  overexplain there. just the boxes. then below or something an i icon to
  *  see explanation, but don't show that always"): one quiet 44px text button
- *  under a tab's boxes; a tap opens a centred window.
+ *  under the rows; a tap opens a centred window.
  *  THE ONLY (i) (Pato, 2026-11-23, MESITA-4804: "only one i in how it works.
- *  there display all the info, don't lose info"): the rows' own (i) went;
+ *  there display all the info, don't lose info"): the rows carry no (i);
  *  their deals and rules are in here. */
 function HowItWorks({ title, lead, tab, menu, start, children }: { title: string; lead: string; tab: string; menu?: ReactNode; start?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -74,10 +74,10 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
 
 // ── THE EXPLANATIONS (Pato, 2026-11-24, MESITA-4881: "clearer … with
 // illustrations too, beautiful clean design for all the explanations") ──
-// One design for Prepay and Cashback: one sentence, three scenes
-// (a drawing with real numbers, a bold line, what happens), one closing line.
-// No boxes inside boxes. The drawings are the app's own things: the QR, the
-// bill, the credit card.
+// One design for every explanation: one sentence, numbered scenes (a
+// drawing with real numbers, a bold line, what happens), one closing line.
+// No boxes inside boxes. The drawings are the app's own things: the pack,
+// the Wallet's credit card, the clock.
 
 const SCENE_TINT = { prepay: "bg-green-50" } as const;
 
@@ -180,8 +180,8 @@ function ArtClock({ text }: { text: string }) {
  *  Small, Medium, Big ... 1. Pay X 2. Get Y 3. Wait 3 hours 4. Get Z. It's
  *  four steps, not three, it's clearer"): a selector of this place's own
  *  offers on top, the middle one picked, and its numbers in the steps: pay,
- *  get what you paid, wait, get the bonus. Three scenes on the middle offer
- *  alone before (MESITA-4881); spending it is said in the closing line. */
+ *  get what you paid, wait, get the bonus. Spending it is said in the
+ *  closing line. */
 export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout }) {
   const t = usePlaceProfileT();
   const locale = usePlaceProfileLocale();

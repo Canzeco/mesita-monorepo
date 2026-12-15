@@ -18,48 +18,44 @@ export { CreditsHowItWorks } from "./offers-how-it-works";
 export { BASKET_MAX, basketItems } from "./voucher-basket";
 export { payGetAmounts, pesos, readyClock } from "./voucher-money";
 
-// THE PREPAYMENT OFFERS: FOUR ROWS AND ONE PAY BAR. Welcome, Small, Medium
-// and Big are the server's voucher catalog (VOUCHER_CATALOG), one row each
-// in one list, Welcome first. A row reads "Pay $X · Get $Y", its size name
-// and limit small under it, and the bonus as a pill; the guest picks how many
-// of each (BASKET_MAX) and the one Pay bar under the list buys the basket
+// THE PREPAYMENT OFFERS: ONE ROW PER PACK AND ONE PAY BAR. The packs are the
+// server's voucher catalog (VOUCHER_CATALOG), Small and Big today
+// (voucher-basket.ts), one row each in one list. A row reads "Pay $X", what
+// is ready now and what lands later, with the bonus percent in a black
+// square; the guest picks one row and the one Pay bar under the list buys it
 // (ConfirmPay, then the receipt). What the guest pays is credit at once and
 // the bonus lands after the wait the catalog line names (bonusAfterSec).
 //
-// Every row is always there, so the tab never reads as empty and never
+// Every row is always there, so the page never reads as empty and never
 // pretends: a voucher this place sells is lit, and one it does not (the
-// owner's switch off, no Stripe account, not sellable by any wave yet, sales
-// paused, or Welcome already had) is dimmed with one tag. The server decides
-// which is which: `place.money.sell` from consumer-vouchers-list (moneyState's
-// twin plus the kill switch and Welcome-once); a read with no `sell` (an older
-// EF, a Google-only card) falls back to moneyState alone, with nothing for
-// sale. The numbers on a row are the server's catalog when the read carries
-// one; this file formats cents and never adds. The guest's credit leads the
-// tab when they have any. The TestBand (components/TestBand.tsx, exported for
-// the Business console) is not drawn here.
+// owner's switch off, no Stripe account, not sellable by any wave yet, or
+// sales paused) is dimmed with one word and a lock. The server decides which
+// is which: `place.money.sell` from consumer-vouchers-list (moneyState's twin
+// plus the kill switch and the guest's own limits); a read with no `sell` (a
+// Google-only card) falls back to moneyState alone, with nothing for sale.
+// The numbers on a row are the server's catalog line; voucher-money.ts
+// formats cents and never adds. The TestBand (components/TestBand.tsx,
+// exported for the Business console) is not drawn here.
+//
+// The files of the Offers page: this pane (the pick, the charge, the
+// receipt's copy), voucher-basket.ts (the packs and the basket),
+// voucher-money.ts (the money words), use-offer-checkout.ts (who may buy
+// what, and the card), prepay-section.tsx (the rows and the pay bar),
+// offers-how-it-works.tsx (the (i) windows), offer-dialogs.tsx (Confirm and
+// Full) and basket-receipt.tsx.
 //
 // decision: the marks carry colour on an achromatic screen (MESITA-2636): a
 // voucher is a product with its own face, as a brand's logo is, and the same
 // face the owner sees on Payments.
 
-/** THE OFFERS PAGE IS A SHOP (Pato, 2026-11-22, MESITA-4647: "the offers can
- *  be multiselected ... don't create a special subpage ... it must feel like
- *  a shopify page. the voucher ticket is not created/saved until the sale is
- *  done"). One sticky Pay bar charges once with the saved card; a receipt
- *  replaces the list after. Nothing is stored before the card charge
- *  answers: the pick lives in this component. Each voucher's own ticket page
- *  (MESITA-4630) went. `pick` preselects one voucher (an old link) when it
- *  is buyable.
- *  ONE ROW, ONE OF IT (Pato, 2026-12-04, MESITA-5584): the screen picks a
- *  single voucher; the − n + of the multiselect went. The server's basket
- *  still takes many lines and keeps its caps (basketItems, BASKET_MAX). */
-
-
-// ONE LIST, NO TABS (Pato, 2026-11-29, MESITA-5169: "remove the division
-// between prepay and pay — there are no pay offers — just direct to the
-// offers"): the page is the vouchers. Prepay · Pay Bill tabs (MESITA-4710 to
-// MESITA-5168) are gone; Pay Bill lives on the Pay tab.
-
+/** THE OFFERS PAGE IS A SHOP (MESITA-4647, MESITA-5584): one row picked at a
+ *  time, one sticky Pay bar that charges once with the saved card, and a
+ *  receipt in place of the list after. Nothing is stored before the card
+ *  charge answers: the pick lives in this component. `pick` preselects one
+ *  voucher (a link) when it is buyable. The screen sends a basket of one
+ *  line of one; the server's basket still takes many lines and keeps its
+ *  caps (basketItems, BASKET_MAX). The page is the vouchers alone, with no
+ *  tabs (MESITA-5169): Pay Bill lives on the Pay tab. */
 export function VouchersPane({
   place,
   actions,
@@ -95,10 +91,9 @@ export function VouchersPane({
   const opened = useRef(new Set<MoneyVoucherKey>());
   const asked = !loading && pick && (MONEY_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as MoneyVoucherKey) ? (pick as MoneyVoucherKey) : null;
   // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Big, the
-  // pack the cards preview (MESITA-6667; Medium before), when it can be
-  // bought, else Small; the button always
-  // reads a real "Pay X · Get Y". The confirmation still stands before any
-  // charge (MESITA-5354).
+  // pack the cards preview (MESITA-6667), when it can be bought, else Small;
+  // the button always reads a real price. The confirmation still stands
+  // before any charge (MESITA-5354).
   const opener = (["voucher_5000", "voucher_200"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
   const selected = picked !== undefined ? picked : (asked ?? opener);
   // The screen's basket is one line of one; the server's basket (many lines,
@@ -180,7 +175,7 @@ export function VouchersPane({
   // keeps the host's return rules.
   if (receipt) return <BasketReceipt receipt={receipt} timeZone={place.timezone || null} onDone={() => (actions?.onOffersDone ? actions.onOffersDone() : setReceipt(null))} />;
 
-  // THE FOUR ROWS, ALWAYS (MESITA-5439): while list-vouchers is still loading
+  // EVERY ROW, ALWAYS (MESITA-5439): while list-vouchers is still loading
   // every row is a grey bone.
   const products = listedProducts();
 
@@ -202,7 +197,7 @@ export function VouchersPane({
             // even if saved card, display confirmation modal saying that
             // bonus lands in 3 hours"): with a card, Pay opens the
             // confirmation and only its Pay charges; with none, Pay opens
-            // Add a card as before, and the next Pay confirms.
+            // Add a card, and the next Pay confirms.
             onPay={() => (co.needsCard ? void pay() : setConfirming(true))}
             // THE FINE PRINT RIDES IN THE BAR (Pato, 2026-12-06, MESITA-6219,
             // D3): the in-person line (MESITA-5071, 5302) and Admin › Offers'

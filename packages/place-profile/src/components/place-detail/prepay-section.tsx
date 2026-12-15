@@ -12,9 +12,8 @@ import type { Checkout } from "./use-offer-checkout";
 import type { basketTotals, Product } from "./voucher-basket";
 import { CARD, payGetAmounts, UNREAD } from "./voucher-money";
 
-/** PREPAY (MESITA-4710): the four vouchers as rows and the pay bar. A
- *  section of its own, so a page that stacks the sections again can reuse it;
- *  the selection stays in VouchersPane. */
+/** PREPAY (MESITA-4710): the vouchers as rows and the pay bar. A section of
+ *  its own; the selection stays in VouchersPane. */
 export function PrepaySection({
   products,
   co,
@@ -62,7 +61,7 @@ export function PrepaySection({
           {notice}
         </p>
       ) : null}
-      {/* A FAILED READ KEEPS THE FOUR ROWS (MESITA-5439) and says so, with
+      {/* A FAILED READ KEEPS EVERY ROW (MESITA-5439) and says so, with
           Retry above them (MESITA-6154). */}
       {failed && !loading && actions?.onLoadVouchers ? (
         <p className={cn(CARD, "text-foreground flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-sm")} role="status" data-offers-failed>
@@ -72,17 +71,14 @@ export function PrepaySection({
           </button>
         </p>
       ) : null}
-      {/* ONE COLUMN OF FOUR LOW ROWS, ONE WAY TO BUY (Pato, 2026-12-04,
-          Genesis B3, MESITA-5584: "the catalog is one column of four rows …
-          it should feel like buying packs"): Welcome, Small, Medium, Big,
-          each a white card. Left, the offer's colour with its name and the
-          bonus percent. Middle, "Pay MX$1,000 · Get MX$1,150" and under it
-          "MX$1,000 now · +MX$150 in 3 h" (B5: the split on every voucher,
-          before the purchase). Right, the pick mark. A tap picks the row,
-          one at a time; the bar's button then reads the row's own words. A
+      {/* ONE COLUMN OF ROWS, ONE WAY TO BUY (Pato, 2026-12-04, Genesis B3,
+          MESITA-5584: "it should feel like buying packs"): one card per pack
+          (the H1 card below), the split of what is ready now and what lands
+          later on every voucher before the purchase (B5). A tap picks the
+          row, one at a time; the bar's button then reads the row's price. A
           voucher that can't be bought keeps its row, grey, with its word and
-          a lock (B2). Two columns of tiles with − n + before (MESITA-5360);
-          the server's basket is untouched, the screen sends one line of one. */}
+          a lock (B2). The screen sends one line of one; the server's basket
+          is untouched. */}
       <section className="shrink-0" aria-label="Offers" data-promos="all">
         {/* THE PLACE'S CREDIT, ONE THIN LINE (Pato, 2026-12-04, Genesis B4,
             MESITA-5599): "MX$4,000 of MX$6,000 credits available", the
@@ -104,9 +100,8 @@ export function PrepaySection({
             // A voucher this guest can't buy here (not sold out): the grey card.
             const shut = blocked && !soldOut;
             const why = shut ? co.lockWord(p.key).replace(/\.$/, "") : "";
-            // The rule: Welcome keeps "Only one per guest"; the others say
-            // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
-            // drop it"; "Few left" went with MESITA-5583, Genesis B4).
+            // The rule: a pack with a `brief` says it; the others say
+            // nothing while they fit (Pato, 2026-12-01, MESITA-5362).
             const rules = p.brief ? [t(p.brief)] : [];
             const picked = selected === p.key && can;
             // Three flags, kept apart (MESITA-6429): `selectable` can be
@@ -118,7 +113,7 @@ export function PrepaySection({
             // that says Bonus): the whole card green, the size in capitals,
             // three lines, the square on the right. Sold out fades the green
             // and the square, never the words; a voucher shut here is grey
-            // with its reason and a lock. The "Pay X · Get Y" row went.
+            // with its reason and a lock.
             const pay = words ? words.payAmount : UNREAD;
             const now = words ? words.now : t("cardNow", { amount: UNREAD });
             const later = words ? words.later : t("cardLater", { amount: UNREAD, wait: UNREAD });
@@ -203,13 +198,11 @@ export function PrepaySection({
       {/* THE PAY BAR, ONE BUTTON (MESITA-5584): sticky at the bottom. With
           no row picked it reads "Select an offer", disabled, ALWAYS, even
           with nothing to buy (Pato, 2026-12-02, MESITA-5439). With a row
-          picked it reads the row's own words, "Pay MX$1,000 · Get
-          MX$1,150", and one tap opens the confirmation (MESITA-5354). Every
-          word on the button is the catalog's, English or Spanish, around the
-          row's own two amounts (MESITA-5650). The
+          picked it reads "Pay MX$1,000", the row's own price, and one tap
+          opens the confirmation (MESITA-5354). Every word on the button is
+          the guest's catalog's, around the row's amount (MESITA-5650). The
           saved card is one quiet line over it; a tap steps to the next card.
-          The three sums (To use now · Bonus · You get) and the split
-          card | amount button (MESITA-4669) went: the row says both. */}
+          The sums live on the row, never on the bar (MESITA-4669). */}
       {(() => {
         // No bar (still reading, or a page that can't buy): the fine print
         // stays under the list.
