@@ -3,29 +3,12 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  accountState,
-  accountView,
-  chargesEnabledByPlace,
-  CONNECT_CONTROLLER,
-  CONNECT_CONTROLLER_NO_DASHBOARD,
-  connectApiVersion,
-  contractViewOf,
-  type CreditRoomRow,
-  creditRoomByPlace,
-  isDashboardPairRefusal,
-  isPaymentKey,
-  listRowMoney,
-  LOYALTY_CARDS_SIGNED_TEXTS,
-  LOYALTY_CARDS_TERMS_TEXT,
-  LOYALTY_CARDS_TERMS_VERSION,
-  settingsFromRow,
-  sha256Hex,
-  signedTextOf,
-  snapshotFromStripe,
-  stripeStateByPlace,
-  vouchersFitRoom,
-} from "./payments.ts";
+import { accountState, accountView, snapshotFromStripe } from "./payments.ts";
+import { isPaymentKey, settingsFromRow } from "./payments-settings.ts";
+import { contractViewOf, LOYALTY_CARDS_SIGNED_TEXTS, LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, sha256Hex, signedTextOf } from "./payments-terms.ts";
+import { chargesEnabledByPlace, stripeStateByPlace } from "./payments-stripe-state.ts";
+import { type CreditRoomRow, creditRoomByPlace, listRowMoney, vouchersFitRoom } from "./payments-list-row.ts";
+import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD, connectApiVersion, isDashboardPairRefusal } from "./payments-connect.ts";
 
 Deno.test("the place pays Stripe, Stripe bears losses and collects, whatever the dashboard", () => {
   for (const c of [CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD]) {

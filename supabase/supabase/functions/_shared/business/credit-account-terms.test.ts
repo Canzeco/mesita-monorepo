@@ -6,7 +6,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readCurrentTerms, sha256Hex } from "./payments.ts";
+import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
 import { SEEDED, SIGNED_SHA256, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 
 async function seedFromMigration(): Promise<{ version: string; text: string }> {

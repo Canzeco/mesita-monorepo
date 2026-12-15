@@ -3,7 +3,10 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { isOfferSwitchKey, needsStripe, type PaymentKey, readAccount, readContract, readSettings, stripeStateOf } from "./payments.ts";
+import { readAccount } from "./payments.ts";
+import { isOfferSwitchKey, needsStripe, type PaymentKey, readSettings } from "./payments-settings.ts";
+import { readContract } from "./payments-terms.ts";
+import { stripeStateOf } from "./payments-stripe-state.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { guardRefusal, NEEDS_STRIPE, offerGate, offerPatch, plainSwitchRefusal } from "./payment-offers.ts";

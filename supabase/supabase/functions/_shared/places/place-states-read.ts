@@ -10,19 +10,10 @@
 // chunk ("?" on the table), never a false no.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  ACCOUNT_COLUMNS,
-  type AccountRow,
-  type AccountView,
-  accountView,
-  type PaymentKey,
-  type PaymentSettings,
-  readCurrentTerms,
-  SETTINGS_COLUMNS,
-  settingsFromRow,
-  type StripeState,
-  stripeStateOf,
-} from "../business/payments.ts";
+import { ACCOUNT_COLUMNS, type AccountRow, type AccountView, accountView } from "../business/payments.ts";
+import { type PaymentKey, type PaymentSettings, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
+import { readCurrentTerms } from "../business/payments-terms.ts";
+import { type StripeState, stripeStateOf } from "../business/payments-stripe-state.ts";
 import { isLiveManager } from "../business/place-access.ts";
 
 /** What business-payments-get returns, minus what the table never

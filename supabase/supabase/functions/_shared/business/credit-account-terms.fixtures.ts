@@ -3,7 +3,7 @@
 // runs a test file's Deno.test calls again in every file that imports it
 // (MESITA-5904).
 
-import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, sha256Hex } from "./payments.ts";
+import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, sha256Hex } from "./payments-terms.ts";
 
 /** The hash of package-2026-12 that production signatures carry (read-only
  *  check against loyalty_cards_contracts, 2026-12-05). */

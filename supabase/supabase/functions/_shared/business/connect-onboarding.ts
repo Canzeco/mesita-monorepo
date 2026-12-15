@@ -5,18 +5,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import {
-  accountCreateParams,
-  type AccountRow,
-  CONNECT_CONTROLLER,
-  CONNECT_CONTROLLER_NO_DASHBOARD,
-  type ConnectCountry,
-  connectApiVersion,
-  isDashboardPairRefusal,
-  readAccount,
-  snapshotFromStripe,
-  upsertAccount,
-} from "./payments.ts";
+import { type AccountRow, readAccount, snapshotFromStripe, upsertAccount } from "./payments.ts";
+import { accountCreateParams, CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD, type ConnectCountry, connectApiVersion, isDashboardPairRefusal } from "./payments-connect.ts";
 import { paymentsLivemode, paymentsStripeKey, type ReadEnv, stripeClient, type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";

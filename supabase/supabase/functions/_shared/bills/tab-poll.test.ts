@@ -6,7 +6,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { PaymentSettings } from "../business/payments.ts";
+import type { PaymentSettings } from "../business/payments-settings.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { billRefusal, payBillOff } from "./pay-bill.ts";
 import { openBillCashOk, pollGuestTab } from "./tab-poll.ts";

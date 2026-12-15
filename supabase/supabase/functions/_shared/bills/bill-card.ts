@@ -50,7 +50,8 @@ import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/s
 import { toStripeAmount } from "../wallet/money.ts";
 import { chargeFeeParams, chargeFollowsRows, FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "../wallet/fee.ts";
 import { inFlight } from "../wallet/voucher-card.ts";
-import type { AccountRow, PaymentSettings } from "../business/payments.ts";
+import type { AccountRow } from "../business/payments.ts";
+import type { PaymentSettings } from "../business/payments-settings.ts";
 import type { CardStep } from "./tab-card.ts";
 import { type OpenPayment, type PaymentSettleOutcome, settleByPaymentIntent, settlePaidPayment, settlePayment } from "./settle-payment.ts";
 import type { BillRow } from "./pay-bill.ts";

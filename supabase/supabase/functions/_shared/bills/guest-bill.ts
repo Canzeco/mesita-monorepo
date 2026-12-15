@@ -15,7 +15,8 @@ import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
 import { billCardGate, billCardStore, leaveBillCard, pollBillCard, runBillCard } from "./bill-card.ts";
 import { ownCard } from "./tab-card.ts";
-import { readAccount, readSettings } from "../business/payments.ts";
+import { readAccount } from "../business/payments.ts";
+import { readSettings } from "../business/payments-settings.ts";
 import { readCustomer } from "../premier/boost.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 

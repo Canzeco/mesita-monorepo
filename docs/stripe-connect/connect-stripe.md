@@ -14,7 +14,7 @@ With no Stripe key on the server it answers 503 `stripe_off`; a Stripe failure a
 
 ## What the account is
 
-Accounts are created with controller properties, not a Stripe account `type` (`accountCreateParams` and `CONNECT_CONTROLLER` in `_shared/business/payments.ts`):
+Accounts are created with controller properties, not a Stripe account `type` (`accountCreateParams` and `CONNECT_CONTROLLER` in `_shared/business/payments-connect.ts`):
 
 | Property | Value | Meaning |
 | --- | --- | --- |

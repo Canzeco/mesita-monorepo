@@ -9,7 +9,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
-import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 import { SEEDED, storedTerms } from "./credit-account-terms.fixtures.ts";
 import { CREDIT_TERMS_VERSION } from "./credit-lines.ts";
 import { sendCreditLineRequest } from "./credit-line-send.ts";

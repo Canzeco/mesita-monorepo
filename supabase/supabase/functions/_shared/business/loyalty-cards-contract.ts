@@ -28,7 +28,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import type { PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
-import { readContract, readCurrentTerms, sha256Hex } from "./payments.ts";
+import { readContract, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 

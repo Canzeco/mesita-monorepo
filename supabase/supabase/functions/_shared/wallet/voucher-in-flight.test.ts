@@ -16,7 +16,8 @@
 // replay block of buyVoucher returns before the offer is read).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import type { AccountRow, PaymentSettings } from "../business/payments.ts";
+import type { AccountRow } from "../business/payments.ts";
+import type { PaymentSettings } from "../business/payments-settings.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { runVoucherCard } from "./voucher-card.ts";
