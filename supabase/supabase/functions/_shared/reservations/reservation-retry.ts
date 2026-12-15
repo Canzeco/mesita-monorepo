@@ -142,7 +142,7 @@ const IMMEDIATE_TRIES = 2;
  * A table asked for inside that window (tonight at 8, asked at 7) still gets
  * its two immediate tries: without them a short-notice request would end
  * before the place was rung twice. The table's own time bounds those
- * (beforeTable in reservation-call-outcome.ts).
+ * (beforeTable in call-outcome-booking.ts).
  */
 export function pastExpiryLine(
   t: { state: string; attempts_state: string; call_attempts: number; reserved_at: string },
