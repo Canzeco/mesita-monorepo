@@ -53,7 +53,7 @@
 // error_detail (ids only), which handlePlatformEvent stores on the event row.
 
 import { isStripeGone, type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
-import type { EventAnswer } from "../wallet/connect-events.ts";
+import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND, RENEWAL_BEFORE_UPGRADE } from "./subscription-checkout.ts";

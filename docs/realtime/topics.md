@@ -30,7 +30,7 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
 ## The place's topic, `place:<place id>`
 
 - **Sent by** Edge Functions through `tellPlace(admin, kind, id, placeId?)` and `tellPlaces(admin, kind, places)` (`_shared/business/place-live.ts`), which call `publishToPlace`. A replay or a refused write sends nothing.
-  - `voucher`: a voucher credited (`wallet.ts`, `purchase-pi.ts`, Connect `checkout.session.completed` in `connect-events.ts`) or refunded (`refund-handler.ts`, Connect `charge.refunded`).
+  - `voucher`: a voucher credited (`wallet.ts`, `purchase-pi.ts`, Connect `checkout.session.completed` in `connect-event-dispatch.ts`) or refunded (`refund-handler.ts`, Connect `charge.refunded`).
   - `payment`: a wallet payment newly paid, through `settlePaidPayment` (`_shared/bills/settle-payment.ts`), which every paid path goes through (Connect `checkout.session.completed` and `payment_intent.succeeded`, the settle cron, the guest's payment poll), or refunded.
   - `bill`: a bill opened (`service-bill-open`), received or paid (`close-bill.ts`; `business-cash-receive` on a new receipt), a guest's new accept, decline or not-mine (`placeHears` in `guest-bill.ts`), or ended (`endTicket`). The bill sweep (`runBillsSweep`, `sweep-cron.ts`) collects the places of every ticket it ends and calls `tellPlaces` once per run: each place gets one `{ kind: "bill" }` with no id.
   - `gift`: a credit link sent (`gift-send.ts`), claimed (`gift-claim.ts`) or taken back (`consumer-gift-take-back`).

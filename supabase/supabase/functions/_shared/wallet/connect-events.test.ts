@@ -4,14 +4,9 @@
 // (wallet_card.test.sql).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import {
-  CONNECT_EVENT_TYPES,
-  type ConnectEvent,
-  handleConnectEvent,
-  parseSignatureHeader,
-  signPayload,
-  verifyStripeSignature,
-} from "./connect-events.ts";
+import { handleConnectEvent } from "./connect-events.ts";
+import { CONNECT_EVENT_TYPES, type ConnectEvent } from "./connect-event-shape.ts";
+import { parseSignatureHeader, signPayload, verifyStripeSignature } from "./connect-event-signature.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";

@@ -44,7 +44,7 @@ Other answers: `nothing_to_refund`, `not_configured` (no Stripe key), `gone` (no
 - An open bill is left alone: a waiter may be at the table.
 - It reads the wallet at `clock_timestamp()` once `wallet_lock` is held, as `wallet_send_credit` does, so a gift that won the lock first counts as spent and the ledger never goes below zero.
 
-A refund made on the place's Stripe dashboard reaches Mesita as `charge.refunded` on `webhook-stripe-event` (`_shared/wallet/connect-events.ts`), which runs the same function. A refund after a lost dispute adds back what the dispute took, because Stripe's `amount_refunded` does not count it.
+A refund made on the place's Stripe dashboard reaches Mesita as `charge.refunded` on `webhook-stripe-event` (`_shared/wallet/connect-events.ts`, the event's work in `connect-event-dispatch.ts`), which runs the same function. A refund after a lost dispute adds back what the dispute took, because Stripe's `amount_refunded` does not count it.
 
 ## Who pays
 

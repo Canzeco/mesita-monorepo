@@ -80,14 +80,9 @@
 // refunded) is one more entry in HANDLERS.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  type ConnectEvent,
-  duplicateVerdict,
-  type EventAnswer,
-  inProgress,
-  isConnectEvent,
-  verifyStripeSignature,
-} from "../wallet/connect-events.ts";
+import { type ConnectEvent, type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.ts";
+import { duplicateVerdict, inProgress } from "../wallet/connect-event-replay.ts";
+import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
 import { type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { readCommissionOf, takeBackCommission } from "../partners/commission.ts";
 import type { TakeBackWhy } from "../partners/commission-rules.ts";
