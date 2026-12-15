@@ -44,7 +44,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 
 ## Mesita Business
 
-Directories under `apps/web-business/src/app/`. A place's pages live at `/places/[id]/<tab>`, in the menu's two groups, Monitor and Manage ([the console kits](console-kits.md#the-frame)). Every place page asks the server for access, and a stranger gets 404.
+Directories under `apps/web-business/src/app/`. A place's pages live at `/places/[id]/<tab>`, in the menu's two groups, Activity and Manage ([the console kits](console-kits.md#the-frame)). Every place page asks the server for access, and a stranger gets 404.
 
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
@@ -54,13 +54,14 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
 | `/add` | Add a place (place card) | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
 | `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
-| `/places/[id]/customers` | Customers (Monitor) | `(console)/places/[id]/customers` | page | Guests who saved, visited or hold credit here |
-| `/places/[id]/views` | Views (Monitor) | `(console)/places/[id]/views` | page | Who saw your place online |
-| `/places/[id]/visits` | Visits (Monitor) | `(console)/places/[id]/visits` | page | Every bill at your place and how it was paid |
-| `/places/[id]/vouchers` | Vouchers (Monitor) | `(console)/places/[id]/vouchers` | page | Prepayments guests bought here |
-| `/places/[id]/bids` | Bids (Monitor) | `(console)/places/[id]/bids` | page | Guests' bids for credits sent to this place, and Accept; 404 while the `bids` flag is off |
-| `/places/[id]/gifts` | Gifts (Monitor) | `(console)/places/[id]/gifts` | page | Credit a guest sent a friend |
-| `/places/[id]/payouts` | Payouts (Monitor) | `(console)/places/[id]/payouts` | page | Money Stripe sent to the place's bank |
+| `/places/[id]/customers` | Customers (Activity) | `(console)/places/[id]/customers` | page | Guests who saved, visited or hold credit here |
+| `/places/[id]/views` | Views (Activity) | `(console)/places/[id]/views` | page | Who saw your place online |
+| `/places/[id]/visits` | Visits (Activity) | `(console)/places/[id]/visits` | page | Every bill at your place and how it was paid |
+| `/places/[id]/vouchers` | Vouchers (Activity) | `(console)/places/[id]/vouchers` | page | Prepayments guests bought here |
+| `/places/[id]/bids` | Bids (above the groups) | `(console)/places/[id]/bids` | page | Guests' bids for credits sent to this place, and Accept; 404 while the `bids` flag is off |
+| `/places/[id]/past-bids` | Bids (Activity) | `(console)/places/[id]/past-bids` | page | Every bid sent here and what the accepted ones brought in, by period; 404 while the `bids` flag is off |
+| `/places/[id]/gifts` | Gifts (Activity) | `(console)/places/[id]/gifts` | page | Credit a guest sent a friend |
+| `/places/[id]/payouts` | Payouts (Activity) | `(console)/places/[id]/payouts` | page | Money Stripe sent to the place's bank |
 | `/places/[id]/money` | Card payments (no menu row; from Customers) | `(console)/places/[id]/money` | page | Card payments through Stripe |
 | `/places/[id]/profile` | Profile (Manage) | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier (Manage) | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, marked Promoted: the plan and its price |

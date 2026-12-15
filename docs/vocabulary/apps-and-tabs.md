@@ -10,8 +10,8 @@ The apps by the names people use, and the tab and menu words inside each. How ea
   - **Me** — an ink profile card, then ten cells in pairs (`ME_TILES`): **Profile · Plan**, **Instagram · Phone**, **Notifications · Reservations**, **Liked · Tickets**, **Business · Settings**; under them one card, **Referrals**. Support (terms and privacy) is a group on Settings. [Consumers](../consumers/README.md).
   - **Business side** — the phone app's own Mesita Business, opened from Me's Business cell ([Mobile app](../mobile-app/README.md)).
 - **Mesita Business** — `business.mesita.ai` (`apps/web-business`), the place's console, one place at a time, for owners and editors. Its side menu has two groups (`BusinessShell.tsx`, names in `place-tab-meta.ts`):
-  - **Monitor** — **Customers · Views · Visits · Vouchers · Bids · Gifts · Payouts** (Bids with the `bids` flag on). **Card payments** (Stripe card charges) is a page at `/money`.
-  - The place's pages — **Profile · Premier · Payments · General**, and **Admin** for Mesita staff only. Reservations, Settings and **All** (every module, current and future) sit under General; `/credits` and `/onboard` lead to Payments.
+  - **Activity** — **Customers · Views · Visits · Vouchers · Bids · Gifts · Payouts** (Bids, the past bids, with the `bids` flag on; the live Bids page then also sits alone above both groups). **Card payments** (Stripe card charges) is a page at `/money`.
+  - **Manage** — **Profile · Premier · Payments · General**, and **Admin** for Mesita staff only. Reservations, Settings and **All** (every module, current and future) sit under General; `/credits` and `/onboard` lead to Payments.
   Never "business console" in copy.
 - **Admin console** — `admin.mesita.ai` (`apps/web-admin`, titled Mesita Admin), Mesita's own, for Mesita staff. [Admins](../admins/README.md).
 - **Waiter page** — `service.mesita.ai` (`apps/web-service`, titled Mesita Service), opened by scanning a guest's QR ([Tickets and visits](tickets-and-visits.md)).
