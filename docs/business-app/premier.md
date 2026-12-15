@@ -1,6 +1,6 @@
 # Premier
 
-Premier (`/places/<id>/premier`, `PremierPanel.tsx`) is the plan page: it shows the place's visibility plan and lets the owner buy, upgrade or renew it. A place is Free or Premier (one plan, US$200 for a year, MESITA-6902); Premier shows the place higher on Home and Search, marked Promoted to guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
+Premier (`/places/<id>/premier`, `PremierPanel.tsx`; its cards are siblings: `PlanTiers.tsx` with `Tier.tsx`, `SubscriptionCard.tsx`, `UpgradesCard.tsx`, `PartnerCode.tsx`, and the plan words in `premier-plans.ts`) is the plan page: it shows the place's visibility plan and lets the owner buy, upgrade or renew it. A place is Free or Premier (one plan, US$200 for a year, MESITA-6902); Premier shows the place higher on Home and Search, marked Promoted to guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
 
 ## What it shows
 
