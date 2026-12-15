@@ -1,0 +1,16 @@
+---
+title: "Refund: the money"
+---
+sequenceDiagram
+  accTitle: Refund: the money
+  accDescr: An example: the place received MX$100 and issued MX$120 in credit nobody spent, so MX$120 goes from the place to Mesita to the guest.
+
+  participant G as Guest
+  participant P as Place
+  participant M as Mesita
+  G->>P: pays MX$100 for a voucher
+  P->>G: owes MX$120 in credit
+  Note over P: closes for good, nothing spent
+  M->>M: opens the ticket, the credit leaves the guest's balance
+  P->>M: transfers MX$120
+  M->>G: transfers MX$120

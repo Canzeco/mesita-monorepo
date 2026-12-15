@@ -1,0 +1,15 @@
+---
+title: "Referral: the commission"
+---
+stateDiagram-v2
+  accTitle: Referral: the commission
+  accDescr: The referrer's money, from the purchase to the transfer, and what a refund or dispute takes back.
+
+  [*] --> pending: the purchase settles
+  pending --> transferred: the referrer's Stripe is ready
+  pending --> void: the purchase is refunded first
+  transferred --> reversed: a refund or dispute takes it back
+  transferred --> owed_back: Stripe cannot take it back
+  owed_back --> owed_back: the next commissions pay it off
+  void --> [*]
+  reversed --> [*]

@@ -2,36 +2,11 @@
 
 A guest pays a place ahead and gets more credit than they paid. The paid part is spendable at once; the bonus lands 3 hours later.
 
-```mermaid
-stateDiagram-v2
-  state "Paid, bonus pending" as B
-  [*] --> Processing: the guest pays by card
-  Processing --> B: paid, with a bonus
-  Processing --> Completed: paid, no bonus
-  Processing --> Failed: the card did not go through
-  B --> Completed: the bonus lands
-  B --> Refunded: refunded to the card
-  Completed --> Refunded: refunded to the card
-  B --> Disputed: the bank opens a dispute
-  Completed --> Disputed: the bank opens a dispute
-  Disputed --> Completed: the place wins
-  Disputed --> Refunded: the place loses
-  Failed --> [*]
-  Refunded --> [*]
-```
+**Diagram:** [voucher.mmd](voucher.mmd). Credit bought ahead: the card payment, the bonus that lands 3 hours later, and refunds and disputes.
 
 ## Where the credit goes next
 
-```mermaid
-flowchart LR
-  C["Credit at one place"] -->|"Pay Bill"| S["Spent: a visit"]
-  C -->|"Send Gift"| L["Gift link: open"]
-  L -->|"a friend takes it"| F["The friend's credit"]
-  L -->|"the sender takes it back"| C
-  F --> S
-  C -.->|"the place closes"| R["Refund ticket"]
-  F -.->|"the place closes"| R
-```
+**Diagram:** [voucher-credit.mmd](voucher-credit.mmd). Credit at one place is spent on a visit, given to a friend by a gift link, or settled by the refund ticket when the place closes.
 
 - The money lands on the place's own Stripe account. The credit is the place's debt to its guests, so a sale needs room on its credit line.
 - Credit never expires and works only at that place.

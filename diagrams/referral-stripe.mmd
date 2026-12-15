@@ -1,0 +1,11 @@
+---
+title: "Referral: the referrer's Stripe account"
+---
+stateDiagram-v2
+  accTitle: Referral: the referrer's Stripe account
+  accDescr: The referrer connects Stripe to receive money. The account is ready once Stripe can pay them out.
+
+  [*] --> none
+  none --> onboarding: taps Connect
+  onboarding --> ready: Stripe can pay them out
+  ready --> onboarding: Stripe asks for more

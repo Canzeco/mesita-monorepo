@@ -1,0 +1,13 @@
+---
+title: "Visit: the ticket"
+---
+stateDiagram-v2
+  accTitle: Visit: the ticket
+  accDescr: One bill paid at the table with Pay Bill: it starts when the waiter scans the guest's QR and ends Completed or Cancelled.
+
+  state "In progress" as P
+  [*] --> P: the waiter scans the guest's QR
+  P --> Completed: the bill is paid
+  P --> Cancelled: it ended unpaid, with a reason
+  Completed --> [*]
+  Cancelled --> [*]

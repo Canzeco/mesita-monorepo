@@ -1,0 +1,17 @@
+---
+title: "Place: how it closes"
+---
+flowchart TD
+  accTitle: Place: how it closes
+  accDescr: Google, a guest or the owner says the place closed, then Mesita staff check it, close it, and open a refund ticket when guests still hold credit.
+
+  GO["Google says closed"] -->|"the place is disabled at once"| Q["Places to check"]
+  GU["A guest taps Report as closed"] -->|"nothing else changes"| Q
+  OW["The owner tells Mesita"] --> ST
+  Q --> ST{"Mesita staff check"}
+  ST -->|"still open"| K["Still open: reports answered"]
+  ST -->|"closed for good"| CL["Close place"]
+  CL --> OWES{"Do guests hold credit?"}
+  OWES -->|"yes"| RT["Open refund ticket"]
+  OWES -->|"no"| DE["Delete, if wanted"]
+  RT -->|"completed"| DE
