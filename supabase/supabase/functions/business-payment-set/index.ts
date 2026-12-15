@@ -49,7 +49,9 @@
 //
 // Body: { place_id: uuid, key: voucher_200|voucher_1000 (Off only)|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
-//   400 { code: unknown_switch | invalid }
+//   400 { code: unknown_switch (also the retired loyalty_cards and
+//         prepayments, and voucher_1000 On) | invalid }
+//   403 { code: owner_only } (an editor or viewer) · 404 not_found
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }
 //   500 { code: internal, request_id } (the real error is logged under the id)
 // Every refusal is { ok: false, code, error } with `error` shown as is.
