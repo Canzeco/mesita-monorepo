@@ -40,7 +40,7 @@ function cents(value: unknown): number | null {
 }
 
 /** What a bill_paid push says: the amount paid and its currency. */
-export type BillPaidAmount = { amountCents: number; currency: string };
+type BillPaidAmount = { amountCents: number; currency: string };
 
 /** The amount a row's payload names; null when it names none. */
 function billPaidAmount(payload: Record<string, unknown>): BillPaidAmount | null {

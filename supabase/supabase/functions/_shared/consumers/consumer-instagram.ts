@@ -17,7 +17,7 @@ const INSTAGRAM_KEYS = [
   "instagram_photo_asked_at",
 ] as const;
 
-export type InstagramKey = typeof INSTAGRAM_KEYS[number];
+type InstagramKey = typeof INSTAGRAM_KEYS[number];
 
 const KEYS: ReadonlySet<string> = new Set(INSTAGRAM_KEYS);
 
@@ -41,7 +41,7 @@ const NO_ROW: Record<InstagramKey, null | boolean> = {
 /** A follower count and the time it was read (MESITA-5589). Both set or both
  *  null: the count is optional in Genesis, and null means unknown (the likes
  *  ranking reads its configured default). */
-export type FollowerRead =
+type FollowerRead =
   | { instagram_followers_count: number; instagram_synced_at: string }
   | { instagram_followers_count: null; instagram_synced_at: null };
 

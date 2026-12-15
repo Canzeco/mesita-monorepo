@@ -28,7 +28,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ReadEnv, StripeError, type StripeCall } from "../integrations/stripe/stripe.ts";
 import { PLATFORM_PRICE_CURRENCY, type PlatformPriceKey } from "./platform-prices.ts";
 
-export type CatalogEntry = {
+type CatalogEntry = {
   /** The Product's fixed id: the same on test and live, so ensuring it is idempotent. */
   productId: string;
   productName: string;

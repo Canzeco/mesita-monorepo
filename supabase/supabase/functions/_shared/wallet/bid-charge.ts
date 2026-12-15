@@ -55,7 +55,7 @@ import { availableAtFor } from "./wallet.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 import { inFlight } from "./voucher-card.ts";
 
-export type BidChargeOutcome =
+type BidChargeOutcome =
   | { outcome: "succeeded"; payment_intent_id: string }
   | { outcome: "processing"; payment_intent_id: string }
   | { outcome: "failed"; code: string }
@@ -329,7 +329,7 @@ export const ACCEPT_TIMEOUT = `${PLACE_SIDE}accept_timeout`;
  *  - `released`: released place-side (`bid_place:accept_timeout`);
  *  - `declined`: the guest's card refused (Stripe card_error), released
  *    `card_declined:<code>`, the bid fails. */
-export type BidTimeoutOutcome = "settle" | "pending" | "released" | "declined";
+type BidTimeoutOutcome = "settle" | "pending" | "released" | "declined";
 
 /** The decline code of a PaymentIntent the guest's card refused, or null
  *  when nothing on it says the card refused. A bank check (requires_action)

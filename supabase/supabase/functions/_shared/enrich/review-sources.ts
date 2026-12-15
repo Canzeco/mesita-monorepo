@@ -44,7 +44,7 @@ const REVIEWS_OWNED_BODY_KEYS = [
   "reviews_state",
 ] as const;
 
-export type ReviewMetrics = {
+type ReviewMetrics = {
   google_stars_overall: number | null;
   google_review_count: number | null;
   instagram_followers_count: number | null;

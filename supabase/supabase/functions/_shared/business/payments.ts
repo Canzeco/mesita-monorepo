@@ -557,7 +557,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
 }
 
 /** A list row with its money fields (withVouchersUpTo). */
-export type ListRow<T> = T & {
+type ListRow<T> = T & {
   vouchers_up_to_pct: number | null;
   mesita_pay: boolean;
   vouchers_on_sale: boolean;
@@ -648,7 +648,7 @@ export function snapshotFromStripe(account: Record<string, unknown>, livemode: b
 }
 
 /** The one word the page shows for the account. */
-export type AccountState = "none" | "onboarding" | "ready" | "restricted";
+type AccountState = "none" | "onboarding" | "ready" | "restricted";
 
 export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason"> | null): AccountState {
   if (!row) return "none";

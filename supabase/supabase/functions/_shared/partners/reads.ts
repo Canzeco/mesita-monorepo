@@ -93,7 +93,7 @@ export function partnersNotAvailable(): Response {
 
 // ── The code ───────────────────────────────────────────────────────────────
 
-export type PartnerCodeRow = {
+type PartnerCodeRow = {
   code: string;
   created_at: string;
   expires_at: string;
@@ -182,13 +182,13 @@ export async function readPartnerCodeView(
 /** What a purchase was, in the console's words: creating a place (with a
  *  plan's year or not), a new Pro or Max year, an upgrade to Max, or a
  *  renewal. */
-export type PartnerBought =
+type PartnerBought =
   | "place_create"
   | "pro"
   | "max"
   | "upgrade"
   | "renewal";
-export type PartnerPlan = "pro" | "max";
+type PartnerPlan = "pro" | "max";
 
 export type PartnerPurchase = {
   id: string;
@@ -367,7 +367,7 @@ export function foldPurchases(
   });
 }
 
-export type PartnerReadDeps = {
+type PartnerReadDeps = {
   admin: SupabaseClient;
   /** Mesita's payments key as a client, or null when it is not set. */
   stripe: StripeCall | null;

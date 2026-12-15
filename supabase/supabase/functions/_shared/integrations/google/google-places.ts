@@ -76,7 +76,7 @@ export function readGooglePlacesKey():
 // The miss is tagged (MESITA-2855): `not_found` when Google rejects or has no
 // such id (400 INVALID_ARGUMENT, 404) or the place has no coordinates — a
 // retry can't help — and `upstream` for any other failure, which can.
-export type LocationAnchor = {
+type LocationAnchor = {
   lat: number;
   lng: number;
   viewport: {
@@ -85,7 +85,7 @@ export type LocationAnchor = {
   } | null;
 };
 
-export type LocationAnchorResult =
+type LocationAnchorResult =
   | { ok: true; anchor: LocationAnchor }
   | { ok: false; reason: "not_found" | "upstream" };
 
@@ -162,7 +162,7 @@ export type PlacePreview = {
   country?: string | null;
 };
 
-export type PlacePreviewResult =
+type PlacePreviewResult =
   | { ok: true; preview: PlacePreview }
   | { ok: false; reason: "not_found" | "upstream" };
 

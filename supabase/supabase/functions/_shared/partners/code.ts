@@ -129,7 +129,7 @@ export type PartnerCodeRefusal = "not_found" | "expired" | "own_code";
 
 /** A start's refusal of a sent code while genesis_partners is off: the code
  *  is never dropped silently, since the screen showed its discount. */
-export type PartnerCodesOff = "partner_codes_off";
+type PartnerCodesOff = "partner_codes_off";
 
 /** The sentences the screens print, in the guest's language. */
 export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff | "limit", { en: string; es: string }> = {
@@ -143,7 +143,7 @@ export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff
   },
 };
 
-export type PartnerCodeCheck =
+type PartnerCodeCheck =
   | { status: "ok"; code: string; discountPercent: number }
   | { status: PartnerCodeRefusal };
 
@@ -327,7 +327,7 @@ export function partnerDiscountCents(listCents: number): number {
 }
 
 /** What one payment costs with a code (or without one: discount 0). */
-export type PartnerPrice = {
+type PartnerPrice = {
   partner_code: string | null;
   list_cents: number;
   discount_cents: number;

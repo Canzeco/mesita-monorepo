@@ -38,7 +38,7 @@ import {
 import { pickZone, ZONE_RULE } from "./zone-infer.ts";
 import { nonBlank } from "../core/input.ts";
 
-export type DoorProfile = {
+type DoorProfile = {
   /** Null when the reply carried no tags array: Create then writes none. */
   tags: string[] | null;
   /** Mesita Families to store (MESITA-2891): see familiesToStore. */
@@ -50,7 +50,7 @@ export type DoorProfile = {
   semanticSummary: string | null;
 };
 
-export type DoorSignals = {
+type DoorSignals = {
   name: string;
   address?: string | null;
   // The Mesita Zone's hint:

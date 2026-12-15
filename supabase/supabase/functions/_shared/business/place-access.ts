@@ -67,7 +67,7 @@ export async function managerRow(
   return (data as ManagerRow | null) ?? null;
 }
 
-export type PlaceAccess = { role: PlaceRole; manager: ManagerRow | null };
+type PlaceAccess = { role: PlaceRole; manager: ManagerRow | null };
 
 /** The role this caller has on this place, or null. Throws on a failed read. */
 export async function placeAccess(

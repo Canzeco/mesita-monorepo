@@ -55,7 +55,7 @@ export function foursquareIdFromUrl(url: string | null | undefined): string | nu
   return match?.[1] ?? null;
 }
 
-export type FoursquareCandidate = {
+type FoursquareCandidate = {
   id: string;
   name: string;
   lat: number | null;
@@ -169,7 +169,7 @@ function verdictOf(
 /** The model's pick among plausible candidates (MESITA-4552): the strict
  *  rule kept none, but a candidate shares a distinctive word and sits
  *  within MODEL_MAX_KM. Answers an id from the list or null. */
-export type FoursquareModelPick = (
+type FoursquareModelPick = (
   place: { name: string; address: string | null },
   candidates: Array<{ id: string; name: string; address: string | null; km: number }>,
 ) => Promise<{ id: string | null; error?: string }>;
@@ -213,7 +213,7 @@ export type FoursquareRow = {
   foursquare_popularity: number | null;
 };
 
-export type FoursquarePlan =
+type FoursquarePlan =
   | { action: "unmatched" }
   | { action: "preserve"; error: string }
   | { action: "write"; patch: Record<string, unknown> };
@@ -378,7 +378,7 @@ export async function planFoursquare(
   return { action: "write", patch: identityPatch(match.id, popularityOf(details.body), details.body) };
 }
 
-export type FoursquareSync =
+type FoursquareSync =
   | { status: "skipped" }
   | { status: "unmatched" }
   | { status: "preserved"; error: string }

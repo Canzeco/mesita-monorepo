@@ -56,10 +56,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIER_NAME = { 1: "Pro", 2: "Max" } as const;
 
-export type ReminderRole = "payer" | "owner";
+type ReminderRole = "payer" | "owner";
 
 /** What premier_renewal_remind takes. */
-export type RemindArgs = {
+type RemindArgs = {
   subscriptionId: string;
   periodEnd: string;
   consumerId: string;
@@ -88,7 +88,7 @@ export type ReminderDeps = {
   push: (notificationId: string, consumerId: string) => Promise<void>;
 };
 
-export type ReminderReport = {
+type ReminderReport = {
   ok: boolean;
   skipped?: "flag_off" | "no_stripe_key";
   due: number;
@@ -213,7 +213,7 @@ export function renewalDay(iso: string, locale: PushLocale = "en"): string {
 }
 
 /** What a premier_renewal row's push says. */
-export type RenewalWords = { tier: 1 | 2; renewsAt: string; amountCents: number; currency: string; role: ReminderRole };
+type RenewalWords = { tier: 1 | 2; renewsAt: string; amountCents: number; currency: string; role: ReminderRole };
 
 /** The words a row's payload names; null when it lacks any. Pure. */
 function renewalWords(payload: Record<string, unknown>): RenewalWords | null {

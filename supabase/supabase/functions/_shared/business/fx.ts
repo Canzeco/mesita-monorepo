@@ -28,7 +28,7 @@ const FX_RETRY_AFTER_S = 300;
 const PUBLISH_LAG_MS = 16 * 3_600_000;
 const FRANKFURTER = "https://api.frankfurter.dev/v1/latest";
 
-export type FxSource = "ecb" | "identity";
+type FxSource = "ecb" | "identity";
 export type FxRate = { ok: true; quote: string; rate: string; rate_date: string; source: FxSource };
 export type FxError = {
   ok: false;

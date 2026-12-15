@@ -32,7 +32,7 @@ import { premierFactorOf } from "../premier/boost.ts";
 /** Where a candidate's card comes from: `mesita` = a ready Mesita row,
  *  `google` = a Google-only stub (never Premier). Selected is gone
  *  (MESITA-2925). */
-export type AreaSource = "mesita" | "google";
+type AreaSource = "mesita" | "google";
 
 export type LatLng = { lat: number; lng: number };
 /** A rectangle: the Map's visible box, read only to measure the screen
@@ -215,7 +215,7 @@ export type AreaDiagnostics = {
   formula: "point" | "none";
 };
 
-export type AreaScore = AreaDiagnostics & { distanceKm: number | null };
+type AreaScore = AreaDiagnostics & { distanceKm: number | null };
 
 export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
   const loc = ctx.location;

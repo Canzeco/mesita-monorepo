@@ -129,7 +129,7 @@ export type NewLine = {
   questionnaire: StoredQuestionnaire;
 };
 
-export type RequestOutcome =
+type RequestOutcome =
   | { ok: true; replay: boolean; line: CreditLineRow }
   | { ok: false; code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> };
 

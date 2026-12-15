@@ -112,7 +112,7 @@ export function editionConfigFrom(raw: unknown): EditionConfig {
   };
 }
 
-export type EditionChanges =
+type EditionChanges =
   | { ok: true; changes: Partial<EditionConfig> }
   | { ok: false; error: string };
 

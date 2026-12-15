@@ -52,7 +52,7 @@ export type BaseCtx = {
 export type ConfiguredAgents = Record<string, { id?: string; name?: string; hash?: string } | undefined>;
 
 /** The agents' secrets in Vault, as mode "webhook" uses them (MESITA-5623). */
-export type SecretsDoor = {
+type SecretsDoor = {
   /** The saved post-call signing secret and the webhook it was minted for; both "" when none. */
   readPostCall: () => Promise<{ ok: true; id: string; secret: string } | { ok: false; error: string }>;
   savePostCall: (id: string, secret: string) => Promise<{ error: { message: string } | null }>;

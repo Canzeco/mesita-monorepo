@@ -59,8 +59,8 @@ import { attachBillCardIntent, markBillCardFeeAtCharge } from "./pay.ts";
 /** Stripe's smallest charge in pesos (MX$10), in hundredths; SQL refuses below it too. */
 export const BILL_CARD_MIN_CENTS = 1000;
 
-export type BillCardRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
-export type BillCardOk = {
+type BillCardRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
+type BillCardOk = {
   ok: true;
   outcome: "accepted" | "replayed";
   attempt_id: string;

@@ -73,7 +73,7 @@ import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, toStripe
 import type { MoneyVoucherKey } from "./money-state.ts";
 
 /** Who pays Stripe's processing fee. */
-export type FeePayer = "application" | "account";
+type FeePayer = "application" | "account";
 
 /** Who pays Stripe's processing fee on the accounts created today: the
  *  place. Pato, 2026-12-13 (MESITA-6768): Mesita pays it. That moves only
@@ -145,7 +145,7 @@ export function storedFeeCents(rows: readonly FeeRow[]): number {
 /** The one write this module needs: mark the lead and every follower
  *  'application_fee' while none has a PaymentIntent; true when they all read
  *  so afterwards. */
-export type FeeStore = { markFee?(leadId: string): Promise<boolean> };
+type FeeStore = { markFee?(leadId: string): Promise<boolean> };
 
 /** Whether the PaymentIntent this try created still says what the rows say,
  *  read AFTER the rows name it (MESITA-5608). From then on no mark can land
@@ -256,7 +256,7 @@ function feeIdOf(ref: unknown): string | null {
  *                           and clear the finding once the number is written */
 export const FEE_FINDING_CURRENCY = "fee_currency_mismatch";
 export const FEE_FINDING_READ_FAILED = "fee_returned_failed";
-export type FeeFinding = typeof FEE_FINDING_CURRENCY | typeof FEE_FINDING_READ_FAILED;
+type FeeFinding = typeof FEE_FINDING_CURRENCY | typeof FEE_FINDING_READ_FAILED;
 
 /** Writes (or bumps) the finding on a purchase row, through
  *  wallet_note_finding (MESITA-5888): a finding Pato already marked resolved

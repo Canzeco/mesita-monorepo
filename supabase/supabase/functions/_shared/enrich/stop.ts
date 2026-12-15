@@ -9,7 +9,7 @@
 // listing permanently closed, so the task stopped at Details. The write
 // records that on business_state and stamps Details failed with the reason.
 
-export type EnrichmentStop =
+type EnrichmentStop =
   | { kind: "stop"; placeId: string; closed?: true }
   | { kind: "not-stop" }
   | { kind: "invalid"; error: string };

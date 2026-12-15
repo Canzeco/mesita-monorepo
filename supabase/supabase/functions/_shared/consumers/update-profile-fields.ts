@@ -77,14 +77,14 @@ export type UpdateProfileBody = {
 
 export const AVATAR_BUCKET = "consumer-avatars";
 
-export type ParseAvatarResult =
+type ParseAvatarResult =
   | { ok: true; avatarUrl: string | null | undefined }
   | { ok: false; response: Response };
 
 // The caller's folders in consumer-avatars (MESITA-6174): the random
 // avatar_key folder new uploads go under, and the auth user id folder older
 // builds and existing photos use.
-export type AvatarFolders = string | readonly (string | null | undefined)[];
+type AvatarFolders = string | readonly (string | null | undefined)[];
 
 function avatarFolderList(folders: AvatarFolders): string[] {
   return (typeof folders === "string" ? [folders] : [...folders]).filter((f): f is string => !!f);
@@ -169,7 +169,7 @@ export function replacedAvatarPath(
 // "other" is back (MESITA-4854); MESITA-727 had dropped it.
 const SEX_VALUES = new Set(["male", "female", "other"]);
 
-export type ParseNameResult =
+type ParseNameResult =
   | { ok: true }
   | { ok: false; response: Response };
 
@@ -214,7 +214,7 @@ export function parseName(
 // (MESITA-727). Enforced here as the backstop for both web + mobile forms.
 export const MIN_AGE = 14;
 
-export type ParseSexResult =
+type ParseSexResult =
   | { ok: true; sex: string | null }
   | { ok: false; response: Response };
 
@@ -240,7 +240,7 @@ function ageInYears(birthday: string): number {
   return age;
 }
 
-export type ParseBirthdayResult =
+type ParseBirthdayResult =
   | { ok: true; birthday: string | null }
   | { ok: false; response: Response };
 
@@ -279,7 +279,7 @@ export function parseBirthday(birthdayRaw: string | null): ParseBirthdayResult {
   return { ok: true, birthday: birthdayRaw };
 }
 
-export type ParseBirthYearResult =
+type ParseBirthYearResult =
   | { ok: true; birthYear: number | null }
   | { ok: false; response: Response };
 
@@ -316,7 +316,7 @@ export function parseBirthYear(
   return { ok: true, birthYear: year };
 }
 
-export type ParseFollowersEmulatedResult =
+type ParseFollowersEmulatedResult =
   | { ok: true; followersEmulated: number | null | undefined }
   | { ok: false; response: Response };
 
@@ -395,7 +395,7 @@ export function socialFields(row: SocialFacts): { social_level: string; social_l
   return { social_level: socialLevel(row), social_lock: socialLock(row.birth_year) };
 }
 
-export type ProfileFieldValues = {
+type ProfileFieldValues = {
   firstName: string | null;
   lastName: string | null;
   sex: string | null;
@@ -412,7 +412,7 @@ export type ProfileFieldValues = {
   locale?: GuestLocale | null;
 };
 
-export type ProfilePatchResult =
+type ProfilePatchResult =
   | { ok: true; patch: Record<string, unknown> }
   | { ok: false; response: Response };
 

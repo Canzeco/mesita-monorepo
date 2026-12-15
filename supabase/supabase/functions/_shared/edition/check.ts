@@ -17,15 +17,15 @@ import { json } from "../core/http.ts";
 import { moderate, type ModerationCategory, type ModerationInput, type ModerationResult } from "../integrations/openai/moderation.ts";
 import { type EditionConfig, loadEditionConfig } from "./edition-config.ts";
 
-export type EditionDoor = "place-photo" | "place-text" | "guest-photo" | "guest-text" | "guest-instagram-photo";
-export type CheckKind = "photo" | "text";
+type EditionDoor = "place-photo" | "place-text" | "guest-photo" | "guest-text" | "guest-instagram-photo";
+type CheckKind = "photo" | "text";
 
 export type CheckVerdict =
   | { outcome: "pass" }
   | { outcome: "refused"; categories: ModerationCategory[] }
   | { outcome: "unavailable"; reason: string };
 
-export type CheckContext = { door: EditionDoor; userId: string | null; placeId: string | null };
+type CheckContext = { door: EditionDoor; userId: string | null; placeId: string | null };
 
 export type CheckDeps = {
   /** The settings, when the caller already loaded them. */

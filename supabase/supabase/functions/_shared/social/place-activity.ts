@@ -71,7 +71,7 @@ export type ActivityPerson = {
 };
 
 /** The plan (MESITA-2553). Class (regular/VIP) is deleted (MESITA-5455). */
-export type ConsumerPlan = "free" | "premium";
+type ConsumerPlan = "free" | "premium";
 
 const unknownSeen = new Set<string>();
 

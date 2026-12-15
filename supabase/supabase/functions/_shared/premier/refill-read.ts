@@ -275,7 +275,7 @@ export async function othersCheckoutOpen(
 }
 
 /** One plan as a page offers it now. */
-export type PackQuote = {
+type PackQuote = {
   tier: RefillTier;
   days: number;
   price_cents: number;

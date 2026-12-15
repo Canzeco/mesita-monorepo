@@ -42,7 +42,7 @@ export async function elFetch(
   return { ok: true, status: r.status, body };
 }
 
-export type AgentWorkflowShape = {
+type AgentWorkflowShape = {
   nodes?: Record<string, { type?: string; label?: string; edge_order?: string[] }>;
   edges?: Record<string, { source?: string; target?: string }>;
   prevent_subagent_loops?: boolean;
@@ -101,7 +101,7 @@ export async function resolveMainBranchId(
   return { ok: true, branchId: id };
 }
 
-export type PromptShape = Record<string, unknown> & {
+type PromptShape = Record<string, unknown> & {
   prompt?: string;
   tool_ids?: string[];
   llm?: string;

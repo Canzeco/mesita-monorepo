@@ -21,7 +21,7 @@ const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "ch
 type Funnel = "add" | "upgrade";
 const STEPS: Record<Funnel, readonly string[]> = { add: ADD_STEPS, upgrade: UPGRADE_STEPS };
 
-export type FunnelRow = {
+type FunnelRow = {
   id: number;
   funnel: string;
   flow_id: string;

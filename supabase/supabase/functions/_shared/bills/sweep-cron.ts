@@ -31,7 +31,7 @@ import { nextBillDueMs, sweepBills, sweepSilentBills } from "./pay-bill.ts";
 import { tellPlaces } from "../business/place-live.ts";
 import { errorMessage } from "../core/errors.ts";
 
-export type SweepCount = { ended: number; failed: number };
+type SweepCount = { ended: number; failed: number };
 
 export type SweepReport = {
   /** Past their clock, ended by the timer. */
@@ -87,7 +87,7 @@ export const DUE_SLACK_MS = 500;
 /** At most this many follow-up sweeps per tick. */
 export const FOLLOW_MAX_SWEEPS = 30;
 
-export type FollowDeps = SweepDeps & {
+type FollowDeps = SweepDeps & {
   /** The next due moment after `nowMs`; nextBillDueMs by default. */
   nextDue?: (nowMs: number) => Promise<number | null>;
   sleep?: (ms: number) => Promise<void>;

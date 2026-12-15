@@ -3,7 +3,7 @@
 // The largest photo Profile takes is a setting (MESITA-6908): Edition's
 // max_photo_mb, _shared/edition/edition-config.ts.
 
-export type PhotoType = { mime: string; ext: string };
+type PhotoType = { mime: string; ext: string };
 
 /** The image type the bytes are, never what the client claims: JPG, PNG or
  *  WEBP (place-images' allowed types), else null. Pure. */

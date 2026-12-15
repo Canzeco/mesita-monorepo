@@ -231,7 +231,7 @@ export function renewsOn(nowMs: number): string {
 }
 
 /** How the plan is sold: a one-time year, or (MESITA-6466) a yearly subscription. */
-export type PlanMode = "pack" | "subscription";
+type PlanMode = "pack" | "subscription";
 
 /** The start body's `plan`: missing is 0; anything but 0 or 1 (Premier) is
  *  null, Max included (MESITA-6696). */
@@ -241,7 +241,7 @@ export function parsePlan(raw: unknown): PlanTier | null {
 }
 
 const PLAN_STATUSES = ["none", "pending", "granted", "refund_pending", "refunded", "disputed"] as const;
-export type PlanStatus = (typeof PLAN_STATUSES)[number];
+type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 const PLACE_CREATE_STATUSES = [
   "open",
@@ -255,7 +255,7 @@ const PLACE_CREATE_STATUSES = [
 ] as const;
 export type PlaceCreateStatus = (typeof PLACE_CREATE_STATUSES)[number];
 
-export type RefundReason = "create_failed" | "already_exists" | "verdict_failed" | "not_listed";
+type RefundReason = "create_failed" | "already_exists" | "verdict_failed" | "not_listed";
 /** A refund nobody here started: made in Stripe's dashboard (MESITA-5672). */
 const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
@@ -798,7 +798,7 @@ export function placeCreateCheckoutParams(args: {
   };
 }
 
-export type SessionRead =
+type SessionRead =
   | {
     kind: "paid";
     paymentIntent: string | null;
@@ -1678,7 +1678,7 @@ export async function sweepPlaceCreates(
 
 // ── What the guest reads ─────────────────────────────────────────────────
 
-export type PlaceCreateView = {
+type PlaceCreateView = {
   ok: true;
   status: PlaceCreateStatus;
   amount_cents: number;
@@ -1791,7 +1791,7 @@ export type StartDeps = {
   nowMs: number;
 };
 
-export type StartInput = {
+type StartInput = {
   /** null: the guest web's anonymous add (MESITA-6612). */
   consumerId: string | null;
   googlePlaceId: string;

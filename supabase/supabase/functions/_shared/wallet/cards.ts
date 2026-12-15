@@ -127,7 +127,7 @@ export function cardSetupIntentParams(args: { customer: string; consumerId: stri
   };
 }
 
-export type RemoveRefusal = { ok: false; status: 404; code: "not_found"; error: string };
+type RemoveRefusal = { ok: false; status: 404; code: "not_found"; error: string };
 
 /** Whether a remove may detach this card: it must be on the caller's own
  *  customer (a payment method id from the browser is never trusted). No card

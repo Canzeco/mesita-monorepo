@@ -17,7 +17,7 @@ export const SMOKE_FIXTURE_GOOGLE_PLACE_ID = "ChIJy7PI7Su_YoYR_wlii-N4EVM";
 /** The fixture must be untouched this long before another smoke run starts. */
 export const SMOKE_COOLDOWN_MS = 60 * 60_000;
 
-export type SmokeStart =
+type SmokeStart =
   | { ok: true; placeId: string; task: string }
   | { ok: false; status: number; error: string; placeId?: string };
 

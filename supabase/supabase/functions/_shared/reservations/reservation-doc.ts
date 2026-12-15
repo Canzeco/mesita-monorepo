@@ -140,7 +140,7 @@ export { type FlatGuard, ticketSelect } from "./reservation-split.ts";
 
 // ── ReservationDoc — the full row shape ─────────────────────────────────────
 
-export type ReservationState =
+type ReservationState =
   | "pending"
   | "confirmed"
   | "declined"
@@ -156,7 +156,7 @@ export type ReportedVerdict =
   | "wrong_number"
   | "machine";
 
-export type AttemptsState =
+type AttemptsState =
   | "idle"
   | "running"
   | "scheduled"
@@ -174,7 +174,7 @@ export type CallbackState =
   | "failed"
   | "skipped";
 
-export type NoticeState =
+type NoticeState =
   | "none"
   | "pending"
   | "scheduled"
@@ -212,9 +212,9 @@ export function owedNotice(kind: "place_cancel" | "guest_cancel") {
 }
 
 /** A change the place asked for on a3's line (MESITA-4073). */
-export type ChangeState = "none" | "proposed" | "accepted" | "declined" | "expired";
+type ChangeState = "none" | "proposed" | "accepted" | "declined" | "expired";
 
-export type ReminderState =
+type ReminderState =
   | "idle"
   | "scheduled"
   | "ringing"
@@ -225,7 +225,7 @@ export type ReminderState =
 
 export type CancelledBy = "consumer" | "business" | "agent";
 
-export type ConsumerNotify = "call" | "app";
+type ConsumerNotify = "call" | "app";
 
 /** One option the place volunteered — mirrors reservation-alternatives.ts's PlaceAlternative. */
 export type ReservationAlternative = {
@@ -343,7 +343,7 @@ export type ReservationDoc = {
 };
 
 export const TIME_WINDOW_VALUES = [0, 30, 60] as const;
-export type TimeWindowMinutes = typeof TIME_WINDOW_VALUES[number];
+type TimeWindowMinutes = typeof TIME_WINDOW_VALUES[number];
 /** decision: 30 minutes either side (MESITA-3957, Pato's call). */
 export const DEFAULT_TIME_WINDOW: TimeWindowMinutes = 30;
 export const SEATING_VALUES = ["any", "inside", "outside", "bar"] as const;
@@ -442,7 +442,7 @@ export type ReservationPatch = Partial<
 
 // ── validateReservationPatch — belt 2 ──────────────────────────────────────
 
-export type ReservationValidationResult =
+type ReservationValidationResult =
   | { ok: true; patch: ReservationPatch }
   | { ok: false; error: string };
 
@@ -931,7 +931,7 @@ export type ReservationWriteResult =
   | { ok: true; row: Record<string, unknown> | null }
   | { ok: false; error: string; code?: string };
 
-export type ReservationWriteArgs =
+type ReservationWriteArgs =
   | { mode: "insert"; patch: ReservationPatch; select?: string }
   | {
     mode: "update";
@@ -1275,7 +1275,7 @@ export async function expireStalePending(
 }
 
 /** A waiting ticket as the expiry line reads it (reservation-retry.ts). */
-export type WaitingTicket = SweepRow & {
+type WaitingTicket = SweepRow & {
   consumer_id: string;
   reference_code: string | null;
   place_id: string | null;

@@ -27,7 +27,7 @@ const TERMINAL_STATES = [
  *  name of reservations.status), its booking call's state and its time. A
  *  row that also carries its verdict, offers and place reads an open
  *  counter-offer's deadline too (MESITA-5917). */
-export type TicketStatusFacts = {
+type TicketStatusFacts = {
   state: string;
   attempts_state?: string | null;
   reserved_at: string;

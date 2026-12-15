@@ -369,7 +369,7 @@ export function timingMultiplier(x: number | null | undefined, timingExp: number
 /** One place's v2 score and its parts. `proximity` is null when the recipe
  *  has no Proximity (a Map row) or there is no anchor to measure from — it
  *  then counts as 1 (abstains). */
-export type RecipeScore = {
+type RecipeScore = {
   proximity: number | null;
   popularity: number;
   premierFactor: number;
@@ -430,7 +430,7 @@ export function recipeScore(
 
 /** One organic lane of a feed (MESITA-4517): its ranked ids and how many
  *  places it gives each weave. `key` names the lane (a recipe row). */
-export type WeaveLane = { key: string; ids: readonly string[]; batch: number };
+type WeaveLane = { key: string; ids: readonly string[]; batch: number };
 
 /**
  * THE WEAVE (MESITA-4517, MESITA-4548): a feed is its lanes' batches, round

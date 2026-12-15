@@ -26,7 +26,7 @@ import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import { createTtlCache } from "./memo-cache.ts";
 
-export type MemoConfigResult = {
+type MemoConfigResult = {
   // Consumer Ask AI opener from memo_config.greeting, or null when blank/unreadable.
   greeting: string | null;
   // Saved persona override, or null to use the in-code default (memo-prompt.ts).
@@ -35,7 +35,7 @@ export type MemoConfigResult = {
   model: string | null;
 };
 
-export type MemoData = {
+type MemoData = {
   // Operator-tunable greeting + persona + model.
   config(): Promise<MemoConfigResult>;
 };
@@ -50,7 +50,7 @@ export type MemoData = {
 // with it. Opt-in per caller (see MemoDataOptions.cacheMs).
 const CONFIG_CACHE = createTtlCache<MemoConfigResult>();
 
-export type MemoDataOptions = {
+type MemoDataOptions = {
   // TTL for the config read, in ms. Omit or 0 to always hit the endpoint. Keep
   // it short: this trades staleness for a hop, and an operator editing Memo's
   // persona should see it take effect promptly.

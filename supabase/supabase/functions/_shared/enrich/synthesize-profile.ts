@@ -80,7 +80,7 @@ export function mergeSynthesizedProfile(opts: {
 }
 
 /** The saved row's Google and Mesita signals; Render's patch carries none. */
-export type SavedSignals = {
+type SavedSignals = {
   /** Google's own types (MESITA-2827), the synthesis's grounding. */
   google_source_types?: unknown;
   google_types?: unknown;
@@ -107,7 +107,7 @@ export function branchAnchor(patch: Record<string, unknown>): { zone: string | n
   };
 }
 
-export type FilledProfile = {
+type FilledProfile = {
   patch: Record<string, unknown>;
   /**
    * Mesita Families to store on place_profiles (MESITA-2891): up to enrichFamiliesMax (1–7) slugs, null

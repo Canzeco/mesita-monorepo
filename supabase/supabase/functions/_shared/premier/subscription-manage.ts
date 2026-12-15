@@ -77,7 +77,7 @@ export type OwnerView = {
 };
 
 /** One row of Me › Plan. */
-export type PayerView = {
+type PayerView = {
   id: string;
   place_id: string;
   place_name: string | null;

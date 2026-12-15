@@ -9,7 +9,7 @@ import { numOf } from "../core/parse-utils.ts";
 
 const GOOGLE_REVIEWS_MAX = ENRICH_FIELD_LIMITS.googleReviews.max;
 
-export type GoogleMapsResult = {
+type GoogleMapsResult = {
   reviews: Record<string, unknown>[];
   reviewCount: number | null;
   googleReviewsText: string;

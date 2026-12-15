@@ -292,7 +292,7 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
 
 // ── Cancelling a take-over (MESITA-6482) ───────────────────────────────────
 
-export type TakeOverCancel =
+type TakeOverCancel =
   | { outcome: "canceled"; status: string }
   | { outcome: "renewal_off"; status: string; current_period_end: string | null }
   | { outcome: "billed"; status: string }

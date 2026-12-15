@@ -19,7 +19,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export type FlagInfo = {
+type FlagInfo = {
   /** What turning it on shows, in the console's words. */
   about: string;
   /** The server path that reads it, or null while nothing does yet. The

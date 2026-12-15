@@ -154,7 +154,7 @@ export async function loadPlaceNotes(admin: SupabaseClient, placeId: string): Pr
   return typeof data?.notes === "string" ? data.notes : "";
 }
 
-export type NotesUpdate =
+type NotesUpdate =
   | { updated: true; chars: number }
   | { updated: false; reason: "nothing_said" | "same_call" | "no_key" | "model_failed" | "no_change" | "write_failed" };
 

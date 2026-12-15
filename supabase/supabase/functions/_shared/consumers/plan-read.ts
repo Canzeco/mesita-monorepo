@@ -23,7 +23,7 @@ import { planFlags } from "../reservations/plan-flags.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
 
 /** The parsed body: `rawSession` as sent, `sessionId` only when it is a Checkout id. */
-export type PlanReadInput = { rawSession: unknown; sessionId: string | null; light: boolean };
+type PlanReadInput = { rawSession: unknown; sessionId: string | null; light: boolean };
 
 /** The plan, this month's count against its cap, and Pro's price. */
 export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<Response> {

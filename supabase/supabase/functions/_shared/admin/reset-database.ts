@@ -161,7 +161,7 @@ async function checkStorageOnlyAllowed(
   };
 }
 
-export type ResetActor = { id: string; email: string };
+type ResetActor = { id: string; email: string };
 
 /** MESITA-6173: the trail of who ran a reset. Best effort, like the operator
  *  ledger: a failed insert is logged and never undoes or hides the wipe. */

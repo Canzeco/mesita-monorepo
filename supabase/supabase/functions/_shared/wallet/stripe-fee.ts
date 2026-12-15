@@ -45,7 +45,7 @@ import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { setPurchaseCard, setPurchaseStripeFee } from "./purchases.ts";
 import { setPaymentCard, setPaymentStripeFee } from "../bills/pay.ts";
 
-export type StripeFeePayer = "account" | "application";
+type StripeFeePayer = "account" | "application";
 
 /** Stripe's fee as a row stores it. */
 export type StoredStripeFee = { cents: number; currency: string; payer: StripeFeePayer };
@@ -176,7 +176,7 @@ async function keepCard(store: StripeFeeStore, rows: FeeRow[], charge: Record<st
   }
 }
 
-export type StripeFeeOutcome = "recorded" | "already" | "unavailable" | "failed";
+type StripeFeeOutcome = "recorded" | "already" | "unavailable" | "failed";
 
 /** THE one writer of a purchase's (or a bill payment's) Stripe fee. Reads the PaymentIntent on the
  *  place's account with its charge's balance transaction; when that carries

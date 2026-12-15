@@ -69,7 +69,7 @@ export function needsRefresh(row: PlanRow | null | undefined, now: number, livem
 }
 
 /** What a Stripe subscription object means for the plan. */
-export type SubscriptionRead = {
+type SubscriptionRead = {
   /** Pro is paid now. */
   active: boolean;
   /** The end of the paid period (ISO), or null. */

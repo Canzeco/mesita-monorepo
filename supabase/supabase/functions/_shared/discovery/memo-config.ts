@@ -6,7 +6,7 @@
 // the brain's model is models_config.memo.model.
 import { asRecord } from "../core/config-coerce.ts";
 
-export type MemoConfig = {
+type MemoConfig = {
   greeting: string;
 };
 

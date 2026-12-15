@@ -45,7 +45,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCustomer } from "./boost.ts";
 
-export type SubscriptionStatus =
+type SubscriptionStatus =
   | "pending_checkout"
   | "pending_scheduled"
   | "unknown"
@@ -237,7 +237,7 @@ export function subscriptionEventStore(admin: SupabaseClient): SubscriptionEvent
   };
 }
 
-export type NewReservation = {
+type NewReservation = {
   placeId: string;
   payerId: string;
   tier: 1 | 2;
@@ -431,7 +431,7 @@ export function renewalStore(admin: SupabaseClient): RenewalStore {
 // ── admin-premier-ops (MESITA-6465) ────────────────────────────────────────
 
 /** One row as Admin › Pricing's Premier subscriptions card shows it. */
-export type AdminSubscriptionRow = SubscriptionRow & {
+type AdminSubscriptionRow = SubscriptionRow & {
   starts_at: string | null;
   updated_at: string;
   stripe_refund_id: string | null;
@@ -444,7 +444,7 @@ export type AdminSubscriptionRow = SubscriptionRow & {
 const ADMIN_COLUMNS = `${SUBSCRIPTION_COLUMNS}, starts_at, updated_at, stripe_refund_id, tier_override, tier_override_until, places(name, premier_tier)`;
 
 /** premier_subscription_set_override's answer. */
-export type OverrideResult = {
+type OverrideResult = {
   outcome: "set" | "cleared" | "unknown_row" | "not_live" | "bad_until";
   row_id?: string;
   place_id?: string;

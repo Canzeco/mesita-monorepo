@@ -42,7 +42,7 @@ export type DeepRow = {
   embedding?: unknown;
 };
 
-export type DeepPlace = {
+type DeepPlace = {
   id: string;
   slug: string | null;
   name: string;
@@ -56,7 +56,7 @@ export type DeepPlace = {
   about: string | null;
 };
 
-export type DeepDeps = {
+type DeepDeps = {
   query: string;
   /** The kinds of place the guest asked for; empty or absent = no gate. */
   families?: readonly string[];

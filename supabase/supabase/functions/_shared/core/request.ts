@@ -41,7 +41,7 @@ import { AGENT_SECRET, AGENT_TOOL_DOOR_VERSION, readAgentSecret } from "./agent-
 export type OpenRequest = { env: EFEnv; admin: SupabaseClient };
 export type UserRequest = OpenRequest & { user: AuthedUser };
 /** `testGuest` is true only on a function test-guest.ts limits. */
-export type ConsumerRequest = UserRequest & { testGuest: boolean };
+type ConsumerRequest = UserRequest & { testGuest: boolean };
 export type InternalRequest = OpenRequest & { callerName: string };
 
 /** The four steps every door shares. `methods` defaults to POST. */
@@ -66,7 +66,7 @@ async function withUser(req: Request, ctx: OpenRequest, unauthorized?: Response,
 
 // ─── consumer-* ─────────────────────────────────────────────────
 
-export type ConsumerDoor = {
+type ConsumerDoor = {
   /** The 401's words for a guest who isn't signed in: the reply becomes
    *  `{ ok:false, code:"sign_in", error: signIn }`, which the app turns into
    *  its sign-in sheet. Without it the 401 is auth's own. */

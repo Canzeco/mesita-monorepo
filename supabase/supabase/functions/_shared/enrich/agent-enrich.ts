@@ -21,7 +21,7 @@ export const AGENT_ENRICH_MAX = 10;
 
 type Env = { get(name: string): string | undefined };
 
-export type AgentEnrichStart =
+type AgentEnrichStart =
   | {
     ok: true;
     task: string;

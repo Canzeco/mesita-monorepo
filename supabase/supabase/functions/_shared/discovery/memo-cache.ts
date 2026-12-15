@@ -8,7 +8,7 @@
 // instance's memory and vanish with it; there is no cross-instance coherence
 // and none is wanted. This is a latency cache, not a store — keep it that way.
 
-export type TtlCache<T> = {
+type TtlCache<T> = {
   // Returns the cached value when one is live. `ttlMs <= 0` disables the cache
   // entirely, which is how a caller opts out.
   get(key: string, ttlMs: number): { hit: true; value: T } | { hit: false };

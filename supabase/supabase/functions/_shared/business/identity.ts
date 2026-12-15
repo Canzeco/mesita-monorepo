@@ -18,7 +18,7 @@ import { everApprovedLineByPlace } from "./onboarding-state.ts";
 
 type PlaceState = "owner" | "expired" | "pending" | "rejected";
 
-export type BusinessPlace = {
+type BusinessPlace = {
   place_id: string;
   state: PlaceState;
   role: "owner" | "editor" | "viewer" | null;

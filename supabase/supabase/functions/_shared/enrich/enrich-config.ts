@@ -13,12 +13,12 @@ import { openaiParams } from "../integrations/openai/openai-params.ts";
 
 export const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 
-export type OpenAIChatMessage = { role: "system" | "user" | "assistant"; content: string };
+type OpenAIChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 /** One chat completion, tagged. `ok: false` carries the HTTP status and body
  *  (status null when the call threw). `parsed` is set only for `json` calls:
  *  safeParseJson of the content, null when it is not a JSON object. */
-export type OpenAIChatResult =
+type OpenAIChatResult =
   | { ok: true; status: number; content: string; parsed?: unknown }
   | { ok: false; status: number | null; errorBody?: string; error?: unknown };
 

@@ -46,7 +46,7 @@ export type ReservationLegVars = {
   modificationOf?: { dateEs: string; timeEs: string } | null;
 };
 
-export type LegCallContext =
+type LegCallContext =
   | "booking"
   | "modification"
   | "cancellation"

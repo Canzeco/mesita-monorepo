@@ -49,7 +49,7 @@ import { consumerSelect, foldInstagram, followerRead, followerReadError, splitPa
 
 // ── ConsumerDoc — the full row shape ────────────────────────────────────────
 
-export type ConsumerDoc = {
+type ConsumerDoc = {
   id: string;
   code: string | null;
   first_name: string | null;
@@ -151,7 +151,7 @@ function isTimestampOrNull(v: unknown): v is string | null {
 
 // ── validateConsumerPatch — belt 2 ─────────────────────────────────────────
 
-export type ConsumerValidationResult =
+type ConsumerValidationResult =
   | { ok: true; patch: ConsumerPatch }
   | { ok: false; error: string; code?: string };
 
@@ -375,11 +375,11 @@ export function validateConsumerPatch(
 
 // ── writeConsumer — THE write door ─────────────────────────────────────────
 
-export type ConsumerWriteResult =
+type ConsumerWriteResult =
   | { ok: true; row: Record<string, unknown> | null; count?: number }
   | { ok: false; error: string; code?: string };
 
-export type ConsumerWriteArgs =
+type ConsumerWriteArgs =
   | { mode: "insert"; id: string; patch: ConsumerPatch; select?: string }
   | {
     mode: "update";

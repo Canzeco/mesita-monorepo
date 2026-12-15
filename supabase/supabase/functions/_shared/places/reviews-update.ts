@@ -15,7 +15,7 @@ import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { readPlaces } from "./place-read.ts";
 import { isPlaceDeleted } from "./place-state.ts";
 
-export type ReviewsUpdateResult =
+type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }
   | { ok: false; status: number; error: string };
 

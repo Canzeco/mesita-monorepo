@@ -140,7 +140,7 @@ export const COMMISSION_COLUMNS =
   "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, stripe_transfer_id, status, created_at, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents, netted_cents, working_until, reversed_at";
 
 /** A purchase as the commission reads it: the same shape for both tables. */
-export type CommissionPurchase = {
+type CommissionPurchase = {
   kind: PartnerPurchaseKind;
   id: string;
   partner_code: string | null;
@@ -208,7 +208,7 @@ const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_cha
  *    void  refunded, refused, disputed or never paid: nothing is due
  *  A created place whose plan is still starting (pending) or being refunded
  *  (refund_pending) waits: the plan's part may yet go back to the payer. */
-export type PurchaseStage = "due" | "wait" | "void";
+type PurchaseStage = "due" | "wait" | "void";
 export function purchaseStage(kind: PartnerPurchaseKind, status: string, planStatus: string | null = null): PurchaseStage {
   if (kind === "premier") {
     if (status === "granted") return "due";
@@ -244,7 +244,7 @@ async function readCommission(admin: SupabaseClient, kind: PartnerPurchaseKind, 
 
 /** What a charge put in Mesita's balance and kept: `amountCents` in the
  *  ledger's hundredths, in `currency`, the charge's settlement currency. */
-export type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
+type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
 
 /** A charge (its balance_transaction expanded) → ChargeFacts. The amount is
  *  the balance transaction's gross, less the part refunded, pro rata in the
@@ -1014,7 +1014,7 @@ export async function takeBackCommission(
  *  path missed. */
 const BACKFILL_DAYS = 30;
 
-export type SyncCounts = { recorded: number; transferred: number; voided: number; waiting: number; failed: number };
+type SyncCounts = { recorded: number; transferred: number; voided: number; waiting: number; failed: number };
 
 /** The purchase a commission row is for, read now; null when it is gone. */
 async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id: string): Promise<CommissionPurchase | null> {
@@ -1033,7 +1033,7 @@ async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id
  *  commission row, that have none. The filter runs in SQL before the limit
  *  (partner_commissions_missing, MESITA-5935), so purchases that already
  *  have their row never crowd out one that does not. */
-export type MissingPurchase = {
+type MissingPurchase = {
   kind: PartnerPurchaseKind;
   id: string;
   partner_code: string | null;
@@ -1107,7 +1107,7 @@ export async function syncPartnerCommissions(
  *  every row left is still pending or still open, read again then. */
 export const SWEEP_BUDGET_MS = 40_000;
 
-export type SweepOpts = {
+type SweepOpts = {
   livemode: boolean;
   limit: number;
   /** The backfill window's now (a fixed time in tests). */

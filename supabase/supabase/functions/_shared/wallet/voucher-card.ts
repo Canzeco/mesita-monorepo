@@ -65,11 +65,11 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows, type FeeRow, intentFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 
-export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
+type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
  *  purchase of the same vouchers, still open under another request_id, which
  *  this tap resumed instead of opening a second one. */
-export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true; charged_card?: ChargedCard };
+type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true; charged_card?: ChargedCard };
 
 /** MESITA-5906: the card a resumed purchase is charged on, as the guest
  *  reads it (the brand and the last four digits). A twin opened with one
@@ -119,11 +119,11 @@ export type ExpressStep =
     decline_code?: string;
     error?: string;
   };
-export type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep; earlier?: true };
+type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep; earlier?: true };
 
 /** How a buy pays: a saved card the server copies and confirms, or express
  *  pay the browser confirms (MESITA-4384). */
-export type VoucherSource = { kind: "card"; customer: string; platformPm: string } | { kind: "express" };
+type VoucherSource = { kind: "card"; customer: string; platformPm: string } | { kind: "express" };
 
 /** The express/card choice of a buy body (MESITA-4384): exactly one of
  *  `express: true` and `card_pm_id`. Pure. */
@@ -652,7 +652,7 @@ export async function readRequestRow(
 }
 
 /** A tap's lead row as the replay reads it; pay_source 'card' on old rows. */
-export type RequestRow = {
+type RequestRow = {
   id: string;
   voucher: string | null;
   place_id: string;

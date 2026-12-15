@@ -16,7 +16,7 @@ export function reservationsLikelyFromInference(
   return parsed?.reservations_likely === true;
 }
 
-export type ReservationEvidence = {
+type ReservationEvidence = {
   /** Google Places `reservable`: true, false, or null when unsaid. */
   googleReservable?: boolean | null;
   /** A booking-platform link on the listing (OpenTable, Resy). */

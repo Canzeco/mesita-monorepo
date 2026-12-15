@@ -26,7 +26,7 @@ export async function callsLive(admin: SupabaseClient): Promise<boolean> {
 export const TEST_CODE = "123456";
 
 /** Which kind of code a stored hash is: one a call said, or the test code. */
-export type CodeKind = "live" | "test";
+type CodeKind = "live" | "test";
 
 /** Six random digits, leading zeros kept. */
 export function newCode(): string {
@@ -89,7 +89,7 @@ export function toE164(raw: string | null | undefined): string | null {
 }
 
 /** What a code is for: claiming a place, or signing in (MESITA-3405). */
-export type CodePurpose = "claim" | "sign_in";
+type CodePurpose = "claim" | "sign_in";
 
 const HELLO: Record<CodePurpose, { es: string; en: string }> = {
   claim: { es: "Hola, le llama Mesita. Su código para reclamar este lugar es:", en: "Hello, this is Mesita. Your code to claim this place is:" },

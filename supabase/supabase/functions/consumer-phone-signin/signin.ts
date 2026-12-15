@@ -48,7 +48,7 @@ export type SigninDeps = {
   log: (line: string) => void;
 };
 
-export type SigninReply = { status: number; body: Record<string, unknown> };
+type SigninReply = { status: number; body: Record<string, unknown> };
 
 const KEEP_ROLES = new Set(["staff", "business", "admin"]);
 

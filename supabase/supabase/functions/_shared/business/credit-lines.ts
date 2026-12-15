@@ -182,7 +182,7 @@ function lineKind(source: CreditLineRow["fx_source"]): CreditLineKind {
 }
 
 /** What each live line holds, by line id (SQL: place_credit_line_chain). */
-export type LineUse = ReadonlyMap<string, number>;
+type LineUse = ReadonlyMap<string, number>;
 
 const byChainOrder = (a: CreditLineRow, b: CreditLineRow) =>
   a.signed_at < b.signed_at ? -1 : a.signed_at > b.signed_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -358,7 +358,7 @@ export function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
   return Promise.resolve({ min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER });
 }
 
-export type CreditTerms = { version: string; text: string; sha256: string };
+type CreditTerms = { version: string; text: string; sha256: string };
 
 export async function readCreditTerms(admin: SupabaseClient, version = CREDIT_TERMS_VERSION): Promise<CreditTerms> {
   const { data, error } = await admin.from("credit_terms").select("version, text, sha256").eq("version", version).maybeSingle();
@@ -368,7 +368,7 @@ export async function readCreditTerms(admin: SupabaseClient, version = CREDIT_TE
 }
 
 /** One catalog option as the request box previews it. */
-export type CatalogOption = { usd_cents: number; local_cents: number };
+type CatalogOption = { usd_cents: number; local_cents: number };
 
 export type CreditLineCatalog = {
   currency: string;
@@ -389,13 +389,13 @@ function catalogOptions(rate: string): CatalogOption[] {
  *  its sentence by, in the owner's language: `needs_smaller` (the size below
  *  must be approved first, `needs_usd_cents` names it) or `lines_unread`
  *  (the place's lines could not be read). */
-export type ClosedCode = "needs_smaller" | "lines_unread";
+type ClosedCode = "needs_smaller" | "lines_unread";
 
 /** A catalog option as business-payments-get answers it (MESITA-5686):
  *  open or closed by sizeOpening, with why a closed one is closed as a code
  *  (`closed_code`) and as the server's English sentence (`closed_reason`,
  *  for an older console and whoever reads the wire). */
-export type CatalogOptionView = CatalogOption & {
+type CatalogOptionView = CatalogOption & {
   open: boolean;
   needs_usd_cents: number | null;
   closed_code: ClosedCode | null;
@@ -517,7 +517,7 @@ export function inCatalog(usdCents: number): boolean {
 /** The fields of a line the rule reads. */
 export type SizeHistoryLine = Pick<CreditLineRow, "usd_cents" | "status" | "fx_source" | "accepted_at">;
 
-export type SizeOpening = { open: true } | { open: false; needs_usd_cents: number };
+type SizeOpening = { open: true } | { open: false; needs_usd_cents: number };
 
 /** Whether `usdCents` (a catalog size) is open to a place with these lines. */
 export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number): SizeOpening {

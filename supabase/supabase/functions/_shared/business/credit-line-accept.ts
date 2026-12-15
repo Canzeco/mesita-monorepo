@@ -59,7 +59,7 @@ export type AcceptDeps = {
   write(w: Omit<AcceptWrite, "line_id" | "place_id" | "livemode" | "by" | "by_email" | "ip" | "user_agent">): Promise<AcceptWriteResult>;
 };
 
-export type AcceptOutcome =
+type AcceptOutcome =
   | { ok: true; replay: boolean; line: CreditLineRow }
   | { ok: false; code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> };
 

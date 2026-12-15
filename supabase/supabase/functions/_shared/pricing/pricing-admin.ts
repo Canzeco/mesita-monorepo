@@ -69,7 +69,7 @@ import {
 /** The Stripe a save makes Prices with (MESITA-6460): Premier's universe,
  *  STRIPE_MODE as Pato set it, never forced. `stripe` null: the key is
  *  missing and `keyVar` names the env var that fixes it. */
-export type PricingStripe = { stripe: StripeCall | null; livemode: boolean; keyVar: string };
+type PricingStripe = { stripe: StripeCall | null; livemode: boolean; keyVar: string };
 
 function envPricingStripe(): PricingStripe {
   const key = boostStripeKey();

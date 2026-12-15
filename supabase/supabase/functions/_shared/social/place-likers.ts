@@ -15,7 +15,7 @@ import { shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
 const LIKE_FACES = 3;
 
-export type LikeFace = {
+type LikeFace = {
   avatarUrl: string | null;
   sex: ShownSex | null;
   age: number | null;
@@ -28,7 +28,7 @@ export type LikeFace = {
  *  what it drew before them. */
 export type PlaceLikes = { total: number; faces: LikeFace[]; lead: { name: string } | null };
 
-export type LikerRow = {
+type LikerRow = {
   place_id: string;
   avatar_url: string | null;
   sex: string | null;

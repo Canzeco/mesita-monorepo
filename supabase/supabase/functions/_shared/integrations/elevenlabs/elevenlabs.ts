@@ -176,7 +176,7 @@ export async function fetchConversation(
   }
 }
 
-export type OutboundCallResult =
+type OutboundCallResult =
   | { ok: true; conversationId: string | null; callSid: string | null }
   | { ok: false; error: string; httpStatus: number | null };
 

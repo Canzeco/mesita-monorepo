@@ -5,7 +5,7 @@ export type PaidCard = { brand: string; last4: string };
 
 /** What paid, as a ticket reads it: the card, and the phone wallet it was
  *  used through. A wallet with no card recorded yet still says which. */
-export type PaidWith = { brand: string | null; last4: string | null; wallet: "apple_pay" | "google_pay" | null };
+type PaidWith = { brand: string | null; last4: string | null; wallet: "apple_pay" | "google_pay" | null };
 
 /** The card on a Stripe charge's payment_method_details; null when it was
  *  not a card or Stripe named none. The shapes are the columns' CHECK. */

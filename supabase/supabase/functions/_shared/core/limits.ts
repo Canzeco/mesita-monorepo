@@ -27,7 +27,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "./auth.ts";
 import { json } from "./http.ts";
 
-export type LimitInfo = {
+type LimitInfo = {
   /** What one take is, in the console's words. */
   counts: string;
   /** What the subject is: whose count it is. Never the window: the window

@@ -36,7 +36,7 @@ const DOMAIN_CHECK_TIMEOUT_MS = 1_500;
 
 export type WalletDomains = { apple_pay: boolean; google_pay: boolean };
 
-export type DomainStamps = {
+type DomainStamps = {
   apple_pay_domain_at: string | null;
   google_pay_domain_at: string | null;
   pm_domains_checked_at: string | null;

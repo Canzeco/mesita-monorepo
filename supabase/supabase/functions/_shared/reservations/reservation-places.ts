@@ -31,7 +31,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { rowPlaceId } from "../places/place-id.ts";
 import { placeZone } from "../core/local-time.ts";
 
-export type PlaceSummary = {
+type PlaceSummary = {
   id: string;
   /** From places. */
   slug: string | null;

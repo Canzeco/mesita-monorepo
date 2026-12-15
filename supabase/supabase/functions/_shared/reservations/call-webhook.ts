@@ -31,7 +31,7 @@ import { rowPlaceId } from "../places/place-id.ts";
 
 const FN = "webhook-elevenlabs-post-call";
 
-export type PostCallGate =
+type PostCallGate =
   | SignatureVerdict
   | { ok: false; code: "not_configured" }
   /** The saved secret could not be read, so nobody knows if it would have opened. */

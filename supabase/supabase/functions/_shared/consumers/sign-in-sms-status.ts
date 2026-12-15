@@ -19,7 +19,7 @@
 
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 
-export type DeliveryStatus = "queued" | "sending" | "sent" | "delivered" | "undelivered" | "failed";
+type DeliveryStatus = "queued" | "sending" | "sent" | "delivered" | "undelivered" | "failed";
 
 /** One status Twilio reported for one sign-in text. */
 export type DeliveryUpdate = { sid: string; status: DeliveryStatus; errorCode: string | null };

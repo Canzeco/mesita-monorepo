@@ -14,7 +14,7 @@
 
 export type Kind = "table" | "view" | "function" | "type" | "schema" | "column" | "unresolved";
 
-export type Exemption =
+type Exemption =
   | { kind: "pr"; pr: number; line: number }
   | { kind: "unused"; reason: string; line: number }
   | { kind: "invalid"; text: string; line: number };
@@ -37,7 +37,7 @@ export interface Destructive {
   exemption?: Exemption;
 }
 
-export interface FnDef {
+interface FnDef {
   name: string;
   /** Argument types, the overload key. */
   key: string;
@@ -46,7 +46,7 @@ export interface FnDef {
   offset: number;
 }
 
-export interface ViewDef {
+interface ViewDef {
   name: string;
   /** Output columns; null when the parser cannot read them. */
   columns: string[] | null;
@@ -61,7 +61,7 @@ export interface Parsed {
 }
 
 /** The last definition of each function overload and each view in the base tree's migrations. */
-export interface BaseDefs {
+interface BaseDefs {
   functions: Map<string, FnDef[]>;
   views: Map<string, ViewDef>;
 }
@@ -691,7 +691,7 @@ export type Result =
   | { code: "OK" | "CONTRACT_DROP" | "CONTRACT_DROP_EXEMPT_UNVERIFIED"; range: string; verdicts: Verdict[] }
   | { code: "CONTRACT_DROP_USAGE" | "CONTRACT_DROP_GIT" | "CONTRACT_DROP_INTERNAL"; message: string; detail?: string; base?: string };
 
-export interface DecideInput {
+interface DecideInput {
   statements: Destructive[];
   /** name → base non-test function files where it appears as a whole word. */
   usedOnBase: Record<string, string[]>;

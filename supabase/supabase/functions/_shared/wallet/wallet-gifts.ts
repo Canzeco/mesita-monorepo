@@ -37,7 +37,7 @@ export type PersonRow = {
  *  (MESITA-4066: "Taken · ready in 1 hr"). */
 export type GiftEntryRow = { gift_id: string; kind: string; created_at: string; available_at?: string | null };
 
-export type GiftPerson = { name: string; photo: string | null; you: boolean };
+type GiftPerson = { name: string; photo: string | null; you: boolean };
 
 export type GiftTicket = {
   gift_id: string;

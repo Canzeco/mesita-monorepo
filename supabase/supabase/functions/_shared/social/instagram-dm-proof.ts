@@ -36,7 +36,7 @@ import { flagOn } from "../core/flags.ts";
 const GRAPH = `https://graph.instagram.com/${META_GRAPH_VERSION}`;
 const PROFILE_TIMEOUT_MS = 10_000;
 
-export type HandleDeps = {
+type HandleDeps = {
   admin: SupabaseClient;
   cfg: InstagramDmConfig;
   supabaseUrl: string;

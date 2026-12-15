@@ -57,7 +57,7 @@ import {
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
 import { bidBonusBps, bidBonusCents } from "./bids.ts";
 
-export type BidTeamStage = 1 | 2 | 3;
+type BidTeamStage = 1 | 2 | 3;
 
 /** Stage 3 starts when this many minutes or fewer are left. */
 export const LAST_MINUTES = 5;
@@ -123,13 +123,13 @@ export function bidTeamMessage(
 }
 
 /** One row of the due list. */
-export type DueRow = { bid_id: string; place_id: string; stage: BidTeamStage };
+type DueRow = { bid_id: string; place_id: string; stage: BidTeamStage };
 
 /** What one tick read once. */
-export type Tick = { languages: boolean; post: Post; now: () => number };
+type Tick = { languages: boolean; post: Post; now: () => number };
 
 /** How one stage for one place went. */
-export type StageOutcome = "sent" | "no_device" | "missed" | "skipped" | "error";
+type StageOutcome = "sent" | "no_device" | "missed" | "skipped" | "error";
 
 async function readTeamBid(admin: SupabaseClient, bidId: string): Promise<TeamBid | null> {
   const { data, error } = await admin.from("wallet_bids").select(TEAM_BID_COLUMNS).eq("id", bidId).maybeSingle();
@@ -142,7 +142,7 @@ function isLive(bid: TeamBid | null, nowMs: number): bid is TeamBid {
 }
 
 /** One live seat as teamRecipients reads it. */
-export type SeatRow = { consumer_id?: string | null; role?: string | null; notify?: unknown };
+type SeatRow = { consumer_id?: string | null; role?: string | null; notify?: unknown };
 
 /** Who of these seats hears a bid push: a seat that can accept (the owner,
  *  an editor, or Mesita staff in `staff`) with its New bid switch on, never
@@ -258,9 +258,9 @@ function fail(what: string): never {
 }
 
 /** How a tick went. `errors` holds database and claim failures only. */
-export type BidPushReport = { due: number; sent: number; no_device: number; missed: number; skipped: number; errors: string[] };
+type BidPushReport = { due: number; sent: number; no_device: number; missed: number; skipped: number; errors: string[] };
 
-export type BidPushDeps = { livemode: boolean; post?: Post; now?: () => number; limit?: number };
+type BidPushDeps = { livemode: boolean; post?: Post; now?: () => number; limit?: number };
 
 /** One tick of cron-bid-pushes: with the `bids` flag and the bid_team switch
  *  on, every push owed now, the places of one bid one after another (so a

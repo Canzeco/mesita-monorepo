@@ -11,7 +11,7 @@ import { mintProofToken, tabUrl } from "./proof.ts";
 import type { BillRow, BillState, BillTicket } from "./pay-bill.ts";
 import { paidWith } from "../wallet/paid-card.ts";
 
-export type TabRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
+type TabRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 
 export function refuse(status: number, code: string, error: string, detail?: Record<string, unknown>): TabRefusal {
   return { ok: false, status, code, error, ...(detail ? { detail } : {}) };

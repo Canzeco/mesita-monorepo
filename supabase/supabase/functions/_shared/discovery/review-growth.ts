@@ -11,7 +11,7 @@ const GROWTH_FULL_SPAN_DAYS = 30;
 export const GROWTH_CAP_DEFAULT = 0.5;
 
 /** Why a place did or did not receive a growth base. */
-export type GrowthKind = "missing" | "short" | "flat" | "grow" | "fallback";
+type GrowthKind = "missing" | "short" | "flat" | "grow" | "fallback";
 
 export type GrowthTerm = {
   /** Days between the earliest and latest usable snapshots. Null when there

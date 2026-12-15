@@ -29,9 +29,9 @@ const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
 
 const VISITING_SOURCES = ["google", "model"] as const;
 export type VisitingSource = (typeof VISITING_SOURCES)[number];
-export type VisitingDay = (typeof DAY_KEYS)[number];
+type VisitingDay = (typeof DAY_KEYS)[number];
 export type VisitingShare = Record<VisitingDay, number[]>;
-export type VisitingHours = { source: VisitingSource; at: string; share: VisitingShare };
+type VisitingHours = { source: VisitingSource; at: string; share: VisitingShare };
 
 const RANK: Record<VisitingSource, number> = { google: 2, model: 1 };
 

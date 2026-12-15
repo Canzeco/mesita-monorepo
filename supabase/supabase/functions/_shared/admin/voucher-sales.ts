@@ -112,7 +112,7 @@ export function windowStartMs(nowMs: number, windowWeeks: number = WINDOW_WEEKS)
   return instantOfLocal(mondayLocal(nowMs) - (windowWeeks - 1) * WEEK_MS);
 }
 
-export type PlaceWeekRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
+type PlaceWeekRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
 export type VoucherSalesWeek = {
   week_start: string;
   currency: string;

@@ -30,7 +30,7 @@
 // silently, which is worse than no corrections at all.
 
 /** Who observed the fact. Confidence is read per-source, never globally. */
-export type CorrectionSource =
+type CorrectionSource =
   | "reservationist" // heard it on a call with the place
   | "business" // the place's own team said so in the console
   | "consumer_report" // a guest reported it from a ticket
@@ -50,7 +50,7 @@ const CORRECTION_SOURCES: readonly CorrectionSource[] = [
  * google_place_id) and anything generated are NOT correctable — identity is the
  * spine, and generated prose is the Enricher's to rewrite.
  */
-export type CorrectableField =
+type CorrectableField =
   | "hours"
   | "phone"
   | "reservation_target"
@@ -119,7 +119,7 @@ const CORRECTION_PIN_DAYS = 90;
 export const FIELD_PINS_KEY = "pins";
 
 /** Per-field provenance for an applied correction. */
-export type FieldPin = {
+type FieldPin = {
   source: CorrectionSource;
   /** Confidence of the correction that won the field. */
   confidence: number;

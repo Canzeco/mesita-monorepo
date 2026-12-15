@@ -16,7 +16,7 @@ import { GOOGLE_TYPE_SUPER } from "../integrations/google/google-type-super.ts";
 import { GOOGLE_TABLE_B_TYPES } from "../integrations/google/google-table-b.ts";
 import { humanizeCategorySlug } from "../core/parse-utils.ts";
 
-export type FamiliesMapFamily = {
+type FamiliesMapFamily = {
   slug: string;
   label: string;
   emoji: string;
@@ -25,9 +25,9 @@ export type FamiliesMapFamily = {
   meaning: string;
 };
 
-export type FamiliesMapGoogleCategory = { slug: string; label: string };
+type FamiliesMapGoogleCategory = { slug: string; label: string };
 
-export type FamiliesMapTag = {
+type FamiliesMapTag = {
   slug: string;
   label: string;
   facet: string;

@@ -46,7 +46,7 @@ export type CreditInput = {
   now: Date;
 };
 
-export type CreditVerdict = "credit" | "unknown_code" | "own_code" | "not_new" | "expired";
+type CreditVerdict = "credit" | "unknown_code" | "own_code" | "not_new" | "expired";
 
 /** Whether a sign-in may credit a share: only a new account, only someone
  *  else's code, only a link opened inside the window. */

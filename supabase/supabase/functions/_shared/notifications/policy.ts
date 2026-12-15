@@ -21,7 +21,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export type PushEventInfo = {
+type PushEventInfo = {
   /** The event, in the console's words. */
   label: string;
   /** Whether it sends a push when nothing is stored for it. */

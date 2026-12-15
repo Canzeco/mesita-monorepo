@@ -80,7 +80,7 @@ export function familyVocabularyLines(families: readonly PlaceFamily[]): string[
  * prompt only (Pato, 2026-11-17: "not a strict limit … ONLY IN THE PROMPT");
  * `FAMILIES_MAX` (7) stays the one hard ceiling, in `pickFamilies`.
  */
-export type FamiliesStage = "create" | "enrich";
+type FamiliesStage = "create" | "enrich";
 
 /**
  * The instruction a Description prompt carries for `families`. `max` is the

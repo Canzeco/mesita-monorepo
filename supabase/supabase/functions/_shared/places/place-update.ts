@@ -74,7 +74,7 @@ export type UpdateBody = {
   reset_fields?: unknown;
 };
 
-export type PlaceUpdate = {
+type PlaceUpdate = {
   /** The profiles patch. */
   update: Record<string, unknown>;
   /** Families to write on place_profiles; undefined = not sent, null = clear. */

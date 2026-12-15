@@ -74,7 +74,7 @@ export type CreateBody = {
 };
 
 /** The Reserve form's fields, checked. */
-export type CreateInput = {
+type CreateInput = {
   body: CreateBody;
   placeId: string;
   reservedAt: Date;
@@ -538,7 +538,7 @@ export type CappedInsertArgs = {
 
 type TicketRow = { id: string } & Record<string, unknown>;
 
-export type CappedInsertResult =
+type CappedInsertResult =
   | { kind: "created"; row: TicketRow }
   | { kind: "replay"; row: TicketRow }
   | { kind: "already_reserved"; reservationId: string | undefined }

@@ -177,7 +177,7 @@ function lastGoogleUpdateAt(sourceSync: unknown): string | null {
   return typeof at === "string" && at.trim() ? at : null;
 }
 
-export type GooglePlaceUpdateResult =
+type GooglePlaceUpdateResult =
   | { ok: false; status: number; error: string; code?: string }
   | {
     ok: true;

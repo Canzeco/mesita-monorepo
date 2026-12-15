@@ -28,7 +28,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 export type StoragePathRow = { bucket_id: string; name: string };
 
-export type PurgeResult = {
+type PurgeResult = {
   /** Objects actually removed by THIS pass (both file and metadata row). */
   purged: number;
   /** Objects still in the buckets when this pass returned; null when the
@@ -40,7 +40,7 @@ export type PurgeResult = {
   error: string | null;
 };
 
-export type PurgeOptions = {
+type PurgeOptions = {
   keepBuckets?: string[];
   /** Wall-clock budget for one pass. */
   budgetMs?: number;

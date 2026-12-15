@@ -44,7 +44,7 @@ export function maskGuest(name: string | null | undefined, email: string | null 
 
 // ── Refunds ───────────────────────────────────────────────────────────────
 
-export type RefundDeps = {
+type RefundDeps = {
   admin: SupabaseClient;
   stripe: StripeCall;
   actor: string | null;
@@ -120,7 +120,7 @@ export function paymentNeedsStripe(row: PaymentRow): boolean {
 export const CREDIT_SPENT_ERROR =
   "The guest already spent part of this credit, so a full refund would leave them below zero. Settle it with the guest, then Mark resolved.";
 
-export type RefundFailure = {
+type RefundFailure = {
   ok: false;
   code: "nothing_to_refund" | "refund_failed" | "refund_in_progress" | "credit_spent";
   stripe_code?: string;

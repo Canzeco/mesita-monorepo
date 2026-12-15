@@ -13,7 +13,7 @@ import { ADMIN_OFFERS_COLUMNS, adminOffersView } from "../business/admin-offers.
 /** Mesita's two switches on one place (MESITA-5724), as All places shows
  *  them: the flags and the stamp of the last write to either, with the
  *  writer's email (null when the account is gone or nothing was written). */
-export type PlaceOffersRow = {
+type PlaceOffersRow = {
   vouchers_off: boolean;
   pay_off: boolean;
   by_email: string | null;
@@ -36,7 +36,7 @@ function placeOffersRow(placeId: string, row: Record<string, unknown> | null, em
 
 /** A closed place (MESITA-5579) as All places shows it (MESITA-5735): when,
  *  the closer's email (null when the account is gone) and the note. */
-export type PlaceClosedRow = { at: string; by_email: string | null; note: string | null };
+type PlaceClosedRow = { at: string; by_email: string | null; note: string | null };
 
 /** Pure: the places row's closed stamp, or null for an open place. */
 export function placeClosedRow(row: Record<string, unknown> | null, emailOf: Map<string, string>): PlaceClosedRow | null {
