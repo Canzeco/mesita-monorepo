@@ -13,7 +13,7 @@ import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
 // Referrals · Consumers · Businesses (nav-items.ts). The web is browse-only and counts no
-// tap. Below md only: a tablet has the top bar (shell/TopBar).
+// tap. Below md only: a tablet has the side bar (shell/SideBar).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();

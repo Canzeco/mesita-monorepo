@@ -237,7 +237,7 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* The guest web bounces onto wine, the top bar's colour, never white
+  /* The guest web bounces onto wine, the menus' colour, never white
      (MESITA-6916, Pato: "when i scroll to the top, i want to see black or
      wine"). The root paints wine; body keeps the page white. */
   html:has([data-guest-shell]) {
