@@ -1,11 +1,11 @@
-// The waiter's key (MESITA-5464): no waiter codes. The waiter scans the
+// The waiter's key. The waiter scans the
 // guest's live QR (or reopens a bill it started) on service.mesita.ai;
 // service-sign-in answers a token `s2.<exp>.<place id>.<epoch>.<jti>.<mac>`
 // for the place of that QR, good for three hours. Every waiter call carries
 // it. The guest's own Pay is the check on every bill; the token only says
 // which place the phone is billing for.
 //
-// MESITA-6209: the MAC key is SCAN_TOKEN_SECRET (the service-role key until
+// The MAC key is SCAN_TOKEN_SECRET (the service-role key until
 // that secret is set), and the token carries the place's scan epoch
 // (place_scan_epochs): Mesita staff bumping it (in SQL; no app or Edge
 // Function does) makes every token minted before stop working. A token of the old shape `s1.` carried no epoch and is refused.

@@ -52,9 +52,9 @@ export type UpdateBody = {
   uber_eats_url?: string | null;
   // Place-redesign editable surface (Business-E=YES on the Components spec).
   description?: string | null;
-  /** Mesita tags: place_tags slugs, editable since MESITA-2836. Null clears. */
+  /** Mesita tags: place_tags slugs. Null clears. */
   tags?: string[] | null;
-  /** Mesita families: 1–7 place_families slugs, editable since MESITA-2893. Null clears. */
+  /** Mesita families: 1–7 place_families slugs. Null clears. */
   family_keys?: string[] | null;
   menu_pdf_url?: string | null;
   // Optional human label paired with menu_pdf_url. Null clears.
@@ -63,7 +63,7 @@ export type UpdateBody = {
   products?: { menu?: unknown[] | null } | null;
   /** Business › Reservations' On/Off switch: the switch alone (MESITA-3622). */
   reservations_enabled?: boolean;
-  /** Ignored since MESITA-3622; older business builds still send it. */
+  /** Ignored; older business builds still send it. */
   reservation_channel?: string;
   /** Business › Reservations' Reservations phone (MESITA-3601): the number
    *  the Reservationist dials; null = Google's (place_profiles.phone). */

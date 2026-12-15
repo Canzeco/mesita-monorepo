@@ -106,11 +106,8 @@ export async function searchPlaces(
   //
   // The CRENUP high-water (0-8, folded from place_enrichment_events by
   // crenupHighWater) is the completeness meter, NOT Enriched. Enriched is
-  // `enriched_at` set (isPlaceEnriched, below; MESITA-2154).
-  // There used to be a SECOND completeness number here — a 0-3
-  // stage level off the retired stage queue — and the two disagreed on every
-  // row: the chip read one, the detail prose read the other (MESITA-1218). One
-  // fact, one table, one number.
+  // `enriched_at` set (isPlaceEnriched, below). One fact, one table, one
+  // number: there is no second completeness level.
   const ids = rows.map((v) => String(v.id)).filter(Boolean);
 
   // MESITA-1249: enrichment is READ, not folded — crenupHighWater/
