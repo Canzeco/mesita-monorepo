@@ -2,7 +2,7 @@
 // retry-sweep.ts): reap a claim whose call was never placed, read a placed
 // call still owed, give it up past GIVE_UP_AFTER_MS (MESITA-5564).
 
-import type { ReservationPatch } from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
 import { asLog, LOG_FIELD } from "./call-log.ts";
 import {
   AWAITING,

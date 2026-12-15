@@ -13,7 +13,7 @@ import {
   guardCreate,
   readRequestId,
 } from "./reservation-create.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 
 type Row = CreateTicket & {
   consumer_id: string;

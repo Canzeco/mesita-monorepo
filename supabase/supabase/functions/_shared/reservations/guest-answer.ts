@@ -18,11 +18,8 @@ import {
   staleRunReply,
   ticketByCode,
 } from "./agent-tools.ts";
-import {
-  type ReservationPatch,
-  type ReservationWriteResult,
-  writeReservation,
-} from "./reservation-doc.ts";
+import { type ReservationWriteResult, writeReservation } from "./reservation-doc.ts";
+import { type ReservationPatch } from "./reservation-shape.ts";
 import {
   offerTakenNoticePatch,
   onTheSpotConfirmPatch,

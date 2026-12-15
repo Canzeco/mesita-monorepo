@@ -8,24 +8,22 @@ import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import { readReservationsConfig } from "./reservations-config.ts";
 import {
-  callsOfKind,
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
   expireParkedOutOfTime,
   expireUnconfirmed,
   hasLiveWork,
-  NOTICE_KINDS,
-  owedNotice,
   reapUnplacedClaims,
   readTicketsAmong,
   releaseIdleClaims,
-  type ReservationPatch,
   skipMootNotices,
   skipMootReminders,
-  validateReservationPatch,
   writeReservation,
 } from "./reservation-doc.ts";
+import { NOTICE_KINDS, owedNotice, type ReservationPatch } from "./reservation-shape.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
+import { callsOfKind } from "./reservation-legs-read.ts";
 import { deadEndOutcome, deadEndPatch, notBookedCall } from "./reservation-dead-end.ts";
 import { parkedOutOfTime, pastExpiryLine } from "./reservation-retry.ts";
 import {

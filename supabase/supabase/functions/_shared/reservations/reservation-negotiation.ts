@@ -27,8 +27,8 @@
 // compare-and-swap on run_id + leg state + conversation id
 // (reservation-call-outcome.ts).
 
-import type { ReservationPatch } from "./reservation-doc.ts";
-import { owedNotice } from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
+import { owedNotice } from "./reservation-shape.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
 import { zoneDay, zonedInstant } from "../core/local-time.ts";
 import { CUTOFF_BEFORE_SLOT_MS } from "./reservation-callback.ts";

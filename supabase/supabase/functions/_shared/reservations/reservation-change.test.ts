@@ -13,7 +13,7 @@ import {
   judgeProposal,
   keepOriginalPatch,
 } from "./reservation-change.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 
 const ZONE = "America/Mexico_City";
 const NOW = new Date("2026-11-20T18:00:00.000Z"); // Fri 12:00 in Mexico City

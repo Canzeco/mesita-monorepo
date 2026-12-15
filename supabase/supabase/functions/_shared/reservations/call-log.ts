@@ -11,7 +11,7 @@
 // The row is the record of why a ticket ended. A leg's `note` is rewritten by
 // that leg's next step; a closed row is never rewritten.
 
-import type { ReservationAttempt } from "./reservation-doc.ts";
+import type { ReservationAttempt } from "./reservation-shape.ts";
 
 /** The legs, as the outcome door names them. */
 type LogLeg = "book" | "callback" | "notice" | "reminder";

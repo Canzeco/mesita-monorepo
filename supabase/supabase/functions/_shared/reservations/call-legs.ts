@@ -39,13 +39,8 @@ import {
   placeCallDay,
 } from "./reservation-run.ts";
 import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
-import {
-  type NoticeKind,
-  owedNotice,
-  type ReservationAttempt,
-  type ReservationPatch,
-  writeReservation,
-} from "./reservation-doc.ts";
+import { writeReservation } from "./reservation-doc.ts";
+import { type NoticeKind, owedNotice, type ReservationAttempt, type ReservationPatch } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import {
   type DeadEnd,

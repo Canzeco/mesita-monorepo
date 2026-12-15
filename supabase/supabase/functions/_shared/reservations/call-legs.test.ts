@@ -12,7 +12,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { guardedRecord, OrphanedRunError, runCancelNotice, runIntents } from "./call-legs.ts";
 import { LOG_CAP } from "./call-log.ts";
-import type { ReservationAttempt } from "./reservation-doc.ts";
+import type { ReservationAttempt } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts";
 

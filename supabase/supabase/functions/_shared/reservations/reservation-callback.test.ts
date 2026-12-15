@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { GUEST_CALL_MAX_ATTEMPTS, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 
 // CDMX longitude → America/Mexico_City (UTC−6, no DST since 2022).
 const ZONE = "America/Mexico_City";

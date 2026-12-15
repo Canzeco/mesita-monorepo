@@ -16,7 +16,7 @@
 // the call engine is lost, so no ticket is ever left 'idle' with nothing to
 // move it.
 
-import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { PASSED_GRACE_MS } from "./reservation-shape.ts";
 import { coerceReservationsCallConfig } from "./reservations-config.ts";
 
 /** MESITA-5921: a booking is a test when test mode

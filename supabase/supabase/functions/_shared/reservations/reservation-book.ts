@@ -18,12 +18,7 @@ import {
   guardCreate,
   readRequestId,
 } from "./reservation-create.ts";
-import {
-  DEFAULT_TIME_WINDOW,
-  PASSED_GRACE_MS,
-  SEATING_VALUES,
-  TIME_WINDOW_VALUES,
-} from "./reservation-doc.ts";
+import { DEFAULT_TIME_WINDOW, PASSED_GRACE_MS, SEATING_VALUES, TIME_WINDOW_VALUES } from "./reservation-shape.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";

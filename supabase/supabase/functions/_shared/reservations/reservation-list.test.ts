@@ -2,7 +2,7 @@
 // status from the catalog, beside the older `state` and `attempts_state`.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { PASSED_GRACE_MS } from "./reservation-shape.ts";
 import { withTicketStatus } from "./reservation-list.ts";
 import { RESERVATION_COMPLETED_AFTER_MS, STORED_STATUSES, TICKET_CATALOG } from "../tickets/catalog.ts";
 

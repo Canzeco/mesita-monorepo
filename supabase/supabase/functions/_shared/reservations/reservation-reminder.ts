@@ -15,7 +15,7 @@
 // Pure scheduling math — no clock, no DB.
 
 import { CUTOFF_BEFORE_SLOT_MS, deferToCallableHour } from "./reservation-callback.ts";
-import type { ReservationPatch } from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
 
 export const REMINDER_LEAD_MS = 3 * 3600_000;
 export const REMINDER_MAX_ATTEMPTS = 1;

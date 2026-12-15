@@ -23,7 +23,7 @@ import { inFlightStep, owedCallStep, reaperTakes } from "./call-outcome-sweep.ts
 import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 import { noticeGate } from "./call-launch.ts";
 
 // ── Signature ──────────────────────────────────────────────────────────────
