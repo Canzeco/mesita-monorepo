@@ -1,6 +1,6 @@
 # Where a profile is managed
 
-A place profile has one editor: the place's page in Mesita Business (`business.mesita.ai/places/[id]/…`). The place's owner and editors use it, and Mesita staff use the same screens, with staff-only cards added. The admin console finds places and works on many at once, and shows the vocabularies on Configurations › Atlas, but it has no profile editor of its own.
+A place profile has one editor: the place's page in Mesita Business (`business.mesita.ai/places/[id]/…`). The place's owner and editors use it (a viewer sees it and changes nothing), and Mesita staff use the same screens, with staff-only cards added. The admin console finds places and works on many at once, and shows the vocabularies on Configurations › Atlas, but it has no profile editor of its own.
 
 ## The place's page in Business
 
@@ -8,7 +8,7 @@ Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds
 
 **Reading.** The page reads the profile only through `business-place-get`, whose shared reader is `_shared/places/place-overview.ts`. It answers the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, the view threshold for auto-enrich and `profile_stats` (how many members viewed and saved the place). It does not read `place_categories`: the Google category line shows the slug in words, so the read never fails on that table.
 
-**Saving.** Every save goes through `business-place-update` and the shared save `_shared/places/place-update-apply.ts`. The owner and editors write only the fields a guest reads; a super-admin writes every editable field ([who writes each field](profile-spec.md)). A save that changes the Instagram or Facebook link then runs Update Reviews in the background.
+**Saving.** Every save goes through `business-place-update` and the shared save `_shared/places/place-update-apply.ts`. The owner and editors write only the fields a guest reads, a viewer is refused (403 `viewer_only`); a super-admin writes every editable field ([who writes each field](profile-spec.md)). A save that changes the Instagram or Facebook link then runs Update Reviews in the background.
 
 **The Profile tab** holds:
 
@@ -18,7 +18,7 @@ Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds
 - **Photos** and **Profile picture** ([the gallery](gallery-and-photos.md)).
 - **Google Reviews**: stars, counts and the stored reviews. The old `/reviews` address redirects here.
 
-**The Admin tab** is staff only; an owner who opens it lands on Profile. It holds Verification and Team ([Managers](../managers/README.md), [Verifications](../verifications/README.md)), then Scores, **Profile States**, **Place States**, **Special actions**, **Links Found**, Foursquare, the Rush table, Embedding and Metadata. Special actions are the five writes Mesita runs on one place: Enrich (`business-place-enrich`), Fast Update (`business-place-google-update`), Deep Update (the Reviews Sync), Enable and Disable (`business-place-listed-set`; Disable asks to confirm). There is no step-by-step enrichment card; each run's stamps stay in `place_enrichment_events`. The states are explained in [the state of a place](place-states.md).
+**The Admin tab** is staff only; an owner who opens it lands on Profile. It holds, in one column, Scores, **Profile States**, **Place States**, **Special actions**, **Links Found**, Foursquare, the Rush table, then Verification and Team ([Managers](../managers/README.md), [Verifications](../verifications/README.md)), then Embedding and Metadata (`sections/AdminSection.tsx`). Special actions are the five writes Mesita runs on one place: Rebuild (`business-place-enrich`; on a place already built it asks to confirm), Fast Update (`business-place-google-update`), Deep Update (the Reviews Sync), Enable and Disable (`business-place-listed-set`; Disable asks to confirm). There is no step-by-step enrichment card; each run's stamps stay in `place_enrichment_events`. The states are explained in [the state of a place](place-states.md).
 
 ## Admin › Multiple Places
 
