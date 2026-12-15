@@ -257,6 +257,12 @@ const activitySchema = z
     sex: row.person?.sex ?? null,
   }));
 
+/** A guest says the place closed (MESITA-7097). Staff check it; nothing
+ *  changes on its own. A second report is the first. */
+export async function reportPlaceClosed(placeId: string): Promise<void> {
+  await callEdge("consumer-place-report", { place_id: placeId }, z.object({}), { mutation: true });
+}
+
 /** Who viewed or liked this place, newest first. */
 export function listPlaceActivity(placeId: string, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<PlaceActivityPage> {
   return callEdge(

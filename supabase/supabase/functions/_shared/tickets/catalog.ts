@@ -113,7 +113,7 @@ export const TICKET_CATALOG = {
     // Opened: the guests' credit is off the ledger, the place has not paid.
     { key: "waiting", label: "Waiting for the place", color: "amber", final: false, to: ["place_paid", "cancelled"] },
     // The place's transfer arrived; Mesita is paying the guests.
-    { key: "place_paid", label: "Place paid", color: "blue", final: false, to: ["completed"] },
+    { key: "place_paid", label: "Refunding", color: "blue", final: false, to: ["completed"] },
     // Every guest was paid. On a guest's own row: they were.
     { key: "completed", label: "Completed", color: "green", final: true, to: [] },
     // Staff took it back before the place paid; the guests have their credit again.

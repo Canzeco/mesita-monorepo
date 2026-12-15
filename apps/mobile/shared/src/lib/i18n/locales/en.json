@@ -1489,7 +1489,14 @@
     },
     "now": "Now",
     "todayAt": "Today {{time}}",
-    "answer": "Answer"
+    "answer": "Answer",
+    "refund": {
+      "title": "Refund of {{amount}}",
+      "body": "{{place}} closed. Mesita pays you back the credit you had there by bank transfer. We'll contact you to arrange it.",
+      "paid": "{{place}} closed. Mesita paid you back the credit you had there by bank transfer.",
+      "ok": "OK",
+      "line": "Place closed"
+    }
   },
   "place": {
     "photos": {
@@ -1523,7 +1530,13 @@
       "instagramSub": "Send a direct message"
     },
     "report": {
-      "thanks": "Thanks for letting us know"
+      "thanks": "Thanks for letting us know",
+      "title": "Report as closed",
+      "sub": "Tell us if this place closed for good",
+      "ask": "Is {{place}} closed for good?",
+      "askSub": "We check every report before anything changes.",
+      "send": "Yes, it closed",
+      "failed": "Couldn't send that. Try again."
     },
     "spoken": {
       "reserve": "Reserve a table",

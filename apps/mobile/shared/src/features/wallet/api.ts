@@ -117,6 +117,18 @@ const purchaseSchema = z.object({
 });
 export type WalletPurchase = z.infer<typeof purchaseSchema>;
 
+/** MESITA-7097: what a closed place owes the guest, paid by Mesita. */
+const refundSchema = z.object({
+  refund_id: z.string(),
+  place_id: z.string().catch(""),
+  amount_cents: z.number().catch(0),
+  currency: z.string().catch("mxn"),
+  created_at: z.string().catch(""),
+  paid_at: z.string().nullish().catch(null),
+  ticket_status: z.string().nullish().catch(null),
+  place: z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
+});
+
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
@@ -130,6 +142,8 @@ const walletSchema = z.object({
   gifts: z.array(giftSchema).catch([]),
   /** MESITA-6776: absent from an older server: none. */
   purchases: z.array(purchaseSchema).catch([]),
+  /** MESITA-7097: absent from an older server: none. */
+  refunds: z.array(refundSchema).catch([]),
 });
 /** The wallet as consumer-wallet-get answers it, parsed once. */
 export type WalletRead = z.infer<typeof walletSchema>;
@@ -352,6 +366,8 @@ const ENTRY_KEY: Record<string, string> = {
   story: "tickets.entry.story",
   reversal: "tickets.entry.refund",
   refund: "tickets.entry.refund",
+  // A closed place's refund ticket took the credit (MESITA-7097).
+  closure: "tickets.entry.refund",
   gift_out: "tickets.entry.giftOut",
   gift_in: "tickets.entry.giftIn",
 };

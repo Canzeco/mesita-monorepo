@@ -24,7 +24,7 @@ The switch is **off**. Mesita's platform is a US account, and Stripe refused an 
 
 `_shared/integrations/stripe/stripe.ts` is the one Stripe client and the one place that decides the mode. There are two switches, one per universe:
 
-- `PAYMENTS_STRIPE_MODE`: money on places' connected accounts (vouchers, bills, bids, refunds, closure refunds).
+- `PAYMENTS_STRIPE_MODE`: money on places' connected accounts (vouchers, bills, bids, refunds).
 - `STRIPE_MODE`: Premier and the platform prices, on Mesita's own account ([Premier](../premier/README.md), [Pricing](../pricing/README.md)).
 
 Anything but exactly `live` is test. Live also needs `STRIPE_ALLOW_LIVE=true`; without it the live key is refused, and a mode never falls through to the other mode's key. The keys are `STRIPE_SECRET_KEY_TEST` / `_LIVE` and `STRIPE_PUBLISHABLE_KEY_TEST` / `_LIVE` ([Operations](../operations/README.md)). Only Pato flips the switches; agents never do.

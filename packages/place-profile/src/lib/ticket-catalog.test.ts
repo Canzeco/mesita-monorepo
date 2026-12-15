@@ -67,8 +67,9 @@ describe("canMove", () => {
       }
     }
     // Declined, Cancelled, Expired, Completed · Completed, Cancelled · Failed, Refunded · Received, Taken back
-    // · Completed, Expired, Cancelled, Failed, Taken by another place.
-    expect(finals).toBe(15);
+    // · Completed, Expired, Cancelled, Failed, Taken by another place
+    // · Completed, Cancelled (refund).
+    expect(finals).toBe(17);
   });
 
   it("allows the moves the flows make and no others", () => {
