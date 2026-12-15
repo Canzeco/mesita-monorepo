@@ -9,7 +9,7 @@ import { vectorLiteral } from "./embedding.ts";
 import { capPresentation, PRESENTATION_MAX } from "./google-spine.ts";
 import { closesAtFromPeriods, type GooglePeriod, weeklyHoursFromPeriods } from "./hours.ts";
 import { defaultImageKnobs } from "./images.ts";
-import { resolverInput } from "./links.ts";
+import { resolverInput } from "./links-resolver.ts";
 import { openaiParams } from "./openai-params.ts";
 
 type Fixture = {

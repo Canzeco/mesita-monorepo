@@ -15,7 +15,8 @@ import {
   type ImageKnobs,
   type PhotoAnalysis,
 } from "./images.ts";
-import { discoverLinks, LINK_FIELDS, linkCounts, type LinkField } from "./links.ts";
+import { discoverLinks } from "./links.ts";
+import { LINK_FIELDS, linkCounts, type LinkField } from "./links-fields.ts";
 import { closesAtFromPeriods } from "./hours.ts";
 import { fetchDraftSync } from "./draft-sync.ts";
 import { scoutPlace } from "./scout.ts";

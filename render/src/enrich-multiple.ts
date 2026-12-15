@@ -1,7 +1,7 @@
 import { task, type TaskContext } from "@renderinc/sdk/workflows";
 import { enrichSinglePlace } from "./enrich-single.ts";
 import { AT_ONCE, NO_RETRY, PLACES_TIMEOUT_SECONDS, type EnrichJob } from "./enrich.ts";
-import { FIRECRAWL_FLOOR, firecrawlRemainingCredits } from "./links.ts";
+import { FIRECRAWL_FLOOR, firecrawlRemainingCredits } from "./links-firecrawl.ts";
 import { runLog, thrownMessage } from "./run-log.ts";
 import { placesTheWaveDidNotFinish, runWaves } from "./wave-stop.ts";
 import { stopEnriching } from "./write-place.ts";
