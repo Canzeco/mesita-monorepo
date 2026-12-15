@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-export type TeamAction =
+type TeamAction =
   | "owner_transfer"
   | "member_remove"
   | "member_role"

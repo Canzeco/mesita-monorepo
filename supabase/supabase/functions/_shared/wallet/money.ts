@@ -112,7 +112,7 @@ export const BONUS_WAIT_SEC = 3 * 60 * 60;
  *  already in hand does not bid to cut it. */
 export const BID_BONUS_WAIT_SEC = 60 * 60;
 
-export type VoucherEntry = {
+type VoucherEntry = {
   /** What the guest pays, in centavos. */
   price_cents: number;
   /** The bonus on top, in basis points of the price: the fallback when the
@@ -247,7 +247,7 @@ export const VOUCHER_PRICE_MULT_FIELDS = {
   voucher_1000: "medium_price_mult",
   voucher_5000: "big_price_mult",
 } as const satisfies Record<MoneyVoucherKey, string>;
-export type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[MoneyVoucherKey];
+type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[MoneyVoucherKey];
 
 /** The package row's price columns as they are stored (MESITA-5551). */
 export type VoucherPriceRow = {

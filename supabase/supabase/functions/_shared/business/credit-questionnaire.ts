@@ -242,7 +242,7 @@ export type StoredAnswer = { key: string; label: string; value: AnswerValue; dis
 /** place_credit_lines.questionnaire: every question of the day, in order. */
 export type StoredQuestionnaire = StoredAnswer[];
 
-export type QuestionnaireReason =
+type QuestionnaireReason =
   | "not_an_object"
   | "unknown_question"
   | "missing"
@@ -252,7 +252,7 @@ export type QuestionnaireReason =
   | "out_of_range"
   | "not_an_option";
 
-export type QuestionnaireError = {
+type QuestionnaireError = {
   ok: false;
   code: "bad_questionnaire";
   /** The question's key; null when the answers are not an object. */

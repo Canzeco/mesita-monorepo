@@ -24,7 +24,7 @@ import type { RefillCheck } from "./premier-purchase.ts";
 import { REFILL_REFUSED } from "./premier-purchase.ts";
 import { placeManagedByOwner, type UpgradeFunnel, upgradeNext } from "./upgrade-funnel.ts";
 
-export type UpgradeStartDeps = {
+type UpgradeStartDeps = {
   place: (placeId: string) => Promise<RefillCheck>;
   seats: (placeId: string) => Promise<ManagerRow[]>;
   claimGated: () => Promise<boolean>;

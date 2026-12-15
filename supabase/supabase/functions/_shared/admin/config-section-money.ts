@@ -68,7 +68,7 @@ import {
   type SectionWriteContext,
 } from "./config-section-base.ts";
 
-export type MoneySection = {
+type MoneySection = {
   buying_paused: boolean;
   guest_pay_window_minutes: number;
   express_wallets: ExpressWallet[];
@@ -103,7 +103,7 @@ export type MoneyFxRow =
   | { quote: string; rate: string; rate_date: string }
   | { quote: string; rate: null; rate_date: null; error: string };
 
-export type MoneyFxReader = (admin: SupabaseClient) => Promise<MoneyFxRow[]>;
+type MoneyFxReader = (admin: SupabaseClient) => Promise<MoneyFxRow[]>;
 
 const FX_UNREADABLE = "Exchange rate unavailable, try again later";
 export const FX_NONE_STORED = "No exchange rate stored yet. One is stored when a credit line is previewed or signed.";
@@ -148,7 +148,7 @@ export function moneySectionFrom(raw: unknown): MoneySection {
   };
 }
 
-export type MoneyChanges =
+type MoneyChanges =
   | { ok: true; changes: Partial<MoneySection> }
   | { ok: false; error: string };
 

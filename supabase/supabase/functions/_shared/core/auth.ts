@@ -34,7 +34,7 @@ export function readEFEnv():
 
 // What a PUBLIC read endpoint needs: the URL and the anon key
 // (RLS-restricted reads, no service-role writes, no internal invokes).
-export type AnonEnv = { url: string; anonKey: string };
+type AnonEnv = { url: string; anonKey: string };
 
 // ─── User auth ──────────────────────────────────────────────────────
 

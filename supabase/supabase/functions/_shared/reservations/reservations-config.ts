@@ -26,7 +26,7 @@ function coerceTestCallTarget(v: unknown): TestCallTarget {
 // Abuse/cost guards (eng-review 2026-08-04): every unit of abuse here is a real
 // metered phone call, so the doors are capped. Knobs, not constants — tunable
 // from the admin Reservations Config page; enforcement lives in the EFs.
-export type ReservationLimits = {
+type ReservationLimits = {
   /** Reschedules per ticket per day — each one resets call_attempts (= buys place calls). */
   reschedulesPerTicketPerDay: number;
   /** Outbound PLACE calls per place per day (booking + notices), any ticket. */
@@ -40,7 +40,7 @@ export const LIMITS_SEED: ReservationLimits = {
   killSwitch: false,
 };
 
-export type ReminderConfig = {
+type ReminderConfig = {
   /** OFF by default — +1 call per confirmed reservation; flipped deliberately. */
   enabled: boolean;
 };

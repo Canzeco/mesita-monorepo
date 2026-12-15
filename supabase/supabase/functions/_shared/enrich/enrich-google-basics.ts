@@ -147,7 +147,7 @@ export type GoogleBasics = {
   google_tags: string[];
 };
 
-export type GoogleBasicsResult =
+type GoogleBasicsResult =
   // `primaryType` is the raw Google Places (New) primary type (e.g.
   // "cocktail_bar"). Returned alongside `basics` — NOT inside it — because it's
   // a sourcing-gate signal (see _shared/discovery/sourcing.ts), not a persisted column.
@@ -193,7 +193,7 @@ function validatedGoogleReviews(
 // Fetch + assemble the Google identity spine for a placeId. Mirrors the old
 // atlas-seed-place's pre-insert logic exactly (including the spine-incomplete
 // rejection), minus any DB work.
-export type GoogleBasicsOpts = {
+type GoogleBasicsOpts = {
   /** How many Google media URLs to resolve. Create asks for 1 (the hero
    *  thumb). Enrich research keeps the full gallery. */
   maxPhotos?: number;

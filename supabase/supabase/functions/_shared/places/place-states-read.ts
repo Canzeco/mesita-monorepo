@@ -27,7 +27,7 @@ import { isLiveManager } from "../business/place-access.ts";
 
 /** What business-payments-get returns, minus what the table never
  *  shows (the contract text). */
-export type PaymentsFacts = {
+type PaymentsFacts = {
   account: AccountView;
   settings: PaymentSettings;
   contract: { signed: boolean };
@@ -45,7 +45,7 @@ export type PlaceStatesFacts = {
   payments: PaymentsFacts | null;
 };
 
-export type PlaceStatesRead = {
+type PlaceStatesRead = {
   facts: Map<string, PlaceStatesFacts>;
   /** The admin console's three-value Stripe (MESITA-3395), from the same
    *  account read; absent for a place whose account read failed. */

@@ -80,7 +80,7 @@ export type PurchaseRow = PurchaseStatusRow & {
 export const FAILED_PURCHASE_SHOWN_MS = 7 * 24 * 60 * 60_000;
 
 /** A purchase with no credit yet, as Tickets › Vouchers lists it. */
-export type PurchaseTicket = {
+type PurchaseTicket = {
   purchase_id: string;
   place_id: string;
   voucher: string | null;

@@ -140,7 +140,7 @@ export async function purchaseStatus(
   return status;
 }
 
-export type CancelResult = { result: "cancelled" | "credited" } | { result: "in_progress" };
+type CancelResult = { result: "cancelled" | "credited" } | { result: "in_progress" };
 
 /** The guest's "Pay by card instead": cancel the PaymentIntent on the place's
  *  account FIRST, then release the row only when Stripe says canceled. A

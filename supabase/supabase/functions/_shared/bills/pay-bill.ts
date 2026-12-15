@@ -51,7 +51,7 @@ import { bearerToken, isAnonymousBearer, verifyBearer } from "../core/auth.ts";
 /** A ticket's whole life (MESITA-5236). */
 export const TICKET_MIN = 10;
 
-export type BillStatus = "open" | "sent" | "accepted" | "declined" | "paid" | "cancelled" | "expired";
+type BillStatus = "open" | "sent" | "accepted" | "declined" | "paid" | "cancelled" | "expired";
 /** What both screens read. */
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
 
@@ -119,9 +119,9 @@ export type BillRow = {
   cancel_reason?: string | null;
 };
 
-export type EndedBy = "guest" | "waiter" | "timer";
+type EndedBy = "guest" | "waiter" | "timer";
 /** Who ends a ticket through endTicket. */
-export type EndBy = EndedBy | "left:guest" | "left:waiter";
+type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 export const BILL_COLUMNS =
   "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, guest_away_until, waiter_away_until, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
@@ -303,7 +303,7 @@ export function mintPayCode() {
 
 // ── Reading what arrives ────────────────────────────────────────────────────
 
-export type OpenBy = { kind: "token"; token: string } | { kind: "again"; billId: string };
+type OpenBy = { kind: "token"; token: string } | { kind: "again"; billId: string };
 
 export function readOpenBy(b: Record<string, unknown>): OpenBy | null {
   if (b.again_bill_id !== undefined) return isUuid(b.again_bill_id) ? { kind: "again", billId: b.again_bill_id } : null;
@@ -342,7 +342,7 @@ export async function billStaff(
 
 /** Whose QR or bill a waiter door acts on: the QR's token hash, the bill, or
  *  the bill's guest already read. */
-export type BillGuestBy = { codeHash: string } | { billId: string } | { consumerId: string };
+type BillGuestBy = { codeHash: string } | { billId: string } | { consumerId: string };
 
 /** The guest of `by`, or null when there is none (an expired QR, no bill). */
 async function readBillGuest(admin: SupabaseClient, by: BillGuestBy): Promise<string | null> {
@@ -482,7 +482,7 @@ export async function awayBill(admin: SupabaseClient, billId: string, side: "gue
   return typeof r.away_until === "string" ? r.away_until : null;
 }
 
-export type EndResult =
+type EndResult =
   | { ok: true; outcome: "ended" | "already"; endedBy: EndedBy | null; leftBy: "guest" | "waiter" | null }
   | { ok: false; code: "paid" | "confirming" | "live" | "forbidden" | "gone" | "try_again" | "bad_request"; tabId?: string | null };
 

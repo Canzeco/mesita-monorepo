@@ -29,7 +29,7 @@ import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/ema
 export type EmailLanguage = "en" | "es-MX" | "pt-BR";
 
 /** The fields of a decided line the email reads. */
-export type DecidedLine = {
+type DecidedLine = {
   id: string;
   place_id: string;
   place_name: string | null;
@@ -119,7 +119,7 @@ function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): {
   return { subject: t.subject(vars), text: t.text(vars) };
 }
 
-export type NotifyOutcome = EmailResult | { status: "skipped"; reason: "not_decided" | "read_failed" };
+type NotifyOutcome = EmailResult | { status: "skipped"; reason: "not_decided" | "read_failed" };
 
 const TAG = "[credit-line-notify]";
 

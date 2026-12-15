@@ -26,7 +26,7 @@ export type SearchClues = {
   party_size?: number;
 };
 
-export type SearchableTicket = TicketNameParts & { reserved_at: string; party_size: number; state: string };
+type SearchableTicket = TicketNameParts & { reserved_at: string; party_size: number; state: string };
 
 // ── Names ────────────────────────────────────────────────────────────────────
 
@@ -273,7 +273,7 @@ const W = { name: 3, date: 2, time: 1.5, party: 1 };
 /** Below this share of the possible score a ticket is not offered at all. */
 export const MATCH_FLOOR = 0.55;
 
-export type RankedTicket<T> = { ticket: T; score: number };
+type RankedTicket<T> = { ticket: T; score: number };
 
 /** A word fit at or above this is the same name (spelled or heard alike). */
 const SAME_WORD = 0.95;

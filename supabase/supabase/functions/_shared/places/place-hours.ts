@@ -1,4 +1,4 @@
-export type HoursRange = { open: string; close: string };
+type HoursRange = { open: string; close: string };
 
 export type DayKey =
   | "monday"

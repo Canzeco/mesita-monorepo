@@ -20,7 +20,7 @@ import type { MapConfig } from "./discovery-config.ts";
 import { popularity, POPULARITY_HALF_REVIEWS_DEFAULT } from "./pipeline-signals.ts";
 import { type EligibilityResult, familiesForGoogleType } from "./sourcing.ts";
 
-export type ListedMapRow = {
+type ListedMapRow = {
   google_place_id?: string | null;
   google_stars_overall?: number | null;
   google_review_count?: number | null;
@@ -50,7 +50,7 @@ export function listedClearsMapPopularity(
   return score >= map.minPopularity;
 }
 
-export type MapPlaceSignals = {
+type MapPlaceSignals = {
   primaryType: string | null;
   rating: number | null;
   reviewCount: number | null;

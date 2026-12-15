@@ -53,7 +53,7 @@ export type GuestVisit = {
   part_payment_ids: string[];
 };
 
-export type ListVisitsResult =
+type ListVisitsResult =
   | { ok: true; visits: GuestVisit[]; truncated: boolean }
   | { ok: false; error: string };
 

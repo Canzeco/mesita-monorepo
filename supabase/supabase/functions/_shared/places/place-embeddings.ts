@@ -128,7 +128,7 @@ async function synthesizePlaceEmbeddingText(
   return clampToWordLimit(text);
 }
 
-export type PlaceEmbeddingWrite = {
+type PlaceEmbeddingWrite = {
   embedding: number[];
   text: string;
 };
@@ -139,7 +139,7 @@ export type PlaceEmbeddingWrite = {
  * (MESITA-1253 audit): "create" = the front door, "update" = a profile edit
  * re-embedding in-process.
  */
-export type EmbeddingVia = "create" | "update";
+type EmbeddingVia = "create" | "update";
 
 // On-Update S2+S3 for one place. Every run regenerates the summary vector —
 // even if its text is unchanged.

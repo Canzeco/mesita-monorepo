@@ -681,7 +681,7 @@ export async function settleDueReservations(deps: SubDeps, limit: number): Promi
 
 // ── A payer closes their account ───────────────────────────────────────────
 
-export type RenewalsOff = { ok: true; turnedOff: number } | { ok: false; status: 500 | 503; code: string; error: string };
+type RenewalsOff = { ok: true; turnedOff: number } | { ok: false; status: 500 | 503; code: string; error: string };
 
 /** Before the account's tombstone: every Premier subscription the guest pays
  *  stops renewing (Stripe first, then the row); each paid year runs to its

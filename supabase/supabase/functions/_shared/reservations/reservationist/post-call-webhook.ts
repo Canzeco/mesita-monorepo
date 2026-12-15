@@ -131,7 +131,7 @@ export function logUrl(u: string | undefined): string {
 }
 
 /** One workspace webhook and what a sync run did to it, for the deploy log. */
-export type WebhookLogLine = {
+type WebhookLogLine = {
   webhook_id: string;
   name: string;
   url: string;

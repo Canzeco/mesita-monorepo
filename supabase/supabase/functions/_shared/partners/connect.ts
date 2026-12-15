@@ -147,7 +147,7 @@ function partnerStatus(row: PartnerRow | null, livemode: boolean): PartnerStripe
   return partnerStripeStatus(row);
 }
 
-export type PartnerDeps = {
+type PartnerDeps = {
   admin: SupabaseClient;
   /** Mesita's payments key as a client, or null when it is not set. */
   stripe: StripeCall | null;

@@ -8,7 +8,7 @@ import { readPlaces } from "../places/place-read.ts";
 
 const PARALLEL = 4;
 
-export type FoursquareSyncInput =
+type FoursquareSyncInput =
   | { kind: "one"; placeId: string; dryRun: boolean }
   | { kind: "batch"; after: unknown; limit: number; linked: boolean };
 

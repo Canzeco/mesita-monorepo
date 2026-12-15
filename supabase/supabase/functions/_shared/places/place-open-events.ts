@@ -10,7 +10,7 @@ const PLACE_OPEN_OUTCOMES = [
   "refused",
   "failed",
 ] as const;
-export type PlaceOpenOutcome = (typeof PLACE_OPEN_OUTCOMES)[number];
+type PlaceOpenOutcome = (typeof PLACE_OPEN_OUTCOMES)[number];
 
 export type PlaceOpenRecord = {
   googlePlaceId: string;

@@ -197,8 +197,8 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
 
 /** The values a sentence's slots take: amounts as moneyLabel wrote them, a
  *  day as the sender wrote it, a tier's English name. */
-export type PushTextSlot = "amount" | "bonus" | "date" | "tier" | "percent" | "minutes" | "credit" | "wait" | "count";
-export type PushTextValues = Partial<Record<PushTextSlot, string>>;
+type PushTextSlot = "amount" | "bonus" | "date" | "tier" | "percent" | "minutes" | "credit" | "wait" | "count";
+type PushTextValues = Partial<Record<PushTextSlot, string>>;
 
 /** One sentence in one language, its slots filled. A slot with no value is
  *  left as it is written, so a missing amount is visible in a test, never a

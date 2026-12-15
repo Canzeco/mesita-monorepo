@@ -3,7 +3,7 @@
 
 const MAX_ASSETS = 120;
 
-export type SourceKind = "google" | "website" | "instagram";
+type SourceKind = "google" | "website" | "instagram";
 
 export type PlaceImageAssetInput = {
   source?: SourceKind;
@@ -14,7 +14,7 @@ export type PlaceImageAssetInput = {
   source_metadata?: Record<string, unknown> | null;
 };
 
-export type AssetRow = {
+type AssetRow = {
   source: SourceKind;
   source_url: string;
   likes_count: number | null;

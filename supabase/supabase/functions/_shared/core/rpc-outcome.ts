@@ -2,7 +2,7 @@
 // jsonb {ok, code, …}. readOutcome reads that answer; anything else reads as
 // refused.
 
-export type RpcOutcome = { ok: boolean; code: string };
+type RpcOutcome = { ok: boolean; code: string };
 
 export function readOutcome(data: unknown): RpcOutcome {
   if (data && typeof data === "object" && !Array.isArray(data)) {

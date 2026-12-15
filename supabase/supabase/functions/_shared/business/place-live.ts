@@ -28,7 +28,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { publishToPlace } from "../core/realtime.ts";
 import { flagOn } from "../core/flags.ts";
 
-export type PlaceRowKind = "voucher" | "payment" | "bill" | "gift" | "reservation";
+type PlaceRowKind = "voucher" | "payment" | "bill" | "gift" | "reservation";
 
 const TABLE: Record<PlaceRowKind, string> = {
   voucher: "wallet_purchases",

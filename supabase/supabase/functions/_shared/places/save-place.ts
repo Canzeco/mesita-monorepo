@@ -61,14 +61,14 @@ export type PlacePayload = Record<string, unknown> & {
   google_name?: string;
 };
 
-export type SavedPlace = {
+type SavedPlace = {
   place_id: string;
   slug: string;
   name: string;
   state: string;
 };
 
-export type SavePlaceOutcome =
+type SavePlaceOutcome =
   | { ok: true; saved: SavedPlace }
   | { ok: false; status: number; body: Record<string, unknown> };
 

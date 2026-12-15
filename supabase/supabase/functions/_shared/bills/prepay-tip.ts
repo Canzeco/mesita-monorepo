@@ -3,8 +3,8 @@
 // credit never pays a tip, and what credits already paid was prepaid. Prepaid
 // credit earns no cashback, so what that part earned comes off the saving.
 
-export type PrepayOption = { voucher: string; price_cents: number; credit_cents: number };
-export type PrepayTip = PrepayOption & { saving_cents: number };
+type PrepayOption = { voucher: string; price_cents: number; credit_cents: number };
+type PrepayTip = PrepayOption & { saving_cents: number };
 
 /** The smallest voucher whose credit covers the part paid outside, else the
  *  biggest (its credit then covers a part). Null when it saves nothing. */

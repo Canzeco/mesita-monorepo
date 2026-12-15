@@ -70,7 +70,7 @@ function validated(patch: Record<string, unknown>): Record<string, unknown> {
 const EXPIRE_AFTER_MS = 4 * 3600_000;
 
 /** A ticket the expiry pass ended, as its guest call reads it. */
-export type SweptEnd = {
+type SweptEnd = {
   id: string;
   consumer_notify?: string | null;
   reserved_at?: string | null;

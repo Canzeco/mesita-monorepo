@@ -40,7 +40,7 @@ const ANSWER_MIN_MS = 15 * 60_000;
 /** A proposed time this close (or in the past) is refused. */
 const PROPOSED_MIN_LEAD_MS = 30 * 60_000;
 
-export type ChangeTicket = {
+type ChangeTicket = {
   id: string;
   place_id: string;
   state: string;
@@ -48,14 +48,14 @@ export type ChangeTicket = {
   party_size: number;
 };
 
-export type ChangeAsk = {
+type ChangeAsk = {
   new_date?: unknown;
   new_time?: unknown;
   new_party_size?: unknown;
   reason?: unknown;
 };
 
-export type ProposalVerdict =
+type ProposalVerdict =
   | {
     ok: true;
     /** The proposed time, or null when the time stays. */
@@ -163,7 +163,7 @@ export function proposePatch(
   };
 }
 
-export type OpenChange = {
+type OpenChange = {
   state: string;
   reserved_at: string;
   change_state: string | null;

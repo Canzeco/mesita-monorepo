@@ -32,7 +32,7 @@ export type AddStep = (typeof ADD_STEPS)[number];
 
 export type AddDoor = "consumer" | "business";
 
-export type StepCode = "written" | "replayed" | "not_yours" | "unknown_flow" | "invalid" | "failed";
+type StepCode = "written" | "replayed" | "not_yours" | "unknown_flow" | "invalid" | "failed";
 
 export type StepArgs = {
   flowId: string;
@@ -152,7 +152,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const ADD_FUNNEL_READ_CAP = 50_000;
 const ADD_FUNNEL_PAGE = 1000;
 
-export type AddFunnelWeek = {
+type AddFunnelWeek = {
   /** Monday 00:00 UTC that starts the week. */
   week_start: string;
   steps: Record<AddStep, number>;

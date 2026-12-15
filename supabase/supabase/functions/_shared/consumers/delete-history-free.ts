@@ -33,7 +33,7 @@ export function accountDeletedResponse(): Response {
   }, 410);
 }
 
-export type DeleteConsumerResult =
+type DeleteConsumerResult =
   | { ok: true; mode: "soft" | "hard" }
   | { ok: false; error: string; status?: number; code?: string };
 
@@ -260,7 +260,7 @@ async function detachStripeCustomers(
 /** How many closed guests' customers one sweep reads. */
 const SWEEP_SCAN = 1000;
 
-export type CustomerSweep = { deleted: number; kept: number; failed: number };
+type CustomerSweep = { deleted: number; kept: number; failed: number };
 
 /**
  * The rest of a close (MESITA-6477), run by cron-premier-sync: the Stripe

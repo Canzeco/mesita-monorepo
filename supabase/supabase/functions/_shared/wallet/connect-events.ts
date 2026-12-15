@@ -163,7 +163,7 @@ export function isConnectEvent(v: unknown): v is ConnectEvent {
 
 export type EventAnswer = { status: number; body: Record<string, unknown> };
 
-export type EventDeps = {
+type EventDeps = {
   admin: SupabaseClient;
   /** Mesita's own key: a disputed charge is read with the place's account
    *  as Stripe-Account. */

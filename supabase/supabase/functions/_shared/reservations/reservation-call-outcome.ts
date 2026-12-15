@@ -512,7 +512,7 @@ function awaitingLeg(
 
 // ── The decision (pure) ────────────────────────────────────────────────────
 
-export type LegDecision = {
+type LegDecision = {
   patch: ReservationPatch;
   /** A Me › Notifications row the guest must get. */
   notify?: ReservationOutcome;
@@ -1382,7 +1382,7 @@ export type OutcomeStore = {
   kickCallback(reservationId: string): Promise<void>;
 };
 
-export type ApplyResult =
+type ApplyResult =
   | { applied: true; reservationId: string; leg: Leg; state: string }
   | {
     applied: false;

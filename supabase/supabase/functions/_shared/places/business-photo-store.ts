@@ -19,7 +19,7 @@ export function photoTooLarge(maxMb: number, status = 400): Response {
   return json({ ok: false, code: "photo_too_large", max_mb: maxMb, error: `A photo can be up to ${maxMb} MB` }, status);
 }
 
-export type StorePhotoDeps = CheckDeps & {
+type StorePhotoDeps = CheckDeps & {
   /** The settings, when the door already read them for its body cap. */
   config?: EditionConfig;
   /** The sizes and the sweep, run after the answer. Tests pass a no-op. */

@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export type PlaceProfileStats = {
+type PlaceProfileStats = {
   viewed: number;
   saved: number;
 };

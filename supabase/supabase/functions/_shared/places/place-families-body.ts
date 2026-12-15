@@ -14,7 +14,7 @@
 import type { PlaceFamily } from "./categories.ts";
 import { FAMILIES_MAX } from "./families-infer.ts";
 
-export type FamilyKeysRefusal = {
+type FamilyKeysRefusal = {
   ok: false;
   code: "invalid_family_keys" | "too_many_families" | "unknown_family";
   error: string;
@@ -22,7 +22,7 @@ export type FamilyKeysRefusal = {
   slugs?: string[];
 };
 
-export type FamilyKeysRead =
+type FamilyKeysRead =
   | { ok: true; keys: string[] | null }
   | { ok: false; status: 400; body: FamilyKeysRefusal };
 

@@ -48,7 +48,7 @@ export type ModerationResult =
   | { ok: true; flagged: ModerationCategory[] }
   | { ok: false; reason: string };
 
-export type ModerationDeps = { apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number };
+type ModerationDeps = { apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number };
 
 /** Ask OpenAI about one photo or one text. `flagged` lists every category it
  *  answered true for, known names only. */

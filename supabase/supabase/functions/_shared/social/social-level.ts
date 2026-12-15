@@ -13,8 +13,8 @@
 // consumer_social_level, which decides who the feed returns.
 
 const SOCIAL_LEVELS = ["private", "public", "instagram"] as const;
-export type SocialLevel = typeof SOCIAL_LEVELS[number];
-export type SocialLock = "minor" | "no_birth_year" | null;
+type SocialLevel = typeof SOCIAL_LEVELS[number];
+type SocialLock = "minor" | "no_birth_year" | null;
 
 const ADULT_YEARS = 19;
 

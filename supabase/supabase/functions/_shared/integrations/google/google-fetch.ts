@@ -9,7 +9,7 @@
  *  answer in 1-3 s; 10 s is a stall, not a slow page. */
 const GOOGLE_TIMEOUT_MS = 10_000;
 
-export type GoogleFetchInit = {
+type GoogleFetchInit = {
   /** Sent as `X-Goog-Api-Key`. The legacy Maps web services (Geocoding,
    *  Time Zone) carry the key in the URL instead and leave this out. */
   apiKey?: string;

@@ -168,7 +168,7 @@ type GuardClient = { rpc: (fn: string, args: Record<string, unknown>) => Promise
 /** What the cap says about one attempt. `down` is a guard that could not
  *  answer: the lookup is NOT made then (MESITA-6198: the cap guards guessing,
  *  so a failed read fails closed; the lookup would need the same database). */
-export type GuardVerdict = "open" | "capped" | "down";
+type GuardVerdict = "open" | "capped" | "down";
 
 /** Counts this attempt in the bucket and checks its cap in ONE call, before
  *  the lookup (wallet_gift_link_guard, under the bucket's lock): parallel

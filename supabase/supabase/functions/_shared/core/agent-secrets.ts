@@ -14,7 +14,7 @@ export const AGENT_SECRET = {
   tool: "agents_tool_secret",
   postCall: "elevenlabs_post_call_webhook_secret",
 } as const;
-export type AgentSecretName = typeof AGENT_SECRET[keyof typeof AGENT_SECRET];
+type AgentSecretName = typeof AGENT_SECRET[keyof typeof AGENT_SECRET];
 
 /**
  * What the deployed agent tool door reads. Every refusal of a tool call
@@ -34,7 +34,7 @@ export type AgentSecretName = typeof AGENT_SECRET[keyof typeof AGENT_SECRET];
 export const AGENT_TOOL_DOOR_VERSION = 3;
 
 /** `secret` is "" when Vault holds none under that name. */
-export type AgentSecretRead =
+type AgentSecretRead =
   | { ok: true; secret: string; ref: string }
   | { ok: false; error: string };
 

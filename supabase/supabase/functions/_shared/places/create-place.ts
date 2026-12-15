@@ -102,7 +102,7 @@ export type CreatedPlace = {
 // while the place's first build runs (MESITA-6926): the place answers state
 // `building` and opens once it is `active`. False when the build could not
 // start, so Create published the door profile at once.
-export type EnrichmentSummary = {
+type EnrichmentSummary = {
   photoCount: number;
   building: boolean;
 };

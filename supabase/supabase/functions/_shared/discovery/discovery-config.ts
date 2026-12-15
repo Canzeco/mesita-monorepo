@@ -271,7 +271,7 @@ export const MIX_BOUNDS = {
 /** Told about every stored value the normalizer could not keep as is: out
  *  of bounds (clamped), not a number, or null where a number is required
  *  (DX-f, L-1). `key` is the dotted path. */
-export type OnClamp = (key: string, raw: unknown) => void;
+type OnClamp = (key: string, raw: unknown) => void;
 
 /**
  * The Deep pipeline (MESITA-2327): open-ended discovery over Mesita Places by
@@ -1086,7 +1086,7 @@ export function normalizeDiscoveryConfig(raw: unknown, onClamp?: OnClamp): Disco
 
 /** A config read with its row's `updated_at` (the rank response's
  *  `updatedAt`, DX-b) and every value the normalizer replaced. */
-export type LoadedDiscoveryConfig = {
+type LoadedDiscoveryConfig = {
   cfg: DiscoveryConfig;
   updatedAt: string | null;
   clamped: Array<{ key: string; raw: unknown }>;

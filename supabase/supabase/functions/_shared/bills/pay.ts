@@ -47,7 +47,7 @@ const PAYMENT_COLUMNS =
 
 /** The place's two marks beside its name (MESITA-3321): the Premier tier
  *  (red) and the Mesita Payments mark (green). */
-export type PlaceMarksView = { tier: number | null; mesita_pay: boolean };
+type PlaceMarksView = { tier: number | null; mesita_pay: boolean };
 
 /** What the guest's Pay page shows for one of their payments: the proof
  *  (once paid), the seen stamp, the status as it stands (a refund reads

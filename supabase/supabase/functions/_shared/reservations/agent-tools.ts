@@ -100,7 +100,7 @@ export function placeOwnsTicket(
   return !!place && (sameLine(place.phone, callerPhone) || sameLine(place.reservation_target, callerPhone));
 }
 
-export type CallerPlace = {
+type CallerPlace = {
   id: string;
   name: string | null;
   phone: string | null;
@@ -368,7 +368,7 @@ export async function ticketsOfPlace(
 const LIVE_STATES = ["pending", "confirmed"] as const;
 
 /** What a cancel door answers, before or after its write (MESITA-5919). */
-export type CancelOutcome =
+type CancelOutcome =
   | { kind: "cancelled"; noticeArmed: boolean }
   | { kind: "already" }
   | { kind: "refused"; code: "final" | "passed"; error: string }

@@ -21,10 +21,10 @@ import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { creditStillOwed, spentShortfall } from "../admin/money-issues.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
-export type RefundKind = "purchase" | "payment";
-export type RefundRow = PurchaseRow & PaymentRow;
+type RefundKind = "purchase" | "payment";
+type RefundRow = PurchaseRow & PaymentRow;
 
-export type RefundOptions = {
+type RefundOptions = {
   /** Business: only this place's rows (the read filters by it and re-checks it). */
   placeId?: string;
   /** Business: a partial refund; admin refunds in full. */

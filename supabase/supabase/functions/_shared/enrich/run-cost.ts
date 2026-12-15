@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { RUN_TRIGGERS, type RunTrigger } from "./enrich-triggers.ts";
 
-export type RunCostStep = { step: string; vendor: string; usd: number; calls: number };
+type RunCostStep = { step: string; vendor: string; usd: number; calls: number };
 export type RunCost = {
   startedAt: string;
   pricesReadOn: string | null;
@@ -17,7 +17,7 @@ export type RunCost = {
   /** What queued the run; Render echoes the job's. A body without one is a Run now. */
   trigger: RunTrigger;
 };
-export type RunOutcome = "succeeded" | "failed" | "abandoned";
+type RunOutcome = "succeeded" | "failed" | "abandoned";
 
 // numeric(8,4) holds at most 9999.9999.
 const MAX_USD = 9999.9999;

@@ -81,7 +81,7 @@ export type ReservationNotice = {
   placePhotos: unknown;
 };
 
-export type ReservationNotificationRow = {
+type ReservationNotificationRow = {
   consumer_id: string;
   kind: (typeof RESERVATION_NOTIFICATION_KINDS)[number];
   payload: Record<string, string>;

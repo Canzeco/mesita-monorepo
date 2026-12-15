@@ -42,7 +42,7 @@ export type RunRow = {
   usageTotalUsd: number | null;
 };
 
-export type ScraperStats = {
+type ScraperStats = {
   key: string;
   actor: string;
   label: string;
@@ -174,7 +174,7 @@ export function aggregate(
   return { scrapers, other: { runs: other.runs, spendUsd: round(other.spendUsd, 4) } };
 }
 
-export type MonthUsage = {
+type MonthUsage = {
   cycleStart: string | null;
   cycleEnd: string | null;
   spendUsd: number | null;

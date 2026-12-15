@@ -12,7 +12,7 @@ import { AVATAR_BUCKET, avatarObjectPath, checkPhotoUrl, downloadPhoto, isInstag
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
 import { type CheckDeps, checkPhoto } from "../edition/check.ts";
 
-export type StoreDeps = {
+type StoreDeps = {
   admin: SupabaseClient;
   supabaseUrl: string;
   fetchImpl?: typeof fetch;

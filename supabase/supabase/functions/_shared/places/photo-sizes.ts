@@ -10,7 +10,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 export const PHOTO_WIDTHS = [160, 640, 1280] as const;
-export type PhotoWidth = (typeof PHOTO_WIDTHS)[number];
+type PhotoWidth = (typeof PHOTO_WIDTHS)[number];
 
 const QUALITY = 75;
 const FETCH_TIMEOUT_MS = 20_000;
@@ -35,7 +35,7 @@ function renderUrl(
   return `${base}/storage/v1/render/image/public/${bucket}/${path}?width=${width}&resize=contain&quality=${QUALITY}`;
 }
 
-export type PhotoSizesResult = { saved: number; errors: string[] };
+type PhotoSizesResult = { saved: number; errors: string[] };
 
 // Storage refuses bursts (render 429, "too many connections" on upload), and
 // an Enrich gallery is ten photos at once: sizes run two photos at a time,

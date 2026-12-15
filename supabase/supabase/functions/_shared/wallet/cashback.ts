@@ -47,7 +47,7 @@ export const CASHBACK_CAP_CENTS = 100_000;
 
 /** The line a bill falls in. The VIP two are deleted (MESITA-5455; retired
  *  since MESITA-5072, no entry ever named them in production). */
-export type CashbackLine = "welcome" | "returning";
+type CashbackLine = "welcome" | "returning";
 
 export type CashbackRates = {
   /** The one Cashback rate, every bill (MESITA-5124). */
@@ -99,7 +99,7 @@ export const CASHBACK_DEFAULTS: CashbackRates = {
 /** The five numbers Admin › Offers saves. */
 export const PACKAGE_FIELDS = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
 export type PackageField = (typeof PACKAGE_FIELDS)[number];
-export type PackageRates = Record<PackageField, number>;
+type PackageRates = Record<PackageField, number>;
 
 const pctText = (bps: number) => `${bps / 100}%`;
 

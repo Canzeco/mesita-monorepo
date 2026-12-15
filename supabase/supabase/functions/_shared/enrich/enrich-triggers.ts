@@ -90,7 +90,7 @@ export const RUN_TRIGGERS = [...TRIGGER_KEYS, "manual"] as const;
 export type RunTrigger = TriggerKey | "manual";
 
 /** Rough per-run spend, for the console's cost column. */
-export type CostTier = "free" | "low" | "high";
+type CostTier = "free" | "low" | "high";
 
 /**
  * ONE LADDER, ONE PLACE (docs/enrichment/ladder.md, triggers-and-pins.md).
@@ -231,7 +231,7 @@ export const TRIGGER_META: Record<
   },
 };
 
-export type TriggerRow = {
+type TriggerRow = {
   enabled: boolean;
   /**
    * Minimum hours between two runs of this trigger for the same place.
@@ -251,7 +251,7 @@ export type TriggerRow = {
   subprocesses: Record<SubprocessKey, boolean>;
 };
 
-export type EnrichmentTriggersConfig = Record<TriggerKey, TriggerRow>;
+type EnrichmentTriggersConfig = Record<TriggerKey, TriggerRow>;
 
 // A cell the operator does not get to decide, and why. Drives both the
 // normalizer and the console (which renders these locked, with the reason).
@@ -410,7 +410,7 @@ export async function loadEnrichmentTriggers(
  * source of truth, and this one would drift silently the first time a
  * subprocess is added.
  */
-export type EnrichmentTriggersMeta = {
+type EnrichmentTriggersMeta = {
   triggers: {
     key: TriggerKey;
     label: string;

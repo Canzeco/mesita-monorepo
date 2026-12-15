@@ -28,7 +28,7 @@ function usableTimezone(timezone: string | null | undefined): string {
   }
 }
 
-export type MonitorListInput = {
+type MonitorListInput = {
   place_id: string;
   kind: string;
   customer?: unknown;

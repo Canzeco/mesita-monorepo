@@ -6,7 +6,7 @@ import type { PhotoAnalysis } from "./photo-analysis.ts";
 import { readPhotoAnalyses } from "./photo-analysis.ts";
 import { readTaskSteps, type TaskSteps } from "./steps.ts";
 
-export type EnrichmentCommit =
+type EnrichmentCommit =
   | {
     ok: true;
     placeId: string;

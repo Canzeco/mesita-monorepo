@@ -13,7 +13,7 @@ import { writePlace } from "./place-doc.ts";
 import { readPlaces } from "./place-read.ts";
 import { runReviewsUpdate } from "./reviews-update.ts";
 
-export type UpdationAtCreate = { fastUpdate: boolean; deepUpdate: boolean };
+type UpdationAtCreate = { fastUpdate: boolean; deepUpdate: boolean };
 
 /** Which levels run at create: the ones whose first-after is 0 (and, for
  *  the Updates, switched on; MESITA-5288). */
@@ -40,7 +40,7 @@ export function anyAtCreate(due: UpdationAtCreate): boolean {
  *  the place already is a Fast Update's observation, so a due Fast Update
  *  stamps it instead of paying for a second call. `reviewPatch` is the
  *  google_* numbers create stored. */
-export type CreateObservation = { googlePlaceId: string; reviewPatch: Record<string, unknown> };
+type CreateObservation = { googlePlaceId: string; reviewPatch: Record<string, unknown> };
 
 /** Stamps source_sync.lastGoogleUpdateAt and the review snapshot from the
  *  create's own Google read. False when a write failed (the caller then runs

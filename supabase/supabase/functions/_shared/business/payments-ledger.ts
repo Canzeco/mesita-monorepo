@@ -118,7 +118,7 @@ export type PurchaseLedgerRaw = {
 };
 
 /** A wallet_payments row (a bill) as this read selects it. */
-export type BillLedgerRaw = {
+type BillLedgerRaw = {
   id: string;
   /** The bill's part charged to the card, without the tip. */
   card_cents: number;

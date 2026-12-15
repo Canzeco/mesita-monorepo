@@ -20,7 +20,7 @@ import type { ReservationPatch } from "./reservation-doc.ts";
 export const REMINDER_LEAD_MS = 3 * 3600_000;
 export const REMINDER_MAX_ATTEMPTS = 1;
 
-export type ReminderPark = Pick<ReservationPatch, "reminder_state" | "reminder_at">;
+type ReminderPark = Pick<ReservationPatch, "reminder_state" | "reminder_at">;
 
 /**
  * The instant the one reminder call may fire, or null when it cannot fit

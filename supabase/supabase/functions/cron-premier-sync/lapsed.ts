@@ -35,7 +35,7 @@ export const LAPSED_AFTER_MS = 3 * 60 * 60 * 1000;
  *  `scheduled` whose first charge (starts_at, Stripe's trial_end) is before
  *  it (MESITA-6488): a lost trial-end webhook leaves a paid year looking
  *  unbilled, which a cancel must never delete. */
-export type LapsedReader = (endedBefore: string, livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
+type LapsedReader = (endedBefore: string, livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
 
 export function lapsedReader(admin: SupabaseClient): LapsedReader {
   return async (endedBefore, livemode, limit) => {
@@ -64,7 +64,7 @@ export function lapsedReader(admin: SupabaseClient): LapsedReader {
   };
 }
 
-export type LapsedCounts = { reread: number; gone: number; failed: number };
+type LapsedCounts = { reread: number; gone: number; failed: number };
 
 function isGone(err: unknown): boolean {
   return err instanceof StripeError && (err.httpStatus === 404 || err.code === "resource_missing");

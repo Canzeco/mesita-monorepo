@@ -27,7 +27,7 @@ import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 
-export type AddRefusal =
+type AddRefusal =
   | "sign_in"
   | "category_not_on_mesita"
   /** Discovery's place rules (rating and popularity floors), as Create applies them. */
@@ -37,13 +37,13 @@ export type AddRefusal =
  *  code under `place_rules` (below_min_rating, below_min_reviews,
  *  below_min_popularity), or for an allowed add `paid` (its price) or
  *  `free`. */
-export type AddReason = AddRefusal | "paid" | "free" | string;
+type AddReason = AddRefusal | "paid" | "free" | string;
 
 /** A Discovery floor that refused the place: its code, its English words and
  *  the floor it missed. */
-export type PlaceRulesRefusal = { code: string; reason: string; min?: number };
+type PlaceRulesRefusal = { code: string; reason: string; min?: number };
 
-export type AddVerdict = {
+type AddVerdict = {
   canAdd: boolean;
   code: AddRefusal | null;
   /** One line the dialog shows under the title (English). */

@@ -51,7 +51,7 @@ export function codeInMessage(text: unknown): string | null {
 }
 
 /** One inbound message from the webhook body. */
-export type InboundDm = { senderId: string; text: string };
+type InboundDm = { senderId: string; text: string };
 
 /**
  * The guest-sent text messages in a webhook body. Echoes (Mesita's own

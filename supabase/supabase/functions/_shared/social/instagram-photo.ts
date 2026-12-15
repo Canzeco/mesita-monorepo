@@ -64,7 +64,7 @@ export function avatarObjectPath(url: string, supabaseUrl: string): string | nul
 }
 
 /** What the photo switch says, server-derived (the FINAL CONTRACT). */
-export type InstagramPhotoState =
+type InstagramPhotoState =
   | "not_live"
   | "off"
   | "kept"
@@ -73,7 +73,7 @@ export type InstagramPhotoState =
   | "pending"
   | "upload";
 
-export type PhotoStateFacts = {
+type PhotoStateFacts = {
   live: boolean;
   usePhoto: boolean;
   avatar: "none" | "upload" | "instagram";
@@ -90,7 +90,7 @@ export function photoState(f: PhotoStateFacts): InstagramPhotoState {
   return "pending";
 }
 
-export type CopyFacts = {
+type CopyFacts = {
   outcome: string;
   usePhoto: boolean;
   birthYear: number | null;
@@ -145,7 +145,7 @@ export function checkPhotoUrl(raw: string): URL | null {
   return host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net") ? u : null;
 }
 
-export type SniffedImage = { ext: "jpg" | "png" | "webp"; contentType: string };
+type SniffedImage = { ext: "jpg" | "png" | "webp"; contentType: string };
 
 /** The image type its first bytes show, or null. */
 export function sniffImage(b: Uint8Array): SniffedImage | null {
@@ -167,7 +167,7 @@ export function sniffImage(b: Uint8Array): SniffedImage | null {
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 const PHOTO_TIMEOUT_MS = 10_000;
 
-export type DownloadResult =
+type DownloadResult =
   | { ok: true; bytes: Uint8Array; image: SniffedImage }
   | { ok: false; reason: "bad_url" | "timeout" | "http" | "too_large" | "bad_type"; status?: number };
 

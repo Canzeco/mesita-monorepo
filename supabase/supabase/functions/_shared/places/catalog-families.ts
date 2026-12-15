@@ -136,7 +136,7 @@ export const CATALOG_FAMILY_SLUGS = [
   "casino",
 ] as const;
 
-export type CatalogFamilySlug = (typeof CATALOG_FAMILY_SLUGS)[number];
+type CatalogFamilySlug = (typeof CATALOG_FAMILY_SLUGS)[number];
 export type FamilyKey = CatalogFamilySlug | "undefined";
 
 export const CATALOG_FAMILIES: readonly {

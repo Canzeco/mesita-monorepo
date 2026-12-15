@@ -18,7 +18,7 @@
 
 import { stepDone, stepFailed, type StampableCrenupStep, type StepOutcome } from "./crenup-report.ts";
 
-export type TaskStepReport = { state: "completed" | "failed"; detail: string };
+type TaskStepReport = { state: "completed" | "failed"; detail: string };
 
 export type TaskSteps = Partial<Record<"serp" | "links", TaskStepReport>>;
 

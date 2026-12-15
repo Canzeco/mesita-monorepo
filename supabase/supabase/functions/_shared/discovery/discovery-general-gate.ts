@@ -40,7 +40,7 @@ export type FilterableQuery<T> = {
 /** The Pulsing state (`business_state`). Google's own label, verbatim. */
 export const OPERATIONAL = "OPERATIONAL";
 
-export type GeneralGateSignals = {
+type GeneralGateSignals = {
   /** OPERATIONAL | CLOSED_TEMPORARILY | CLOSED_PERMANENTLY | null. */
   businessStatus?: string | null;
 };

@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const CAME_BACK_DAYS = 30;
 
-export type CameBack = { guests: number; spent_cents: number; days: number };
+type CameBack = { guests: number; spent_cents: number; days: number };
 
 type Tab = { consumer_id: string | null; paid_at: string | null; credit_cents: number | null; cash_bill_cents: number | null; card_bill_cents: number | null };
 type Earned = { consumer_id: string; created_at: string };

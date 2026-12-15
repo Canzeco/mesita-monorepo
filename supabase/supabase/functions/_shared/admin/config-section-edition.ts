@@ -29,7 +29,7 @@ import { appConfigMissing, type ConfigSection, type SectionWriteContext } from "
 const REFUSALS_DAYS = 30;
 const REFUSALS_LATEST = 20;
 
-export type EditionRefusalRow = {
+type EditionRefusalRow = {
   id: string;
   created_at: string;
   user_id: string | null;
@@ -41,7 +41,7 @@ export type EditionRefusalRow = {
   categories: string[];
 };
 
-export type EditionRefusals = {
+type EditionRefusals = {
   days: number;
   /** Edits a check flagged in the window; null when the trail could not be read. */
   refused: number | null;

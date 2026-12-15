@@ -88,7 +88,7 @@ function readTickets(body: unknown, tokens: string[]): Delivery | null {
 }
 
 /** One device's copy of a push: its token and the message in its language. */
-export type DevicePush = { token: string; message: PushMessage };
+type DevicePush = { token: string; message: PushMessage };
 
 /** Three tries of the same body, until Expo answers with its tickets. The
  *  tickets are the answer: when none is `ok` nothing was sent, and the same
@@ -371,7 +371,7 @@ export const OFFER_WINDOW_HOURS = 24;
 export const OFFER_MAX = 5;
 
 /** A Me › Notifications row as the catch-up reads it. */
-export type StoredNotification = { id: string; payload: Record<string, unknown>; createdAt: string };
+type StoredNotification = { id: string; payload: Record<string, unknown>; createdAt: string };
 
 /** One domain's part of the catch-up: the kind of row it writes, and which of
  *  its recent rows are still news. */

@@ -320,7 +320,7 @@ export function balancesOf(
 // ── The catalog status of the ticket behind an entry (MESITA-5545) ─────────
 
 /** A voucher's or a gift's status from the ticket catalog. */
-export type WalletTicketStatus = TicketStatusKey<"voucher"> | TicketStatusKey<"gift">;
+type WalletTicketStatus = TicketStatusKey<"voucher"> | TicketStatusKey<"gift">;
 
 /** What the catalog's voucher mapper reads of a wallet_purchases row. */
 export type PurchaseStatusRow = { id: string; status: string; dispute_status?: string | null; paid_at?: string | null };
@@ -395,7 +395,7 @@ export async function readVoucherPlace(
  *  mark); `mesita_pay` (the green mark, moneyState's rule) is added by
  *  consumer-wallet-get from the place's switches and account
  *  (MESITA-3514), so the Wallet reads no catalog. */
-export type WalletPlace = {
+type WalletPlace = {
   id: string;
   slug: string | null;
   name: string | null;

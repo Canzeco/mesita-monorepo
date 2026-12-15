@@ -26,11 +26,11 @@ export const TEAM_PUSH_EVENTS = {
   payout: { default: true },
 } as const satisfies Record<string, { default: boolean }>;
 
-export type TeamPushEvent = keyof typeof TEAM_PUSH_EVENTS;
+type TeamPushEvent = keyof typeof TEAM_PUSH_EVENTS;
 
 const TEAM_PUSH_EVENT_NAMES = Object.keys(TEAM_PUSH_EVENTS) as TeamPushEvent[];
 
-export type TeamPushSwitches = Record<TeamPushEvent, boolean>;
+type TeamPushSwitches = Record<TeamPushEvent, boolean>;
 
 function isTeamPushEvent(name: string): name is TeamPushEvent {
   return Object.hasOwn(TEAM_PUSH_EVENTS, name);
@@ -89,7 +89,7 @@ export async function readTeamSwitches(
   }
 }
 
-export type MergeTeamSwitchesResult =
+type MergeTeamSwitchesResult =
   | { ok: true; switches: TeamPushSwitches }
   | { ok: false; reason: "no_seat" }
   | { ok: false; reason: "read_failed" | "write_failed"; error: unknown };

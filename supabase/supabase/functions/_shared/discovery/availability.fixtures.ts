@@ -13,7 +13,7 @@
 
 type Hours = Record<string, Array<{ open: string; close: string }>> | null;
 
-export type AvailabilityFixture = {
+type AvailabilityFixture = {
   name: string;
   hours: Hours;
   zone: string;

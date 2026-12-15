@@ -26,8 +26,8 @@ const ADMIN_OFFERS_NOTE_MAX = 500;
 export const ADMIN_OFFERS_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_offers_by, admin_offers_at, admin_offers_note";
 
 /** What one write asks for: either switch or both, and the note. */
-export type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?: boolean; note: string | null };
-export type AdminOffersRefusal = { code: "bad_request" | "note_required"; error: string };
+type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?: boolean; note: string | null };
+type AdminOffersRefusal = { code: "bad_request" | "note_required"; error: string };
 
 /** MESITA-5906: what a closed place's refusal says. */
 const PLACE_CLOSED_ERROR = "This place is closed. Reopen it before changing its sales.";
@@ -39,7 +39,7 @@ export function isPlaceClosedError(message: string | null | undefined): boolean 
 }
 
 /** The two switches and their stamp, as the admin console reads them. */
-export type AdminOffersView = {
+type AdminOffersView = {
   place_id: string;
   admin_vouchers_off: boolean;
   admin_pay_off: boolean;

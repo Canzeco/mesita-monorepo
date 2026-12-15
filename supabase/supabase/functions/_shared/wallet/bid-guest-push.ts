@@ -46,7 +46,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export type BidEndedOutcome = "failed" | "expired";
+type BidEndedOutcome = "failed" | "expired";
 
 /** The push in one language: the place's name over the sentence for a
  *  declined card ("Mesita" without one, and always for an expiry). Pure. */
@@ -97,7 +97,7 @@ export async function sendBidEndedPush(admin: SupabaseClient, bidId: string, pos
   }
 }
 
-export type GuestPushReport = { due: number; offered: number; errors: string[] };
+type GuestPushReport = { due: number; offered: number; errors: string[] };
 
 /** One tick's guest part of cron-bid-pushes: with the `bids` flag and the
  *  bid_guest switch on, every bid_ended row of the last 10 minutes still

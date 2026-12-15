@@ -25,7 +25,7 @@ export function jsonError(error: string, status = 400): Response {
   return json({ ok: false, error }, status);
 }
 
-export type EFHandler = (req: Request) => Response | Promise<Response>;
+type EFHandler = (req: Request) => Response | Promise<Response>;
 
 /** The handler, except a throw becomes a logged `{ ok: false }` 500 with CORS
  *  (MESITA-2856). Without it a throw is the runtime's bare 500 with no CORS

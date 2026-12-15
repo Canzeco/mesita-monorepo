@@ -8,10 +8,10 @@ const ADMIN_OPERATOR_VERBS = [
   "enrich",
   "edit",
 ] as const;
-export type AdminOperatorVerb = (typeof ADMIN_OPERATOR_VERBS)[number];
+type AdminOperatorVerb = (typeof ADMIN_OPERATOR_VERBS)[number];
 
 const ADMIN_OPERATOR_OUTCOMES = ["succeeded", "failed"] as const;
-export type AdminOperatorOutcome = (typeof ADMIN_OPERATOR_OUTCOMES)[number];
+type AdminOperatorOutcome = (typeof ADMIN_OPERATOR_OUTCOMES)[number];
 
 export type AdminOperatorEventInsert = {
   verb: AdminOperatorVerb;

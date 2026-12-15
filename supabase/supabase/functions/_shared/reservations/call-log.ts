@@ -14,7 +14,7 @@
 import type { ReservationAttempt } from "./reservation-doc.ts";
 
 /** The legs, as the outcome door names them. */
-export type LogLeg = "book" | "callback" | "notice" | "reminder";
+type LogLeg = "book" | "callback" | "notice" | "reminder";
 
 /** Each leg's log, by its flat field. */
 export const LOG_FIELD: Record<LogLeg, "attempts" | "callback_log" | "notice_log" | "reminder_log"> = {
@@ -230,7 +230,7 @@ const LEG_OF_KIND = {
   reminder: "reminder",
 } as const;
 
-export type CallLegView = {
+type CallLegView = {
   leg: typeof LEG_OF_KIND[keyof typeof LEG_OF_KIND];
   /** A notice's kind: place_cancel, guest_cancel or change_declined. */
   subkind: string | null;

@@ -34,10 +34,10 @@ import {
 import { readOperatorFields } from "./operator-fields.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 
-export type RepickArm = "repick" | "enrich";
+type RepickArm = "repick" | "enrich";
 export type RepickSource = "repick-families" | "repick-families-agent";
 
-export type RepickRequest = {
+type RepickRequest = {
   dryRun: boolean;
   arm: RepickArm;
   model: string | null;
@@ -47,7 +47,7 @@ export type RepickRequest = {
   runId: string;
 };
 
-export type RepickOutcome =
+type RepickOutcome =
   | { outcome: "written" }
   | { outcome: "skipped"; reason: "owned" | "generating" | "stale" | "category_disabled" | "missing" }
   | { outcome: "kept"; reason: "no_usable_reply" | "unknown_slug" | "unchanged" }
@@ -286,7 +286,7 @@ async function askModel(
   }
 }
 
-export type RepickResult = {
+type RepickResult = {
   ok: true;
   run_id: string;
   dry_run: boolean;

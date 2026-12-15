@@ -275,7 +275,7 @@ function intentCarriesFee(pi: Record<string, unknown>): boolean {
   return typeof pi.application_fee_amount === "number" && pi.application_fee_amount > 0;
 }
 
-export type PurchasePiOutcome = "credited" | "already_paid" | "pending" | "expired" | "mismatch";
+type PurchasePiOutcome = "credited" | "already_paid" | "pending" | "expired" | "mismatch";
 
 /** Settles one purchase paid inside the app by reading its PaymentIntent on
  *  the connected account. succeeded → credit; canceled → release; still in

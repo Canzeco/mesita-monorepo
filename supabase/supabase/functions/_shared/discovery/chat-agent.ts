@@ -44,7 +44,7 @@ export type ChatIntent = {
 
 export const NO_INTENT: ChatIntent = { placeName: null, families: [], nearby: false, qualitative: null };
 
-export type ChatPipelineKey = "name" | "area" | "deep";
+type ChatPipelineKey = "name" | "area" | "deep";
 
 /** One place a pipeline handed the agent, with the reason it is there. */
 export type ChatPlace = {
@@ -70,7 +70,7 @@ export type ChatPipelines = {
   hasAnchor: boolean;
 };
 
-export type ChatAgentResult = {
+type ChatAgentResult = {
   intent: ChatIntent;
   /** Which pipelines ran this turn, in merge order. */
   invoked: ChatPipelineKey[];

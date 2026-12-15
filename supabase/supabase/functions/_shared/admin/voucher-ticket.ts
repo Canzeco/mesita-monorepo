@@ -48,7 +48,7 @@ export type TicketPurchaseRow = VoucherMoneyRow & {
 export const TICKET_COLUMNS =
   "id, place_id, voucher, amount_cents, bonus_cents, currency, status, dispute_status, paid_at, created_at, refunded_cents, application_fee_cents, fee_collected, fee_refunded_cents, pay_source, pay_with, stripe_fee_cents, stripe_fee_currency, stripe_fee_payer";
 
-export type AdminVoucherLines = {
+type AdminVoucherLines = {
   /** Stripe's processing fee on the charge, tax on it included; null = not recorded. */
   stripe_fee_cents: number | null;
   /** The currency Stripe took it in; null with no stored fee. */

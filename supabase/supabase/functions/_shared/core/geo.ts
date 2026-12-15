@@ -38,7 +38,7 @@ function radiusBoundingBox(
 export const NEARBY_DEFAULT_RADIUS_KM = 500;
 const NEARBY_MAX_RADIUS_KM = 2000;
 
-export type GeoBbox = {
+type GeoBbox = {
   south: number;
   west: number;
   north: number;

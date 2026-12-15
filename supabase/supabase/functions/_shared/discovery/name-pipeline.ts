@@ -74,7 +74,7 @@ import { readPlaces } from "../places/place-read.ts";
  * `deep` Autocomplete + Text Search: the Search bar (MESITA-2896). A stale
  *        `mesita` caller (the retired Mesita Name lane) resolves here.
  */
-export type SuggestPlacesMode = "fast" | "deep";
+type SuggestPlacesMode = "fast" | "deep";
 
 /** Word's two entities: a place, or a region/city from Autocomplete. */
 export type LaneKind = "place" | "location";
@@ -144,7 +144,7 @@ export function laneDedupeKeys(item: {
   return keys;
 }
 
-export type NameDeepQueries = {
+type NameDeepQueries = {
   autocomplete: LaneItem[];
   text: LaneItem[];
 };
@@ -205,7 +205,7 @@ export function takeFastLane(items: LaneItem[], cap: number): LaneItem[] {
   return order;
 }
 
-export type NamePipelineArgs = {
+type NamePipelineArgs = {
   input?: string;
   sessionToken?: string;
   lat?: number | null;

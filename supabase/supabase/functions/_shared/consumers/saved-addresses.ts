@@ -28,7 +28,7 @@ const isLng = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOf = (v: unknown): string | null => (typeof v === "string" && UUID.test(v.trim()) ? v.trim() : null);
 
-export type Ctx = { admin: SupabaseClient; consumerId: string; fn: string };
+type Ctx = { admin: SupabaseClient; consumerId: string; fn: string };
 
 async function readList(ctx: Ctx): Promise<{ ok: true; list: SavedAddressWire[] } | { ok: false; response: Response }> {
   const { data, error } = await ctx.admin

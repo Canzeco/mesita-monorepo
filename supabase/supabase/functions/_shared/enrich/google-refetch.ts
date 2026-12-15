@@ -134,7 +134,7 @@ export async function fetchPhoneAndStatus(
   }
 }
 
-export type RefetchResult =
+type RefetchResult =
   | { ran: false; reason: "no_google_id" | "enriching" | "cooldown" | "already_open" | "no_key" | "error"; error?: string }
   | { ran: true; phoneChanged: boolean };
 

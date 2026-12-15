@@ -94,7 +94,7 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
  *  payment. No count of adds, by day or by month: Pato retired both
  *  (MESITA-6309, MESITA-6315), and no minimum Google reviews (MESITA-6901,
  *  Pato 2026-12-14: only the allowed Google categories gate an add). */
-export type ConsumerGateState = { passed: true };
+type ConsumerGateState = { passed: true };
 
 export async function consumerCreateGate(
   admin: SupabaseClient,

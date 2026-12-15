@@ -81,7 +81,7 @@ import { readPlaces } from "../places/place-read.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */
-export type AreaSurface = "map" | "catalog";
+type AreaSurface = "map" | "catalog";
 
 /** A Mesita row in the pool: active and ready. */
 export type PoolRow = Record<string, unknown> & {
@@ -221,7 +221,7 @@ export type AreaPoolDeps<T extends PoolRow> = {
 };
 
 /** The breakdown a pool place carries (diagnostics only, no card draws it). */
-export type AreaPoolDiagnostics = AreaDiagnostics & {
+type AreaPoolDiagnostics = AreaDiagnostics & {
   /** Km from the anchor, 1 decimal; null with no point (MESITA-2830). */
   distanceKm: number | null;
   /** The half distance Proximity read (km); null on the Map (MESITA-2909). */
@@ -232,7 +232,7 @@ export type AreaPoolDiagnostics = AreaDiagnostics & {
  *  lane, MESITA-4454): the only places that wear the blue seal (every Pro or Max place reads
  *  "Promoted", MESITA-6389). A place with no plan
  *  can fill an ad slot too (MESITA-5150) and shows as a plain card. */
-export type AreaPoolPlace = Record<string, unknown> & {
+type AreaPoolPlace = Record<string, unknown> & {
   id: string;
   area: AreaPoolDiagnostics;
   ad?: true;
@@ -241,7 +241,7 @@ export type AreaPoolPlace = Record<string, unknown> & {
   lane?: RecipeRow;
 };
 
-export type AreaPoolSummary = {
+type AreaPoolSummary = {
   /** Mesita rows the pipeline read, before its gates. */
   read: number;
   /** Rows that passed the gates and were ranked, before any cut. */
@@ -474,7 +474,7 @@ export function areaPoolLogFields(places: readonly AreaPoolPlace[]): {
 // ── The Mesita read ─────────────────────────────────────────────────────
 
 /** The builder `mesitaPoolQuery` needs (supabase-js satisfies it). */
-export type MesitaPoolQuery<Q> =
+type MesitaPoolQuery<Q> =
   & FilterableQuery<Q>
   & BboxQuery<Q>
   & {
@@ -682,12 +682,12 @@ export function catalogRankLanesArgs(
   };
 }
 
-export type CatalogRankLaneConfig = ReturnType<typeof laneConfig>;
-export type CatalogRankLanesArgs = ReturnType<typeof gateArgs> & {
+type CatalogRankLaneConfig = ReturnType<typeof laneConfig>;
+type CatalogRankLanesArgs = ReturnType<typeof gateArgs> & {
   p_config: { organic: CatalogRankLaneConfig; ad: CatalogRankLaneConfig; premier1: number; premier2: number };
 };
 
-export type CatalogRankSummary = AreaPoolSummary & {
+type CatalogRankSummary = AreaPoolSummary & {
   /** Rows that passed the gates and were ranked (`ranked`). `read` is the
    *  rows the SQL rank read before the Family gate, `returned` the places
    *  emitted after pass 2. */
@@ -701,7 +701,7 @@ export type CatalogRankSummary = AreaPoolSummary & {
 };
 
 /** What the two lanes held (MESITA-4454): the log line's numbers. */
-export type CatalogLaneStats = {
+type CatalogLaneStats = {
   /** Places in the Organic lane. */
   organic: number;
   /** Pro and Max places past the gates (MESITA-5150: the Inorganic lane
@@ -716,7 +716,7 @@ export type CatalogLaneStats = {
   byLane?: Record<string, number>;
 };
 
-export type CatalogPool = {
+type CatalogPool = {
   places: AreaPoolPlace[];
   summary: CatalogRankSummary;
   /** Ranked ids (MESITA-3057), the merged list, every weave shuffled (ad
@@ -1065,7 +1065,7 @@ export async function selectCityPool<T extends PoolRow>(
  *  rows `map_rank_lanes` read in the box before the Family and Radius gates,
  *  `ranked` and `total` the places past them, `returned` the places emitted
  *  after the card read. */
-export type MapPoolSummary = AreaPoolSummary & {
+type MapPoolSummary = AreaPoolSummary & {
   total: number;
   /** Card reads. */
   chunks: number;
@@ -1215,7 +1215,7 @@ export async function selectMapPool<T extends PoolRow>(
 
 // ── Chat's Mesita read (MESITA-2339) ────────────────────────────────────
 
-export type MesitaOpts = {
+type MesitaOpts = {
   /** The anchor, or null (no radius, Popularity alone orders). */
   center: LatLng | null;
   radiusKm: number;

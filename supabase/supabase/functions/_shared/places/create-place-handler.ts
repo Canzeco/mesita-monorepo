@@ -37,7 +37,7 @@ export const placeIdOf = (row: unknown): string | null => {
 
 export type CreatedOk = Extract<CreatePlaceOutcome, { ok: true }>;
 
-export type CreatePlaceOptions<S> = {
+type CreatePlaceOptions<S> = {
   callerName: string;
   /** Get-or-create (business, consumer): a held google_place_id answers 200
    *  before any gate. "background" writes the existing line after the answer

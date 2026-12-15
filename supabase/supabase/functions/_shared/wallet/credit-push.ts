@@ -62,7 +62,7 @@ function cents(value: unknown): number | null {
 /** What a credit push says: the amount (the credit, or the bonus that
  *  landed), the bonus still to come and the minutes until it lands
  *  (credit_arrived only), the currency, and the bid a won bid's credit names. */
-export type CreditAmounts = {
+type CreditAmounts = {
   amountCents: number;
   bonusCents: number | null;
   currency: string;
@@ -131,7 +131,7 @@ function creditPushEvent(
 }
 
 /** What wallet_credit_purchase answers on `credited` (MESITA-5757). */
-export type CreditAnswer = { notification_id?: unknown; consumer_id?: unknown; place_id?: unknown };
+type CreditAnswer = { notification_id?: unknown; consumer_id?: unknown; place_id?: unknown };
 
 /** The settler that credited a purchase pushes its credit_arrived row.
  *  The place's name is read from the row SQL wrote. Never throws; a row

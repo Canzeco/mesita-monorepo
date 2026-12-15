@@ -133,7 +133,7 @@ export function signInLimitMessage(retryAt: string | null, nowMs = Date.now()): 
 /** One accepted text, as sign_in_sms_deliveries keeps it (MESITA-5855). */
 export type SignInDelivery = { sid: string; sender: SmsSender; countryCode: string };
 
-export type SignInCodeDeps = {
+type SignInCodeDeps = {
   /** One take of SIGN_IN_LIMIT_KEY for this number (hashing is the caller's). */
   take: (phone: string) => Promise<LimitTake>;
   /** One take of SIGN_IN_DAILY_KEY, the count for everyone together
@@ -149,7 +149,7 @@ export type SignInCodeDeps = {
 };
 
 /** The hook's answer: sent, or an error Auth shows (status rides in http_code). */
-export type SignInCodeOutcome =
+type SignInCodeOutcome =
   | { ok: true; sid: string | null }
   | { ok: false; status: number; message: string };
 
@@ -316,7 +316,7 @@ export async function hookReplayed(admin: SupabaseClient, webhookId: string | nu
   return true;
 }
 
-export type SmsSender = "messaging" | "verify";
+type SmsSender = "messaging" | "verify";
 
 export type SmsResult =
   | { ok: true; sid: string | null; sender?: SmsSender }

@@ -22,7 +22,7 @@ export type PlaceCategoryRow = {
 };
 
 /** What a consumer place row gains on the wire. */
-export type WireExtras = {
+type WireExtras = {
   family_keys: FamilyKey[];
   enriched: boolean;
 };
@@ -49,7 +49,7 @@ export function isEnrichedPlace(
 }
 
 /** The row as a guest receives it. */
-export type WirePlace<T> = T & WireExtras;
+type WirePlace<T> = T & WireExtras;
 
 /**
  * Wire mapper: set `family_keys` from the derived keys on the row,

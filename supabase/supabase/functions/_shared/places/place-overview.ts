@@ -39,12 +39,12 @@ const PLACE_ADMIN_EMBEDDING_COLUMNS = ", embedding, embedding_source_text, visit
 // so the read needs Google's id. It must never widen PLACE_PUBLIC_COLUMNS.
 const PLACE_ADMIN_STATE_COLUMNS = ", google_place_id";
 
-export type PlaceOverview = {
+type PlaceOverview = {
   place: Record<string, unknown>;
   profile: Record<string, unknown>;
 };
 
-export type PlaceOverviewResult =
+type PlaceOverviewResult =
   | { ok: true; overview: PlaceOverview }
   | { ok: false; status: 404 | 500; error: string };
 

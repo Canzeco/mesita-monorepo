@@ -10,7 +10,7 @@
 export const STUCK_MS = 30 * 60 * 1000;
 const CLEARED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type FindingState = "open" | "cleared" | "resolved" | "old";
+type FindingState = "open" | "cleared" | "resolved" | "old";
 
 /** A finding is open while the latest successful run of its check still saw
  *  it; cleared once a later successful run did not (shown for 7 days); never
@@ -48,8 +48,8 @@ export function spentShortfall(
   return Math.max(0, owedCents - Math.max(0, balance.available_cents + balance.pending_cents - Math.max(0, billHeldCents)));
 }
 
-export type RetryRow = { status: string; paid_at: string | null; uncovered_cents: number | null };
-export type RetryDecision = { ok: true; reopen: boolean } | { ok: false; code: "status_not_retryable"; status: string };
+type RetryRow = { status: string; paid_at: string | null; uncovered_cents: number | null };
+type RetryDecision = { ok: true; reopen: boolean } | { ok: false; code: "status_not_retryable"; status: string };
 
 /** Retry settle runs on opening/open as they are, and on a needs_review row
  *  only when the settle cron gave up on it (never paid, nothing uncovered) —

@@ -35,7 +35,7 @@ export type CloseGuardDeps = {
   isSuperAdmin: () => Promise<{ ok: true; value: boolean } | { ok: false; error: string }>;
 };
 
-export type CloseGuard =
+type CloseGuard =
   | { ok: true }
   | { ok: false; status: number; body: Record<string, unknown> };
 

@@ -37,7 +37,7 @@ import { type CheckDeps, checkText, refusalResponse } from "../edition/check.ts"
 import { loadEditionConfig, placeEditLimits } from "../edition/edition-config.ts";
 import { readPlaces } from "./place-read.ts";
 
-export type PlaceUpdateActor = "admin" | "owner";
+type PlaceUpdateActor = "admin" | "owner";
 
 /** What the place's owner edits: the profile guests read. */
 export const OWNER_WRITABLE_FIELDS = [

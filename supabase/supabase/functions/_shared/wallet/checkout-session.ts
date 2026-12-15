@@ -7,7 +7,7 @@ import { type StripeCall } from "../integrations/stripe/stripe.ts";
 // session back from Stripe and trusts only that.
 
 
-export type SessionVerdict =
+type SessionVerdict =
   | { kind: "paid"; paymentIntent: string | null }
   | { kind: "pending" }
   | { kind: "expired" }

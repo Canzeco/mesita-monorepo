@@ -50,7 +50,7 @@ export type CreateGuardStore = {
   liveHere(consumerId: string, placeId: string, sinceIso: string): Promise<CreateTicket | null>;
 };
 
-export type CreateGuard =
+type CreateGuard =
   | { kind: "replay"; ticket: CreateTicket }
   | { kind: "duplicate"; ticket: CreateTicket }
   | { kind: "new" };

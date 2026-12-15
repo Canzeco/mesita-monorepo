@@ -76,7 +76,7 @@ export type AdminLimit = {
   hits_7d: number;
 };
 
-export type AdminLimitHit = { key: string; at: string; subject: string };
+type AdminLimitHit = { key: string; at: string; subject: string };
 
 /** Every key in LIMITS, in LIMITS' order, with its row and its hit counts.
  *  A row whose key is not in LIMITS is not a limit and is left out. */
@@ -129,7 +129,7 @@ export async function listLimitsForAdmin(admin: SupabaseClient, now: number = Da
   }
 }
 
-export type LimitSet = { key: LimitKey; max?: number; enabled?: boolean; updatedAt: string };
+type LimitSet = { key: LimitKey; max?: number; enabled?: boolean; updatedAt: string };
 
 const SET_FIELDS = new Set(["key", "max", "enabled", "updated_at"]);
 

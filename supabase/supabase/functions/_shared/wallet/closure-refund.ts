@@ -40,7 +40,7 @@ export type ClosurePurchase = {
   stripe_payment_intent_id: string | null;
 };
 
-export type ClosurePlanRow = {
+type ClosurePlanRow = {
   id: string;
   stripe_payment_intent_id: string | null;
   /** The purchase's credit still with the guest. */
@@ -51,7 +51,7 @@ export type ClosurePlanRow = {
   bonus_cents: number;
 };
 
-export type ClosurePlan = { rows: ClosurePlanRow[]; refund_cents: number; cancel_cents: number };
+type ClosurePlan = { rows: ClosurePlanRow[]; refund_cents: number; cancel_cents: number };
 
 /** What of a purchase's bonus still stands: its bonus less the share earlier
  *  refunds already reversed (wallet_refund_purchase's own rounding). */

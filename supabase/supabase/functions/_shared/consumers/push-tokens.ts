@@ -16,7 +16,7 @@ import { pushLocaleOf } from "../notifications/push-text.ts";
  *  server stops getting pushes on this phone the moment someone else signs in
  *  on it. A failed cleanup answers its error and writes nothing. */
 /** Which app registered a token (MESITA-6834): Mesita or Mesita Business. */
-export type PushApp = "consumer" | "business";
+type PushApp = "consumer" | "business";
 
 /** The body's `app`, or "consumer": a build from before MESITA-6834 sends none. */
 export function pushAppOf(raw: unknown): PushApp {

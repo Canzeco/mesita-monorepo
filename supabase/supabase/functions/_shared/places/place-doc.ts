@@ -59,7 +59,7 @@ import { VisitingHoursSchema } from "../discovery/visiting-hours.ts";
 // ── PlaceProfileRow — the full `place_profiles` row shape ──────────────────────────────────
 
 /** How a guest reaches the place on Reservations (Pato 2026-08-25). */
-export type ServingChannel = "phone" | "whatsapp" | "instagram" | "web" | "none";
+type ServingChannel = "phone" | "whatsapp" | "instagram" | "web" | "none";
 
 const SERVING_CHANNELS: readonly ServingChannel[] = [
   "phone",
@@ -456,7 +456,7 @@ function checkPlaceNameSourceInvariant(patch: Record<string, unknown>): string |
   return null;
 }
 
-export type PlaceProfilePatchValidation =
+type PlaceProfilePatchValidation =
   | { ok: true; patch: PlaceProfilePatch }
   | { ok: false; error: string };
 
@@ -506,7 +506,7 @@ function checkPlaceField(key: string, v: unknown): string | null {
   }
 }
 
-export type PlacePatchValidation =
+type PlacePatchValidation =
   | { ok: true; patch: PlacePatch }
   | { ok: false; error: string };
 
@@ -527,7 +527,7 @@ export function validatePlacePatch(input: unknown): PlacePatchValidation {
   return { ok: true, patch: patch as PlacePatch };
 }
 
-export type ProfilePatchValidation =
+type ProfilePatchValidation =
   | { ok: true; patch: ProfilePatch }
   | { ok: false; error: string };
 
@@ -763,13 +763,13 @@ async function writeIfUnchanged(
 
 // ── writePlace — THE write door ─────────────────────────────────────────────
 
-export type PlaceWriteResult =
+type PlaceWriteResult =
   | { ok: true; row: Record<string, unknown> | null }
   | { ok: false; error: string; code?: string };
 
 type SelectMode = "single" | "maybeSingle";
 
-export type PlaceWriteArgs =
+type PlaceWriteArgs =
   | {
     mode: "insert";
     /** The place's id; omitted, Postgres picks one. */

@@ -23,9 +23,9 @@ import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
 
 /** One app_config row, keyed by whichever columns the caller selected. */
-export type AppConfigRow = Record<string, unknown>;
+type AppConfigRow = Record<string, unknown>;
 
-export type ConfigRowResult =
+type ConfigRowResult =
   | { ok: true; row: AppConfigRow | null }
   | { ok: false; response: Response };
 
@@ -78,7 +78,7 @@ export function isIsoTimestamp(v: string): boolean {
   return day.getUTCFullYear() === y && day.getUTCMonth() === mo - 1 && day.getUTCDate() === d;
 }
 
-export type ExpectedStamp =
+type ExpectedStamp =
   | { ok: true; stamp: string | null }
   | { ok: false; response: Response };
 
@@ -116,7 +116,7 @@ export function stampRequired(): Response {
   return configConflict("expectedUpdatedAt is required: reload, then save");
 }
 
-export type RequiredStamp =
+type RequiredStamp =
   | { ok: true; stamp: string }
   | { ok: false; response: Response };
 

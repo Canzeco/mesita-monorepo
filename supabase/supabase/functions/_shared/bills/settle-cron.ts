@@ -51,7 +51,7 @@ import { BID_ACCEPT_TIMEOUT_MS, timeOutBidAccept } from "../wallet/bid-charge.ts
 import { purchaseStore, settlePurchaseByPaymentIntent } from "../wallet/purchase-pi.ts";
 import { type ReadyRow, sendBonusReadyPushes } from "../wallet/credit-push.ts";
 
-export type SettleConfig = {
+type SettleConfig = {
   settle_rows: number;
   settle_concurrency: number;
   settle_deadline_ms: number;
@@ -121,7 +121,7 @@ export type RowOutcome =
   | "error";
 
 /** MESITA-6776: what became of an unpaid `needs_review` purchase this tick. */
-export type ReviewOutcome = "credited" | "already_paid" | "failed" | "kept" | "error";
+type ReviewOutcome = "credited" | "already_paid" | "failed" | "kept" | "error";
 
 /** An unpaid `needs_review` purchase as the review pass reads it. */
 export type ReviewRow = {
@@ -133,7 +133,7 @@ export type ReviewRow = {
   voucher: string | null;
 };
 
-export type TickReport = {
+type TickReport = {
   rows: number;
   outcomes: Record<RowOutcome, number>;
   /** MESITA-6776: the unpaid needs_review purchases read again this tick. */
@@ -145,7 +145,7 @@ export type TickReport = {
   ms: number;
 };
 
-export type TickDeps = {
+type TickDeps = {
   admin: SupabaseClient;
   stripe: StripeCall;
   livemode: boolean;

@@ -23,9 +23,9 @@ const MIN_BASELINE_PER_WINDOW = 4;
 /** The Mesita team in Linear; LINEAR_TEAM_ID overrides it. */
 export const MESITA_LINEAR_TEAM = "1baaf77b-02b4-42f5-a448-920d83ca3ac5";
 
-export type AddsCounts = { recent: number; baseline: number };
+type AddsCounts = { recent: number; baseline: number };
 
-export type AlarmVerdict = {
+type AlarmVerdict = {
   ring: boolean;
   recent: number;
   baseline: number;
@@ -84,7 +84,7 @@ export function alarmIssue(v: AlarmVerdict, nowMs: number): { title: string; des
   };
 }
 
-export type FileResult = { filed: true; identifier: string | null; url: string | null } | { filed: false; code: string; error?: string };
+type FileResult = { filed: true; identifier: string | null; url: string | null } | { filed: false; code: string; error?: string };
 
 /** issueCreate in Linear. No key: nothing is sent (fails closed). */
 export async function fileLinearIssue(

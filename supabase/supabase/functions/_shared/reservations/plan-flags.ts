@@ -18,7 +18,7 @@
 
 import { readCapOverride } from "./reservation-cap.ts";
 
-export type PlanFlags = {
+type PlanFlags = {
   cap_lifted: boolean;
   cap_override: boolean;
   test_call: boolean;

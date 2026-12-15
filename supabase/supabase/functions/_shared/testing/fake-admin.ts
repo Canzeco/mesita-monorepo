@@ -28,7 +28,7 @@ export type FakeOp = {
 
 export type FakeResult = { data?: unknown; error?: { code?: string; message: string } | null; count?: number | null };
 
-export type FakeHandlers = {
+type FakeHandlers = {
   table: (op: FakeOp) => FakeResult | Promise<FakeResult>;
   rpc: (name: string, args: Record<string, unknown>) => FakeResult | Promise<FakeResult>;
 };
@@ -132,7 +132,7 @@ class Builder implements PromiseLike<FakeResult> {
   }
 }
 
-export type FakeAdmin = {
+type FakeAdmin = {
   client: SupabaseClient;
   ops: FakeOp[];
   rpcs: Array<{ name: string; args: Record<string, unknown> }>;

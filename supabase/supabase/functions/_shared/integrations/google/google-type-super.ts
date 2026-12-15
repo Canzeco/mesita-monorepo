@@ -20,7 +20,7 @@
 // literally, so they stay as Google spells them.
 
 /** Coarse exclusive bucket. The guest catalog is the twenty families. */
-export type GuestSuper =
+type GuestSuper =
   | "restaurants"
   | "bars_nightlife"
   | "cafes_bakeries"

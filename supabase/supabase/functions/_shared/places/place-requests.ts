@@ -101,9 +101,9 @@ export async function loadFirstEnrichViewRetryRefusal(
 }
 const REQUEST_THRESHOLD_MAX = 100;
 
-export type PlaceRequestLifecycle = "listed" | "requested" | "enriched";
+type PlaceRequestLifecycle = "listed" | "requested" | "enriched";
 
-export type PlaceRequestState = {
+type PlaceRequestState = {
   request_count: number;
   request_threshold: number;
   requested: boolean;

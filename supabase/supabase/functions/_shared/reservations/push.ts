@@ -105,7 +105,7 @@ type ReservationRow = {
 
 /** What a send needs to know: one Me › Notifications row about a reservation,
  *  just written (notifyReservationOutcome) or stored (the catch-up). */
-export type PushNotice = {
+type PushNotice = {
   /** consumer_notifications.id: the key of the send. */
   notificationId: string;
   consumerId: string;

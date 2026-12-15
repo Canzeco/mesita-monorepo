@@ -28,7 +28,7 @@ import { type PushLocale, pushText } from "../notifications/push-text.ts";
 
 const RENEWAL_FAILED_KIND = "premier_renewal_failed";
 export const PREMIER_ENDED_KIND = "premier_ended";
-export type PremierNoticeKind = typeof RENEWAL_FAILED_KIND | typeof PREMIER_ENDED_KIND;
+type PremierNoticeKind = typeof RENEWAL_FAILED_KIND | typeof PREMIER_ENDED_KIND;
 
 /** One notice a subscription row is owed: `key` names its occurrence (the
  *  failed invoice; `end` for the end). */

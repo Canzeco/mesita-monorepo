@@ -80,7 +80,7 @@ export async function readCustomer(admin: SupabaseClient, consumerId: string, li
   return (data as { stripe_customer: string } | null)?.stripe_customer ?? null;
 }
 
-export type BoostPlace = {
+type BoostPlace = {
   id: string;
   name: string | null;
   state: string | null;

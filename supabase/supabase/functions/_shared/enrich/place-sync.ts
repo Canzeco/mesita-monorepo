@@ -11,11 +11,11 @@
 // missing one means the place has none (MESITA-3251). Google Found is not here:
 // Details just answered in the same Enrich, and a failed lookup must not undo it.
 
-export type SyncSourceName = "google" | "instagram" | "facebook" | "google_reviews";
+type SyncSourceName = "google" | "instagram" | "facebook" | "google_reviews";
 
-export type SyncSourceStatus = "no_link" | "synced" | "error";
+type SyncSourceStatus = "no_link" | "synced" | "error";
 
-export type SyncSourceResult = {
+type SyncSourceResult = {
   source: SyncSourceName;
   status: SyncSourceStatus;
   error: string | null;
@@ -34,7 +34,7 @@ export type SyncLinks = {
   facebookUrl?: string | null;
 };
 
-export type GoogleSummary = { stars: number | null; count: number | null };
+type GoogleSummary = { stars: number | null; count: number | null };
 
 type Ok<T> = { ok: true; value: T } | { ok: false; error: string };
 

@@ -29,7 +29,7 @@ import {
 } from "./visiting-hours.ts";
 import { readPlaces } from "../places/place-read.ts";
 
-export type VisitingBuildOutcome = VisitingSource | "kept" | "none" | "failed";
+type VisitingBuildOutcome = VisitingSource | "kept" | "none" | "failed";
 
 const PLACE_COLUMNS =
   "id, google_place_id, name, category, family_keys, description, city, price_level, hours, visiting_hours";
