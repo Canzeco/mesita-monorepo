@@ -37,11 +37,11 @@ The answer is `{ok, due, sent, already, stripe_differs, no_recipient, failed}`. 
 
 The notification's payload: `key` = the subscription id, `subscription_id`, `place_id`, `place_name`, `place_photo_url`, `tier`, `renews_at`, `amount_cents`, `currency`, `role`.
 
-The push: switch `premier_renewal_reminder` ("Premier renews in seven days", on by default, Admin › Notifications). Title: the place's name, "Mesita" when it has none. Body: `push-text.ts` `premier.renews` in the device's language, "Your Premier Pro renews on Jun 1, 2027 for US$200." (`{tier}` stays Pro or Max, the day is written in UTC, the amount is `moneyLabel`'s). `data` carries the kind and the role only, never an amount, an id or a link. A device that registers later is offered the row again within 24 hours (`premierRenewalCatchUp` in `consumer-push-register`).
+The push: switch `premier_renewal_reminder` ("Premier renews in seven days", on by default, Admin › Notifications). Title: the place's name, "Mesita" when it has none. Body: `push-text.ts` `premier.renews` in the device's language, "Your Premier renews on Jun 1, 2027 for US$200." (`{tier}` is the plan's name, `TIER_NAME`: Premier, or Max for a year of the retired Max; the day is written in UTC, the amount is `moneyLabel`'s). `data` carries the kind and the role only, never an amount, an id or a link. A device that registers later is offered the row again within 24 hours (`premierRenewalCatchUp` in `consumer-push-register`).
 
 ## On the phone
 
-Me › Notifications reads the row (`apps/mobile/src/features/notifications/copy.ts`, `notifications.premierRenews`) as "{place} · Your Premier Pro renews on Jun 1, 2027 for US$200." in en, es-MX and pt-BR. Tapping it opens the renewal toggle: Me › Plan for the payer, the place's Premier page (`/business/place/[placeId]/premier`) for the owner. The guest web has no Notifications list, so there is nothing to match there.
+Me › Notifications reads the row (`apps/mobile/src/features/notifications/copy.ts`, `notifications.premierRenews`) as "{place} · Your Premier Pro renews on Jun 1, 2027 for US$200." in en, es-MX and pt-BR: its own catalog still says "Premier {tier}" with Pro or Max, so it does not yet match the push. Tapping it opens the renewal toggle: Me › Plan for the payer, the place's Premier page (`/business/place/[placeId]/premier`) for the owner. The guest web has no Notifications list, so there is nothing to match there.
 
 ## Tests
 

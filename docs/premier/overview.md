@@ -13,26 +13,26 @@ Premier is the one plan paid to Mesita for a place: **Mesita Premier**, **US$200
 
 No multiplier reaches a reader: no screen, landing page or Stripe line names one.
 
-- **The plans** read Free "Shows up as usual" and Premier "Shows up higher" (es-MX "Aparece como siempre · más arriba", pt-BR "Aparece como sempre · mais acima"). No screen names Pro, and Max shows only for old Max days; Admin's state chips read Off · Premier · Max like Business's (`premierTierChip` in `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts`). The same words appear on Business › Premier (`apps/web-business/src/i18n/locales/premier/`), the phone's Upgrade page (`upgrade.perk.*`), the add-a-place plan lines (`search.paid.plan.*.line`), the landing's pricing table and `/pricing`, and Stripe's Checkout line (`refillPerk` in `_shared/premier/premier-purchase.ts`).
+- **The plans** read Free "Shows up as usual" and Premier "Shows up higher" (es-MX "Aparece como siempre · más arriba", pt-BR "Aparece como sempre · mais acima"). No live screen names Pro, and Max shows only for old Max days (the dark subscription screens still do: the phone's Me › Plan card reads "Premier Pro" / "Premier Max" and its Me › Notifications renewal row "Your Premier Pro renews …"); Admin's state chips read Off · Premier · Max like Business's (`premierTierChip` in `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts`). The same words appear on Business › Premier (`apps/web-business/src/i18n/locales/premier/`), the phone's Upgrade page (`upgrade.perk.*`), the add-a-place plan lines (`search.paid.plan.*.line`), the landing's pricing table and `/pricing`, and Stripe's Checkout line (`refillPerk` in `_shared/premier/premier-purchase.ts`).
 - **The mark.** A Premier place carries a small **Promoted** label (es-MX "Promocionado", pt-BR "Promovido"): the gold pill on Home and Search cards, the place screen's first fact, Search's result rows (phone key `place.promoted`), place-profile's `PremierBadge` and profile facts (`PROMOTED_LABEL`), and a Premier pin on [the Map](../map/the-map.md). It never names the level. Google-only rows never carry it.
 - **Business** says "marked Promoted"; Free says "Not promoted" and "No Promoted label". The plan cards carry no level badge; the State card and Find results show chips Off · Premier (Max only for old Max days), and a tier the build does not know reads plain "Premier", never a wrong level.
 - The multipliers stay internal; the score overlay keeps its debug words.
 
 ## The two flags
 
-Two keys of `app_config.feature_flags` decide what a door sells. Both are off in production.
+Two keys of `app_config.feature_flags` decide what a door sells. Neither gates the add-a-place checkout, which always sells the place alone or with a year of Premier ([Premier at add](at-add.md)). Both are off in production.
 
 | Flags | What the doors sell |
 |---|---|
 | both off | a one-time year of Premier at the full price; Business › Premier is read-only ([One-time purchases](purchases.md)) |
-| `genesis_premier_plans` on | the same years, plus queued renewals, the owner's purchase in the Business app and the add-a-place bundles |
+| `genesis_premier_plans` on | the same years, plus queued renewals and the owner's purchase in the Business app |
 | `premier_subscriptions` on | a yearly Stripe subscription per place instead of the years; built and dark, it contradicts the one-time rule of 2026-12-11, is never turned on, and its removal is part of MESITA-6696 ([Premier subscriptions](subscriptions.md)) |
 
 With `premier_subscriptions` on, the pricing page must also say Premier renews: `PREMIER_RENEWS` in `pricing-page.tsx` is false today.
 
 ## Plans and prices
 
-- Premier is priced on Admin › Payments (`platform_prices`, column `premier_pro_cents`, US$200 (migration `20270201120000`); `premier_max_cents` stays stored for the retired Max, which nothing sells): one US$ price, for every country, for `REFILL_PACK_DAYS` = 365. `REFILL_PACK_CENTS` is the seed and the fallback when the row cannot be read. Admin › Payments still refuses a save where Premier (`premier_pro_cents`) costs as much as the stored Max or more. Each save also makes the yearly Stripe Prices "Mesita Premier Pro" and "Mesita Premier Max" ([The Stripe catalog](../pricing/stripe-catalog.md)), which the subscriptions charge.
+- Premier is priced on Admin › Payments (`platform_prices`, column `premier_pro_cents`, US$200 (migration `20270201120000`); `premier_max_cents` stays stored for the retired Max, which nothing sells): one US$ price, for every country, for `REFILL_PACK_DAYS` = 365. `REFILL_PACK_CENTS` is the seed and the fallback when the row cannot be read. A save that names `premier_max_cents` is refused 400 `plan_retired` before anything is read, and no order between Premier and Max is checked (`_shared/pricing/pricing-admin.ts`). Each save also makes the yearly Stripe Price of each price it changes, so Premier's is the Product "Mesita Premier Pro" ([The Stripe catalog](../pricing/stripe-catalog.md)), which the subscriptions charge.
 - Doors that charge read prices strictly (`premierPackForCharge`): a failed read answers 503 `prices_unavailable` and opens nothing. Doors that only show a price fall back to the seed. No door prices by country.
 - Every amount a person or Stripe reads carries the currency ("US$200"), never a bare "$", which reads as pesos in Mexico.
 - A referral code takes 20% off the place's first Premier purchase only (a later year answers `code_first_only`, MESITA-6698) while `genesis_partners` is on (off, a sent code is refused `partner_codes_off`) and never grants days by itself ([Referrals](../referrals/README.md)). A subscription bought for a place that already exists never takes a code.

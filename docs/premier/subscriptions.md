@@ -16,7 +16,7 @@ With `premier_subscriptions` on, Premier is a yearly Stripe subscription, one pe
 |---|---|
 | `place_id` | the place; `on delete restrict` |
 | `payer_id` | the guest who pays; history, so closing the account is a soft close (`HISTORY` in `delete-history-free.ts`) |
-| `tier` | 1 Pro, 2 Max |
+| `tier` | 1 Premier, 2 the retired Max |
 | `status` | the table below |
 | `stripe_subscription_id`, `stripe_checkout_session_id` | Stripe's ids, each unique |
 | `flow_id` | the reservation's own id for Stripe (Checkout metadata, and the search by flow after a timeout) |
