@@ -1,6 +1,6 @@
 # Admin
 
-Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the menu's last row, under the heading "Mesita staff only." Staff also reach it from the admin console's Single Place and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx`) with the same words.
+Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu's Manage group, shown to Mesita staff only. Staff also reach it from the admin console's Single Place and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx`) with the same words.
 
 ## Who sees it
 
@@ -66,7 +66,7 @@ The place's waiting claim requests and reports from the claim window, with a cou
 
 ## Team
 
-The same Team card as General's (`components/team/TeamCard.tsx`): the owner, the members with their roles and **Add member**, plus staff's **Revoke** of the owner (`business-verification-decide` with `revoke`; a named member, else the oldest live editor, else the oldest viewer, is promoted). For staff its subtitle reads "Mesita staff. Editors change the profile; the owner runs the team." See [Managers](../managers/README.md).
+The same Team card as General's (`components/team/TeamCard.tsx`): the owner, the members with their roles and **Add member**, plus staff's **Revoke** of the owner (`business-verification-decide` with `revoke`; a named member, else the oldest live editor, else the oldest viewer, is promoted). For staff its subtitle reads "Mesita staff. Editors change the profile, viewers only look; the owner runs the team." See [Managers](../managers/README.md).
 
 ## Vectors
 
