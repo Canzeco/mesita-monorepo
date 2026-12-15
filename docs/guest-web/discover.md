@@ -15,11 +15,12 @@ Over the map's top float:
 - **The search field**, white, 48px tall, reading "Search places in {city}".
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city; after that only the visitor scrolls it, a pick never does. **Menu** drops a list of every city with its country, under a heading per continent (MESITA-6746) (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. The card keeps 12px around its edge, between its blocks and between the two buttons. Top to bottom:
+**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
 
-- three equal columns: the photo in the first, 100px tall, with nothing on it (a place with no photo shows its family emoji or initials); across the other two, one line each and cut short rather than wrapped, the name in bold, the kind ("Taco restaurant"), `area · price` ("Tecnológico · MX$100–200") and **Open** in green or **Closed** in red with its hour ("Open until 4 AM"). No distance (the map already says where) and no Google stars;
-- the same three columns again, in one box: Google's reviews, Instagram's followers and Facebook's followers, each a logo and a number over its word. A number we don't have is a dash, so the boxes never move;
-- the two buttons, 44px tall, Discounts naming its bonus ("Discounts +20%").
+- **one big photo**, 196px tall, edge to edge across the card, with nothing on it (a place with no photo shows its family emoji or initials);
+- three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
+- one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo, a number and its word (a narrow column shows the logo and the number only). A number we don't have is a dash beside a grey logo;
+- the two buttons, 44px tall, 12px apart, Discounts naming its bonus ("Discounts +20%").
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 

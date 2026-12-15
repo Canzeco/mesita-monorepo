@@ -23,7 +23,7 @@ import { Skeleton } from "../home/Skeleton";
 //   percent badge (the phone's and the app download page's marks).
 // - ONE STEP (MESITA-6749: "vertical and horizontal must be the same"): the
 //   gap between the two is the card's own padding, 8px on the map card
-//   (ROW_INFO p-2), 12px in the places column (SearchListRow's STEP).
+//   (ROW_INFO p-2), 12px in the places column.
 
 /** One cell: 36px, an icon and a word, centred, never wrapped. Under 400px
  *  the icon goes, so "Discounts" fits a 375px phone's card (MESITA-6848). */
