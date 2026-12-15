@@ -5,16 +5,13 @@ import { getDiscoveryConfig } from "./actions";
 import { JumpRow } from "./JumpRow";
 import { TimingWeightsBox } from "./TimingWeightsBox";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "./catalog";
-import {
-  ConfigLastSaved,
-  DiscoverySaveScope,
-  MapDisplayBox,
-  FeedsBox,
-  LanesBox,
-  ScoreOverlayBox,
-  SearchbarsBox,
-  SocialDiscoveryBox,
-} from "./PipelineBoxes";
+import { ConfigLastSaved, DiscoverySaveScope } from "./PipelineBoxes";
+import { ScoreOverlayBox } from "./ScoreOverlayBox";
+import { LanesBox } from "./LanesBox";
+import { FeedsBox } from "./FeedsBox";
+import { MapDisplayBox } from "./MapDisplayBox";
+import { SearchbarsBox } from "./SearchbarsBox";
+import { SocialDiscoveryBox } from "./SocialDiscoveryBox";
 
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, the

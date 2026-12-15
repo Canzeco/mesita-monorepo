@@ -9,7 +9,10 @@ vi.mock("./actions", () => ({
   updateDiscoveryConfig: vi.fn(),
 }));
 
-import { MapDisplayBox, FeedsBox, LanesBox, SearchbarsBox } from "./PipelineBoxes";
+import { FeedsBox } from "./FeedsBox";
+import { LanesBox } from "./LanesBox";
+import { MapDisplayBox } from "./MapDisplayBox";
+import { SearchbarsBox } from "./SearchbarsBox";
 
 const seed = { initialConfig: DEFAULT_CONFIG, initialUpdatedAt: null, loadError: null };
 const render = (node: React.ReactElement) => renderToStaticMarkup(node);
