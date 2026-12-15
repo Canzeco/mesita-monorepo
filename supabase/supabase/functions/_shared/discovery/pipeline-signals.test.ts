@@ -7,7 +7,6 @@ import {
   popularity,
   POPULARITY_HALF_REVIEWS_DEFAULT,
   POPULARITY_ROOT_DEFAULT,
-  proximity,
   PROXIMITY_EXPONENT_DEFAULT,
   PROXIMITY_HALF_KM_DEFAULT,
   proximityFromDistance,
@@ -77,14 +76,6 @@ Deno.test("proximity: a non-positive D cannot place a distance", () => {
   assertEquals(proximityFromDistance(D, 0), 0);
   assertEquals(proximityFromDistance(D, Number.NaN), 0);
   assertEquals(proximityFromDistance(D, -3), 0);
-});
-
-Deno.test("proximity missing data: no anchor abstains at 1; no coordinates is 0", () => {
-  assertEquals(proximity({ lat: 1, lng: 1 }, null, 4), 1);
-  assertEquals(proximity({ lat: null, lng: null }, { lat: 0, lng: 0 }, 4), 0);
-  // The exponent reaches the placed case.
-  const near = { lat: 0, lng: 0.018 }; // ≈ 2 km east of the anchor
-  assertAlmostEquals(proximity(near, { lat: 0, lng: 0 }, 1, 2), 1 / (1 + 4), 0.01);
 });
 
 Deno.test("Popularity: (1 + reviews × stars)^root, the cube root by default, never normalized (MESITA-3083)", () => {

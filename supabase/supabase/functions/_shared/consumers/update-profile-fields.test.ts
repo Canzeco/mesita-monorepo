@@ -36,7 +36,7 @@ Deno.test("parseName: last alone is accepted (the reservation-sheet write)", () 
 });
 
 Deno.test("parseName: a half sent blank is still rejected", () => {
-  // Whitespace-only, cleaned to null by `clean` before it reaches here.
+  // Whitespace-only, trimmed to null by `optString` before it reaches here.
   assertEquals(parseName({ first_name: "Ana", last_name: "   " }, "Ana", null).ok, false);
   assertEquals(parseName({ first_name: "" }, null, "Ruiz").ok, false);
   assertEquals(parseName({ last_name: "" }, "Ana", null).ok, false);

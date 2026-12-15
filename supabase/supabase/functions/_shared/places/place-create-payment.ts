@@ -158,7 +158,7 @@ const ROW_COLUMNS =
 const TABLE = "place_creation_payments";
 
 /** The add-funnel step a move to this status writes (MESITA-6390). */
-export const FUNNEL_STEP_ON: Partial<Record<PlaceCreateStatus, AddStep>> = {
+const FUNNEL_STEP_ON: Partial<Record<PlaceCreateStatus, AddStep>> = {
   paid: "add_paid",
   created: "place_added",
   expired: "add_abandoned",

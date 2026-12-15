@@ -55,12 +55,12 @@ export function readGuestFamilyKeys(raw: unknown): FamilyKey[] {
   );
 }
 
-export type FamilyPlace = {
+type FamilyPlace = {
   category?: string | null;
   family_keys?: unknown;
 };
 
-export type CategoryFamilyMap = Readonly<Record<string, readonly string[]>>;
+type CategoryFamilyMap = Readonly<Record<string, readonly string[]>>;
 
 /**
  * Families for a place. TOTAL.

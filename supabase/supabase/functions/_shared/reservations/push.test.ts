@@ -1,18 +1,22 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-import type { Post } from "../notifications/push.ts";
+import { OFFER_MAX, OFFER_WINDOW_HOURS, offerUnsentPushes, type Post } from "../notifications/push.ts";
 import type { PushEventType } from "../notifications/policy.ts";
 import { PUSH_LOCALES } from "../notifications/push-text.ts";
 import {
-  OFFER_MAX,
-  OFFER_WINDOW_HOURS,
-  offerUnsentReservationPushes,
+  reservationCatchUp,
   reservationEventType,
   reservationPushMessage,
   sendReservationPush,
 } from "./push.ts";
 import type { ReservationNotice, ReservationOutcome } from "./reservation-notification.ts";
+
+/** A device just registered: the one sender's catch-up with the reservation
+ *  source alone (consumer-push-register passes it among others). Answers how
+ *  many pushes went out. */
+const offerUnsentReservationPushes = (admin: SupabaseClient, consumerId: string, post: Post, now: Date) =>
+  offerUnsentPushes(admin, consumerId, [reservationCatchUp], post, now);
 
 Deno.test("the push is the place name over what it did, and nothing else", () => {
   const message = reservationPushMessage("Café Central", "confirmed");

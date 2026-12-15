@@ -112,7 +112,7 @@ export function nameFit(spoken: string, booked: string): number {
  * ticket is never offered, however well the day, hour and party agree
  * (MESITA-4075: "Roberto Méndez" must not find Ana López's table).
  */
-export const NAME_GATE = 0.5;
+const NAME_GATE = 0.5;
 
 // ── Day and hour ─────────────────────────────────────────────────────────────
 
@@ -271,7 +271,7 @@ function minutesOf(hhmm: string): number {
 
 const W = { name: 3, date: 2, time: 1.5, party: 1 };
 /** Below this share of the possible score a ticket is not offered at all. */
-export const MATCH_FLOOR = 0.55;
+const MATCH_FLOOR = 0.55;
 
 type RankedTicket<T> = { ticket: T; score: number };
 

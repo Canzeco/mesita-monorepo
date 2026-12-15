@@ -24,7 +24,7 @@ import { guardedRecord, OrphanedRunError, resolveLines } from "./call-leg-io.ts"
 /** Why a2 rings the guest on leg 3 (not_booked: MESITA-4188). */
 export type GuestCallContext = "confirmation" | "counter_offer" | "not_booked";
 
-export async function callGuest(input: {
+async function callGuest(input: {
   admin: SupabaseClient;
   reservationId: string;
   runId: string;

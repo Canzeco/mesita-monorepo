@@ -34,7 +34,7 @@ export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
 /** 0 the place only · 1 + a year of Premier · 2 a year of Max, read only on
  *  rows bought before MESITA-6696; never offered or accepted again. */
 export type PlanTier = 0 | 1 | 2;
-export const PLAN_TIERS: readonly PlanTier[] = [0, 1];
+const PLAN_TIERS: readonly PlanTier[] = [0, 1];
 /** The option the checkout picks first (Genesis H1: Premier is the recommended one). */
 const RECOMMENDED_PLAN: PlanTier = 1;
 

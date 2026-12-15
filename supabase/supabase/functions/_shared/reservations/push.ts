@@ -20,9 +20,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   type CatchUpSource,
   expoPost,
-  OFFER_MAX,
-  OFFER_WINDOW_HOURS,
-  offerUnsentPushes,
   type Post,
   type PushEvent,
   type PushMessage,
@@ -35,8 +32,6 @@ import { readTicket } from "./reservation-doc.ts";
 import { offerOpen } from "./reservation-negotiation.ts";
 import { trimmedText } from "../core/input.ts";
 import { isUuid } from "../places/place-id.ts";
-
-export { OFFER_MAX, OFFER_WINDOW_HOURS };
 
 /** The outcomes that have a sentence of their own in ../notifications/push-text.ts;
  *  any other reads "updated your reservation". */
@@ -233,15 +228,3 @@ export const reservationCatchUp: CatchUpSource = {
     return owed;
   },
 };
-
-/** A device just registered: the reservation rows the guest has not been
- *  pushed, through the one sender's catch-up. Answers how many pushes went
- *  out. Never throws. */
-export async function offerUnsentReservationPushes(
-  admin: SupabaseClient,
-  consumerId: string,
-  post: Post = expoPost,
-  now: Date = new Date(),
-): Promise<number> {
-  return await offerUnsentPushes(admin, consumerId, [reservationCatchUp], post, now);
-}

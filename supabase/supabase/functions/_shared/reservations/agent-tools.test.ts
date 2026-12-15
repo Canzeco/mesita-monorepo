@@ -8,39 +8,12 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { dialable } from "../integrations/elevenlabs/elevenlabs.ts";
 import {
-  accentTolerantPattern,
   codeLookupKey,
   guestOwnsTicket,
   lineEndingPattern,
   lineName,
-  ownTicket,
   placeOwnsTicket,
 } from "./agent-tools.ts";
-
-// MESITA-3622: the database half of the lookup is accent-blind too.
-// `_` is ilike's one-character wildcard; this mimics it to prove the pattern
-// a spoken "Lopez" sends finds a typed "López" (and the reverse).
-function ilike(value: string, pattern: string): boolean {
-  const re = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".");
-  return new RegExp(`^${re}$`, "i").test(value);
-}
-
-Deno.test("name lookup at the database: accent-blind ilike patterns", () => {
-  assertEquals(accentTolerantPattern("Lopez"), "%l_p_z%");
-  assert(ilike("López", accentTolerantPattern("Lopez")));
-  assert(ilike("Lopez", accentTolerantPattern("López")));
-  assert(ilike("Núñez", accentTolerantPattern("Nunez")));
-  assert(!ilike("Ruiz", accentTolerantPattern("Lopez")));
-  assertEquals(accentTolerantPattern("a,b(%)"), "%_b%", "PostgREST syntax never reaches the filter");
-  assertEquals(accentTolerantPattern("  "), "");
-});
-
-Deno.test("a4 code lookup: only the verified caller's place", () => {
-  const ticket = { place_id: "place-a", reference_code: "48291057" };
-  assertEquals(ownTicket(ticket, "place-a"), ticket);
-  assertEquals(ownTicket(ticket, "place-b"), null, "another place's code reads as not found");
-  assertEquals(ownTicket(null, "place-a"), null);
-});
 
 Deno.test("inbound: get_reservation is reached only from the unknown-number lane", async () => {
   // A known place looks a code up through a4_find_reservation (its own book

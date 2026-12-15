@@ -16,7 +16,7 @@
 import { isUuid } from "../places/place-id.ts";
 import { GUEST_NAME, shownAge, type ShownSex, shownSex, socialBlocked, type SocialFacts } from "./social-level.ts";
 
-export const ACTIVITY_KINDS = ["saved", "viewed"] as const;
+const ACTIVITY_KINDS = ["saved", "viewed"] as const;
 export type ActivityKind = typeof ACTIVITY_KINDS[number];
 
 export function isActivityKind(v: unknown): v is ActivityKind {
@@ -234,33 +234,6 @@ export function feedEvents(
         }]
         : []
     );
-}
-
-/** Near you (MESITA-2532: "uner you radious or near you"): inside the
- *  operator's Area circle around the guest's point. Without a point there is
- *  no circle, so everything counts; with one, a place whose distance is
- *  unknown cannot be shown to be near and is left out. */
-export function nearYou(
-  distanceKm: number | null,
-  radiusKm: number,
-  hasPoint: boolean,
-): boolean {
-  if (!hasPoint) return true;
-  return distanceKm != null && distanceKm <= radiusKm;
-}
-
-/** The line under a place's title: "Perdón and 3 others liked this". Likes
- *  only (MESITA-2594: a view is never named); null when no named member has
- *  liked the place. */
-export function socialLine(
-  lead: ActivityPerson | null,
-  total: number,
-): string | null {
-  if (!lead || total <= 0) return null;
-  const who = lead.isYou ? "You" : lead.name;
-  const rest = total - 1;
-  if (rest <= 0) return `${who} liked this`;
-  return `${who} and ${rest} ${rest === 1 ? "other" : "others"} liked this`;
 }
 
 /** Someone as an ANONYMOUS visitor sees them (MESITA-4246): age and sex in

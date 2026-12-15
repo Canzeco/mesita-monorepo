@@ -9,9 +9,7 @@ import {
   isActivityKind,
   isMesitaPlaceId,
   maskHandle,
-  nearYou,
   seesHandles,
-  socialLine,
   toPerson,
 } from "./place-activity.ts";
 
@@ -131,28 +129,6 @@ Deno.test("every row is its own event, newest first, never collapsed", () => {
     "person",
     "placeId",
   ]);
-});
-
-Deno.test("near you: inside the circle; no point, no circle", () => {
-  assertEquals(nearYou(3, 5, true), true);
-  assertEquals(nearYou(5, 5, true), true);
-  assertEquals(nearYou(5.1, 5, true), false);
-  assertEquals(nearYou(null, 5, true), false);
-  assertEquals(nearYou(null, 5, false), true);
-  assertEquals(nearYou(900, 5, false), true);
-});
-
-Deno.test("the profile line", () => {
-  const p = toPerson(row({}), "z");
-  assertEquals(socialLine(null, 0), null);
-  // MESITA-2594: the line counts likes only, so it says so.
-  assertEquals(socialLine(p, 1), "Perdón liked this");
-  assertEquals(socialLine(p, 2), "Perdón and 1 other liked this");
-  assertEquals(socialLine(p, 4), "Perdón and 3 others liked this");
-  assertEquals(
-    socialLine(toPerson(row({}), "a"), 3),
-    "You and 2 others liked this",
-  );
 });
 
 // MESITA-2460: a member's account id never goes on the wire; the client

@@ -294,7 +294,7 @@ export const VISITS_BLOCK_HOURS = 1;
  * have ANY open minute in hour h of that CALENDAR day (an overnight range's
  * after-midnight part is the next day). SQL twin: discovery_visit_weights.
  */
-export function openHourGrid(week: WeeklyHours): Record<string, boolean[]> {
+function openHourGrid(week: WeeklyHours): Record<string, boolean[]> {
   const grid: Record<string, boolean[]> = {};
   for (const d of DAY_KEYS) grid[d] = new Array(24).fill(false);
   const mark = (day: string, from: number, to: number) => {

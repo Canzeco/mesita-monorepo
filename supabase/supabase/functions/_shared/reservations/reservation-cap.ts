@@ -27,9 +27,6 @@ export const RESERVATION_CAP_BY_PLAN = {
   premium: 10,
 } as const;
 
-/** Free's cap: what a guest with no plan, or an unknown one, gets. */
-export const MONTHLY_RESERVATION_CAP = RESERVATION_CAP_BY_PLAN.free;
-
 /** The operator override's range; the database CHECK holds the same. */
 export const RESERVATION_CAP_OVERRIDE_MAX = 1000;
 
@@ -60,6 +57,6 @@ export function monthlyReservationCap(
 
 /** States that never count toward the monthly cap (MESITA-3958): the guest
  *  cancelled, or Mesita could not book the table. */
-export const UNCOUNTED_STATES = ["cancelled", "declined", "unreachable", "unresolved"] as const;
+const UNCOUNTED_STATES = ["cancelled", "declined", "unreachable", "unresolved"] as const;
 /** PostgREST `not in` list for UNCOUNTED_STATES. */
 export const UNCOUNTED_STATES_FILTER = `(${UNCOUNTED_STATES.join(",")})`;

@@ -15,7 +15,7 @@ import { readPlaces } from "./place-read.ts";
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);
 
 /** Keys the Update path must never send to writePlace. */
-export const GOOGLE_UPDATE_FORBIDDEN_COLUMNS = [
+const GOOGLE_UPDATE_FORBIDDEN_COLUMNS = [
   "photos",
   // The name follows google_name by trigger (MESITA-6669).
   "name",

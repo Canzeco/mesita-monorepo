@@ -2,14 +2,14 @@
 //
 // One tap, one reservation (MESITA-3619): a retried request returns the
 // ticket it made, a second live ticket for the same place and time is
-// refused, and every new ticket is born due so the cron can move it.
+// refused. Every new ticket is born due so the cron can move it: the insert
+// RPC (reservation_insert_capped) schedules its first call.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   bookedInTestMode,
   type CreateGuardStore,
   type CreateTicket,
-  createdTicketSchedule,
   guardCreate,
   readRequestId,
 } from "./reservation-create.ts";
@@ -127,12 +127,8 @@ Deno.test("readRequestId keeps a uuid and drops anything else", () => {
   assertEquals(readRequestId(42), null);
 });
 
-Deno.test("a new ticket is born scheduled and due now, and the write door accepts it", () => {
-  const now = new Date("2026-11-10T04:00:00.000Z");
-  const sched = createdTicketSchedule(now);
-  assertEquals(sched, { attempts_state: "scheduled", next_attempt_at: now.toISOString() });
-  const v = validateReservationPatch({ ...sched, request_id: RID, state: "pending" });
-  assertEquals(v.ok, true);
+Deno.test("the write door accepts a new ticket's request id and refuses a malformed one", () => {
+  assertEquals(validateReservationPatch({ request_id: RID, state: "pending" }).ok, true);
   assertEquals(validateReservationPatch({ request_id: "nope" }).ok, false);
 });
 

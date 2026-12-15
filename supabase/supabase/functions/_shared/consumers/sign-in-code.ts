@@ -40,7 +40,7 @@ function signInSmsBody(code: string): string {
 // file's reach): rate limits for SMS sent per hour, and CAPTCHA protection
 // (Cloudflare Turnstile or hCaptcha) on sign-in; recorded in config.toml.
 
-export const SIGN_IN_ALLOWED_CALLING_CODES: ReadonlySet<string> = new Set([
+const SIGN_IN_ALLOWED_CALLING_CODES: ReadonlySet<string> = new Set([
   "1", "52", "55", "54", "56", "57", "51", "34", "351", "44", "33", "49", "39",
 ]);
 
@@ -49,7 +49,7 @@ export const SIGN_IN_ALLOWED_CALLING_CODES: ReadonlySet<string> = new Set([
  *  Caribbean and Atlantic islands, classic SMS-pumping routes) and the US
  *  territories, where guests are not a market yet. Refused like a country
  *  off the list; every other +1 area code (US and Canada) is texted. */
-export const SIGN_IN_REFUSED_NANP_AREA_CODES: ReadonlySet<string> = new Set([
+const SIGN_IN_REFUSED_NANP_AREA_CODES: ReadonlySet<string> = new Set([
   "242", "246", "264", "268", "284", "340", "345", "441", "473", "649", "658", "664", "670", "671",
   "684", "721", "758", "767", "784", "787", "809", "829", "849", "868", "869", "876", "939",
 ]);
@@ -62,7 +62,7 @@ export function nanpAreaCode(e164: string): string | null {
 
 /** Whether the hook texts a code to this number: its calling code is on the
  *  list and, for +1, its area code is in the US or Canada. */
-export function signInDestinationAllowed(e164: string): boolean {
+function signInDestinationAllowed(e164: string): boolean {
   const country = callingCode(e164);
   if (!country || !SIGN_IN_ALLOWED_CALLING_CODES.has(country)) return false;
   if (country !== "1") return true;

@@ -20,7 +20,7 @@ type ArchiveRpc = { ok: true; from: string | null; archived_now: boolean } | { o
  *  switches go off, so nobody sells through a deleted place. Its team and
  *  open invites are revoked inside `place_archive`, under the place lock.
  *  Idempotent. Returns an error response, or null when the write stood. */
-export async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, placeId: string): Promise<Response | null> {
+async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, placeId: string): Promise<Response | null> {
   const nowIso = new Date().toISOString();
   const switches = await writePlaceSwitches(
     admin,

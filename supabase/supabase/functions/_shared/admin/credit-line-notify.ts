@@ -55,7 +55,7 @@ type Vars = { amount: string; approx: string; place: string; note: string; link:
 type Texts = { subject: (v: Vars) => string; text: (v: Vars) => string };
 
 /** The two emails in the three console languages. */
-export const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLanguage, Texts>> = {
+const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLanguage, Texts>> = {
   approved: {
     en: {
       subject: () => "Mesita approved your credit line",

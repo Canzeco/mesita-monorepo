@@ -12,8 +12,3 @@ export function base64Url(bytes: Uint8Array): string {
 export function newLinkToken(): string {
   return base64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
-
-/** A token as the links carry it: base64url, at least 32 characters. */
-export function isLinkToken(v: unknown): v is string {
-  return typeof v === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(v);
-}

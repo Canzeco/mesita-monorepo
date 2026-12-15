@@ -11,7 +11,7 @@
 //              reservation for the same user"); other places are free.
 //   new        neither → insert.
 //
-// The insert itself is born scheduled (`createdTicketSchedule`): the minute
+// The insert itself is born scheduled (reservation_insert_capped): the minute
 // cron (cron-reservations-retry) wakes it if the immediate push to
 // the call engine is lost, so no ticket is ever left 'idle' with nothing to
 // move it.
@@ -68,13 +68,4 @@ export async function guardCreate(
   const live = await store.liveHere(g.consumerId, g.placeId, since);
   if (live) return { kind: "duplicate", ticket: live };
   return { kind: "new" };
-}
-
-/** The scheduling columns a new ticket is born with: due now, so the cron
- *  moves it if the immediate engine push never lands. */
-export function createdTicketSchedule(now: Date = new Date()): {
-  attempts_state: "scheduled";
-  next_attempt_at: string;
-} {
-  return { attempts_state: "scheduled", next_attempt_at: now.toISOString() };
 }
