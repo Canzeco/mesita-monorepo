@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { parseCldrRegionCode } from "./sourcing.ts";
-import type { MapConfig } from "./discovery-config.ts";
+import type { MapConfig } from "./discovery-map-config.ts";
 import { evaluatePlaceForMap } from "./map-engine.ts";
 import {
   fetchPlaceLiteById,

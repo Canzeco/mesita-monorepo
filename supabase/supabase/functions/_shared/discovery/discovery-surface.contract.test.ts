@@ -25,7 +25,7 @@ Deno.test("admin Discovery renders the runtime model, not a second one", () => {
 import * as serverFeeds from "./discovery-feeds.ts";
 import * as adminFeeds from "../../../../../apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts";
 import { weaveLanes } from "./pipeline-signals.ts";
-import { RECIPE_ROWS } from "./discovery-config.ts";
+import { RECIPE_ROWS } from "./discovery-recipes.ts";
 
 Deno.test("admin Feeds rows are the feeds the Edge Functions weave (MESITA-5151)", () => {
   assertEquals(adminFeeds.FEED_KEYS, serverFeeds.FEED_KEYS);

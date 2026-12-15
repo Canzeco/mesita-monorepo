@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-catalog-list (product caller)
 //
 // THE CATALOG PIPELINE (Home's Places; split from Area by MESITA-2909,
-// `_shared/discovery/area-pipeline.ts`). Every ready Mesita place (the family row's
+// `_shared/discovery/catalog-pool.ts`). Every ready Mesita place (the family row's
 // families pushed into the read) is gated, scored and ranked in SQL in one
 // statement, no row cap (MESITA-3059), and only the first page of that
 // ranked list keeps its cards (MESITA-3044). Ties break on distance then id.

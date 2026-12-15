@@ -22,7 +22,7 @@
 //     server stores no order: a reload is a new seed
 //
 // DISCOVERY RANKING v2 (MESITA-4454, MESITA-5030): every score is one formula
-// with a recipe row per lane (`recipeFor`, discovery-config.ts):
+// with a recipe row per lane (`recipeFor`, discovery-recipes.ts):
 // Premier × Google × Foursquare × Offers × Proximity.
 // Google popularity is ((1 − w) × stars × reviews + w × growth)^GoogleExp.
 // w is 0 with no usable review history. A missing Foursquare score is 1×.
@@ -62,8 +62,8 @@ import {
 } from "./area-score.ts";
 import { type RankMode, weaveLanes } from "./pipeline-signals.ts";
 import { FEEDS } from "./discovery-feeds.ts";
+import type { DiscoveryConfig } from "./discovery-config.ts";
 import {
-  type DiscoveryConfig,
   isPremierRow,
   LANE_BATCH_MAX,
   laneBatch,
@@ -71,7 +71,7 @@ import {
   recipeFor,
   recipeRow,
   type RecipeRow,
-} from "./discovery-config.ts";
+} from "./discovery-recipes.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { finiteOrNull } from "../core/input.ts";
 import {

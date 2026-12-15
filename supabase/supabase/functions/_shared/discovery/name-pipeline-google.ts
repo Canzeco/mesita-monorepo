@@ -17,7 +17,8 @@ import {
   applyPlacesAutocompleteRegion,
   applyPlacesTextSearchRegion,
 } from "./sourcing.ts";
-import type { GeneralConfig, MapConfig } from "./discovery-config.ts";
+import type { GeneralConfig } from "./discovery-config.ts";
+import type { MapConfig } from "./discovery-map-config.ts";
 import { clearsGeneralGate } from "./discovery-general-gate.ts";
 import { evaluatePlaceForMap } from "./map-engine.ts";
 import {

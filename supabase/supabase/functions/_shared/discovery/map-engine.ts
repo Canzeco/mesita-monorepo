@@ -16,7 +16,7 @@
 // rating × saturating volume since MESITA-2347).
 // A SIGNAL DEMOTES; a MAP FLOOR EXCLUDES.
 
-import type { MapConfig } from "./discovery-config.ts";
+import type { MapConfig } from "./discovery-map-config.ts";
 import { popularity, POPULARITY_HALF_REVIEWS_DEFAULT } from "./pipeline-signals.ts";
 import { type EligibilityResult, familiesForGoogleType } from "./sourcing.ts";
 

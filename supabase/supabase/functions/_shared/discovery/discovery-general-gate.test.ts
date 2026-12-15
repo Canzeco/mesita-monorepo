@@ -4,11 +4,8 @@ import {
   clearsGeneralGate,
   isOperational,
 } from "./discovery-general-gate.ts";
-import {
-  DISCOVERY_DEFAULTS,
-  type GeneralConfig,
-  normalizeDiscoveryConfig, normalizeMapConfig,
-} from "./discovery-config.ts";
+import { DISCOVERY_DEFAULTS, type GeneralConfig, normalizeDiscoveryConfig } from "./discovery-config.ts";
+import { normalizeMapConfig } from "./discovery-map-config.ts";
 
 const OFF: GeneralConfig = { requireActive: false, showScores: true };
 const ACTIVE_ONLY: GeneralConfig = { requireActive: true, showScores: true };

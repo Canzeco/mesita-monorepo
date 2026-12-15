@@ -7,7 +7,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { premierFactorOf } from "../premier/boost.ts";
-import { loadDiscoveryConfig, recipeFor } from "../discovery/discovery-config.ts";
+import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
+import { recipeFor } from "../discovery/discovery-recipes.ts";
 import { HOME_SPLIT } from "../discovery/discovery-feeds.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import { foursquareBoost, googlePopularity, googleStarsFactor, premierBoost } from "../discovery/pipeline-signals.ts";

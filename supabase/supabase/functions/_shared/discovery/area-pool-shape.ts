@@ -6,7 +6,7 @@ import { haversineKm } from "../core/geo.ts";
 import { familiesForPlace } from "../places/place-taxonomy.ts";
 import { finiteOrNull } from "../core/input.ts";
 import { availability, placeZone } from "../core/local-time.ts";
-import type { RecipeRow } from "./discovery-config.ts";
+import type { RecipeRow } from "./discovery-recipes.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */

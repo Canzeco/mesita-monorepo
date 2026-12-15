@@ -11,23 +11,16 @@
 // reset a live one to its default.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { DEFAULT_MIX, DEFAULT_RECIPES, recipeFor, SIGNAL_PARAM_BOUNDS } from "./discovery-recipes.ts";
+import { NO_SCREEN_RADIUS_KM, normalizeMapConfig } from "./discovery-map-config.ts";
+import { DISCOVERY_DEFAULTS, normalizeDiscoveryConfig } from "./discovery-config.ts";
+import { normalizeMix, normalizeRecipes, normalizeSignalParams } from "./discovery-recipes-normalize.ts";
 import {
-  DEFAULT_MIX,
-  DEFAULT_RECIPES,
-  NO_SCREEN_RADIUS_KM,
-  DISCOVERY_DEFAULTS,
-  normalizeDiscoveryConfig,
-  normalizeMapConfig,
-  normalizeMix,
-  normalizeRecipes,
-  normalizeSignalParams,
-  recipeFor,
-  SIGNAL_PARAM_BOUNDS,
   DEFAULT_SOCIAL,
   SOCIAL_LIKES_BOUNDS,
   SOCIAL_LIKES_KEYS,
   socialLikesError,
-} from "./discovery-config.ts";
+} from "./discovery-social-config.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(

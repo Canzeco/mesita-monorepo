@@ -3,7 +3,7 @@
 // MESITA-2603).
 //
 // DISCOVERY RANKING v2 (MESITA-4454): one formula on every screen, the
-// numbers from a recipe row (`params.recipes`, discovery-config.ts):
+// numbers from a recipe row (`params.recipes`, discovery-recipes.ts):
 //
 //   final = Proximity × Popularity × premierFactor ^ PremierExp
 //   Popularity = ((1 − w) × stars × reviews + w × growth) ^ GoogleExp

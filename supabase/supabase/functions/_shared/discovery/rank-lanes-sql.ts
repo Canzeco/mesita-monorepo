@@ -4,7 +4,8 @@
 
 import type { AreaLocation } from "./area-score.ts";
 import type { RankMode } from "./pipeline-signals.ts";
-import { type DiscoveryConfig, mixFor, recipeFor, recipeRow, type RecipeRow } from "./discovery-config.ts";
+import type { DiscoveryConfig } from "./discovery-config.ts";
+import { mixFor, recipeFor, recipeRow, type RecipeRow } from "./discovery-recipes.ts";
 import { premierFactorOf } from "../premier/boost.ts";
 import { KNOWN_FAMILY_SLUGS } from "./area-read.ts";
 
