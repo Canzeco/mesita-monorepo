@@ -51,7 +51,7 @@ Every `business-*` door that touches one place calls `requirePlaceAccess` (`_sha
 
 The two reads (staff and seat) start together; a failed seat read is an error only for a caller who is not staff. A failed read answers 500, never a guess.
 
-Hiding a button in an app is never the gate. The web console and the phone draw the owner's controls only when the server says `owner`, and an editor's only when it says `editor`; both apps read any other role as a viewer. A viewer sees the profile with a grey line, "You are a viewer. You can see the profile; an owner or editor changes it.", and no control answers. The server refuses anyway.
+Hiding a button in an app is never the gate. The web console and the phone draw the owner's controls only when the server says `owner`, and an editor's only when it says `editor`; both apps read any other role as a viewer. A viewer sees the profile with a grey line, "You're a viewer here: you see the profile. The owner or an editor changes it.", and no control answers. The server refuses anyway.
 
 ## Each member's own notifications
 

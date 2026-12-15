@@ -23,12 +23,12 @@ A failed read of members, emails or invites answers 500; the card then shows an 
 
 ## What it shows
 
-- **The title line** says who you are here: the owner, an editor, a viewer ("You are a viewer. You see the place; the owner runs the team.") or Mesita staff.
+- **The title line** says who you are here: the owner, an editor, a viewer ("You are a viewer. You see this place; the owner and editors change it.") or Mesita staff.
 - **The owner's row**, then **each member's row**: an initial in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. For the owner and staff the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
-- **Each open invite** (owner and staff only): a dashed initial, the email, "Invited <date>", its role chip and an amber Invited chip.
-- **The Members row** closes the card: "None yet." or the number of members and invites, and for the owner an **Add member** link. It opens one field for one or more Google emails (commas, spaces or new lines between them), two role cards, Editor ("Changes the profile, accepts bids and takes cash") and Viewer ("Sees the place; changes nothing"), "The link lasts 14 days.", and Send invite (Send N invites for several) with Cancel. Escape closes it.
+- **Each open invite** (owner and staff only): a dashed initial, the email, "Invited <date> · joins when they sign in with Google", its role chip and an amber Invited chip.
+- **The Members row** closes the card: "Only the owner so far." or "N besides the owner, invites included.", and for the owner and staff an **Add member** link. It opens one field for one or more Google emails (commas, spaces or new lines between them), two role cards, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") and Viewer ("Sees the profile, views and visits. Changes nothing."), "The link lasts 14 days.", and Send invite (Send N invites for several) with Cancel. Escape closes it.
 
-Add member sends one invite per email, one after another. The emails that failed stay in the field with their reasons; the rest are sent, and a green line says how many went out ("2 invites sent. Each got an email with a link.", or, when an email could not be sent, that they join by signing in with that Google email). Role chips read Owner, Editor and Viewer in every language.
+Add member sends one invite per email, one after another. The emails that failed stay in the field with their reasons; the rest are sent, and a green line says how many went out ("Invites sent: 2. Each gets an email with a link to join.", or, when an email could not be sent, "Invites saved: 2. Some emails didn't go out; tell them to sign in to Mesita Business with that email."). Role chips read Owner, Editor and Viewer in every language.
 
 ## The actions
 
@@ -37,7 +37,7 @@ Only the owner and staff see them.
 - **Role** on an editor or a viewer: the picker above (`business-member-role-set`, [Changing the team](changing-the-team.md#changing-a-role)).
 - **Make owner** on an editor or a viewer: hands the place over ([Changing the team](changing-the-team.md)).
 - **Remove** on an editor or a viewer.
-- **Resend** on an invite: ends the open invite and sends a new one with the same role, so the 14 days start again and a new email goes out.
+- **Resend** on an invite: ends the open invite and sends a new one with the same role, so the 14 days start again and a new email goes out ("New invite on its way to <email>.").
 - **Cancel** on an invite.
 - **Revoke** on the owner, on the Admin page only, for staff.
 
