@@ -25,7 +25,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { syncPartnerCommissions } from "../_shared/partners/commission.ts";
+import { syncPartnerCommissions } from "../_shared/partners/commission-sweep.ts";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;

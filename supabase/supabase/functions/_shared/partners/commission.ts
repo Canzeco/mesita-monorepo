@@ -73,161 +73,37 @@
 // refusal codes make a refused reversal owed_back (any other 4xx is logged
 // at error level and retried, never the partner's debt); one sweep run
 // stops starting rows at SWEEP_BUDGET_MS and the next run continues.
+//
+// MESITA-7034: the numbers, the row's shape and the take-back rules are
+// commission-rules.ts's; the charge reads and the transfer request
+// commission-stripe.ts's; the cron's sweep commission-sweep.ts's. Every
+// write of partner_commissions stays here (write-surface.test.ts).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount, toStripeAmount } from "../wallet/money.ts";
-import { PARTNER_COMMISSION_PERCENT } from "./code.ts";
 import type { PartnerCommissionStatus, PartnerPurchaseKind } from "./admin.ts";
-
-// ── The numbers ────────────────────────────────────────────────────────────
-
-/** PARTNER_COMMISSION_PERCENT of what was paid, in minor units, rounded half
- *  up. 89910 → 44955, 900 → 450, 900000 → 450000. Pure. */
-export function commissionCents(paidCents: number): number {
-  if (!Number.isSafeInteger(paidCents) || paidCents <= 0) return 0;
-  return Math.floor((paidCents * PARTNER_COMMISSION_PERCENT + 50) / 100);
-}
-
-/** A commission's transfer_group: one transfer per commission row, found by
- *  it before any new transfer is asked for. */
-export const transferKey = (commissionId: string) => `partner-commission-${commissionId}`;
-
-/** The Stripe idempotency key of a commission's transfer request
- *  (MESITA-5935): the row, the destination account and the amount. A
- *  partner whose Stripe account changed, or a commission restated before its
- *  transfer, asks under a new key, so Stripe never answers idempotency_error
- *  for the old parameters' 24 hours. Two transfers for one row are still
- *  impossible: the transfer is made under the row's lease, after the
- *  transfer_group lookup finds any transfer already made. */
-export const transferIdempotencyKey = (commissionId: string, destination: string, cents: number) =>
-  `partner-commission-${commissionId}-${destination}-${cents}`;
-
-// ── The rows ───────────────────────────────────────────────────────────────
-
-export type CommissionRow = {
-  id: string;
-  partner_id: string;
-  code: string;
-  purchase_kind: PartnerPurchaseKind;
-  purchase_id: string;
-  amount_paid_cents: number;
-  commission_cents: number;
-  currency: string;
-  livemode: boolean;
-  stripe_charge_id: string | null;
-  stripe_transfer_id: string | null;
-  status: PartnerCommissionStatus;
-  created_at: string;
-  /** MESITA-5786: what a refund or a dispute took back of this commission,
-   *  and how (reversed on Stripe, or owed and recovered from later ones). */
-  taken_back_cents: number;
-  reversed_cents: number;
-  owed_back_cents: number;
-  recovered_cents: number;
-  /** The debt taken out of this commission before its transfer; null until
-   *  its transfer is first tried. */
-  netted_cents: number | null;
-  working_until: string | null;
-  /** When the take-back first settled in full (reversed or owed back);
-   *  written once (MESITA-5935). */
-  reversed_at?: string | null;
-};
-
-export const COMMISSION_COLUMNS =
-  "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, stripe_transfer_id, status, created_at, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents, netted_cents, working_until, reversed_at";
-
-/** A purchase as the commission reads it: the same shape for both tables. */
-type CommissionPurchase = {
-  kind: PartnerPurchaseKind;
-  id: string;
-  partner_code: string | null;
-  livemode: boolean;
-  payment_intent_id: string | null;
-  charge_id: string | null;
-  /** The purchase's own status, as read now. */
-  status: string;
-  /** A place-creation payment's plan_status (none for Premier). */
-  plan_status: string | null;
-};
-
-/** A premier_refill_purchases row → CommissionPurchase. */
-export function fromRefillPurchase(p: {
-  id: string;
-  partner_code?: string | null;
-  livemode: boolean;
-  stripe_payment_intent_id: string | null;
-  status: string;
-}): CommissionPurchase {
-  return {
-    kind: "premier",
-    id: p.id,
-    partner_code: p.partner_code ?? null,
-    livemode: p.livemode,
-    payment_intent_id: p.stripe_payment_intent_id,
-    charge_id: null,
-    status: p.status,
-    plan_status: null,
-  };
-}
-
-/** A place_creation_payments row → CommissionPurchase. */
-export function fromPlaceCreate(p: {
-  id: string;
-  partner_code?: string | null;
-  livemode: boolean;
-  payment_intent_id: string | null;
-  stripe_charge_id: string | null;
-  status: string;
-  plan_status?: string | null;
-}): CommissionPurchase {
-  // MESITA-6902: the whole charge earns, the place's own line too (it earned
-  // nothing from MESITA-6698 until then).
-  return {
-    kind: "place_create",
-    id: p.id,
-    partner_code: p.partner_code ?? null,
-    livemode: p.livemode,
-    payment_intent_id: p.payment_intent_id,
-    charge_id: p.stripe_charge_id,
-    status: p.status,
-    plan_status: p.plan_status ?? null,
-  };
-}
-
-const REFILL_TABLE = "premier_refill_purchases";
-const REFILL_COLUMNS = "id, partner_code, livemode, stripe_payment_intent_id, status";
-const PLACE_TABLE = "place_creation_payments";
-const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status, plan_status";
-
-/** Where a purchase stands for its commission. Pure.
- *    due   the purchase is final: the transfer is made
- *    wait  paid, the thing bought not given yet: record, do not transfer
- *    void  refunded, refused, disputed or never paid: nothing is due
- *  A created place whose plan is still starting (pending) or being refunded
- *  (refund_pending) waits: the plan's part may yet go back to the payer. */
-type PurchaseStage = "due" | "wait" | "void";
-export function purchaseStage(kind: PartnerPurchaseKind, status: string, planStatus: string | null = null): PurchaseStage {
-  if (kind === "premier") {
-    if (status === "granted") return "due";
-    if (status === "open" || status === "paid") return "wait";
-    return "void"; // expired, refunded, refund_needed, disputed
-  }
-  if (status === "created") {
-    if (planStatus === "pending" || planStatus === "refund_pending") return "wait";
-    if (planStatus === "disputed") return "void";
-    return "due"; // none, granted, refunded (the kept part)
-  }
-  if (status === "open" || status === "paid" || status === "creating") return "wait";
-  return "void"; // expired, refund_pending, refunded, disputed
-}
-
-/** One structured log line per event: `[partner-commission] <event> {json}`. */
-function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
-  console[level](`[partner-commission] ${event}`, JSON.stringify(fields));
-}
+import {
+  clampTakeBack,
+  COMMISSION_COLUMNS,
+  commissionCents,
+  type CommissionPurchase,
+  type CommissionRow,
+  isBalanceRefusal,
+  logEvent,
+  type PartnerAccount,
+  partnerNotReady,
+  type PurchaseStage,
+  purchaseStage,
+  refundTakeBackCents,
+  reverseKey,
+  statusAfter,
+  type TakeBackWhy,
+  transferCents,
+} from "./commission-rules.ts";
+import { chargeFacts, EXPAND_BALANCE, factsOfCharge, findTransfer, postTransfer } from "./commission-stripe.ts";
 
 async function readCommission(admin: SupabaseClient, kind: PartnerPurchaseKind, purchaseId: string): Promise<CommissionRow | null> {
   const { data, error } = await admin
@@ -240,57 +116,6 @@ async function readCommission(admin: SupabaseClient, kind: PartnerPurchaseKind, 
   return (data as CommissionRow | null) ?? null;
 }
 
-// ── What Stripe charged ────────────────────────────────────────────────────
-
-/** What a charge put in Mesita's balance and kept: `amountCents` in the
- *  ledger's hundredths, in `currency`, the charge's settlement currency. */
-type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
-
-/** A charge (its balance_transaction expanded) → ChargeFacts. The amount is
- *  the balance transaction's gross, less the part refunded, pro rata in the
- *  settlement currency. Every line of the charge earns: an add's place line
- *  and its Premier line alike (MESITA-6902). The gross, never the net:
- *  Stripe's fee comes out of Mesita's half. Throws when the charge is not
- *  paid or has no balance transaction yet (the cron tries again). Pure. */
-export function factsOfCharge(ch: Record<string, unknown>): ChargeFacts {
-  const chargeId = typeof ch.id === "string" ? ch.id : "";
-  if (!chargeId || ch.paid !== true || ch.status !== "succeeded") throw new Error(`charge ${chargeId} is not paid`);
-  const charged = Number(ch.amount_captured ?? ch.amount);
-  const refunded = Number(ch.amount_refunded ?? 0);
-  if (!Number.isSafeInteger(charged) || charged <= 0 || !Number.isSafeInteger(refunded)) throw new Error(`charge ${chargeId}: no amount`);
-  const bt = ch.balance_transaction;
-  if (!bt || typeof bt !== "object") throw new Error(`charge ${chargeId}: no balance transaction yet`);
-  const btAmount = Number((bt as Record<string, unknown>).amount);
-  const currency = String((bt as Record<string, unknown>).currency ?? "").toLowerCase();
-  if (!Number.isSafeInteger(btAmount) || btAmount <= 0 || !/^[a-z]{3}$/.test(currency)) {
-    throw new Error(`charge ${chargeId}: balance transaction ${btAmount} ${currency}`);
-  }
-  const settled = fromStripeAmount(btAmount, currency);
-  const earning = Math.max(0, charged - refunded);
-  const kept = earning >= charged ? settled : earning <= 0 ? 0 : Math.round((settled * earning) / charged);
-  return { chargeId, amountCents: kept, currency };
-}
-
-const EXPAND_BALANCE = { expand: ["balance_transaction"] };
-
-/** The charge that paid the purchase, as Stripe says it now. Throws when
- *  Stripe does not say paid. */
-export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Promise<ChargeFacts> {
-  if (p.payment_intent_id) {
-    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(p.payment_intent_id)}`, {
-      expand: ["latest_charge.balance_transaction"],
-    });
-    if (pi.status !== "succeeded") throw new Error(`payment_intent ${p.payment_intent_id} is ${String(pi.status)}`);
-    const latest = pi.latest_charge;
-    if (latest && typeof latest === "object") return factsOfCharge(latest as Record<string, unknown>);
-    const chargeId = typeof latest === "string" ? latest : p.charge_id;
-    if (!chargeId) throw new Error(`payment_intent ${p.payment_intent_id}: no charge`);
-    return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE));
-  }
-  if (p.charge_id) return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`, EXPAND_BALANCE));
-  throw new Error("no payment to read");
-}
-
 // ── Record ─────────────────────────────────────────────────────────────────
 
 /** The purchase's commission row, written once. Null when the purchase
@@ -299,7 +124,7 @@ export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Pr
  *  the row the first wrote: the unique key on the purchase keeps one.
  *  Throws on a failed read, Stripe call or write. Does not read the flag:
  *  commissionStep does. */
-async function recordCommission(
+export async function recordCommission(
   admin: SupabaseClient,
   stripe: StripeCall,
   p: CommissionPurchase,
@@ -361,21 +186,6 @@ async function movePending(admin: SupabaseClient, id: string, patch: Record<stri
   return ((data ?? []) as CommissionRow[])[0] ?? null;
 }
 
-/** The take-back split of a commission restated to `commissionCents`
- *  (MESITA-5950): taken_back_cents never above the new commission, and
- *  reversed, owed back and recovered never above what is left under it, so
- *  the write keeps partner_commissions_clawback_chk. Pure. */
-export function clampTakeBack(
-  row: Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
-  commissionCents: number,
-): Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents"> {
-  const taken = Math.max(0, Math.min(row.taken_back_cents ?? 0, commissionCents));
-  const reversed = Math.max(0, Math.min(row.reversed_cents ?? 0, taken));
-  const owed = Math.max(0, Math.min(row.owed_back_cents ?? 0, taken - reversed));
-  const recovered = Math.max(0, Math.min(row.recovered_cents ?? 0, owed));
-  return { taken_back_cents: taken, reversed_cents: reversed, owed_back_cents: owed, recovered_cents: recovered };
-}
-
 /** A pending commission restated to a new amount, its take-back clamped
  *  under the new commission in the same write (MESITA-5950). The write holds
  *  only while the take-back split is still the one the clamp was computed
@@ -411,31 +221,6 @@ async function restatePending(
     current = await readById(admin, row.id);
   }
   return null;
-}
-
-type PartnerAccount = {
-  id: string;
-  stripe_account_id: string | null;
-  stripe_livemode: boolean;
-  payouts_ready: boolean;
-  deactivated_at: string | null;
-};
-
-/** Why a partner cannot receive this commission now, or null when it can. Pure. */
-function partnerNotReady(partner: PartnerAccount | null, livemode: boolean): string | null {
-  if (!partner) return "no_partner";
-  if (partner.deactivated_at) return "partner_deactivated";
-  if (!partner.stripe_account_id || partner.stripe_livemode !== livemode) return "no_account";
-  if (!partner.payouts_ready) return "payouts_not_ready";
-  return null;
-}
-
-/** The transfer Stripe already holds for this commission (a run whose row
- *  write failed), found by its transfer_group, or null. */
-async function findTransfer(stripe: StripeCall, row: CommissionRow): Promise<Record<string, unknown> | null> {
-  const list = await stripe("GET", "transfers", { transfer_group: transferKey(row.id), limit: 10 });
-  const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
-  return data.find((t) => (t.metadata as Record<string, unknown> | undefined)?.commission_id === row.id) ?? null;
 }
 
 // ── The lease (MESITA-5786) ────────────────────────────────────────────────
@@ -478,12 +263,6 @@ async function unnet(admin: SupabaseClient, row: CommissionRow): Promise<void> {
   const { error } = await admin.rpc("partner_commission_unnet", { p_commission: row.id });
   if (error) throw new Error(`partner_commission_unnet: ${error.message}`);
   if (row.netted_cents > 0) logEvent("unnetted", { commission_id: row.id, netted_cents: row.netted_cents });
-}
-
-/** What the commission's transfer moves: the commission less the debt taken
- *  out of it, never negative. Pure. */
-function transferCents(row: Pick<CommissionRow, "commission_cents" | "netted_cents">): number {
-  return Math.max(0, row.commission_cents - (row.netted_cents ?? 0));
 }
 
 /** One step of a commission row, given where its purchase stands: void when
@@ -631,30 +410,6 @@ async function sendLeased(
   return done ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
 }
 
-/** The one transfer of a commission row, from Mesita's balance to the
- *  partner's account, drawn on the row's charge: the commission less the
- *  debt netted out of it (transferCents). */
-function postTransfer(stripe: StripeCall, row: CommissionRow, destination: string): Promise<Record<string, unknown>> {
-  return stripe("POST", "transfers", {
-    amount: toStripeAmount(transferCents(row), row.currency),
-    currency: row.currency,
-    destination,
-    source_transaction: row.stripe_charge_id,
-    transfer_group: transferKey(row.id),
-    description: `Mesita partner commission · ${row.code}`,
-    metadata: {
-      mesita_kind: "partner_commission",
-      commission_id: row.id,
-      partner_id: row.partner_id,
-      code: row.code,
-      purchase_kind: row.purchase_kind,
-      purchase_id: row.purchase_id,
-      commission_cents: String(row.commission_cents),
-      netted_cents: String(row.netted_cents ?? 0),
-    },
-  }, { idempotencyKey: transferIdempotencyKey(row.id, destination, transferCents(row)) });
-}
-
 // ── One purchase, from a settle path ───────────────────────────────────────
 
 /** What each settle path calls once a purchase moved: with a code and the
@@ -715,52 +470,6 @@ export async function commissionStep(
 //                      the charge as Stripe reads it now (a part refund: 50%
 //                      of what was refunded since the commission was
 //                      counted, half up), or all of it for a dispute.
-
-export type TakeBackWhy = "refund" | "dispute";
-
-/** What a refund takes back of a commission: 50% of the refunded part of
- *  what the commission was counted on, half up, never more than the
- *  commission. `keptCents`: what the charge keeps now, in the row's
- *  settlement currency. Pure. 89910 paid, 44955 kept → 22478. */
-export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents" | "commission_cents">, keptCents: number): number {
-  const refunded = row.amount_paid_cents - Math.max(0, keptCents);
-  if (refunded <= 0) return 0;
-  if (refunded >= row.amount_paid_cents) return row.commission_cents;
-  return Math.min(row.commission_cents, commissionCents(refunded));
-}
-
-/** The status a commission's numbers give (partner_commission_status_after
- *  in SQL, the same rule). Pure. */
-export function statusAfter(
-  row: Pick<CommissionRow, "status" | "commission_cents" | "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
-): PartnerCommissionStatus {
-  if (row.status !== "transferred" && row.status !== "owed_back" && row.status !== "reversed") return row.status;
-  // Not settled yet (a Stripe failure the cron retries): it keeps its status.
-  if (row.reversed_cents + row.owed_back_cents < row.taken_back_cents) return row.status;
-  if (row.taken_back_cents < row.commission_cents || row.commission_cents === 0) return "transferred";
-  return row.owed_back_cents > row.recovered_cents ? "owed_back" : "reversed";
-}
-
-/** The Stripe idempotency key of the reversal that brings a commission's
- *  taken-back total to `takenBackCents`: the same event twice asks once. */
-export const reverseKey = (commissionId: string, takenBackCents: number) => `partner-commission-reverse-${commissionId}-${takenBackCents}`;
-
-/** The Stripe error codes that say the partner's balance does not cover a
- *  transfer reversal (MESITA-5950): `balance_insufficient`, Stripe's error
- *  code for a transfer or payout the account's available balance cannot
- *  cover, and `insufficient_funds`, the same refusal in its other shape. */
-export const BALANCE_REFUSAL_CODES: ReadonlySet<string> = new Set(["balance_insufficient", "insufficient_funds"]);
-
-/** Stripe's refusal of a transfer reversal for the partner's balance, and
- *  nothing else (MESITA-5950). What is refused is owed back and comes off
- *  the partner's next commissions, Pato's rule (Genesis I3, point 20). Any
- *  other answer (a 400 for a request of ours Stripe will not take, a 5xx, a
- *  429, a network failure) is not the partner's debt: it is logged at error
- *  level (reversal_rejected / reversal_failed), the row keeps its take-back
- *  unsettled, and the sweep retries it every run. */
-export function isBalanceRefusal(err: unknown): boolean {
-  return err instanceof StripeError && BALANCE_REFUSAL_CODES.has(err.code);
-}
 
 /** A commission whose payment went back, in whole or part. Answers the row
  *  after. Throws when the row is held by another runner (`busy`), on a
@@ -966,7 +675,7 @@ async function settleTakeBack(
 
 /** The sweep's finish of a take-back left unsettled. Throws when busy or
  *  when Stripe fails again (counted; the next tick tries again). */
-async function finishTakeBack(admin: SupabaseClient, stripe: StripeCall, row: CommissionRow): Promise<CommissionRow> {
+export async function finishTakeBack(admin: SupabaseClient, stripe: StripeCall, row: CommissionRow): Promise<CommissionRow> {
   const lease = await takeLease(admin, row.id);
   if (!lease) throw new Error(`commission_busy: ${row.id}`);
   try {
@@ -1006,259 +715,4 @@ export async function takeBackCommission(
   if (want <= 0 && row.status !== "pending") return { outcome: row.status, commission_id: row.id, taken_back_cents: row.taken_back_cents };
   const after = await reverseCommission(admin, stripe, row, { wantCents: want, why });
   return { outcome: after.status, commission_id: after.id, taken_back_cents: after.taken_back_cents };
-}
-
-// ── The sweep (cron-partner-transfers-sync) ────────────────────────────────
-
-/** How far back the sweep looks for a purchase whose commission a settle
- *  path missed. */
-const BACKFILL_DAYS = 30;
-
-type SyncCounts = { recorded: number; transferred: number; voided: number; waiting: number; failed: number };
-
-/** The purchase a commission row is for, read now; null when it is gone. */
-async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id: string): Promise<CommissionPurchase | null> {
-  if (kind === "premier") {
-    const { data, error } = await admin.from(REFILL_TABLE).select(REFILL_COLUMNS).eq("id", id).maybeSingle();
-    if (error) throw new Error(`${REFILL_TABLE} read: ${error.message}`);
-    return data ? fromRefillPurchase(data as Parameters<typeof fromRefillPurchase>[0]) : null;
-  }
-  const { data, error } = await admin.from(PLACE_TABLE).select(PLACE_COLUMNS).eq("id", id).maybeSingle();
-  if (error) throw new Error(`${PLACE_TABLE} read: ${error.message}`);
-  return data ? fromPlaceCreate(data as Parameters<typeof fromPlaceCreate>[0]) : null;
-}
-
-/** Purchases of the last BACKFILL_DAYS with a code (newest first, so a
- *  purchase a settle path just missed is read first), in a state that owes a
- *  commission row, that have none. The filter runs in SQL before the limit
- *  (partner_commissions_missing, MESITA-5935), so purchases that already
- *  have their row never crowd out one that does not. */
-type MissingPurchase = {
-  kind: PartnerPurchaseKind;
-  id: string;
-  partner_code: string | null;
-  livemode: boolean;
-  payment_intent_id: string | null;
-  charge_id: string | null;
-  status: string;
-  plan_status: string | null;
-};
-
-async function missingCommissions(admin: SupabaseClient, livemode: boolean, limit: number, nowMs: number): Promise<CommissionPurchase[]> {
-  const since = new Date(nowMs - BACKFILL_DAYS * 86_400_000).toISOString();
-  const { data, error } = await admin.rpc("partner_commissions_missing", { p_livemode: livemode, p_since: since, p_limit: limit });
-  if (error) throw new Error(`partner_commissions_missing: ${error.message}`);
-  return ((data ?? []) as MissingPurchase[]).map((m) => ({
-    kind: m.kind,
-    id: m.id,
-    partner_code: m.partner_code,
-    livemode: m.livemode,
-    payment_intent_id: m.payment_intent_id,
-    charge_id: m.charge_id,
-    status: m.status,
-    plan_status: m.plan_status,
-  }));
-}
-
-/** cron-partner-transfers-sync's work in this Stripe mode: (1) records the
- *  commission of every recent coded purchase a settle path missed, (2)
- *  steps every pending row (transfer, void or wait) against its purchase as
- *  it stands now, (3) finishes a take-back left unsettled (MESITA-5786).
- *  With genesis_partners off, (1) and (2) are skipped (nothing is recorded
- *  and no transfer is made; the answer says flag_off) but (3) still runs: a
- *  transfer made is money either way (MESITA-5935). Each failure is logged
- *  and counted; one row never stops the others. (3) runs first, and the run
- *  starts no new row once its time budget is spent (MESITA-5950: answer
- *  `stopped: "time_budget"`); what is left is read again by the next run. */
-export async function syncPartnerCommissions(
-  admin: SupabaseClient,
-  stripe: StripeCall,
-  opts: SweepOpts,
-): Promise<SweepCounts> {
-  const counts: SweepCounts = {
-    recorded: 0,
-    transferred: 0,
-    voided: 0,
-    waiting: 0,
-    failed: 0,
-    taken_back: 0,
-  };
-  const clock = opts.clock ?? Date.now;
-  const deadline = clock() + (opts.budgetMs ?? SWEEP_BUDGET_MS);
-  const out = (): boolean => {
-    if (clock() < deadline) return false;
-    counts.stopped = "time_budget";
-    return true;
-  };
-  // Money that already left first (MESITA-5950): a take-back is never
-  // starved by a long backlog of rows still to transfer.
-  await sweepTakeBacks(admin, stripe, opts, counts, out);
-  if (await flagOn(admin, "genesis_partners")) {
-    if (!out()) await sweepOwed(admin, stripe, opts, counts, out);
-  } else counts.skipped = "flag_off";
-  if (counts.stopped) logEvent("sweep_stopped", { why: counts.stopped, budget_ms: opts.budgetMs ?? SWEEP_BUDGET_MS, ...counts });
-  return counts;
-}
-
-/** How long one sweep run may start new rows (MESITA-5950). pg_cron's
- *  request gives up at 50 s and the Edge Function's own wall clock is far
- *  above; a run stops starting rows at 40 s, so the one in flight finishes
- *  inside both and the next tick (5 minutes) continues where it stopped:
- *  every row left is still pending or still open, read again then. */
-export const SWEEP_BUDGET_MS = 40_000;
-
-type SweepOpts = {
-  livemode: boolean;
-  limit: number;
-  /** The backfill window's now (a fixed time in tests). */
-  nowMs?: number;
-  /** The wall clock the budget is read on (Date.now; a fake in tests). */
-  clock?: () => number;
-  /** SWEEP_BUDGET_MS unless given. */
-  budgetMs?: number;
-};
-
-export type SweepCounts = SyncCounts & {
-  skipped?: "flag_off";
-  taken_back: number;
-  /** Set when the run stopped at its time budget with rows left. */
-  stopped?: "time_budget";
-};
-
-/** Steps (1) and (2) of the sweep, behind the flag. `out()` is read before
- *  each row: true once the run's time budget is spent, and the rest waits
- *  for the next run. */
-async function sweepOwed(
-  admin: SupabaseClient,
-  stripe: StripeCall,
-  opts: SweepOpts,
-  counts: SyncCounts,
-  out: () => boolean,
-): Promise<void> {
-  const tally = (before: string | null, after: CommissionRow | null) => {
-    if (!after) return;
-    if (before === null) counts.recorded++;
-    if (after.status === "transferred" && before !== "transferred") counts.transferred++;
-    else if (after.status === "void" && before !== "void") counts.voided++;
-    else if (after.status === "pending") counts.waiting++;
-  };
-
-  // 1. Purchases whose commission a settle path missed.
-  let missing: CommissionPurchase[] = [];
-  try {
-    missing = await missingCommissions(admin, opts.livemode, opts.limit, opts.nowMs ?? Date.now());
-  } catch (err) {
-    counts.failed++;
-    logEvent("sweep_read_failed", { step: "missing", error: errorMessage(err) }, "error");
-  }
-  const stepped = new Set<string>();
-  for (const p of missing) {
-    if (out()) return;
-    try {
-      const stage = purchaseStage(p.kind, p.status, p.plan_status);
-      const row = await recordCommission(admin, stripe, p);
-      if (!row) continue;
-      stepped.add(row.id);
-      tally(null, await sendCommission(admin, stripe, row, stage));
-    } catch (err) {
-      counts.failed++;
-      logEvent("sweep_failed", { purchase_kind: p.kind, purchase_id: p.id, error: errorMessage(err) }, "error");
-    }
-  }
-
-  // 2. Every pending row, against its purchase now, oldest first. Rows that
-  // wait (a partner not ready) stay pending, so the read pages on past them
-  // (MESITA-5935): a newer row is never left behind a page of waiting ones.
-  // Two passes: first only the rows of partners whose payouts are ready, then
-  // every row (a refund still voids a waiting partner's row). Any guest can
-  // make a code before Stripe (MESITA-6280), so waiting rows can outnumber
-  // PENDING_PAGES pages; the first pass keeps them from starving a partner
-  // who can be paid. The ready filter embeds through the code: the row's only
-  // foreign key is (partner_id, code) → partner_codes, and partner_codes is
-  // what points at partners. A direct `partners!inner` embed has no
-  // relationship and PostgREST refuses the whole read (MESITA-6819).
-  const seen = new Set<string>(stepped);
-  for (const readyOnly of [true, false]) {
-    let cursor: string | null = null;
-    for (let page = 0; page < PENDING_PAGES; page++) {
-      let q = admin
-        .from("partner_commissions")
-        .select(readyOnly ? `${COMMISSION_COLUMNS}, ${READY_EMBED}` : COMMISSION_COLUMNS)
-        .eq("status", "pending")
-        .eq("livemode", opts.livemode);
-      if (readyOnly) q = q.eq(READY_FILTER, true);
-      if (cursor) q = q.gte("created_at", cursor);
-      const { data: pending, error } = await q.order("created_at", { ascending: true }).order("id", { ascending: true }).limit(opts.limit);
-      if (error) {
-        counts.failed++;
-        logEvent("sweep_read_failed", { step: readyOnly ? "pending_ready" : "pending", error: error.message }, "error");
-        return;
-      }
-      const rows = ((pending ?? []) as unknown as Array<CommissionRow & { partner_codes?: unknown }>).map(({ partner_codes: _, ...r }) => r as CommissionRow);
-      const fresh = rows.filter((r) => !seen.has(r.id));
-      for (const row of fresh) {
-        if (out()) return;
-        seen.add(row.id);
-        try {
-          const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
-          const stage: PurchaseStage = purchase ? purchaseStage(purchase.kind, purchase.status, purchase.plan_status) : "void";
-          tally(row.status, await sendCommission(admin, stripe, row, stage));
-        } catch (err) {
-          counts.failed++;
-          logEvent("sweep_failed", { commission_id: row.id, error: errorMessage(err) }, "error");
-        }
-      }
-      if (rows.length < opts.limit) break;
-      const last = rows[rows.length - 1].created_at;
-      // A page of rows this run already handled, all at the cursor: no way on.
-      if (fresh.length === 0 && last === cursor) break;
-      cursor = last;
-    }
-  }
-}
-
-/** The pending-ready read's embed and filter (MESITA-6819): commission →
- *  its code (partner_commissions_partner_code_fkey) → the code's partner
- *  (partner_codes_partner_id_fkey). Both inner, so a row whose partner is
- *  not ready is not returned. Exported for the test that pins them to the
- *  foreign keys. */
-export const READY_EMBED = "partner_codes!inner(partners!inner(payouts_ready))";
-export const READY_FILTER = "partner_codes.partners.payouts_ready";
-
-/** How many pages of pending rows one sweep reads (each of the cron's
- *  limit): the cron runs every 5 minutes, so a longer backlog finishes on
- *  the next runs. */
-const PENDING_PAGES = 10;
-
-/** Step (3): MESITA-5786, a take-back that did not finish (taken_back_cents
- *  above what was reversed and owed: a Stripe failure, a runner that died,
- *  or a refund that found the row busy). Filtered in SQL before the limit
- *  (partner_commission_take_backs_open, MESITA-5935). Runs with the flag
- *  off too. */
-async function sweepTakeBacks(
-  admin: SupabaseClient,
-  stripe: StripeCall,
-  opts: { livemode: boolean; limit: number },
-  counts: SyncCounts & { taken_back: number },
-  out: () => boolean,
-): Promise<void> {
-  const { data: taking, error: takeErr } = await admin.rpc("partner_commission_take_backs_open", {
-    p_livemode: opts.livemode,
-    p_limit: opts.limit,
-  });
-  if (takeErr) {
-    counts.failed++;
-    logEvent("sweep_read_failed", { step: "taking_back", error: takeErr.message }, "error");
-    return;
-  }
-  for (const row of (taking ?? []) as CommissionRow[]) {
-    if (out()) return;
-    try {
-      const after = await finishTakeBack(admin, stripe, row);
-      if (after.taken_back_cents - after.reversed_cents - after.owed_back_cents <= 0) counts.taken_back++;
-    } catch (err) {
-      counts.failed++;
-      logEvent("sweep_failed", { commission_id: row.id, step: "taking_back", error: errorMessage(err) }, "error");
-    }
-  }
 }

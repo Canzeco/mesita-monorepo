@@ -89,7 +89,8 @@ import {
   verifyStripeSignature,
 } from "../wallet/connect-events.ts";
 import { type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
-import { readCommissionOf, takeBackCommission, type TakeBackWhy } from "../partners/commission.ts";
+import { readCommissionOf, takeBackCommission } from "../partners/commission.ts";
+import type { TakeBackWhy } from "../partners/commission-rules.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../places/place-id.ts";

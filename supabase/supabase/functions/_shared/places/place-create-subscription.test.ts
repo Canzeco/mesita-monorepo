@@ -21,7 +21,8 @@ import { refundRow } from "./place-create-refunds.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import { addDoorConfig } from "./place-create-checkout.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { chargeFacts, commissionCents, fromPlaceCreate } from "../partners/commission.ts";
+import { commissionCents, fromPlaceCreate } from "../partners/commission-rules.ts";
+import { chargeFacts } from "../partners/commission-stripe.ts";
 import { platformPricesFrom } from "../pricing/platform-prices.ts";
 import type { StripeState, SyncResult } from "../premier/premier-subscriptions.ts";
 
