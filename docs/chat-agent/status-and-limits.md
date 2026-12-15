@@ -9,7 +9,7 @@ The Chat Agent is complete on the server and unreachable from every guest screen
 
 ## What guests see
 
-- **Phone**: no entry point. The Search bar's AI button and its "coming soon" window were removed (MESITA-6960); the `search.askAiSoon*` strings stay in the catalogs for when it returns.
+- **Phone**: no entry point. The Search bar has no AI button; the `search.askAiSoon*` strings sit unused in the catalogs.
 - **mesita.ai**: on small screens the bar's AI button ("Ask AI, in the Mesita app") links to the app's download page; from medium screens up the bar shows only the search field. Every web visitor is signed out, and Ask needs a member.
 - No screen in any app calls `consumer-memo-ask` today.
 

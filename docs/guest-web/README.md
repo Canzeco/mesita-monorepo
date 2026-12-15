@@ -17,4 +17,4 @@ Key words: **Discover** (the map screen), **the frame** (top menu, bottom bar, w
 - [Shared links on the web](links.md)
 - [Search engines](seo.md)
 
-**One verb.** Making a place Mesita does not list yet is **Add** everywhere a guest looks, on mesita.ai and the phone app (Agregar, Adicionar): the menu, titles, buttons, rows, Search, the dialog, Referrals and `/pricing`; Claim stays Claim. It said Create until MESITA-6890 (Pato, 2026-12-13: "the word add is cleaner"; Add over Generate, because the place is real). Admin keeps **Create** · Enrich · Update, the operator's pipeline words ([Creation](../creation/README.md)); the code keeps its `create` names (the `create` tab id, `CreatePage`, `place_create_cents`).
+**One verb.** Making a place Mesita does not list yet is **Add** everywhere a guest looks, on mesita.ai and the phone app (Agregar, Adicionar): the menu, titles, buttons, rows, Search, the dialog, Referrals and `/pricing`; Claim stays Claim. Admin keeps **Create** · Enrich · Update, the operator's pipeline words ([Creation](../creation/README.md)); the code keeps its `create` names (the `create` tab id, `CreatePage`, `place_create_cents`).

@@ -7,7 +7,7 @@
 - **Add a place**, US$20 one time (MESITA-6951): adds a place Mesita does not list yet; it shows up as usual; included when you add it with Premier.
 - **Premier**, US$200 a year ("US$16.67 a month, charged yearly"): shows up higher on Home and the Map, marked Promoted.
 
-Max is not shown: Premier is one plan since 2026-12-11 (MESITA-6696).
+Max is not shown: Premier is one plan.
 
 No multiplier or score is named; the outcomes are said in plain words. What Premier does to ranking is in [Premier](../premier/README.md).
 

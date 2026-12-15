@@ -38,7 +38,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 ## Payments
 
-**Payments** (`/payments`) is the money page for every place: Offers and Pricing became this one page (MESITA-6873); `/payments-config` and `/pricing` redirect here. An open voucher dispute shows first as an alert. Then five groups:
+**Payments** (`/payments`) is the money page for every place: `/payments-config` and `/pricing` redirect here. An open voucher dispute shows first as an alert. Then five groups:
 
 - **Prices**: the price boxes (below).
 - **What every place sells**: the **Vouchers** catalog the prices make; **Cost to the place** (the bonus is paid in food, at menu prices); and the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.

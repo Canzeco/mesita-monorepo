@@ -5,7 +5,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 ## Not built
 
 - **DocuSign for the Credit Account.** The in-app signature is the signature; DocuSign waits on the lawyer's text and an account.
-- **The monthly fee charge** (MESITA-6648, MESITA-6725): gone 2026-12-13 (MESITA-6768). Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
+- **A monthly fee charge.** None exists. Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
 - **An admin editor for the Credit Account text.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the credit line decision email.**
 - **Auto-approval of a credit line.** Staff decide each request by hand.

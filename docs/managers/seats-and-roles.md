@@ -7,7 +7,7 @@ A seat is one live `place_members` row: one person on one place, with a role. Th
 `place_members` has one row per person and place. The columns that matter:
 
 - `place_id`, `consumer_id`: the place and the person. A manager is an ordinary guest account (`consumers`) that signed in to Business with Google.
-- `role`: `owner`, `editor` or `viewer` (`place_members_role_check`; viewer since MESITA-6944).
+- `role`: `owner`, `editor` or `viewer` (`place_members_role_check`).
 - `method`: how the seat was earned. `phone_code` (the call to the place), `review` (Mesita's hand check), `invite` (the owner's invite). `phone_match` is an older method that nothing writes any more.
 - `verified_at`: when the proof was made.
 - `expires_at`: always `'infinity'`. A seat never expires; no screen shows an "until" date.
