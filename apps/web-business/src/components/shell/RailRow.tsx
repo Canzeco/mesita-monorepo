@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { cn } from "@/lib/utils";
+import type { AccountFace, Row } from "./shell-menu";
+
+/** Every menu row is one size (Pato, MESITA-3153: "standardized on
+ *  sizes"): 44px tall (MESITA-6781), the same inset as the place card, a
+ *  20px icon slot. */
+const ROW = "flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-[0.9375rem] transition-colors";
+
+export function RailRow({ row }: { row: Row }) {
+  const RowIcon = row.icon;
+  const inner = (
+    <>
+      <span className="flex w-6 shrink-0 justify-center">
+        {row.face ? (
+          <FaceDot face={row.face} />
+        ) : (
+          // Solid on the open page (Pato, MESITA-3235).
+          <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
+        )}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{row.label}</span>
+      {row.live ? (
+        <span className="bg-wine inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold text-white tabular-nums" aria-hidden>
+          {row.live}
+        </span>
+      ) : null}
+      {row.badge ? <StatusBox label={row.badge} color="blue" /> : null}
+      {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
+    </>
+  );
+  if (!row.href) {
+    return (
+      <span
+        aria-disabled
+        title={`${row.label}: choose a place first`}
+        className={cn(ROW, "text-foreground cursor-default opacity-40")}
+      >
+        {inner}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={row.href}
+      // No browser tooltip that only repeats the row's own label
+      // (MESITA-6302): only a dot's news earns one.
+      title={row.dot ? `${row.label}: ${row.dot}` : undefined}
+      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
+      aria-current={row.active ? "page" : undefined}
+      className={cn(
+        ROW,
+        row.active ? "bg-muted text-foreground font-semibold" : "text-foreground hover:bg-muted/60",
+      )}
+    >
+      {inner}
+    </Link>
+  );
+}
+
+/** The account's face, 24px round (MESITA-6846): Google's photo, else the
+ *  initials. Google's photo host refuses some referrers, so none is sent. */
+function FaceDot({ face }: { face: AccountFace }) {
+  if (face.photo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={face.photo} alt="" referrerPolicy="no-referrer" className="size-6 rounded-full object-cover" />;
+  }
+  return (
+    <span className="bg-(--rail-pill) text-foreground grid size-6 place-items-center rounded-full text-[0.625rem] font-bold" aria-hidden>
+      {face.initials}
+    </span>
+  );
+}

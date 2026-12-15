@@ -51,20 +51,18 @@
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { Icon } from "@phosphor-icons/react";
-import {
-  CaretUpDownIcon,
-  ListIcon,
-  PlusIcon,
-  StorefrontIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { PlusIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { AppBar } from "./AppBar";
+import { PlaceCard } from "./PlaceCard";
+import { PhoneTop } from "./PhoneTop";
+import { RailRow } from "./RailRow";
+import { MENU_ID, type AccountFace, type Row, type Section, type ShellPlace, type Switcher } from "./shell-menu";
+import { useMenuDrawer } from "./use-menu-drawer";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
@@ -76,36 +74,10 @@ import {
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsOnboarding, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
-import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
-import { roleLabel, type SeatRole } from "@/lib/roles";
+import { roleLabel } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
-
-/** The side menu's id, for the phone menu button's aria-controls. */
-const MENU_ID = "business-menu";
-
-type ShellPlace = {
-  id: string;
-  name: string | null;
-  photo: string | null;
-  role: SeatRole | null;
-  /** MESITA-5865: whether the place is onboarded as business-identity-get
-   *  answered it (placeOnboarded), so the menu is right from the first frame. */
-  onboarded?: boolean;
-};
-
-/** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
-type AccountFace = { photo: string | null; initials: string };
-
-/** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: AccountFace };
-
-/** A titled group of rows; `label` null: rows above every group (live Bids). */
-type Section = { key: string; label: string | null; rows: Row[] };
-
-/** The Places row: the current place, or plain Places without one. */
-type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
 type PlaceMenu = { sections: Section[] };
 
@@ -197,163 +169,6 @@ function menu(
     },
   };
 }
-
-/** The place card (MESITA-6555; one card that switches, MESITA-6852): one step lighter than the menu, the current place by a
- *  40px photo, its name and your role, and an up-down caret; the whole card
- *  opens /places. */
-function PlaceCard({ s }: { s: Switcher }) {
-  return (
-    <Link
-      href={s.href}
-      title={s.hasPlace ? `${s.name}: switch place` : "Places"}
-      aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
-      aria-current={s.active ? "page" : undefined}
-      className={cn(
-        "flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors",
-        s.active ? "bg-foreground/30" : "bg-(--rail-card) hover:bg-(--rail-pill)",
-      )}
-    >
-      {s.photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={s.photo} alt="" className="size-10 shrink-0 rounded-full object-cover" />
-      ) : (
-        <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
-          <StorefrontIcon size={20} aria-hidden />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-foreground truncate text-[0.9375rem] leading-tight font-semibold">{s.name}</span>
-        <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
-      </span>
-      <CaretUpDownIcon size={18} className="text-muted-foreground shrink-0" aria-hidden />
-    </Link>
-  );
-}
-
-/** Every menu row is one size (Pato, MESITA-3153: "standardized on
- *  sizes"): 44px tall (MESITA-6781), the same inset as the place card, a
- *  20px icon slot. */
-const ROW = "flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-[0.9375rem] transition-colors";
-
-function RailRow({ row }: { row: Row }) {
-  const RowIcon = row.icon;
-  const inner = (
-    <>
-      <span className="flex w-6 shrink-0 justify-center">
-        {row.face ? (
-          <FaceDot face={row.face} />
-        ) : (
-          // Solid on the open page (Pato, MESITA-3235).
-          <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{row.label}</span>
-      {row.live ? (
-        <span className="bg-wine inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold text-white tabular-nums" aria-hidden>
-          {row.live}
-        </span>
-      ) : null}
-      {row.badge ? <StatusBox label={row.badge} color="blue" /> : null}
-      {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
-    </>
-  );
-  if (!row.href) {
-    return (
-      <span
-        aria-disabled
-        title={`${row.label}: choose a place first`}
-        className={cn(ROW, "text-foreground cursor-default opacity-40")}
-      >
-        {inner}
-      </span>
-    );
-  }
-  return (
-    <Link
-      href={row.href}
-      // No browser tooltip that only repeats the row's own label
-      // (MESITA-6302): only a dot's news earns one.
-      title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
-      aria-current={row.active ? "page" : undefined}
-      className={cn(
-        ROW,
-        row.active ? "bg-muted text-foreground font-semibold" : "text-foreground hover:bg-muted/60",
-      )}
-    >
-      {inner}
-    </Link>
-  );
-}
-
-/** The account's face, 24px round (MESITA-6846): Google's photo, else the
- *  initials. Google's photo host refuses some referrers, so none is sent. */
-function FaceDot({ face }: { face: AccountFace }) {
-  if (face.photo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={face.photo} alt="" referrerPolicy="no-referrer" className="size-6 rounded-full object-cover" />;
-  }
-  return (
-    <span className="bg-(--rail-pill) text-foreground grid size-6 place-items-center rounded-full text-[0.625rem] font-bold" aria-hidden>
-      {face.initials}
-    </span>
-  );
-}
-
-/** Below lg (MESITA-6327): the menu button, the place's name (the header
- *  under it names the page, MESITA-6781), and the place's photo, which opens
- *  /places to switch place. */
-function PhoneTop({
-  title,
-  s,
-  open,
-  dot,
-  onOpen,
-  button,
-}: {
-  title: string;
-  s: Switcher;
-  open: boolean;
-  /** A row's news (live bids, Connect Stripe, a credit decision), or null. */
-  dot: string | null;
-  onOpen: () => void;
-  button: React.RefObject<HTMLButtonElement | null>;
-}) {
-  return (
-    <header className="border-border bg-card sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] lg:hidden">
-      <div className="flex h-15 items-center gap-2 pr-4 pl-2 sm:pr-8 sm:pl-5.5">
-        <button
-          ref={button}
-          type="button"
-          onClick={onOpen}
-          aria-expanded={open}
-          aria-controls={MENU_ID}
-          aria-label={dot ? `Open menu: ${dot}` : "Open menu"}
-          className="text-foreground hover:bg-muted relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:-outline-offset-2"
-        >
-          <ListIcon size={24} aria-hidden />
-          {dot ? <span className="bg-wine ring-card absolute top-2.5 right-2 size-2 rounded-full ring-2" aria-hidden /> : null}
-        </button>
-        <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
-        <Link
-          href={s.href}
-          aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
-          className="shrink-0 rounded-md focus-visible:outline-offset-2"
-        >
-          {s.photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.photo} alt="" className="size-9 rounded-[0.625rem] object-cover" />
-          ) : (
-            <span className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-[0.625rem]">
-              <StorefrontIcon size={18} aria-hidden />
-            </span>
-          )}
-        </Link>
-      </div>
-    </header>
-  );
-}
-
 export function BusinessShell({
   places,
   isSuperAdmin,
@@ -400,45 +215,7 @@ export function BusinessShell({
     face,
   );
 
-  // Below lg (MESITA-6327): the menu is open on the page it was opened on, so
-  // any navigation (a row, Back) closes it with no effect to run.
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
-  const close = () => setOpenOn(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const drawer = useRef<HTMLElement>(null);
-  const wasOpen = useRef(false);
-
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true;
-      // Focus moves in: to the open page's row, else the menu itself.
-      (drawer.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? drawer.current)?.focus();
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") setOpenOn(null);
-      };
-      // From lg the rail is always there: a widened window drops the drawer.
-      const wide = window.matchMedia("(min-width: 64rem)");
-      const onWide = () => {
-        if (wide.matches) setOpenOn(null);
-      };
-      const root = document.documentElement;
-      const overflow = root.style.overflow;
-      root.style.overflow = "hidden";
-      document.addEventListener("keydown", onKey);
-      wide.addEventListener("change", onWide);
-      return () => {
-        root.style.overflow = overflow;
-        document.removeEventListener("keydown", onKey);
-        wide.removeEventListener("change", onWide);
-      };
-    }
-    // Focus returns to the button once it closes, never on the first frame.
-    if (wasOpen.current) {
-      wasOpen.current = false;
-      button.current?.focus();
-    }
-  }, [open]);
+  const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
   const title =

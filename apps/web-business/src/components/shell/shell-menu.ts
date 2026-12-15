@@ -1,0 +1,30 @@
+// The side menu's shapes, shared by BusinessShell's `menu()` and the pieces
+// that draw it (PlaceCard, RailRow, PhoneTop).
+
+import type { Icon } from "@phosphor-icons/react";
+import type { SeatRole } from "@/lib/roles";
+
+/** The side menu's id, for the phone menu button's aria-controls. */
+export const MENU_ID = "business-menu";
+
+export type ShellPlace = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  role: SeatRole | null;
+  /** MESITA-5865: whether the place is onboarded as business-identity-get
+   *  answered it (placeOnboarded), so the menu is right from the first frame. */
+  onboarded?: boolean;
+};
+
+/** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
+export type AccountFace = { photo: string | null; initials: string };
+
+/** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
+export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: AccountFace };
+
+/** A titled group of rows; `label` null: rows above every group (live Bids). */
+export type Section = { key: string; label: string | null; rows: Row[] };
+
+/** The Places row: the current place, or plain Places without one. */
+export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
