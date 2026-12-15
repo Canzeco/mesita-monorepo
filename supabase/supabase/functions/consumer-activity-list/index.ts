@@ -20,10 +20,8 @@
 // is a place in the feed (the last row held, sealed), never an offset: new
 // events land on top while the guest scrolls.
 //
-// The other Social reads have their own names since MESITA-3042: one person's
-// events (consumer-person-get) and the guest's saves
-// (consumer-saved-places-list). The place's likes line was retired
-// (MESITA-6157): no app called it.
+// The other Social reads have their own names: one person's events
+// (consumer-person-get) and the guest's saves (consumer-saved-places-list).
 //
 // ONE PLACE (MESITA-3417, Pato: "social is just the notifications for one
 // given place"): with `place_id`, the feed is that place's events alone, the

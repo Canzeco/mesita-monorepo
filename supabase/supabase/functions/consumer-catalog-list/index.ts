@@ -96,9 +96,6 @@
 //   fill_invalid; 502 { ok: false, code: "catalog_read_failed", error, pass,
 //   page | chunk, requestId } (pass 1 is the SQL rank, pass 2 a card chunk;
 //   the PostgREST message is logged, never sent). Read-only, safe to retry.
-//
-// Local:  supabase functions serve consumer-catalog-list
-// Deploy: supabase functions deploy consumer-catalog-list
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";

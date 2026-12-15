@@ -13,8 +13,6 @@
 // Scope is re-verified server-side: the calling line must belong to the place
 // (places.phone or the reservation_target endpoint), and only that place's
 // book is searched. Auth: anon bearer + x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-place-reservation-find
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

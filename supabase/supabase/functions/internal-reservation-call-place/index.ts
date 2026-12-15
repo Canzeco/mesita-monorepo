@@ -70,8 +70,6 @@
 // _shared/reservations/call-launch.ts gates, resolves numbers and claims the
 // ticket (one launch<Intent> per errand); _shared/reservations/call-legs.ts
 // holds the background leg runners (MESITA-5448).
-//
-// Deploy: supabase functions deploy internal-reservation-call-place
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

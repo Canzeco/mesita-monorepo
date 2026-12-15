@@ -13,12 +13,11 @@
 // Response: { ok: true, outcome: "sent" | "already_sent", gift_id,
 //             amount_cents, currency, token: string | null, test_mode }
 //   token is the link's key; a replay (already_sent) answers null. Its hash
-//   is what a claim checks; since MESITA-4390 the key is also stored sealed
+//   is what a claim checks; the key is also stored sealed
 //   (_shared/wallet/gift-seal.ts) so consumer-gift-link-get can show it to the
-//   sender again while the gift is open. A link only since MESITA-4223
-//   (MESITA-3737's 12-digit code is gone). The client builds the link:
-//   <its host>/g/<token> since MESITA-4390 (a 6-character key; a key any
-//   gift ever had is refused, code_taken, and drawn again here).
+//   sender again while the gift is open. The client builds the link:
+//   <its host>/g/<token> (a 6-character key; a key any gift ever had is
+//   refused, code_taken, and drawn again here).
 //   400 amount_required | above_cap · 401 sign_in · 404 gone ·
 //   409 not_live | insufficient (spendable_cents) | too_many_open (max_open) | taken ·
 //   500 with request_id

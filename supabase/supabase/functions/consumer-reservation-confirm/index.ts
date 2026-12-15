@@ -13,8 +13,6 @@
 //     — the guest's answer to a change the place asked for on a3's line
 //       (MESITA-4073, _shared/reservations/reservation-change.ts): accept moves the table
 //       on the spot; decline keeps the original and a1 tells the place.
-//
-// Deploy: supabase functions deploy consumer-reservation-confirm
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

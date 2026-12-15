@@ -4,7 +4,7 @@
 // on Mesita Business — one row per person and place, revoked rows left out,
 // newest first — with the place, role and how they proved it. Each row
 // still carries expiresAt, but it is always infinity (a place
-// never expires since MESITA-3179), so no row is ever expired. Read-only; super-admin only.
+// never expires), so no row is ever expired. Read-only; super-admin only.
 //
 // Body: {}
 // Response: { ok: true, managers: ManagerRow[] }

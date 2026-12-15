@@ -12,9 +12,6 @@
 // (MESITA-6477; cron-premier-sync deletes it then); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
 // the service role. Does NOT call any other Edge Function.
-//
-// Local:  supabase functions serve consumer-account-delete
-// Deploy: supabase functions deploy consumer-account-delete
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";

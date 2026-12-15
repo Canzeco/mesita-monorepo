@@ -18,8 +18,6 @@
 // Scope is re-verified server-side: the calling line must belong to the
 // place, and another place's code reads as not found. Auth: anon bearer +
 // x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-place-reservation-change
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

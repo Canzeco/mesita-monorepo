@@ -7,8 +7,6 @@
 //
 // state → cancelled, cancelled_by = consumer (it is the guest's decision,
 // captured by the agent). Auth: anon bearer + x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-confirmer-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

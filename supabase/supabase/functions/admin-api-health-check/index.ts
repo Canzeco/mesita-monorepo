@@ -17,12 +17,8 @@
 //
 // Spend: most probes hit an account/metadata endpoint that vendors do not bill
 // for. Perplexity and Google Places expose no such endpoint and must spend a
-// token / a request unit to prove the key works. They used to be gated behind
-// their own buttons so a sweep stayed free; that gate is gone — a few cents is
-// nothing against an unattributed outage, and one button now runs the lot.
-//
-// Local:  supabase functions serve admin-api-health-check
-// Deploy: supabase functions deploy admin-api-health-check
+// token / a request unit to prove the key works. One button runs the lot: a
+// few cents is nothing against an unattributed outage.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";

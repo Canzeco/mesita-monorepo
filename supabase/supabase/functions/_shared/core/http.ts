@@ -1,6 +1,8 @@
-// HTTP helpers shared by all Mesita Edge Functions: JSON response builder
-// + the canonical OPTIONS pre-flight handler. Pure utilities; no DB calls,
-// no fetches, no auth — safe to import from any product or internal EF.
+// Serving and replying, for every Edge Function: serveJson (the one
+// Deno.serve, with the keep-warm ping, the phone app's contract check and
+// thrown errors answered as JSON), the JSON reply builders, the CORS
+// preflight and 405, and the request-body readers. No database calls and no
+// auth: the doors are request.ts (docs/functions/serving.md).
 
 import { CORS } from "./cors.ts";
 import { errorMessage } from "./errors.ts";
@@ -96,7 +98,7 @@ export function servingFunction(req: Request): string | undefined {
   return servedBy.get(req);
 }
 
-// ─── Keep-warm ping (MESITA-5468, docs/functions/serving.md) ───
+// ─── Keep-warm ping (docs/functions/serving.md) ───
 //
 // Supabase drops an isolate ~200 s after it boots, and a call that finds none
 // waits ~0.5 s for a new one, plus a slower first handler run while its
@@ -186,10 +188,9 @@ export function rejectUnlessMethods(
 // — the canonical shape every other validation error in these EFs uses.
 //
 // So does a literal `null` body: `JSON.parse` accepts it, and nearly every
-// caller reads a field off `bodyRes.body` at once, so it used to throw out
-// of the Deno.serve handler as a bare 500 with no CORS headers — the same
-// hole readJsonOr closed for MESITA-1730 below. Scalars and arrays still
-// pass: a field read on them is `undefined`, not a throw.
+// caller reads a field off `bodyRes.body` at once, which would throw out of
+// the handler. Scalars and arrays still pass: a field read on them is
+// `undefined`, not a throw.
 export async function readJson<T>(
   req: Request,
 ): Promise<{ ok: true; body: T } | { ok: false; response: Response }> {
@@ -237,25 +238,14 @@ export async function readTextCapped(req: Request, maxBytes: number): Promise<st
   return new TextDecoder().decode(all);
 }
 
-// Lenient variant for endpoints where the body is OPTIONAL — anonymous
-// browse, optional pagination/filter fields, etc. Returns `fallback` when
-// the body is absent or unparseable instead of erroring:
-//
-//   const body = await readJsonOr<Body>(req, {});
-/** The request body, or `fallback` when there isn't a usable one.
+/** The request body where it is OPTIONAL (anonymous browse, optional
+ *  pagination or filters): the parsed body, or `fallback` when it is absent,
+ *  unparseable or the literal `null`.
  *
- *  `catch` is not enough. It only fires on a PARSE failure, and `JSON.parse`
- *  accepts the literal `null` happily — so a body of `null` used to come back
- *  as `null`, past the fallback, into 51 call sites that all do
- *  `readJsonOr<Body>(req, {})` and then read a field off it. Every one threw a
- *  TypeError out of the Deno.serve handler: the runtime's own 500, with no CORS
- *  headers and no { ok:false } envelope, so a browser saw a CORS failure rather
- *  than an error it could render (MESITA-1730). The reachable ones were not
- *  only admin: consumer browse, business place reads, and the eleven-* agent
- *  webhooks all sat behind this.
+ *    const body = await readJsonOr<Body>(req, {});
  *
- *  Every caller passes an object and dereferences it immediately, so coalescing
- *  null to the fallback is what all of them already meant. */
+ *  `null` needs its own check because `JSON.parse` accepts it, and every
+ *  caller reads a field off the result at once. */
 export async function readJsonOr<T>(req: Request, fallback: T): Promise<T> {
   try {
     const parsed = await req.json();
@@ -265,14 +255,10 @@ export async function readJsonOr<T>(req: Request, fallback: T): Promise<T> {
   }
 }
 
-// MESITA-26 alias window — place-row id payload key unification.
-// The same place-row id arrives as `projectId` (older admin calls) or
-// `placeId` (create/find). Canonical key going forward is `placeId`.
-//
-// Every receiving EF reads the id through this helper so BOTH the legacy
-// and the canonical key keep working while clients migrate. Precedence:
-// placeId > projectId (first non-empty string wins, trimmed).
-// Once all clients send `placeId`, drop the legacy key here in one place.
+/** A place id from a body that names it `placeId` or, from older admin calls,
+ *  `projectId`. The first non-blank of the two wins, trimmed; "" when
+ *  neither is set or the winner is not a uuid. Once every client sends
+ *  `placeId`, drop `projectId` here. */
 export function readPlaceIdAlias(body: {
   placeId?: unknown;
   projectId?: unknown;
@@ -289,8 +275,7 @@ export function readPlaceIdAlias(body: {
   return "";
 }
 
-// Clamp and integer-normalize numeric pagination limits.
-// Keeps limit handling consistent across list endpoints.
+/** `n` truncated to an integer and clamped into [min, max]. */
 export function clampIntRange(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.trunc(n)));
 }

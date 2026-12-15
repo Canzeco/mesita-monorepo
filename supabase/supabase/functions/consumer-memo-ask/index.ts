@@ -13,7 +13,7 @@
 // nothing here writes. Greeting / prompt / model come from
 // internal-memo-config-get (which reads discovery_config.chat).
 //
-// Members only since MESITA-4246, through the consumer door (MESITA-6161): no
+// Members only, through the consumer door: no
 // session (or the project key) is a 401 `sign_in`, a broken session a 401
 // `session_invalid`, a suspended guest a 403 `suspended`. Each turn takes one
 // slot of ask_turns_per_member_day (Admin › Limits) before OpenAI or Google

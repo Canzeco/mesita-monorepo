@@ -23,8 +23,6 @@
 //   2. `x-agent-secret` header must match the agents' tool secret (timing-safe).
 //      It lives in Vault as agents_tool_secret, not in EF env, so it rotates
 //      with SQL (MESITA-5623).
-//
-// Deploy: supabase functions deploy agent-reservation-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -33,9 +33,6 @@
 // hit is logged in app_limit_hits.
 //
 // JWT-protected: clients send the Supabase anon JWT in Authorization.
-//
-// Local:  supabase functions serve consumer-geocode-reverse
-// Deploy: supabase functions deploy consumer-geocode-reverse
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

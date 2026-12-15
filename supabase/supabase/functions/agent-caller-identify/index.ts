@@ -33,8 +33,6 @@
 // place's stored number may carry spaces (placesByCallerLine).
 // Replaces eleven-a3-verify-caller and eleven-a4-verify-caller.
 // Auth: anon bearer + x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-caller-identify
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

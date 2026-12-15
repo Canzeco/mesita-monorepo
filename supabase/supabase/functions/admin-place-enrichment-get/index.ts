@@ -9,9 +9,6 @@
 //
 // Internal enricher output — super-admin gated (requireAdminRequest), so
 // the name is admin-*. Never exposed through a business-* EF.
-//
-// Local:  supabase functions serve admin-place-enrichment-get
-// Deploy: supabase functions deploy admin-place-enrichment-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {

@@ -7,8 +7,7 @@
 // the sender, never across test and live); the credit is Available at once
 // at that place only.
 //
-// A link only since MESITA-4223: the 12-digit code (MESITA-3737) is no
-// longer accepted; a body without a link's key is a 400.
+// A gift is claimed by its link only: a body without a link's key is a 400.
 //
 // Body: { token: string (22 base64url), look?: true }
 // Response (look): { ok: true, gift: { status: open | claimed | taken_back,

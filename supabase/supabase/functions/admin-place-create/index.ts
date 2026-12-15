@@ -19,9 +19,6 @@
 // Gating: operator JWT → the admin allowlist (requireSuperAdmin checks the
 // public.super_admins table — that table IS the admin allowlist; this is the
 // same gate every other admin-* EF uses).
-//
-// Local:  supabase functions serve admin-place-create
-// Deploy: supabase functions deploy admin-place-create
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

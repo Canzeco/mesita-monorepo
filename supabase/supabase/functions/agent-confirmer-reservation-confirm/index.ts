@@ -16,8 +16,6 @@
 // (parked: true) instead of dialing again. Each round starts fresh place
 // call attempts (MESITA-3630, _shared/reservations/reservation-negotiation.ts).
 // Auth: anon bearer + x-agent-secret (see _shared/reservations/agent-tools.ts).
-//
-// Deploy: supabase functions deploy agent-confirmer-reservation-confirm
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

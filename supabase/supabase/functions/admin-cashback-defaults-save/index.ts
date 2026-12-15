@@ -24,7 +24,7 @@
 // max ≤ 2000. A place pays the fee clamped to its newest signed credit line's
 // range; a new line discloses the range of the day it is signed.
 //
-// MESITA-5586: THE VOUCHER PRICES (configuration since MESITA-5551): the base
+// THE VOUCHER PRICES: the base
 // per currency (voucher_base_cents, centavos by lower-case code; a currency
 // left out keeps its saved base) and the four multipliers (welcome_price_mult,
 // small_price_mult, medium_price_mult, big_price_mult), each optional. What

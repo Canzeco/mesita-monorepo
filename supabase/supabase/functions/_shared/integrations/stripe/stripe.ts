@@ -1,9 +1,10 @@
 // Stripe, for every function that moves money: which key and universe
 // (test or live) a call runs in, the one HTTP client, and the return-address
-// guard for Checkout. Premier (boost.ts), payments, vouchers and the Pay
-// card part all call Stripe through here (MESITA-3612).
+// guard for Checkout, and how a Stripe error reads (its code, a refusal,
+// a missing object, an expandable field's id). Premier (boost.ts), payments,
+// vouchers and the Pay card part all call Stripe through here.
 //
-// Two universes, two switches (MESITA-3279):
+// Two universes, two switches:
 //   STRIPE_MODE           Premier, on Mesita's own account
 //   PAYMENTS_STRIPE_MODE  money on places' connected accounts: vouchers, the
 //                         Pay card part, the waiter's charge,

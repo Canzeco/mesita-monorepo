@@ -28,9 +28,6 @@
 // `google_over_query_limit` with `retry_at`, Google's own "try later" code,
 // which the bar shows as its plain error line; the hit is logged in
 // app_limit_hits.
-//
-// Local:  supabase functions serve consumer-places-suggest
-// Deploy: supabase functions deploy consumer-places-suggest
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

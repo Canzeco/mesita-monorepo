@@ -28,7 +28,7 @@
 // Body: { googlePlaceId: string }
 // Response: { ok: true, created: boolean, building?: boolean, place: { id, state, ... } }
 //
-// THE TIER STEP (MESITA-6478; since MESITA-6697 no longer behind a flag).
+// THE TIER STEP.
 // The same paid add as the phone's consumer door (consumer-place-create-get /
 // -start), through the same shared code (_shared/places/place-create-checkout.ts
 // and place-create-payment.ts) with door "business":

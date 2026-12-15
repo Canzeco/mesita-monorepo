@@ -13,8 +13,6 @@
 //
 // Defaults to upcoming + recently completed; pass `scope: "past"` for
 // archived bookings.
-//
-// Deploy: supabase functions deploy consumer-reservations-list
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clampIntRange, readJsonOr, serveJson } from "../_shared/core/http.ts";

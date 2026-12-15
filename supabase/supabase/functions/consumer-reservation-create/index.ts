@@ -26,8 +26,6 @@
 // scheduled and due now, so the minute cron moves it if the immediate push
 // below is lost. The engine decides WHEN the first call rings (MESITA-3626):
 // now when the place is open, else at its opening time.
-//
-// Deploy: supabase functions deploy consumer-reservation-create
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
