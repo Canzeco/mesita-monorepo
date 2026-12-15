@@ -1,6 +1,7 @@
 // Supabase Edge Function — agent-place-reservation-cancel (vendor caller)
 //
-// Caller = eleven-a4: the business INBOUND line. A verified place cancels a
+// Caller = eleven-a3's place lane (a4 merged into a3, MESITA-3974): the
+// business INBOUND lane. A verified place cancels a
 // booking at ITS OWN place ("we're closed that night") — scope re-verified
 // server-side against the caller's phone number:
 //

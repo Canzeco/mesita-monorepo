@@ -12,6 +12,10 @@
 // `next` is null, so the console holds every place and its state filters
 // cover the whole catalog (MESITA-3595).
 //
+// Body: { all: true, after? } | { googlePlaceIds: string[] (up to 250 unique,
+//   each at least 18 characters) }, limit?: 1..250 (default: the paste's
+//   size). Neither: 400. `all` wins when both are sent.
+//
 // Auth: caller's JWT email must be in public.super_admins.
 // verify_jwt = true gates non-bearer callers at the gateway.
 

@@ -1,8 +1,9 @@
 // Supabase Edge Function — admin-place-enrichment-get (caller: a super-admin)
 //
-// Read-only per-place Enricher inspector, read by the place page's
-// Enrichment section in web-business for super-admins (MESITA-5981). Given a
-// place id, returns `state`: places.content_state and last_enriched_at
+// Read-only per-place Enricher inspector, read by the mobile app's business
+// admin screens for super-admins (whether a Rebuild is in flight; the only
+// caller, ef-caller-acl.test.ts; MESITA-5981). Body { placeId }; missing: 400,
+// unknown: 404. Given a place id, returns `state`: places.content_state and last_enriched_at
 // (enriched_at via the profiles view, the one Render write, MESITA-2811). The
 // place_research stage row and its SERP Summary went with the retired stage
 // path (MESITA-2424).

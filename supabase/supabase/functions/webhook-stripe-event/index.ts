@@ -11,8 +11,9 @@
 // Rules §2's closed caller set.
 //
 // Answers by failure class (connect-events.ts decides):
-//   413 body_too_large · 503 not_configured (no secret) · 400 bad_signature ·
-//   400 stale_event · 400 (not an event) ·
+//   405 (not POST) · 413 body_too_large (over 64 KB) · 503 not_configured (no
+//   secret, or no payments Stripe key) · 400 bad_signature ·
+//   400 stale_event (signed over 5 minutes ago) · 400 (bad JSON, not an event) ·
 //   200 {ok:true, ignored: unknown_account | livemode | replay | unhandled} ·
 //   200 {ok:true, outcome} · 500 settle_failed (an RPC or database failure:
 //   the event row is deleted, so Stripe retries and the work runs)

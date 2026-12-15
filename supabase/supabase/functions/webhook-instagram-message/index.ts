@@ -19,8 +19,12 @@
 // Off (503) until every META_IG_* secret is set (readInstagramDmConfig).
 // With the secrets set and the instagram_verification flag off (MESITA-5750,
 // Genesis), a signed POST still answers 200 and proves nothing.
-// Calls Meta with the weekly-refreshed token in meta_instagram_token when
-// there is one, else the META_IG_ACCESS_TOKEN seed (MESITA-3037).
+// Calls Meta with the weekly-refreshed token in Vault (service_instagram_token,
+// MESITA-6200; its expiry in meta_instagram_token) while it lives, else the
+// META_IG_ACCESS_TOKEN seed (MESITA-3037).
+//
+// Answers (text/plain): 503 not set up · GET 200 hub.challenge | 403 ·
+// 405 (not GET/POST) · 413 body over 64 KB · 401 bad signature · 200 ok.
 //
 // Story mentions (MESITA-4714) were removed with Instagram Stories (MESITA-4766):
 // a story_mention attachment is acknowledged and ignored.

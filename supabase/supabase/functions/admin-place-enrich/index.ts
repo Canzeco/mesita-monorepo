@@ -12,6 +12,12 @@
 // pays for two runs.
 //
 // Internal enricher control — super-admin gated, admin console only.
+//
+// Body: { placeIds?: string[] } | { placeId | projectId } (one place)
+// Response: { ok: true, enrichmentTriggered: true, task, skipped, skippedWhy }
+//   | { ok: false, error, blocked? } with the start's status (409 when nothing
+//   could start: every place owned or already enriching).
+// The work is _shared/enrich/enrich-place-handler.ts.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";

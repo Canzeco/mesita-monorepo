@@ -6,7 +6,8 @@
 //
 //   { caller_phone, reference_code, reason? }
 //
-// The ticket's consumer phone must be the same line as caller_phone, else 403.
+// Unknown reference_code: 404. The ticket's consumer phone must be the same
+// line as caller_phone, else 403.
 // cancelled_by = consumer. Auth: anon bearer + x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

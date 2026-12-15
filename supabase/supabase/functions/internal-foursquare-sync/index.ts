@@ -18,7 +18,6 @@
 // Response: { ok, done, next, asked, saved, unmatched, preserved, skipped }
 //   `skipped` > 0 means the Foursquare secret is unset.
 //
-// Naming: actor-origin-verb-noun → supabase · edgefunc · sync · foursquare.
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

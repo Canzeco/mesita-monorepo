@@ -2,6 +2,8 @@
 //
 // Recent app lines from the enrichment workflow. Super-admin only. The
 // Render key stays here; the console never calls Render itself.
+//
+// Body: none. No Render key: 500 "Server misconfigured".
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";

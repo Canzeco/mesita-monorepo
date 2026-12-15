@@ -53,7 +53,7 @@
 // Safe to run hot: the engine claims each errand compare-and-swap style
 // (rotating run_id), so an overlapping poll loses the swap and skips.
 //
-// Body: { limit?: number } — per-sweep batch cap (default 25).
+// Body: { limit?: number } — per-sweep batch cap (default 25, max 100).
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

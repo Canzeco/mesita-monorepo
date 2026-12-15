@@ -36,6 +36,7 @@
 // under it, for an event that never came.
 //
 // Body: { limit?: number }  (default 100, max 500)
+// No Stripe key for this mode: { ok: true, skipped: "no_stripe_key" }.
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

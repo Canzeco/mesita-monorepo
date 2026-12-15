@@ -22,7 +22,7 @@
 // then reads the answer from net._http_response and judges the run by the
 // fixture's DB effects (enriched_at, fields, media).
 //
-// Naming: actor-origin-verb-noun → supabase · edgefunc · start · smoke-enrich.
+// Answers { ok: true, placeId, task } or { ok: false, error } with the status.
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

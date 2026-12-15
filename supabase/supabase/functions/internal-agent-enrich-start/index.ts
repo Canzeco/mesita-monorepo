@@ -22,7 +22,7 @@
 // then reads the answer from net._http_response and judges each run by the
 // place's DB effects (enriched_at, links, media).
 //
-// Naming: actor-origin-verb-noun → supabase · edgefunc · start · agent-enrich.
+// Body: { googlePlaceIds: string[] } (1..10).
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

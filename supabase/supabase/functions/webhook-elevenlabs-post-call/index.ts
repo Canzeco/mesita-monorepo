@@ -27,7 +27,8 @@
 //
 // Answers: 405 (with `door`, the version sync-agents.sh waits for) · 503
 // not_configured / config_read_failed · 413 body_too_large · 400
-// bad_signature / stale_event / bad JSON · 200 {ok, ignored} for an event
+// bad_signature / stale_event / bad JSON · 200 {ok, ignored: event_type |
+// no_conversation_id | not_final | …} for an event
 // type or a conversation that owes nothing (inbound a3/a4 calls, audio
 // events, a second delivery) · 200 {ok, applied} · 500 on a database failure
 // (ElevenLabs retries; the cron is the net either way).

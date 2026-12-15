@@ -2,7 +2,7 @@
 //
 // MESITA-3037: keeps the Instagram DM bot's Meta token alive. Instagram's
 // long-lived user token lasts 60 days; pg_cron calls this weekly (job
-// `refresh-instagram-token`), it asks Meta for a fresh one with the current
+// `refresh-instagram-token`, Mondays 04:17 UTC), it asks Meta for a fresh one with the current
 // token (the stored one while it has not expired, else the META_IG_ACCESS_TOKEN
 // seed; the seed too when Meta refuses the stored one) and stores it in
 // Vault (service_instagram_token_set; the expiry stays in
@@ -10,7 +10,10 @@
 // first (MESITA-6200). Meta refuses a token younger than 24 h; that answer is logged and
 // the stored token stays.
 //
-// Body: {}   →  { ok, skipped? | expiresAt }
+// Body: {}   →  { ok: true, skipped: "dm_off" } (no Instagram DM config) |
+//              { ok: true, expiresAt }
+// Errors: 502 { error: refresh_failed, status, expires_at, days_left } (Meta
+//         refused or the call threw) · 500 { error } (a Vault read or write failed)
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

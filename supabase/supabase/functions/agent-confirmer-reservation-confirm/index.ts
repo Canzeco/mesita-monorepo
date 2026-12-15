@@ -3,7 +3,7 @@
 // Caller = eleven-a2: the b2c OUTBOUND Confirmer — the agent leg that calls
 // the human guest. Records the guest's answer and DRIVES THE NEGOTIATION LOOP:
 //
-//   { reference_code, new_date?: "YYYY-MM-DD", new_time?: "HH:mm", note? }
+//   { reference_code, new_date?: "YYYY-MM-DD", new_time?: "HH:mm", note?, run_id? }
 //
 // Plain acceptance → consumer_confirmed_at stamps (both-sides-confirmed when the
 // place already said yes). A datetime — the guest picking one of the place's

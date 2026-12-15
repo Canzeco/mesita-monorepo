@@ -17,7 +17,6 @@
 // Response: { ok, done, next, asked, updated, failed, rush: {google, model,
 //   none}, errors }
 //
-// Naming: actor-origin-verb-noun → supabase · edgefunc · deep-update · places.
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 

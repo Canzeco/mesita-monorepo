@@ -19,6 +19,8 @@
 // for. Perplexity and Google Places expose no such endpoint and must spend a
 // token / a request unit to prove the key works. One button runs the lot: a
 // few cents is nothing against an unattributed outage.
+//
+// Body: { providers?: string[] }  (absent: every provider). Super-admin only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";

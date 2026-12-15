@@ -14,6 +14,9 @@
 // an Enrich writes around a correction instead of over it; and each
 // step the run bought is stamped from what landed (_shared/enrich/steps.ts). What the run
 // spent, per step, is stored as one place_enrichment_runs row (_shared/enrich/run-cost.ts).
+//
+// Auth: verify_jwt = false + requireEnrichWriteRequest: `Authorization: Bearer
+// <ENRICH_WRITE_KEY>` (500 when the key is unset, 401 on a mismatch).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

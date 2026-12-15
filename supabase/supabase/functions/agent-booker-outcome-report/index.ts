@@ -16,8 +16,12 @@
 //     note?: string,
 //     confirmed_time?: "HH:mm",  // MESITA-3957: confirmed at another time
 //                                // inside the guest's window
-//     terms?: string }           // a table time limit or tolerance a1 accepted
+//     terms?: string,            // a table time limit or tolerance a1 accepted
+//     run_id?: string,           // the run's id: an orphaned run writes nothing
+//     call_context?: string }    // "booking" | "modification" report; any other
+//                                // (a notice call) answers 200 ignored not_a_booking
 //
+// An unknown verdict answers 400, an unknown reference_code 404.
 // A confirmed_time outside the guest's window answers 422: a1 must not take
 // it alone, so it reports counter_offer instead and the guest decides.
 //
