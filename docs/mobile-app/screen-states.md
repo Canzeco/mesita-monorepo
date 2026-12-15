@@ -40,7 +40,7 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 | `pay/code` | Bill arrives | The bill opens on the same screen with a haptic; there is no separate bill route |
 | `pay/code` | Waiting on either side | Who has said yes and who has not; it re-reads while open, follows the bill's Realtime topic and re-reads on return to the front |
 | `pay/code` | No signal on a sent bill | "Reconnecting…" in place of the total, which may be old, and no Pay button |
-| `pay/code` | Paid | "Paid" until the guest taps Done or See ticket, which opens the visit's ticket |
+| `pay/code` | Paid | "Paid" until the guest taps Done; Share receipt shares it as text |
 
 The receipt shows date and time in the market zone (America/Mexico_City), because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
 
