@@ -76,8 +76,10 @@ export const GENERAL_STATE_FACTS = [
 
 /** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
  *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 reads
- *  Off · Pro · Max (never a multiplier, MESITA-6389). */
-const BOOST_TIER_LABELS = ["Off", "Pro", "Max"] as const;
+ *  Off · Premier · Max, the words Mesita Business's chip reads (MESITA-7009;
+ *  Pro became Premier and Max is retired, shown only for old Max days;
+ *  never a multiplier, MESITA-6389). */
+const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
 
 export function premierTierChip(tier: number | null | undefined): string {
   if (tier == null) return "?";

@@ -42,7 +42,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 **The row.**
 
 - First column: a pill, green **Mesita** when Mesita holds the place, muted **Google only** when it does not. Google only is not a failure. Under 640 px the pill moves into the Place cell.
-- Then the place's general states (Building, Pulsing, Rebuilding, Built, Disabled, Deleted), its **Premier** tier as a chip (Off · Pro · Max), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
+- Then the place's general states (Building, Pulsing, Rebuilding, Built, Disabled, Deleted), its **Premier** tier as a chip (Off · Premier · Max, the words Mesita Business reads; Max only for old Max days), its place states (Owned, Stripe Account, Reservations, Credit Account, Pay Bill, Vouchers; see [Atlas](../atlas/README.md)), then Views and Likes. A Google-only row dashes these.
 - At the row end: a Mesita row has **Open** and **Rebuild**; a Google-only row has **Create**, and gains Open and Rebuild once Mesita holds it.
 - 50 rows a page, with Previous · "1–50 of N" · Next under the table.
 

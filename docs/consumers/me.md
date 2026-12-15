@@ -14,7 +14,7 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 
 ## The eight cells
 
-`ME_TILES`, in Pato's pairs (MESITA-6959): Profile · Instagram, Liked · Notifications, Reservations · Tickets, Business · Settings (Notifications and Reservations swapped, MESITA-6963). Plan left with Mesita One ([Plan](plan.md)); Phone is a row inside Profile.
+`ME_TILES`, in Pato's pairs: Profile · Instagram, Liked · Notifications, Reservations · Tickets, Business · Settings. Plan is not a tile ([Plan](plan.md)); Phone is a row inside Profile.
 
 | Cell | Opens |
 | --- | --- |
@@ -31,7 +31,7 @@ Each cell is an icon chip and an English label (labels stay English in every lan
 
 ## The Referrals card
 
-Under the cells, in a white box with a hairline, the top card's size, with a wine arrow (MESITA-6968): "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
+Under the cells, in a white box with a hairline, the top card's size, with a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
 The saved card (`/me/card`) is not on Me: it opens from Pay's method card and from Buy's Change.
 
@@ -39,11 +39,11 @@ The saved card (`/me/card`) is not on Me: it opens from Pay's method card and fr
 
 They share one look: a white page, with a grey Button kind for quiet actions.
 
-Instagram and Phone share one shape (MESITA-6959): a centred hero (the icon in a grey circle, the title large, a line under it), then one card of rows.
+Instagram and Phone share one shape: a centred hero (the icon in a grey circle, the title large, a line under it), then one card of rows.
 
-- **Instagram** (`instagram-screen.tsx`, design 1 of Pato's six, MESITA-6966): a wine card (MESITA-6968) with the Instagram mark in a soft square, "Your Instagram", `@handle` big and a pill (Verified, or Not verified yet). Under it one card of rows: **Change handle** (the edit form), **Use my Instagram photo** (asks first; hidden for a guest whose privacy is locked, a minor or no year) and **Remove Instagram** in red (asks first), with the photo's state line under it. While verifying is off, a grey note: "Verification is coming soon. Your handle is saved and shows on your public profile." While it is live, Verify follows. With no handle the page asks for one (the @ is fixed).
+- **Instagram** (`instagram-screen.tsx`, design 1 of Pato's six): a wine card with the Instagram mark in a soft square, "Your Instagram", `@handle` big and a pill (Verified, or Not verified yet). Under it one card of rows: **Change handle** (the edit form), **Use my Instagram photo** (asks first; hidden for a guest whose privacy is locked, a minor or no year) and **Remove Instagram** in red (asks first), with the photo's state line under it. While verifying is off, a grey note: "Verification is coming soon. Your handle is saved and shows on your public profile." While it is live, Verify follows. With no handle the page asks for one (the @ is fixed).
 - **Phone** (`phone-screen.tsx`): the hero is the phone icon, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
-- **Reservations** (`reservations-screen.tsx`): the guest's tables in Tickets' rows, under Now and Earlier; empty, Find a place (MESITA-6959).
+- **Reservations** (`reservations-screen.tsx`): the guest's tables in Tickets' rows, under Now and Earlier; empty, Find a place.
 - **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Visits · Gifts (Bids only while the `bids` flag is on; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.
-- **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows (MESITA-6959). **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Refunds; Subscriptions, only while the guest pays Premier for a place (MESITA-6959); Calendar, which opens Integrations (the guest's calendars, and MCP marked Soon). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita. **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).
+- **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows. **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Refunds; Subscriptions, only while the guest pays Premier for a place; Calendar, which opens Integrations (the guest's calendars, and MCP marked Soon). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita. **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).

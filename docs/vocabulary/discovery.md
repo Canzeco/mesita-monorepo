@@ -17,7 +17,7 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 
 - **Premier** — a place's paid plan, the one paid mark on a place, always labelled **Promoted** (`PROMOTED_LABEL`, `packages/place-profile/src/premier.ts`). A place's plan is **Free** or **Premier** (MESITA-6696); Premier **shows up higher**: that is all a reader is told, never a multiplier. Max (shows up highest) is retired: no door sells it, and a place keeps the Max days it bought until they run out. Premier only re-orders places that already pass the floors; it is paid visibility, never a verification. Stored as `places.premier_tier` (1 Premier, 2 the retired Max), read on the wire as `boost_tier`. [Premier](../premier/README.md).
 - **Upgrade** — the phone app's page that sells a place Premier (`/place/<id>/upgrade`), through `consumer-premier-upgrade-start`, which says whether the next step is the tier or a claim. Mesita Business sells it on its **Premier** page.
-- **Pro** — only a place's Premier plan. Never the guest's Plan.
+- **Pro** — Premier's old name (tier 1); Pro became Premier (MESITA-6694) and no screen names it. Stored names keep it (`premier_pro_cents`). Never the guest's Plan.
 
 ## Home and Search
 

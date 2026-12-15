@@ -8,7 +8,7 @@ A **state** is a value Mesita owns and can change. Operators read a place's stat
   - **Pulsing** — Google says the business is operating (`business_status` OPERATIONAL). When Google says it closed, the trigger `pulsing_off_disables_the_place` disables the place; Google reopening it does not re-enable it, an operator does.
   - **Rebuilding** — a build is in flight (`content_status = generating`; wire key `enriching`).
   - **Built** — a build finished (`place_enrichment.enriched_at` set; wire key `enriched`). During a Rebuild a place is both Rebuilding and Built.
-  - **Premier** — the place's paid plan, read-only: **Off · Pro · Max** ([Discovery](discovery.md)).
+  - **Premier** — the place's paid plan, read-only: **Off · Premier · Max** (Max only for old Max days) ([Discovery](discovery.md)).
   - **Disabled** — the operator's off switch: `places.status` is not `active`, and no guest surface shows the place. **Disable** and **Enable** are buttons in Special actions.
 - **Place States** — what the business decides, read-only, printed by both consoles from one list (`PLACE_STATE_ROWS`, `packages/place-profile/src/lib/place-states.ts`): **Owned** (Unclaimed · Claim pending · Owned) · **Stripe Account** · **Reservations** · **Credit Account** · **Pay Bill** · **Vouchers**. The row keys keep older names (`loyaltyCardsContract`, `cashPayments`, `mesitaPrepayments`).
 - **Stripe Account states** — **None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted** ([Stripe Connect](../stripe-connect/README.md)).
