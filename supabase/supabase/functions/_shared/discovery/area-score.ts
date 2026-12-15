@@ -7,7 +7,7 @@
 //
 //   final = Proximity × Popularity × premierFactor ^ PremierExp
 //   Popularity = ((1 − w) × stars × reviews + w × growth) ^ GoogleExp
-//   w = 0 with no usable review history                   (pipeline-signals.ts)
+//   w = 0 with no usable review history             (pipeline-signals-score.ts)
 //
 // The Map's rows have no Proximity (distance is a SCREEN there, MESITA-2909:
 // the Radius gate decides who is in, the score orders them); with no

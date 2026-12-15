@@ -22,14 +22,14 @@
 import { asRecord, num } from "@/lib/config-coerce";
 
 /** Home's two modes (MESITA-5176): Nearby and Popular; Family is gone
- *  (MESITA-5181). Mirrors RankMode in _shared/pipeline-signals.ts. */
+ *  (MESITA-5181). Mirrors RankMode in _shared/discovery/pipeline-signals-weave.ts. */
 export type RankMode = "nearby" | "popular";
 
 /** One recipe row (MESITA-5030). `coerceRecipes` gives every key a number:
  *  a missing one reads the default table. The Map's rows store `halfKm` and
  *  `distanceExp` but nothing scores them (no Proximity there); `premierExp` is
  *  0 on every Organic row; `offersExp` is 0 except on Pay and Prepay.
- *  Mirrors Recipe in _shared/pipeline-signals.ts. */
+ *  Mirrors Recipe in _shared/discovery/pipeline-signals-score.ts. */
 export type Recipe = {
   halfKm: number;
   distanceExp: number;
@@ -100,7 +100,7 @@ export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits"
 
 /** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
  *  Pay Bill Inorganic (`pay`). Their lists rank by Premier × Payments ×
- *  Proximity (`paymentLaneScore`, _shared/discovery/pipeline-signals.ts) after
+ *  Proximity (`paymentLaneScore`, _shared/discovery/pipeline-signals-score.ts) after
  *  the places the guest holds credit at, so they read exactly
  *  PAYMENT_ROW_FIELDS; every other number on their rows is the recipe table's
  *  whatever is stored, and the Lanes box shows a dash for it. Mirrors
@@ -297,12 +297,12 @@ export const STARS_POWER_MIN = 0;
 export const STARS_POWER_MAX = 12;
 export const SHUFFLE_TEMPERATURE_MIN = 0;
 export const SHUFFLE_TEMPERATURE_MAX = 5;
-/** Mirrors the recipe and mix bounds in _shared/discovery/pipeline-signals.ts
+/** Mirrors the recipe and mix bounds in _shared/discovery/pipeline-signals-score.ts
  *  (MESITA-4454). Half distance and Distance exponent are HALF_KM_* and
  *  EXPONENT_*. */
 export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
-/** Mirrors STARS_EXP_* in _shared/discovery/pipeline-signals.ts: the Google
+/** Mirrors STARS_EXP_* in _shared/discovery/pipeline-signals-score.ts: the Google
  *  Stars exponent, the power of stars inside Google (MESITA-6911). */
 export const STARS_EXP_MIN = 0;
 export const STARS_EXP_MAX = 5;
@@ -328,7 +328,7 @@ export const AD_EVERY_MIN = 0;
 export const AD_EVERY_MAX = 10;
 export const GROWTH_WEIGHT_CAP_MIN = 0;
 export const GROWTH_WEIGHT_CAP_MAX = 0.8;
-/** Mirrors PREMIER_MULTIPLIER_* in _shared/discovery/pipeline-signals.ts (MESITA-6694). */
+/** Mirrors PREMIER_MULTIPLIER_* in _shared/discovery/pipeline-signals-score.ts (MESITA-6694). */
 export const PREMIER_MULTIPLIER_MIN = 1;
 export const PREMIER_MULTIPLIER_MAX = 10;
 
