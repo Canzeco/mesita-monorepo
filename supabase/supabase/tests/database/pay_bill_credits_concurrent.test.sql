@@ -97,7 +97,7 @@ begin
   raise exception 'no second session can reach this database: %', v_err;
 end $$;
 
-select plan(37);
+select plan(35);
 
 -- ── The fixtures, committed ──
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -132,7 +132,10 @@ begin
   perform public.wallet_credit_purchase(g, 'pi_test_5553c_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   perform public.pay_code_set(g, h);
   o := public.pay_bill_open(h, null, p, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, p, 0, 12345, 0, repeat('d', 64), 15, now());
+  perform public.pay_bill_send((o->>'bill_id')::uuid, p, 0, 12345,
+    -- MESITA-7096: credit that covers it all is paid by the guest's tap alone;
+    -- a tip waits for the waiter. Bills 3 and 14 to 19 race the single tap.
+    case when p_n = 3 or p_n between 14 and 19 then 0 else 500 end, repeat('d', 64), 15, now());
   return (o->>'bill_id')::uuid;
 end $$;
 
@@ -253,13 +256,13 @@ select is((select pg_temp.said(r) from s where n = 1), 'accepted > paid waited',
 select is((select pg_temp.stands(id) from s where n = 1), 'paid|1|-12345|paid|9655|0|9655', 'closed once: one payment, one spend of the credit part');
 
 update s set r = pg_temp.race(pg_temp.take(id), pg_temp.pay(2, id)) where n = 2;
-select is((select pg_temp.said(r) || ' ' || (r->'second'->>'status') from s where n = 2), 'ready > accepted waited closed',
-  'Receive in flight: Pay waits for it, then closes the bill');
+select is((select pg_temp.said(r) || ' ' || (r->'second'->>'status') from s where n = 2), 'not_accepted > accepted waited due',
+  'Receive in flight before the guest paid: refused, and Pay waits for it, then holds');
+select pg_temp.now_do(pg_temp.take(id)) from s where n = 2;
 select is((select pg_temp.stands(id) from s where n = 2), 'paid|1|-12345|paid|9655|0|9655', 'closed once: one payment, one spend of the credit part');
 
 -- ── Pay and an end at once: spent or freed, never both ──
--- The waiter already tapped Receive, so this Pay is the half that spends.
-select is((select pg_temp.now_do(pg_temp.take(id))->>'outcome' from s where n = 3), 'ready', 'the waiter tapped first');
+-- Credit covers this one, so this Pay is the tap that spends.
 update s set r = pg_temp.race(pg_temp.pay(3, id), pg_temp.waiter_ends(id)) where n = 3;
 select is((select pg_temp.said(r) from s where n = 3), 'accepted > paid waited', 'Pay in flight spends: the end waits and is refused, paid');
 select is((select pg_temp.stands(id) from s where n = 3), 'paid|1|-12345|paid|9655|0|9655', 'spent once, nothing freed');
@@ -273,12 +276,12 @@ select is((select pg_temp.said(r) from s where n = 5), 'accepted > ended waited'
 select is((select pg_temp.stands(id) from s where n = 5), 'cancelled|0|0|failed|22000|0|22000', 'freed, never spent: the balance is whole');
 
 -- ── Receive and an end at once, on a bill the guest already paid ──
-select is((select pg_temp.now_do(pg_temp.pay(6, id))->>'status' from s where n = 6), 'opening', 'the guest paid first: the credit is held');
+select is((select pg_temp.now_do(pg_temp.pay(6, id))->>'status' from s where n = 6), 'due', 'the guest paid first: the credit is held');
 update s set r = pg_temp.race(pg_temp.take(id), pg_temp.guest_ends(6, id)) where n = 6;
 select is((select pg_temp.said(r) from s where n = 6), 'paid > paid waited', 'Receive in flight spends: the guest''s ✕ waits and is refused, paid');
 select is((select pg_temp.stands(id) from s where n = 6), 'paid|1|-12345|paid|9655|0|9655', 'spent once, nothing freed');
 
-select is((select pg_temp.now_do(pg_temp.pay(7, id))->>'status' from s where n = 7), 'opening', 'the guest paid first: the credit is held');
+select is((select pg_temp.now_do(pg_temp.pay(7, id))->>'status' from s where n = 7), 'due', 'the guest paid first: the credit is held');
 update s set r = pg_temp.race(pg_temp.guest_ends(7, id), pg_temp.take(id)) where n = 7;
 select is((select pg_temp.said(r) from s where n = 7), 'ended > ended waited', 'the guest''s ✕ in flight frees: Receive waits and is refused, ended');
 select is((select pg_temp.stands(id) from s where n = 7), 'cancelled|0|0|failed|22000|0|22000', 'freed, never spent: the balance is whole');
@@ -289,12 +292,12 @@ insert into f (n, id, pair)
 select g, pg_temp.sent(g), case when g <= 13 then 'receive' else 'end' end from generate_series(8, 19) g;
 
 update f set r = pg_temp.at_once(pg_temp.pay(n, id), pg_temp.take(id), n % 2 = 0) where pair = 'receive';
+-- A Receive that got there first was refused: the waiter taps it now.
+update f set r = r || jsonb_build_object('again', pg_temp.now_do(pg_temp.take(id))) where pair = 'receive';
 select is((select string_agg(distinct r->>'error', ' · ') from f where pair = 'receive'), null, 'Pay and Receive at the same moment, six bills: no call fails');
 select is((select array_agg(distinct pg_temp.stands(id)) from f where pair = 'receive'), array['paid|1|-12345|paid|9655|0|9655'],
   'every one closes once, with one spend of the credit part');
 
-update f set r = pg_temp.now_do(pg_temp.take(id)) where pair = 'end';
-select is((select count(*)::integer from f where pair = 'end' and r->>'outcome' = 'ready'), 6, 'six bills the waiter already received');
 update f set r = pg_temp.at_once(pg_temp.pay(n, id), pg_temp.waiter_ends(id), n % 2 = 0) where pair = 'end';
 select is((select string_agg(distinct r->>'error', ' · ') from f where pair = 'end'), null, 'Pay and the waiter''s ✕ at the same moment: no call fails');
 select is((select array_agg(pg_temp.stands(id)) from f
@@ -316,7 +319,7 @@ select is((select count(*)::integer from public.wallet_payments
 -- ── Two guests' bills spent at once: each spend names its line once (MESITA-5590) ──
 create temp table t (n integer primary key, id uuid, r jsonb);
 insert into t (n, id) select g, pg_temp.sent(g) from generate_series(20, 21) g;
-select is((select string_agg(pg_temp.now_do(pg_temp.pay(n, id))->>'status', ' ' order by n) from t), 'opening opening',
+select is((select string_agg(pg_temp.now_do(pg_temp.pay(n, id))->>'status', ' ' order by n) from t), 'due due',
   'two guests paid first: both credits are held');
 update t set r = pg_temp.race(pg_temp.take(id), pg_temp.take((select id from t where n = 21))) where n = 20;
 select is((select pg_temp.said(r) from t where n = 20), 'paid > paid waited',

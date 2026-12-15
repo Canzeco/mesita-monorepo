@@ -51,7 +51,7 @@ declare h text := repeat(md5('qr5644-' || p_n), 2); o jsonb;
 begin
   perform public.pay_code_set(pg_temp.guest(p_n), h);
   o := public.pay_bill_open(h, null, '00000000-0000-4000-8000-000000015644', 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, '00000000-0000-4000-8000-000000015644', 0, p_bill, 0, repeat('d', 64), 15, now());
+  perform public.pay_bill_send((o->>'bill_id')::uuid, '00000000-0000-4000-8000-000000015644', 0, p_bill, 500, repeat('d', 64), 15, now());
   return (o->>'bill_id')::uuid;
 end $$;
 

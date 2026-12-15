@@ -122,7 +122,7 @@ begin
   perform public.wallet_credit_purchase(g, 'pi_test_5578c_' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   perform public.pay_code_set(g, h);
   o := public.pay_bill_open(h, null, p, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, p, 0, 12345, 0, repeat('d', 64), 15, now());
+  perform public.pay_bill_send((o->>'bill_id')::uuid, p, 0, 12345, 500, repeat('d', 64), 15, now());
   return (o->>'bill_id')::uuid;
 end $$;
 

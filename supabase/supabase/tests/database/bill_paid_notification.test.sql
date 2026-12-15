@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(17);
+select plan(16);
 
 -- ── Fixtures ──
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -95,16 +95,15 @@ select is(
   (select n.id from public.consumer_notifications n join s on n.payload ->> 'key' = s.id::text where s.k = 'one' and n.kind = 'bill_paid'),
   'the writer called again answers the row already written');
 
--- ── 2. Receive then Pay: the guest's Pay is the half that pays ──
+-- ── 2. Credit covers it all: the guest's Pay is the tap that pays (MESITA-7096) ──
 insert into s select 'two', pg_temp.sent(1, 2, 5000, 0);
-select is((select pg_temp.take(id)->>'outcome' from s where k = 'two'), 'ready', 'the waiter taps first');
 select is((select pg_temp.pay(1, id)->>'status' from s where k = 'two'), 'closed', 'the guest''s Pay closes it');
 select is((select pg_temp.told(id) from s where k = 'two'), '1|5000|5000|MXN|Bill Paid Probe',
   'one row: MX$50 paid, all of it credits');
 
 -- ── 3. A cancelled bill writes nothing ──
-insert into s select 'three', pg_temp.sent(1, 3, 3000, 0);
-select is((select pg_temp.pay(1, id)->>'status' from s where k = 'three'), 'opening', 'a credits-only bill is held');
+insert into s select 'three', pg_temp.sent(1, 3, 3000, 500);
+select is((select pg_temp.pay(1, id)->>'status' from s where k = 'three'), 'due', 'the tip waits for the waiter');
 select is((select pg_temp.waiter_ends(id)->>'outcome' from s where k = 'three'), 'ended', 'the waiter cancels it');
 select is((select pg_temp.told(id) || ' ' || coalesce(public.pay_bill_notify_paid(id)::text, 'null') from s where k = 'three'),
   '0|-|-|-|- null', 'no bill_paid row, and the writer refuses a bill that is not paid');

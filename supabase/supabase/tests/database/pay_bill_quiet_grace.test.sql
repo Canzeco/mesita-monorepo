@@ -16,7 +16,7 @@ values ('00000000-0000-4000-8000-000000015823', 'acct_test_5823', false, true);
 
 -- A new guest with MX$220 of credit (or none) and a ticket opened and sent at
 -- now(): its silence on either side counts from now().
-create function pg_temp.ticket(p_n integer, p_credit boolean, p_bill integer default 50000)
+create function pg_temp.ticket(p_n integer, p_credit boolean, p_bill integer default 50000, p_tip integer default 0)
 returns uuid language plpgsql as $$
 declare
   g uuid := ('00000000-0000-4000-8000-0000' || lpad(p_n::text, 4, '0') || '5823')::uuid;
@@ -34,7 +34,7 @@ begin
   end if;
   perform public.pay_code_set(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now());
+  perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, p_tip, repeat('d', 64), 15, now());
   return (o->>'bill_id')::uuid;
 end $$;
 -- One read by `p_side` at now() + p_s seconds, judging the other side on `p_gone`.
@@ -80,7 +80,7 @@ select is(pg_temp.left_at((select id from s where k = 'hb'), 'waiter', 15, 24), 
 select is((select status from public.pay_bills where id = (select id from s where k = 'hb')), 'sent', 'nothing was ended');
 
 -- ── A bill charging or paid is never ended by a quiet side ──
-insert into s values ('ch', pg_temp.ticket(7, true, 10000));
+insert into s values ('ch', pg_temp.ticket(7, true, 10000, 500));
 select public.pay_bill_accept((select id from s where k = 'ch'), (select consumer_id from public.pay_bills where id = (select id from s where k = 'ch')), 1, repeat('a', 62) || '07');
 update public.pay_bills set charging_at = now() where id = (select id from s where k = 'ch');
 select is(pg_temp.left_at((select id from s where k = 'ch'), 'guest', 15, 300), 'none', 'a payment going through: a waiter quiet 5 minutes is not gone');
