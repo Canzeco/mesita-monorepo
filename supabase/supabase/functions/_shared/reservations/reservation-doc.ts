@@ -2,12 +2,12 @@
 // three tables — reservations, reservation_calls (attempt · callback ·
 // notice · reminder) and reservation_changes. The map is reservation-split.ts;
 // writes go through SQL reservation_write (one guarded transaction), reads
-// through readTicket / withLegs. The history below predates the split.
+// through readTicket / withLegs.
 //
 // The reservation aggregate — validator + THE write door (MESITA-1280, child
-// of MESITA-1247 "Mesita as documents" §C, aggregate 2 of 6 to route). Table:
-// public.reservation_tickets — read/written by the LIVE Reservationist agent
-// fleet (a1-a4, ElevenLabs-backed) mid-call, not just by form submits.
+// of MESITA-1247 "Mesita as documents" §C). Read and written by the live
+// Reservationist agent fleet (a1, a2, a3 on ElevenLabs, elevenlabs/fleet.json)
+// mid-call, not just by form submits.
 //
 // THE WRITE SURFACE: every write of reservations is an insert or an update
 // (no `.delete(`/`.upsert(`), made in this file (MESITA-5448) through
@@ -42,12 +42,12 @@
 //     produces exactly this shape and the ONE lookup (agent-tools.ts's
 //     ticketByCode) requires it — enforcing today's sole producer/consumer
 //     contract, the same move consumer-doc.ts made for `code`.
-//   - reported_verdict, if set, is one of the 6 values eleven-a1-report-
-//     outcome's own VERDICTS list accepts (confirmed/counter_offer/declined/
-//     unreachable/wrong_number/machine) — not a DB CHECK (plain text column), but the
-//     one EF that ever writes it already enforces exactly this set; the
-//     validator mirrors that EF's law rather than leaving the column wide
-//     open to every other writer.
+//   - reported_verdict, if set, is one of the 6 values of VERDICTS
+//     (place-call-report.ts), the list agent-booker-outcome-report accepts
+//     (confirmed/counter_offer/declined/unreachable/wrong_number/machine) —
+//     not a DB CHECK (plain text column), but the booker's report enforces
+//     exactly this set; the validator holds every other writer to it rather
+//     than leaving the column wide open.
 //   - attempts_state / callback_state / notice_state / notice_kind /
 //     cancelled_by, if set, are each one of the values actually assigned
 //     anywhere in the codebase today (grepped literal-by-literal across every
@@ -65,10 +65,10 @@
 //     reservation-call-outcome.ts closes it.
 //
 // WHAT THIS VALIDATOR DELIBERATELY DOES NOT DO: couple `state` to
-// `reported_verdict`/`alternatives`/`outcome_note` in one invariant. Per this
-// issue's own landmine note, those three are written mid-call by
-// agent-booker-outcome-report WITHOUT flipping state (state transitions are
-// owned by internal-reservation-call-place) — but OTHER legitimate patches
+// `reported_verdict`/`alternatives`/`outcome_note` in one invariant. Those
+// three are written mid-call by agent-booker-outcome-report WITHOUT flipping
+// state (state transitions are owned by the call engine,
+// internal-reservation-call-place) — but OTHER legitimate patches
 // (agent-confirmer-reservation-confirm, consumer-reservation-update's
 // reschedule reset) DO set state and
 // reported_verdict together in the same write. There is no single rule that
@@ -82,15 +82,11 @@
 // contact configuration (that shape lives on place_profiles.reservation_channel /
 // reservation_target, the place aggregate's concern, not this one's).
 //
-// internal-reservation-call-place/index.ts (the live Reservationist call
-// engine, 12+ raw/guarded update sites) is NOT routed through this door by
-// this PR. Its writes run through `guardedRecord`, a run_id compare-and-swap
-// guard that stops an orphaned background run from racing a newer one — a
-// concurrency contract this door does not (yet) model, plus a handful of
-// catch-block fallback writes with their own semantics. Rerouting it needs
-// its own dedicated, carefully-verified pass, not a blind sweep appended
-// here; see the MESITA-1280 Linear comment for the explicit list of what
-// remains.
+// THE CALL ENGINE (internal-reservation-call-place, its legs in
+// call-legs.ts) writes through this door too. Its run writes go through
+// call-legs.ts `guardedRecord`: writeReservation with `match: { run_id }`, a
+// compare-and-swap that stops an orphaned background run from racing a newer
+// one (no row matched = the run is orphaned and stops).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {

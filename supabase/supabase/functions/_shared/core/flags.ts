@@ -21,8 +21,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 type FlagInfo = {
   /** What turning it on shows, in the console's words. */
   about: string;
-  /** The server path that reads it, or null while nothing does yet. The
-   *  console shows Enforced with this text, or Not wired. */
+  /** The server path that reads it, or null while nothing does yet. No
+   *  screen shows `about` or `reader`: they are this file's notes. */
   reader: string | null;
 };
 
@@ -33,13 +33,13 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
-  // Spec H and I: add-a-place sells the place only or + Premier (always,
-  // MESITA-6697); Premier quotes renewals; the owner buys from the Business
-  // app.
+  // Spec H and I: Premier quotes renewals and the owner buys from the
+  // Business app. The add-a-place checkout sells the place only or + Premier
+  // whatever this flag says (MESITA-6697).
   genesis_premier_plans: {
-    about: "Premier plans: renewals and the owner's purchase in the Business app (the add-a-place bundle is always on since MESITA-6697).",
+    about: "Premier plans: renewals and the owner's purchase in the Business app. The add-a-place checkout sells Add place with Premier whatever this flag says.",
     reader:
-      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the one from before (MESITA-5733); consumer-place-create-get and consumer-place-create-start no longer read it: the add always sells Add place and Add place with Premier (MESITA-6697)",
+      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the level, the Upgrade days, the ad counts and the read-only catalog, with nothing to buy (MESITA-5733); consumer-place-create-get and consumer-place-create-start: the flag does not gate the add, which always sells Add place and Add place with Premier (MESITA-6697)",
   },
   // Pricing plan step 2 (MESITA-6462): Premier as a yearly Stripe
   // subscription. Stays off until the webhook handlers (MESITA-6463) turn a
@@ -47,7 +47,7 @@ export const FLAGS = {
   premier_subscriptions: {
     about: "Premier: the doors sell a yearly Stripe subscription (one per place) instead of the one-time 365-day packs.",
     reader:
-      "consumer-premier-refill-start and business-premier-start (_shared/premier/refill-checkout.ts startRefill → subscription-checkout.ts startPremierSubscription): on, a Checkout in mode subscription with the stored yearly Pro or Max Price, a pending_checkout reservation in premier_subscriptions first, no pack, renewal or partner code; off, the packs as before (MESITA-6462); business-premier-get (_shared/premier/place-premier-read.ts): on, the read adds subscriptions: true and the place's live subscription, and Business › Premier shows it with the renewal toggle (business-premier-renewal), Upgrade to Max and Manage card and invoices instead of the packs; consumer-premier-subscriptions-list: on, Me › Plan lists the Premier the guest pays, its toggle on consumer-premier-renewal; business-premier-portal-start (_shared/premier/subscription-manage.ts): off, 404 not_available (MESITA-6473); consumer-premier-renewal and business-premier-renewal (_shared/premier/renewal-control.ts): off, 404 not_available; on, renewal on/off by the payer before a claim and the owner after (the owner never turns a guest-paid renewal back on: 403 not_payer), and the owner's take-over Checkout from the period end (MESITA-6468); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts, place-create-payment.ts): the add always shows Add place and Add place with Premier (MESITA-6697); on, Premier at add is one Checkout in mode subscription (the one-time Standard line + the yearly line), the subscription becomes the new place's premier_subscriptions row once the place is created, and a partner code takes 20% off the first invoice as on every add (MESITA-6577); off, the add as before (MESITA-6466); business-place-create (Business › Add and claim): since MESITA-6697 its tier step no longer reads this flag; cron-premier-renewal-reminders (_shared/premier/renewal-reminder.ts): on, seven days before an active year renews, one Me › Notifications row and push to the payer before a claim or the owner after; off, it reads nothing (MESITA-6471)",
+      "consumer-premier-refill-start and business-premier-start (_shared/premier/refill-checkout.ts startRefill → subscription-checkout.ts startPremierSubscription): on, a Checkout in mode subscription with the stored yearly Premier Price (tier 2, the retired Max, is refused tier_retired first), a pending_checkout reservation in premier_subscriptions first, no pack, renewal or partner code; off, the one-time 365-day packs (MESITA-6462); business-premier-get (_shared/premier/place-premier-read.ts): on, the read adds subscriptions: true and the place's live subscription, and Business › Premier shows it with the renewal toggle (business-premier-renewal) and Manage card and invoices instead of the packs (Upgrade to Max only while Max is sold, and it is not); consumer-premier-subscriptions-list: on, Me › Plan lists the Premier the guest pays, its toggle on consumer-premier-renewal; business-premier-portal-start (_shared/premier/subscription-manage.ts): off, 404 not_available (MESITA-6473); consumer-premier-renewal and business-premier-renewal (_shared/premier/renewal-control.ts): off, 404 not_available; on, renewal on/off by the payer before a claim and the owner after (the owner never turns a guest-paid renewal back on: 403 not_payer), and the owner's take-over Checkout from the period end (MESITA-6468); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts, place-create-payment.ts): the add always shows Add place and Add place with Premier (MESITA-6697); on, Premier at add is one Checkout in mode subscription (the one-time Standard line + the yearly line), the subscription becomes the new place's premier_subscriptions row once the place is created, and a partner code takes 20% off the first invoice as on every add (MESITA-6577); off, Premier at add is a one-time year in one Checkout in mode payment (MESITA-6466); business-place-create (Business › Add and claim): its tier step is never gated by this flag; it runs the consumer add's code, so the flag sets its Checkout mode the same way; cron-premier-renewal-reminders (_shared/premier/renewal-reminder.ts): on, seven days before an active year renews, one Me › Notifications row and push to the payer before a claim or the owner after; off, it reads nothing (MESITA-6471)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
@@ -90,7 +90,7 @@ export const FLAGS = {
   // answers a topic: both Pay Bill screens run on their 5 s read alone and
   // the waiter's digits do not reach the guest as typed.
   bill_realtime: {
-    about: "Pay Bill: the database tells each bill's topic when the bill changes, and the guest's and the waiter's reads answer that topic. Off, both screens wait up to 5 s for each change and the guest no longer sees the amount as it is typed.",
+    about: "Pay Bill: the database tells each bill's topic when the bill changes, and the guest's and the waiter's reads answer that topic. Off, both screens wait up to 5 s for each change and the guest does not see the amount as it is typed.",
     reader:
       "consumer-pay-code-get and service-bill-get (_shared/bills/pay-bill.ts liveBillTopic): the bill's topic only when on; internal.pay_bills_announce in the database (internal.bill_realtime_on()): publishes only when on (MESITA-5740)",
   },

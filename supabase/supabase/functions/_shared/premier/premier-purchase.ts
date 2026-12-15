@@ -83,7 +83,7 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
   if (!isUuid(placeId)) return { ok: false, code: "place_invalid", error: "place_id must be a Mesita place id" };
   const tier = Number(body.tier);
   if (tier !== 1 && tier !== 2) return { ok: false, code: "tier_invalid", error: "tier must be 1 (Premier)" };
-  if (!isSoldTier(tier)) return { ok: false, code: "tier_retired", error: "Premier is one plan now; Max is no longer sold" };
+  if (!isSoldTier(tier)) return { ok: false, code: "tier_retired", error: "Premier is the one plan; Max is not sold" };
   const returnUrl = body.return_url;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
     return { ok: false, code: "return_url_invalid", error: "return_url is not a Mesita address" };

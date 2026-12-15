@@ -19,7 +19,7 @@ This rule cannot live in Stripe's Customer Portal, so the toggle is Mesita's and
 
 | Field | Meaning |
 |---|---|
-| `tier` | 1 Pro, 2 Max (the row's own tier, not an operator override) |
+| `tier` | 1 Premier, 2 the retired Max (the row's own tier, not an operator override) |
 | `status` | `active` or `past_due` (the last payment failed; the tier holds through Stripe's retries) |
 | `renews`, `period_end` | renewal on, and the renewal date (or the last day when renewal is off) |
 | `price_cents`, `currency` | the tier's yearly price from Admin › Payments (`premierPackCents`) |
@@ -29,9 +29,9 @@ This rule cannot live in Stripe's Customer Portal, so the toggle is Mesita's and
 
 The Business Console (`/places/<id>/premier`, `PremierPanel`) then shows, under the plan card:
 
-- **The subscription card:** "Your Premier Pro subscription", "Renews on Mar 4, 2027." or "Ends on Mar 4, 2027. Renewal is off.", the price a year, who pays, the **Renew every year** switch (`business-premier-renewal` with `action: renewal_on | renewal_off`; greyed when only the payer could turn it back on, with that line), **Upgrade to Max** and **Manage card and invoices** (only when the owner pays).
-- **Upgrade to Max** calls `business-premier-start` with tier 2: the door's prorated swap ([Premier subscriptions](subscriptions.md#the-doors), `always_invoice`, `pending_if_incomplete`). It answers at once ("Moving to Max…", the tier lands when Stripe confirms) or with the invoice to pay, which the page opens. `past_due` reads "update the card before moving to Max" (409 `upgrade_blocked_past_due`). No downgrade control: Max to Pro is renewal off, then Pro once it ends.
-- **The plan cards** stop selling packs: with no subscription the owner reads **Subscribe to Pro** / **Subscribe to Max** (the same `business-premier-start`, which with the flag on opens a subscription Checkout), priced from the catalog, "Renews every year until you turn renewal off."; an editor reads "Only the owner manages the plan."; with a subscription the running tier reads Current plan. Back from Checkout before the cron net or the webhook lands the row, the page says the subscription shows within a few minutes.
+- **The subscription card:** `premier.sub.title` with `Premier ${LEVEL_NAME[tier]}`, which reads "Your Premier Premier subscription" for tier 1 (a doubled word the page still has) and "Your Premier Max subscription" for Max, "Renews on Mar 4, 2027." or "Ends on Mar 4, 2027. Renewal is off.", the price a year, who pays, the **Renew every year** switch (`business-premier-renewal` with `action: renewal_on | renewal_off`; greyed when only the payer could turn it back on, with that line), **Upgrade to Max** and **Manage card and invoices** (only when the owner pays).
+- **Upgrade to Max** shows while `upgrade` is `available` and calls `business-premier-start` with tier 2, which answers 400 `tier_retired` while Max is retired, so no swap runs. The swap it would start is the door's prorated one ([Premier subscriptions](subscriptions.md#the-doors), `always_invoice`, `pending_if_incomplete`). It answers at once ("Moving to Max…", the tier lands when Stripe confirms) or with the invoice to pay, which the page opens. `past_due` reads "update the card before moving to Max" (409 `upgrade_blocked_past_due`). No downgrade control: Max to Premier is renewal off, then Premier once it ends.
+- **The plan cards** stop selling packs: with no subscription the owner reads **Subscribe to Premier** (`LEVEL_NAME` in `PremierPanel.tsx`; the same `business-premier-start`, which with the flag on opens a subscription Checkout), priced from the catalog, "Renews every year until you turn renewal off."; an editor reads "Only the owner manages the plan."; with a subscription the running tier reads Current plan. Back from Checkout before the cron net or the webhook lands the row, the page says the subscription shows within a few minutes.
 
 **The phone's Business side** (`features/business/screens/premier-screen.tsx`) shows the same card (tier, date, price, who pays) with **Turn off renewal** for the owner (`business-premier-renewal`, `renewal_off` only), and nothing that buys or points to a payment: no renewal-on, no Upgrade to Max, no card and invoices; the plan cards' Subscribe reads the web's "not available here" line ([Store rules](../mobile-app/store-rules.md)).
 

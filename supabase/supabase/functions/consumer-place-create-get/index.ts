@@ -14,17 +14,17 @@
 //                                no_refund: { en, es } }: no_refund is
 //                                money_config.checkout_copy.place_no_refund
 //                                (MESITA-5670), its default with none stored.
-//                                With genesis_premier_plans on, also
-//                                options: [{ plan: 0 | 1 | 2, place_cents,
-//                                plan_cents, total_cents, currency,
-//                                recommended }]: the place only, + a year of
-//                                Pro, + a year of Max; Pro recommended
-//                                (MESITA-5712). With premier_subscriptions
-//                                on (MESITA-6466) the options are always
-//                                there, Standard (plan 0) recommended, Pro
-//                                and Max with renews: true, renewal_cents
-//                                and renews_on (YYYY-MM-DD), and the body
-//                                adds mode: "subscription"
+//                                Always options: [{ plan: 0 | 1,
+//                                place_cents, plan_cents, total_cents,
+//                                currency, recommended }]: the place only
+//                                and + a year of Premier, Premier
+//                                recommended (MESITA-5712, MESITA-6697;
+//                                Max is not offered, MESITA-6696). With
+//                                premier_subscriptions on (MESITA-6466)
+//                                Standard (plan 0) is recommended, Premier
+//                                carries renews: true, renewal_cents and
+//                                renews_on (YYYY-MM-DD), and the body adds
+//                                mode: "subscription"
 //   { row_id }               → the caller's own row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer (H2)
