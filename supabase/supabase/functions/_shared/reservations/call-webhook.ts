@@ -17,12 +17,14 @@ import type { EFEnv } from "../core/auth.ts";
 import { runInBackground } from "../core/background.ts";
 import {
   applyCallResult,
-  type CallResult,
+  supabaseOutcomeStore,
+} from "./reservation-call-outcome.ts";
+import type { CallResult } from "./call-result.ts";
+import {
   parseElevenSignature,
   type SignatureVerdict,
-  supabaseOutcomeStore,
   verifyElevenSignature,
-} from "./reservation-call-outcome.ts";
+} from "./call-signature.ts";
 import { POST_CALL_DOOR_VERSION } from "./reservationist/post-call-webhook.ts";
 import { AGENT_SECRET, readAgentSecret } from "../core/agent-secrets.ts";
 import { phoneTail, placesByCallerLine } from "./agent-tools.ts";

@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { FLEET_TESTS, testName, UNREAD_CALL_NOTES, UNREAD_MOVE_NOTES } from "./tests.ts";
-import { unreadCallNote } from "../reservation-call-outcome.ts";
+import { unreadCallNote } from "../call-result.ts";
 
 Deno.test("fleet tests: the already-noted call carries the engine's own note after an unread call", () => {
   const t = FLEET_TESTS.find((x) => x.label === "asks if the table is already noted");

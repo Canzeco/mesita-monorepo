@@ -41,20 +41,22 @@ import { MOOT_NOTICE_PATCH, MOOT_REMINDER_PATCH } from "./call-log.ts";
 import { fetchConversation, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
 import {
   applyCallResult,
+  NOT_BOOKED_STATES,
+  supabaseOutcomeStore,
+} from "./reservation-call-outcome.ts";
+import { type CallResult, giveUp, readConversation } from "./call-result.ts";
+import {
   AWAITING,
-  callPlacedAt,
-  type CallResult,
-  giveUp,
   IN_FLIGHT,
   type OutcomeTicket,
   OUTCOME_TICKET_COLUMNS,
+} from "./call-outcome-legs.ts";
+import {
+  callPlacedAt,
   owedCallStep,
-  readConversation,
-  NOT_BOOKED_STATES,
   REAP_UNPLACED,
   STALE_CLAIM_MS,
-  supabaseOutcomeStore,
-} from "./reservation-call-outcome.ts";
+} from "./call-outcome-sweep.ts";
 
 /** Throws if the patch fails validateReservationPatch — every bulk sweep
  * below hardcodes its own patch, so a validation failure here means the

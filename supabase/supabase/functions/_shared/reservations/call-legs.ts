@@ -28,7 +28,8 @@ import {
 } from "../integrations/elevenlabs/elevenlabs.ts";
 import { atOrAfterOpening, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
-import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
+import { beforeTable } from "./call-outcome-booking.ts";
+import { hadUnreadCall, unreadCallNote } from "./call-result.ts";
 import { readListed, readReservable } from "./place-reservable.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import {

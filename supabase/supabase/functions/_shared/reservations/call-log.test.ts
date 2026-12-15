@@ -17,7 +17,7 @@ import {
   SUPERSEDED_OUTCOME,
   thisRound,
 } from "./call-log.ts";
-import { hadUnreadCall } from "./reservation-call-outcome.ts";
+import { hadUnreadCall } from "./call-result.ts";
 import { splitPatch } from "./reservation-split.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
 
