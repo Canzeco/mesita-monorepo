@@ -10,7 +10,7 @@ import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
 // THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,
 // admin-*-enricher-config. Bare /enricher-config 308s to Creation.
 //
-// Icons (MESITA-2716): Creation adds a pin to the map, Enrichment stacks
+// Icons (MESITA-2716): Creation adds a pin to the map, Updation stacks
 // data onto it. They were a wand and refresh arrows.
 export const CREATION_PARENT = {
   href: "/enricher-config/creation",
@@ -19,8 +19,8 @@ export const CREATION_PARENT = {
 } as const;
 
 // Updation (MESITA-3934; was Uprich, MESITA-3924, Pato: "create a page ... include both
-// the admin configuration of Update and Enrich"): one page for Enrich,
-// Functions and Update, one Save. The buttons keep the verbs Rebuild and
+// the admin configuration of Update and Enrich"): one page for Fast Update,
+// Deep Update and Rebuild, one Save. The buttons keep the verbs Rebuild and
 // Update; the two backends stay separate (MESITA-3844). /enricher-config/
 // enrichment and /updating 308 here.
 export const UPRICH_PARENT = {

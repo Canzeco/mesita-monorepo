@@ -100,14 +100,16 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
-  // THE ORDER (MESITA-5718, design pass): an open dispute first, then three
-  // groups, each under its own small heading: what every place sells (the
-  // package, its prices, the catalog they make, what it costs a place, which
-  // voucher a preview shows), the money rules (the switches, Mesita's fee,
-  // the legal lines, the currencies), and how it is going (sales, the Pay
-  // Bill offer, money issues). Every card saves and reads as before; only
-  // where it sits changed. The anchors (#money, #checkout-copy,
-  // #voucher-sales, #money-issues, ...) are unchanged.
+  // THE ORDER (MESITA-5718, design pass; Prices since MESITA-6873, Adds and
+  // Premier since MESITA-6390): an open dispute first, then five groups, each
+  // under its own small heading: the prices (the vouchers, Mesita's fee, the
+  // price to add a place, Premier, the credit lines), what every place sells
+  // (the catalog the prices make, what it costs a place, which voucher a
+  // preview shows), the money rules (the switches, the legal lines, the
+  // currencies), how it is going (sales, the Pay Bill offer, money issues),
+  // and adds and Premier (adds per week, the funnels, Premier subscriptions).
+  // The anchors (#money, #checkout-copy, #voucher-sales, #money-issues, ...)
+  // are unchanged.
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader

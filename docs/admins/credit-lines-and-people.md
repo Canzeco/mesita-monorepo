@@ -35,7 +35,7 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
   - **Statement**, on any place, open or closed, shows under the row what the place owes, from `admin-place-closure-statement-get`: each guest by name (or "No name yet", or "Deleted account"), their balance at the place and any open gifts in it, purchases still being paid shown apart, and "Total outstanding" once. A place that owes nothing reads "No guest holds credit here". **Download CSV** saves the same rows and total.
   - On a closed place, each guest row with credit has **Refund**, behind a confirm. `admin-place-closure-refund` sends the unspent money the guest paid back to their card and cancels the bonus, then the statement reloads and a line names what was refunded and what was cancelled.
 
-What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Pricing ([Configurations](configurations.md)).
+What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Payments › Prices ([Configurations](configurations.md)).
 
 ## People
 
