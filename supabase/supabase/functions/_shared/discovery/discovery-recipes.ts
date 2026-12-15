@@ -50,19 +50,22 @@ import { FEEDS, homeFeedKey } from "./discovery-feeds.ts";
 
 /**
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
- * and exponent (the Catalog pipeline and Chat, MESITA-2909), and
- * Popularity's root (the Map, the Catalog and Chat). The two Area weights
+ * and exponent, and Popularity's root and stars weight. Since MESITA-4454
+ * the recipe rows and the mix are what the Map, the Catalog and Chat read;
+ * of the rest only `popularity.root` is read, by the Name floor
+ * (discovery-config.ts). The two Area weights
  * (`map.proximityWeight`, `map.popularityWeight`) stay retired
  * (MESITA-2722); Popularity's reviews for half credit (`halfReviews`) was
  * stored and mirrored but read by nothing, so it retired with MESITA-3083.
  */
 export type SignalParams = {
   /** `halfKm`: Proximity is ½ at this many km (MESITA-2909); `exponent`:
-   *  the curve's shape, 1 = the plain reciprocal (MESITA-3083). */
+   *  the curve's shape, 1 = the plain reciprocal (MESITA-3083). UNREAD since
+   *  MESITA-4454 (each recipe row has its own `halfKm` and `distanceExp`). */
   proximity: { halfKm: number; exponent: number };
   /** `root`: Popularity is (1 + reviews × stars)^root, 0.33 = the cube
-   *  root; `starsPower`: × (stars ÷ 5)^k on the Catalog and Chat
-   *  (MESITA-4153). */
+   *  root, read by the Name floor; `starsPower`: × (stars ÷ 5)^k (MESITA-4153),
+   *  UNREAD since MESITA-4454. */
   popularity: { root: number; starsPower: number };
   /** `temperature`: Home's shuffle after the sort; 0 = none (MESITA-4153).
    *  UNREAD since MESITA-4454 (`mix.temperature` per mode replaces it). */
@@ -73,7 +76,7 @@ export type SignalParams = {
   mix: MixParams;
 };
 
-/** The eight lane rows: the seven lanes of MESITA-5202 plus `credits` (Buy
+/** Ten lane rows: Home's one list (below), the seven lanes of MESITA-5202 plus `credits` (Buy
  *  Credits; `pay` is Pay Bill), both money rows scored by Premier × Payments ×
  *  Proximity since MESITA-6911 (Pato 2026-11-29: "Nearby Organic, Nearby
  *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
@@ -114,8 +117,9 @@ export type MixParams = {
 /** An organic lane locks Premier exponent at 0. Premier and Pay are not
  *  organic. */
 export const isOrganicRow = (row: RecipeRow) => row === "places" || row === "nearby" || row === "popular" || row === "map";
-/** The three inorganic feed lanes (MESITA-5176; the Map's since
- *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
+/** The four inorganic lanes (MESITA-5176; the Map's since MESITA-5202,
+ *  Home's one list's since MESITA-6958). Their keys still say Premier; the
+ *  admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "placesPremier" || row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */

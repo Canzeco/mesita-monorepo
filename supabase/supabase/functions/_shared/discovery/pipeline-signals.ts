@@ -3,10 +3,13 @@
 // Mesita name vector (MESITA-2896/2900): Google's name is canonical.
 //
 //   description_similarity  Description · the Deep pipeline
-//   proximity               Proximity · the Catalog pipeline (and Chat)
+//   proximity               Proximity · the recipe score (Catalog, Chat,
+//                           the payment lanes) and the Social feed
 //                           1 ÷ (1 + (d ÷ D)^e), MESITA-3015, MESITA-3083
-//   popularity              Popularity · the Map and Catalog pipelines
-//                           (1 + reviews × stars)^root, MESITA-3083
+//   popularity              Popularity · the Search bar's Name floor
+//                           (1 + reviews × stars)^root, MESITA-3083; the
+//                           Map, Catalog and Chat score Google popularity
+//                           (pipeline-signals-score.ts) instead
 //   recipeScore             Discovery ranking v2 (MESITA-4454): the Map,
 //                           Catalog and Chat score, one recipe row per
 //                           screen, mode and lane; `cutAndShuffle`
@@ -29,16 +32,19 @@ const clamp01 = (n: number) => (n <= 0 ? 0 : n >= 1 ? 1 : n);
 // ── Proximity ─────────────────────────────────────────────────────────────
 
 /** THE HALF DISTANCE D (km, MESITA-3015): the Catalog pipeline's Proximity
- *  is ½ at D, whatever the exponent. The operator's `params.proximity.halfKm`,
- *  0.1–100 km, live 1 km (Pato, 2026-10-29: "e 1 and h as 1 too"). Read it
+ *  is ½ at D, whatever the exponent. Each recipe row carries its own
+ *  (`halfKm`, pipeline-signals-score.ts); `params.proximity.halfKm`, 0.1–100
+ *  km, default 1 km (Pato, 2026-10-29: "e 1 and h as 1 too"), is UNREAD
+ *  since MESITA-4454 (discovery-config.ts). Read it
  *  as the radius of "here", the distance that changes no decision: about
  *  half a kilometre on foot, two or three by car. */
 export const PROXIMITY_HALF_KM_DEFAULT = 1;
 export const PROXIMITY_HALF_KM_MIN = 0.1;
 export const PROXIMITY_HALF_KM_MAX = 100;
 
-/** THE DISTANCE EXPONENT e (MESITA-3083): the operator's
- *  `params.proximity.exponent`, 0.5–5 at one decimal (MESITA-4451), live 1. At 1 the
+/** THE DISTANCE EXPONENT e (MESITA-3083): a recipe row's `distanceExp`
+ *  (absent reads this default, 1; the old `params.proximity.exponent` is
+ *  UNREAD since MESITA-4454), 0–10 at one decimal (bounds below). At 1 the
  *  curve is the plain reciprocal: past D the credit is D ÷ d, twice as far
  *  is half, and with Popularity's cube root the three factors speak one
  *  language (8× the reviews = a ×2 plan = twice as close). Under 1 the far
@@ -62,9 +68,9 @@ export const PROXIMITY_EXPONENT_MAX = 10;
  * distance) never tops Home; a walking city and a car city rank alike, D
  * being the only city-shaped number. It replaced the log curve
  * 1 ÷ (1 + ln(1 + (e − 1) · d ÷ h)) (MESITA-2909), which kept a famous
- * place 36 km away above an average one 5 km away. Only the Catalog
- * pipeline (Home) and Chat read it; the Map ranks by Popularity alone and
- * uses distance only as its screen (MESITA-2909). A distance that is not a
+ * place 36 km away above an average one 5 km away. The Catalog pipeline
+ * (Home), Chat, the payment lanes and the Social feed read it; the Map ranks
+ * without Proximity and uses distance only as its screen (MESITA-2909). A distance that is not a
  * number cannot be placed, so it scores 0; so does any distance past the
  * point when D is not positive. A negative or non-finite exponent reads
  * the default.
@@ -112,9 +118,11 @@ export const POPULARITY_ROOT_MIN = 0.1;
 export const POPULARITY_ROOT_MAX = 1;
 
 /** THE STARS WEIGHT k (MESITA-4153): the operator's
- *  `params.popularity.starsPower`, 0–12 at one decimal, default 6. The
- *  Catalog's and Chat's Popularity is multiplied by (stars ÷ 5)^k, so the
- *  best places rise (Pato, 2026-11-16: "finding the best places even if
+ *  `params.popularity.starsPower`, 0–12 at one decimal, default 6. UNREAD
+ *  since MESITA-4454 (discovery-config.ts): no caller passes it to
+ *  rootPopularity, and a recipe's Google Stars exponent (`starsExp`) weighs
+ *  stars now. It multiplied the Catalog's and Chat's Popularity by
+ *  (stars ÷ 5)^k, so the best places rose (Pato, 2026-11-16: "finding the best places even if
  *  those are a bit far"): at 6, 4.9★ beats 4.4★ ×1.9 and 4.0★ ×3.4. Under
  *  the root alone 4.0★ vs 4.9★ was ×1.07. 0 = no stars weight. The Map
  *  never reads it. */
@@ -127,8 +135,9 @@ export const STARS_POWER_MAX = 12;
 // lowers the n-th place of a kind any more.
 
 /** THE TEMPERATURE T (MESITA-4153): the operator's
- *  `params.shuffle.temperature`, 0–5 at two decimals, default 0.3. After
- *  the sort Home's order is drawn again, each place weighted
+ *  `params.shuffle.temperature`, 0–5 at two decimals, default 0.3. UNREAD
+ *  since MESITA-4454: `params.mix.temperature` per mode (default 0.5) is the
+ *  T Home reads now. After the sort Home's order is drawn again, each place weighted
  *  1 ÷ rank^(1/T) (`cutAndShuffle`). 0 = the sort exactly; 0.3 = neighbours
  *  swap; 1 = loose; 3+ = nearly random. */
 export const SHUFFLE_TEMPERATURE_DEFAULT = 0.3;
@@ -136,8 +145,9 @@ export const SHUFFLE_TEMPERATURE_MIN = 0;
 export const SHUFFLE_TEMPERATURE_MAX = 5;
 
 /**
- * THE MAP AND CATALOG SCORES' POPULARITY: (1 + reviews × stars)^root
- * (MESITA-3083; ln(1 + reviews × stars) from MESITA-2710 until then, whose
+ * THE ROOT POPULARITY: (1 + reviews × stars)^root, read today only by the
+ * Name floor (clearsPopularityFloor); the Map and Catalog scored it until
+ * MESITA-4454 (MESITA-3083; ln(1 + reviews × stars) from MESITA-2710 until then, whose
  * spread was 1.8× at most, so a ×2 plan beat any popularity gap). Unbounded,
  * never normalized (Pato, MESITA-2710: "popularity can be above 1, it must
  * not be normalized"): at the cube root 4.6★ × 1,000 reviews ≈ 16.2, 4.0★ ×

@@ -235,8 +235,8 @@ export async function searchPlaces(
       // the high-water walks, so the two cannot disagree.
       enrich_crenup_blocked: (enrichment.get(id) ?? EMPTY_ENRICHMENT).blockedAt,
       // The per-function map (MESITA-1611) — same fold web-business's
-      // Places list and admin-web-get-overview already ship as
-      // enrich_functions. The high-water above stops counting at the first
+      // Places list and business-place-get (place-overview.ts) already ship
+      // as enrich_functions. The high-water above stops counting at the first
       // gap by design, so it alone cannot show a function that completed
       // AFTER an earlier one failed; this map can. OPTIONAL: guarded
       // because foldFunctionStateMap has no null check and throws on one.

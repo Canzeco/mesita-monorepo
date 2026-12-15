@@ -75,9 +75,9 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (eight lane rows:
-// Nearby · Nearby Premier · Popular · Popular Premier · Map · Map Premier ·
-// Pay · Credits; a stored config without `credits` reads Pay's row for it) and `params.mix` (per-mode Temperature, ad floor,
+// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (ten lane rows:
+// Places · Places Premier · Nearby · Nearby Premier · Popular · Popular
+// Premier · Map · Map Premier · Pay · Credits; a stored config without `credits` reads Pay's row for it) and `params.mix` (per-mode Temperature, ad floor,
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
 // replace (`params.proximity`, `params.popularity.starsPower`,
