@@ -14,22 +14,22 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 
 ## The flags
 
-On in production: the five that a migration in the repo turned on. Every other flag is off.
+On in production: the four a migration in the repo leaves on. Every other flag is off.
 
 | Flag | State | What it switches |
 | --- | --- | --- |
 | `bill_realtime` | on | Each Pay Bill bill's live topic ([Realtime](../realtime/bill-topic.md)). Off is the kill switch: both Pay Bill screens fall back to their 5-second read. |
 | `guest_language` | on | The phone app reads in the guest's language (English, Spanish or Brazilian Portuguese), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
-| `realtime` | off (MESITA-6820: on by `20270201020000_realtime_on.sql`, off again by `20270201140300_realtime_off_until_enabled.sql` because Realtime is disabled for the Supabase project; enable it there first) | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |
-| `bids` | off (MESITA-6839, again MESITA-6887 after a few hours on: not live at launch; guests see Bid Credits as Coming soon, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
+| `genesis_partners` | on | Referral (partner) codes, commissions and Me › Referrals ([Referrals](../referrals/README.md)). |
+| `realtime` | off (`20270201140300_realtime_off_until_enabled.sql`: Realtime is disabled for the Supabase project; enable it there before a migration turns this on) | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |
+| `bids` | off (not live at launch; guests see Bid Credits as Coming soon, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `credit_account_document` | off | The credits agreement document in the onboarding steps; nothing reads it yet. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
 | `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |
-| `genesis_partners` | off | Referral (partner) codes, commissions and Me › Partners ([Referrals](../referrals/README.md)). |
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
 
-Removed: `genesis_onboard` (MESITA-5915). Since MESITA-6353 Payments shows the onboarding steps whatever it said, so nothing read it; production may still store the key, and a stored key that is no longer a flag is ignored ([Onboarding: Payments](../business-app/onboarding-payments.md)).
+Not a flag: `genesis_onboard`. Payments shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Payments](../business-app/onboarding-payments.md)).
 
 The exact readers of each flag are the `reader` text in `flags.ts`; that file is the authority when this table and it disagree.
