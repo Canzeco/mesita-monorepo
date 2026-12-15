@@ -36,7 +36,8 @@ import { moneyLabel } from "../core/money-label.ts";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isAllowedReturnUrl, type StripeCall } from "../integrations/stripe/stripe.ts";
-import { commissionStep, fromRefillPurchase } from "../partners/commission.ts";
+import { commissionStep } from "../partners/commission.ts";
+import { fromRefillPurchase } from "../partners/commission-rules.ts";
 
 export type RefillTier = 1 | 2;
 

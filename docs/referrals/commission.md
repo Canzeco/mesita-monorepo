@@ -14,7 +14,7 @@ Every purchase paid with a code owes its referrer 50% of what Stripe actually ch
 | `owed_back` | it could not be reversed, so it comes off the referrer's next commissions |
 | `void` | nothing is due |
 
-`_shared/partners/commission.ts` is the one writer of the table.
+`_shared/partners/commission.ts` is the one writer of the table. Beside it, `commission-rules.ts` holds the pure rules (the 50% count, where a purchase stands, the take-back arithmetic), `commission-stripe.ts` reads the charge and asks for the transfer, and `commission-sweep.ts` is the cron's sweep, `syncPartnerCommissions`.
 
 ## Recording
 

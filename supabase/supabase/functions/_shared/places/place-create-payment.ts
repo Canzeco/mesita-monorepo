@@ -122,7 +122,8 @@ import {
   partnerPrice,
   type StartPartnerCode,
 } from "../partners/code.ts";
-import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
+import { commissionStep } from "../partners/commission.ts";
+import { fromPlaceCreate } from "../partners/commission-rules.ts";
 import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
 import { subscriptionLine } from "../premier/subscription-checkout.ts";
 import { subscriptionEventStore } from "../premier/premier-subscriptions.ts";
