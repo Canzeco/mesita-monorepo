@@ -4,7 +4,7 @@
 -- with it; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(41);
+select plan(38);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -33,7 +33,7 @@ end $$;
 
 -- A new guest with MX$220 of credit (or none) and an opened ticket; p_send
 -- sends it too.
-create function pg_temp.ticket(p_n integer, p_credit boolean, p_send boolean, p_bill integer default 50000)
+create function pg_temp.ticket(p_n integer, p_credit boolean, p_send boolean, p_bill integer default 50000, p_tip integer default 0)
 returns public.pay_bills language plpgsql as $$
 declare
   g uuid := ('00000000-0000-4000-8000-0000' || lpad(p_n::text, 4, '0') || '5236')::uuid;
@@ -53,7 +53,7 @@ begin
   perform pg_temp.code(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
   if p_send then
-    perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now());
+    perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, p_tip, repeat('d', 64), 15, now());
   end if;
   select * into b from public.pay_bills where id = (o->>'bill_id')::uuid;
   return b;
@@ -106,15 +106,8 @@ select is((public.pay_bill_end((select (b).id from s where k = 't'), 'timer', '0
   now() + interval '10 minutes')->>'outcome'), 'ended', 'then ends it');
 select is((pg_temp.row((select (b).id from s where k = 't'))).ended_by, 'timer', 'as the timer');
 
--- ── After the waiter's Receive the cash taken is still said ──
-insert into s select 'rc', pg_temp.ticket(6, false, true);
-select is((public.pay_bill_receive((select (b).id from s where k = 'rc'), '00000000-0000-4000-8000-000000015236', 1, repeat('d', 64))->>'outcome'), 'ready', 'the waiter taps Receive first');
-select is((public.pay_bill_end((select (b).id from s where k = 'rc'), 'guest', null, (select (b).consumer_id from s where k = 'rc'))->>'outcome'), 'ended', 'the guest''s ✕ still ends it');
-select is((select coalesce(received_version, -1)::text || ':' || took_cents from public.pay_bills where id = (select (b).id from s where k = 'rc')),
-  '-1:50000', 'Receive is cleared, what was taken is kept for "give it back"');
-
 -- ── An accepted ticket ends with its hold ──
-insert into s select 'a', pg_temp.ticket(7, true, true, 10000);
+insert into s select 'a', pg_temp.ticket(7, true, true, 10000, 500);
 insert into r select 'acc', public.pay_bill_accept((select (b).id from s where k = 'a'), (select (b).consumer_id from s where k = 'a'), 1, repeat('a', 63) || '7');
 select is((select v->>'outcome' from r where k = 'acc'), 'accepted', 'the guest accepts');
 select is(pg_temp.held_until((select (b).id from s where k = 'a')), now() + interval '10 minutes', 'the hold dies with the ticket');
@@ -167,7 +160,7 @@ select is(
   || ' ' || pg_temp.state((select (b).id from s where k = 'pd')),
   'paid paid paid', 'past its clock the timer and a silent side are refused: it stays paid');
 
-insert into s select 'ch', pg_temp.ticket(11, true, true, 10000);
+insert into s select 'ch', pg_temp.ticket(11, true, true, 10000, 500);
 select public.pay_bill_accept((select (b).id from s where k = 'ch'), (select (b).consumer_id from s where k = 'ch'), 1, repeat('a', 62) || '11');
 update public.pay_bills set charging_at = now() where id = (select (b).id from s where k = 'ch');
 select is(

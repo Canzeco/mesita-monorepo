@@ -4,7 +4,7 @@ A visit is one checkout at the table: from the waiter's scan to the bill paid or
 
 ```mermaid
 flowchart LR
-  QR["QR scan"] --> INPROGRESS["IN PROGRESS: Guest, Bill, Payment (guest Pay + waiter Receive)"]
+  QR["QR scan"] --> INPROGRESS["IN PROGRESS: Amount, Method, Cash pay (guest I paid, then waiter I received)"]
   INPROGRESS -->|"the bill is paid: Receipt"| COMPLETED["COMPLETED"]
   INPROGRESS -->|"ended without payment"| CANCELLED["CANCELLED: carries a reason"]
   CANCELLED -.->|"new checkout"| QR
@@ -16,9 +16,9 @@ flowchart LR
 | Completed | Green | The bill was paid. Credit the place later took back or gave back is words on the row's line, never a status |
 | Cancelled | Red | Ended without payment, with a reason |
 
-Only a waiter moves a bill from In progress to Completed on the waiter's side: the guest's own session is refused at every waiter door, 403 `own_bill` ([How a bill is paid](pay-is-waiter-led.md#a-guest-is-never-their-own-waiter)), so a guest cannot open, send or Receive their own bill and mint a Completed visit nobody collected. A call with no session is refused too: only a phone the owner paired gets a waiter's key, 403 `pair_needed` otherwise ([Paired waiter phones](the-waiters-side.md#paired-waiter-phones)).
+A bill is Completed by the guest's card or credits when they cover it all, and at the table only by the waiter's I received after the guest's I paid: the guest's own session is refused at every waiter door, 403 `own_bill` ([How a bill is paid](pay-is-waiter-led.md#a-guest-is-never-their-own-waiter)), so a guest cannot open, send or Receive their own bill and mint a Completed visit nobody collected. A call with no session is refused too: only a phone the owner paired gets a waiter's key, 403 `pair_needed` otherwise ([Paired waiter phones](the-waiters-side.md#paired-waiter-phones)).
 
-A bill ends Cancelled in seven ways: the guest's ✕, the waiter's ✕ (with one of six reasons), the clock running out at 10:00, the waiter or the guest silent past their grace on their turn, the guest's Not my bill, or the waiter's Not this guest. Every one stores its reason ([Visit cancel reasons](visit-cancel-reasons.md)).
+A bill ends Cancelled in six ways: the guest's ✕, the waiter's ✕ (with one of six reasons), the clock running out at 10:00, the waiter or the guest silent past their grace on their turn, or the guest's Not my bill. Every one stores its reason ([Visit cancel reasons](visit-cancel-reasons.md)).
 
 ## How the status is read
 

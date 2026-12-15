@@ -13,23 +13,17 @@
     "noBill": "Nenhuma conta aqui",
     "scanAgain": "Escaneie o QR do cliente de novo."
   },
-  "guest": {
-    "title": "É seu cliente?",
-    "anon": "Um cliente Mesita",
-    "noPhoto": "Sem foto, pergunte o nome"
+  "bill": {
+    "title": "Conta de {{name}}"
   },
   "ended": {
-    "title": "Conta encerrada",
-    "notGuest": "Você disse que não é seu cliente. Nada foi enviado.",
-    "plain": "Nada foi enviado.",
-    "scanQr": "Escaneie o QR do seu cliente.",
-    "nothingCharged": "Nada foi cobrado. Os créditos do cliente estão intactos.",
-    "nothingChargedTook": "Nada foi cobrado no Mesita. Devolva o que você recebeu ou envie a conta de novo.",
-    "took": "Você recebeu {{amount}}, devolva ao cliente",
+    "title": "Checkout encerrado",
+    "nothingCharged": "O Mesita não cobrou nada.",
+    "already": "{{name}} já pagou você? Envie a conta de novo e finalize.",
     "why": {
       "youCancelled": "Você cancelou",
       "guestCancelled": "O cliente cancelou",
-      "timeRanOut": "O tempo acabou",
+      "timeRanOut": "Os 10 minutos acabaram.",
       "guestLeft": "O cliente saiu",
       "youLeft": "Você saiu desta tela",
       "notMine": "O cliente disse que esta conta não é dele",
@@ -61,7 +55,6 @@
   },
   "clock": {
     "left": "Faltam {{time}}",
-    "lastMinute": "Faltam {{time}} · termine antes que acabe",
     "ending": "Encerrando…",
     "endingCheck": "Encerrando… verifique sua conexão"
   },
@@ -72,29 +65,37 @@
     "quietNow": "O celular de {{name}} não responde · fechando agora"
   },
   "entry": {
-    "billAsk": "Qual é o valor da conta?",
-    "tipAsk": "Gorjeta? Pergunte ao cliente",
-    "beforeTip": "Antes da gorjeta",
-    "billTotal": "Conta {{bill}} · Total {{total}}",
     "tipHigh": "A gorjeta é mais da metade da conta. Confira.",
-    "declined": "O cliente recusou {{amount}}. Corrija e envie de novo.",
-    "declinedTook": "Você recebeu {{amount}}: devolva ou cobre a diferença."
+    "wrong": "{{name}} diz que o valor está errado",
+    "plusTip": "+ {{tip}} de gorjeta",
+    "noTip": "Sem gorjeta",
+    "onBill": "Gorjeta sobre {{bill}} · toque para mudar a conta"
+  },
+  "wait": {
+    "choosing": "{{name}} está escolhendo como pagar",
+    "choosingLine": "Ainda não cobre nada.",
+    "notPaid": "Esperando {{name}} pagar você",
+    "notPaidLine": "Quando pagar, vai tocar em I paid.",
+    "card": "{{name}} está pagando com cartão",
+    "cardLine": "Nada a cobrar.",
+    "checking": "Verificando o pagamento",
+    "checkingLine": "Não cobre ainda.",
+    "says": "{{name}} diz que já pagou você",
+    "how": "Dinheiro ou maquininha"
   },
   "ticket": {
     "bill": "Conta",
     "tip": "Gorjeta",
-    "credits": "Pago com créditos",
-    "you": "Você",
-    "waitingFor": "Esperando {{name}}",
-    "collect": "Cobre isto, em dinheiro ou cartão",
-    "nothing": "Nada a cobrar",
-    "changed": "A conta mudou. Você recebeu {{took}}; agora é {{due}}.",
-    "notDone": "Ainda não acabou. Não deixe {{name}} sair até tocar em I paid.",
-    "checking": "O Mesita está verificando este pagamento. Não cobre outro do cliente.",
-    "collectedAtTable": "Recebido na mesa",
-    "inProgress": "Pagamento em andamento. Pode levar alguns segundos.",
-    "paidByCard": "Pago com cartão",
-    "cardSay": "Pago com cartão · {{amount}}. Nada a cobrar."
+    "credits": "Credits",
+    "card": "Cartão",
+    "atTable": "Na mesa"
+  },
+  "paid": {
+    "credits": "Pago com Credits · não cobre nada",
+    "card": "Pago com cartão · não cobre nada",
+    "creditsCard": "Credits e cartão · não cobre nada",
+    "table": "{{amount}} recebidos",
+    "creditsTable": "{{credits}} em Credits · {{amount}} recebidos"
   },
   "done": {
     "title": "Tudo pronto",
@@ -130,7 +131,8 @@
     "refused": "Não deu certo. Tente de novo.",
     "pair_needed": "Este celular não está pareado com este lugar. Peça ao dono para pareá-lo no Mesita Business › Geral › Celulares dos garçons.",
     "pair_gone": "Este QR de pareamento expirou. Peça um novo ao dono.",
-    "already_used": "Este QR de pareamento já foi usado. Peça um novo ao dono."
+    "already_used": "Este QR de pareamento já foi usado. Peça um novo ao dono.",
+    "not_accepted": "O cliente ainda não tocou em I paid"
   },
   "home": {
     "line": "Escaneie o QR Mesita de um cliente para enviar a conta. Você digita a conta e a gorjeta."

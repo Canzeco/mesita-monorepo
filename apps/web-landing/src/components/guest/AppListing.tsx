@@ -39,7 +39,7 @@ import { APP_URL, AppQr } from "./AppQr";
 // get it, so the sheet drops its name row; what it does is rows split by
 // hairlines (Consumers: three UVPs, "better just mention 3"); the store
 // buttons carry an outbound arrow ("like external links").
-// From md: two halves under the top menu, the photo (a rounded card, the
+// From md: two halves beside the side bar, the photo (a rounded card, the
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
 //
@@ -71,7 +71,7 @@ export function AndroidMark() {
 
 /** THE PHONE'S HEADER ON AN APP PAGE (MESITA-6984): the wine band, the
  *  Mesita tile (a link to Discover), the app's name and how to download it.
- *  Below md only; from md the top menu and the name row take over. */
+ *  Below md only; from md the side bar and the name row take over. */
 function AppHeader({ name, line }: { name: string; line: string }) {
   return (
     <header
@@ -150,7 +150,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const android = t("guest.apps.platform.android");
   return (
     <main
-      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid md:h-[calc(100dvh-72px)] md:grid-cols-2 md:gap-12 md:px-10 md:py-8 lg:gap-16 lg:px-20"
+      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid md:h-dvh md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
       <AppHeader
@@ -219,9 +219,11 @@ export function AppListing({ kind }: { kind: Kind }) {
           ))}
         </ul>
 
-        {/* THE STORES, over a hairline on a phone ("a line also dividing"). */}
+        {/* THE STORES, over a hairline on a phone ("a line also dividing").
+            Beside the side bar three do not fit one row until 2xl: Web takes
+            its own. */}
         <div
-          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5"}`}
+          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
         >
           <Store
             href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
@@ -234,7 +236,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             label={android}
           />
           {consumer ? null : (
-            <a href={BUSINESS_URL} className={BUTTON}>
+            <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
               <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
               <span className="truncate">{t("guest.apps.platform.web")}</span>
               {OUT}

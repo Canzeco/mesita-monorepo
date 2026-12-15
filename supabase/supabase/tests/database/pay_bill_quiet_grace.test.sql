@@ -6,7 +6,7 @@
 -- quiet side; the function keeps its name, arguments and grants.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(16);
+select plan(17);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015823', 'mesita-5823-a', 'active', 'generating', 'MXN', 'Quiet Place');
@@ -16,7 +16,7 @@ values ('00000000-0000-4000-8000-000000015823', 'acct_test_5823', false, true);
 
 -- A new guest with MX$220 of credit (or none) and a ticket opened and sent at
 -- now(): its silence on either side counts from now().
-create function pg_temp.ticket(p_n integer, p_credit boolean, p_bill integer default 50000)
+create function pg_temp.ticket(p_n integer, p_credit boolean, p_bill integer default 50000, p_tip integer default 0, p_send boolean default true)
 returns uuid language plpgsql as $$
 declare
   g uuid := ('00000000-0000-4000-8000-0000' || lpad(p_n::text, 4, '0') || '5823')::uuid;
@@ -34,7 +34,7 @@ begin
   end if;
   perform public.pay_code_set(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, 0, repeat('d', 64), 15, now());
+  if p_send then perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, p_bill, p_tip, repeat('d', 64), 15, now()); end if;
   return (o->>'bill_id')::uuid;
 end $$;
 -- One read by `p_side` at now() + p_s seconds, judging the other side on `p_gone`.
@@ -53,10 +53,15 @@ insert into s values ('g29', pg_temp.ticket(1, false)), ('g30', pg_temp.ticket(2
 select is(pg_temp.left_at((select id from s where k = 'g29'), 'waiter', 30, 29), 'none', 'a guest quiet 29 s is still there');
 select is(pg_temp.left_at((select id from s where k = 'g30'), 'waiter', 30, 30), 'guest', 'a guest quiet 30 s is gone');
 
--- ── The waiter: 15 s (the guest's read judges the waiter) ──
-insert into s values ('w14', pg_temp.ticket(3, false)), ('w15', pg_temp.ticket(4, false));
+-- ── The waiter: 15 s while typing the bill (the guest's read judges the waiter) ──
+insert into s values ('w14', pg_temp.ticket(3, false, p_send => false)), ('w15', pg_temp.ticket(4, false, p_send => false));
 select is(pg_temp.left_at((select id from s where k = 'w14'), 'guest', 15, 14), 'none', 'a waiter quiet 14 s is still there');
 select is(pg_temp.left_at((select id from s where k = 'w15'), 'guest', 15, 15), 'waiter', 'a waiter quiet 15 s is gone');
+-- From Send on the waiter may put the phone away, the guest's "I paid" included (MESITA-7096).
+insert into s values ('ws', pg_temp.ticket(9, false)), ('wp', pg_temp.ticket(10, false));
+select public.pay_bill_accept((select id from s where k = 'wp'), (select consumer_id from public.pay_bills where id = (select id from s where k = 'wp')), 1, repeat('a', 62) || '10');
+select is(pg_temp.left_at((select id from s where k = 'ws'), 'guest', 15, 300) || ' ' || pg_temp.left_at((select id from s where k = 'wp'), 'guest', 15, 300),
+  'none none', 'a waiter quiet five minutes after Send ends nothing');
 
 -- ── The stamp: every 5 s, a heartbeat on the dot stamps ──
 insert into s values ('st', pg_temp.ticket(5, false));
@@ -80,7 +85,7 @@ select is(pg_temp.left_at((select id from s where k = 'hb'), 'waiter', 15, 24), 
 select is((select status from public.pay_bills where id = (select id from s where k = 'hb')), 'sent', 'nothing was ended');
 
 -- ── A bill charging or paid is never ended by a quiet side ──
-insert into s values ('ch', pg_temp.ticket(7, true, 10000));
+insert into s values ('ch', pg_temp.ticket(7, true, 10000, 500));
 select public.pay_bill_accept((select id from s where k = 'ch'), (select consumer_id from public.pay_bills where id = (select id from s where k = 'ch')), 1, repeat('a', 62) || '07');
 update public.pay_bills set charging_at = now() where id = (select id from s where k = 'ch');
 select is(pg_temp.left_at((select id from s where k = 'ch'), 'guest', 15, 300), 'none', 'a payment going through: a waiter quiet 5 minutes is not gone');

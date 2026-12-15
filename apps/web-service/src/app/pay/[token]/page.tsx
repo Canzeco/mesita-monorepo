@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { BillEntry, GuestCheck } from "@/components/BillEntry";
+import { BillEntry, WaiterHeader } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { useT } from "@/i18n/I18nProvider";
 import { refusalText } from "@/i18n/words";
@@ -13,9 +13,8 @@ import { awayBill, type BillDraft, type CancelWhy, closeBill, getBill, keepBillD
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key.
 // On load the page signs in by the QR (service-sign-in) and opens the bill
-// (service-bill-open). Then ONE SCREEN: the guest's photo and first name and
-// "Yes, this is my guest" or "Not this guest". Then Bill, Tip and Send bill.
-// Nothing about the phone is kept here (its pairing is waiter-phone.ts). The
+// (service-bill-open), and the keys are up: the bill and its tip on one page,
+// and Send. Whose bill it is stands in the header, by first name. Nothing about the phone is kept here (its pairing is waiter-phone.ts). The
 // ticket's 10-minute clock starts at the scan: from the first read the page
 // counts it and reads the ticket, and any ending opens the bill's own screen,
 // which says why and offers Send again.
@@ -25,19 +24,16 @@ import { awayBill, type BillDraft, type CancelWhy, closeBill, getBill, keepBillD
 // change re-reads. One read every 5 s stays either way (the safety net and
 // the waiter's heartbeat).
 
-type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; testMode: boolean };
-/** Why this page's own ended screen shows: "Not this guest", or a plain cancel. */
-type EndedWhy = "not_guest" | "plain";
+type Found = { billId: string; staff: Staff; version: number; currency: string; place: string | null; name: string | null; testMode: boolean };
 
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
   const t = useT();
   const [start, setStart] = useState<BillDraft | undefined>();
-  const [view, setView] = useState<"start" | "refused" | "guest" | "type" | "ended">("start");
+  const [view, setView] = useState<"start" | "refused" | "type">("start");
   const [found, setFound] = useState<Found | null>(null);
-  const [busy, setBusy] = useState<"start" | "send" | "no" | "cancel" | null>("start");
-  const [endedWhy, setEndedWhy] = useState<EndedWhy>("plain");
+  const [busy, setBusy] = useState<"start" | "send" | "cancel" | null>("start");
   // The refusal or lost call the screen says, in the waiter's language.
   const [error, setError] = useState<string | null>(null);
   const [clock, setClock] = useState<Clock | null>(null);
@@ -47,7 +43,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const [topic, setTopic] = useState<string | null>(null);
   const kick = useRef<(() => void) | null>(null);
   const onChange = useCallback(() => kick.current?.(), []);
-  const live = useBillLive(view === "guest" || view === "type" ? topic : null, onChange);
+  const live = useBillLive(view === "type" ? topic : null, onChange);
   const listening = live.joined;
   const liveTyping = live.typing;
 
@@ -64,13 +60,10 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     onTyping(bill, tip, step);
     if (billId && bill > 0) keepBillDraft(billId, { bill, tip, pct });
   }, [billId, onTyping]);
+  // Just joined on the keys: the guest hears the keypad as it stands (zeros
+  // at first), so their phone moves off the QR.
   useEffect(() => {
-    if (view === "start" || view === "guest") typing.current = { bill_cents: 0, tip_cents: 0, step: "bill" };
-  }, [view]);
-  // Just joined on the guest check or the keys: the guest hears the keypad as
-  // it stands (zeros on the guest check), so their Write Bill screen holds.
-  useEffect(() => {
-    if (listening && (view === "guest" || view === "type")) liveTyping(typing.current);
+    if (listening && view === "type") liveTyping(typing.current);
   }, [listening, view, liveTyping]);
 
   const go = useCallback((billId: string, staff: Staff) => {
@@ -78,14 +71,14 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     router.replace(`/bill/${billId}`);
   }, [router]);
 
-  // THE TICKET LIVES: read while the guest check and the keys are up. On the
+  // THE TICKET LIVES: read while the keys are up. On the
   // topic every change reads now; on or off it, one read every 5 s. A Send or
   // a cancel in flight answers for itself.
   const quiet = useRef(false);
   useEffect(() => {
-    quiet.current = busy === "send" || busy === "cancel" || busy === "no";
+    quiet.current = busy === "send" || busy === "cancel";
   }, [busy]);
-  const polled = view === "guest" || view === "type" ? found : null;
+  const polled = view === "type" ? found : null;
   useEffect(() => {
     if (!polled) return;
     let alive = true;
@@ -173,9 +166,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setBusy(null);
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (read.bill.state !== "open") return go(opened.bill_id, staff);
-    // Every checkout asks "Is this your guest?" first.
-    setFound({ billId: opened.bill_id, staff, version: read.bill.version, currency: read.bill.currency, name: read.guest_name ?? null, photo: read.guest_photo, testMode: read.bill.test_mode === true });
-    setView("guest");
+    setFound({ billId: opened.bill_id, staff, version: read.bill.version, currency: read.bill.currency, place: read.place.name ?? key.place.name, name: read.guest_name ?? null, testMode: read.bill.test_mode === true });
+    setStart(readBillDraft(opened.bill_id));
+    setView("type");
   }, [token, go, t]);
   const begun = useRef(false);
   useEffect(() => {
@@ -218,28 +211,10 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       if (["accepted", "stale", "expired", "ended", "gone", SCAN_NEEDED].includes(r.code)) return go(at.billId, at.staff);
       return say(r);
     }
-    // Sent: the typed bill has done its work.
-    keepBillDraft(found.billId, null);
-    keepBillDraft(at.billId, null);
+    // Sent: the draft stays in the tab, so a bill the guest sends back opens
+    // as it was typed.
+    if (at.billId !== found.billId) keepBillDraft(found.billId, null);
     go(at.billId, at.staff);
-  }
-
-  /** "Not this guest": ends the checkout with the reason not_same_person, so
-   *  the guest's screen says why. */
-  async function no() {
-    if (!found || busy) return;
-    setBusy("no");
-    setError(null);
-    const r = await closeBill(found.staff, found.billId, { reason: "not_same_person" });
-    if (r === "failed") {
-      setBusy(null);
-      return setError(t("common.unreachableTap"));
-    }
-    // Not cancelled (already paid, or over): the bill's own screen says which.
-    if ("refused" in r) return go(found.billId, found.staff);
-    setBusy(null);
-    setEndedWhy("not_guest");
-    setView("ended");
   }
 
   /** The ✕'s reason: ends the ticket for both sides with
@@ -282,15 +257,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       </main>
     );
   }
-  if (view === "ended") {
-    return (
-      <main className="proof pay-end pay-red" data-scan="ended" data-ended={endedWhy}>
-        <h1>{t("ended.title")}</h1>
-        <p className="proof-line">{endedWhy === "not_guest" ? t("ended.notGuest") : t("ended.plain")}</p>
-        <p className="proof-line">{t("ended.scanQr")}</p>
-      </main>
-    );
-  }
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
   const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
@@ -306,28 +272,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       {away}
     </>
   );
-  if (view === "guest" && found) {
-    return (
-      <>
-      <GuestCheck
-        name={found.name}
-        photo={found.photo}
-        closing={busy === "no"}
-        error={error}
-        onYes={() => {
-          setError(null);
-          setStart(readBillDraft(found.billId));
-          setView("type");
-        }}
-        onNo={() => void no()}
-        timer={timer}
-        cancel={cancelX}
-        top={top}
-      />
-      {confirm}
-      </>
-    );
-  }
   return (
     <>
       <BillEntry
@@ -337,10 +281,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         busy={busy === "send"}
         error={error}
         onSend={(bill, tip) => void send(bill, tip)}
+        header={<WaiterHeader place={found?.place ?? t("common.aPlace")} name={found?.name ?? null} timer={timer} cancel={cancelX} busy={busy !== null} />}
         top={top}
-        timer={timer}
-        cancel={cancelX}
-        guest
       />
       {confirm}
     </>

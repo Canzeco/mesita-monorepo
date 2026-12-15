@@ -2,10 +2,12 @@ import type { ComponentRef, ReactNode, RefObject } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
+import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
@@ -17,8 +19,8 @@ import { hasCredits, type PayPlace } from "../places";
 import type { GuestBill } from "../visit";
 import { PlacePhoto } from "./photo";
 
-// PAY BILL, DRAWN (MESITA-6786): the pieces of the approved boards. Each one
-// draws what it is given; code-screen.tsx holds the bill, the reads and the
+// PAY BILL, DRAWN (MESITA-7096): the pieces of the approved boards, on white.
+// Each one draws what it is given; code-screen.tsx holds the bill, the reads and the
 // answers.
 
 const minus = (cents: number, currency: string) => `−${moneyLabel(cents, currency)}`;
@@ -26,7 +28,7 @@ const minus = (cents: number, currency: string) => `−${moneyLabel(cents, curre
 /** The one notice, read aloud when it changes. */
 export function Notice({ notice }: { notice: BillNotice }) {
   const ink = notice.tone === "amber" ? "statusAmberInk" : notice.tone === "red" ? "statusRedInk" : "ink";
-  const ground = notice.tone === "amber" ? colors.statusAmber : notice.tone === "red" ? colors.statusRed : colors.paper;
+  const ground = notice.tone === "amber" ? colors.statusAmber : notice.tone === "red" ? colors.statusRed : colors.fill;
   return (
     <View style={[styles.notice, { backgroundColor: ground }]} accessibilityLiveRegion="polite">
       <Text role="label" tone={ink}>{notice.text}</Text>
@@ -35,29 +37,23 @@ export function Notice({ notice }: { notice: BillNotice }) {
 }
 
 /** A label and its value, on the black box or on white. */
-export function Line({ label, value, bold = false, tone = "ink" }: { label: string; value: string; bold?: boolean; tone?: "ink" | "onPayBill" | "pay" }) {
+export function Line({ label, value, bold = false, tone = "ink" }: { label: string; value: string; bold?: boolean; tone?: "ink" | "onPayBill" | "muted" }) {
   return (
     <View style={styles.line} accessible accessibilityLabel={`${label}, ${value}`}>
-      <Text role={bold ? "payLine" : tone === "ink" ? "body" : "strong"} tone={tone} style={styles.grow}>{label}</Text>
-      <Text role={bold ? "payLine" : tone === "ink" ? "body" : "strong"} tone={tone} style={styles.value}>{value}</Text>
+      <Text role={bold ? "payLine" : tone === "onPayBill" ? "strong" : "body"} tone={tone} style={styles.grow}>{label}</Text>
+      <Text role={bold ? "payLine" : tone === "onPayBill" ? "strong" : "body"} tone={tone} style={styles.value}>{value}</Text>
     </View>
   );
 }
 
-export const tipLabel = (bill: GuestBill, t: ReturnType<typeof useT>) =>
-  bill.billCents && bill.tipCents > 0 ? t("pay.code.tipPercent", { percent: Math.round((bill.tipCents * 100) / bill.billCents) }) : t("pay.code.rowTip");
-
-/** The QR the waiter scans. */
-export function QrBox({ code, failed, waiting, credits, onRetry }: { code: PayCode | null; failed: boolean; waiting: boolean; credits: string | null; onRetry: () => void }) {
+/** The QR the waiter scans, with the guest's credits at this place under it. */
+export function QrBox({ code, failed, credits, onRetry }: { code: PayCode | null; failed: boolean; credits: string | null; onRetry: () => void }) {
   const t = useT();
   const { width } = useWindowDimensions();
-  const size = Math.min(294, width - 96);
+  const size = Math.min(294, width - 112);
   return (
     <View style={[styles.black, styles.centered]}>
-      <View>
-        <Text role="payTitle" tone="onPayBill" style={styles.center}>{t("pay.code.showWaiter")}</Text>
-        {waiting ? <Text role="payLine" tone="onPayBill" style={styles.center}>{t("pay.code.waitingWaiter")}</Text> : credits ? <Text role="payLine" tone="pay" style={styles.center}>{t("pay.bill.creditsHere", { amount: credits })}</Text> : null}
-      </View>
+      <Text role="payTitle" tone="onPayBill" style={styles.center}>{t("pay.code.showWaiter")}</Text>
       <View style={[styles.qr, { minHeight: size + 32, width: size + 32 }]}>
         {code ? (
           <View accessible accessibilityRole="image" accessibilityLabel="Your Mesita QR">
@@ -74,7 +70,7 @@ export function QrBox({ code, failed, waiting, credits, onRetry }: { code: PayCo
           </View>
         )}
       </View>
-      <Text role="label" tone="onPayBill" style={styles.center}>{t("pay.bill.scanNext")}</Text>
+      {credits ? <Text role="body" tone="onPayBill" style={styles.center}>{t("pay.bill.creditsHere", { amount: credits })}</Text> : null}
     </View>
   );
 }
@@ -99,248 +95,211 @@ export function YourCredits({ places }: { places: PayPlace[] }) {
   );
 }
 
-/** The waiter's digits as they type them. */
-export function TypingBox({ typing, currency }: { typing: { billCents: number; tipCents: number; step: "bill" | "tip" }; currency: string }) {
-  const t = useT();
+/** ONE AMOUNT IN THE MIDDLE OF THE PAGE: what is said about it over it, one
+ *  line under it, and a ring while someone else has the next move. */
+export function Stage({ kicker, title, amount, line, waiting = false }: { kicker?: string; title?: string; amount: string | null; line?: string | null; waiting?: boolean }) {
   return (
-    <>
-      <View style={styles.black}>
-        <View style={styles.headRow}>
-          <Text role="payLine" tone="onPayBill" style={styles.grow}>{t(typing.step === "bill" ? "pay.code.writingBill" : "pay.code.writingTip")}</Text>
-          <View style={styles.live}>
-            <View style={styles.liveDot} />
-            <Text role="paySmall" tone="onPay">Live</Text>
-          </View>
-        </View>
-        <Text role="payHuge" tone="onPayBill" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, styles.roomy]}>{moneyLabel(typing.billCents + typing.tipCents, currency)}</Text>
-        <View style={[styles.total, styles.lines]}>
-          <Line tone="onPayBill" label={t("pay.code.rowBill")} value={moneyLabel(typing.billCents, currency)} />
-          <Line tone="onPayBill" label={t("pay.code.rowTip")} value={typing.step === "bill" ? "–" : moneyLabel(typing.tipCents, currency)} />
-        </View>
-      </View>
-      <Text role="small" tone="muted" style={styles.center}>{t("pay.code.checkNext")}</Text>
-    </>
+    <View style={styles.stage} accessibilityLiveRegion="polite">
+      {kicker ? <Text role="payKicker" tone="muted" style={styles.center}>{kicker}</Text> : null}
+      {title ? <Text role="payTitle" style={styles.center}>{title}</Text> : null}
+      {amount ? <Text role="payHuge" numberOfLines={1} adjustsFontSizeToFit style={styles.center}>{amount}</Text> : null}
+      {line ? <Text role="body" tone="muted" style={styles.center}>{line}</Text> : null}
+      {waiting ? <View style={styles.ringing}><Spinner size="md" /></View> : null}
+    </View>
   );
 }
 
-/** The bill, the credits it uses, and what is left to pay: the old "Why?"
- *  is on the page now. */
-export function BillLines({ bill }: { bill: GuestBill }) {
+/** The bill, the tip, the guest's credits with their switch, and what is left
+ *  to pay. `bill` is already with or without the credits (quoteWith);
+ *  `credits` is what they would take, 0 with none here. */
+export function BillLines({ bill, credits, using, locked, onUse }: { bill: GuestBill; credits: number; using: boolean; locked: boolean; onUse: () => void }) {
   const t = useT();
   const quote = bill.quote;
   if (!quote) return null;
   return (
     <View style={[styles.black, styles.lines]}>
       <Line tone="onPayBill" label={t("pay.code.rowBill")} value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
-      {bill.tipCents > 0 ? <Line tone="onPayBill" label={tipLabel(bill, t)} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
-      {quote.creditCents > 0 ? <Line bold tone="pay" label={t("pay.code.yourCredits")} value={minus(quote.creditCents, bill.currency)} /> : null}
+      {bill.tipCents > 0 ? <Line tone="onPayBill" label={t("pay.code.rowTip")} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
+      {credits > 0 ? (
+        <View style={[styles.line, styles.middle]}>
+          <Text role="strong" tone="onPayBill" style={styles.shrink}>{t("pay.bill.useCredits")}</Text>
+          <Switch on={using} pending={locked} onPress={onUse} label={t("pay.bill.useCredits")} onColor={colors.pay} offColor={colors.onInkTrack} />
+          <Text role="strong" tone="onPayBill" style={styles.big}>{using ? minus(credits, bill.currency) : moneyLabel(0, bill.currency)}</Text>
+        </View>
+      ) : null}
       <View style={[styles.total, styles.line, styles.middle]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t("pay.bill.youPay")}, ${moneyLabel(quote.outsideCents, bill.currency)}`}>
-        <Text role="payTitle" tone="onPayBill" numberOfLines={1}>{t("pay.bill.youPay")}</Text>
+        <Text role="payLine" tone="onPayBill" numberOfLines={1}>{t("pay.bill.youPay")}</Text>
         <Text role="payTotal" tone="onPayBill" numberOfLines={1} adjustsFontSizeToFit style={styles.big}>{moneyLabel(quote.outsideCents, bill.currency)}</Text>
       </View>
     </View>
   );
 }
 
-/** THE QUESTION (MESITA-6785): the saved card or the table, as payChoice has
- *  it, with each option's own line. */
-export function HowToPay({ choice, left, currency, busy, onPick, onChange, onRetry, onAdd }: { choice: PayChoice; left: string | null; currency: string; busy: boolean; onPick: (pick: PayPick) => void; onChange: () => void; onRetry: () => void; onAdd: () => void }) {
+/** THE QUESTION (MESITA-6785, MESITA-7096): the saved card or the table, one
+ *  box each, as payChoice has it. A card that was refused says so in its own
+ *  box, in red, with Change beside it. */
+export function HowToPay({ choice, currency, busy, onPick, onChange, onRetry, onAdd }: { choice: PayChoice; currency: string; busy: boolean; onPick: (pick: PayPick) => void; onChange: () => void; onRetry: () => void; onAdd: () => void }) {
   const t = useT();
-  const said = choice.message;
-  const amount = moneyLabel(choice.cents, currency);
-  if (choice.ask === "credits") return <Covered title={t("pay.bill.coversAll")} line={left} />;
-  const off = busy || choice.locked;
-  const { card } = choice;
-  const line = (at: "card" | "table") => (said?.at === at ? <Text role="label" tone="danger" accessibilityLiveRegion="polite">{said.text}</Text> : null);
-  const table = t("pay.choice.toWaiter", { amount });
-  const covered = choice.tipOnly ? <Covered title={t("pay.bill.coversBill")} line={t("pay.bill.neverTip")} /> : null;
-  // Only the table: nothing to choose, so it is said, not asked.
-  if (choice.ask === "table") {
+  if (choice.ask === "credits") {
     return (
-      <>
-        {covered}
-        <View style={[styles.box, styles.row]}>
-          <Icon name="banknote" size={20} strokeWidth={2.25} />
-          <View style={styles.grow}>
-            <Text role="payLine">{t("pay.choice.cashOrTerminal")}</Text>
-            <Text role="small" tone="muted">{table}</Text>
-            {line("table")}
-          </View>
-        </View>
-      </>
+      <View style={[styles.option, styles.covers]} accessible>
+        <Text role="payLine">{t("pay.bill.coversAll")}</Text>
+        <Text role="small" tone="muted">{t("pay.bill.nothingElse")}</Text>
+      </View>
     );
   }
-  const option = (on: boolean, title: string, small: string, at: "card" | "table", onPress: () => void, beside = false) => (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={`${title}. ${said?.at === at ? said.text : small}`}
-      accessibilityState={{ checked: on, disabled: off }}
-      disabled={off}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, beside ? styles.grow : styles.ruled, pressed && pressedStyle]}
-    >
-      <View style={[styles.ring, on && styles.ringOn]} />
-      <View style={styles.grow}>
-        <Text role="payLine">{title}</Text>
-        {line(at) ?? <Text role="small" tone="muted">{small}</Text>}
+  const off = busy || choice.locked;
+  const { card, message } = choice;
+  const said = (at: "card" | "table") => (message?.at === at ? message.text : null);
+  const option = (o: { on: boolean; title: string; line: string | null; wrong: string | null; change?: boolean; onPress: () => void }) => {
+    const refused = o.wrong !== null && !o.on && o.change === true;
+    const change = o.change ? (
+      <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} accessibilityState={{ disabled: off }} disabled={off} onPress={onChange} hitSlop={12} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
+        <Text role={refused ? "label" : "small"} tone={refused ? "ink" : "muted"} style={styles.underlined}>{t("bids.card.change")}</Text>
+      </Pressable>
+    ) : null;
+    return (
+      <View style={[styles.option, o.on && styles.optionOn, refused && styles.optionWrong, off && styles.off]}>
+        {/* The whole box picks it; Change sits over it. */}
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityLabel={`${o.title}. ${o.wrong ?? o.line ?? ""}`}
+          accessibilityState={{ checked: o.on, disabled: off }}
+          disabled={off}
+          onPress={o.onPress}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.grow} pointerEvents="box-none">
+          <Text role="payLine" style={styles.through}>{o.title}</Text>
+          {o.wrong ? <Text role="small" tone="danger" accessibilityLiveRegion="polite" style={styles.through}>{o.wrong}</Text> : o.line ? <Text role="small" tone="muted" style={styles.through}>{o.line}</Text> : null}
+          {refused ? null : change}
+        </View>
+        {refused ? change : (
+          <View style={[styles.ring, o.on && styles.ringOn, styles.through]}>{o.on ? <Icon name="check" size={16} strokeWidth={3} color={colors.onPayBill} /> : null}</View>
+        )}
       </View>
-    </Pressable>
-  );
-  const link = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" disabled={off} onPress={onPress} style={({ pressed }) => [styles.row, styles.ruled, pressed && pressedStyle]}>
-      <Icon name={card?.state === "failed" ? "rotate-cw" : "plus"} size={20} strokeWidth={2.25} />
+    );
+  };
+  const link = (icon: "plus" | "rotate-cw", label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" disabled={off} onPress={onPress} style={({ pressed }) => [styles.option, off && styles.off, pressed && pressedStyle]}>
       <Text role="payLine" style={styles.grow}>{label}</Text>
+      <Icon name={icon} size={20} strokeWidth={2.25} />
     </Pressable>
   );
   return (
-    <>
-      {covered}
-      <View style={[styles.box, off && styles.off]} accessibilityRole="radiogroup">
-        <Text role="payLine" style={styles.boxTitle}>{t(choice.tipOnly ? "pay.choice.howTip" : "pay.choice.how", { amount })}</Text>
-        {card?.state === "ready" ? (
-          <View style={[styles.beside, styles.ruled]}>
-            {option(choice.chosen?.kind === "card", cardDots(card.card), t("pay.bill.onPhone"), "card", () => onPick({ kind: "card", id: card.card.id }), true)}
-            <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} accessibilityState={{ disabled: off }} disabled={off} onPress={onChange} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
-              <Text role="label" style={styles.underlined}>{t("bids.card.change")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {card?.state === "loading" ? (
-          <View style={[styles.row, styles.ruled]}>
-            <Spinner />
-            <Text role="small" tone="muted" style={styles.grow}>{t("pay.choice.cardsLoading")}</Text>
-          </View>
-        ) : null}
-        {option(choice.chosen?.kind === "table", t("pay.choice.cashOrTerminal"), table, "table", () => onPick({ kind: "table" }))}
-        {card?.state === "failed" ? link(t("pay.choice.cardsFailed"), onRetry) : null}
-        {card?.state === "add" || (card?.state === "ready" && said?.at === "card") ? link(t("pay.choice.addCard"), onAdd) : null}
-      </View>
-    </>
-  );
-}
-
-function Covered({ title, line }: { title: string; line: string | null }) {
-  return (
-    <View style={[styles.box, styles.row, styles.covered]}>
-      <Icon name="check" size={20} strokeWidth={2.25} color={colors.onPrepaySoft} />
-      <View style={styles.grow}>
-        <Text role="payLine" tone="onPrepaySoft">{title}</Text>
-        {line ? <Text role="small" tone="onPrepaySoft">{line}</Text> : null}
-      </View>
+    <View style={styles.options} accessibilityRole="radiogroup">
+      <Text role="payKicker" tone="muted" style={styles.ask}>{t("pay.bill.payWith", { amount: moneyLabel(choice.cents, currency) })}</Text>
+      {card?.state === "ready"
+        ? option({ on: choice.chosen?.kind === "card", title: cardDots(card.card), line: null, wrong: said("card"), change: true, onPress: () => onPick({ kind: "card", id: card.card.id }) })
+        : null}
+      {card?.state === "loading" ? (
+        <View style={styles.option}>
+          <Text role="small" tone="muted" style={styles.grow}>{t("pay.choice.cardsLoading")}</Text>
+          <Spinner />
+        </View>
+      ) : null}
+      {option({ on: choice.chosen?.kind === "table", title: t("pay.choice.cashOrTerminal"), line: t("pay.bill.atTable"), wrong: said("table"), onPress: () => onPick({ kind: "table" }) })}
+      {card?.state === "failed" ? link("rotate-cw", t("pay.choice.cardsFailed"), onRetry) : null}
+      {card?.state === "add" ? link("plus", t("pay.choice.addCard"), onAdd) : null}
     </View>
   );
 }
 
-/** "Wrong amount" and "Not my bill", one under the other. */
+/** "Wrong amount" and "Not my bill", side by side. */
 export function Links({ links }: { links: { label: string; disabled: boolean; onPress: () => void }[] }) {
   return (
-    <View>
+    <View style={styles.links}>
       {links.map((link) => (
         <Pressable key={link.label} accessibilityRole="button" accessibilityState={{ disabled: link.disabled }} disabled={link.disabled} onPress={link.onPress} style={({ pressed }) => [styles.link, link.disabled && styles.off, pressed && pressedStyle]}>
-          <Text role="label" style={styles.center}>{link.label}</Text>
+          <Text role="small" tone="muted" style={styles.underlined}>{link.label}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
 
-/** One big amount in the black box: what the waiter takes, what is paying. */
-export function BigBox({ title, amount, line, busy = false }: { title: string; amount: string | null; line: string | null; busy?: boolean }) {
-  return (
-    <View style={[styles.black, styles.centered, styles.tight]} accessibilityLiveRegion="polite">
-      {busy ? <Spinner onInk /> : null}
-      <Text role="payLine" tone="onPayBill" style={styles.center}>{title}</Text>
-      {amount ? <Text role="payHuge" tone="onPayBill" numberOfLines={1} adjustsFontSizeToFit style={styles.center}>{amount}</Text> : null}
-      {line ? <Text role="label" tone="onPayBill" style={styles.center}>{line}</Text> : null}
-    </View>
-  );
-}
-
-/** Where each side stands: done in green, still to come in amber. */
-export function Sides({ rows }: { rows: { done: boolean; title: string; line: string | null }[] }) {
-  return (
-    <View style={styles.box}>
-      {rows.map((row, i) => (
-        <View key={row.title} style={[styles.row, i > 0 && styles.ruled]} accessible accessibilityLabel={`${row.title}. ${row.line ?? ""}`}>
-          <Round icon={row.done ? "check" : "clock"} ground={row.done ? colors.pay : colors.statusAmber} ink={row.done ? colors.onPay : colors.statusAmberInk} />
-          <View style={styles.grow}>
-            <Text role="payLine">{row.title}</Text>
-            {row.line ? <Text role="small" tone="muted">{row.line}</Text> : null}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Round({ icon, ground, ink, size = 36 }: { icon: IconName; ground: string; ink: string; size?: number }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ground, alignItems: "center", justifyContent: "center" }}>
-      <Icon name={icon} size={size / 2} strokeWidth={size > 40 ? 3 : 2.5} color={ink} />
-    </View>
-  );
-}
-
-/** PAID: the whole amount, how it was paid, the lines, and the credits left
- *  here once a read made after the payment says so. */
-export function PaidPage({ bill, card, left }: { bill: GuestBill; card: string | null; left: string | null }) {
-  const t = useT();
+/** What a paid bill says: its date, its lines and how it was paid. The page
+ *  and Share receipt read the same ones. */
+function receiptOf(bill: GuestBill, card: string | null, t: ReturnType<typeof useT>) {
   const money = (cents: number) => moneyLabel(cents, bill.currency);
-  const total = (bill.billCents ?? 0) + bill.tipCents;
   const credits = bill.quote?.creditCents ?? 0;
   const outside = bill.quote?.outsideCents ?? 0;
-  const byCard = bill.tender === "card";
-  const how = outside <= 0
-    ? t("pay.bill.allCredits")
-    : credits > 0
-      ? t(byCard ? "pay.bill.creditsAndCard" : "pay.bill.creditsAndTable", { credits: money(credits), rest: money(outside) })
-      : byCard ? (card ?? t("pay.bill.card")) : t("pay.choice.cashOrTerminal");
+  const at = new Date(bill.paidAt ?? "");
+  const when = Number.isNaN(at.getTime())
+    ? null
+    : `${at.toLocaleDateString(guestTag(), { day: "numeric", month: "short", year: "numeric" })} · ${at.toLocaleTimeString(guestTag(), { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+  return {
+    total: money((bill.billCents ?? 0) + bill.tipCents),
+    when,
+    lines: [
+      { label: t("pay.code.rowBill"), value: money(bill.billCents ?? 0) },
+      { label: t("pay.code.rowTip"), value: money(bill.tipCents) },
+    ],
+    paid: [
+      ...(credits > 0 ? [{ label: "Credits", value: money(credits) }] : []),
+      ...(outside > 0 ? [{ label: bill.tender === "card" ? (card ?? t("pay.bill.card")) : t("pay.bill.atTable"), value: money(outside) }] : []),
+    ],
+  };
+}
+
+/** The receipt as plain words, for Share receipt. */
+export function receiptText(bill: GuestBill, card: string | null, t: ReturnType<typeof useT>): string {
+  const r = receiptOf(bill, card, t);
+  const row = (l: { label: string; value: string }) => `${l.label}: ${l.value}`;
+  return [
+    `Mesita · ${bill.place.name ?? t("pay.code.aPlace")}`,
+    `Paid ${r.total}${r.when ? ` · ${r.when}` : ""}`,
+    ...r.lines.map(row),
+    `${t("pay.bill.paidWith")}: ${r.paid.map((l) => `${l.label} ${l.value}`).join(" + ")}`,
+  ].join("\n");
+}
+
+/** THE RECEIPT: the whole amount and its date, the bill and the tip, how it
+ *  was paid, and the credits left here once a read made after the payment
+ *  says so. */
+export function PaidPage({ bill, card, left }: { bill: GuestBill; card: string | null; left: string | null }) {
+  const t = useT();
+  const r = receiptOf(bill, card, t);
   return (
-    <>
-      <View style={[styles.green, styles.centered, styles.tight]} accessibilityLiveRegion="polite">
-        <Round icon="check" size={56} ground={colors.onPay} ink={colors.pay} />
-        <Text role="payTotal" tone="onPay" numberOfLines={1} adjustsFontSizeToFit style={styles.center}>{`Paid ${money(total)}`}</Text>
-        <Text role="payLine" tone="onPay" style={styles.center}>{how}</Text>
-      </View>
-      <View style={[styles.box, styles.padded]}>
-        <Line label={t("pay.code.rowBill")} value={money(bill.billCents ?? 0)} />
-        {bill.tipCents > 0 ? <Line label={tipLabel(bill, t)} value={money(bill.tipCents)} /> : null}
-        <View style={[styles.lines, styles.parts]}>
-          {credits > 0 ? <Line label={t("pay.code.yourCredits")} value={money(credits)} /> : null}
-          {outside > 0 ? <Line label={byCard ? (card ?? t("pay.bill.card")) : t("pay.choice.cashOrTerminal")} value={money(outside)} /> : null}
+    <View style={[styles.box, styles.receipt]} accessibilityLiveRegion="polite">
+      <View style={[styles.centered, styles.tight]}>
+        <View style={styles.paid}>
+          <Text role="paySmall" tone="onPay">Paid</Text>
         </View>
+        <Text role="payHuge" numberOfLines={1} adjustsFontSizeToFit style={styles.center}>{r.total}</Text>
+        {r.when ? <Text role="small" tone="muted" style={styles.center}>{r.when}</Text> : null}
       </View>
-      {left !== null ? (
-        <View style={[styles.box, styles.padded]}>
-          <Line bold label={t("pay.bill.leftHere")} value={left} />
+      <View style={[styles.part, styles.lines]}>
+        {r.lines.map((l) => <Line key={l.label} {...l} />)}
+        <Line bold label={t("pay.bill.total")} value={r.total} />
+      </View>
+      {r.paid.length > 0 ? (
+        <View style={[styles.part, styles.lines]}>
+          <Text role="small" tone="muted">{t("pay.bill.paidWith")}</Text>
+          {r.paid.map((l) => <Line key={l.label} {...l} />)}
         </View>
       ) : null}
-    </>
+      {left !== null ? (
+        <View style={styles.part}>
+          <Line tone="muted" label={t("pay.bill.leftHere")} value={left} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
-/** CHECKOUT ENDED (MESITA-5780): why, in the catalog's words, what went back
- *  and what the waiter had recorded (Pato, MESITA-5271). */
-export function EndedPage({ bill, back, why, heading }: { bill: GuestBill; back: boolean; why: string; heading: RefObject<ComponentRef<typeof View> | null> }) {
+/** CHECKOUT ENDED (MESITA-5780, MESITA-7096): one red box with why, what came
+ *  back, and what to do with money already given at the table. */
+export function EndedPage({ why, already, heading }: { why: string; already: string | null; heading: RefObject<ComponentRef<typeof View> | null> }) {
   const t = useT();
-  const took = bill.tookCents;
-  const taken = took !== null && took > 0;
   return (
-    <>
-      <View style={[styles.red, styles.centered]}>
-        <Round icon="x" size={56} ground={colors.statusRedInk} ink={colors.paper} />
-        <View ref={heading} accessible accessibilityRole="header">
-          <Text role="title" tone="statusRedInk" style={styles.center}>{t("pay.checkoutEnded")}</Text>
-        </View>
-        <Text role="payLine" tone="statusRedInk" style={styles.center}>{why}</Text>
+    <View style={styles.red}>
+      <View ref={heading} accessible accessibilityRole="header">
+        <Text role="title" tone="onInk">{t("pay.checkoutEnded")}</Text>
       </View>
-      <View style={[styles.box, styles.padded]}>
-        {bill.billCents ? <Line bold label={bill.place.name ?? t("pay.code.rowBill")} value={moneyLabel(bill.billCents + bill.tipCents, bill.currency)} /> : null}
-        <Line label={t("pay.code.yourCredits")} value={t(back ? "pay.code.creditsBack" : "pay.code.creditsUnused")} />
-        <Line label={t("pay.code.cashOrCard")} value={taken ? t("pay.code.waiterTook", { amount: moneyLabel(took, bill.currency) }) : t("pay.code.nothingRecorded")} />
-        {taken ? <Text role="label" tone="danger">{t("pay.code.askBack")}</Text> : null}
-      </View>
-    </>
+      <Text role="body" tone="onInk">{why}</Text>
+      {already ? <Text role="body" tone="onInk" style={styles.already}>{already}</Text> : null}
+    </View>
   );
 }
 
@@ -350,23 +309,33 @@ export function FootLine({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  notice: { borderRadius: radius.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
-  black: { borderRadius: radius.sm, padding: space.lg, gap: space.md, backgroundColor: colors.payBill },
-  green: { borderRadius: radius.sm, paddingVertical: space.xl, paddingHorizontal: space.lg, backgroundColor: colors.pay },
-  red: { borderRadius: radius.sm, paddingVertical: space.xl, paddingHorizontal: space.lg, backgroundColor: colors.statusRed },
+  notice: { borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md },
+  black: { borderRadius: radius.xl, padding: space.lg, gap: space.md, backgroundColor: colors.payBill },
+  red: { borderRadius: radius.xl, padding: space.lg, gap: space.sm, backgroundColor: colors.danger },
+  already: { marginTop: space.md },
   centered: { alignItems: "center", gap: space.lg },
-  tight: { gap: space.sm },
+  tight: { gap: space.xs },
   center: { textAlign: "center" },
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, overflow: "hidden" },
-  covered: { backgroundColor: colors.payLow },
-  boxTitle: { paddingHorizontal: space.lg, paddingVertical: 10 },
-  padded: { paddingHorizontal: space.lg, paddingVertical: 14, gap: space.sm },
+  stage: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, paddingVertical: space.xl },
+  ringing: { marginTop: space.sm },
+  box: { borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  boxTitle: { paddingHorizontal: space.lg, paddingVertical: space.md },
+  receipt: { padding: space.lg, gap: space.lg },
+  paid: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.full, backgroundColor: colors.pay },
+  part: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg },
   row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
-  ruled: { borderTopWidth: 1, borderTopColor: colors.page },
-  parts: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm },
+  ruled: { borderTopWidth: 1, borderTopColor: colors.border },
   grow: { flex: 1, minWidth: 0 },
-  beside: { flexDirection: "row", alignItems: "stretch" },
-  change: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.lg },
+  shrink: { flexShrink: 1 },
+  options: { gap: space.md },
+  ask: { marginTop: space.xs },
+  option: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: colors.paper },
+  // The thicker edge takes its point back from the inside: the words never move.
+  optionOn: { borderWidth: 2, borderColor: colors.payBill, paddingHorizontal: space.lg - 1, paddingVertical: space.md - 1 },
+  optionWrong: { borderColor: colors.danger },
+  covers: { flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2 },
+  through: { pointerEvents: "none" },
+  change: { alignSelf: "flex-start" },
   underlined: { textDecorationLine: "underline" },
   value: { textAlign: "right", flexShrink: 1 },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
@@ -374,15 +343,12 @@ const styles = StyleSheet.create({
   middle: { alignItems: "center" },
   total: { borderTopWidth: 1, borderTopColor: colors.onInkWash, paddingTop: space.md },
   big: { flex: 1, textAlign: "right" },
-  roomy: { paddingVertical: space.lg },
-  headRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  live: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 28, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.pay },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.onPay },
-  qr: { alignItems: "center", justifyContent: "center", borderRadius: radius.sm, padding: space.lg, backgroundColor: colors.paper },
+  qr: { alignItems: "center", justifyContent: "center", borderRadius: radius.lg, padding: space.lg, backgroundColor: colors.paper },
   retry: { minHeight: 48, justifyContent: "center", paddingHorizontal: space.xl, borderRadius: radius.full, borderWidth: 1, borderColor: colors.ringRest },
   loading: { alignItems: "center", gap: space.sm },
-  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest },
-  ringOn: { borderWidth: 7, borderColor: colors.payBill },
+  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: colors.ringRest, alignItems: "center", justifyContent: "center" },
+  ringOn: { borderColor: colors.payBill, backgroundColor: colors.payBill },
   off: { opacity: disabledOpacity },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.xl },
   link: { minHeight: 44, justifyContent: "center" },
 });

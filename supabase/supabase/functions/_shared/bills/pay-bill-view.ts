@@ -20,8 +20,11 @@ const view = (b: BillRow, nowMs: number) => ({
   deadline_at: b.deadline_at,
   updated_at: b.updated_at,
   test_mode: !b.livemode,
-  waiter_ready: b.status === "sent" && b.received_version === b.version,
-  took_cents: b.took_cents,
+  // MESITA-7096: the waiter tapped "Not yet" on this guest's "I paid".
+  not_received: b.status === "sent" && !!b.not_received_at,
+  // No waiter taps before the guest any more; kept for installed apps.
+  waiter_ready: false,
+  took_cents: null,
   left_by: b.left_by ?? null,
   ended_by: b.ended_by ?? null,
   not_mine: b.not_mine ?? false,
@@ -41,6 +44,8 @@ export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
     // The app's two ids for a bill it accepted and a bill paid: one row now.
     attempt_id: b.tender ? b.id : null,
     tab_id: b.status === "paid" ? b.id : null,
+    // The receipt's date and time (MESITA-7096).
+    paid_at: b.paid_at ?? null,
     other_quiet: otherQuiet(b, "guest", nowMs, grace),
   };
 }

@@ -5,7 +5,7 @@
 // is often not the person whose card paid.
 //
 // Every rule is SQL's (admin_place_refund_open, admin_place_refund_update,
-// 20270201170000_place_refund_ticket.sql). The callers, admin-place-refund-open
+// 20270201180000_place_refund_ticket.sql). The callers, admin-place-refund-open
 // and admin-place-refund-update, have already proved a super-admin.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -17,7 +17,7 @@ function bill(id: string, over: Partial<BillRow> = {}): BillRow {
   return {
     id, consumer_id: `guest-${id}`, place_id: "p", livemode: false, currency: "mxn", status: "sent", version: 1,
     bill_cents: 50000, tip_cents: 5000, expires_at: at(-600), created_at: at(0), updated_at: at(0),
-    received_version: null, took_cents: null, left_by: null,
+    left_by: null,
     deadline_at: at(-600), ended_by: null, not_mine: false,
     quote: null, tender: null, credit_cents: null, cash_cents: null, card_cents: null, held_at: null, charging_at: null,
     paid_at: null, needs_review_at: null, ending_at: null, end_reason: null, ticket: null,
@@ -99,10 +99,10 @@ Deno.test("CONCURRENT: two ticks meeting on one ticket end it once and tell the 
 });
 
 Deno.test("a ticket whose side went silent ends as that side leaving; a side still inside its limit does not", async () => {
-  const gone = bill("gone", { updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) });
-  const guestGone = bill("guest-gone", { received_version: 1, updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(1) });
+  const gone = bill("gone", { status: "open", updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) });
+  const guestGone = bill("guest-gone", { updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(1) });
   // Inside the guest's 30 s default (MESITA-5823).
-  const waiting = bill("waiting", { received_version: 1, updated_at: at(29), guest_seen_at: at(29), waiter_seen_at: at(1) });
+  const waiting = bill("waiting", { updated_at: at(29), guest_seen_at: at(29), waiter_seen_at: at(1) });
   const fake = db([], [gone, guestGone, waiting]);
   const r = await runBillsSweep({ admin: fake.client, livemode: false, now: () => NOW });
   assertEquals(r.silent, { ended: 2, failed: 0 });

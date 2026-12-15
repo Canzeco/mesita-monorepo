@@ -6,7 +6,7 @@
 -- touches an ended or paid bill, and only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(14);
+select plan(16);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015940', 'mesita-5940-a', 'active', 'generating', 'MXN', 'Locked Place');
@@ -14,8 +14,9 @@ update public.place_google set google_name = 'Locked Place' where place_id = '00
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015940', 'acct_test_5940', false, true);
 
--- A new guest and a ticket opened and sent at now().
-create function pg_temp.ticket(p_n integer) returns uuid language plpgsql as $$
+-- A new guest and a ticket opened at now(), sent too unless p_send is false:
+-- the waiter is watched only before Send (MESITA-7096).
+create function pg_temp.ticket(p_n integer, p_send boolean default true) returns uuid language plpgsql as $$
 declare
   g uuid := ('00000000-0000-4000-8000-0000' || lpad(p_n::text, 4, '0') || '5940')::uuid;
   pl uuid := '00000000-0000-4000-8000-000000015940';
@@ -26,7 +27,7 @@ begin
   insert into public.consumers (id, first_name) values (g, 'Guest') on conflict do nothing;
   perform public.pay_code_set(g, h);
   o := public.pay_bill_open(h, null, pl, 'mxn', false, repeat('d', 64));
-  perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, 50000, 0, repeat('d', 64), 15, now());
+  if p_send then perform public.pay_bill_send((o->>'bill_id')::uuid, pl, 0, 50000, 0, repeat('d', 64), 15, now()); end if;
   return (o->>'bill_id')::uuid;
 end $$;
 create function pg_temp.away(p_bill uuid, p_side text, p_s numeric) returns jsonb language sql as $$
@@ -37,8 +38,8 @@ create function pg_temp.left_at(p_bill uuid, p_side text, p_gone integer, p_s nu
 create temp table s (k text primary key, id uuid);
 grant all on s to public;
 
--- ── The waiter locks the phone for 20 s during a sent bill ──
-insert into s values ('w20', pg_temp.ticket(1)), ('w0', pg_temp.ticket(2));
+-- ── The waiter locks the phone for 20 s while typing the bill ──
+insert into s values ('w20', pg_temp.ticket(1, false)), ('w0', pg_temp.ticket(2, false));
 select pg_temp.away((select id from s where k = 'w20'), 'waiter', 0);
 select is(pg_temp.left_at((select id from s where k = 'w20'), 'guest', 15, 20), 'none', 'a waiter locked 20 s is still there');
 select is(pg_temp.left_at((select id from s where k = 'w20'), 'guest', 15, 59), 'none', 'still there at 45 + 15 - 1 s');
@@ -51,6 +52,10 @@ insert into s values ('g', pg_temp.ticket(3));
 select pg_temp.away((select id from s where k = 'g'), 'guest', 0);
 select is(pg_temp.left_at((select id from s where k = 'g'), 'waiter', 30, 74), 'none', 'a guest away 74 s is still there');
 select is(pg_temp.left_at((select id from s where k = 'g'), 'waiter', 30, 75), 'guest', 'gone at 45 + 30 s');
+-- Paying the waiter at the table: excused for the whole ticket (MESITA-7096).
+insert into s values ('table', pg_temp.ticket(6));
+select is(public.pay_bill_away((select id from s where k = 'table'), 'guest', 600, now())->>'ok', 'true', 'ten minutes is an allowance');
+select is(pg_temp.left_at((select id from s where k = 'table'), 'waiter', 30, 595), 'none', 'a guest paying at the table is never gone before the clock');
 
 -- ── An away read stamps seen and never moves an allowance back ──
 insert into s values ('st', pg_temp.ticket(4));
@@ -68,7 +73,7 @@ select public.pay_bill_end((select id from s where k = 'end'), 'waiter', '000000
 select is(pg_temp.away((select id from s where k = 'end'), 'guest', 0)->>'away_until', null, 'an ended bill takes no allowance');
 select is((select guest_away_until from public.pay_bills where id = (select id from s where k = 'end')), null, 'and is not written');
 select is(public.pay_bill_away((select id from s where k = 'end'), 'cook', 45)->>'code', 'bad_request', 'a side that is not guest or waiter is refused');
-select is(public.pay_bill_away((select id from s where k = 'end'), 'guest', 121)->>'code', 'bad_request', 'an allowance over 120 s is refused');
+select is(public.pay_bill_away((select id from s where k = 'end'), 'guest', 601)->>'code', 'bad_request', 'an allowance over ten minutes is refused');
 
 -- ── Only the service role ──
 select ok(has_function_privilege('service_role', 'public.pay_bill_away(uuid, text, integer, timestamptz)', 'execute')

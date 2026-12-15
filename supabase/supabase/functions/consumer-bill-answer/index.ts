@@ -1,9 +1,10 @@
 // Supabase Edge Function — consumer-bill-answer
 //
 // MESITA-4823 (waiter-led pay): the guest's answer to the waiter's bill.
-//   accept    the guest's Pay (pay_bill_accept): holds the credits, and closes
-//             the bill when the waiter already tapped Receive (MESITA-4889);
-//             the version is the one on screen
+//   accept    the guest's Pay (pay_bill_accept): credit that covers it all
+//             pays it now (status closed); anything paid at the table is their
+//             "I paid", holds the credit and waits for the waiter's "I
+//             received" (status due). The version is the one on screen
 //   decline   back to the waiter, who fixes it; `not_mine` ends it and kills
 //             the QR that phone scanned
 //   cancel    the guest's ✕ (MESITA-5236): ends the ticket for both sides in
@@ -19,7 +20,7 @@
 //             credit first, the card for the rest and the tip
 //
 // Body: { bill_id, action: accept | decline | not_mine | cancel | other_way,
-//         version?,
+//         version?, use_credits? (accept; false spends no credit, MESITA-7096),
 //         tender?: "card", card_pm_id?: pm_… (with tender card) }
 // Response: { ok: true, outcome, attempt_id?, tab_id?, status?, card? }
 //   card: { status: succeeded | processing | requires_action, payment_intent_id,
@@ -44,21 +45,22 @@ serveJson("consumer-bill-answer", async (req) => {
   const { admin, user } = ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { bill_id: billId, action, version, tender, card_pm_id: cardPmId } = bodyRes.body;
+  const { bill_id: billId, action, version, tender, card_pm_id: cardPmId, use_credits: useCredits } = bodyRes.body;
   const versioned = action === "accept" || action === "decline";
   const card = action === "accept" && tender === "card";
   if (
     !isUuid(billId) || !["accept", "decline", "not_mine", "cancel", "other_way"].includes(String(action)) ||
     (versioned && !Number.isInteger(version)) ||
+    (useCredits !== undefined && useCredits !== null && typeof useCredits !== "boolean") ||
     (tender !== undefined && tender !== null && !card) || (card && !isPaymentMethodId(cardPmId))
   ) {
     return json({ ok: false, code: "bad_request", error: "That is not an answer to a bill" }, 400);
   }
 
   try {
-    if (card) return await answerBillCard(admin, user, { billId, version: version as number, cardPmId: cardPmId as string });
+    if (card) return await answerBillCard(admin, user, { billId, version: version as number, cardPmId: cardPmId as string, useCredits: useCredits !== false });
     if (action === "other_way") return await leaveCard(admin, user, billId);
-    return await answerBill(admin, user, { billId, action, version });
+    return await answerBill(admin, user, { billId, action, version, useCredits: useCredits !== false });
   } catch (err) {
     return failWithRequestId("consumer-bill-answer", "Couldn't send your answer. Try again.", err);
   }

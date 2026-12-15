@@ -26,7 +26,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 - **Off needs nothing** and asks first in the page. Off stops new sales, never the credit guests already hold.
 - **The gate runs only at switch-on.** If Stripe later stops charging, voucher sales pause and nothing else changes.
 - **Refused keys**: `prepayments` is derived (on exactly while a voucher is) and refused as a key; `voucher_welcome`, `loyalty_cards` (cashback) and `voucher_vip` are refused 400 `unknown_switch`; `voucher_1000` (Medium, off sale) is refused On and still takes Off.
-- There is no "Is this your guest?" switch: every checkout asks. There is no switch for credits: a guest's credit is always accepted where Pay Bill is on.
+- There is no switch for credits: a guest's credit is always accepted where Pay Bill is on.
 - **The owner tunes no number.** Prices and bonuses are Mesita's ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 
 ## The Switches table

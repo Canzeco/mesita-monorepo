@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useKeepAwake } from "expo-keep-awake";
 import { useFocusEffect, useRouter } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, findNodeHandle, View } from "react-native";
+import { AccessibilityInfo, AppState, findNodeHandle, Share, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
@@ -17,11 +17,12 @@ import { EdgeError } from "@/lib/edge";
 import { report } from "@/lib/report";
 import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import { colors } from "@/theme";
 
 import { answerBill, awayPayBill, listPayPlaces, payBillByCard, readPayCode, type PayCode, type PayCodeRead } from "../api";
 import { runBankCheck } from "../bank-check";
 import { billCardCharge } from "../bill-card";
-import { addedCards, payCardBill, sentCardPays, type CardPay } from "../card-charge";
+import { addedCards, creditsOffBill, payCardBill, sentCardPays, type CardPay } from "../card-charge";
 import { cardDots } from "../method";
 import { cardFor, emptyPay, LOST_ASK_MS, payChoice, payMemory, pickToKeep } from "../pay-choice";
 import { idleReadEvery, readOrder } from "../read-order";
@@ -29,16 +30,23 @@ import { useBillCards } from "../use-bill-cards";
 import { useBillOffer } from "../use-bill-offer";
 import { dropKeptCode, readKeptCode, writeKeptCode } from "../kept-code";
 import { billNotice } from "../bill-notice";
-import { BigBox, BillLines, EndedPage, FootLine, HowToPay, Links, Notice, PaidPage, QrBox, Sides, TypingBox, YourCredits } from "./bill-pieces";
+import { BillLines, EndedPage, FootLine, HowToPay, Links, Notice, PaidPage, QrBox, receiptText, Stage, YourCredits } from "./bill-pieces";
 import { PickCardSheet } from "./change-card-sheet";
 import { PrepayLine } from "./prepay-line";
-import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, ticketClock } from "../visit";
+import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, maybePaidAtTable, quoteWith, ranOut, ticketClock } from "../visit";
 import i18n from "@/lib/i18n/config";
 
 // TEN MINUTES (MESITA-5236), the web's PayCodeScreen: every ticket step (open,
 // sent, declined, accepted) shows "9:41 left" from the server's deadline and
 // its clock, never the phone's alone; the header's Cancel ends the ticket for both
-// sides after a confirm. Confirming has Close and no clock. Back only navigates.
+// sides after a confirm. Back only navigates.
+//
+// THE GUEST PAYS FIRST (Pato, MESITA-7096). Five steps, always five segments:
+// QR, Amount, Method, Cash pay, Receipt. A card, or credits that cover it all,
+// go from Method to the Receipt and nobody else taps. Cash goes through Cash
+// pay: the guest pays at the table and taps "I paid" (that is the accept), and
+// only then can the waiter tap "I received". The waiter's "Not yet" brings the
+// guest back to Cash pay.
 const CANCEL_WAIT_MS = 5000;
 /** A live bill is read every 5 s (MESITA-5824). Under the grace floor
  *  (config-section-money.test.ts pins it). */
@@ -78,7 +86,10 @@ export function CodeScreen({
   const [bankOpen, setBankOpen] = useState<string | null>(null);
   const [order] = useState(readOrder);
   const [note, setNote] = useState<string | null>(null);
-  const [showQr, setShowQr] = useState(false);
+  // "Use my credits", and where the guest stands in paying at the table, each
+  // for the bill it was tapped on: another bill, or a fixed amount, starts over.
+  const [creditsOff, setCreditsOff] = useState(() => creditsOffBill.get());
+  const [tableAt, setTableAt] = useState<{ key: string; on: boolean } | null>(null);
   // "Show my QR" over the waiter's digits, for the change on screen when it
   // was tapped: the next change (digits, a version) brings the bill back.
   const [qrAt, setQrAt] = useState<string | null>(null);
@@ -101,6 +112,8 @@ export function CodeScreen({
   const lastEnded = useRef<string | null>(null);
   const endedHeading = useRef<ComponentRef<typeof View>>(null);
   const following = useRef<string | null>(initialBillId);
+  /** On Cash pay: a phone put away now is excused for the whole ticket. */
+  const paying = useRef(false);
   // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
   // Opened from a place, the same read names its credits over the QR
   // (MESITA-6292, the web's PayCodeScreen `here`).
@@ -138,7 +151,7 @@ export function CodeScreen({
       setNewTicket(b.id);
     }
     if (isEnded(b)) lastEnded.current = b.id;
-    const key = `${b ? `${b.id}:${b.state}:${b.version}:${b.waiterReady}` : ""}:${next.typing ? `${next.typing.step}:${next.typing.billCents}:${next.typing.tipCents}` : ""}`;
+    const key = `${b ? `${b.id}:${b.state}:${b.version}:${b.notReceived}` : ""}:${next.typing ? `${next.typing.step}:${next.typing.billCents}:${next.typing.tipCents}` : ""}`;
     if (key !== seen.current) {
       seen.current = key;
       setArmedAt(Date.now() + 1000);
@@ -207,7 +220,7 @@ export function CodeScreen({
   // The poll restarts only when what it waits on changes, not on every answer.
   const billLive = isLive(read?.bill ?? null);
   const billEnded = isEnded(read?.bill ?? null);
-  const billKey = read?.bill ? `${read.bill.id}:${read.bill.state}:${read.bill.version}:${read.bill.waiterReady}` : "";
+  const billKey = read?.bill ? `${read.bill.id}:${read.bill.state}:${read.bill.version}:${read.bill.notReceived}` : "";
   useEffect(() => {
     if (billPaid) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -232,7 +245,7 @@ export function CodeScreen({
     // away read and the server excuses the guest for its lock allowance.
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") return void refresh();
-      if (billLive && following.current) awayPayBill(following.current);
+      if (billLive && following.current) awayPayBill(following.current, paying.current);
     });
     return () => {
       stopped = true;
@@ -284,7 +297,6 @@ export function CodeScreen({
   const phase = codePhase({
     bill,
     typing: preview,
-    showQr,
     hideWriting: qrAt === changeKey,
   });
   const stale = hidePayable(misses);
@@ -331,17 +343,20 @@ export function CodeScreen({
 
   // Another bill is another payment: nothing remembered for the last one.
   const billId = bill?.id ?? "";
+  // What this bill asks with the guest's switch; the credits it would take.
+  const useCredits = creditsOff !== billId || billId === "";
+  const asked = bill && phase === "sent" ? quoteWith(bill, useCredits) : bill;
   if (memory.billId !== billId) remember({ type: "bill", billId });
 
   // THE SAVED CARDS (MESITA-6656, 6785): read once the bill could take one or
   // a Prepay could charge one.
-  const cards = useBillCards(phase === "sent" && !!bill?.quote, billCardCharge(bill) !== null);
+  const cards = useBillCards(phase === "sent" && !!bill?.quote, billCardCharge(asked) !== null);
   const prepayCard = cardFor(cards.read, memory);
   // PREPAY INSIDE PAY BILL (MESITA-5145): the box sits on the Payment step.
-  const offer = useBillOffer({ bill, active: phase === "sent" && !!bill?.quote && !stale, card: prepayCard, refresh });
+  const offer = useBillOffer({ bill, active: phase === "sent" && !!bill?.quote && !stale && useCredits, card: prepayCard, refresh });
 
-  const choice = bill && phase === "sent"
-    ? payChoice({ bill, cards: cards.read, memory, prepayProcessing: offer.processing, stale, now })
+  const choice = asked && phase === "sent"
+    ? payChoice({ bill: asked, cards: cards.read, memory, prepayProcessing: offer.processing, stale, now })
     : null;
   // An option that came on by itself stays on until the guest taps.
   const keep = pickToKeep(choice, memory);
@@ -367,13 +382,12 @@ export function CodeScreen({
       if (charging.current) return;
       charging.current = true;
       setBusy("card");
-      setShowQr(false);
       setNote(null);
       setBankOpen(null);
       sentCardPays.set(pay);
       resumed.current = pay.billId;
       const ended = await payCardBill({
-        send: () => payBillByCard(pay.billId, pay.version, pay.cardId),
+        send: () => payBillByCard(pay.billId, pay.version, pay.cardId, pay.useCredits),
         bankCheck: runBankCheck,
         onReplay: (why) => {
           if (why === "bank_check") report(new Error("bill_card_asked_again"), { why, bill_id: pay.billId });
@@ -436,10 +450,31 @@ export function CodeScreen({
     if (choice.send.tender === "card") {
       const { cardId } = choice.send;
       if (choice.card?.state === "ready") setPaidWith({ billId: bill.id, card: cardDots(choice.card.card) });
-      return void charge({ billId: bill.id, version: bill.version, cardId });
+      return void charge({ billId: bill.id, version: bill.version, cardId, useCredits });
     }
+    // The table: nothing is sent until the guest says they paid.
+    if (choice.send.tender === "table") return payAtTable();
     void answer("accept");
   };
+
+  // CASH PAY (MESITA-7096): the guest is paying their waiter, so their phone
+  // may go away and only the ticket's clock can end it.
+  const tableKey = bill ? `${bill.id}:${bill.version}` : "";
+  const payAtTable = () => {
+    if (!bill) return;
+    setNote(null);
+    setTableAt({ key: tableKey, on: true });
+    awayPayBill(bill.id, true);
+  };
+  const changeMethod = () => {
+    setNote(null);
+    setTableAt({ key: tableKey, on: false });
+  };
+  // The waiter's "Not yet" lands here by itself; Change method leaves it.
+  const atTable = phase === "sent" && choice?.ask !== "credits" && (tableAt?.key === tableKey ? tableAt.on : bill?.notReceived === true);
+  useEffect(() => {
+    paying.current = atTable;
+  }, [atTable]);
 
   /** Another QR with nothing followed: the bill on screen and every read of it
    *  are dropped first, or the server would answer with that bill again. */
@@ -458,10 +493,9 @@ export function CodeScreen({
   const answer = async (action: "accept" | "decline" | "not_mine" | "cancel") => {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
-    setShowQr(false);
     setNote(null);
     try {
-      await answerBill(bill.id, action, bill.version);
+      await answerBill(bill.id, action, bill.version, useCredits);
       if (action === "not_mine") await newQr();
       else await refresh();
     } catch (error) {
@@ -483,7 +517,6 @@ export function CodeScreen({
     const n = ++cancelSeq.current;
     following.current = bill.id;
     setCancelOpen(false);
-    setShowQr(false);
     setCancelling(true);
     setNote(null);
     const late = setTimeout(() => {
@@ -508,111 +541,137 @@ export function CodeScreen({
     if (alive.current && cancelSeq.current === n) setCancelling(false);
   };
 
-  const placeCredits = places.data?.find((p) => p.place_id === bill?.place.id)?.available_cents ?? null;
   const over = phase === "over" && !!bill && isEnded(bill);
   const placeName = bill?.place.name ?? here?.name ?? null;
   const currency = bill?.currency ?? "mxn";
   const money = (cents: number) => moneyLabel(cents, currency);
-  const quote = bill?.quote ?? null;
+  const quote = asked?.quote ?? null;
+  const owed = quote ? money(quote.outsideCents) : null;
   const charged = busy === "card";
-  // RECONNECTING (MESITA-5780): the waiter gone from the bill's topic, the
-  // server saying the waiter's phone is quiet (`other_quiet`), or this
-  // phone's reads failing. It never ends anything: only the server's read does.
-  const away = live && (liveBill.waiterAway || bill.otherQuietS !== null);
+  // A card payment with no answer: nobody pays until a read says where it is.
+  const unanswered = phase === "sent" && choice?.locked === true;
+  const bankAsks = phase === "confirming" && !!bill && !bill.checking && bankOpen === bill.id;
+  // RECONNECTING (MESITA-5780): the waiter gone while they type. From Send on
+  // their phone is not needed (MESITA-7096). It never ends anything here: only
+  // the server's read does.
+  const away = bill?.state === "open" && (liveBill.waiterAway || bill.otherQuietS !== null);
   const awayLeft = away && read ? awayCountdown(bill.otherQuietS, read.readAt, now) : null;
-  const took = bill?.tookCents ?? null;
-  const amountChanged = (phase === "sent" || phase === "accepted") && bill && quote && took !== null && !bill.waiterReady && took !== quote.outsideCents;
   const notice = over || phase === "paid" ? null : billNotice({
-    lost: choice?.message?.at === "notice" ? choice.message.text : null,
-    offline: stale ? connectionLine(bill) : null,
+    offline: stale ? connectionLine(bill, unanswered) : null,
     away: away ? `${t("pay.reconnecting")}${awayLeft ? ` · ${t("pay.closesIn", { time: awayLeft })}` : ""}` : null,
-    checking: phase !== "confirming" || !bill ? null : bill.checking ? t(CHECKING_LINE) : bankOpen === bill.id ? t("pay.choice.bankWait") : null,
     failed: note,
-    changed: amountChanged ? t("pay.code.changed", { took: money(took), now: money(quote.outsideCents) }) : null,
-    ending: ticket && (ticket.warn || ticket.ending) ? ticket.text : null,
-    info: charged ? t("pay.bill.keepOpen")
-      : phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? t("pay.checkoutLimit")
+    ending: ticket && phase !== "qr" && (ticket.warn || ticket.ending) ? ticket.text : null,
+    info: phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? t("pay.checkoutLimit")
       : phase === "sent" && bill && newTicket === bill.id ? t("pay.code.newTicket")
       : phase === "sent" && bill?.place.id && placeId && bill.place.id !== placeId ? t("pay.code.otherPlace")
       : null,
   });
-  const stepAt = phase === "paid" ? 4 : phase === "sent" || phase === "accepted" || phase === "confirming" ? 3 : phase === "writing" || phase === "declined" ? 2 : 1;
+  const stepAt = phase === "paid" ? 5 : atTable || phase === "accepted" ? 4 : phase === "sent" || phase === "confirming" ? 3 : phase === "writing" || phase === "declined" ? 2 : 1;
   const names = STEP_KEYS.map((key) => (key === "QR" ? key : t(key)));
-  const myQr: FootButton = { label: t("pay.bill.myQr"), kind: "line", onPress: () => { setShowQr(true); void mint(); } };
-  const backToPay: FootButton = { label: t("pay.backToPay"), kind: "line", onPress: onClose };
+  const card = paidWith && paidWith.billId === bill?.id ? paidWith.card : null;
   const buttons = ((): FootButton[] => {
-    if (phase === "writing") return [{ ...myQr, onPress: () => setQrAt(changeKey) }];
-    if (phase === "qr") return bill?.state === "accepted" ? [{ label: t("pay.bill.backToBill"), kind: "line", onPress: () => setShowQr(false) }] : [];
-    if (phase === "over") return [{ label: t("pay.bill.newQr"), onPress: () => void newQr() }, backToPay];
-    if (phase === "paid") return [{ label: t("pay.bill.done"), onPress: onClose }, ...(receiptId ? [{ label: t("pay.bill.seeTicket"), kind: "line" as const, onPress: () => openReceipt(receiptId) }] : [])];
+    if (phase === "writing") return [{ label: t("pay.bill.myQr"), kind: "line", onPress: () => { setQrAt(changeKey); void mint(); } }];
+    if (phase === "over") return [{ label: t("pay.bill.newQr"), onPress: () => void newQr() }, { label: t("pay.backToPay"), kind: "line", onPress: onClose }];
+    if (phase === "paid" && bill) {
+      return [
+        { label: t("pay.bill.done"), onPress: onClose },
+        { label: t("pay.bill.share"), kind: "line", onPress: () => void Share.share({ message: receiptText(bill, card, t) }).catch(() => undefined) },
+      ];
+    }
     if (phase === "confirming") {
       if (!bill || bill.checking || charged) return [];
       const sent = sentCardPays.get(bill.id);
-      const open = bankOpen === bill.id;
       // A phone that no longer holds the Pay it sent has no check to continue.
-      if (!open && (sent || slowFor !== bill.id)) return [];
+      if (!bankAsks && (sent || slowFor !== bill.id)) return [];
       return [
-        ...(open && sent ? [{ label: t("pay.choice.bankCheck"), disabled: busy !== null, onPress: () => void charge(sent) }] : []),
+        ...(bankAsks && sent ? [{ label: t("pay.choice.bankCheck"), disabled: busy !== null, onPress: () => void charge(sent) }] : []),
         { label: t("pay.choice.otherWay"), kind: "line" as const, busy: busy === "other_way", onPress: () => void otherWay(bill.id) },
       ];
     }
-    if (phase === "accepted") return [myQr];
-    if (phase === "sent" && quote && choice && !stale) {
+    if (phase === "sent" && quote && choice && !stale && !unanswered) {
+      const closed = now < armedAt || busy === "decline" || busy === "cancel";
+      if (atTable) {
+        return [
+          { label: t("pay.bill.iPaid"), busy: busy === "accept", disabled: closed, onPress: () => void answer("accept") },
+          { label: t("pay.bill.changeMethod"), kind: "line", disabled: busy !== null, onPress: changeMethod },
+        ];
+      }
       return [{
         label: charged ? t("pay.bill.paying", { amount: money(quote.outsideCents) }) : choice.button,
         spoken: choice.ask === "credits" ? t("pay.code.useCreditsLabel", { amount: money(quote.creditCents) }) : undefined,
         busy: charged || busy === "accept",
-        disabled: now < armedAt || busy === "decline" || busy === "cancel" || !choice.send,
+        disabled: closed || !choice.send,
         onPress: pay,
       }];
     }
     return [];
   })();
-  // THE HEADER FOLLOWS THE BILL: a live bill shows its clock and Cancel asks,
-  // then ends it, on the QR too; with no live bill Cancel closes the page. A
-  // payment on its way is never cancelled: Close leaves it running.
-  const leave = phase === "paid" || phase === "over" ? null
-    : phase === "confirming" || charged || choice?.locked ? { label: t("pay.bill.close"), onPress: onClose }
+  // CANCEL while nothing is paid: on the QR, the amount, the method and a
+  // wrong amount. A live bill asks first, then ends for both; with none the
+  // page closes. From Cash pay on there is no way out but the buttons, except
+  // Close on a payment that is taking long: it goes on without the screen.
+  const stuck = phase === "confirming" && !!bill && (bill.checking || slowFor === bill.id);
+  const leave = stuck || lostAsk ? { label: t("pay.bill.close"), onPress: onClose }
+    : phase === "paid" || phase === "over" || phase === "accepted" || phase === "confirming" || atTable || charged || unanswered ? null
     : cancelling ? { label: t("pay.bill.cancelling"), disabled: true, onPress: onClose }
     : cancellable ? { label: t("pay.bill.cancel"), spoken: t("pay.code.cancelLabel"), onPress: () => setCancelOpen(true) }
     : { label: t("pay.bill.cancel"), onPress: onClose };
+  const timed = ticket && phase !== "qr" ? ticket : null;
+  // What an ended ticket gives back: the credits this phone saw on hold.
+  const back = over && held.includes(bill.id) && quote && quote.creditCents > 0 ? money(quote.creditCents) : null;
+  const why = !over ? ""
+    : ranOut(bill) ? t(back ? "pay.bill.timeOutBack" : "pay.bill.timeOut", { amount: back ?? "" })
+    : `${endedSentence(bill, locale)}${back ? ` ${t("pay.bill.creditsBack", { amount: back })}` : ""}`;
 
   return (
     <Screen
+      tint={colors.paper}
       header={
         <TaskHeader
           title={t("pay.payBill")}
           line={placeName}
           leave={leave}
-          right={ticket && !charged && !choice?.locked ? <Text role="taskClock" tone={ticket.warn ? "wait" : "ink"} accessibilityLabel={ticket.text}>{ticket.time}</Text> : null}
+          right={timed ? <Text role="taskClock" tone={timed.warn ? "wait" : "ink"} accessibilityLabel={timed.text}>{timed.time}</Text> : null}
           steps={over ? null : { names, at: stepAt, spoken: t("pay.strip.stepOf", { n: stepAt, count: String(names.length), name: names[stepAt - 1] }) }}
         />
       }
-      foot={<TaskFoot buttons={buttons} />}
+      foot={<TaskFoot box buttons={buttons} />}
     >
       {/* The waiter scans this screen: it never dims until the bill is paid. */}
       {phase === "paid" ? null : <Awake />}
       {notice ? <Notice notice={notice} /> : null}
-      {phase === "qr" ? <QrBox code={code} failed={failed && !code} waiting={bill?.state === "open"} credits={here && (here.available_cents ?? 0) > 0 ? moneyLabel(here.available_cents ?? 0, here.currency ?? "mxn") : null} onRetry={() => void mint()} /> : null}
+      {phase === "qr" ? <QrBox code={code} failed={failed && !code} credits={here && (here.available_cents ?? 0) > 0 ? moneyLabel(here.available_cents ?? 0, here.currency ?? "mxn") : null} onRetry={() => void mint()} /> : null}
       {phase === "qr" && placeId === "" && !bill ? <YourCredits places={places.data ?? []} /> : null}
-      {phase === "writing" && preview ? <TypingBox typing={preview} currency={currency} /> : null}
-      {/* No fresh read: the total on the phone may be old, so it is not shown.
-          A payment with no answer yet says what it was. */}
-      {stale && bill && (phase === "sent" || phase === "accepted") ? <BigBox busy title={choice?.locked ? "Confirming…" : t("pay.reconnecting")} amount={choice?.locked && quote ? money(quote.outsideCents) : null} line={null} /> : null}
-      {phase === "declined" && bill ? (
-        <Sides
-          rows={[
-            { done: true, title: t("pay.bill.askedFix"), line: bill.billCents ? money(bill.billCents + bill.tipCents) : null },
-            { done: false, title: t("pay.bill.waitingFix"), line: took !== null && took > 0 ? t("pay.code.declinedTook", { amount: money(took) }) : t("pay.code.declinedBody") },
-          ]}
+      {phase === "writing" ? (
+        <Stage
+          kicker={t("pay.bill.typing")}
+          amount={money((preview?.billCents ?? 0) + (preview?.tipCents ?? 0))}
+          line={t(preview && preview.tipCents > 0 ? "pay.bill.withTip" : "pay.bill.noTip", { bill: money(preview?.billCents ?? 0), tip: money(preview?.tipCents ?? 0) })}
         />
       ) : null}
-      {phase === "sent" && bill && quote && choice && !stale ? (
+      {phase === "declined" && bill ? <Stage waiting title={t("pay.bill.askedFix")} amount={bill.billCents ? money(bill.billCents + bill.tipCents) : null} line={t("pay.bill.fixing")} /> : null}
+      {/* No answer to a card payment: what it was, and that nobody pays again. */}
+      {unanswered ? <Stage waiting title={t("pay.bill.checking")} amount={owed} line={choice?.message?.text ?? null} /> : null}
+      {/* No fresh read: the total on the phone may be old, so it is not shown. */}
+      {phase === "sent" && stale && !unanswered ? <Stage waiting title={t("pay.reconnecting")} amount={null} /> : null}
+      {atTable && !stale && !unanswered ? (
+        <Stage title={t(bill?.notReceived ? "pay.bill.notReceived" : "pay.bill.payWaiter")} amount={owed} line={t(bill?.notReceived ? "pay.bill.payAgain" : "pay.choice.cashOrTerminal")} />
+      ) : null}
+      {phase === "sent" && bill && asked && choice && !stale && !atTable && !unanswered ? (
         <>
-          <BillLines bill={bill} />
+          <BillLines
+            bill={asked}
+            credits={bill.quote?.creditCents ?? 0}
+            using={useCredits}
+            locked={busy !== null || offer.processing}
+            onUse={() => {
+              const off = useCredits ? billId : null;
+              creditsOffBill.set(off);
+              setCreditsOff(off);
+            }}
+          />
           <HowToPay
             choice={choice}
-            left={placeCredits !== null && placeCredits > quote.creditCents ? t("pay.bill.leftNext", { amount: money(placeCredits - quote.creditCents) }) : null}
             currency={currency}
             busy={busy !== null}
             onPick={(pick) => remember({ type: "tap", pick })}
@@ -620,35 +679,23 @@ export function CodeScreen({
             onRetry={cards.refetch}
             onAdd={addCard}
           />
-          <PrepayLine key={billId} offer={offer} place={placeName ?? t("pay.code.aPlace")} outsideCents={quote.outsideCents} />
+          <PrepayLine key={billId} offer={offer} place={placeName ?? t("pay.code.aPlace")} outsideCents={choice.cents} />
           <Links
             links={[
-              { label: t("pay.bill.wrongAmount"), disabled: busy !== null || choice.locked, onPress: () => void answer("decline") },
-              { label: t("pay.bill.notMine"), disabled: busy !== null || choice.locked, onPress: () => setNotMineOpen(true) },
+              { label: t("pay.bill.wrongAmount"), disabled: busy !== null, onPress: () => void answer("decline") },
+              { label: t("pay.bill.notMine"), disabled: busy !== null, onPress: () => setNotMineOpen(true) },
             ]}
           />
         </>
       ) : null}
-      {phase === "accepted" && bill && quote && !stale ? (
-        <>
-          {quote.outsideCents > 0
-            ? <BigBox title={t("pay.bill.waiterTakes")} amount={money(quote.outsideCents)} line={t("pay.bill.cashOrTheirs")} />
-            : <BigBox title={t("pay.bill.creditsPay")} amount={money(quote.creditCents)} line={t("pay.bill.nothingElse")} />}
-          <Sides
-            rows={[
-              { done: true, title: t("pay.bill.youSaidYes"), line: quote.creditCents > 0 ? t("pay.bill.onHold", { amount: money(quote.creditCents) }) : null },
-              bill.waiterReady
-                ? { done: true, title: t("pay.bill.waiterYes"), line: null }
-                : { done: false, title: t("pay.code.waitingWaiter"), line: t("pay.bill.ifLeft") },
-            ]}
-          />
-        </>
-      ) : null}
+      {phase === "accepted" ? <Stage waiting title={t("pay.bill.youPaid")} amount={owed} line={t("pay.code.waitingWaiter")} /> : null}
       {phase === "confirming" && bill ? (
-        <BigBox busy title="Confirming…" amount={quote ? money(quote.outsideCents > 0 ? quote.outsideCents : quote.creditCents) : null} line={bill.checking ? null : t(slowFor === bill.id ? "pay.guest.slow" : CONFIRMING_LINE)} />
+        bankAsks && !charged
+          ? <Stage title={t("pay.bill.bankTitle")} amount={owed} line={t("pay.bill.bankLine")} />
+          : <Stage waiting title={t("pay.bill.checking")} amount={owed} line={t(bill.checking ? CHECKING_LINE : slowFor === bill.id ? "pay.guest.slow" : "pay.choice.lost")} />
       ) : null}
-      {phase === "paid" && bill ? <PaidPage bill={bill} card={paidWith?.billId === bill.id ? paidWith.card : null} left={leftAfter?.billId === bill.id ? leftAfter.text : null} /> : null}
-      {over && bill ? <EndedPage bill={bill} back={held.includes(bill.id)} heading={endedHeading} why={endedSentence(bill, locale)} /> : null}
+      {phase === "paid" && bill ? <PaidPage bill={bill} card={card} left={leftAfter?.billId === bill.id ? leftAfter.text : null} /> : null}
+      {over ? <EndedPage why={why} already={maybePaidAtTable(bill) ? t("pay.bill.alreadyPaid") : null} heading={endedHeading} /> : null}
       {/* A Prepay still running when the bill window ended stays on screen
           (MESITA-6292). */}
       {phase !== "sent" && offer.processing ? <PrepayLine offer={offer} place={placeName ?? t("pay.code.aPlace")} outsideCents={0} /> : null}
@@ -671,7 +718,7 @@ export function CodeScreen({
         />
       ) : null}
       {bill?.testMode ? <FootLine>{t("me.methods.testMode")}</FootLine> : null}
-      <Ask open={cancelOpen && cancellable} title={t("pay.code.cancelTitle")} body={t(bill?.state === "accepted" ? "pay.code.cancelBodyHeld" : "pay.code.cancelBody")} keep="Keep ticket" go="Cancel ticket" busy={cancelling} onKeep={() => setCancelOpen(false)} onGo={() => void cancelTicket()} />
+      <Ask open={cancelOpen && cancellable} title={t("pay.code.cancelTitle")} body={t("pay.code.cancelBody")} keep="Keep ticket" go="Cancel ticket" busy={cancelling} onKeep={() => setCancelOpen(false)} onGo={() => void cancelTicket()} />
       <Ask open={notMineOpen && phase === "sent"} title={t("pay.bill.notMineTitle")} body={t("pay.bill.notMineBody", { place: placeName ?? t("pay.code.aPlace"), amount: money((bill?.billCents ?? 0) + (bill?.tipCents ?? 0)) })} keep={t("pay.bill.notMineKeep")} go={t("pay.bill.notMine")} busy={busy === "decline"} onKeep={() => setNotMineOpen(false)} onGo={() => void answer("not_mine")} />
     </Screen>
   );
@@ -694,6 +741,7 @@ function Ask({ open, title, body, keep, go, busy, onKeep, onGo }: { open: boolea
   );
 }
 
-/** The four steps: QR · Bill · Payment · Receipt, in the guest's language and
- *  spoken in it (MESITA-5954); "QR" stays. */
-const STEP_KEYS = ["QR", "pay.strip.bill", "pay.strip.payment", "pay.strip.receipt"] as const;
+/** The five steps, in the guest's language and spoken in it (MESITA-5954);
+ *  "QR" stays. Always all five: a card skips Cash pay, it never shortens the
+ *  bar (Pato, MESITA-7096). */
+const STEP_KEYS = ["QR", "pay.strip.amount", "pay.strip.method", "pay.strip.cash", "pay.strip.receipt"] as const;

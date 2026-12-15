@@ -1,6 +1,6 @@
 # The waiter's key and cancel
 
-A waiter has no account, no name and no code. The waiter's phone is paired with the place once, by its owner; on a paired phone the guest's QR is the key: scanning it gives the phone a short-lived scan token for that place, and the guest's own Pay is the check on every bill. This page covers paired phones, the scan token, how Mesita signs every waiter of a place out, the "Is this your guest?" step, and how a waiter cancels with a reason. The page itself is [Mesita Service, the waiter's page](mesita-service.md).
+A waiter has no account, no name and no code. The waiter's phone is paired with the place once, by its owner; on a paired phone the guest's QR is the key: scanning it gives the phone a short-lived scan token for that place, and the guest's own answer is the check on every bill. This page covers paired phones, the scan token, how Mesita signs every waiter of a place out, and how a waiter cancels with a reason. The page itself is [Mesita Service, the waiter's page](mesita-service.md).
 
 ## Paired waiter phones
 
@@ -23,16 +23,12 @@ Every other `service-*` door reads the token (`billStaff`). A wrong shape, place
 
 The place's epoch is `place_scan_epochs.epoch` (one row per place; none reads 0; RLS on, no policy, service role only), read by `readScanEpoch` at every sign-in and every waiter call. It is the off switch. Removing a paired phone in Business bumps it (`business-waiter-phone-remove`); Mesita staff can also sign every waiter of a place out by calling `place_scan_epoch_bump(place, by)` in SQL with the service role (not granted to `anon` or `authenticated`). It is a single upsert, so two bumps at once both count; a place that is gone answers null and writes nothing. Every token minted before the bump is refused; a paired phone signs in again on its own, a removed one cannot. Bills already open are untouched.
 
-## "Is this your guest?"
-
-The scan opens one screen with the guest's photo and first name, "Yes, this is my guest" beside "Not this guest" (`GuestCheck` in `apps/web-service/src/components/BillEntry.tsx`). Yes opens the amount. "Not this guest" cancels at once through `service-bill-close` with the reason `not_same_person`, with no picker. Every checkout asks it; no switch skips it.
-
 ## Cancelling with a reason
 
-On `/pay/<token>` and `/bill/<id>`, the ✕ (and Cancel on the Payment screen) opens one picker, `CancelPicker` in `apps/web-service/src/components/TicketClock.tsx`: the six waiter reasons (`WAITER_CANCEL_REASONS` in the ticket catalog) as six large buttons, two to a row:
+On `/pay/<token>` and `/bill/<id>`, the ✕ opens one picker, `CancelPicker` in `apps/web-service/src/components/TicketClock.tsx`: the six waiter reasons (`WAITER_CANCEL_REASONS` in the ticket catalog) as six large buttons, two to a row:
 
 Not the same person · Wrong amount · Guest left · Technical problem · Guest asked to cancel · Other
 
 One tap cancels through `service-bill-close` with `action: "cancel"` and that `reason`. Other opens one optional note of at most 140 characters (`WAITER_CANCEL_NOTE_MAX`) and Cancel checkout; the note is offered nowhere else, trimmed, and sent only when not blank. Keep going closes the picker and cancels nothing. `closeBill` in `src/lib/bill-api.ts` takes the reason as a required argument, so no cancel leaves the page without one, and the server refuses a cancel with none ([Visit cancel reasons](visit-cancel-reasons.md)).
 
-The waiter's ended screen is a full red "Checkout ended" page: the stored reason in staff words ("Guest disconnected", "Wrong amount"), "nothing was charged", a line to scan the guest's QR again, and Send again. After "Not this guest" on `/pay/<token>` the page shows its own red "Checkout ended" with that reason. The guest's red screen says it in guest words. The staff labels are web-service's `reason.*` keys, read by `reasonLabel` in `apps/web-service/src/i18n/words.ts`, in English, Spanish or Portuguese by the browser's language ([Languages](../languages/README.md)).
+The waiter's ended screen has a red "Checkout ended" box: the stored reason in staff words ("Guest disconnected", "Wrong amount"), "Mesita charged nothing.", and Send again under it. The guest's red screen says it in guest words. The staff labels are web-service's `reason.*` keys, read by `reasonLabel` in `apps/web-service/src/i18n/words.ts`, in English, Spanish or Portuguese by the browser's language ([Languages](../languages/README.md)).

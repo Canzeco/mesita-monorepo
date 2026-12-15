@@ -9,7 +9,7 @@ import type { BillRow } from "./pay-bill.ts";
 const QUIET_SHOWN_SECONDS = 20;
 
 type QuietBill =
-  & Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">
+  & Pick<BillRow, "status" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">
   & Partial<Pick<BillRow, "charging_at" | "ending_at" | "guest_away_until" | "waiter_away_until">>;
 
 /** When the OTHER side's silence started, as `viewer` judges it, in ms; null
@@ -21,9 +21,10 @@ export function quietSince(b: QuietBill, viewer: "guest" | "waiter"): number | n
   if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
   // Before Send (and while a decline is fixed) only the waiter is watched.
   if (viewer === "waiter" && (b.status === "open" || b.status === "declined")) return null;
-  // A side that gave its half may put the phone away.
+  // A side that gave its half may put the phone away: the guest from their Pay
+  // on, the waiter from Send on (MESITA-7096). The clock still ends it.
   if (viewer === "waiter" && b.status === "accepted") return null;
-  if (viewer === "guest" && b.received_version !== null && b.received_version === b.version) return null;
+  if (viewer === "guest" && (b.status === "sent" || b.status === "accepted")) return null;
   const seen = viewer === "guest" ? b.waiter_seen_at : b.guest_seen_at;
   const away = viewer === "guest" ? b.waiter_away_until : b.guest_away_until;
   const changed = Date.parse(b.updated_at);

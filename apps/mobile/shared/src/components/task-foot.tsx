@@ -20,6 +20,9 @@ export type FootButton = {
 };
 
 export type TaskFootProps = {
+  /** Pay Bill's buttons (MESITA-7096): a rounded box, grey while closed, with
+   *  no line over them. */
+  box?: boolean;
   /** At most two, the answer to what the page asks first. */
   buttons?: readonly FootButton[];
   /** Why the first button is closed, in words, over it. */
@@ -35,17 +38,18 @@ export type TaskFootProps = {
  *
  *    <TaskFoot buttons={[{ label: "Done", onPress }]} />
  */
-export function TaskFoot({ buttons = [], why, wrong, back }: TaskFootProps) {
+export function TaskFoot({ buttons = [], why, wrong, back, box = false }: TaskFootProps) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   if (buttons.length === 0) return <View style={{ height: keyboard > 0 ? 0 : insets.bottom }} />;
   return (
-    <View style={[styles.foot, { paddingBottom: space.md + (keyboard > 0 ? 0 : insets.bottom) }]}>
+    <View style={[styles.foot, box && styles.plain, { paddingBottom: space.md + (keyboard > 0 ? 0 : insets.bottom) }]}>
       {wrong ? <Text role="small" tone="danger" accessibilityRole="alert" style={styles.why}>{wrong}</Text> : null}
       {why ? <Text role="small" tone="muted" style={styles.why}>{why}</Text> : null}
       {buttons.map((button, i) => {
         const off = button.busy === true || button.disabled === true;
         const line = button.kind === "line";
+        const closed = box && button.disabled === true && !button.busy;
         const body = (
           <Pressable
             key={i}
@@ -57,10 +61,10 @@ export function TaskFoot({ buttons = [], why, wrong, back }: TaskFootProps) {
               void Haptics.selectionAsync().catch(() => undefined);
               button.onPress();
             }}
-            style={({ pressed }) => [styles.button, line ? styles.line : button.kind === "reserve" ? styles.reserve : styles.main, i === 0 && back ? styles.beside : null, button.disabled && styles.off, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.button, line ? styles.line : button.kind === "reserve" ? styles.reserve : styles.main, box && styles.box, i === 0 && back ? styles.beside : null, closed ? styles.closed : button.disabled && styles.off, pressed && pressedStyle]}
           >
             {button.busy ? <Spinner onInk={!line} /> : null}
-            <Text role="payLine" tone={line ? "ink" : "onPayBill"} style={styles.word}>{button.label}</Text>
+            <Text role="payLine" tone={closed ? "muted" : line ? "ink" : "onPayBill"} style={styles.word}>{button.label}</Text>
           </Pressable>
         );
         return i === 0 && back ? (
@@ -78,6 +82,9 @@ export function TaskFoot({ buttons = [], why, wrong, back }: TaskFootProps) {
 
 const styles = StyleSheet.create({
   foot: { gap: space.sm, paddingTop: space.md, paddingHorizontal: space.lg, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
+  plain: { borderTopWidth: 0 },
+  box: { minHeight: 52, borderRadius: radius.lg },
+  closed: { backgroundColor: colors.fill },
   why: { textAlign: "center" },
   button: { minHeight: 48, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.full },
   main: { backgroundColor: colors.payBill },

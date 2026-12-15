@@ -134,18 +134,19 @@ select is((select pg_temp.take(id)->>'outcome' from s where k = 'one'), 'paid', 
 select is(pg_temp.spends(1) || ' ' || pg_temp.outstanding(), '1|-12345 31655', 'and spends nothing more');
 
 -- ── 2. A hold that is freed moves nothing ──
-insert into s select 'two', pg_temp.sent(1, 2, 5000, 0);
-select is((select pg_temp.pay(1, id)->>'status' from s where k = 'two'), 'opening', 'a credits-only bill is held');
+insert into s select 'two', pg_temp.sent(1, 2, 5000, 500);
+select is((select pg_temp.pay(1, id)->>'status' from s where k = 'two'), 'due', 'credit for the bill and a tip for the table: held');
 select is(pg_temp.balance(1), '9655|0|5000|4655', 'MX$50 held');
 select is((select pg_temp.guest_ends(1, id)->>'outcome' from s where k = 'two'), 'ended', 'the guest ends it');
 select is(pg_temp.balance(1), '9655|0|0|9655', 'the hold is free: the balance is what it was');
 select is(pg_temp.spends(1) || ' ' || pg_temp.outstanding() || ' ' || pg_temp.chain()::text, '1|-12345 31655 {2655,29000}',
   'no spend, the same outstanding, the same chain');
 
--- ── 3. Receive then Pay: a bill larger than the balance spends all of it ──
+-- ── 3. A bill larger than the balance spends all of it ──
 insert into s select 'three', pg_temp.sent(1, 3, 20000, 0);
-select is((select pg_temp.take(id)->>'outcome' from s where k = 'three'), 'ready', 'the waiter taps first');
-select is((select pg_temp.pay(1, id)->>'status' from s where k = 'three'), 'closed', 'the guest''s Pay closes it');
+select is((select pg_temp.take(id)->>'code' from s where k = 'three'), 'not_accepted', 'no Receive before the guest paid (MESITA-7096)');
+select is((select (pg_temp.pay(1, id)->>'status') || ' ' || (pg_temp.take(id)->>'outcome') from s where k = 'three'), 'due paid',
+  'the guest pays, then the waiter receives');
 select is((select pg_temp.bill(id) from s where k = 'three'), 'paid|cash|9655|10345', 'MX$96.55 in credits, MX$103.45 outside');
 select is(pg_temp.balance(1) || ' ' || pg_temp.spends(1), '0|0|0|0 2|-22000', 'the balance is spent to the cent');
 select is(pg_temp.outstanding(), 22000, 'the outstanding is what the other guest holds');
@@ -154,8 +155,8 @@ select is(pg_temp.links(1, array['spend']), '1:-15000 2:-7000', 'the guest''s tw
 
 -- ── 4. The older line is empty: a spend repays the next one ──
 insert into s select 'four', pg_temp.sent(2, 1, 10000, 0);
-select is((select (pg_temp.pay(2, id)->>'status') || ' ' || (pg_temp.take(id)->>'outcome') from s where k = 'four'),
-  'opening paid', 'the other guest pays MX$100 with credits');
+select is((select pg_temp.pay(2, id)->>'status' from s where k = 'four'),
+  'closed', 'the other guest pays MX$100 with credits: one tap, no Receive (MESITA-7096)');
 select is(pg_temp.balance(2) || ' ' || pg_temp.outstanding() || ' ' || pg_temp.chain()::text, '12000|0|0|12000 12000 {0,12000}',
   'balance and outstanding drop by MX$100, off the newer line');
 select is(pg_temp.links(2, array['spend']), '2:-10000', 'and the spend names it');
