@@ -18,8 +18,8 @@ Mesita paying Stripe's card fee needs the place's account created with `fees.pay
 
 A full refund Mesita makes returns the 10% too (`refund_application_fee` on a marked row, `refundPurchase`); a partial refund returns Stripe's proportional share. What Stripe returned is written as `fee_refunded_cents`. A refund the place makes on its own Stripe dashboard and a lost dispute return no fee.
 
-## What went
+## No monthly fee
 
-Until MESITA-6768 the 10% was owed and charged once a month to a card the place kept with Mesita (`cron-bid-fee-charge`, `business-fee-card-setup`, `business-fee-card-sync`, the `bid_fee_charge` flag), and an unpaid charge paused the place's bids. All of it is gone: `wallet_bid_open` no longer checks a fee, and the place screen no longer hides Bid Credits for one. The monthly tables, empty, were dropped by MESITA-6815.
+The 10% is taken on the charge and nowhere else. No card is kept with Mesita for fees, nothing is billed monthly, `wallet_bid_open` checks no fee, and the place screen never hides Bid Credits for one.
 
-Tests: `bid-charge.test.ts` (the 10% on the charge with collection on, none off), `money-admin.test.ts` (a full refund returns it), `fee.test.ts` (the monthly path stays gone).
+Tests: `bid-charge.test.ts` (the 10% on the charge with collection on, none off), `money-admin.test.ts` (a full refund returns it), `fee.test.ts` (no monthly fee function, door or job exists).
