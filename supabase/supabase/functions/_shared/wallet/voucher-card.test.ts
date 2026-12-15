@@ -8,7 +8,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "../bills/tab-card.ts";
-import { replayStatus, runVoucherCard, threeDSecureFor, voucherBuyGate } from "./voucher-card.ts";
+import { runVoucherCard } from "./voucher-card.ts";
+import { replayStatus, threeDSecureFor, voucherBuyGate } from "./voucher-card-gates.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };

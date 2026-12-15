@@ -108,8 +108,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card.ts";
-import { parseBasket, parseOrigin } from "../_shared/wallet/vouchers.ts";
+import { expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
+import { parseBasket, parseOrigin } from "../_shared/wallet/voucher-basket.ts";
 import { buyVoucher } from "../_shared/wallet/voucher-buy.ts";
 
 serveJson("consumer-voucher-buy", async (req) => {

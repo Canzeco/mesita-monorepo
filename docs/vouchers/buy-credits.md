@@ -16,7 +16,7 @@ A guest buys vouchers in the phone app, one charge per basket, on the place's ow
 2. **The place is active** (else 404).
 3. **The replay.** The same `request_id` again (a retry after a lost answer, or after a bank check) runs no other gate: it reads where its PaymentIntent stands and answers that. It never opens a second charge.
 4. **The express kill switch**: with `money_config.express_wallets` empty, an express buy answers 409 `disabled`.
-5. **Each voucher's offer gates** (`buyRefusal` in `_shared/wallet/vouchers.ts`): off sale or switched off (`not_available`), no Stripe account (`no_account`), the place's currency not sold or its account settling in another (`currency_mismatch`), Mesita's buying pause (`paused`), below Stripe's minimum (`below_minimum`).
+5. **Each voucher's offer gates** (`buyRefusal` in `_shared/wallet/voucher-open.ts`): off sale or switched off (`not_available`), no Stripe account (`no_account`), the place's currency not sold or its account settling in another (`currency_mismatch`), Mesita's buying pause (`paused`), below Stripe's minimum (`below_minimum`).
 6. **Prices as shown**: any line whose `expected_cents` differs from today's price and credit answers 409 `price_changed` with the current lines.
 7. **The daily limit**: one slot of the guest's voucher purchases for a rolling 24 hours (`voucher_buys_per_guest_day` in `app_limits`, a tunable on Admin › Limits). Past it, 429 `daily_limit` with `retry_at`, and the app says when buying opens again. A tap that ends with no purchase row of its own gives its slot back.
 8. **The card is the guest's own**, saved on their Stripe customer (404 `card_not_found` otherwise).

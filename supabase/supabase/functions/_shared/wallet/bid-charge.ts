@@ -53,7 +53,7 @@ import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/s
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { availableAtFor } from "./wallet.ts";
 import { storedStatus } from "./voucher-purchase.ts";
-import { inFlight } from "./voucher-card.ts";
+import { inFlight } from "./voucher-card-gates.ts";
 
 type BidChargeOutcome =
   | { outcome: "succeeded"; payment_intent_id: string }

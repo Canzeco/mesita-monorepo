@@ -35,7 +35,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { parseBasket } from "../_shared/wallet/vouchers.ts";
+import { parseBasket } from "../_shared/wallet/voucher-basket.ts";
 import { expressPaySetup } from "../_shared/wallet/express-setup.ts";
 
 serveJson("consumer-express-pay-setup", async (req) => {

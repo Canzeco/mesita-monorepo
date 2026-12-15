@@ -6,7 +6,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { cancelPurchase, intentStatus, purchaseStatus, purchaseTicketStatus, storedPurchaseStatus, storedStatus } from "./voucher-purchase.ts";
-import { replayStatus } from "./voucher-card.ts";
+import { replayStatus } from "./voucher-card-gates.ts";
 import { STORED_STATUSES } from "../tickets/catalog.ts";
 
 const ID = "33333333-3333-4333-8333-333333333333";

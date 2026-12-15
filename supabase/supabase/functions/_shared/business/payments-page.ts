@@ -10,7 +10,8 @@ import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integratio
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
-import { catalogLines, readPlaceOutstanding, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
+import { catalogLines, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
+import { readPlaceOutstanding } from "../wallet/voucher-limit.ts";
 import { placeFeeBps, saleSplit } from "../wallet/fee.ts";
 import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";

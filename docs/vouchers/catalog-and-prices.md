@@ -10,7 +10,7 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 | Big | `voucher_5000` | MX$2,000 · US$100 · CA$100 | +20% | MX$2,400 | 1 |
 
 - **Small** is a cheap first try. Its bonus lands three hours later, so it is spent on a return visit.
-- **Big** is the default pick on the Offers page and the voucher a place card previews. A charge holding a Big asks the bank for 3-D Secure (`threeDSecureFor` in `_shared/wallet/voucher-card.ts`). A guest who wants more buys again.
+- **Big** is the default pick on the Offers page and the voucher a place card previews. A charge holding a Big asks the bank for 3-D Secure (`threeDSecureFor` in `_shared/wallet/voucher-card-gates.ts`). A guest who wants more buys again.
 - **The keys keep older amounts in their names** (a renamed key resets live configuration). Every surface reads the size and price from the catalog, never the number in a key's name (`VOUCHER_SIZES` in `_shared/wallet/money.ts`).
 - **No fixed bonus sits above the bid floor** (20%, [Bids](../bids/README.md)): buying at once never pays more than waiting on a bid.
 - **The place's credit line caps the total.** Each voucher draws its face value on the place's lines; when the cheapest no longer fits, the place reads "Sold out" ([Credit lines › Capacity](../credit-lines/capacity.md)).
@@ -38,7 +38,7 @@ Until a place sells, the numbers are a guess: Admin › Payments shows what sell
 - **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big); Admin › Payments still shows a Medium box, and what it saves sells nowhere. `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's payment points) never counts it.
 - **Welcome** (`voucher_welcome`) is off sale. Its key stays only so Welcome purchases already in `wallet_purchases` still read. No app shows it, a buy answers 409 `not_available`, and it is no switch (400 `unknown_switch`); every answer that carries a place's settings names it false.
 - Both are in `OFF_SALE_VOUCHERS` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): no list shows them, no preview picks them, and the buy door refuses them whatever a stored switch says.
-- **Story and VIP** are retired keys (`RETIRED_VOUCHERS` in `vouchers.ts`): a buy naming one answers 409 `voucher_retired`.
+- **Story and VIP** are retired keys (`RETIRED_VOUCHERS` in `voucher-basket.ts`): a buy naming one answers 409 `voucher_retired`.
 
 ## The checkout copy
 

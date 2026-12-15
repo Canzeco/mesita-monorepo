@@ -1,0 +1,91 @@
+// The pure rules of a saved-card or express voucher buy (MESITA-3552,
+// MESITA-4384): the body's card gate, the replay's word for stored rows,
+// Stripe's in-flight answers, 3-D Secure, the charged card. Split from
+// voucher-card.ts (MESITA-7043).
+
+import { isPaymentMethodId } from "../bills/tab-card.ts";
+import { StripeError } from "../integrations/stripe/stripe.ts";
+import { storedStatus } from "./voucher-purchase.ts";
+
+/** MESITA-5906: the card a resumed purchase is charged on, as the guest
+ *  reads it (the brand and the last four digits). A twin opened with one
+ *  saved card and resumed by a tap with another is still charged on the
+ *  first: the answer names it. */
+export type ChargedCard = { brand: string; last4: string };
+
+/** Pure: the card a PaymentIntent read with `expand: ["payment_method"]`
+ *  charges, or null (not expanded, not a card, or no digits). */
+export function chargedCardOf(pi: Record<string, unknown> | null | undefined): ChargedCard | null {
+  const pm = pi?.payment_method;
+  if (!pm || typeof pm !== "object") return null;
+  const card = (pm as { card?: unknown }).card;
+  if (!card || typeof card !== "object") return null;
+  const { brand, last4 } = card as { brand?: unknown; last4?: unknown };
+  if (typeof last4 !== "string" || !/^\d{4}$/.test(last4)) return null;
+  return { brand: typeof brand === "string" && brand ? brand : "card", last4 };
+}
+
+/** The express/card choice of a buy body (MESITA-4384): exactly one of
+ *  `express: true` and `card_pm_id`. Pure. */
+export function expressBodyGate(body: Record<string, unknown>): { ok: true; express: boolean } | { ok: false; status: 400; code: "bad_body"; field: "express"; error: string } {
+  const hasCard = body.card_pm_id !== undefined && body.card_pm_id !== null && body.card_pm_id !== "";
+  const express = body.express === true;
+  if (body.express !== undefined && body.express !== null && body.express !== true && body.express !== false) {
+    return { ok: false, status: 400, code: "bad_body", field: "express", error: "express must be true or absent" };
+  }
+  if (express && hasCard) return { ok: false, status: 400, code: "bad_body", field: "express", error: "Send express or card_pm_id, not both" };
+  return { ok: true, express };
+}
+
+/** The card gate of a voucher buy (MESITA-4065: no Stripe page, a saved card
+ *  is required). Runs after the body shape and before any place, voucher or
+ *  row work, so a refusal writes nothing. An old bundle's `return_url` is
+ *  ignored; a malformed card id reads as a card that is not the guest's. */
+export function voucherBuyGate(
+  body: Record<string, unknown>,
+): { ok: true; cardPmId: string } | { ok: false; status: 404 | 409; code: "card_required" | "card_not_found"; error: string } {
+  const pm = body.card_pm_id;
+  if (pm === undefined || pm === null || pm === "") {
+    return { ok: false, status: 409, code: "card_required", error: "Add a card to buy credit." };
+  }
+  if (!isPaymentMethodId(pm)) {
+    return { ok: false, status: 404, code: "card_not_found", error: "That card is not saved on your account" };
+  }
+  return { ok: true, cardPmId: pm };
+}
+
+/** The twin request is still talking to Stripe under the same key (409
+ *  idempotency_key_in_use), or it already ran under that key with another
+ *  body (400 idempotency_error, MESITA-5608: the fee switch moved between
+ *  the two tries). Either way the purchase's PaymentIntent is the twin's:
+ *  the caller answers in_progress and releases nothing.
+ *
+ *  EVERY 400 idempotency_error reads as in progress, whatever differs in
+ *  the body (the fee, or any other drift between two tries of one tap); the
+ *  caller logs it as `key_mismatch` (MESITA-5838). Pure: no log here. */
+export function inFlight(err: unknown): "key_in_use" | "key_mismatch" | null {
+  if (!(err instanceof StripeError)) return null;
+  if (err.code === "idempotency_key_in_use" || err.httpStatus === 409) return "key_in_use";
+  return err.type === "idempotency_error" ? "key_mismatch" : null;
+}
+
+/** The same tap again, read from the stored rows alone, before Stripe
+ *  (MESITA-5629). One vocabulary: each row is read by voucher-purchase.ts's
+ *  storedStatus, the poll's own rule. `processing`: a row is under review
+ *  and was never paid (`needs_review`, `paid_at` null), so the purchase is
+ *  not bought and the screen waits; `paid`: every row was paid (paid,
+ *  refunded, partly refunded, or flagged after it was paid); null: Stripe
+ *  or the lead's status decides. Pure. */
+export function replayStatus(rows: ReadonlyArray<{ status: string; paid_at?: string | null }>): "paid" | "processing" | null {
+  const read = rows.map(storedStatus);
+  if (read.includes("processing")) return "processing";
+  return read.every((s) => s === "paid") ? "paid" : null;
+}
+
+/** MESITA-5134: a basket with a Big (MX$10,000) asks the card's bank for
+ *  3-D Secure, so a fraud chargeback on an authenticated payment moves to
+ *  the bank; the web finishes the challenge through the requires_action
+ *  path. Any other basket asks nothing extra. Pure. */
+export function threeDSecureFor(units: readonly (string | null)[]): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
+  return units.includes("voucher_5000") ? { payment_method_options: { card: { request_three_d_secure: "any" } } } : {};
+}

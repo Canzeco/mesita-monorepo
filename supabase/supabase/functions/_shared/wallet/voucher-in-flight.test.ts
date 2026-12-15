@@ -20,7 +20,8 @@ import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { runVoucherCard } from "./voucher-card.ts";
-import { buyRefusal, offerFrom } from "./vouchers.ts";
+import { offerFrom } from "./vouchers.ts";
+import { buyRefusal } from "./voucher-open.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a5647";
 const PURCHASE = "00000000-0000-4000-8000-0000000d5647";
