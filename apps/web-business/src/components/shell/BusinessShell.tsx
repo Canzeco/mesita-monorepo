@@ -15,8 +15,8 @@
 //     Activity's past Bids only with the `bids` flag. Card payments has no
 //     row (links reach it) and lights Payouts.
 //     Payments shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and wears a blue "Complete" box until then; the money
-//     pages stay locked until payments are on (MESITA-6729).
+//     (MESITA-6353) and wears a blue "Complete" box until then; every
+//     Activity row wears a padlock until then too (MESITA-7102).
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720), wearing
@@ -67,13 +67,14 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
+  PAYMENTS_LOCKED_TABS,
   PLACES,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
   type PlaceTab,
 } from "@/lib/routes";
-import { creditDecisionDot, needsOnboarding, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
+import { creditDecisionDot, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
 import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
 import { roleLabel } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
@@ -94,9 +95,9 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
-  /** MESITA-6729: the payments onboarding is unfinished (payments off, or no
-   *  credit line yet): Payments wears a blue "Complete" box. */
-  complete = false,
+  /** Payments were never turned on here: Payments wears a blue "Complete" box
+   *  (MESITA-6729) and every Activity row a padlock (MESITA-7102). */
+  locked = false,
   /** The Account row's face (MESITA-6846). */
   face: AccountFace | null = null,
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
@@ -116,7 +117,7 @@ function menu(
   const tab = (key: PlaceTab): Row => {
     const { label, icon } = PLACE_TAB_META[key];
     const href = placeId ? placeTabHref(placeId, key) : null;
-    return { key, label, icon, href, active: href ? under(href) : false };
+    return { key, label, icon, href, active: href ? under(href) : false, ...(locked && PAYMENTS_LOCKED_TABS.includes(key) ? { locked } : {}) };
   };
   const lit = (key: PlaceTab, also: readonly PlaceTab[]): Row => ({
     ...tab(key),
@@ -158,7 +159,7 @@ function menu(
             // else Connect Stripe's dot (MESITA-3384).
             {
               ...tab("payments"),
-              ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+              ...(creditDot ? { dot: creditDot } : locked ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
             },
             lit("general", UNDER_GENERAL),
             // Mesita staff only (MESITA-4534); the page 404s for anyone else.
@@ -201,8 +202,7 @@ export function BusinessShell({
   // count there and reads again as you leave).
   const onBidsPage = placeTabFromPathname(pathname, flags) === "bids";
   const liveBids = useLiveBids({ placeId, enabled: bids && !onBidsPage, intervalMs: BIDS_BADGE_POLL_MS });
-  const locked = usePaymentsLocked(placeId);
-  const complete = locked || needsOnboarding(placeId, mine?.onboarded);
+  const locked = usePaymentsLocked(placeId, mine?.onboarded);
   const { account, switcher, add, place } = menu(
     pathname,
     placeId,
@@ -211,7 +211,7 @@ export function BusinessShell({
     needsStripeConnect(placeId),
     creditDecisionDot(placeId),
     { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
-    complete,
+    locked,
     face,
   );
 

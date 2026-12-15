@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { cn } from "@/lib/utils";
 import type { AccountFace, Row } from "./shell-menu";
@@ -27,6 +28,7 @@ export function RailRow({ row }: { row: Row }) {
         </span>
       ) : null}
       {row.badge ? <StatusBox label={row.badge} color="blue" /> : null}
+      {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
@@ -47,7 +49,7 @@ export function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
+      aria-label={row.locked ? `${row.label}: locked` : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(
         ROW,

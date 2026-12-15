@@ -93,21 +93,12 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
  *  ONE-WAY (MESITA-5865): a place that has ever held an approved line stays
  *  onboarded; a line ended since, or a Stripe account that stopped charging,
  *  shows on the management view (the request button, the Connect Stripe
- *  dot, the payments lock), never as a way back to the steps. The one rule
- *  for the side menu and for Payments; derived on each read, never stored.
+ *  dot), never as a way back to the steps. The one rule for the side menu,
+ *  for Payments and for Activity's lock (MESITA-7102: a place that loses
+ *  Stripe or its credits still sees its guests, what it owes and what it was
+ *  paid); derived on each read, never stored.
  *  An unread step is unknown, never "no": it counts as onboarded, so a
  *  failed read cannot lock an owner out of the management view. */
 export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): boolean {
   return o.ever_approved_line !== false;
-}
-
-/** Payments on (MESITA-6729, Pato 2026-12-11): Stripe takes charges AND the
- *  Credit Account is signed. Until then the money pages (PAYMENTS_LOCKED_TABS)
- *  show one "Set up payments" panel and wear a lock; everything else opens on
- *  day one. Not one-way: a Stripe account that stops charging locks them
- *  again, while the signature stays done. Owning the place is a separate
- *  state this never touches. An unread step counts as on, so a failed read
- *  never locks an owner out. */
-export function paymentsOn(o: Pick<OnboardingState, "stripe_ready" | "credit_account_signed">): boolean {
-  return o.stripe_ready !== false && o.credit_account_signed !== false;
 }
