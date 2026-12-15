@@ -7,6 +7,8 @@
 // query a mode ran is a 502 (MESITA-2894).
 // Super-admin gated.
 //
+// Body: { input, sessionToken?, mode?: "fast" | "deep" (default deep) }
+//
 // Auth: caller's JWT email must be in public.super_admins.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
