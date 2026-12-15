@@ -18,6 +18,10 @@
 // PUT /user) it is the NEW number, also user.new_phone; user.phone is the old
 // one, or blank. Auth sends no sms_type (hookTargetPhone).
 // Response: always 200: {} | { error: { http_code, message } } — Auth shows the message.
+// http_code: 405 (not POST) · 500 (no SEND_SMS_HOOK_SECRET, env or hash
+// key) · 413 (body over 64 KB) · 401 bad signature · 400 (bad body, no
+// phone, code not 4-10 digits) · 409 replayed webhook-id · 403 country not
+// allowed · 429 a limit · 422 / 502 Twilio refused (4xx) / failed.
 // MESITA-5758: every code first takes a slot of sign_in_codes_per_phone_hour
 // for the number it goes to (Admin › Limits); refused, no SMS and a 429
 // saying when to try again (_shared/consumers/sign-in-code.ts).
