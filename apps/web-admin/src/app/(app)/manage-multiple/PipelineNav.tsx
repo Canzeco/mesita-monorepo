@@ -7,9 +7,9 @@ import { PIPELINE_STEPS } from "./pipeline";
 // another looking like the whole tool.
 //
 // top-0, NOT top-14: the mobile topbar is a sibling of the scrolling <main>,
-// not a row inside it, so `main`'s top already sits under the hamburger. The
-// 3.5rem offset it used to carry was measured against the window and opened a
-// 56px strip of bare background above the chips on every phone.
+// not a row inside it, so `main`'s top already sits under the hamburger. A
+// 3.5rem offset would be measured against the window and open a 56px strip of
+// bare background above the chips on every phone.
 //
 // OPAQUE, and it spans the column. `bg-background/90` is the page colour at
 // 90% over white cards: it read as a gap in the card rather than as a bar,

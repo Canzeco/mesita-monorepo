@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { FOCUS_RING_CLASS, OVERLAY_SURFACE_CLASS } from "./classes";
 import { INPUT_FRAME_CLASS } from "./ui/input";
 
-// RegionField (MESITA-3950, was components/CldrRegionInput): an optional
+// RegionField (MESITA-3950): an optional
 // ISO-3166-1 country for Google Places. Empty omits the param. Operators pick
 // a country by name; they do not memorize codes. Keyboard: arrows move the
 // highlight, Enter picks, Esc closes and returns focus to the trigger. The

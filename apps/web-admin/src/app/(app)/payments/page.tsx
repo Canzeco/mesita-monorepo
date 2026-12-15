@@ -100,8 +100,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
-  // THE ORDER (MESITA-5718, design pass; Prices since MESITA-6873, Adds and
-  // Premier since MESITA-6390): an open dispute first, then five groups, each
+  // THE ORDER (MESITA-5718): an open dispute first, then five groups, each
   // under its own small heading: the prices (the vouchers, Mesita's fee, the
   // price to add a place, Premier, the credit lines), what every place sells
   // (the catalog the prices make, what it costs a place, which voucher a
@@ -109,7 +108,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   // currencies), how it is going (sales, the Pay Bill offer, money issues),
   // and adds and Premier (adds per week, the funnels, Premier subscriptions).
   // The anchors (#money, #checkout-copy, #voucher-sales, #money-issues, ...)
-  // are unchanged.
+  // are stable: links elsewhere point at them.
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
@@ -119,7 +118,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
 
-      {/* PRICES (MESITA-6354, on this page since MESITA-6873): the vouchers,
+      {/* PRICES (MESITA-6354): the vouchers,
           Mesita's fee, the price to add a place, Premier, the credit lines. */}
       <Group id="payments-prices" title="Prices">
         {pricing.ok ? (
@@ -130,7 +129,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       </Group>
 
       <Group id="offers-sells" title="What every place sells">
-        {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
+        {/* Stage 1 of a place's Offers, editable (MESITA-4698). */}
         <VouchersCard res={res} rows={rows} />
         {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
             row (cashback_defaults) and the catalog's MXN prices, in the page. */}
@@ -145,7 +144,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             </ul>
           </SectionCard>
         ) : null}
-        {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
+        {/* THE PREVIEW ORDER, editable (MESITA-5134): Home's
             card, Search, the Wallet and the place screen show one voucher. */}
         <PreviewOrderCard
           initial={res.ok ? res.preview_order : null}

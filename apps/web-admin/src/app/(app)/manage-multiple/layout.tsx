@@ -5,8 +5,8 @@ import { PageContainer, PageHeader } from "@/components/admin-ui";
 // holds Enrich, Update and the visibility writes. The one-place sibling is
 // Single Place (/manage-single), which runs the same actions on one place.
 //
-// No umbrella word over the writes (MESITA-2096 retired "Crenup", which had
-// replaced "Intake"): each verb is its own box, and the header names them.
+// No umbrella word over the writes (MESITA-2096): each verb is its own box,
+// and the header names them.
 
 export default function ManageMultipleLayout({
   children,

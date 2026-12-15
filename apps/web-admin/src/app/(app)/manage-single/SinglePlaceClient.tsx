@@ -8,7 +8,7 @@
 // place and leaves the field open: no Google call, and the field is not an
 // autocomplete (MESITA-2172). Enter is the deep search. A hit
 // OPENS the place at
-// the place page, in the Business app since MESITA-3104.
+// the place page, in the Business app (MESITA-3104).
 // Create (from a Google Place ID, or a table row) and Enrich (a held row)
 // are the writes this page makes itself. Enrich is the one Enrich the Admin
 // card runs: the whole pipeline, replacing what it finds (MESITA-2799).

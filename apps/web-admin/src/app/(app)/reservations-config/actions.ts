@@ -9,8 +9,7 @@
 // needs-attention feed, which Logs renders (MESITA-4293). No client ever
 // touches the DB.
 //
-// The Playground actions that used to live here are gone with the Playground
-// itself (2026-07-27) — testing happens from the consumer app with test mode ON.
+// No Playground: testing happens from the consumer app with test mode ON.
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";

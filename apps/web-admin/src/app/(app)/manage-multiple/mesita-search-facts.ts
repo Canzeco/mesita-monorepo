@@ -8,8 +8,8 @@ export type Row = { key: string; googleId: string | null; hit: PlaceHit };
 
 // A fact this payload cannot answer is "unknown", NEVER false.
 //
-// The trailing branch used to `return false`, which meant a fact added to
-// GENERAL_STATE_FACTS compiled, rendered "no" on every row, and said so with
+// A trailing `return false` would let a fact added to GENERAL_STATE_FACTS
+// compile, render "no" on every row, and say so with
 // total confidence — a silent wrong answer with nothing to catch it. Owned
 // (MESITA-1608) is exactly that case here: admin-places-search reads the
 // `profiles` view, which carries no claim column, so this table genuinely
