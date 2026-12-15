@@ -1,12 +1,15 @@
 "use client";
 
-// Premier, a plan page (MESITA-6297, MESITA-6553): Free · Premier, stacked
-// full width at every width (MESITA-6954; Max is not sold or shown,
+// Premier, a plan page (MESITA-6297, MESITA-6553): Free · Premier, side
+// by side where the page has room, stacked where it doesn't (MESITA-7106,
+// Pato 2026-12-15: "keep two columns"; Max is not sold or shown,
 // MESITA-6696), no numbers on top (MESITA-6662, Pato: "don't show
 // analytics on premier"), each with its price, its perks and its button.
 // Free is white; Premier is the dark card (#141414) with a gold button
-// (Pato 2026-12-09: "dark and golden"); the current plan is marked. Under them the footnote ("… on Home and Search")
-// and the no-refunds line; then the Upgrade days, running and queued: a
+// (Pato 2026-12-09: "dark and golden"); the current plan is marked. Nothing is said twice: the header
+// says what Premier does, so under the cards there is only the no-refunds line
+// (or who buys Premier while this page sells nothing); then, when there are
+// any, the Upgrade days, running and queued: a
 // table from `sm`, one stacked row each below it, so nothing scrolls
 // sideways at 375 px.
 // Premier shows a place higher; guests see it marked Promoted, never a
@@ -183,10 +186,10 @@ export function PremierPanel({
         editor={data.role === "editor" || data.role === "viewer"}
         polling={polling}
         gaveUp={gaveUp}
-        footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}
+        footnote={sells ? null : t("premier.aboutGuests")}
       />
 
-      <UpgradesCard data={data} sells={sells} />
+      {data.upgrades.length > 0 ? <UpgradesCard data={data} /> : null}
     </div>
   );
 }

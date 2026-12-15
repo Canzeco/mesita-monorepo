@@ -1,13 +1,7 @@
 {
   "loadError": "Premier didn't load.",
-  "visibility0": "Shows up as usual",
-  "visibility1": "Shows up higher",
-  "visibility2": "Shows up highest",
   "noPlan": "No plan running.",
-  "aboutPlans": "Premier shows this place higher on Home and Search, marked Promoted.",
   "aboutGuests": "Anyone can buy Premier for this place in the Mesita app. Mesita never charges you.",
-  "noUpgrade": "No Premier running now.",
-  "noUpgradeShop": "No Premier running now.",
   "perYear": "per year",
   "forDays_one": "for {{count}} day",
   "forDays_other": "for {{count}} days",
@@ -55,7 +49,6 @@
   "currentPlan": "Current plan",
   "always": "always",
   "oneYear": "One payment. It doesn't renew.",
-  "freeNote": "Every place gets this",
   "feat": {
     "free": {
       "1": "Your profile: photos, menu, hours and reviews",

@@ -9,22 +9,23 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
-import { LEVEL_NAME, packLabel, REFUSED, visibility } from "./premier-plans";
+import { LEVEL_NAME, packLabel, REFUSED } from "./premier-plans";
 import { CurrentMark, Tier } from "./Tier";
 
 /** The pause after the last keystroke before a typed code is checked. */
 const CODE_PAUSE_MS = 450;
 
-/** What each plan gives, as checklist rows: [key, included]. The paid
+/** What each plan gives, as checklist rows. The paid
  *  levels (keyed pro and max, the catalog's names) name their perks only (MESITA-6553, Pato: "it's just publicity"). */
-const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
+const FEATURES: Record<"free" | "pro" | "max", string[]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
-  free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
-  pro: [1, 2, 3].map((n) => [`premier.feat.pro.${n}`, true]),
-  max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
+  free: [1, 2, 3, 4, 5, 6, 7].map((n) => `premier.feat.free.${n}`),
+  pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
+  max: [1, 2].map((n) => `premier.feat.max.${n}`),
 };
 
-/** The plans, stacked: Free (white) and Premier (the dark card with a gold
+/** The plans, side by side where the page has room and stacked where it
+ *  doesn't (MESITA-7106): Free (white) and Premier (the dark card with a gold
  *  button, MESITA-6553). Prices come from the owner's shop when it is open
  *  (`genesis_premier_plans`), else from the catalog; a plan the server
  *  offers gets its button, a refused one its reason, and without a shop the
@@ -42,7 +43,7 @@ export function PlanTiers({
   editor,
   polling,
   gaveUp,
-  footnote,
+  footnote = null,
 }: {
   placeId: string;
   flowId: string | null;
@@ -58,8 +59,8 @@ export function PlanTiers({
   editor: boolean;
   polling: boolean;
   gaveUp: boolean;
-  /** The line under the plans: what Pro and Max do, or who buys them. */
-  footnote: string;
+  /** The line under the plans while nothing is sold here: who buys them. */
+  footnote?: string | null;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -268,13 +269,14 @@ export function PlanTiers({
         </p>
       ) : null}
 
-      <ul className="flex flex-col gap-4 sm:gap-6">
+      {/* The cards share the list's rows, so the prices, the buttons and the
+          checklists line up across the two whatever each one says. */}
+      <div className="@container">
+      <ul className="grid gap-4 sm:gap-6 @2xl:grid-cols-2">
         <Tier
           name={t("premier.free")}
-          blurb={visibility(t, 0)}
           amount={moneyLabel(0, currency)}
           period={t("premier.always")}
-          note={t("premier.freeNote")}
           features={FEATURES.free}
           cta={level === 0 ? <CurrentMark /> : null}
         />
@@ -286,7 +288,6 @@ export function PlanTiers({
               key={tier}
               name={LEVEL_NAME[tier]}
               flag={level === tier ? t("premier.currentPlan") : null}
-              blurb={visibility(t, tier)}
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
@@ -299,12 +300,15 @@ export function PlanTiers({
           );
         })}
       </ul>
-
-      <div className="flex flex-col gap-2">
-        {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
-        <p className="text-muted-foreground text-sm">{footnote}</p>
-        {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
       </div>
+
+      {error || footnote || noRefund ? (
+        <div className="flex flex-col gap-2">
+          {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
+          {footnote ? <p className="text-muted-foreground text-sm">{footnote}</p> : null}
+          {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
+        </div>
+      ) : null}
 
       {showCode ? (
         <PlainCard title="Referral code">

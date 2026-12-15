@@ -30,11 +30,6 @@ export const REFUSED = new Set([
 
 type T = ReturnType<typeof useT>;
 
-/** The visibility a level gives, in the guest Upgrade's words (MESITA-3910). */
-export function visibility(t: T, level: 0 | 1 | 2): string {
-  return t(`premier.visibility${level}`);
-}
-
 /** The button's words (English) and the plan's period, from the server's
  *  kind: a new plan reads "per year" (or its days), an upgrade "the
  *  difference" with the same end date, a renewal its new end date. */
