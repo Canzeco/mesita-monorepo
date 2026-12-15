@@ -2,7 +2,7 @@ name: web
 
 # The four apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
-# runs web-admin, web-business and web-service too.
+# runs web-admin, web-landing, web-business and web-service too.
 on:
   push:
     branches: [main]
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   # The filter decides on a push to main too (against the commit before the
-  # push), so one app's merge does not build the other two.
+  # push), so one app's merge does not build the other three.
   changes:
     name: detect web changes
     runs-on: ubuntu-latest
