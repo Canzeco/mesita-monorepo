@@ -376,22 +376,15 @@ function addSiteLinks(
   }
 }
 
+/** The links on one page of the place's site, read with Firecrawl Scrape. Any
+ *  failure is no links. */
 async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: string): Promise<string[]> {
-  for (let attempt = 0; attempt < RATE_LIMIT_ATTEMPTS; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
-    try {
-      const res = await fetchImpl("https://api.firecrawl.dev/v2/scrape", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        // Social links live in the footer, which onlyMainContent would drop.
-        body: JSON.stringify({ url, formats: ["links"], onlyMainContent: false, timeout: 25000 }),
-        signal: ctrl.signal,
-      });
-      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
-        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
-        continue;
-      }
+  return await firecrawlPost<string[]>(fetchImpl, apiKey, {
+    endpoint: "scrape",
+    // Social links live in the footer, which onlyMainContent would drop.
+    body: { url, formats: ["links"], onlyMainContent: false, timeout: 25000 },
+    timeoutMs: 30000,
+    onAnswer: async (res) => {
       if (!res.ok) {
         console.error(`[links] firecrawl scrape ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
         return [];
@@ -402,15 +395,12 @@ async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: str
       charge("firecrawl", credits * FIRECRAWL_USD_PER_CREDIT, `scrape ${credits} credits`);
       const links = payload.data?.links;
       return Array.isArray(links) ? links.filter((link): link is string => typeof link === "string") : [];
-    } catch (err) {
-      const why = ctrl.signal.aborted ? "timeout after 30000ms" : errorMessage(err).slice(0, 200);
+    },
+    onThrow: (why) => {
       console.error(`[links] firecrawl scrape ${why}`);
       return [];
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  return [];
+    },
+  });
 }
 
 /** Firecrawl credits that must remain before a batch starts another wave. The
@@ -454,27 +444,22 @@ export function rateLimitWaitMs(body: string): number {
   return (seconds + 1) * 1000 + Math.floor(Math.random() * 1000);
 }
 
+type SearchRun = { hits: Hit[]; ok: boolean; noCredits?: boolean };
+
+/** One Firecrawl Search in the place's country. A 402 (no credits) is flagged so
+ *  the caller stops searching; any other failure is no hits. */
 async function firecrawlSearch(
   fetchImpl: FetchImpl,
   apiKey: string,
   query: string,
   limit: number,
   country: string | null,
-): Promise<{ hits: Hit[]; ok: boolean; noCredits?: boolean }> {
-  for (let attempt = 0; attempt < RATE_LIMIT_ATTEMPTS; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
-    try {
-      const res = await fetchImpl("https://api.firecrawl.dev/v2/search", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ query, limit, sources: [{ type: "web" }], ...(country ? { country } : {}) }),
-        signal: ctrl.signal,
-      });
-      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
-        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
-        continue;
-      }
+): Promise<SearchRun> {
+  return await firecrawlPost<SearchRun>(fetchImpl, apiKey, {
+    endpoint: "search",
+    body: { query, limit, sources: [{ type: "web" }], ...(country ? { country } : {}) },
+    timeoutMs: 20000,
+    onAnswer: async (res) => {
       if (!res.ok) {
         const body = (await res.text().catch(() => "")).slice(0, 200);
         console.error(`[links] firecrawl ${res.status} ${body}`);
@@ -484,17 +469,51 @@ async function firecrawlSearch(
       const credits = firecrawlCredits(payload, limit);
       charge("firecrawl", credits * FIRECRAWL_USD_PER_CREDIT, `search ${credits} credits`);
       return { hits: hitsFromFirecrawl(payload), ok: true };
-    } catch (err) {
-      const why = ctrl.signal.aborted
-        ? "timeout after 20000ms"
-        : errorMessage(err).slice(0, 200);
+    },
+    onThrow: (why) => {
       console.error(`[links] firecrawl ${why}`);
       return { hits: [], ok: false };
+    },
+  });
+}
+
+/** One POST to Firecrawl's v2 API. A 429 waits as long as Firecrawl asks and
+ *  retries, up to RATE_LIMIT_ATTEMPTS; the last answer, 429 or not, goes to
+ *  `onAnswer`. Each attempt has its own deadline, which also covers reading the
+ *  body in `onAnswer`. A throw (network, timeout, unreadable body) goes to
+ *  `onThrow` with why. */
+async function firecrawlPost<T>(
+  fetchImpl: FetchImpl,
+  apiKey: string,
+  call: {
+    endpoint: "search" | "scrape";
+    body: Record<string, unknown>;
+    timeoutMs: number;
+    onAnswer: (res: Response) => Promise<T>;
+    onThrow: (why: string) => T;
+  },
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), call.timeoutMs);
+    try {
+      const res = await fetchImpl(`https://api.firecrawl.dev/v2/${call.endpoint}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(call.body),
+        signal: ctrl.signal,
+      });
+      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
+        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
+        continue;
+      }
+      return await call.onAnswer(res);
+    } catch (err) {
+      return call.onThrow(ctrl.signal.aborted ? `timeout after ${call.timeoutMs}ms` : errorMessage(err).slice(0, 200));
     } finally {
       clearTimeout(timer);
     }
   }
-  return { hits: [], ok: false };
 }
 
 export function hitsFromFirecrawl(payload: unknown): Hit[] {
