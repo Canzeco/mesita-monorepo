@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Crown, Store } from "lucide-react";
 import type { PlaceDetail } from "@mesita/place-profile";
 
+import { isMesitaPlaceId } from "@/lib/place-route";
+
 import { GHOST } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
-import { businessClaimHref, isMesitaPlaceId, placeUpgradePath } from "./place-links";
+import { businessClaimHref, placeUpgradePath } from "./place-links";
 
 // THE THREE DOTS (MESITA-4621; on the web since MESITA-6437): Upgrade to
 // Premier, Claim this business, and Cancel. Both rows always show

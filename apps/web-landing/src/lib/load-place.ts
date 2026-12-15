@@ -4,6 +4,7 @@ import type { PlaceDetail } from "@mesita/place-profile";
 import { placeRowToDetail } from "@mesita/place-profile/map";
 
 import { EFError, invokeEF } from "@/lib/api/_invoke";
+import { placeHref } from "@/lib/place-route";
 import { safeDecode } from "@/lib/safe-decode";
 import { serverSupabase } from "@/lib/supabase/server";
 
@@ -38,11 +39,6 @@ const RESERVED_PLACE_SEGMENTS = new Set([
   "google",
   "open",
 ]);
-
-/** The place's address on the web, `/place/<id or slug>`. */
-function placeHref(idOrSlug: string): string {
-  return `/place/${encodeURIComponent(idOrSlug)}`;
-}
 
 /** The address an id or slug names, or null when it is no place address
  *  (empty, or a reserved route word). */

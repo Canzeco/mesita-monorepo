@@ -58,14 +58,6 @@ type ActivityFeedPage = {
   next: string | null;
 };
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Activity is recorded on Mesita places only; a Google-only card (`g:…`)
- *  has none. */
-export function isMesitaPlaceId(id: string): boolean {
-  return UUID_RE.test(id);
-}
-
 /** One page of Home › Social, or of one place's Social tab. */
 export async function apiListActivityFeed(
   client: SupabaseClient,

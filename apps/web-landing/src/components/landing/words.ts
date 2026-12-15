@@ -5,6 +5,7 @@ import {
   bidAmounts,
   GUEST_SOLUTIONS,
   MODULES,
+  pesos,
   PLACE_SOLUTIONS,
   type Solution,
 } from "@/components/landing/solutions";
@@ -22,9 +23,6 @@ import {
 // reads Créditos con Descuento in Spanish (MESITA-6561).
 
 export type LandingLang = "en" | "es";
-
-const pesos = (mult: number) =>
-  `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
 
 const GUEST_SOLUTIONS_ES: Solution[] = [
   {

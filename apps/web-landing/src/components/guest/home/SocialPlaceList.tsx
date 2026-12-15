@@ -6,7 +6,8 @@ import { Trans } from "react-i18next";
 import { usePlaceProfileT } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
-import { apiListActivityFeed, isMesitaPlaceId, type ActivityFeedItem } from "@/lib/api/activity";
+import { apiListActivityFeed, type ActivityFeedItem } from "@/lib/api/activity";
+import { isMesitaPlaceId } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 
 import { Face, feedWho, shortAgo } from "./SocialFeed";

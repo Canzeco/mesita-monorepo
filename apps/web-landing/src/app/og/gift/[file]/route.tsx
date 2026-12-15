@@ -1,8 +1,7 @@
 import { ImageResponse } from "next/og";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { getGiftPreview } from "@/lib/gift-preview";
-import { jpegResponse, loadGoogleFont } from "@/lib/og-draw";
-import { safeDecode } from "@/lib/safe-decode";
+import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // /og/gift/<token>.jpg — a gift link's card, the image /g/<token>'s link tags
@@ -40,17 +39,12 @@ function GiftBox() {
   );
 }
 
-/** The landing's own share card (app/opengraph-image.tsx). */
-function mesitaCard(req: Request): Response {
-  return Response.redirect(new URL("/opengraph-image", req.url), 302);
-}
-
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  const token = safeDecode(file).replace(/\.jpe?g$/i, "");
+  const token = cardKey(file);
   if (!token) return mesitaCard(req);
 
   const read = await getGiftPreview(serverSupabase(), token, 4000).catch(() => null);
