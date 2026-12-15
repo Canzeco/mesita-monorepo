@@ -30,7 +30,8 @@ import {
 import { openaiChat } from "../enrich/enrich-config.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { DEFAULT_MODELS_CONFIG, loadModelsConfig } from "../core/models-config.ts";
-import { writePlace, type PlaceProfilePatch } from "./place-doc.ts";
+import { writePlace } from "./place-doc.ts";
+import type { PlaceProfilePatch } from "./place-row-shape.ts";
 import { stepDone, reportCrenupSteps } from "../enrich/crenup-report.ts";
 import { readPlaces } from "./place-read.ts";
 

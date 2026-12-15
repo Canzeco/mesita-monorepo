@@ -13,12 +13,8 @@
 // (writePlace), so a create leaves a whole place or none. Media is NOT handled here.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  PLACE_PROFILE_PATCH_KEYS,
-  type PlaceProfilePatch,
-  type PlaceRow,
-  writePlace,
-} from "./place-doc.ts";
+import { PLACE_PROFILE_PATCH_KEYS, type PlaceProfilePatch, type PlaceRow } from "./place-row-shape.ts";
+import { writePlace } from "./place-doc.ts";
 import { ensureUniqueSlug, slugify } from "./place-slug.ts";
 import { readPlaces } from "./place-read.ts";
 
