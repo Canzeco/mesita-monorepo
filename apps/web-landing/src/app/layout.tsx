@@ -54,7 +54,7 @@ const METADATA: Metadata = {
 // IN THE GUEST'S LANGUAGE (MESITA-6456): with GUEST_WEB on, <html lang>
 // and the default title and description follow the request's
 // Accept-Language, as the guest pages' words do. Off, nothing reads the
-// request, so the landing at `/` stays static and English. The share card
+// request, so the pages outside the guest group stay static and English. The share card
 // (openGraph, twitter) stays English: a crawler reads it.
 export async function generateMetadata(): Promise<Metadata> {
   if (!guestWebOn()) return METADATA;
