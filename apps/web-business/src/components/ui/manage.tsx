@@ -24,10 +24,7 @@ import {
  *  their skeletons stand on this). */
 const CARD_SURFACE_CLASS =
   "border-border bg-card shadow-card rounded-2xl border";
-/** SectionCard's box: the surface, 20px in (24px from sm). Read by the
- *  place tabs' loading.tsx, whose cards stand where these will (Pato,
- *  MESITA-2701: "the placeholders must be similar to the page you are
- *  loading, like the sizes"). */
+/** SectionCard's box: the surface, 20px in (24px from sm). */
 const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-5 sm:p-6`;
 /** A block that has not loaded yet: the admin's one skeleton bone (grey,
  *  pulsing, rounded-lg), for every loading state the console draws. */

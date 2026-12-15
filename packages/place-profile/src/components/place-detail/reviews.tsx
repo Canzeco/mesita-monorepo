@@ -53,7 +53,7 @@ import { OutboundLink } from "./location-hours";
 // privacy line stays above the card, Leave a review stays its own card.
 
 /** How many reviews the list shows before the next Show more. */
-export const REVIEW_PAGE = 5;
+const REVIEW_PAGE = 5;
 
 type ReviewSort = "newest" | "best" | "worst";
 
