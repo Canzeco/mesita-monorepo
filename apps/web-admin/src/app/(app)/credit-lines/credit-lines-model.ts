@@ -41,7 +41,7 @@ export function source(l: AdminCreditLine): string {
   return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(l.fx_date) : "?"})`;
 }
 
-export type LogEntry = { word: string; by: string | null; at: string | null; note: string | null };
+type LogEntry = { word: string; by: string | null; at: string | null; note: string | null };
 
 /**
  * What was decided about a line, in order (MESITA-5690): the decision

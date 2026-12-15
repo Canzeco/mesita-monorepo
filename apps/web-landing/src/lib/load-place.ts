@@ -94,13 +94,6 @@ export const readPlaceRecordOnce = cache(
   },
 );
 
-/** readPlaceRecordOnce's screen shape only. */
-export async function readPlaceOnce(
-  rawId: string,
-): Promise<PlaceDetail | null> {
-  return (await readPlaceRecordOnce(rawId))?.detail ?? null;
-}
-
 /** The place's slug, when it has one that is a place address. */
 function placeSlug(row: Record<string, unknown>): string | null {
   const slug = typeof row.slug === "string" ? row.slug.trim() : "";

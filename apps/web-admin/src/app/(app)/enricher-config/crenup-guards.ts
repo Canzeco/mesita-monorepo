@@ -61,11 +61,6 @@ const CREATE_PRICE_CENTS_MAX = 10000;
 export const CREATE_STARTS_PER_IP_HOUR_MIN = 1;
 export const CREATE_STARTS_PER_IP_HOUR_MAX = 100;
 
-/** Dollars typed on the page → whole cents inside the stored bounds. */
-export function priceCentsFromDollars(dollars: number): number {
-  return clampN(dollars * 100, CREATE_PRICE_CENTS_MIN, CREATE_PRICE_CENTS_MAX);
-}
-
 export function clampFunnel(s: CrenupSettings): CrenupSettings {
   const gatherGoogleImages = clampN(s.gatherGoogleImages, 1, MAX_GOOGLE_COLLECT);
   const gatherInstagramDepth = clampN(

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import Home from "@/app/page";
-import { AboutBody } from "@/components/landing/about-body";
 import { BusinessPage } from "@/components/guest/business/BusinessPage";
 import { PricingPage } from "@/components/landing/pricing-page";
 import AppPage from "@/app/(guest)/app/page";
@@ -38,7 +37,6 @@ describe("landing.mesita.ai names no retired product", () => {
     // The guest web's pages, rendered without their layout (it answers 404
     // while GUEST_WEB is off, as it is here).
     ["/business", <BusinessPage key="business" />],
-    ["the landing (es-MX)", <AboutBody key="about-es" lang="es" />],
     ["/app", <AppPage key="app" />],
     ["/pricing", <PricingPage key="pricing" lang="en" />],
     ["/pricing (es-MX)", <PricingPage key="pricing-es" lang="es-MX" />],

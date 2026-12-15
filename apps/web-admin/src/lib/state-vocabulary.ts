@@ -110,18 +110,3 @@ export const CRENUP_STEPS = [
   { key: "description", label: "Description", n: 7, flows: ["create", "enrich"] },
   { key: "embedding", label: "Vectors", n: 8, flows: ["create", "enrich"] },
 ] as const;
-
-/** True when Rebuild (flow id `enrich`) runs this function. Seed is the only
- *  step this rejects. */
-export function stepEnriches(flows: readonly string[]): boolean {
-  return flows.includes("enrich");
-}
-
-/** Which run shape a function belongs to. Shared functions are both. */
-export function crenupFlowTag(flows: readonly string[]): string {
-  const create = flows.includes("create");
-  const enrich = flows.includes("enrich");
-  if (create && enrich) return "Create + Rebuild";
-  if (create) return "Create";
-  return "Rebuild";
-}

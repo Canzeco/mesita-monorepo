@@ -7,7 +7,7 @@ const actions = vi.hoisted(() => ({
 vi.mock("@/app/(app)/manage-multiple/actions", () => actions);
 
 import {
-  loadCatalogSource,
+  loadCatalogueWithTotal,
   searchAutocompleteSource,
   searchTextSource,
 } from "./find-sources";
@@ -22,7 +22,7 @@ describe("Find's sources never throw", () => {
     actions.autocompleteGooglePlaces.mockRejectedValue(new Error("network"));
     expect(await searchAutocompleteSource("cafe")).toEqual({ status: "error", error: "network" });
     actions.listAllPlaces.mockResolvedValue({ ok: true, data: { places: [], total: 0 } });
-    expect(await loadCatalogSource()).toEqual({ status: "ok", data: [] });
+    expect(await loadCatalogueWithTotal()).toEqual({ status: "ok", data: { places: [], total: 0 } });
   });
 
   it("gives Autocomplete a session token", async () => {

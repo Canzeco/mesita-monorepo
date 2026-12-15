@@ -19,28 +19,6 @@ import { useLanguage } from "@/i18n/useT";
 
 type BoxState = "no-link" | "never-synced" | "syncing" | "synced" | "error";
 
-export function syncSubtitle(input: {
-  syncedAt: string | null;
-  failures: string[];
-  syncing: boolean;
-  errors?: Record<string, string>;
-}): string {
-  if (input.syncing) return "Syncing…";
-  if (input.failures.length > 0) {
-    const messages = input.failures
-      .map((source) => {
-        const raw = input.errors?.[source]?.trim();
-        return raw ? formatSyncError(raw) : null;
-      })
-      .filter((message): message is string => !!message);
-    const unique = [...new Set(messages)];
-    if (unique.length === 1) return unique[0];
-    return `${input.failures.join(", ")} failed.`;
-  }
-  if (!input.syncedAt) return "Never synced";
-  return `Synced ${relative(input.syncedAt)}`;
-}
-
 function relative(iso: string): string {
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) return "just now";
@@ -111,15 +89,6 @@ function hintFor(state: BoxState, detail: string, error?: string, when?: string 
   if (state === "error") return error?.trim() ? formatSyncError(error) : "Error";
   if (state === "synced") return when ? `Synced ${relative(when)} · ${detail}` : `Synced · ${detail}`;
   return `Never synced · ${detail}`;
-}
-
-/** A failed call never landed a per-source result, so tiles left on Syncing become Error. */
-export function boxesAfterFailedSync(box: Record<string, BoxState>): Record<string, BoxState> {
-  const next: Record<string, BoxState> = {};
-  for (const [key, value] of Object.entries(box)) {
-    next[key] = value === "syncing" ? "error" : value;
-  }
-  return next;
 }
 
 export function reviewBoxState(armed: boolean, status: string | undefined): BoxState {

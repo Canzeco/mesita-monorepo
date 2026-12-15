@@ -22,7 +22,6 @@
 
 import {
   CRENUP_STEPS,
-  crenupFlowTag,
   type CrenupFlow,
 } from "@/lib/state-vocabulary";
 
@@ -53,12 +52,6 @@ export const CRENUP_STEP_SPECS: readonly CrenupStepSpec[] = CRENUP_STEPS.map(
   }),
 );
 
-function rowByKey(key: string): CrenupStepSpec {
-  const row = CRENUP_STEP_SPECS.find((s) => s.key === key);
-  if (!row) throw new Error(`unknown Crenup step: ${key}`);
-  return row;
-}
-
 function chip(s: CrenupStepSpec, base: string): CrenupChip {
   return {
     href: `${base}#${s.id}`,
@@ -74,14 +67,6 @@ export function chipsFor(flow: CrenupFlow, base = ""): CrenupChip[] {
   return CRENUP_STEP_SPECS.filter((s) => s.flows.includes(flow)).map((s) =>
     chip(s, base),
   );
-}
-
-export function flowTag(flows: readonly CrenupFlow[]): string {
-  return crenupFlowTag(flows);
-}
-
-export function flowTagFor(key: string): string {
-  return flowTag(rowByKey(key).flows);
 }
 
 // THE UPDATION LEVELS (MESITA-3939): one list the three cards render from,

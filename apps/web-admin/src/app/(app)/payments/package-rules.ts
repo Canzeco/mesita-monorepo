@@ -81,18 +81,13 @@ export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | 
 // a multiplier per voucher, on the same row as the bonuses. The server owns
 // the rules (voucherPriceRuleBroken in _shared/wallet/money.ts, the row's
 // CHECKs, and admin-cashback-defaults-save's 400 `invalid_prices`); this only
-// says the broken rule beside its number before a save, from the limits the
-// server sent (`price_limits`), so no number is copied here.
+// reads the prices and limits the server sent (`price_config`,
+// `price_limits`), so no number is copied here.
 
 /** The three multiplier fields. No Welcome in the MVP (MESITA-6212):
  *  `welcome_price_mult` is neither read nor sent, so a save keeps the stored one. */
 const PRICE_MULT_FIELDS = ["small_price_mult", "medium_price_mult", "big_price_mult"] as const;
 export type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
-const PRICE_MULT_NAME: Record<PriceMultField, string> = {
-  small_price_mult: "Small",
-  medium_price_mult: "Medium",
-  big_price_mult: "Big",
-};
 
 /** The stored prices, in the save's own shape: the base per currency in
  *  cents (lower-case code) and the three multipliers. */
@@ -102,12 +97,6 @@ export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } 
  *  `base_floor_cents` (MESITA-5634) is Stripe's minimum charge per currency
  *  (lower-case code), the least a base may be; empty from an older server. */
 export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: number; mult_max: number; price_max_cents: number; base_floor_cents: Record<string, number> };
-
-/** The least a currency's base may be: the range's minimum, or Stripe's
- *  minimum charge when that is more. */
-function baseMinCents(cur: string, l: VoucherPriceLimits): number {
-  return Math.max(l.base_min_cents, l.base_floor_cents[cur] ?? 0);
-}
 
 const whole = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
 
@@ -143,58 +132,4 @@ export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
     price_max_cents: r.price_max_cents as number,
     base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && v > 0)) as Record<string, number>,
   };
-}
-
-/** The limits under the price table, each in its own currency (MESITA-5829,
- *  no amount without one): "Base prices: MX$10 to MX$10,000, US$1 to
- *  US$10,000. No price may pass MX$999,999.99 or US$999,999.99, the most
- *  Stripe charges." A base's floor is the higher of the limit and Stripe's
- *  least charge in that currency. */
-export function priceLimitsText(currencies: readonly string[], l: VoucherPriceLimits): string {
-  const ranges = currencies.map((cur) => `${money(baseMinCents(cur, l), cur)} to ${money(l.base_max_cents, cur)}`).join(", ");
-  const caps = currencies.map((cur) => money(l.price_max_cents, cur)).join(" or ");
-  return currencies.length ? `Base prices: ${ranges}. No price may pass ${caps}, the most Stripe charges.` : "";
-}
-
-/** True when the two configurations hold the same numbers. */
-export function samePrices(a: VoucherPriceConfig, b: VoucherPriceConfig): boolean {
-  const curs = new Set([...Object.keys(a.voucher_base_cents), ...Object.keys(b.voucher_base_cents)]);
-  for (const c of curs) if (a.voucher_base_cents[c] !== b.voucher_base_cents[c]) return false;
-  return PRICE_MULT_FIELDS.every((f) => a[f] === b[f]);
-}
-
-/** Each number's broken rule, in the server's words; empty when it saves.
- *  Keys: `base:<currency>` for a base, the field's name for a multiplier. A
- *  price above the cap is named beside the multiplier that makes it. */
-export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
-    if (!whole(b)) out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
-    else {
-      // The same minimum the footnote prints (priceLimitsText, MESITA-5889):
-      // the range's, or Stripe's least charge when that is more.
-      const min = baseMinCents(cur, l);
-      const why = min > l.base_min_cents ? ", the least Stripe charges," : "";
-      if (b < min || b > l.base_max_cents) {
-        out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${money(min, cur)}${why} and ${money(l.base_max_cents, cur)}.`;
-      }
-    }
-  }
-  for (const f of PRICE_MULT_FIELDS) {
-    if (!whole(c[f]) || c[f] < 1 || c[f] > l.mult_max) out[f] = `${PRICE_MULT_NAME[f]}'s multiplier must be a whole number between 1 and ${l.mult_max}.`;
-  }
-  if (!out.small_price_mult && !out.medium_price_mult && c.small_price_mult > c.medium_price_mult) out.small_price_mult = "Small's multiplier must be at most Medium's.";
-  if (!out.medium_price_mult && !out.big_price_mult && c.medium_price_mult > c.big_price_mult) out.medium_price_mult = "Medium's multiplier must be at most Big's.";
-  for (const f of PRICE_MULT_FIELDS) {
-    if (out[f]) continue;
-    for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
-      if (out[`base:${cur}`]) continue;
-      const price = b * c[f];
-      if (price > l.price_max_cents) {
-        out[f] = `${PRICE_MULT_NAME[f]} in ${cur.toUpperCase()} would cost ${money(price, cur)}: a price must be at most ${money(l.price_max_cents, cur)}, the most Stripe charges.`;
-        break;
-      }
-    }
-  }
-  return out;
 }

@@ -4,8 +4,6 @@ import {
   GENERAL_STATE_FACTS,
   REVIEW_STATE_FACTS,
   CRENUP_STEPS,
-  crenupFlowTag,
-  stepEnriches,
   STATE_FACT_FALSE_TONE,
 } from "./state-vocabulary";
 
@@ -40,12 +38,6 @@ describe("state vocabulary", () => {
       "7. Description",
       "8. Vectors",
     ]);
-    expect(CRENUP_STEPS.filter((f) => stepEnriches(f.flows)).map((f) => f.n)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8,
-    ]);
-    expect(crenupFlowTag(["create"])).toBe("Create");
-    expect(crenupFlowTag(["create", "enrich"])).toBe("Create + Rebuild");
-    expect(crenupFlowTag(["enrich"])).toBe("Rebuild");
   });
 
   it("every general-state false reads rose — no neutral-grey exception (MESITA-1684, decision: Pato)", () => {
