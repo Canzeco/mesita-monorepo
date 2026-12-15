@@ -25,7 +25,7 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 ## What the tests check
 
 - **`CALLERS`**: every function folder's first word is one of the nine.
-- **`EF-NAME-IS-THE-ACL`**: a function whose caller has an app of its own (`admin`, `consumer`, `business`, `service`) is named as a quoted string only in that caller's apps: `consumer` in `mobile` and `web-landing`, `business` in `web-business` and `mobile`, `service` in `web-service`, `admin` in `web-admin`. Four reviewed exceptions are frozen in `GRANDFATHERED_VIOLATIONS`: the super-admin Special Actions card in Mesita Business and its twin on the phone's Business › Admin call `admin-place-enrichment-get` and `admin-place-reviews-reload`. The list may only shrink; a stale entry fails too.
+- **`EF-NAME-IS-THE-ACL`**: a function whose caller has an app of its own (`admin`, `consumer`, `business`, `service`) is named as a quoted string only in that caller's apps: `consumer` in `mobile` and `web-landing`, `business` in `web-business` and `mobile`, `service` in `web-service`, `admin` in `web-admin`. Three reviewed exceptions are frozen in `GRANDFATHERED_VIOLATIONS`: the super-admin Special Actions card in Mesita Business calls `admin-place-reviews-reload`, and its twin on the phone's Business › Admin calls that and `admin-place-enrichment-get`. The list may only shrink; a stale entry fails too.
 - **`app-ef-calls-exist.test.ts`**: every function an app names has a folder, so retiring a function an app still calls fails CI.
 - **`internal-callers.test.ts`**: every function that runs the internal role check is on the list in `_shared/core/internal.ts` and runs with `verify_jwt = true` ([doors](doors.md)).
 
