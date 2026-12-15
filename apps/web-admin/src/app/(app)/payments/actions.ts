@@ -199,7 +199,7 @@ export type VoucherPurchaseRow = {
 type VoucherSales = { /** The read hit its ceiling: every count is a floor. */ capped: boolean; window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
 
 /** A voucher purchase's ticket as Mesita staff see it (MESITA-5603): the
- *  owner's Monitor breakdown, built by the same server code, plus Stripe's
+ *  owner's Activity breakdown, built by the same server code, plus Stripe's
  *  processing fee and Mesita's net, which the owner never sees. A null
  *  amount is unknown ("not recorded"), never zero. */
 export type VoucherTicket = {

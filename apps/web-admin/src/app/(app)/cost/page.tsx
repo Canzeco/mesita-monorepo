@@ -14,7 +14,7 @@ import {
   type ViewSchedule,
 } from "./prices";
 
-// Extra › Cost (MESITA-4518). Static published rates; when each variable job
+// Activity › Cost (MESITA-4518). Static published rates; when each variable job
 // runs is Updation's live schedule, read through admin-config-get, so the
 // cadences and the 300-viewer counts follow whatever Updation saved.
 

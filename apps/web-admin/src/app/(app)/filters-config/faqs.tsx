@@ -76,8 +76,9 @@ const RANKING_FAQS: readonly Faq[] = [
     q: "What does Premier do to the score?",
     a: (
       <p>
-        Premier is the place&apos;s level from a guest Upgrade: 1 with none, 2 for Pro, 3 for Max. Its weight in the
-        score is Premier ^ Premier exponent, so exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so an
+        Premier is the place&apos;s level from an Upgrade: 1 with none, the Premier multiplier (Feeds, default 2) for
+        Premier, and at least 3 for old Max days. Its weight in the score is Premier ^ Premier exponent, so at the
+        defaults exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so an
         Upgrade never moves them.
       </p>
     ),
@@ -104,7 +105,7 @@ const RANKING_FAQS: readonly Faq[] = [
         </p>
         <p>
           The Inorganic lanes rank every place, Premier first. Every place can take an inorganic slot; guests see
-          &ldquo;Ad&rdquo; only on a Pro or Max place there.
+          &ldquo;Ad&rdquo; only on a Premier place there.
         </p>
       </>
     ),

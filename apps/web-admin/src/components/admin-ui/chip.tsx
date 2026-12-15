@@ -33,7 +33,7 @@ export function Chip({
 /**
  * A ticket's status, word and colour both from the ticket status catalog
  * (packages/place-profile/src/lib/ticket-catalog.ts, MESITA-5582): the same
- * ticket reads the same word here, in the Business Monitor and in the
+ * ticket reads the same word here, in the Business app and in the
  * consumer app. `status` is a catalog key (the server's `ticket_status`); a
  * key the catalog does not hold, or none, reads Unknown, never the raw
  * string. `dot` marks a status that is running now. `label` is the catalog's

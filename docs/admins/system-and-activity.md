@@ -37,7 +37,7 @@ Below the cards, the **Apify** box loads on open through `admin-apify-usage-get`
 
 **Cost** (`/cost`) shows what one place costs Mesita in published vendor prices, in US dollars, after Google's free allowance. It calls no vendor, so opening it costs nothing.
 
-- **Fixed** is Create, once per new place. It does not start the Enricher.
+- **Fixed** is Create, once per new place. Create runs the whole pipeline: the door prompt's quick profile, then the full build, the same vendor calls as Rebuild.
 - **Variable** grows with unique viewers (the same person opening the place again does not count): Fast Update, Deep Update and Rebuild (the whole build again, on places with no owner), each with its vendor calls.
 
 When each variable job runs is Updation's live schedule, read through `admin-config-get`. A closing note counts each job's runs, and its cost, over a place's first 300 unique viewers on that schedule (`first300Viewers` in `cost/prices.ts`). If the schedule cannot be read, the page says so and uses the defaults.
