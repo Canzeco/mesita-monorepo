@@ -45,7 +45,7 @@ Recent is never blank. It reads **0** until there is a measurement, and the line
 
 **Google popularity = ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth base)^Google exponent**. The two rows above are each part raised to the exponent on its own, so with both parts present Google popularity is close to, but not exactly, their weighted sum. **w** is the weight on recent: 0 while history is collecting, then 0.20 + 0.60 × min(days watched ÷ 30, 1), from 34% at 7 days to 80% from 30 days on. The line shows the split as **recent w% · lifetime (100 − w)%**. A place watched for 30 days that gained no reviews keeps only 20% of its lifetime score: Mesita rewards places people are going to now.
 
-There is no Stars row since MESITA-6911: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
+There is no Stars row: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
 
 ### Foursquare popularity
 

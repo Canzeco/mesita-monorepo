@@ -4,7 +4,7 @@ Creation is how a place enters Mesita. A place starts as a Google listing: someo
 
 Every door calls the same function, `createMinimalPlace` in `supabase/supabase/functions/_shared/places/create-place.ts`. The doors differ only in who may call them, which switches gate them, and whether the add is paid. A guest who adds a place that is not yet on Mesita pays a small price while charging is on; opening a place Mesita already holds is always free. Each add leaves raw steps in a funnel table that Admin › Payments counts.
 
-Key words: **Create** (the function and the admin button), **Add a place** (the guest's words for the same call, on the phone and mesita.ai alike since MESITA-6890; MESITA-6752 had made it Create a place), **door** (an Edge Function that calls Create), **create on open** (a guest or admin opening a Google-only result's full profile, which creates it), **ladder** (the nine steps 0–8; Create runs all of them, and Rebuild runs 1–8 again later), **building** (a new place's state until its first build ends).
+Key words: **Create** (the function and the admin button), **Add a place** (the guest's words for the same call, on the phone and mesita.ai alike), **door** (an Edge Function that calls Create), **create on open** (a guest or admin opening a Google-only result's full profile, which creates it), **ladder** (the nine steps 0–8; Create runs all of them, and Rebuild runs 1–8 again later), **building** (a new place's state until its first build ends).
 
 ## Topics
 

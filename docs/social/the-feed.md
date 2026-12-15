@@ -1,6 +1,6 @@
 # The feed
 
-The feed is Home's **Social** chip: every shown member's likes and views, one event per row, with no grouping and no "and N others". Since MESITA-6938 it is ranked like Places (Pato, 2026-12-14: "half distance de 10 y distance exponent de 3 sin límite de radio"). It reads one Edge Function, `consumer-activity-list`, and shows nothing the server did not send: no sample or mock rows. On the phone it is `apps/mobile/src/features/social/screens/feed-screen.tsx`, drawn under Home's own header; a link with `?lens=social` opens it.
+The feed is Home's **Social** chip: every shown member's likes and views, one event per row, with no grouping and no "and N others". It is ranked like Places. It reads one Edge Function, `consumer-activity-list`, and shows nothing the server did not send: no sample or mock rows. On the phone it is `apps/mobile/src/features/social/screens/feed-screen.tsx`, drawn under Home's own header; a link with `?lens=social` opens it.
 
 ## Which events
 
@@ -9,7 +9,7 @@ The feed is Home's **Social** chip: every shown member's likes and views, one ev
 - **At a point** (Current location, a saved address) there is no radius. The pool is ordered by **Score = Recency × Proximity**: Recency = (1/2)^(age hours ÷ recency half-life), Proximity the lanes' own curve 1 ÷ (1 + (distance ÷ half distance)^exponent). They start at a 24 h half-life, 10 km and 3 (`social.feedHalfLifeHours`, `feedHalfKm`, `feedDistanceExp`, Admin › Discovery › Social › Feed ranking). A far event only sinks; it is never cut. Equal scores keep the newest first. A place with no coordinates scores 0.
 - **In a picked city** the phone sends the city's centre and its circle's `radiusKm`, the same circle Home's Places reads. Only events at places inside it count, newest first, and the rows carry no distance.
 - **With no point**, newest first.
-- The fixed 15 km circle (`NO_SCREEN_RADIUS_KM`) no longer applies to the feed.
+- The feed draws no fixed 15 km circle (`NO_SCREEN_RADIUS_KM` is not read).
 - **Who appears** is the server's call ([Privacy levels](privacy-levels.md)): Private members never; members the guest blocked, or who blocked the guest, never ([Block and report](block-and-report.md)); places a guest may not see are dropped.
 - **A Private viewer sees nothing.** A guest who is Private, a minor, or has no year of birth gets no rows and a notice instead: "Your profile is private", "Social is for guests over 18", or "Add your year of birth", with a button to Me › Profile where a fix exists.
 
