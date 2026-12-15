@@ -69,11 +69,6 @@ export function availableAtFor(voucher: string | null | undefined, nowMs: number
   return new Date(nowMs + Math.max(0, after) * 1000).toISOString();
 }
 
-/** Both times of one purchase, as every settle path passes them. */
-export function creditTimesFor(voucher: string | null | undefined, nowMs: number): { paid: string | null; bonus: string | null } {
-  return { paid: availableAtFor(voucher, nowMs, "paid"), bonus: availableAtFor(voucher, nowMs, "bonus") };
-}
-
 /** The wallet read's settle-on-read under ONE budget: an AbortController on
  *  the Stripe fetches only (the RPC after a fetch is always awaited), so a
  *  slow Stripe never fails the read and never leaves a half-written credit.

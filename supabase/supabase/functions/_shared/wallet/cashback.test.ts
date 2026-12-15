@@ -3,7 +3,7 @@
 // One line since MESITA-5124: every bill earns the one Cashback rate
 // (returning_bps); Welcome is a voucher.
 import { assertEquals } from "jsr:@std/assert@1";
-import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, maxCashbackBps, packageRuleBroken, readCashbackInput, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
+import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, packageRuleBroken, readCashbackInput, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing new (MESITA-5124)", () => {
@@ -11,7 +11,6 @@ Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing
     const rates = { ...CASHBACK_DEFAULTS, returning_bps: 500 };
   assertEquals(cashbackCents(rates, "returning", 10000), 500);
   assertEquals(cashbackCents(rates, "welcome", 10000), 0);
-  assertEquals(maxCashbackBps(rates), 500);
 });
 
 const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 };

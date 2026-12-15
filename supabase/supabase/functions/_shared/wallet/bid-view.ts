@@ -7,15 +7,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
 import { saleSplit } from "./fee.ts";
 import { bidTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
-import { BID_DEFAULT_CURRENCY, bidBonusCents, isBidAmountIn } from "./bid-amounts.ts";
+import { bidBonusCents } from "./bid-amounts.ts";
 
 // MESITA-6773: the amounts live per currency in bid-amounts.ts (one table,
 // copied from packages/place-profile by `deno task sync-shared`).
-
-/** Whether `v` is a bid amount in `currency` (pesos when none is named). */
-export function isBidAmount(v: unknown, currency: string = BID_DEFAULT_CURRENCY): v is number {
-  return isBidAmountIn(v, currency);
-}
 
 /** The falling bonus at `atMs`, in basis points: the SQL's
  *  wallet_bid_bonus_bps, mirrored for the screens. Pure. */

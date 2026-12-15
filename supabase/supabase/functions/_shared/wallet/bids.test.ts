@@ -8,11 +8,11 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { parseBidListBody, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
-import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow, isBidAmount } from "./bid-view.ts";
+import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow } from "./bid-view.ts";
 import { changeBidCard, parseBidSend, sendBid } from "./bid-guest.ts";
 import { acceptBid, acceptRefusal } from "./bid-accept.ts";
 import { availableAtFor } from "./wallet.ts";
-import { BID_AMOUNTS_BY_CURRENCY } from "./bid-amounts.ts";
+import { BID_AMOUNTS_BY_CURRENCY, isBidAmountIn } from "./bid-amounts.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC } from "./money.ts";
@@ -50,11 +50,11 @@ Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 1 hour
 });
 
 Deno.test("bids: only MX$200, MX$500 and MX$1,000 in pesos; US$20, 50, 100, 200 and 500 in dollars (MESITA-6773)", () => {
-  assertEquals([20000, 50000, 100000].every((c) => isBidAmount(c)), true);
-  assertEquals([0, 10000, 20001, 200, 1000, 500000, 2000].some((c) => isBidAmount(c)), false);
-  assertEquals([2000, 5000, 10000, 20000, 50000].every((c) => isBidAmount(c, "usd")), true);
-  assertEquals([100000, 1000, 2500, 0].some((c) => isBidAmount(c, "USD")), false);
-  assertEquals([2000, 20000].some((c) => isBidAmount(c, "cad")), false, "bids are off in any other currency");
+  assertEquals([20000, 50000, 100000].every((c) => isBidAmountIn(c, "mxn")), true);
+  assertEquals([0, 10000, 20001, 200, 1000, 500000, 2000].some((c) => isBidAmountIn(c, "mxn")), false);
+  assertEquals([2000, 5000, 10000, 20000, 50000].every((c) => isBidAmountIn(c, "usd")), true);
+  assertEquals([100000, 1000, 2500, 0].some((c) => isBidAmountIn(c, "USD")), false);
+  assertEquals([2000, 20000].some((c) => isBidAmountIn(c, "cad")), false, "bids are off in any other currency");
   const body = { request_id: crypto.randomUUID(), amount_cents: 50000, place_ids: [crypto.randomUUID()], card_pm_id: "pm_abcdefgh123" };
   const ok = parseBidSend(body);
   assertEquals(ok.ok && ok.currency, "mxn", "a phone that names no currency bids in pesos");

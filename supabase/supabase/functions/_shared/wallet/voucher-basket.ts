@@ -10,7 +10,7 @@ import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey } from "./money-state.ts";
  *  `expected_cents`, MESITA-5134) is the one unit's price and credit the
  *  guest saw; absent on an old bundle, which priceChanged refuses. */
 export type BasketItem = { voucher: MoneyVoucherKey; qty: number; expected?: ExpectedCents | null };
-export type ExpectedCents = { price_cents: number; credit_cents: number };
+type ExpectedCents = { price_cents: number; credit_cents: number };
 
 function expectedOf(v: unknown): ExpectedCents | null {
   if (!v || typeof v !== "object") return null;
