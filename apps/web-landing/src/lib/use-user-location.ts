@@ -3,7 +3,7 @@
 // The browser's location, imported from the old guest web for Home on
 // mesita.ai (MESITA-6436).
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 export type Coords = { lat: number; lng: number };
 
@@ -14,20 +14,6 @@ export type Coords = { lat: number; lng: number };
  *  location?" prompt (MESITA-2616). A dropped error read as a dead button. */
 export type LocationError =
   "denied" | "unavailable" | "timeout" | "unsupported" | "pending";
-
-/** Why the device gave no location, and what fixes it. Home's sheet and
- *  Search's locate disc say these same words. */
-export const LOCATION_HELP: Record<LocationError, string> = {
-  denied:
-    "Location is blocked for this site. Allow it from the icon beside the address bar, or pick a spot on the map.",
-  unavailable:
-    "Your device couldn't find you. Turn on Location Services for your browser, then tap Use my location.",
-  timeout: "Finding you took too long. Tap Use my location to try again.",
-  unsupported:
-    "This browser can't share your location. Pick a spot on the map instead.",
-  pending:
-    "Your browser is waiting for you to allow location. Click Allow beside the address bar; Mesita picks it up by itself.",
-};
 
 /** NEVER HANG ON THE PROMPT (MESITA-2616). While the browser's permission
  *  prompt waits for the guest, `getCurrentPosition` does not answer at all
@@ -322,25 +308,6 @@ export function useUserLocation(): Coords | null {
   );
 }
 
-export function useUserLocationLocating(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => locationSnapshot().locating,
-    serverFalse,
-  );
-}
-
-/** True once the first ask has answered (a fix, a refusal, no geolocation
- *  at all, or no answer within STALL_MS): before that, no fix means "not
- *  yet", not "none". */
-export function useUserLocationSettled(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => locationSnapshot().settled,
-    serverFalse,
-  );
-}
-
 /** True while the device has no fix and an ask has already failed. Never
  *  starts an ask itself. */
 export function useNoDeviceFix(): boolean {
@@ -349,20 +316,6 @@ export function useNoDeviceFix(): boolean {
     () => failedOnce && coordsState === null,
     serverFalse,
   );
-}
-
-/** The last ask's failure, or null (none yet, or a fix). */
-export function useUserLocationError(): LocationError | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => locationSnapshot().error,
-    serverNull,
-  );
-}
-export function useLocateUser(): () => void {
-  return useCallback(() => {
-    void requestUserLocation();
-  }, []);
 }
 
 /** Call `onFix` with every fix that lands from now on. The callback runs

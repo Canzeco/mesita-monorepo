@@ -117,34 +117,3 @@ export function isAtRoute(pathname: string, root: string): boolean {
   const r = root.endsWith("/") ? root.slice(0, -1) : root;
   return pathname === r || pathname.startsWith(`${r}/`);
 }
-
-/** A Mesita row id (a place): the place routes take nothing else in their
- *  id segment. */
-export function isRouteId(id: string | null | undefined): id is string {
-  return (
-    typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-  );
-}
-
-// ─── WHO MAY OPEN A SCREEN ──────────────────────────────────────────────────
-// The web is anonymous only (MESITA-6431): every row above is open, and this
-// list is the one that says so. A row added later that needs the app stays
-// out of it.
-const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
-  "home",
-  "search",
-  "place",
-  "placeContact",
-  "placeMenu",
-  "app",
-  "business",
-  "create",
-]);
-
-/** Can a visitor without an account open this pathname? */
-export function isOpenToAnonymous(pathname: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const id = routeFor(path);
-  return id !== null && OPEN_ROUTES.has(id);
-}
