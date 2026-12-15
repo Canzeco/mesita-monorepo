@@ -291,7 +291,7 @@ export const RESERVATION_PATCH_KEYS = [
 ] as const satisfies readonly (keyof Omit<ReservationDoc, "id" | "created_at">)[];
 
 // Compile-time exhaustiveness check the other direction — same discipline
-// consumer-doc.ts borrows from FUNCTION_STATE_KEYS/CRENUP_STEP_META
+// consumer-doc-patch.ts borrows from FUNCTION_STATE_KEYS/CRENUP_STEP_META
 // (MESITA-1222): a field added to ReservationDoc and forgotten here fails
 // the build instead of silently becoming unwritable.
 type _MissingFromPatchKeys = Exclude<

@@ -2,9 +2,9 @@
 // build task 2): two switches above the owner's, on the place's settings
 // row. `admin_vouchers_off` stops every voucher sale at the place
 // (moneyState reads it, so every surface and the buy door agree);
-// `admin_pay_off` stops Pay Bill (the bill-open gate, pay-bill.ts
-// payBillOff). The owner's switches are never written here, so clearing one
-// returns the place to the owner's own settings.
+// `admin_pay_off` stops Pay Bill (the bill-open gate,
+// pay-bill-refusals.ts payBillOff). The owner's switches are never written
+// here, so clearing one returns the place to the owner's own settings.
 //
 // The body behind admin-place-offers-set, its one writer. The write reaches
 // place_settings through place-doc.ts (writePlaceSwitches), the table's door.

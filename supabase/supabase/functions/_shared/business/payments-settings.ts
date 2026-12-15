@@ -11,7 +11,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
  *  `cash_payments` is the owner's Pay Bill switch (MESITA-5605; Business ›
  *  Offers, Visit Checkout): on at every place since MESITA-4752, and Off
- *  refuses a new bill at the place (readPayBillOff, _shared/bills/pay-bill.ts).
+ *  refuses a new bill at the place (readPayBillOff, _shared/bills/pay-bill-refusals.ts).
  *  The key keeps its old name: renaming resets live config. `prepayments` is Mesita Prepayments
  *  (MESITA-3597): its own On/Off, needing Loyalty Cards (SQL) and a Stripe
  *  Account taking cards (the set EF). The six vouchers are its sub-switches

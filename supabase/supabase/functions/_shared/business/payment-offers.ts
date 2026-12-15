@@ -14,7 +14,7 @@ const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off 
 
 /** The owner's Pay Bill switch, Business › Offers, Visit Checkout
  *  (MESITA-5605): the stored key that already meant "a bill can be paid
- *  here". Off refuses a new bill (readPayBillOff in _shared/bills/pay-bill.ts). */
+ *  here". Off refuses a new bill (readPayBillOff in _shared/bills/pay-bill-refusals.ts). */
 export const PAY_BILL_KEY = "cash_payments";
 /** That switch On while Mesita holds Pay Bill off at the place
  *  (`admin_pay_off`, MESITA-5557). */

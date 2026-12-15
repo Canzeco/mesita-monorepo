@@ -1,5 +1,5 @@
-// The phone that verified a bill, as a hash (MESITA-3707); pay-bill.ts keeps
-// the waiter's device hash (MESITA-5239).
+// The phone that verified a bill, as a hash (MESITA-3707); pay-bill-staff.ts
+// keeps the waiter's device hash (MESITA-5239).
 
 /** The hash a bill keeps of the phone that verified it: its device id,
  *  never the token. */

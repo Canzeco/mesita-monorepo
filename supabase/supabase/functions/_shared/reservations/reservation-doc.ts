@@ -41,7 +41,7 @@
 //     the ONLY generator (_shared/reservations/reservation-code.ts's generateReservationCode)
 //     produces exactly this shape and the ONE lookup (agent-tools.ts's
 //     ticketByCode) requires it — enforcing today's sole producer/consumer
-//     contract, the same move consumer-doc.ts made for `code`.
+//     contract, the same move consumer-doc-patch.ts made for `code`.
 //   - reported_verdict, if set, is one of the 6 values of VERDICTS
 //     (place-call-report.ts), the list agent-booker-outcome-report accepts
 //     (confirmed/counter_offer/declined/unreachable/wrong_number/machine) —
