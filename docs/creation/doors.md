@@ -37,7 +37,7 @@ mesita.ai's Add a place, and the phone's Add a place for a visitor with no accou
 
 ## The paid row
 
-The paid add's create is not an EF of its own: `_shared/places/place-create-payment.ts` calls `createMinimalPlace` from a paid `place_creation_payments` row, with that row's id.
+The paid add's create is not an EF of its own: `_shared/places/place-create-moves.ts` runs it from a paid `place_creation_payments` row through `createMinimalPlace` (wired in `place-create-payment.ts`), with that row's id.
 
 ## Opens from Google
 

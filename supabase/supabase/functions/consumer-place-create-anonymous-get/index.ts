@@ -42,12 +42,12 @@ import { callerLimitSubject } from "../_shared/core/limits.ts";
 import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
 import {
   advanceForPoll,
-  logEvent,
-  openedAnonymously,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
   viewOf,
 } from "../_shared/places/place-create-payment.ts";
+import { logEvent } from "../_shared/places/place-create-row.ts";
+import { openedAnonymously } from "../_shared/places/place-create-session.ts";
 
 const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
 

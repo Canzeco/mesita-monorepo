@@ -47,11 +47,11 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrat
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import {
   advanceForPoll,
-  logEvent,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
   viewOf,
 } from "../_shared/places/place-create-payment.ts";
+import { logEvent } from "../_shared/places/place-create-row.ts";
 
 const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
 
