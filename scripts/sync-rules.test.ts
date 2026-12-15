@@ -32,6 +32,7 @@ import {
   docBudgetFor,
   DOCS_DOMAINS,
   docsShapeProblems,
+  isDiagramFile,
   isDocsFile,
   findStrayMarkdown,
   FORBIDDEN_ASSET_EXTS,
@@ -379,6 +380,14 @@ Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing
   const all = ["docs/README.md", ...DOCS_DOMAINS.map((d) => `docs/${d}/README.md`)];
   assertEquals(docsShapeProblems(all), []);
   assertEquals(docsShapeProblems(all.filter((p) => p !== "docs/atlas/README.md")).length, 1);
+});
+
+Deno.test("diagrams/ holds the listed lifecycles only, nothing deeper", () => {
+  assert(isDiagramFile("diagrams/place.md"));
+  assertEquals(findStrayMarkdown(["diagrams/place.md"], ALLOWED), []);
+  for (const bad of ["diagrams/notes.md", "diagrams/sub/place.md", "docs/diagrams/place.md", "apps/mobile/diagrams/place.md"]) {
+    assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
+  }
 });
 
 Deno.test("the shipped Docs tree has every index and every file under the ceiling", async () => {

@@ -26,3 +26,4 @@ node_modules/
 
 # the Claude Code desktop app's launch worktrees: never tracked, seeded from .worktreeinclude
 .claude/worktrees/
+.gstack/
