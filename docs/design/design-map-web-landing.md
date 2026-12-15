@@ -1,6 +1,6 @@
 # Design map: web-landing
 
-How mesita.ai (`apps/web-landing`) looks. It holds two looks: the browse-only guest web, which copies the phone app's greys inside wine menus, and the pink landing kit, which now draws only `/pricing`, `/terms` and `/privacy`. What each guest page does is [Guest web](../guest-web/README.md); this page is the look. Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; package law is `apps/web-landing/CLAUDE.md`.
+How mesita.ai (`apps/web-landing`) looks. It holds two looks: the browse-only guest web, which copies the phone app's greys inside wine menus, and the pink landing kit, which draws only `/pricing`, `/terms` and `/privacy`. What each guest page does is [Guest web](../guest-web/README.md); this page is the look. Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; package law is `apps/web-landing/CLAUDE.md`.
 
 ## Which look a visitor sees
 
