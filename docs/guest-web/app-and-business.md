@@ -21,7 +21,7 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 ## Referrals is a modal, not a page
 
-Since MESITA-6900 (Pato 2026-12-14: "the referrals page is weird, don't make a referral page, just make a modal") there is no `/referrals` page: `ReferralsPage.tsx`, its route and `public/guest/referrals.webp` are deleted, and the sitemap no longer lists it. Add's Referrals pill opens the Referrals modal ([The frame](frame.md)), on a phone and from `md` alike. `/referrals` answers 308 to `/add?referrals` (`next.config.ts`), and Add opens the modal when the address carries `referrals`. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)).
+There is no `/referrals` page (Pato: "don't make a referral page, just make a modal"), and the sitemap does not list one. Add's Referrals pill opens the Referrals modal ([The frame](frame.md)), on a phone and from `md` alike. `/referrals` answers 308 to `/add?referrals` (`next.config.ts`), and Add opens the modal when the address carries `referrals`. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)).
 
 ## `/business`
 

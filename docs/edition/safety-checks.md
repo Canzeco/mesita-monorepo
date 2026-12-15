@@ -1,6 +1,6 @@
 # Safety checks
 
-Every photo a person uploads by hand, and the text they type into a profile, is sent to OpenAI's moderation endpoint (`omni-moderation-latest`, free of charge) before it is stored or shown. The edit is refused when OpenAI flags a kind the Edition page has switched on. The check lives in `supabase/functions/_shared/edition/check.ts`; the call is `_shared/integrations/openai/moderation.ts`, which sends a photo as a base64 data URL and reads `results[0].categories`.
+Every photo a person uploads by hand, and the text they type into a profile, is sent to OpenAI's moderation endpoint (`omni-moderation-latest`, free of charge) before it is stored or shown. The edit is refused when OpenAI flags a kind the Edition page has switched on. The check lives in `supabase/supabase/functions/_shared/edition/check.ts`; the call is `_shared/integrations/openai/moderation.ts`, which sends a photo as a base64 data URL and reads `results[0].categories`.
 
 ## The doors
 

@@ -51,4 +51,4 @@ Every write that changes what the guest sees (the status, a booking call startin
 
 Two moves come from the clock alone, with no write and no event: a pending table whose time passed reads Expired, and a confirmed one reads Completed four hours after its time. An open screen shows them by itself: `useNow` reads the clock on focus, on return to the front and every minute. While no live channel is open, the Reserve page and a reservation's page read again every 10 seconds as long as the place has not answered (`BOOKING_POLL_MS`).
 
-**Tombstone.** The web guest app (`apps/web-consumer`) was deleted on 2026-12-07; the phone does everything it did. Do not rebuild it.
+**No web guest app.** A guest books and follows reservations only in the phone app; mesita.ai is browse-only ([Guest web](../guest-web/README.md)). Do not build a web guest app.

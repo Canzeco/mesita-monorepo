@@ -9,7 +9,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 `src/lib/load-place.ts` reads the place once per request (`readPlaceRecordOnce`, React `cache()`) on the server, through `consumer-place-get` with the publishable key and no cookie, and maps it with `placeRowToDetail`. The page, its link card and its structured data share that one read.
 
 - An empty id or a reserved route word (`search`, `place`, `google`, `map`, `discover` and others in `RESERVED_PLACE_SEGMENTS`) redirects to `/`.
-- **Only a 404 is a gone place:** it redirects to `/?gone=<id>`. Discover does not read `gone`, so the visitor simply lands on the map; the notice that says the place is gone (`place/PlaceGoneNotice.tsx`) is mounted only on the card grid.
+- **Only a 404 is a gone place:** it redirects to `/?gone=<id>`. No page reads `gone`, so the visitor simply lands on the map and no notice says the place is gone.
 - Any other failure (a 500, the network) is the place's error screen, with Back and Try again (`place/error.tsx`), so a blip never reads as a deleted place.
 - A stray `%` in the address is read as text, never a 500.
 
