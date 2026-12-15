@@ -12,7 +12,7 @@ import { Line, RowModal } from "@/components/place-manage/RowModal";
 import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { when } from "@/lib/monitor";
-import type { PlaceBid } from "@/lib/business-api";
+import type { PlaceBid } from "@/lib/api/bids";
 import { BID_TIMEZONE, bidBox, bidMoney, guestFirst, pctLabel } from "@/lib/bids";
 import { useLanguage, useT } from "@/i18n/useT";
 import { BidPie } from "./BidPie";

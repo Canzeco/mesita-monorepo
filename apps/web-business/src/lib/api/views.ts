@@ -1,0 +1,81 @@
+"use server";
+
+// Views: the counts and analytics, and the log of who opened the place.
+// Server actions over business-* Edge Functions; the shared core is
+// lib/api/core.ts.
+
+import { type Result, fail } from "@/lib/api/core";
+import { efInvoke } from "@/lib/supabase-ef";
+import type { MonitorPeriod } from "@/lib/monitor-period";
+
+// ── Views (MESITA-3206) ──────────────────────────
+
+export type PlaceViewsDay = { day: string; views: number; likes: number; shares: number };
+
+/** Synthesized by the EF from the raw view events on every load (MESITA-4675). */
+export type PlaceViewsAnalytics = {
+  views: number;
+  /** Signed-out opens (MESITA-4678): never customers. */
+  anonymous: number;
+  viewers: number;
+  returning: number;
+  views7d: number;
+  views30d: number;
+  viewers30d: number;
+};
+
+export type PlaceViews = {
+  views: number;
+  likes: number;
+  shares: number;
+  timezone: string;
+  days: PlaceViewsDay[];
+  analytics: PlaceViewsAnalytics;
+};
+
+const NO_ANALYTICS: PlaceViewsAnalytics = { views: 0, anonymous: 0, viewers: 0, returning: 0, views7d: 0, views30d: 0, viewers30d: 0 };
+
+export async function getPlaceViews(placeId: string, period?: MonitorPeriod | null): Promise<Result<PlaceViews>> {
+  const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId, ...(period ? { period } : {}) });
+  if (!r.ok) return fail(r);
+  const { views, likes, shares, timezone, days, analytics } = r.data;
+  return {
+    ok: true,
+    data: { views, likes, shares, timezone, days: days ?? [], analytics: analytics ?? { ...NO_ANALYTICS, views } },
+  };
+}
+
+// ── Views log (MESITA-3213) ──────────────────────
+
+export type PlaceViewEvent = {
+  /** The stored kinds; `saved` reads "liked". */
+  kind: "viewed" | "saved" | "shared";
+  at: string;
+  /** The viewer's per-place customer key (MESITA-4538). */
+  customer: string | null;
+  person: {
+    name: string;
+    avatarUrl: string | null;
+    handle: string | null;
+    followers: number;
+    instagram: boolean;
+  };
+};
+
+export type PlaceViewsLog = { events: PlaceViewEvent[]; next: string | null };
+
+export async function listPlaceViewsLog(
+  placeId: string,
+  before?: string,
+  customer?: string | null,
+  period?: MonitorPeriod | null,
+): Promise<Result<PlaceViewsLog>> {
+  const r = await efInvoke<PlaceViewsLog>("business-place-views-log-list", {
+    place_id: placeId,
+    ...(period ? { period } : {}),
+    ...(before ? { before } : {}),
+    ...(customer ? { customer } : {}),
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { events: r.data.events ?? [], next: r.data.next ?? null } };
+}

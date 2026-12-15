@@ -6,7 +6,7 @@ import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
-import type { MyPlace } from "@/lib/business-api";
+import type { MyPlace } from "@/lib/api/identity";
 import { placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";

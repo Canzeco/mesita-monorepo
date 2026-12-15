@@ -1,4 +1,4 @@
-import { getPlaceViews, listPlaceViewsLog } from "@/lib/business-api";
+import { getPlaceViews, listPlaceViewsLog } from "@/lib/api/views";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { customerParam, monitorPageHref } from "@/lib/monitor";

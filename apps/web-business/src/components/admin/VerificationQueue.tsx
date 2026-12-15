@@ -20,7 +20,7 @@
 import { WarningCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { decideVerification, type PendingRequest } from "@/lib/business-api";
+import { decideVerification, type PendingRequest } from "@/lib/api/verifications";
 import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { MonitorEmpty } from "@/components/place-manage/MonitorList";
 import { Button } from "@/components/ui/config";

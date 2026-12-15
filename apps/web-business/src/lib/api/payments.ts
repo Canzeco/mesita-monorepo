@@ -1,0 +1,313 @@
+"use server";
+
+// The Payments page: its one read (Stripe, switches, agreement, offers,
+// credit limit, ledger) and its doors (switches, agreement, Stripe, cash received).
+// Server actions over business-* Edge Functions; the shared core is
+// lib/api/core.ts.
+
+import { type Result, fail } from "@/lib/api/core";
+import { efInvoke } from "@/lib/supabase-ef";
+import { getConsoleLanguage } from "@/i18n/server";
+import type { ConsoleLanguage } from "@/i18n/languages";
+import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
+import { readCreditQuestionnaire } from "@/lib/credit-questionnaire";
+import { type Ledger, readLedger } from "@/lib/payments-ledger";
+
+// ── Payments (MESITA-3296) ──────────────────────────────────────────────
+
+/** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
+ *  never renamed, renaming resets live config). Cash and Credits left with
+ *  MESITA-3408. Mirrors PAYMENT_KEYS in supabase/_shared/payments.ts. */
+/** The owner's on/off switches (docs/atlas/place-states.md, MESITA-3589): Loyalty Cards, Pay
+ *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
+ *  (`prepayments`, MESITA-3597) and its six vouchers. */
+export type PaymentKey =
+  /** MESITA-3946: Accept Stripe Payments, over App Payments and App Prepayments. */
+  | "stripe_payments"
+  | "loyalty_cards"
+  | "cash_payments"
+  | "pay_cards"
+  | "prepayments"
+  | "voucher_200"
+  | "voucher_1000"
+  | "voucher_5000"
+  /** MESITA-6544: Payments › Bids, Take bids (default On). */
+  | "bids";
+/** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
+ *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
+ *  from an older server. */
+/** `voucher_welcome` is no switch (MESITA-6514; business-payment-set
+ *  refuses it, On or Off); the server still answers it, always false. */
+export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: boolean; admin_vouchers_off?: boolean; admin_pay_off?: boolean };
+/** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
+/** `signed` only at the current terms version (MESITA-5134); `outdated`: an
+ *  older version is live, so the place signs the new one. */
+export type LoyaltyCardsContract = {
+  signed: boolean;
+  outdated?: boolean;
+  signed_at: string | null;
+  terms_version: string | null;
+  /** The text to sign: the current version. */
+  text?: string;
+  /** MESITA-5604: the live signature's signer and the exact text it signed
+   *  (matched by its stored hash); null when unknown, never a newer text. */
+  signed_by_email?: string | null;
+  signed_text?: string | null;
+  /** MESITA-5895: Mesita staff signed for the place; the email is then null
+   *  and the page says "by Mesita". */
+  signed_by_mesita?: boolean;
+};
+/** The Stripe Account's seven values (docs/atlas/place-states.md). */
+export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
+export type PaymentAccount = {
+  /** The stored account is from the other Stripe mode (a test account while
+   *  payments run live, MESITA-6246): `state` reads none, and Connect Stripe
+   *  replaces it. Older servers lack it. */
+  other_mode?: boolean;
+  state: "none" | "onboarding" | "ready" | "restricted";
+  /** docs/atlas/place-states.md's seven values; older servers lack it. */
+  stage?: StripeStage;
+  livemode: boolean;
+  country: string | null;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  details_submitted: boolean;
+  requirements_due: number;
+};
+/** Mesita's fee on each payment, in basis points (business-payments-get). */
+export type FeeRates = { bill_bps: number; voucher_bps: number; bid_bps: number };
+
+function readFeeRates(raw: unknown): FeeRates | null {
+  const o = (raw ?? null) as Record<string, unknown> | null;
+  if (!o) return null;
+  const ok = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+  return ok(o.bill_bps) && ok(o.voucher_bps) && ok(o.bid_bps) ? { bill_bps: o.bill_bps as number, voucher_bps: o.voucher_bps as number, bid_bps: o.bid_bps as number } : null;
+}
+
+export type PlacePayments = {
+  can_edit: boolean;
+  test_mode: boolean;
+  account: PaymentAccount;
+  settings: PaymentSettings;
+  /** MESITA-3913: the one currency of this place's Loyalty Cards, from its
+   *  country ("MXN", "USD"). Older servers lack it: MXN. */
+  currency: string;
+  /** The Loyalty Cards Agreement (MESITA-3589); older servers lack it. */
+  contract?: LoyaltyCardsContract;
+  /** MESITA-5300: the room left under the Credits Limit and how many of each
+   *  voucher fit in it, alone; null when the limit is unknown. */
+  stock?: { room_cents: number; left: Partial<Record<PaymentKey, number>> } | null;
+  /** MESITA-3946: credit guests hold here now; null when the read failed. */
+  credits_balance: { available_cents: number; pending_cents: number } | null;
+  /** MESITA-4502: cash amounts waiting for Received. Not tickets. */
+  cash_due?: { attempt_id: string; cash_cents: number; credit_cents?: number; guest_label: string; created_at: string }[];
+  /** MESITA-5134: the package every place runs (the `cashback_defaults`
+   *  row, sent as `cashback`), in basis points; null when the server sent
+   *  none (the Offers table then shows the seed numbers). Read-only here:
+   *  Mesita sets it in Admin › Offers. */
+  package: OffersPackage | null;
+  /** MESITA-5134: the package's voucher lines in the place's currency (the
+   *  server's prices; the table never works one out). Empty from an older
+   *  server. */
+  catalog: Partial<Record<"voucher_200" | "voucher_1000" | "voucher_5000", VoucherLine>>;
+  /** MESITA-5695: the place's own fee in basis points, the one the buy
+   *  charges; null when the server could not read it (or an older server). */
+  fee_bps: number | null;
+  /** MESITA-6713: the Mesita fee each payment carries (basis points), for
+   *  Payments › Switches; null from an older server. */
+  fee_rates: FeeRates | null;
+  /** MESITA-5134: the one Prepay flag and why not (the paused banner);
+   *  absent from an older server. */
+  vouchers_on_sale?: boolean;
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
+  /** MESITA-5409: the limit (Σ live credit lines), what guests hold and
+   *  Mesita's fee today; null when the read failed (the box hides). */
+  credit_limit: CreditLimit | null;
+  /** MESITA-5409: every credit line, oldest first; null from an older server. */
+  credit_lines: CreditLineView[] | null;
+  /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
+  credit_line_catalog: CreditLineCatalog | null;
+  /** MESITA-5975: the place's IANA zone, the clock its cash due prints in;
+   *  America/Mexico_City from an older server (the server's own last resort). */
+  timezone: string;
+  /** MESITA-6649: the fee breakdown (day, week, month and one row per
+   *  payment); null when the read failed or the server sent none. */
+  ledger: Ledger | null;
+};
+
+/** MESITA-5134: the one package, in basis points. `returning_bps` is the
+ *  cashback (a renamed key resets live config). */
+export type OffersPackage = {
+  returning_bps: number;
+  small_bonus_bps: number;
+  medium_bonus_bps: number;
+  big_bonus_bps: number;
+};
+
+function readPackage(v: unknown): OffersPackage | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const keys = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+  if (!keys.every((k) => typeof o[k] === "number")) return null;
+  return Object.fromEntries(keys.map((k) => [k, o[k] as number])) as OffersPackage;
+}
+
+/** One voucher's catalog line (MESITA-5134) and how one sale of it divides
+ *  (MESITA-5695): `fee_cents` is Mesita's, `place_cents` the place's, the two
+ *  add up to `price_cents`; both null when the server sent no split.
+ *  `bonus_after_sec` is the bonus wait; null from an older server. */
+export type VoucherLine = {
+  price_cents: number;
+  bonus_cents: number;
+  credit_cents: number;
+  bonus_after_sec: number | null;
+  fee_cents: number | null;
+  place_cents: number | null;
+};
+
+const num = (x: unknown) => (typeof x === "number" ? x : null);
+
+function readCatalog(v: unknown): PlacePayments["catalog"] {
+  const out: PlacePayments["catalog"] = {};
+  if (!v || typeof v !== "object") return out;
+  for (const k of ["voucher_200", "voucher_1000", "voucher_5000"] as const) {
+    const l = (v as Record<string, unknown>)[k] as Record<string, unknown> | undefined;
+    if (l && typeof l.price_cents === "number" && typeof l.bonus_cents === "number" && typeof l.credit_cents === "number") {
+      // A split that does not add up to the price is no split (never shown half right).
+      const fee = num(l.fee_cents);
+      const place = num(l.place_cents);
+      const split = fee !== null && place !== null && fee + place === l.price_cents;
+      out[k] = {
+        price_cents: l.price_cents,
+        bonus_cents: l.bonus_cents,
+        credit_cents: l.credit_cents,
+        bonus_after_sec: num(l.bonus_after_sec),
+        fee_cents: split ? fee : null,
+        place_cents: split ? place : null,
+      };
+    }
+  }
+  return out;
+}
+
+/** MESITA-5409: the limit is the sum of the place's live credit lines
+ *  (tier credit_lines); fee_bps is Mesita's fee today and fee_line_id the
+ *  line it comes from (null: the Admin fee, or 5% with carried-over lines). */
+export type CreditLimit = {
+  limit_cents: number | null;
+  outstanding_cents: number;
+  currency: string;
+  tier: "credit_lines";
+  fee_bps: number | null;
+  fee_line_id: string | null;
+};
+
+function readCreditLimit(v: unknown): CreditLimit | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (o.tier !== "credit_lines") return null;
+  return {
+    limit_cents: typeof o.limit_cents === "number" ? o.limit_cents : null,
+    outstanding_cents: Number(o.outstanding_cents) || 0,
+    currency: typeof o.currency === "string" ? o.currency.toUpperCase() : "MXN",
+    tier: "credit_lines",
+    fee_bps: typeof o.fee_bps === "number" ? o.fee_bps : null,
+    fee_line_id: typeof o.fee_line_id === "string" ? o.fee_line_id : null,
+  };
+}
+
+
+/** The Stripe account as Stripe last said it stands, and every switch.
+ *  `lang` is the console's language, the credit questionnaire's (MESITA-5955):
+ *  a client caller passes useLanguage()'s; a server page leaves it out and the
+ *  request's own is read. */
+export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage): Promise<Result<PlacePayments>> {
+  const language = lang ?? (await getConsoleLanguage()).language;
+  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId, lang: language });
+  if (!r.ok) return fail(r);
+  return {
+    ok: true,
+    data: {
+      can_edit: r.data.can_edit,
+      test_mode: r.data.test_mode,
+      account: r.data.account,
+      settings: r.data.settings,
+      currency: typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN",
+      // MESITA-3599: dropped here, every reload read the signed agreement as "Not signed".
+      contract: r.data.contract,
+      credits_balance: r.data.credits_balance
+        ? {
+            available_cents: Number(r.data.credits_balance.available_cents) || 0,
+            pending_cents: Number(r.data.credits_balance.pending_cents) || 0,
+          }
+        : null,
+      cash_due: Array.isArray(r.data.cash_due) ? r.data.cash_due : [],
+      package: readPackage((r.data as { cashback?: unknown }).cashback),
+      catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
+      fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
+      fee_rates: readFeeRates((r.data as { fee_rates?: unknown }).fee_rates),
+      ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
+      ...(["off", "stripe", "paused", "no_line", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
+      credit_limit: readCreditLimit(r.data.credit_limit),
+      credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
+      credit_line_catalog: catalogWithQuestionnaire(r.data),
+      timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
+      ledger: readLedger((r.data as { ledger?: unknown }).ledger, typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN"),
+    },
+  };
+}
+
+/** MESITA-5646: the request box and the questionnaire it asks, as one object
+ *  for the dialog (`credit_line_catalog` and `credit_questionnaire` on the wire). */
+function catalogWithQuestionnaire(data: unknown): CreditLineCatalog | null {
+  const d = data as { credit_line_catalog?: unknown; credit_questionnaire?: unknown };
+  const catalog = readCreditLineCatalog(d.credit_line_catalog);
+  return catalog ? { ...catalog, questionnaire: readCreditQuestionnaire(d.credit_questionnaire) } : null;
+}
+
+/** The place marks a guest's cash amount received (business-cash-receive,
+ *  MESITA-4502): the closed ticket is written; a second tap returns the first
+ *  outcome; a mismatched amount writes nothing. */
+export async function receiveGuestCash(placeId: string, attemptId: string, amountCents: number): Promise<Result<{ outcome: string }>> {
+  const r = await efInvoke<{ outcome: string }>("business-cash-receive", {
+    place_id: placeId,
+    attempt_id: attemptId,
+    amount_cents: amountCents,
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { outcome: r.data.outcome } };
+}
+
+/** One switch a call: a way to pay or one voucher; returns every switch as it
+ *  now stands (MESITA-5134: each `voucher_*` offer is its own key;
+ *  `loyalty_cards`, Cashback, is refused, MESITA-5145). Turning an offer on needs the
+ *  credits agreement at the current version (409 `needs_contract`) and
+ *  Stripe charging (409 `needs_stripe`); off is always allowed. A refusal
+ *  carries its code; 500 `internal` (or no answer, code null) means the
+ *  outcome is unknown. */
+export async function setPlacePayment(placeId: string, key: PaymentKey, enabled: boolean): Promise<Result<PaymentSettings>> {
+  const r = await efInvoke<{ settings: PaymentSettings }>("business-payment-set", { place_id: placeId, key, enabled });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: r.data.settings };
+}
+
+/** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */
+export async function signLoyaltyCardsContract(placeId: string): Promise<Result<LoyaltyCardsContract>> {
+  const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-loyalty-cards-contract-sign", { place_id: placeId });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: r.data.contract };
+}
+
+/** Creates the place's Stripe account if it has none and answers Stripe's hosted setup. */
+export async function startPaymentOnboarding(placeId: string, returnUrl: string): Promise<Result<{ url: string }>> {
+  const r = await efInvoke<{ url: string }>("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { url: r.data.url } };
+}
+
+/** A one-time link into the place's Stripe dashboard. */
+export async function openPaymentDashboard(placeId: string): Promise<Result<{ url: string }>> {
+  const r = await efInvoke<{ url: string }>("business-payment-dashboard-open", { place_id: placeId });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { url: r.data.url } };
+}

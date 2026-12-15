@@ -11,7 +11,8 @@
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { getPayouts, listCustomers, listMonitor, listPlaceViewsLog } from "@/lib/business-api";
+import { getPayouts, listCustomers, listMonitor } from "@/lib/api/monitor";
+import { listPlaceViewsLog } from "@/lib/api/views";
 import {
   customerLabel,
   isoLocal,

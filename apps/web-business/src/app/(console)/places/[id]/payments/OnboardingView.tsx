@@ -51,7 +51,7 @@ import { money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { getPlacePayments, signLoyaltyCardsContract, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
+import { getPlacePayments, signLoyaltyCardsContract, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 

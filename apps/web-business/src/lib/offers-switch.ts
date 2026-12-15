@@ -11,7 +11,7 @@
 // TestBand, so an owner never reads a test sale as money.
 
 import { moneyState } from "@mesita/place-profile";
-import type { PaymentSettings, PlacePayments } from "@/lib/business-api";
+import type { PaymentSettings, PlacePayments } from "@/lib/api/payments";
 
 /** A failed call as attempt() and the Result-style doors answer it. */
 type Failed = { ok: false; error: string; code?: string | null };

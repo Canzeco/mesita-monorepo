@@ -41,17 +41,7 @@ import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, payBillSwitch, stripeTakesCard
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { useLanguage, useT } from "@/i18n/useT";
-import {
-  type CreditLimit,
-  getPlacePayments,
-  type LoyaltyCardsContract,
-  type OffersPackage,
-  type PaymentKey,
-  type PaymentSettings,
-  type PlacePayments,
-  receiveGuestCash,
-  setPlacePayment,
-} from "@/lib/business-api";
+import { type CreditLimit, getPlacePayments, type LoyaltyCardsContract, type OffersPackage, type PaymentKey, type PaymentSettings, type PlacePayments, receiveGuestCash, setPlacePayment } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
 import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";

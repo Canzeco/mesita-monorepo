@@ -2,7 +2,7 @@
 // colours Pato fixed on MESITA-6544: green only for money the place receives,
 // red for what it owes.
 import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
-import type { PlaceBid } from "@/lib/business-api";
+import type { PlaceBid } from "@/lib/api/bids";
 import { guestName } from "@/lib/bids";
 import { cn } from "@/lib/utils";
 

@@ -6,7 +6,7 @@
 
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import type { SavedPartnerCode } from "@/lib/business-api";
+import type { SavedPartnerCode } from "@/lib/api/premier";
 import { cn } from "@/lib/utils";
 
 /** A code as it is stored: capitals and digits, at most 15 (partner_codes.code). */

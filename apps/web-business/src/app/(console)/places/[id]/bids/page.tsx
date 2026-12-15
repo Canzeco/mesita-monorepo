@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getBids } from "@/lib/business-api";
+import { getBids } from "@/lib/api/bids";
 import { flagOn, getIdentityCached } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
 import { MonitorError } from "@/components/place-manage/MonitorList";
