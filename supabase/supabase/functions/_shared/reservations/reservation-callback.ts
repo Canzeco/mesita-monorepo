@@ -23,7 +23,7 @@
 // retries five minutes later (noticeNextAt), not by politeness windows.
 
 import { placeLocalHour } from "../core/local-time.ts";
-import type { CallbackState } from "./reservation-doc.ts";
+import type { CallbackState } from "./reservation-shape.ts";
 
 /** Minutes to wait after attempt N fails (index N-1). Length defines the cap. */
 const GUEST_CALL_LADDER_MIN = [10, 60] as const;

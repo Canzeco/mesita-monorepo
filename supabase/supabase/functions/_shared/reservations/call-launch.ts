@@ -19,18 +19,9 @@ import {
 } from "./reservation-alternatives.ts";
 import { placeLocalDate, placeLocalTime } from "./agent-tools.ts";
 import { type ReservationLegVars, seatingEs, windowEdges } from "./reservation-legs.ts";
-import {
-  claimBookingLeg,
-  claimNoticeLeg,
-  type NoticeKind,
-  owedNotice,
-  type ReservationAttempt,
-  readTicket,
-  type FlatGuard,
-  type ReservationPatch,
-  validateReservationPatch,
-  writeReservation,
-} from "./reservation-doc.ts";
+import { claimBookingLeg, claimNoticeLeg, readTicket, type FlatGuard, writeReservation } from "./reservation-doc.ts";
+import { type NoticeKind, owedNotice, type ReservationAttempt, type ReservationPatch } from "./reservation-shape.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { esDate, esTime } from "./es-speak.ts";

@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { attachPlaces } from "./reservation-places.ts";
-import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { PASSED_GRACE_MS } from "./reservation-shape.ts";
 import { buildCalendar, type CalendarEvent } from "./ics.ts";
 import { stampCalendarFeedRead } from "./calendar-feeds.ts";
 

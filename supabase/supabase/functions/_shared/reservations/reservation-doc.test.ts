@@ -17,11 +17,9 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  type ReservationPatch,
-  validateReservationPatch,
-  writeReservation,
-} from "./reservation-doc.ts";
+import { writeReservation } from "./reservation-doc.ts";
+import { type ReservationPatch } from "./reservation-shape.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 
 // ── validateReservationPatch: accept ───────────────────────────────────────
 

@@ -14,7 +14,7 @@ import {
   writeRescheduled,
 } from "./reservation-reschedule.ts";
 import { asLog, keepForNewRound, SUPERSEDED_OUTCOME } from "./call-log.ts";
-import type { ReservationAttempt } from "./reservation-doc.ts";
+import type { ReservationAttempt } from "./reservation-shape.ts";
 import type { SqlGuard } from "./reservation-split.ts";
 
 const RINGING: ReservationAttempt = {

@@ -9,11 +9,8 @@ import { placeZone } from "../core/local-time.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
 import { reminderParkPatch } from "./reservation-reminder.ts";
 import { outageRetryAt } from "./reservation-run.ts";
-import type {
-  ReservationAttempt,
-  ReservationPatch,
-} from "./reservation-doc.ts";
-import { owedNotice } from "./reservation-doc.ts";
+import type { ReservationAttempt, ReservationPatch } from "./reservation-shape.ts";
+import { owedNotice } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { NO_FACTS, withEntry } from "./call-log.ts";
 import { deadEndOutcome, deadEndPatch } from "./reservation-dead-end.ts";

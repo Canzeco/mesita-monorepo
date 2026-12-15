@@ -20,7 +20,7 @@ import {
 } from "./reservation-call-outcome.ts";
 import { INITIATION_FAILURE, readConversation } from "./call-result.ts";
 import type { OutcomeTicket } from "./call-outcome-legs.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 import { RETRY_SEED } from "./reservations-config.ts";
 import { staleRunReply } from "./agent-tools.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";

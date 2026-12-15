@@ -5,11 +5,8 @@ import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  type ReservationPatch,
-  readTicket,
-  writeReservation,
-} from "./reservation-doc.ts";
+import { readTicket, writeReservation } from "./reservation-doc.ts";
+import { type ReservationPatch } from "./reservation-shape.ts";
 import {
   isBeyondBookingHorizon,
   rescheduleStateAllowed,

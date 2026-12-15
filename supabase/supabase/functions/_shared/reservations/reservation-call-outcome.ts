@@ -81,13 +81,10 @@ import {
   noticeNextAt,
   outageRetryAt,
 } from "./reservation-run.ts";
-import type { ReservationPatch } from "./reservation-doc.ts";
-import {
-  owedNotice,
-  readTicket,
-  ticketIdByConversation,
-  writeReservation,
-} from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
+import { readTicket, writeReservation } from "./reservation-doc.ts";
+import { owedNotice } from "./reservation-shape.ts";
+import { ticketIdByConversation } from "./reservation-legs-read.ts";
 import {
   notifyReservationOutcome,
   type ReservationOutcome,

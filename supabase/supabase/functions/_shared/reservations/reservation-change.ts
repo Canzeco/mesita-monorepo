@@ -24,7 +24,7 @@
 //
 // Pure: no clock (now is passed), no DB.
 
-import type { ReservationPatch } from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
 import { onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";

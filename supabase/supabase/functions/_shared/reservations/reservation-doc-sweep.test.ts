@@ -3,7 +3,8 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { expireParkedOutOfTime, type FailedCall, releaseIdleClaims, withAttentionNotes } from "./reservation-doc.ts";
+import { expireParkedOutOfTime, releaseIdleClaims } from "./reservation-doc.ts";
+import { type FailedCall, withAttentionNotes } from "./reservation-legs-read.ts";
 import { IN_FLIGHT } from "./call-outcome-legs.ts";
 
 /** One parked ticket the sweep reads; `reparkedTo` moves its try between

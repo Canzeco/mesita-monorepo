@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { parsePlaceLocal, placeLocalDate, placeLocalTime } from "./agent-tools.ts";
-import type { ReservationPatch } from "./reservation-doc.ts";
+import type { ReservationPatch } from "./reservation-shape.ts";
 import { reminderParkPatch } from "./reservation-reminder.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { readPlaces } from "../places/place-read.ts";

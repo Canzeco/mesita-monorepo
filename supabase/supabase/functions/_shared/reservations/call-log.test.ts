@@ -19,7 +19,7 @@ import {
 } from "./call-log.ts";
 import { hadUnreadCall } from "./call-result.ts";
 import { splitPatch } from "./reservation-split.ts";
-import { validateReservationPatch } from "./reservation-doc.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 
 const T0 = new Date("2026-12-01T04:08:15.000Z");
 const T1 = new Date("2026-12-01T04:20:00.000Z");

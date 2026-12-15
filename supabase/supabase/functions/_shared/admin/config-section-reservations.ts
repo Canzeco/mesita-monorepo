@@ -25,7 +25,8 @@ import {
   type SectionWriteContext,
 } from "./config-section-base.ts";
 import { normalizeConfig } from "../reservations/reservations-config-normalize.ts";
-import { failedCalls, readTicketsAmong, withAttentionNotes } from "../reservations/reservation-doc.ts";
+import { readTicketsAmong } from "../reservations/reservation-doc.ts";
+import { failedCalls, withAttentionNotes } from "../reservations/reservation-legs-read.ts";
 
 /** The most reservations Logs › Needs attention lists; the answer carries it
  *  as `needs_attention_cap` so the console prints it (MESITA-6015). */

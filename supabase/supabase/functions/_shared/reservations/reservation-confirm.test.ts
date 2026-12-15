@@ -5,7 +5,8 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { offerTakenNoticePatch, onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
-import { NOTICE_KINDS, validateReservationPatch } from "./reservation-doc.ts";
+import { NOTICE_KINDS } from "./reservation-shape.ts";
+import { validateReservationPatch } from "./reservation-validate.ts";
 import { noticeGate, offersNotTaken } from "./call-launch.ts";
 
 const ZONE = "America/Mexico_City";

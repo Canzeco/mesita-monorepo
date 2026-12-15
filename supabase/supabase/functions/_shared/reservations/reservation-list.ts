@@ -3,7 +3,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { PASSED_GRACE_MS, ticketSelect, withLegs } from "./reservation-doc.ts";
+import { ticketSelect } from "./reservation-doc.ts";
+import { PASSED_GRACE_MS } from "./reservation-shape.ts";
+import { withLegs } from "./reservation-legs-read.ts";
 import { attachPlaces } from "./reservation-places.ts";
 import { reservationTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
 import { placeZone } from "../core/local-time.ts";
