@@ -141,7 +141,7 @@ export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
     base_max_cents: r.base_max_cents as number,
     mult_max: r.mult_max as number,
     price_max_cents: r.price_max_cents as number,
-    base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && (v as number) > 0)) as Record<string, number>,
+    base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && v > 0)) as Record<string, number>,
   };
 }
 

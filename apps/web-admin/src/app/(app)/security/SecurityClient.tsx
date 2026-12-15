@@ -1,6 +1,6 @@
 "use client";
 
-// Security › Limits (MESITA-5756; Genesis M3, point 24: "manual limits on
+// System › Limits (MESITA-5756; Genesis M3, point 24: "manual limits on
 // specific actions in the app, to prevent abuse. Keep suspension as the
 // strictest limit"). Every limit comes from admin-limits-list with its number,
 // window, switch and hits; one number or switch saves through admin-limit-set
@@ -567,56 +567,7 @@ export function SecurityClient({
       </SectionCard>
 
       {data && data.closures.length > 0 ? (
-        <SectionCard
-          icon={<ClockCounterClockwiseIcon aria-hidden />}
-          title="Closed tickets"
-          subtitle={data.closuresCap ? `The last ${data.closuresCap} closed tickets.` : "The latest closed tickets."}
-          right={
-            <Chip>{count(data.closures.length, "ticket", "tickets")}</Chip>
-          }
-        >
-          <div className="mt-4">
-            <ul className={STACK_CLASS}>
-              {data.closures.map((c) => (
-                <li key={c.id} className={STACK_ROW_CLASS}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="min-w-0 font-semibold break-words">
-                      {c.guest}
-                    </span>
-                    <span className="text-muted-foreground whitespace-nowrap">
-                      {formatShortDate(c.created_at)}
-                    </span>
-                  </div>
-                  <span className="text-muted-foreground break-words">
-                    {c.place ?? "No restaurant"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden md:block">
-              <Table>
-                <THead>
-                  <Tr>
-                    <Th>Guest</Th>
-                    <Th>Restaurant</Th>
-                    <Th>Closed</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {data.closures.map((c) => (
-                    <Tr key={c.id}>
-                      <Td className="font-semibold">{c.guest}</Td>
-                      <Td>{c.place ?? "—"}</Td>
-                      <Td className="whitespace-nowrap">
-                        {formatShortDate(c.created_at)}
-                      </Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </Table>
-            </div>
-          </div>
-        </SectionCard>
+        <ClosuresCard closures={data.closures} cap={data.closuresCap} />
       ) : null}
 
       <ConfirmDialog
@@ -636,5 +587,62 @@ export function SecurityClient({
         onCancel={() => setAsking(null)}
       />
     </>
+  );
+}
+
+/** Tickets closed against a guest: shown only while there are some, since
+ *  no waiter code closes a ticket any more (MESITA-5464). */
+function ClosuresCard({ closures, cap }: { closures: Closure[]; cap: number | null }) {
+  return (
+    <SectionCard
+      icon={<ClockCounterClockwiseIcon aria-hidden />}
+      title="Closed tickets"
+      subtitle={cap ? `The last ${cap} closed tickets.` : "The latest closed tickets."}
+      right={
+        <Chip>{count(closures.length, "ticket", "tickets")}</Chip>
+      }
+    >
+      <div className="mt-4">
+        <ul className={STACK_CLASS}>
+          {closures.map((c) => (
+            <li key={c.id} className={STACK_ROW_CLASS}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <span className="min-w-0 font-semibold break-words">
+                  {c.guest}
+                </span>
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {formatShortDate(c.created_at)}
+                </span>
+              </div>
+              <span className="text-muted-foreground break-words">
+                {c.place ?? "No restaurant"}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden md:block">
+          <Table>
+            <THead>
+              <Tr>
+                <Th>Guest</Th>
+                <Th>Restaurant</Th>
+                <Th>Closed</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {closures.map((c) => (
+                <Tr key={c.id}>
+                  <Td className="font-semibold">{c.guest}</Td>
+                  <Td>{c.place ?? "—"}</Td>
+                  <Td className="whitespace-nowrap">
+                    {formatShortDate(c.created_at)}
+                  </Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </div>
+      </div>
+    </SectionCard>
   );
 }
