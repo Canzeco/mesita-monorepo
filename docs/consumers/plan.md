@@ -18,7 +18,7 @@ No client writes Plan: `consumer-profile-update` answers 400 `field_not_writable
 
 ## The reservation cap
 
-`monthlyReservationCap()` (`_shared/reservations/reservation-cap.ts`) returns `consumers.reservation_cap_override` when set, else the Plan's number from `RESERVATION_CAP_BY_PLAN`: `free` 3, `premium` 10. The month is Mexico City's; cancelled and test reservations do not count. The phone's Plan page repeats the two numbers and must change with that constant. The override (0–1000, 0 blocks reserving) is read but nothing writes it. How the Reserve page uses the cap is [The reservation cap](../reservations/reservation-cap.md).
+`monthlyReservationCap()` (`_shared/reservations/reservation-cap.ts`) returns `consumers.reservation_cap_override` when set, else the Plan's number from `RESERVATION_CAP_BY_PLAN`: `free` 10 and `premium` 10 while Mesita One is off. The month is Mexico City's; cancelled and test reservations do not count. The phone's Plan page repeats the two numbers and must change with that constant. The override (0–1000, 0 blocks reserving) is read but nothing writes it. How the Reserve page uses the cap is [The reservation cap](../reservations/reservation-cap.md).
 
 ## The money
 
