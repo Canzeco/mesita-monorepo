@@ -4,7 +4,7 @@ Credit Lines is where Mesita decides how much credit each place may sell ahead o
 
 ## Credit Lines
 
-**Credit Lines** (`/credit-lines`) is the last row under Places. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. How a place requests and signs a line, and what a line allows, is in [Credit lines](../credit-lines/README.md).
+**Credit Lines** (`/credit-lines`) is the last row under Places. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. It is `CreditLinesClient.tsx`, with a row's details in `CreditLineDetails.tsx`, the All places tab in `AllPlacesTab.tsx`, and what it reads from a line (the answers, the decision log, the earlier lines, why Approve is off) in `credit-lines-model.ts`, pinned by `credit-lines-model.test.ts`. How a place requests and signs a line, and what a line allows, is in [Credit lines](../credit-lines/README.md).
 
 It has two tabs.
 
