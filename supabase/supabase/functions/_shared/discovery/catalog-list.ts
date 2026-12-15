@@ -13,16 +13,10 @@ import {
   loadDiscoveryConfigWithMeta,
   type RecipeRow,
 } from "./discovery-config.ts";
-import {
-  areaPoolLogFields,
-  CatalogReadError,
-  type PoolBuilder,
-  type PoolRow,
-  resolveAreaLocation,
-  selectCatalogFill,
-  selectCatalogPool,
-  selectCityPool,
-} from "./area-pipeline.ts";
+import { areaPoolLogFields, resolveAreaLocation } from "./area-pipeline.ts";
+import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
+import type { PoolRow } from "./area-pool-shape.ts";
+import { selectCatalogFill, selectCatalogPool, selectCityPool } from "./catalog-pool.ts";
 import type { CatalogMode, LatLngPoint } from "./catalog-request.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { readRecentLikers, withLikes } from "../social/place-likers.ts";

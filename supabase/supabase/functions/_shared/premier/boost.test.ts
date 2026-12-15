@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { type AreaCandidate, areaScore, premierFactor } from "../discovery/area-score.ts";
-import { premierFactors } from "../discovery/area-pipeline.ts";
+import { premierFactors } from "../discovery/rank-lanes-sql.ts";
 import { DEFAULT_MIX, normalizeMix } from "../discovery/discovery-config.ts";
 import type { Recipe } from "../discovery/pipeline-signals.ts";
 import { premierFactorOf } from "./boost.ts";
