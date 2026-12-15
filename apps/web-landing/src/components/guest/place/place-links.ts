@@ -1,6 +1,6 @@
 // The place screens' addresses on the web (MESITA-6437).
 
-const BUSINESS_URL = "https://business.mesita.ai";
+import { BUSINESS_URL } from "@/components/landing/urls";
 
 /** Mesita Business's claim page for a place (MESITA-3103): the optional
  *  NEXT_PUBLIC_BUSINESS_URL, else the production app. */

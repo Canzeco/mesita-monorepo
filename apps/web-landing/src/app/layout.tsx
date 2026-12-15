@@ -4,6 +4,7 @@ import "./globals.css";
 import { say } from "@/i18n/say";
 import { guestWebOn } from "@/lib/guest-web";
 import { requestLanguage } from "@/lib/request-language";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({
   variable: "--font-body",
@@ -27,7 +28,7 @@ const DESCRIPTION =
   "Mesita: enjoy more and pay less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 const METADATA: Metadata = {
-  metadataBase: new URL("https://mesita.ai"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Mesita — enjoy more and pay less",
     template: "%s · Mesita",
@@ -41,7 +42,7 @@ const METADATA: Metadata = {
     siteName: "Mesita",
     locale: "en_US",
     type: "website",
-    url: "https://mesita.ai",
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",

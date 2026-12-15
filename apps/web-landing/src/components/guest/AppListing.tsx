@@ -13,6 +13,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BUSINESS_URL } from "@/components/landing/urls";
 import { useT } from "@/i18n/useT";
 import {
   APP_STORE_URL,
@@ -45,8 +46,6 @@ import { APP_URL, AppQr } from "./AppQr";
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
 // always business.mesita.ai.
-
-const BUSINESS_WEB = "https://business.mesita.ai";
 
 /** The title, all white (MESITA-6862); the catalogs may still star words,
  *  which drop here. */
@@ -235,7 +234,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             label={android}
           />
           {consumer ? null : (
-            <a href={BUSINESS_WEB} className={BUTTON}>
+            <a href={BUSINESS_URL} className={BUTTON}>
               <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
               <span className="truncate">{t("guest.apps.platform.web")}</span>
               {OUT}
