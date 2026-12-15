@@ -2,7 +2,7 @@
 //
 // Everything the engine does after its door and body check: loads the ticket,
 // gates the intent, resolves numbers and agents, then one launch<Intent> per
-// errand claims the ticket and hands a leg runner (call-legs.ts) to the background.
+// errand claims the ticket and hands a leg runner (call-legs.ts, call-leg-*.ts) to the background.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -31,7 +31,9 @@ import { endAtDeadEnd } from "./reservation-dead-end.ts";
 import { changeToSpeech } from "./reservation-change.ts";
 import { dialNumber } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
-import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./call-legs.ts";
+import { runIntents } from "./call-legs.ts";
+import { type GuestCallContext, runCallbackRetry, runReminder } from "./call-leg-guest.ts";
+import { runCancelNotice } from "./call-leg-notice.ts";
 import { cancelOwedAfter, NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { asLog } from "./call-log.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
@@ -625,7 +627,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
 }
 
 // One launcher per intent; each claims its ticket compare-and-swap style and
-// hands the leg runner (call-legs.ts) to the background task.
+// hands the leg runner (call-legs.ts, call-leg-*.ts) to the background task.
 const LAUNCH: Record<Intent, (ctx: LaunchCtx) => Promise<Response>> = {
   cancel_notice: launchCancelNotice,
   callback_retry: launchCallbackRetry,
