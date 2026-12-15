@@ -1,21 +1,22 @@
 // Supabase Edge Function — service-bill-close
 //
-// THE HANDSHAKE (MESITA-4889): the waiter's side of a bill. Any phone signed
-// in at the place; a second tap moves nothing.
-//   receive    pay_bill_receive, on the version on screen: closes the bill when
-//              the guest already paid, waits for them when not
-//   unreceive  takes that tap back, until the guest pays
+// The waiter's side of a bill. Any phone signed in at the place; a second tap
+// moves nothing. Cash goes in order (MESITA-7096): the guest's "I paid" first.
+//   receive    "I received" (pay_bill_receive), on the version on screen: pays
+//              a bill the guest said they paid; not_accepted before that
+//   not_yet    the money has not arrived (pay_bill_not_received): the bill
+//              goes back to the guest, its held credit free
 //   cancel     the waiter's ✕ (MESITA-5236): ends the ticket for both sides
 //              in any live state, before Send too, through endTicket, with
 //              the reason the waiter picked and a short note (MESITA-5777)
 //
-// Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel,
-//         version? (receive), reason + note? (cancel) }
+// Body: { bill_id, place_id, staff_token, action: receive | not_yet | cancel,
+//         version? (receive, not_yet), reason + note? (cancel) }
 //   reason: not_same_person | wrong_amount | guest_left | technical_problem |
 //           guest_asked | other; required on a cancel (MESITA-5828), none
 //           answers 400 "Pick a reason to cancel"
 //   note:   plain text, trimmed, at most 140 characters
-// Response: { ok: true, outcome: paid | ready | undone | cancelled |
+// Response: { ok: true, outcome: paid | not_received | cancelled |
 //             already | confirming }
 //   400 bad_request · 403 scan_needed | own_bill (MESITA-6774: the caller's
 //   session is the bill's own guest) · 404 gone (also another place's bill) ·
@@ -38,8 +39,8 @@ serveJson("service-bill-close", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
   if (
-    !isUuid(body.bill_id) || !["receive", "unreceive", "cancel"].includes(String(body.action)) ||
-    (body.action === "receive" && !Number.isInteger(body.version))
+    !isUuid(body.bill_id) || !["receive", "not_yet", "cancel"].includes(String(body.action)) ||
+    (body.action !== "cancel" && !Number.isInteger(body.version))
   ) {
     return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);
   }

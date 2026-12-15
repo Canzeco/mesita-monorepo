@@ -10,11 +10,15 @@
 --                         marked not_received_at
 --   pay_bill_card_failed  prices the bill again when it goes back
 --   pay_bill_send         a new amount clears not_received_at
+--   pay_bill_seen         the waiter's silence ends a bill only before Send;
+--                         after it the ten-minute clock does
+--   pay_bill_away         an allowance up to ten minutes: the guest paying at
+--                         the table is excused for the whole ticket
 --
 -- Bodies copied from the live definitions: pay_bill_accept and pay_bill_send
 -- from 20270130123700, pay_bill_accept_card from 20270131220100,
 -- pay_bill_receive from 20270130160000, pay_bill_card_failed from
--- 20270130160100. The two accepts gain one defaulted argument: a new
+-- 20270130160100, pay_bill_seen and pay_bill_away from 20270126094400. The two accepts gain one defaulted argument: a new
 -- signature, so the old one is dropped here and every call that leaves it
 -- out still resolves. pay_bill_unreceive and the received_* columns have no
 -- caller after this change; a later migration drops them.
@@ -544,3 +548,90 @@ begin
    where id = b.id returning * into b;
   return jsonb_build_object('ok', true, 'outcome', 'sent', 'version', b.version, 'expires_at', b.deadline_at, 'deadline_at', b.deadline_at);
 end $$;
+
+-- ━━━ Who may put the phone away ━━━
+
+create or replace function public.pay_bill_seen(
+  p_bill_id uuid, p_side text, p_gone_seconds integer default 15, p_now timestamptz default now())
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  b public.pay_bills;
+  other_at timestamptz;
+begin
+  if p_side not in ('guest', 'waiter') then
+    return jsonb_build_object('ok', false, 'code', 'bad_request');
+  end if;
+  -- One stamp per side every five seconds at most (MESITA-5823).
+  if p_side = 'guest' then
+    update public.pay_bills set guest_seen_at = p_now
+     where id = p_bill_id and (guest_seen_at is null or guest_seen_at <= p_now - interval '5 seconds');
+  else
+    update public.pay_bills set waiter_seen_at = p_now
+     where id = p_bill_id and (waiter_seen_at is null or waiter_seen_at <= p_now - interval '5 seconds');
+  end if;
+  select * into b from public.pay_bills where id = p_bill_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'gone'); end if;
+  if b.status not in ('open', 'sent', 'declined', 'accepted') or b.ended_by is not null or b.left_by is not null then
+    return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', false);
+  end if;
+  -- A payment going through (or being ended): nothing to end here.
+  if b.status = 'accepted' and (b.charging_at is not null or b.ending_at is not null) then
+    return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', false);
+  end if;
+  if b.deadline_at <= p_now then
+    return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', true, 'status', b.status);
+  end if;
+  -- Before the bill is sent (open, declined) only the waiter is watched.
+  if p_side = 'waiter' and b.status in ('open', 'declined') then
+    return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', false);
+  end if;
+  -- A side that gave its half may put the phone away: the waiter from Send on
+  -- (MESITA-7096: a card or credit needs them no more, and "I received" comes
+  -- whenever they look), the guest from their Pay on. The clock still ends it.
+  if (p_side = 'waiter' and b.status = 'accepted') or (p_side = 'guest' and b.status in ('sent', 'accepted')) then
+    return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', false);
+  end if;
+  -- A side's silence counts from its last read, the bill's last change or the
+  -- end of its lock allowance (MESITA-5940), whichever is latest.
+  other_at := greatest(
+    coalesce(case when p_side = 'guest' then b.waiter_seen_at else b.guest_seen_at end, b.updated_at),
+    b.updated_at,
+    coalesce(case when p_side = 'guest' then b.waiter_away_until else b.guest_away_until end, b.updated_at));
+  if other_at <= p_now - make_interval(secs => p_gone_seconds) then
+    return jsonb_build_object('ok', true, 'left', case when p_side = 'guest' then 'waiter' else 'guest' end,
+      'deadline_passed', false, 'status', b.status);
+  end if;
+  return jsonb_build_object('ok', true, 'left', null, 'deadline_passed', false);
+end $$;
+revoke all on function public.pay_bill_seen(uuid, text, integer, timestamptz) from public, anon, authenticated;
+grant execute on function public.pay_bill_seen(uuid, text, integer, timestamptz) to service_role;
+
+create or replace function public.pay_bill_away(
+  p_bill_id uuid, p_side text, p_seconds integer, p_now timestamptz default now())
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  v_until timestamptz;
+begin
+  if p_side not in ('guest', 'waiter') or p_seconds is null or p_seconds < 0 or p_seconds > 600 then
+    return jsonb_build_object('ok', false, 'code', 'bad_request');
+  end if;
+  if p_side = 'guest' then
+    update public.pay_bills
+       set guest_away_until = greatest(coalesce(guest_away_until, p_now), p_now + make_interval(secs => p_seconds)),
+           guest_seen_at = greatest(coalesce(guest_seen_at, p_now), p_now)
+     where id = p_bill_id and status in ('open', 'sent', 'declined', 'accepted') and ended_by is null and left_by is null
+    returning guest_away_until into v_until;
+  else
+    update public.pay_bills
+       set waiter_away_until = greatest(coalesce(waiter_away_until, p_now), p_now + make_interval(secs => p_seconds)),
+           waiter_seen_at = greatest(coalesce(waiter_seen_at, p_now), p_now)
+     where id = p_bill_id and status in ('open', 'sent', 'declined', 'accepted') and ended_by is null and left_by is null
+    returning waiter_away_until into v_until;
+  end if;
+  if v_until is null then
+    return jsonb_build_object('ok', true, 'away_until', null);
+  end if;
+  return jsonb_build_object('ok', true, 'away_until', v_until);
+end $$;
+revoke all on function public.pay_bill_away(uuid, text, integer, timestamptz) from public, anon, authenticated;
+grant execute on function public.pay_bill_away(uuid, text, integer, timestamptz) to service_role;

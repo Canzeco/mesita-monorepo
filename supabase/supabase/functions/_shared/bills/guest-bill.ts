@@ -9,7 +9,7 @@ import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readMoneyConfig, readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { type BillRow, billState, liveBillTopic, readBill, readGuestActiveBill } from "./pay-bill.ts";
+import { type BillRow, billState, liveBillTopic, readBill, readGuestActiveBill, TICKET_MIN } from "./pay-bill.ts";
 import { guestBillView } from "./pay-bill-view.ts";
 import { hashPayCode, mintPayCode } from "./pay-bill-input.ts";
 import { awayBill, endTicket, seeBill, tellGuest } from "./pay-bill-end.ts";
@@ -24,11 +24,12 @@ import { readSettings } from "../business/payments-settings.ts";
 import { readCustomer } from "../premier/boost.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
-/** The guest's `action` on `billId`; `version` is the one on screen. */
+/** The guest's `action` on `billId`; `version` is the one on screen.
+ *  `useCredits` false is their credits switch off (MESITA-7096). */
 export async function answerBill(
   admin: SupabaseClient,
   user: { id: string },
-  input: { billId: string; action: unknown; version: unknown },
+  input: { billId: string; action: unknown; version: unknown; useCredits?: boolean },
 ): Promise<Response> {
   const { billId, action, version } = input;
   const versioned = action === "accept" || action === "decline";
@@ -47,6 +48,7 @@ export async function answerBill(
       p_version: version,
       // The accepted bill's own key: nobody scans it, so its plaintext is dropped.
       p_token_hash: await hashTabToken(mintTabToken()),
+      p_use_credits: input.useCredits !== false,
     });
   } else {
     r = await callTabRpc(admin, "pay_bill_decline", {
@@ -69,11 +71,11 @@ export async function answerBill(
     return json(refusal.body, refusal.status);
   }
   // MESITA-5806, MESITA-5892: a fresh answer moves the visit's status, the
-  // bill left open (due, opening) or paid by an accept that came second;
+  // bill left open (due) or paid by credit that covers it all;
   // the place's open Monitor re-reads it. A replay ("already") moved
   // nothing. A cancel told it in endTicket.
   if (placeHears(action, r)) await tellPlace(admin, "bill", billId);
-  // MESITA-5809: an accept that came second paid the bill; SQL wrote the
+  // MESITA-5809: an accept the credit covers paid the bill; SQL wrote the
   // guest's bill_paid row, and its push goes after the answer.
   if (action === "accept" && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
@@ -107,11 +109,13 @@ export function placeHears(action: unknown, r: Record<string, unknown>): boolean
 /** THE AWAY READ (MESITA-5940): the guest's screen is leaving with `billId`
  *  live (a locked phone, another app). Their own bill only; stamps them seen
  *  and excuses their silence for the lock allowance (awayBill). Answers the
- *  allowance's end, null when the bill is not theirs or no longer runs. */
-export async function guestAway(admin: SupabaseClient, user: { id: string }, billId: unknown): Promise<Response> {
+ *  allowance's end, null when the bill is not theirs or no longer runs.
+ *  `atTable` (MESITA-7096): they are paying the waiter, so they are excused
+ *  for the rest of the ticket and only its clock ends it. */
+export async function guestAway(admin: SupabaseClient, user: { id: string }, billId: unknown, atTable = false): Promise<Response> {
   if (!isUuid(billId)) return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);
   const bill = await readBill(admin, billId);
-  const awayUntil = bill && bill.consumer_id === user.id ? await awayBill(admin, bill.id, "guest") : null;
+  const awayUntil = bill && bill.consumer_id === user.id ? await awayBill(admin, bill.id, "guest", atTable ? TICKET_MIN * 60 : undefined) : null;
   return json({ ok: true, away_until: awayUntil });
 }
 
@@ -237,7 +241,7 @@ export async function leaveCard(admin: SupabaseClient, user: { id: string }, bil
 export async function answerBillCard(
   admin: SupabaseClient,
   user: { id: string },
-  input: { billId: string; version: number; cardPmId: string },
+  input: { billId: string; version: number; cardPmId: string; useCredits?: boolean },
 ): Promise<Response> {
   const bill = await readBill(admin, input.billId);
   if (!bill || bill.consumer_id !== user.id) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
@@ -265,6 +269,7 @@ export async function answerBillCard(
     publishableKey: paymentsPublishableKey(livemode),
     placeName: places.ok ? places.places.get(bill.place_id)?.name ?? null : null,
     collectFee: money.collect_fee,
+    useCredits: input.useCredits !== false,
   });
   console.log("[consumer-bill-answer]", JSON.stringify({ action: "accept", tender: "card", bill_id: bill.id, outcome: r.ok ? r.status : r.code }));
   if (!r.ok) return json({ ok: false, code: r.code, error: r.error, ...(r.detail ?? {}) }, r.status);

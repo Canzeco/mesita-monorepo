@@ -20,8 +20,11 @@ const view = (b: BillRow, nowMs: number) => ({
   deadline_at: b.deadline_at,
   updated_at: b.updated_at,
   test_mode: !b.livemode,
-  waiter_ready: b.status === "sent" && b.received_version === b.version,
-  took_cents: b.took_cents,
+  // MESITA-7096: the waiter tapped "Not yet" on this guest's "I paid".
+  not_received: b.status === "sent" && !!b.not_received_at,
+  // No waiter taps before the guest any more; kept for installed apps.
+  waiter_ready: false,
+  took_cents: null,
   left_by: b.left_by ?? null,
   ended_by: b.ended_by ?? null,
   not_mine: b.not_mine ?? false,

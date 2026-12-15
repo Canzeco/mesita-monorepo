@@ -31,11 +31,11 @@ export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" |
 
 /** THE AWAY READ (MESITA-5940): `side`'s screen is leaving (a locked phone,
  *  another app) with this bill live. pay_bill_away stamps it seen and excuses
- *  its silence for AWAY_SECONDS more, so its grace runs from there. Ends
+ *  its silence for `seconds` more (AWAY_SECONDS), so its grace runs from there. Ends
  *  nothing and judges nothing: the next read does. Returns the allowance's
  *  end, or null when the bill no longer runs. */
-export async function awayBill(admin: SupabaseClient, billId: string, side: "guest" | "waiter"): Promise<string | null> {
-  const r = await callTabRpc(admin, "pay_bill_away", { p_bill_id: billId, p_side: side, p_seconds: AWAY_SECONDS });
+export async function awayBill(admin: SupabaseClient, billId: string, side: "guest" | "waiter", seconds = AWAY_SECONDS): Promise<string | null> {
+  const r = await callTabRpc(admin, "pay_bill_away", { p_bill_id: billId, p_side: side, p_seconds: seconds });
   if (r.ok !== true) throw new Error(`pay_bill_away: ${String(r.code ?? "refused")}`);
   return typeof r.away_until === "string" ? r.away_until : null;
 }
