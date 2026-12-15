@@ -41,6 +41,7 @@ function priceLevelFromRange(
   return step === -1 ? 4 : step + 1;
 }
 
+/** Google's price level as Mesita's 1–4; with no level, read off the range. */
 export function priceLevelFromGoogle(
   value: string | undefined,
   range?: GooglePriceRange,
@@ -60,6 +61,10 @@ export function priceLevelFromGoogle(
   }
 }
 
+/** Which channel field a URL belongs to, and its canonical form: an Instagram
+ *  profile or Facebook page rebuilt from its handle, anything else without its
+ *  hash or trailing slash. A post, a WhatsApp link or a host that is no
+ *  channel (NOT_A_WEBSITE) is null. */
 export function channelFromUrl(
   raw: string | undefined,
 ): { key: GoogleChannel; url: string } | null {
@@ -70,42 +75,24 @@ export function channelFromUrl(
 
   const instagram = instagramProfile(url);
   if (instagram) return { key: "instagram_url", url: instagram };
-  if (host === "instagram.com" || host.endsWith(".instagram.com")) return null;
+  if (onDomain(host, "instagram.com")) return null;
 
   const facebook = facebookPage(url);
   if (facebook) return { key: "facebook_url", url: facebook };
-  if (
-    host === "facebook.com" ||
-    host.endsWith(".facebook.com") ||
-    host === "fb.com" ||
-    host.endsWith(".fb.com")
-  ) {
-    return null;
-  }
+  if (onDomain(host, "facebook.com") || onDomain(host, "fb.com")) return null;
 
-  if (
-    host === "wa.me" ||
-    host.endsWith(".wa.me") ||
-    host === "whatsapp.com" ||
-    host.endsWith(".whatsapp.com")
-  ) {
-    return null;
-  }
-  if (OPENTABLE_HOSTS.some((item) => host === item || host.endsWith(`.${item}`)))
-    return { key: "opentable_url", url };
-  if (host === "ubereats.com" || host.endsWith(".ubereats.com"))
-    return { key: "uber_eats_url", url };
+  if (onDomain(host, "wa.me") || onDomain(host, "whatsapp.com")) return null;
+  if (OPENTABLE_HOSTS.some((item) => onDomain(host, item))) return { key: "opentable_url", url };
+  if (onDomain(host, "ubereats.com")) return { key: "uber_eats_url", url };
   // MESITA-4569: X, Threads, Reddit, Resy and DiDi Food are no channel
   // (NOT_A_WEBSITE keeps them out of website_url).
-  if (
-    NOT_A_WEBSITE.test(host) ||
-    NOT_A_WEBSITE_HOSTS.some(
-      (item) => host === item || host.endsWith(`.${item}`),
-    )
-  ) {
-    return null;
-  }
+  if (NOT_A_WEBSITE.test(host) || NOT_A_WEBSITE_HOSTS.some((item) => onDomain(host, item))) return null;
   return { key: "website_url", url };
+}
+
+/** `host` is `domain` or one of its subdomains. */
+function onDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
 }
 
 // OpenTable's own registrable domains. A host that merely starts with
@@ -159,8 +146,7 @@ export const INSTAGRAM_RESERVED: readonly string[] = [
 
 function instagramProfile(url: string): string | null {
   const host = bareHost(url);
-  if (!host || (host !== "instagram.com" && !host.endsWith(".instagram.com")))
-    return null;
+  if (!host || !onDomain(host, "instagram.com")) return null;
   let first: string | undefined;
   try {
     first = new URL(url).pathname.split("/")[1];
@@ -173,6 +159,14 @@ function instagramProfile(url: string): string | null {
   return `https://www.instagram.com/${handle}`;
 }
 
+/** Path words that are Facebook features, not pages. */
+const FACEBOOK_RESERVED = new Set([
+  "photo.php", "photo", "photos", "watch", "events", "event", "videos", "video", "reel", "reels",
+  "story.php", "stories", "sharer", "sharer.php", "login", "pages", "groups", "marketplace", "media",
+  "people", "help", "policies", "permalink.php", "search", "hashtag", "p", "share", "public", "places",
+  "plugins", "dialog", "tr",
+]);
+
 function facebookPage(url: string): string | null {
   let parsed: URL;
   try {
@@ -180,13 +174,9 @@ function facebookPage(url: string): string | null {
   } catch {
     return null;
   }
+  // A locale subdomain (es-la.facebook.com) is the same site.
   const host = bareHost(url)?.replace(/^[a-z]{2}-[a-z]{2}\./, "") ?? "";
-  if (!(
-    host === "facebook.com" ||
-    host.endsWith(".facebook.com") ||
-    host === "fb.com"
-  ))
-    return null;
+  if (!onDomain(host, "facebook.com") && host !== "fb.com") return null;
   const segment = parsed.pathname.split("/").filter(Boolean)[0];
   if (!segment) return null;
   if (segment.toLowerCase() === "profile.php") {
@@ -195,40 +185,6 @@ function facebookPage(url: string): string | null {
       ? `https://www.facebook.com/profile.php?id=${id}`
       : null;
   }
-  const reserved = new Set([
-    "photo.php",
-    "photo",
-    "photos",
-    "watch",
-    "events",
-    "event",
-    "videos",
-    "video",
-    "reel",
-    "reels",
-    "story.php",
-    "stories",
-    "sharer",
-    "sharer.php",
-    "login",
-    "pages",
-    "groups",
-    "marketplace",
-    "media",
-    "people",
-    "help",
-    "policies",
-    "permalink.php",
-    "search",
-    "hashtag",
-    "p",
-    "share",
-    "public",
-    "places",
-    "plugins",
-    "dialog",
-    "tr",
-  ]);
-  if (reserved.has(segment.toLowerCase())) return null;
+  if (FACEBOOK_RESERVED.has(segment.toLowerCase())) return null;
   return `https://www.facebook.com/${segment}`;
 }
