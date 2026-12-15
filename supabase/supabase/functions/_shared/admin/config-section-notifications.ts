@@ -96,8 +96,8 @@ export async function writeNotificationsSection(
   if (!current.row) return appConfigMissing();
 
   // Only switches someone saved are stored: one the console never touched
-  // keeps reading its default from code. A stored name that is no longer an
-  // event type is dropped.
+  // keeps reading its default from code. A stored name that is not an event
+  // type is dropped.
   const blob = current.row[section.column];
   const stored = (blob && typeof blob === "object" && !Array.isArray(blob) ? blob : {}) as Record<string, unknown>;
   const next: Record<string, boolean> = {};

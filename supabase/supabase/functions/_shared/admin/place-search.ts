@@ -196,8 +196,8 @@ export async function searchPlaces(
       // `enriched: false` here whatever its content_state or high-water.
       enriched: isPlaceEnriched(v.enriched_at),
       enriched_at: (v.enriched_at as string | null) ?? null,
-      // Premier (MESITA-2925, was Boost MESITA-2809): the paid tier,
-      // 0 · 1 · 2 = Off · 2X · 5X. Selected is no longer read.
+      // Premier (MESITA-2925): the paid tier, 0 · 1 · 2 = Off · Premier ·
+      // Max (old Max days only).
       boost_tier: typeof v.boost_tier === "number" ? v.boost_tier : null,
       // Stripe (MESITA-3394): true · false · null when its chunk's read failed.
       stripe_connected: stripeState.has(id) ? stripeState.get(id) === "charging" : null,
@@ -224,9 +224,9 @@ export async function searchPlaces(
       // The function NAMES ride with the number so the client renders what the
       // server counted. Indexed BY FUNCTION NUMBER — labels[0] is the
       // CREATED floor label — so a
-      // client reads labels[level] with no off-by-one. web-admin used to keep its own positional copy of this
-      // list with no shared import and no test, so a reorder would have put the
-      // wrong name beside every row (MESITA-1222).
+      // client reads labels[level] with no off-by-one. A client never keeps a
+      // positional copy of this list: with no shared import, a reorder would
+      // put the wrong name beside every row (MESITA-1222).
       enrich_crenup_labels: CRENUP_LABELS_IN_ORDER,
       // WHY it stopped, not just where. The number alone is ambiguous, and
       // MESITA-1243 made that bite at 0: function 1 now fails a place Google

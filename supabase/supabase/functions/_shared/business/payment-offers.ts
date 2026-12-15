@@ -6,8 +6,8 @@ import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_V
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
 const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Credit Account first." };
 const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Credit Account has new terms: sign the new version." };
-/** MESITA-5145: the loyalty_cards guard's `cashback_off:` (the old door during the deploy window). */
 const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
+/** MESITA-5145: the loyalty_cards guard's `cashback_off:`. */
 const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
 
 /** The owner's Pay Bill switch, Business › Offers, Visit Checkout
@@ -27,7 +27,7 @@ export function plainSwitchRefusal(current: PaymentSettings, key: string, on: bo
   return null;
 }
 
-/** A key this door no longer takes (400 unknown_switch, "This page
+/** A key this door refuses (400 unknown_switch, "This page
  *  changed"): `prepayments` is derived from the vouchers and
  *  `loyalty_cards` (Cashback) is off in the Prepay-only MVP
  *  (MESITA-5145), On or Off alike. Pure. */

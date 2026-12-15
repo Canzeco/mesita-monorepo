@@ -1,7 +1,6 @@
 // The bill sweep's tick (MESITA-5720): no visit ticket stays open past its
 // clock for more than a minute. Every minute cron-bills-sweep runs ONE tick of
-// this, and nothing else does (the money settle tick, every 5 minutes, used to
-// carry it):
+// this, and nothing else does:
 //   sweepBills        a ticket past its ten minutes ends by the timer
 //                     (MESITA-5236): its hold comes back and the guest is told
 //   sweepSilentBills  a ticket whose side went silent on its turn ends as that

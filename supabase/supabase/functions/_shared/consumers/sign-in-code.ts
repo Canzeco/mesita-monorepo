@@ -87,8 +87,9 @@ export function signInPhone(raw: unknown): string | null {
 /** Where the hook's code goes (MESITA-6413). Auth (GoTrue) names the target
  *  number in sms.phone: the NEW number on a phone change, the account's on a
  *  sign-in. It never sends sms_type, and its User JSON calls the pending
- *  number new_phone, not phone_change; so a Google or email guest adding a
- *  phone (blank user.phone) used to get a 400 and no code. Without sms.phone
+ *  number new_phone, not phone_change; reading sms.phone first is what lets
+ *  a Google or email guest adding a phone (blank user.phone) get a code
+ *  rather than a 400. Without sms.phone
  *  (an older Auth), a pending new_phone wins only over a blank user.phone or
  *  on sms_type "phone_change"; phone_change is read as a last fallback. */
 export function hookTargetPhone(payload: {

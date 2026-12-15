@@ -33,8 +33,8 @@ export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as
 
 /** The refusal for an amount outside the catalog, in English. */
 export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
-/** The credit line terms an owner accepts today (MESITA-6751: at
- *  acceptance, no longer at the request). `credit-2026-12-2` (MESITA-5637): clause 4
+/** The credit line terms an owner accepts today (MESITA-6751: signed at
+ *  acceptance, not at the request). `credit-2026-12-2` (MESITA-5637): clause 4
  *  says what the ledger does, redeemed credit frees the oldest line first.
  *  `credit-2026-12` said newest first; it stays stored as signed and lines
  *  signed at it keep it. A new text is a new version in a migration. */

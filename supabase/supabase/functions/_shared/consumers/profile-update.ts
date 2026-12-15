@@ -248,7 +248,7 @@ export async function updateProfile(
   }
   // Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
   // fresh copy, so a second tap within the wait is refused. The wait is
-  // Edition's setting since MESITA-6925, 60 minutes by default.
+  // Edition's setting (MESITA-6925), 60 minutes by default.
   const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
   const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
   if (patch.use_instagram_photo === true && !photoHandle) {

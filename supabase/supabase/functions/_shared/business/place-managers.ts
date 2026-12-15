@@ -35,7 +35,7 @@ export async function decideVerificationRpc(
 
 /** The owner (or staff) removes an editor or a viewer (business-member-remove).
  *  Only a live non-owner seat of this place is touched: a member made owner in
- *  the meantime (business-owner-transfer) is no longer one, so no row comes
+ *  the meantime (business-owner-transfer) is not one, so no row comes
  *  back and the caller answers 409. */
 export async function revokeMember(admin: SupabaseClient, managerId: string, placeId: string, revokedBy: string, now: string) {
   return await admin.from("place_members")

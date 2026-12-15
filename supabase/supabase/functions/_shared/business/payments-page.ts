@@ -71,7 +71,7 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
 
 /** Why this place cannot send a credit line request now, or null when it
  *  can: the first missing step, in requestCreditLine's own guard order
- *  (owner, Stripe, the Credit Account since MESITA-5577, currency, one
+ *  (owner, Stripe, the Credit Account (MESITA-5577), currency, one
  *  pending, the rate), so the page names the step the server would refuse on.
  *  `supported` is null when the catalog could not be read. */
 export function creditLineBlock(i: {
@@ -150,11 +150,10 @@ export async function readPaymentsPage(
   const { admin, user, timer } = ctx;
   const { placeId, canEdit, lang = "en" } = input;
 
-  // Two waves (MESITA-5466). Each read used to wait for the one before it
-  // (~35 ms each, ~14 of them, plus the Stripe GET): now everything that
-  // needs only the place id starts at once, and the two reads that need the
-  // place's currency start as soon as the place row answers. Failures keep
-  // their old meaning: a read with no catch still rejects into Promise.all
+  // Two waves (MESITA-5466), so ~14 reads of ~35 ms plus the Stripe GET
+  // never run one after another: everything that needs only the place id
+  // starts at once, and the two reads that need the place's currency start
+  // as soon as the place row answers. Failures: a read with no catch still rejects into Promise.all
   // (the 500), a read that had a fallback keeps it. Promise.all attaches a
   // handler to every input, so nothing is left unhandled on an early 500.
   // Supabase drops the isolate after the response, so a Stripe snapshot write

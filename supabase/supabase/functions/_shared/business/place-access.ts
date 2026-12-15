@@ -8,7 +8,7 @@
 //               gifts, bids, cash; sees Premier (MESITA-6944)
 //   viewer      a live row with role viewer: sees the profile, Premier,
 //               views, visits and the team; changes nothing (MESITA-6944)
-//   (live = revoked_at null; expires_at is 'infinity' since MESITA-3179)
+//   (live = revoked_at null; expires_at is 'infinity', MESITA-3179)
 //
 // Anyone else gets 404, never 403: whether a place exists, or who runs it,
 // is not something a stranger learns from this door.

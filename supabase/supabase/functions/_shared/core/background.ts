@@ -5,8 +5,7 @@
 // immediate; the ~400s wall clock still applies to the task.
 //
 // This lives alone, with no imports, on purpose: a seven-line helper is not
-// worth pulling a big module graph into a call engine. It used to sit in the
-// enrichment stage plumbing (retired in MESITA-2424).
+// worth pulling a big module graph into a call engine.
 
 /**
  * Run `task` past the response. `EdgeRuntime.waitUntil` keeps the isolate

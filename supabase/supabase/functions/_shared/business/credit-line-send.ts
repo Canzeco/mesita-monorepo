@@ -45,7 +45,7 @@ export async function sendCreditLineRequest(
   // MESITA-5633: the replay comes first, as in requestCreditLine's own order.
   // A request_id this place already stored answers its stored line (or
   // request_id_conflict) with no onboarding read, so the retry of a request
-  // that went through never answers a 500 for a step it no longer needs.
+  // that went through never answers a 500 for a step it does not need.
   const [stored, placeRes, terms, fee] = await Promise.all([
     byRequestId(parsed.request_id),
     readVoucherPlace(admin, placeId),

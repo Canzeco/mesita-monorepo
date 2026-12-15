@@ -173,12 +173,10 @@ type ParseNameResult =
   | { ok: true }
   | { ok: false; response: Response };
 
-// Each half of the name is written INDEPENDENTLY (MESITA-1806). It used to be
-// all-or-nothing, because full_name is derived from first + last and a write
-// carrying one half would have blanked the other — but onboarding now collects
-// only the first name and the reservation sheet sends only the last, so the
-// pair rule would reject both of the two writes that matter. The derivation is
-// safe because the database rebuilds full_name from the stored halves.
+// Each half of the name is written INDEPENDENTLY (MESITA-1806): onboarding
+// collects only the first name and the reservation sheet sends only the last,
+// so an all-or-nothing pair rule would reject both of the writes that matter.
+// It is safe because the database rebuilds full_name from the stored halves.
 //
 // What survives is the rule that actually protects the booking name: a half
 // that IS sent must carry a real value. Clearing your first name to "" would
@@ -381,7 +379,7 @@ export function privacyRefusal(
   if (lock === "no_birth_year") {
     return json({ ok: false, code: "birth_year_needed", error: "Add your year of birth first." }, 409);
   }
-  // "instagram" is Public since MESITA-6264; only the raw flag needs a handle.
+  // "instagram" is Public (MESITA-6264); only the raw flag needs a handle.
   if (body.instagram_handle_shown === true) {
     if (!stored?.instagram_handle || !stored.instagram_verified_at) {
       return json({ ok: false, code: "instagram_needed", error: "Add your Instagram first." }, 409);
