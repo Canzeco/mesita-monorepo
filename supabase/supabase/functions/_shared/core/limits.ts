@@ -219,8 +219,7 @@ export async function callerLimitSubject(
     }
   }
   if (id && UUID_RE.test(id.trim().toLowerCase())) return limitSubjectId(id);
-  // The same read as bills/charge.ts clientAddress (probed live, MESITA-3535),
-  // which core may not import.
+  // The edge's address, never x-forwarded-for (probed live, MESITA-3535).
   const address = callerAddress(req);
   if (!address) return null;
   return await limitSubjectHash(limitHashKey(), `address:${address}`);
