@@ -27,7 +27,7 @@ The same place pressing Accept again replays: one PaymentIntent, one win. A seco
 
 ## The charge
 
-No hold is placed when the bid is sent. At Accept the server charges the winning place's own connected account, the same direct charge a voucher uses; the restaurant is merchant of record. With `money_config.collect_fee` on, the PaymentIntent carries Mesita's 10% as its application fee and the row is marked `application_fee` before it is created; off (today), it carries none (MESITA-6768, [Mesita's 10% fee on bids](mesitas-fee.md)).
+No hold is placed when the bid is sent. At Accept the server charges the winning place's own connected account, the same direct charge a voucher uses; the restaurant is merchant of record. With `money_config.collect_fee` on, the PaymentIntent carries Mesita's 10% as its application fee and the row is marked `application_fee` before it is created; off (today), it carries none ([Mesita's 10% fee on bids](mesitas-fee.md)).
 
 The card was already checked with its bank when the guest sent the bid ([The card](overview.md)), so a decline here is mostly a card that has no money left or changed since.
 
@@ -70,4 +70,4 @@ All are English sentences from the server that Business on the web and the phone
 
 ## Code
 
-`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`, `OWNER_ONLY_LINE`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270130140000_fee_rates_zero_and_ten.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `business-owner-only.test.ts` (a viewer is refused before any work, in these words), `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.
+`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`, `OWNER_ONLY_LINE`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270201050000_mesita_fee_at_the_charge.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `business-owner-only.test.ts` (a viewer is refused before any work, in these words), `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.

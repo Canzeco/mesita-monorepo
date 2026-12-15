@@ -1,12 +1,12 @@
 # Ticket pages on the phone
 
-The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit, a gift and a reservation open on one design (MESITA-6794, 6795, 6803): the same header, the same card, the same "What happened" list and at most two buttons. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
+The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit, a gift and a reservation open on one design: the same header, the same card, the same "What happened" list and at most two buttons. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
 
 ## One design
 
 `components/ticket-page.tsx` lays out every ticket, top to bottom:
 
-1. **The header** (`TaskHeader`): Back, the ticket's type, the place (a tap opens it). It has no progress bar (Pato, 2026-12-12, MESITA-6805): the band says the status, and "What happened" says how the ticket got there and what comes next.
+1. **The header** (`TaskHeader`): Back, the ticket's type, the place (a tap opens it). It has no progress bar (Pato, 2026-12-12): the band says the status, and "What happened" says how the ticket got there and what comes next.
 2. **The card** (`ticket-card.tsx`): a band in the catalog's colour with the status word and its icon, the amount (a reservation's time) in large type and one or two lines that say what it means now; then, under the notches, a list of facts. A few facts answer a tap: a gift's link and a reservation's code copy themselves, a visit's paid part opens its receipt.
 3. **What happened** (`happened.tsx`): events oldest first, each with its time. A solid dot happened, a hollow one is still to come, a red one went wrong. An event the server sent no time for shows none.
 4. **A quiet number** under the list, for a voucher's purchase and a visit: one tap copies it whole.
@@ -16,7 +16,7 @@ Every time on the phone goes through `lib/clock.ts`: "8:30 PM" in English, "8:30
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Gifts** (MESITA-6959: no All, no Reservations). Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
+- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Gifts** (no All, no Reservations). Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
 - **Me › Reservations** (`/me/reservations`, `features/settings/screens/reservations-screen.tsx`) is its own page, apart from Tickets. It uses Tickets' rows, the day where the amount sits and the time beside the place: tables still under way under **Now**, the soonest first, the rest under **Earlier**. Empty, it shows the calendar icon, one line and Find a place. Me's Reservations tile opens it, as do `/me/bookings`, `/reservations` and the old web links (`/reservations/upcoming`, `/reservations/past`, `/me/reservations/past`, `/saved/reservations`, `/saved?tab=reservations`). Each row opens `/reservations/<id>`.
 - **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`. Reservations come from `consumer-reservations-list`, the newest 100 ahead and the newest 100 past; when either comes back full a line on Me › Reservations says so.
 - **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
@@ -36,7 +36,7 @@ A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The
 
 The row adds one quiet line the status does not say: "Waiting for the bill." on an open bill, "Not paid yet." on a sent or declined one, and "Waiting for the waiter's signature." on a paid bill the waiter has not signed. **What happened** (`visitEvents` in `features/settings/visit.ts`) lists the waiter's scan (the bill's `created_at`), the bill sent, each part that failed, paid, and Time ran out or Cancelled at the end.
 
-No bill earns credit back: cashback left the product on 2026-12-04, and the visit page draws no cashback panel. The server still sends `prepay_tip`, what a voucher would have saved (`_shared/bills/prepay-tip.ts`); the ticket does not draw it.
+No bill earns credit back: cashback is off, and the visit page draws no cashback panel. The server still sends `prepay_tip`, what a voucher would have saved (`_shared/bills/prepay-tip.ts`); the ticket does not draw it.
 
 ## Voucher (`/me/credit?placeId=&entry=`)
 

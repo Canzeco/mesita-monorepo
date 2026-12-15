@@ -18,10 +18,12 @@ A reservation moves no money; the other four do. Each type's own lifecycle is in
 | Bonus | Fixed by Mesita's package | Falls 50% → 20% | None | None |
 | Wait | Bonus 3 hours | Bonus 1 hour | None | None; the friend's credit lands at once |
 | Clock | The pay window | 1 hour to be accepted | 10 minutes | None; a link never expires |
-| Mesita's fee | 0% | 10%, taken at the charge | 0% | None |
-| Ends as | Completed · Failed · Refunded · Disputed | Completed · Expired · Cancelled · Failed · Refunded · Disputed | Completed · Cancelled | Received · Taken back |
+| Mesita's fee | 5% of the price | 10% of the price | 5% of the card part; none on credit or cash | None |
+| Ends as | Completed · Failed · Refunded · Disputed | Completed · Expired · Cancelled · Failed · Refunded · Disputed; a place that lost the race reads Taken by another place | Completed · Cancelled | Received · Taken back |
 | The guest is told | Credit arrived, bonus arrived | Accepted, bonus arrived, card declined, expired | Bill paid | Nothing |
 | The place is told | Nothing (Monitor refreshes) | The owner, three pushes per bid | On the waiter's phone | Nothing |
+
+Every Mesita fee is taken at the charge as Stripe's application fee, and only while `money_config.collect_fee` is on; it is off today, so no charge carries one ([Pricing › Mesita's fee](../pricing/mesitas-fee.md)).
 
 ## Topics
 

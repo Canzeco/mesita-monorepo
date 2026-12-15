@@ -37,8 +37,10 @@ A status is a key, an English label, a colour, whether it is final, and the stat
 | Gift | Received | Green | Yes | None | `claimed` |
 | Gift | Taken back | Grey | Yes | None | `taken_back` |
 | Bid | Live | Amber | No | Paid, bonus pending · Completed · Expired · Cancelled · Failed · Taken by another place | `live` before `expires_at`; `accepting` for the place charging it (and for the guest) |
-| Bid | Paid, bonus pending | Blue | No | Completed | `accepted`, bonus not landed yet |
-| Bid | Completed | Green | Yes | None | `accepted`, once its bonus has landed |
+| Bid | Paid, bonus pending | Blue | No | Completed · Disputed · Refunded | `accepted`, bonus not landed yet |
+| Bid | Completed | Green | No | Disputed · Refunded | `accepted`, once its bonus has landed |
+| Bid | Disputed | Red | No | Paid, bonus pending · Completed · Refunded | `accepted`, its purchase read Disputed by the voucher's rule |
+| Bid | Refunded | Grey | Yes | None | `accepted`, its purchase read Refunded by the voucher's rule |
 | Bid | Expired | Grey | Yes | None | `expired`, or `live` past `expires_at` |
 | Bid | Cancelled | Grey | Yes | None | `cancelled` |
 | Bid | Failed | Red | Yes | None | `failed` |

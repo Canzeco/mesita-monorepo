@@ -17,14 +17,14 @@ Mesita's Spanish is Mexican (`es-MX`) and informal. Every Spanish phone, whateve
 | customer (a place's guest, in Business) | cliente, clientes | The Business Console's Customers page: "{{n}} clientes". |
 | owner | dueño | Business Console. |
 | table | mesa | Reservations: "Confirmó tu mesa". |
-| reservation | reserva (apps); reservación (pushes, some console lines) | The guest apps say "Reserva solicitada"; the push catalog says "Actualizó tu reservación". Prefer "reserva" in a new app sentence. |
-| credit, credits | crédito, créditos | Lower case in a sentence ("Llegaron {amount} en créditos"); the capitalised product word "Credits" stays English. The consumer pitch's "Discount Credits" is "Créditos con Descuento". |
+| reservation | reserva (apps); reservación (pushes, some console lines) | The guest apps say "Reserva cancelada."; the push catalog says "Actualizó tu reservación". Prefer "reserva" in a new app sentence. |
+| credit, credits | crédito, créditos | Lower case in a sentence ("Llegaron {amount} en créditos"); the capitalised product word "Credits" stays English, and so does the guest web's "Discount Credits". |
 | bonus | bono | "El bono llega en {{count}} horas". |
 | voucher | voucher, vouchers | Not translated, even in lower case. |
 | bid (guest side, console) | puja, pujas; "Puja por créditos" | "Enviar una puja". The bid pushes to a place's team say "oferta" ("Nueva oferta · {amount} al {percent}"). |
 | offer (what a place sells) | oferta, ofertas | Lower case in a sentence; the tab "Offers" stays English. |
 | bill | cuenta | "Bill" as a label reads "Cuenta"; "Pay Bill" stays English. |
-| waiter | mesero | "Le pagué {{amount}} a mi mesero". |
+| waiter | mesero | "Pregúntale a tu mesero si se completó." |
 | tip | propina | "Propina · {{percent}}%". |
 | gift | regalo | "Ese regalo no está aquí". |
 | take back (a gift or credit) | recuperar | "Tu amigo recuperó este crédito"; the status "Taken back" stays English. |

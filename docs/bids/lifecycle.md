@@ -5,12 +5,12 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 ## The bid in ten lines
 
 1. A guest picks MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at places in dollars; one currency per bid) and 2 to 10 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
-2. The bid is **Live** for 1 hour. Its bonus starts at 50% and falls 1 point every 2 minutes, reaching 20% as the hour ends (MESITA-6953).
-3. The owner and editors of each picked place are pushed three times: at the start, at 35% (minute 7:30) and with 5 minutes left.
+2. The bid is **Live** for 1 hour. Its bonus starts at 50% and falls 1 point every 2 minutes, reaching 20% as the hour ends.
+3. The owner and editors of each picked place are pushed three times: at the start, at 35% (minute 30) and with 5 minutes left.
 4. The first place whose Accept (by its owner or an editor) goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
 5. Only then is the guest's card charged, on the winning place's own Stripe account.
 6. The guest has the price as credit at once and the bonus 1 hour later: **Paid, bonus pending**, then **Completed**.
-7. The place receives 90% of the price at the charge and Mesita 10%; Mesita pays the card fee ([Mesita's 10% fee on bids](mesitas-fee.md)).
+7. Once fee collection is on (it is off today), the place receives 90% of the price at the charge and Mesita 10%, and Mesita pays the card fee ([Mesita's 10% fee on bids](mesitas-fee.md)).
 8. Every other place reads **Taken by another place**.
 9. The bank refuses the card at Accept: **Failed**. Nobody accepts in the hour: **Expired**. The guest takes it back: **Cancelled**. Nothing is charged in any of the three.
 10. A guest has one live bid at a time.
@@ -56,7 +56,7 @@ A `live` bid past its time reads Expired on every screen before the minute cron 
 
 | From → to | Who | Door | Guard | Money |
 | --- | --- | --- | --- | --- |
-| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an amount of the bid's currency; 2 to 10 places, each active, in pesos or dollars, all in that one currency, Bids on, not closed, vouchers not off, card payments on, Stripe charging, no unpaid Mesita fee; the guest's own saved card passes the MX$0 check; no other live bid | None |
+| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an amount of the bid's currency; 2 to 10 places, each active, in pesos or dollars, all in that one currency, Bids on, not closed, vouchers not off, card payments on, Stripe charging; the guest's own saved card passes the MX$0 check; no other live bid | None |
 | live → live (card) | Guest | `consumer-bid-card` → `wallet_bid_set_card` | bid live; the new card passes the MX$0 check | None |
 | live → cancelled | Guest | `consumer-bid-cancel` → `wallet_bid_cancel` | bid live. Never behind the flag | None |
 | live → cancelled | Minute cron | `wallet_bids_expire()` | the guest closed their account | None |
@@ -72,13 +72,12 @@ The steps of an Accept and the 2-minute limit: [Accepting a bid and the charge](
 
 | Clock | What happens |
 | --- | --- |
-| 0:00 | Send. The bank checks the card for MX$0. Live at 50% (MX$1,500 credit). Each owner: "New bid · MX$1,000 at 50% · 60 minutes" |
-| 4:30 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$900 now, Mesita MX$100, and the place owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
-| 1:04:30 | The MX$410 bonus turns Available (the 5-minute settle cron tells the guest: "Your bonus of MX$410 in credits arrived."). Completed |
+| 0:00 | Send. The bank checks the card for MX$0. Live at 50% (MX$1,500 credit). Each owner and editor: "New bid · MX$1,000 at 50% · 60 minutes" |
+| 18:00 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$900 now and Mesita MX$100 (with fee collection on; off, the place keeps MX$1,000), and the place owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
+| 1:18:00 | The MX$410 bonus turns Available (the 5-minute settle cron tells the guest: "Your bonus of MX$410 in credits arrived."). Completed |
 | — | If nobody accepts instead: |
-| 7:30 | Each owner: "Bid now at 35% · MX$1,350 credit" |
-| 15:00 | The bonus reaches 20% and holds there |
-| 55:00 | Each owner: "Last 5 minutes: MX$1,000 at 20%" |
+| 30:00 | Each owner and editor: "Bid now at 35% · MX$1,350 credit" |
+| 55:00 | Each owner and editor: "Last 5 minutes: MX$1,000 at 22%" (the percent is rounded down) |
 | 60:00 | Expired. Nothing charged. Guest: "Mesita · No place accepted your bid. Nothing was charged." |
 
 ## Unhappy paths
@@ -111,15 +110,15 @@ The steps of an Accept and the 2-minute limit: [Accepting a bid and the charge](
 | When | To | Words (en) | Sender |
 | --- | --- | --- | --- |
 | Send | the owner and editors (and Mesita staff seats) of each picked place | "New bid · MX$1,000 at 50% · 60 minutes" | `cron-bid-pushes` |
-| Halfway down the fall (35%, 7:30) | same | "Bid now at 35% · MX$1,350 credit" | same |
-| Last 5 minutes (55:00) | same | "Last 5 minutes: MX$1,000 at 20%" | same |
+| Halfway down the fall (35%, 30:00) | same | "Bid now at 35% · MX$1,350 credit" | same |
+| Last 5 minutes (55:00) | same | "Last 5 minutes: MX$1,000 at 22%" | same |
 | Accepted | the guest | "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." | the settler that credited it |
 | Bonus landed | the guest | "{Place} · Your bonus of MX$410 in credits arrived." | `cron-wallet-settle` |
 | Card refused at Accept | the guest | "{Place} · Your card was declined, so your bid is closed. Nothing was charged." | `business-bid-accept`, else `cron-bid-pushes` |
 | Expired | the guest | "Mesita · No place accepted your bid. Nothing was charged." | `cron-bid-pushes` |
 | Taken, Cancelled | nobody | the row turns grey in History | — |
 
-Editors are never pushed. Switches, recipients and the once-only claims: [The bid pushes](team-pushes.md).
+Viewers are never pushed, except a seat Mesita staff hold. Switches, recipients and the once-only claims: [The bid pushes](team-pushes.md).
 
 ## Beside the other tickets
 
