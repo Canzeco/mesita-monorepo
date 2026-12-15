@@ -297,7 +297,7 @@ Deno.test("basket poll: an open lead with a follower under review and never paid
   assertEquals(c, { result: "in_progress" });
   assertEquals(calls, []);
   assertEquals(s.log, []);
-  // The replay's own word for the same rows (voucher-card.ts, MESITA-5629).
+  // The replay's own word for the same rows (voucher-card-gates.ts, MESITA-5629).
   assertEquals(replayStatus([lead, ...rest]), "processing");
   assertEquals(storedPurchaseStatus([lead, ...rest]), "processing");
 });

@@ -15,7 +15,7 @@ import { chargesEnabledByPlace } from "./payments-stripe-state.ts";
 
 /** One place's room under its Credits Limit, as place_credit_room_batch
  *  answers it: `limitCents` null = no room at all (fail closed, as
- *  overCreditLimit in vouchers.ts). */
+ *  overCreditLimit in voucher-open.ts). */
 export type CreditRoomRow = { currency: string; outstandingCents: number; limitCents: number | null };
 
 /** Every requested place's Credits Limit room, in one call

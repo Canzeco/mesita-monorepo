@@ -76,7 +76,7 @@ async function rowsOf(store: PurchaseStore, lead: PurchaseCardRow): Promise<Purc
 }
 
 /** One purchase's stored answer from EVERY row of it, the lead first
- *  (MESITA-5645): the replay's rule (replayStatus in voucher-card.ts), so the
+ *  (MESITA-5645): the replay's rule (replayStatus in voucher-card-gates.ts), so the
  *  poll, the cancel and a repeated buy tap say the same word. A row under
  *  review that was never paid makes the whole purchase processing, whatever
  *  the lead reads. Else the lead's own stored status stands, except a paid
