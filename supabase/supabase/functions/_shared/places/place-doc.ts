@@ -260,7 +260,7 @@ export type PlaceRow = {
   state: "active" | "paused" | "archived" | "building";
   content_state: "generating" | "ready" | "failed";
   currency: string;
-  // `selected` (Mesita Selected, MESITA-2707) is no longer written or read
+  // `selected` (Mesita Selected, MESITA-2707) is neither written nor read
   // (MESITA-2925); the column waits for its drop.
 };
 
@@ -643,8 +643,8 @@ export const PLACE_COLUMN_TABLE: Record<PlaceColumn, PlaceTable> = {
 };
 
 /** The place columns renamed in the database (MESITA-5450 4d; Premier's
- *  level, MESITA-6215). Code and the JSON the apps read keep the old names;
- *  the door and the reader map them. */
+ *  level, MESITA-6215). Code and the JSON the apps read use the keys on the
+ *  left; the door and the reader map them to the column on the right. */
 export const PLACE_DB_COLUMN: Readonly<Record<string, string>> = {
   state: "status",
   content_state: "content_status",

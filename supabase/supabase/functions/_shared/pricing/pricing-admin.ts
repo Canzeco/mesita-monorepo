@@ -11,7 +11,7 @@
 //        only switches each on or off.
 //   4.   Mesita's fee on Buy Credits and Pay Bill: 5 %, shown, never edited.
 //   5–6. Adding a place, and a year of Premier (column premier_pro_cents,
-//        the one plan since MESITA-6696): one price for every country, in
+//        the one plan sold, MESITA-6696): one price for every country, in
 //        US$. Premier Max is retired: premier_max_cents stays stored and read
 //        (old Max purchases), and a save naming it is refused with 400
 //        plan_retired before anything is read (MESITA-6818).
@@ -257,9 +257,9 @@ export function mergePlatformInput(
     next[k] = { ...(body[k] as CountryPrices) };
     changed.push(k);
   }
-  // MESITA-6818: Max is retired (MESITA-6696), so its price is never saved
-  // again, and the old Pro-under-Max order (MESITA-6375) is gone with it:
-  // no door sells Max, so no upgrade quote reads the pair.
+  // MESITA-6818: Max is retired (MESITA-6696), so its price is never saved,
+  // and no Premier-under-Max order is checked: no door sells Max, so no
+  // upgrade quote reads the pair.
   if (changed.includes(RETIRED_PRICE_KEY)) return { ok: false, error: RETIRED_ERROR, field: RETIRED_PRICE_KEY, code: "plan_retired" };
   return { ok: true, prices: next, changed };
 }

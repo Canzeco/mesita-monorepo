@@ -65,8 +65,8 @@ export async function guestCalendarLinks(
     }
   }
 
-  // Rows exist before on/off (MESITA-4141). A first request that turns a
-  // calendar off used to update zero rows, then create them with off:false.
+  // Rows exist before on/off (MESITA-4141), so a first request that turns a
+  // calendar off updates a row rather than none.
   if (body.calendar !== undefined && typeof body.on === "boolean") {
     const { error } = await setCalendarFeedOff(admin, consumerId, body.calendar as Calendar, !body.on);
     if (error) return json({ ok: false, error: error.message }, 500);

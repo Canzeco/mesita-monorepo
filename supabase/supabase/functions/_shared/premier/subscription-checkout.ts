@@ -39,7 +39,7 @@
 //   7. the prices (Admin › Pricing, strict) and the stored Stripe Price
 //      (platform_stripe_prices); a missing Price never stops the sale: the
 //      line falls back to price_data, recurring yearly, and logs
-//      catalog_price_missing (as the add checkout does since MESITA-6460)
+//      catalog_price_missing (as the add checkout does, MESITA-6460)
 //      The body's flow_id (the upgrade flow) is kept on the reservation only
 //      when upgrade_flow_check says it is the caller's, on this place; an
 //      open Checkout then writes checkout_started on it, and the row's move

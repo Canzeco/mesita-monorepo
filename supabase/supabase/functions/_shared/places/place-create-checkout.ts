@@ -276,7 +276,7 @@ export async function placeCreatePricing(
     body.mode = "subscription";
   } else body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
   // MESITA-6697: "Add place" and "Add place with Premier" are always offered;
-  // `genesis_premier_plans` no longer gates the add.
+  // `genesis_premier_plans` does not gate the add.
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
   // asks for one (`start_flow: true`); a paid add's answer showed the tiers.
   // A read that does neither writes nothing.

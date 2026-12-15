@@ -24,7 +24,7 @@
 // the engine; wrong_number is terminal. On a notice (cancellation,
 // offer_release, change_declined, offer_taken) a1 reports only `machine`, and
 // on offer_taken also `declined` when the place says the time the guest took
-// is no longer free: the engine reads both from the transcript (MESITA-5890,
+// is not free any more: the engine reads both from the transcript (MESITA-5890,
 // MESITA-5918).
 //
 // decision: a1 presses no keys. It has no keypad tool, so at a phone menu it

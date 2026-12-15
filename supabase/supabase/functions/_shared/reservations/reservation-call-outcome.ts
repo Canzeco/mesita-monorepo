@@ -1,6 +1,6 @@
 // How a placed reservation call ENDS (MESITA-3618). The engine
 // (internal-reservation-call-place) places a call, saves its
-// conversation_id on the ticket and returns: it no longer watches the call.
+// conversation_id on the ticket and returns: it does not watch the call.
 // The outcome arrives by message, through one door with two callers:
 //
 //   webhook-elevenlabs-post-call          ElevenLabs posts the finished

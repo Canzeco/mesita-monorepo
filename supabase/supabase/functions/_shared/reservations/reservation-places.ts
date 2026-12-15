@@ -21,8 +21,7 @@
 // direction DOES have a usable FK. Callers select `place_id` on their rows and get
 // back the same flat `place` shape clients already speak.
 //
-// Note which side each column lives on, because the old embeds got that
-// wrong as well:
+// Note which side each column lives on; it is easy to get wrong:
 //   place_profiles   → name, category, photos, address, price_level, lat, lng,
 //                      timezone, hours
 //   places → slug

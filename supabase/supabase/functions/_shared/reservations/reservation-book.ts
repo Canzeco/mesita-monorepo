@@ -226,11 +226,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // places under FRESH uuids. Without this check the insert reaches Postgres
   // and the raw FK message ("violates foreign key constraint
   // reservations_place_id_fkey") is what the guest reads. Fail clean,
-  // and give the client a code it can act on.
-  //
-  // The constraint was `reservations_project_id_fkey` when this was written;
-  // the rename carried it too, so the old name is a message no guest can see
-  // any more (MESITA-1718, verified against the live catalog).
+  // and give the client a code it can act on (MESITA-1718).
   const { data: placeRow, error: placeErr } = await admin
     .from("places")
     .select("id, content_state:content_status")
@@ -302,7 +298,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const firstName = cleanName(body.first_name);
   const lastName = cleanName(body.last_name);
   // Both names, always (MESITA-3629, Pato: "first and last names must be
-  // mandatory"): the profile's last name no longer stands in for them.
+  // mandatory"): the profile's last name never stands in for them.
   if (!firstName || !lastName) {
     return json({
       ok: false,

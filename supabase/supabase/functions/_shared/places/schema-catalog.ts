@@ -209,10 +209,8 @@ const PulseBlockSchema: Schema<CrenupBlock> = object({
 //
 // DELIBERATELY NOT in this shape: `everyDays`/`mode`/`nextAt`/`lastRunAt`
 // (the schedule). The issue that named this map asked for those too, but the
-// per-place schedule lived in its own columns, driven by a PL/pgSQL cron, and
-// was never folded. It is retired now: no writer since MESITA-2090, no reader
-// since MESITA-2144, and the columns drop with the cron. A schedule key here
-// is still an unknown key the schema refuses.
+// per-place schedule has no writer (MESITA-2090) and no reader (MESITA-2144).
+// A schedule key here is an unknown key the schema refuses.
 export type EnrichmentMap = {
   functions: FunctionStateMap;
   highWater: number;

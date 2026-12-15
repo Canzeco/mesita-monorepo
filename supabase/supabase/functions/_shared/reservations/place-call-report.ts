@@ -72,10 +72,10 @@ export async function reportPlaceOutcome(
     });
   }
 
-  // Structured {time,date?,note?} entries — see _shared/reservation-alternatives.ts.
-  // Storing prose made every guest pick look like a brand-new proposal and cost
-  // the place a second call. normalizeAlternatives still accepts the old string
-  // form, so an agent build that hasn't picked up the new schema keeps working.
+  // Structured {time,date?,note?} entries — see reservation-alternatives.ts.
+  // Prose would make every guest pick look like a brand-new proposal and cost
+  // the place a second call. normalizeAlternatives also accepts a plain
+  // string, so an agent build on the string schema keeps working.
   const heard = normalizeAlternatives(body.alternatives);
   // The place's clock judges its offers and a1's confirmed time.
   const zone = heard.some((a) => a.time) || (verdict === "confirmed" && body.confirmed_time)
