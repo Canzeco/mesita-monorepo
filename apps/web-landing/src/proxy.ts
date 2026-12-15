@@ -5,15 +5,14 @@ import { guestAppLink, openInAppPage } from "@/lib/app-return";
 import { guestWebOn } from "@/lib/guest-web";
 
 // EVERY OLD GUEST ADDRESS WITH THE SWITCH OFF (MESITA-6437, MESITA-6438, MESITA-6439).
-// Until GUEST_WEB is on (J10, MESITA-6442), a shared guest link (a place, a
-// gift at /g/<token>, a table's QR, a calendar event) must keep the answer it
-// has had since MESITA-6289 byte for byte: the "Open Mesita" page with the
-// same path in the app. The guest pages (app/(guest)/**: the place, the map, the
-// gift, the catch-all [...path]) are more specific than any old route, so this
+// With GUEST_WEB off, a shared guest link (a place, a gift at /g/<token>, a
+// table's QR, a calendar event) keeps the answer it has had since
+// MESITA-6289 byte for byte: the "Open Mesita" page with the same path in
+// the app. The guest pages (app/(guest)/**: the place, the map, the gift,
+// the catch-all [...path]) are more specific than any old route, so this
 // answers those addresses here, before them, with that page and its headers
-// (no-store, no-referrer). With the switch on it does nothing. Read on every
-// request (the proxy runs on Node), so the switch needs no rebuild for these
-// addresses.
+// (no-store, no-referrer); `/`, which is no guest root, is a plain 404.
+// With the switch on it only draws Discover (below).
 //
 // The matcher is the guest roots of lib/app-return.ts, written out: Next
 // reads it at build time and takes literals only.
