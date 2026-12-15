@@ -47,7 +47,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 ## The doors
 
-`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app) both run `startRefill`. With the flag on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-checkout.ts`): no 365-day packs, no renew or upgrade kinds, no referral codes. `business-premier-get` shows the subscription instead ([Subscription views](subscription-views.md)); `consumer-premier-refill-get` still quotes the packs. One start runs in this order, and nothing is written before the checks pass:
+`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app) both run `startRefill`. With the flag on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-start.ts`; the reservation it settles is `subscription-reservation.ts`, Pro to Max `subscription-upgrade.ts`, the shared terms, answers and Checkout shape `subscription-checkout.ts`): no 365-day packs, no renew or upgrade kinds, no referral codes. `business-premier-get` shows the subscription instead ([Subscription views](subscription-views.md)); `consumer-premier-refill-get` still quotes the packs. One start runs in this order, and nothing is written before the checks pass:
 
 1. **The body** `{place_id, tier, return_url, price_key?, flow_id?}`. A `price_key` other than `default` is 400 `price_key_not_default`; a referral code is refused `partner_codes_off`.
 2. **The place**: `not_found`, `archived`, `unlisted`.

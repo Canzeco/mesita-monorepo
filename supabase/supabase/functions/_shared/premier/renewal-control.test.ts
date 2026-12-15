@@ -30,7 +30,10 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { ManagerRow } from "../business/place-access.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import type { RenewalStore, StripeState, SubscriptionRow } from "./premier-subscriptions.ts";
-import { handleRenewal, type RenewalDeps, sweepTakeOvers, TAKE_OVER_MIN_MS } from "./renewal-control.ts";
+import { handleRenewal } from "./renewal-control.ts";
+import type { RenewalDeps } from "./renewal-core.ts";
+import { sweepTakeOvers } from "./take-over-cancel.ts";
+import { TAKE_OVER_MIN_MS } from "./take-over-start.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";
 
 const NOW_MS = 1_800_000_000_000;

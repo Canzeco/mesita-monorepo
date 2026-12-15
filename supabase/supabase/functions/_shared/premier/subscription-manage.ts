@@ -30,7 +30,7 @@
 //     guest's card on someone else's word
 //   - a revoked claim hands control back to the payer (read from the seats
 //     each time, no row changes)
-// Pro → Max stays at the start door (subscription-checkout.ts upgradeToMax);
+// Pro → Max stays at the start door (subscription-upgrade.ts upgradeToMax);
 // this module only says whether the owner is offered it.
 //
 // Docs: docs/premier/subscription-views.md.

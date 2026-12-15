@@ -17,7 +17,8 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CatalogRead } from "../pricing/stripe-catalog.ts";
 import type { RefillStart } from "./premier-purchase.ts";
 import { ACTIVE_STATUSES, RESERVATION_STATUSES, type SubscriptionRow, type SubscriptionStore } from "./premier-subscriptions.ts";
-import { MAX_CREATE_RETRIES, RECONCILE_AFTER_MS, startPremierSubscription, type SubscriptionDoorDeps } from "./subscription-checkout.ts";
+import { MAX_CREATE_RETRIES, RECONCILE_AFTER_MS, type SubscriptionDoorDeps } from "./subscription-checkout.ts";
+import { startPremierSubscription } from "./subscription-start.ts";
 import type { FlowCheck, UpgradeFunnel } from "./upgrade-funnel.ts";
 
 const PLACE = "00000000-0000-4000-8000-000000006462";

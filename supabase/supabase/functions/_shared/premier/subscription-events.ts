@@ -36,7 +36,7 @@
 // subscription-notices.ts, after the row is written. The place stays
 // Standard until the owner subscribes through the normal Checkout.
 //
-// An owner's take-over (MESITA-6468, renewal-control.ts) lands as
+// An owner's take-over (MESITA-6468, take-over-start.ts) lands as
 // `scheduled`; its Checkout names the payer's row (take_over_of), whose
 // renewal is made sure to be off at Stripe, so the year is never billed
 // twice. When it turns active, premier_subscription_sync retires the payer's

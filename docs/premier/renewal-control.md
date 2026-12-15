@@ -1,6 +1,6 @@
 # Renewal control
 
-Renewal control decides who may turn a [Premier subscription](subscriptions.md)'s yearly renewal on or off. Before a claim, the payer (the guest whose card pays) steers it; after a claim, the owner does, with two guards: the cardholder can always stop their own card, and the owner can never re-arm a guest's card. Control is read from the place's live owner seat at the moment of the press, never stored. **Behind the `premier_subscriptions` flag, off in production**: off, both doors answer 404 `not_available`. The code is `_shared/premier/renewal-control.ts`; the owner's way to start paying instead is [Take over billing](take-over.md).
+Renewal control decides who may turn a [Premier subscription](subscriptions.md)'s yearly renewal on or off. Before a claim, the payer (the guest whose card pays) steers it; after a claim, the owner does, with two guards: the cardholder can always stop their own card, and the owner can never re-arm a guest's card. Control is read from the place's live owner seat at the moment of the press, never stored. **Behind the `premier_subscriptions` flag, off in production**: off, both doors answer 404 `not_available`. The code is `_shared/premier/renewal-control.ts` (the doors' `handleRenewal` and the toggle), beside `renewal-core.ts` (the deps, the answers, `liveOwnerOf`, `writeRenewal`) and `renewal-unpaid.ts` (a first year never paid); the owner's way to start paying instead is [Take over billing](take-over.md).
 
 ## Who controls renewal
 

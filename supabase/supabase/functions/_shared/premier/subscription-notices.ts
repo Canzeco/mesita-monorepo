@@ -4,7 +4,8 @@
 // and the place keeps its tier (premier_active counts past_due). Stripe
 // dunning cancels the subscription after the last retry; the row turns
 // `canceled` and the level drops. Both are premier_subscription_sync's
-// (subscription-events.ts). This file only says who is told, and how:
+// (subscription-apply.ts applySubscription). This file only says who is
+// told, and how:
 //
 //   renewal failed   (Stripe past_due or unpaid)    premier_renewal_failed,
 //                    once per invoice: Stripe's retries of the same invoice

@@ -41,7 +41,8 @@
 //       balance transaction, which exists only once the fee does: the
 //       purchase rows store it now (stripe-fee.ts recordStripeFee), not
 //       when an admin first opens the ticket. Same universe, same 4xx rule.
-//   premier_subscription  (MESITA-6463, subscription-events.ts)
+//   premier_subscription  (MESITA-6463, subscription-events.ts; the refund
+//       and dispute ends, subscription-endings.ts)
 //       Premier as a yearly subscription: checkout.session.completed /
 //       expired, customer.subscription.updated / deleted, invoice.paid /
 //       payment_failed rewrite the premier_subscriptions row from Stripe
