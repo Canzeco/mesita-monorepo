@@ -8,7 +8,7 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; Profile adds a row of pills under its header, and the Activity pages the period picker. Top to bottom:
+The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `PlaceCard.tsx` and `RailRow.tsx`, the phone's top bar is `PhoneTop.tsx`, the drawer's open, focus and Escape behaviour is `use-menu-drawer.ts`, and the shapes they share are in `shell-menu.ts`) is the only navigation; Profile adds a row of pills under its header, and the Activity pages the period picker. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: one line, the current place's round photo, its name, your role (Owner, Editor or Mesita staff) and an up-down caret. The whole card is the switch and opens `/places`.
@@ -30,7 +30,7 @@ Pato 2026-12-11 (MESITA-6729): no single giant onboarding. Two states stay apart
 - **Not one-way:** a Stripe account that stops charging re-locks the same pages and brings back the blue box; the signature stays done. The lock follows the place layout's read, and Payments' fresh read after its Stripe refresh (`ShellPayments`) wins over it on the same load.
 - **Display only:** every money door still asks the server; the lock only decides what the console draws. The phone does the same ([The business side](../mobile-app/business-side.md)).
 
-The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 40 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 44 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. The menu is never empty: with no place at all, the card reads "Choose a place" and every row still shows, every row greyed and not a link.
 
