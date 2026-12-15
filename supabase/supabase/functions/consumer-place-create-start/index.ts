@@ -84,7 +84,7 @@ serveJson("consumer-place-create-start", async (req) => {
     return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   }
   const plan = parsePlan(body.plan);
-  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
+  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0 or 1" }, 400);
 
   return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, {
     googlePlaceId,

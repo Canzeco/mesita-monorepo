@@ -31,8 +31,9 @@
 //      write and push nothing more.
 //
 // THE PUSH. The place's name is the title ("Mesita" when it has none); the
-// body is push-text.ts `premier.renews`: "Your Premier Pro renews on Jun 1,
-// 2027 for US$29." in the device's language. `data` holds the kind and the
+// body is push-text.ts `premier.renews`: "Your Premier renews on Jun 1,
+// 2027 for US$200." in the device's language ("Your Max renews …" for a year
+// of the retired Max). `data` holds the kind and the
 // role only; the app's Me › Notifications row opens the renewal toggle (Me ›
 // Plan for the payer, the place's Premier page for the owner).
 
@@ -55,7 +56,8 @@ const PREMIER_RENEWAL_KIND = "premier_renewal";
 const REMIND_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const TIER_NAME = { 1: "Pro", 2: "Max" } as const;
+/** The plan's name in the push: tier 1 is Premier, tier 2 the retired Max. */
+const TIER_NAME = { 1: "Premier", 2: "Max" } as const;
 
 type ReminderRole = "payer" | "owner";
 
@@ -224,7 +226,7 @@ function renewalWords(payload: Record<string, unknown>): RenewalWords | null {
 }
 
 /** The locked-screen text in one language: the place's name over "Your
- *  Premier Pro renews on Jun 1, 2027 for US$29.". `data` holds short words
+ *  Premier renews on Jun 1, 2027 for US$200.". `data` holds short words
  *  only: the kind and the role, never an amount, an id or a link. */
 function premierRenewalPushMessage(placeName: string | null, words: RenewalWords, locale: PushLocale = "en"): PushMessage {
   const name = (placeName ?? "").trim().slice(0, 80);

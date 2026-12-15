@@ -89,9 +89,10 @@ const EN = {
   "premier.ended": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
   // MESITA-6479, to the owner: a guest's Premier ended with no take-over.
   "premier.take_over": "The Premier a guest paid for here ended; the place is Standard now. Subscribe to keep it Premier.",
-  // Premier (MESITA-6471): the place's name is the title; {tier} is Pro or
-  // Max, {date} the renewal day as the sender writes it in this language.
-  "premier.renews": "Your Premier {tier} renews on {date} for {amount}.",
+  // Premier (MESITA-6471): the place's name is the title; {tier} is the
+  // plan's name, Premier (or Max for a year of the retired Max), {date} the
+  // renewal day as the sender writes it in this language.
+  "premier.renews": "Your {tier} renews on {date} for {amount}.",
   // Bids (MESITA-6545), to a place's team: the place's name is the title.
   // {amount} the bid, {percent} its bonus now, {minutes} the minutes it has
   // left, {credit} what the guest would get (amount + bonus).
@@ -141,7 +142,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
     "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
     "premier.take_over": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
-    "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
+    "premier.renews": "Tu {tier} se renueva el {date} por {amount}.",
     "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
     "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",
@@ -180,7 +181,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
     "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
     "premier.take_over": "O Premier pago por um cliente terminou; o lugar agora é Standard. Assine para mantê-lo no Premier.",
-    "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
+    "premier.renews": "Seu {tier} renova em {date} por {amount}.",
     "bid.team_new": "Nova oferta · {amount} a {percent} · {minutes} minutos",
     "bid.team_sixty": "A oferta está em {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} a {percent}",
