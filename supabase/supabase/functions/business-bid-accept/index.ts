@@ -43,7 +43,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { acceptBid, OWNER_ONLY_LINE } from "../_shared/wallet/bids.ts";
+import { acceptBid, OWNER_ONLY_LINE } from "../_shared/wallet/bid-accept.ts";
 
 serveJson("business-bid-accept", async (req) => {
   const ctx = await requireBusinessRequest(req);

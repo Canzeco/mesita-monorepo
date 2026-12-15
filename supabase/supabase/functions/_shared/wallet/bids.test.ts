@@ -7,7 +7,10 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
+import { parseBidListBody, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
+import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow, isBidAmount } from "./bid-view.ts";
+import { changeBidCard, parseBidSend, sendBid } from "./bid-guest.ts";
+import { acceptBid, acceptRefusal } from "./bid-accept.ts";
 import { availableAtFor } from "./wallet.ts";
 import { BID_AMOUNTS_BY_CURRENCY } from "./bid-amounts.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";

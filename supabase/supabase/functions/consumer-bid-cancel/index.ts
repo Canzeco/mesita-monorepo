@@ -14,7 +14,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { cancelBid } from "../_shared/wallet/bids.ts";
+import { cancelBid } from "../_shared/wallet/bid-guest.ts";
 
 serveJson("consumer-bid-cancel", async (req) => {
   const ctx = await requireConsumerRequest(req);

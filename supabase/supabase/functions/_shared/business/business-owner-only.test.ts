@@ -3,7 +3,7 @@
 // role test right after the access read, before it does any work.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { canEdit, canManage, ownerOnly, seatRole, viewerRefused } from "./place-access.ts";
-import { OWNER_ONLY_LINE } from "../wallet/bids.ts";
+import { OWNER_ONLY_LINE } from "../wallet/bid-accept.ts";
 
 const OWNER_DOORS = [
   "business-editor-invite",

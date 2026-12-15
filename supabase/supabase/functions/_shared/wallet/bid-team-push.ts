@@ -55,7 +55,7 @@ import {
   sendToMembers,
 } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
-import { bidBonusBps, bidBonusCents } from "./bids.ts";
+import { bidBonusBps, bidBonusCents } from "./bid-view.ts";
 
 type BidTeamStage = 1 | 2 | 3;
 

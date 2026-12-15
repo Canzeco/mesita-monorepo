@@ -36,7 +36,7 @@ The bonus starts at 50% and falls in one straight line, continuously, 1 point ev
 
 The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`), a live config value: a migration changes a number, never a key, since a renamed or dropped key resets it (the straight hour is `20270201163000_bid_bonus_linear_hour.sql`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 
-One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole units of its currency, rounded down: whole pesos or whole dollars (`bidBonusCents` in `bid-amounts.ts`, `floor(x / 100) * 100` on hundredths in `wallet_bid_accept_open`). Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`); US$50 accepted at 41% gives US$70: US$50 now and US$20 bonus, not US$20.50. A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
+One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bid-view.ts`. The bonus is fixed at the moment a place accepts and paid in whole units of its currency, rounded down: whole pesos or whole dollars (`bidBonusCents` in `bid-amounts.ts`, `floor(x / 100) * 100` on hundredths in `wallet_bid_accept_open`). Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`); US$50 accepted at 41% gives US$70: US$50 now and US$20 bonus, not US$20.50. A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
 
 ## Changing the card
 
@@ -51,7 +51,7 @@ Until step 4 the bid keeps its old card, so a refused card changes nothing. Acce
 
 ## Taking it back
 
-The guest can cancel a live bid at any time with `consumer-bid-cancel` (`wallet_bid_cancel`, under the bid's row lock). It is never behind the flag. A bid a place is already charging (`accepting`) or that has ended answers 409 `not_live` with its status and a line: "A place is accepting your bid right now." while accepting, "A place already accepted this bid." once accepted, else "This bid already ended." (`notLive` in `_shared/wallet/bids.ts`, also Change card's). A second cancel replays.
+The guest can cancel a live bid at any time with `consumer-bid-cancel` (`wallet_bid_cancel`, under the bid's row lock). It is never behind the flag. A bid a place is already charging (`accepting`) or that has ended answers 409 `not_live` with its status and a line: "A place is accepting your bid right now." while accepting, "A place already accepted this bid." once accepted, else "This bid already ended." (`notLive` in `_shared/wallet/bid-guest.ts`, also Change card's). A second cancel replays.
 
 ## The minute cron
 
