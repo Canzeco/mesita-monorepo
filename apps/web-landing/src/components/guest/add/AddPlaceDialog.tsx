@@ -14,6 +14,7 @@ import {
   suggestToAdd,
 } from "@/lib/api/add-place";
 import { placeHref } from "@/lib/place-route";
+import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -248,7 +249,7 @@ export function AddPlaceDialog() {
   };
 
   const price = pricing
-    ? `US$${(pricing.priceCents / 100).toFixed(pricing.priceCents % 100 ? 2 : 0)}`
+    ? usdCents(pricing.priceCents)
     : null;
 
   return (

@@ -15,6 +15,7 @@ import {
   startPremier,
   type PremierView,
 } from "@/lib/api/premier";
+import { usdCents } from "@/lib/platform-prices";
 import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
 
@@ -39,9 +40,6 @@ import {
 // is reached from the place's dots menu only. The look is the Design
 // canvas's (MESITA-6949): a wine hero, the price large, the perk as a check,
 // a 52px wine Continue; presentation only.
-
-const usd = (cents: number) =>
-  `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
 /** Checkout's return is asked again while the purchase is still open. */
 const POLL_MS = 2500;
@@ -313,11 +311,11 @@ function UpgradeBody({
               className="text-[34px] font-extrabold tracking-[-0.03em] text-[#171717]"
               data-place-upgrade-price
             >
-              {usd(code.charge(pack.priceCents))}
+              {usdCents(code.charge(pack.priceCents))}
             </span>
             {code.charge(pack.priceCents) !== pack.priceCents ? (
               <s className="text-base font-semibold text-[#5c5c5c]">
-                {usd(pack.priceCents)}
+                {usdCents(pack.priceCents)}
               </s>
             ) : null}
             <span className="text-[15px] text-[#5c5c5c]">
@@ -344,7 +342,7 @@ function UpgradeBody({
         {pack && pack.available ? (
           <>
             {code.on ? (
-              <CodeField code={code} listCents={pack.priceCents} usd={usd} />
+              <CodeField code={code} listCents={pack.priceCents} />
             ) : null}
             <div className="flex flex-col gap-2">
               {error ? (
@@ -365,7 +363,7 @@ function UpgradeBody({
                 {paying ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                 ) : null}
-                {t("upgradePay", { price: usd(code.charge(pack.priceCents)) })}
+                {t("upgradePay", { price: usdCents(code.charge(pack.priceCents)) })}
               </button>
               <p className="text-center text-[12.5px] leading-[18px] text-[#5c5c5c]">
                 {t("upgradeStripe")}

@@ -30,6 +30,12 @@ export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   return `US$${dollars.toLocaleString(locale, { maximumFractionDigits: 2 })}`;
 }
 
+/** "US$20" or "US$19.50": an amount the server priced, in cents; the cents
+ *  show only when there are some. */
+export function usdCents(cents: number): string {
+  return `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+}
+
 /** "US$16.67": a yearly price as its twelfth, to the cent, for "a month,
  *  charged yearly" (MESITA-6902: worked out from the price, never typed). */
 export function usdMonthly(key: PlatformPriceKey, locale = "en-US"): string {

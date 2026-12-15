@@ -29,7 +29,8 @@ type RawRow = {
   mesitaSlug?: unknown;
 };
 
-const str = (v: unknown): string | null =>
+/** A non-empty string, or null. */
+export const str = (v: unknown): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
 
 /** Google places to add, leaning to the map's point. Cities are left out. */
@@ -166,17 +167,42 @@ export async function addPricing(
   }
 }
 
-type Sentence = { en: string | null; es: string | null };
-const sentenceOf = (err: unknown): Sentence | null => {
-  const m = (err as { body?: { message?: unknown } | null })?.body?.message as Record<string, unknown> | undefined;
-  return m && typeof m === "object" ? { en: str(m.en), es: str(m.es) } : null;
+/** A sentence the server wrote in both languages. */
+export type Sentence = { en: string | null; es: string | null };
+
+/** `{ en, es }` read off a server value, or null when it is no object. */
+export const sentenceOf = (v: unknown): Sentence | null => {
+  if (!v || typeof v !== "object") return null;
+  const m = v as Record<string, unknown>;
+  return { en: str(m.en), es: str(m.es) };
 };
+
+/** The sentence a refused call carries in its body's `message`. */
+export const errorSentence = (err: unknown): Sentence | null =>
+  sentenceOf((err as { body?: { message?: unknown } | null })?.body?.message);
 
 /** A referral code that works: as stored, its percent, and what each list
  *  total costs with it. */
 export type AddCode = { code: string; percent: number; prices: Record<number, number> };
 
 export type CodeAnswer = { kind: "ok"; code: AddCode } | { kind: "refused"; message: Sentence | null };
+
+/** Read a code check's answer: `ok` only when the server stored the code,
+ *  gave its percent and priced every list total asked. */
+export function codeAnswerOf(
+  res: { partner_code?: unknown; discount_percent?: unknown; prices?: unknown },
+  listCents: number[],
+): CodeAnswer {
+  const stored = str(res.partner_code);
+  const prices: Record<number, number> = {};
+  for (const p of Array.isArray(res.prices) ? (res.prices as Record<string, unknown>[]) : []) {
+    if (typeof p?.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
+  }
+  if (!stored || typeof res.discount_percent !== "number" || listCents.some((c) => prices[c] === undefined)) {
+    return { kind: "refused", message: null };
+  }
+  return { kind: "ok", code: { code: stored, percent: res.discount_percent, prices } };
+}
 
 /** Check a typed referral code with no sign-in (MESITA-6759). */
 export async function checkAddCode(client: SupabaseClient, code: string, listCents: number[]): Promise<CodeAnswer> {
@@ -186,17 +212,9 @@ export async function checkAddCode(client: SupabaseClient, code: string, listCen
       "consumer-place-create-anonymous-get",
       { partner_code: code, list_cents: listCents },
     );
-    const stored = str(res.partner_code);
-    const prices: Record<number, number> = {};
-    for (const p of Array.isArray(res.prices) ? (res.prices as Record<string, unknown>[]) : []) {
-      if (typeof p?.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
-    }
-    if (!stored || typeof res.discount_percent !== "number" || listCents.some((c) => prices[c] === undefined)) {
-      return { kind: "refused", message: null };
-    }
-    return { kind: "ok", code: { code: stored, percent: res.discount_percent, prices } };
+    return codeAnswerOf(res, listCents);
   } catch (err) {
-    return { kind: "refused", message: sentenceOf(err) };
+    return { kind: "refused", message: errorSentence(err) };
   }
 }
 
@@ -244,7 +262,7 @@ export async function startAdd(
       (err as { code?: unknown }).code === "free_mode"
     )
       return { kind: "free" };
-    const message = input.code ? sentenceOf(err) : null;
+    const message = input.code ? errorSentence(err) : null;
     if (message) return { kind: "code", message };
     return {
       kind: "refused",
