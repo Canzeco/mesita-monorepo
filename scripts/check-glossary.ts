@@ -205,11 +205,9 @@ export async function jsonCatalogSets(repoRoot: string): Promise<CatalogSet[]> {
   return sets.sort((a, b) => a.en.file.localeCompare(b.en.file));
 }
 
-/** place-profile's flat map, one catalog per locale. */
-export function placeProfileSet(
-  catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = PLACE_PROFILE_CATALOGS,
-): CatalogSet {
-  const at = (locale: string) => `${PLACE_PROFILE_CATALOG_FILE} (${locale})`;
+/** A flat per-locale map as a CatalogSet, each locale named after its file. */
+function localeSet(file: string, catalogs: Readonly<Record<string, Readonly<Record<string, string>>>>): CatalogSet {
+  const at = (locale: string) => `${file} (${locale})`;
   return {
     en: { file: at("en"), entries: { ...catalogs.en } },
     others: Object.keys(catalogs).filter((l) => l !== "en").sort()
@@ -217,16 +215,18 @@ export function placeProfileSet(
   };
 }
 
+/** place-profile's flat map, one catalog per locale. */
+export function placeProfileSet(
+  catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = PLACE_PROFILE_CATALOGS,
+): CatalogSet {
+  return localeSet(PLACE_PROFILE_CATALOG_FILE, catalogs);
+}
+
 /** The server's push sentences, one catalog per locale (MESITA-5826). */
 export function pushTextSet(
   catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = PUSH_TEXT,
 ): CatalogSet {
-  const at = (locale: string) => `${PUSH_TEXT_FILE} (${locale})`;
-  return {
-    en: { file: at("en"), entries: { ...catalogs.en } },
-    others: Object.keys(catalogs).filter((l) => l !== "en").sort()
-      .map((l) => ({ file: at(l), entries: { ...catalogs[l] } })),
-  };
+  return localeSet(PUSH_TEXT_FILE, catalogs);
 }
 
 export async function readGlossary(repoRoot: string): Promise<Glossary> {
