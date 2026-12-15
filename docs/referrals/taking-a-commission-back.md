@@ -5,7 +5,7 @@ When a coded purchase is refunded or disputed, its commission comes back. A comm
 ## What triggers it
 
 - **Stripe's platform webhook** (`_shared/premier/platform-events.ts`) hears `charge.refunded` (full or part) and `charge.dispute.created` on a coded purchase. After the purchase row is stamped, it calls `takeBackCommission`.
-- **Mesita's own refunds** (`refundRow`, for a plan that could not start) go the same way.
+- **Mesita's own refunds** (`refundRow` in `_shared/places/place-create-refunds.ts`, for a plan that could not start) go the same way.
 - A purchase with no code touches no referral row.
 
 ## The steps
