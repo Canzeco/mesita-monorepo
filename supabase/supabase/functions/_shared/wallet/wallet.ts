@@ -1,5 +1,5 @@
 // Wallet — the guest's credit at a place (MESITA-3097, on the place's own
-// Stripe Connect account since MESITA-3302).
+// Stripe Connect account, MESITA-3302).
 //
 // A voucher purchase is one Checkout on the place's connected account
 // (wallet_purchases.stripe_account_id), with Mesita's fee as the application

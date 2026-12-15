@@ -29,8 +29,8 @@ export function isPlaceSeeded(googlePlaceId: unknown): boolean {
  *
  * This restates the RLS policy `places_select_public_visible` on `places`:
  *   status = 'active' AND content_status IN (ready, generating, failed)
- * A `queued` place is not shown, and no writer sends `queued` any more
- * (async create lands on `generating`), so `status` alone decides here.
+ * A `queued` place is not shown, and no writer sends `queued` (async
+ * create lands on `generating`), so `status` alone decides here.
  *
  * If a content_status label is ever added, add it to the policy or check
  * content_status here: the policy would otherwise exclude rows `status`
@@ -97,11 +97,11 @@ export function isPlaceEnriched(enrichedAt: unknown): boolean {
 }
 
 /** Enricher pipeline mid-flight. content_status generating covers the
- *  whole run after MESITA-453 (re-enrich flips the column; never clear after
+ *  whole run (MESITA-453: re-enrich flips the column; never clear after
  *  research alone). Stage research|analysis|contents is the other half, read
  *  by admin-place-enrichment-get — notifications only have this column.
- *  `queued` is dead (MESITA-2144): no writer has sent it since the async
- *  create landed on 'generating'. */
+ *  `queued` is dead (MESITA-2144): no writer sends it; the async create
+ *  lands on 'generating'. */
 export function isPlaceEnriching(contentState: unknown): boolean {
   return contentState === "generating";
 }

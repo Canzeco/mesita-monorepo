@@ -82,8 +82,7 @@
 // agent-booker-outcome-report WITHOUT flipping state (state transitions are
 // owned by internal-reservation-call-place) — but OTHER legitimate patches
 // (agent-confirmer-reservation-confirm, consumer-reservation-update's
-// reschedule reset, and business-web-confirm-reservation until MESITA-2090
-// retired it) DO set state and
+// reschedule reset) DO set state and
 // reported_verdict together in the same write. There is no single rule that
 // covers both truths, so this validator type-checks each field independently
 // and leaves the "which fields travel together" decision where it already

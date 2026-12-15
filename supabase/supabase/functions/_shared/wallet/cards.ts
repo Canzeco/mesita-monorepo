@@ -11,7 +11,7 @@
 // never sees the number). The list and the remove read Stripe itself: no
 // card row is stored in Postgres.
 //
-// Nothing renews on a saved card since MESITA-5423 (a place is never billed),
+// Nothing renews on a saved card (MESITA-5423: a place is never billed),
 // so no card is ever "in use": a remove refuses only a card that is not the
 // caller's.
 
@@ -30,12 +30,11 @@ export type SavedCard = {
 
 /** How many cards one guest may save: three (Pato, 2026-11-21, MESITA-4590,
  *  picked "Allow up to 3 cards" so Payment methods adds and removes on the
- *  page); one from MESITA-4168 ("Card (only can save one)"), three from
- *  MESITA-3749 before that. Guests who saved more before keep them. Loyalty
- *  (Credits) Cards have no limit. */
+ *  page). Guests who saved more before keep them. Loyalty (Credits) Cards
+ *  have no limit. */
 export const MAX_CARDS = 3;
 /** How many cards one read lists. More than MAX_CARDS, so a guest who saved
- *  more before the limit (ten, until MESITA-3749) still sees, pays with and
+ *  more before the limit (up to ten, MESITA-3749) still sees, pays with and
  *  removes every one. */
 const LIST_LIMIT = 10;
 
@@ -53,7 +52,7 @@ export function cardOf(pm: Record<string, unknown>): SavedCard | null {
 }
 
 /** The guest's cards on their platform customer, newest first (Stripe's
- *  order). A customer Stripe no longer knows reads as no cards. */
+ *  order). A customer Stripe does not know reads as no cards. */
 export async function listCards(stripe: StripeCall, customer: string): Promise<SavedCard[]> {
   let res: Record<string, unknown>;
   try {

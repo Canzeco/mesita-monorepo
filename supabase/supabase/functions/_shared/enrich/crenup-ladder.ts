@@ -50,10 +50,10 @@
 // business. 5 is the only rung with slack, and it is spent.
 //
 // EACH FUNCTION PERSISTS ITS OWN OUTPUT (MESITA-2027). There is no `publish`
-// stage and no `store` stage — those were steps that bought no function and
-// reported on writes that happened two stages away. Rule 2 of crenup-report
-// says `completed` means THE EFFECT LANDED, and that is far easier to honour
-// now that the function which WRITES is the function which REPORTS.
+// stage and no `store` stage: a step that buys no function would report on
+// writes that happen two stages away. Rule 2 of crenup-report says
+// `completed` means THE EFFECT LANDED, which holds because the function
+// which WRITES is the function which REPORTS.
 // `content_state` still flips exactly ONCE, right after function 7 persists
 // the profile (8 then embeds a ready place), so a place never goes public
 // wearing this run's images over last run's description.

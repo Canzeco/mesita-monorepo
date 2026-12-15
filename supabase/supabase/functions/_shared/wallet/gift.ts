@@ -20,7 +20,7 @@ import { readOutcome } from "../core/rpc-outcome.ts";
 /** At most this many open links per (sender, place). */
 export const GIFT_MAX_OPEN = 10;
 
-/** A link's key since MESITA-4390 (Pato: "random 6 chars alphanumeric …
+/** A link's key (MESITA-4390, Pato: "random 6 chars alphanumeric …
  *  the link must only be mesita.ai/g/abcdef"): 6 characters [A-Za-z0-9],
  *  unbiased from the CSPRNG. 62^6 ≈ 57 billion keys; wallet_send_credit
  *  refuses one any gift ever had (code_taken) and the EF draws again, and

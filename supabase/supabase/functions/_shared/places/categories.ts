@@ -1,6 +1,6 @@
 // Place family and Google category vocabulary — live reads of
 // public.place_families and catalog_membership. Nothing reads
-// public.place_categories any more (MESITA-6529).
+// public.place_categories (MESITA-6529).
 //
 // Google categories Mesita allows are catalog_membership, the allow-list
 // (MESITA-2891; MESITA-4576 deleted every row that was not allowed);

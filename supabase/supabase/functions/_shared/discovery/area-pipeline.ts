@@ -41,7 +41,7 @@
 //
 // Chat (MESITA-2339) does not use the pool: `areaMesitaPlaces` reads every
 // ready Mesita place inside `NO_SCREEN_RADIUS_KM`, ranked with the Catalog score
-// (Selected only until MESITA-2925).
+// (MESITA-2925).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { applyBboxPredicate, type BboxQuery, haversineKm, nearbyBbox } from "../core/geo.ts";

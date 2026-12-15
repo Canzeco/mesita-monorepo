@@ -116,8 +116,8 @@ export const PAY_BILL_GRACE_DEFAULT: PayBillGrace = { guest_seconds: GUEST_GONE_
 
 /** One stored grace as the checkout obeys it and the console shows it. A
  *  whole number of seconds inside the range is itself; one from 1 up to the
- *  floor reads AS THE FLOOR (a save refuses it since MESITA-5614, so this is
- *  only a blob written before, or by hand: it must never end a live ticket
+ *  floor reads AS THE FLOOR (a save refuses it, MESITA-5614, so this is only
+ *  an older blob, or one written by hand: it must never end a live ticket
  *  early); anything else (absent, not a whole number, zero or less, over the
  *  ceiling) reads the default. Pure. */
 function graceSecondsFrom(raw: unknown, fallback: number): number {

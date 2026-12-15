@@ -1,4 +1,4 @@
-// Home's likes preview (MESITA-5226; ranked and stored since MESITA-5601,
+// Home's likes preview (MESITA-5226; ranked and stored, MESITA-5601,
 // Genesis J2-J4: "Ana and 7,012 others like this").
 //
 // One read per catalog page (place_recent_likers, service_role): per place its

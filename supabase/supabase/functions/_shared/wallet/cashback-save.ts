@@ -24,9 +24,9 @@
 // that carries a fee number `expected_fee_stamp` (admin-voucher-prices-get's
 // `package_stamp` and `fee_stamp`): absent, or not the stored section's,
 // answers 409 `config_conflict` and writes nothing, so a tab opened before
-// another admin's save can no longer undo it. Each stamp is made of its own
+// another admin's save cannot undo it. Each stamp is made of its own
 // section's numbers, so saving one section never makes another stale. EVERY
-// save (an order-only save too) is now the UPDATE conditional on the
+// save (an order-only save too) is the UPDATE conditional on the
 // `updated_at` of its one read; the upsert is left for a missing row.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -109,7 +109,8 @@ async function readPackageState(admin: SupabaseClient): Promise<{ rates: Cashbac
   };
 }
 
-/** The keys this door no longer takes (MESITA-6354). */
+/** The keys this door refuses (MESITA-6354): the fee is fixed, and the
+ *  prices and bonuses are set on Admin › Pricing. */
 const MOVED_TO_PRICING = [
   "voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps",
   "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps",
@@ -196,7 +197,7 @@ export async function saveCashbackDefaults(
   let error: { code?: string; message: string } | null;
   if (state.updatedAt) {
     // The stored row, only if it is still the one read (MESITA-5634; every
-    // save since MESITA-6016): a save that landed in between leaves no row to
+    // save, MESITA-6016): a save that landed in between leaves no row to
     // update, so what is written is exactly what was judged.
     const { id: _id, ...patch } = row as Record<string, unknown>;
     ({ data, error } = await ctx.admin

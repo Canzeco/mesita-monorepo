@@ -3,8 +3,7 @@
 // through as literal symbols. Strip the formatting markers but keep the words —
 // and keep emojis, accents (á/ñ), and ¡¿ punctuation untouched.
 //
-// Used by the consumer concierge (consumer-memo-ask). The admin
-// playground (admin-web-ask-memo) shared it until MESITA-2090 retired it.
+// Used by the consumer concierge (consumer-memo-ask).
 export function toPlainText(s: string): string {
   // Links first: [text](url) → text (url). Every URL is lifted out behind a
   // placeholder while the markers are stripped, so its _ and # survive and a

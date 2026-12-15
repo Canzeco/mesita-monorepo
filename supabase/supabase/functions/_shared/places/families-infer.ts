@@ -29,11 +29,10 @@ function familyChoices(families: readonly PlaceFamily[]): PlaceFamily[] {
 }
 
 /**
- * What every family means (MESITA-4237 started it for eight; MESITA-4238 gives
- * all 37 a line and tightened Family and Fun; MESITA-4571 cut the list to
- * thirty and both went; twenty-five since MESITA-4818). On 2026-11-17 Family sat on 83%
- * of places and Dinner on 76%: shown only a label, the model read Family as
- * "kids allowed" and Dinner as "open at night". Each line says what belongs
+ * What every family means (MESITA-4237, MESITA-4238; twenty-five families,
+ * MESITA-4818). Shown only a label, the model reads too much into a name (on
+ * 2026-11-17 Family sat on 83% of places, read as "kids allowed", and Dinner
+ * on 76%, read as "open at night"). Each line says what belongs
  * and, where the model strayed, the near-miss that does not. Keyed by slug,
  * which never changes; a live family without a line renders as its label.
  * This map is the master; docs/families/mesita-families.md points here.

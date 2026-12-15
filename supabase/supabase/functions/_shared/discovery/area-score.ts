@@ -82,8 +82,9 @@ export type AreaCandidate = {
    *  no Google hit). Carried into the diagnostics, never re-judged here. */
   ready?: 1 | null;
   reviews?: 1 | null;
-  /** Premier (MESITA-2925, was Boost MESITA-2789): the paid tier,
-   *  `places.boost_tier` (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); absent = 0. */
+  /** Premier (MESITA-2925): the paid level, `places.boost_tier` (0 · 1 · 2 =
+   *  none · Premier · Max, old Max days only; the factor is premierFactor's);
+   *  absent = 0. */
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
@@ -139,8 +140,8 @@ function factor(x: number): number {
   return Number.isFinite(x) ? Math.max(0, x) : 0;
 }
 
-/** The Premier factor a candidate's score is multiplied by (MESITA-2925,
- *  was Boost MESITA-2789): a Premier place's tier at the operator's Premier
+/** The Premier factor a candidate's score is multiplied by (MESITA-2925):
+ *  a Premier place's tier at the operator's Premier
  *  multiplier (MESITA-6694, `premierFactorOf`; default 2, old Max days
  *  max(3, it)); 1 for every other place and for a Google stub. */
 export function premierFactor(
