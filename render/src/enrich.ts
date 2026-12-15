@@ -35,6 +35,8 @@ export const PLACES_TIMEOUT_SECONDS = 5 * 3600;
 // Two places at a time. Each one already calls Google and, when needed, OpenAI.
 export const AT_ONCE = 2;
 
+/** The Enrichment page's knobs as the job carries them. A missing one takes
+ *  the code default. */
 export type EnrichmentKnobs = {
   discoverWebsiteN?: number;
   discoverInstagramN?: number;
@@ -57,6 +59,11 @@ export type EnrichmentKnobs = {
   sortModel?: string;
 };
 
+// There is one Enrich (MESITA-2799): every job runs the whole ladder and
+// replaces what it finds. A job from an older caller may still carry `depth`
+// or `overwrite`; neither is read.
+
+/** What the start Edge Function sends for one place. */
 export type EnrichJob = {
   placeId: string;
   googlePlaceId: string;
@@ -72,10 +79,8 @@ export type EnrichJob = {
   savedInstagramUrl?: string | null;
   savedFacebookUrl?: string | null;
 };
-// There is one Enrich (MESITA-2799): every job runs the whole ladder and
-// replaces what it finds. A job from an older caller may still carry `depth`
-// or `overwrite`; neither is read.
 
+/** A finished place, ready for the one write. */
 export type BuiltEnrichment = {
   closed?: false;
   patch: Record<string, unknown>;
@@ -89,6 +94,7 @@ export type BuiltEnrichment = {
   ran?: StepRun[];
 };
 
+/** One timed step: how long it took and what it produced, for the steps log line. */
 export type StepRun = { step: string; ms: number; produced: string };
 
 /** A listing Google calls permanently closed. The run stops at Details. */
@@ -99,19 +105,24 @@ export function isPermanentlyClosed(details: { businessStatus?: string }): boole
   return details.businessStatus?.trim().toUpperCase() === "CLOSED_PERMANENTLY";
 }
 
-// A finished place is the Google spine, the Scout's read of the web, the
-// official links Firecrawl sourced and the Resolver kept, the gallery the
-// Enrichment page asked for, the 100 newest Google reviews from Apify, and a
-// description: Google's own summary when it has one, otherwise one written
-// from those facts. It is never a column: it gates the run. The stored Presentation is the write's: it infers the
-// families and tags from the saved row on every run and synthesizes the
-// Presentation, falling back to Google's summary (pitch/story, capped at the
-// same 2000 as _shared/discovery/presentation-cap.ts). A listing Google calls permanently
-// closed stops right after Details, before any paid step. Anything else short
-// of a finished profile throws before the write. Places itself never supplies
-// the review list: it returns five.
-// Each timed step's vendor calls charge `ledger` (MESITA-2806). The caller
-// owns it, so a run that throws still reports what it spent.
+/**
+ * Runs one place's ladder up to the write: Details, the Scout, Links, Sync,
+ * Images and a working description.
+ *
+ * A finished place is the Google spine, the Scout's read of the web, the
+ * official links Firecrawl sourced and the Resolver kept, the gallery the
+ * Enrichment page asked for, the 100 newest Google reviews from Apify (Places
+ * itself returns only five), and a description: Google's own summary when it
+ * has one, otherwise one written from those facts. The description is never a
+ * column, it gates the run: the stored Presentation is the write's, which
+ * synthesizes it and falls back to Google's summary (pitch/story, capped at
+ * PRESENTATION_MAX). A listing Google calls permanently closed stops right
+ * after Details, before any paid step. Anything else short of a finished
+ * profile throws before the write.
+ *
+ * Each timed step's vendor calls charge `ledger` (MESITA-2806). The caller
+ * owns it, so a run that throws still reports what it spent.
+ */
 export async function buildEnrichment(
   job: EnrichJob,
   ledger: CostLedger = new CostLedger(),
@@ -135,27 +146,10 @@ export async function buildEnrichment(
   if (isPermanentlyClosed(details)) return { closed: true };
   const spine = profileFromGoogle(details, googlePlaceId);
   if (!spine.ok) throw new Error(spine.error);
-  const lat = spine.patch.lat;
-  const lng = spine.patch.lng;
-  if (typeof lat === "number" && typeof lng === "number") {
-    const timezone = await fetchTimezone(lat, lng, googleKey);
-    if (timezone) {
-      spine.patch.timezone = timezone;
-      // Today's closing time, read in the place's own zone.
-      const closesAt = closesAtFromPeriods(details.regularOpeningHours?.periods, timezone);
-      if (closesAt) spine.patch.closes_at = closesAt;
-    }
-  }
+  await addTimezone(spine.patch, details, googleKey);
   const name = typeof spine.patch.google_name === "string" ? spine.patch.google_name : "";
   const city = addressPart(details, ["locality", "administrative_area_level_2"])?.longText?.trim() || null;
   const knobs = job.knobs ?? {};
-  const counts = linkCounts({
-    website_url: knobs.discoverWebsiteN,
-    instagram_url: knobs.discoverInstagramN,
-    facebook_url: knobs.discoverFacebookN,
-    opentable_url: knobs.discoverOpentableN,
-    uber_eats_url: knobs.discoverUbereatsN,
-  });
   const scout = job.scoutInput?.trim()
     ? await timed("serp", () => scoutPlace({
       input: job.scoutInput!,
@@ -171,7 +165,7 @@ export async function buildEnrichment(
     category: details.primaryType ?? null,
     google: Object.fromEntries(LINK_FIELDS.map((field) => [field, stringField(spine.patch[field])])),
     // Every counted link is looked for again; one the Resolver keeps replaces the saved one.
-    counts,
+    counts: linkCountsFromKnobs(knobs),
     preset: knobs.perplexityPreset,
     instructions: knobs.resolverInstructions,
     // The identity note is the Resolver's; a Scout that wrote only a summary
@@ -181,15 +175,13 @@ export async function buildEnrichment(
     perplexityKey: process.env.PERPLEXITY_KEY,
   }), (found) => Object.keys(found.links).join("+") || "none");
   const links = discovered.links;
-  for (const [key, url] of Object.entries(links) as [LinkField, string][]) {
-    spine.patch[key] = url;
-  }
+  Object.assign(spine.patch, links);
   const accounts = accountsAfterRun(spine.patch, job);
   Object.assign(spine.patch, await timed("social+reviews", () => fetchDraftSync({
     googlePlaceId,
     ...accounts,
   }), (sync) => {
-    const reviews = (sync as Record<string, unknown>).google_reviews;
+    const reviews = sync.google_reviews;
     return `${Array.isArray(reviews) ? reviews.length : 0}reviews`;
   }));
 
@@ -230,8 +222,8 @@ export async function buildEnrichment(
     // its own synthesis gives none. Google's summary already rides as pitch/story.
     ...(generated ? { story: capPresentation(description) } : {}),
   });
-  // The summary vector is the write function's: it embeds the Presentation it
-  // stores, which Render does not know yet.
+  // The summary vector is the write function's: it embeds the profile as it
+  // is stored, last, which Render does not know yet (MESITA-6149).
   const steps: RanSteps = { links: discovered.report };
   if (scout) steps.serp = scout.report;
   return {
@@ -244,6 +236,31 @@ export async function buildEnrichment(
   };
 }
 
+/** The place's IANA zone and, read in it, today's closing time. No coordinates
+ *  or no zone: neither is set. */
+async function addTimezone(patch: Record<string, unknown>, details: GooglePlace, googleKey: string): Promise<void> {
+  const { lat, lng } = patch;
+  if (typeof lat !== "number" || typeof lng !== "number") return;
+  const timezone = await fetchTimezone(lat, lng, googleKey);
+  if (!timezone) return;
+  patch.timezone = timezone;
+  const closesAt = closesAtFromPeriods(details.regularOpeningHours?.periods, timezone);
+  if (closesAt) patch.closes_at = closesAt;
+}
+
+/** How many candidates each link field's search asks for, from the knobs. */
+function linkCountsFromKnobs(knobs: EnrichmentKnobs): Record<LinkField, number> {
+  return linkCounts({
+    website_url: knobs.discoverWebsiteN,
+    instagram_url: knobs.discoverInstagramN,
+    facebook_url: knobs.discoverFacebookN,
+    opentable_url: knobs.discoverOpentableN,
+    uber_eats_url: knobs.discoverUbereatsN,
+  });
+}
+
+/** The Enrichment page's image knobs over the code defaults. Analyze Google
+ *  defaults to Gather Google. */
 function imageKnobs(knobs: EnrichmentKnobs): ImageKnobs {
   const base = defaultImageKnobs();
   const gatherGoogleImages = countOr(knobs.gatherGoogleImages, base.gatherGoogleImages);
@@ -265,7 +282,8 @@ function countOr(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-// Google's address parts, in the same order _shared/enrich/enrich-google-basics.ts reads them.
+/** The first address component of one of `types`, tried in order, the order
+ *  _shared/enrich/enrich-google-basics.ts reads them. */
 function addressPart(details: GooglePlace, types: string[]) {
   for (const type of types) {
     const part = details.addressComponents?.find((row) => row.types?.includes(type));

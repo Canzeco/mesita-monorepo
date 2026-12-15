@@ -12,8 +12,9 @@
 // Resolver which business this is: never the source of a URL.
 
 import { charge, firecrawlCredits, FIRECRAWL_USD_PER_CREDIT } from "./cost.ts";
-import { channelFromUrl, type GoogleChannel } from "./channels.ts";
+import { channelFromUrl } from "./channels.ts";
 import { callAgent } from "./perplexity.ts";
+import { errorMessage } from "./run-log.ts";
 import { completed, failed, type StepReport } from "./steps.ts";
 
 export const LINK_FIELDS = [
@@ -48,6 +49,8 @@ const SEARCH_TERM: Record<LinkField, string> = {
 
 type FetchImpl = typeof fetch;
 
+/** Candidates per field's search: the knob when it is a number (0 to 10),
+ *  else DEFAULT_COUNTS. */
 export function linkCounts(counts?: LinkCounts): Record<LinkField, number> {
   const out = { ...DEFAULT_COUNTS };
   if (!counts) return out;
@@ -60,9 +63,11 @@ export function linkCounts(counts?: LinkCounts): Record<LinkField, number> {
   return out;
 }
 
+/** `raw` in the field's shape (an OpenTable /r/ page, an Uber Eats store, a
+ *  profile rather than a post), canonical and without trackers; else null. */
 export function validateLink(field: LinkField, raw: string): string | null {
   const channel = channelFromUrl(raw);
-  if (!channel || channel.key !== (field as GoogleChannel)) return null;
+  if (!channel || channel.key !== field) return null;
   if (field === "opentable_url") {
     try {
       const path = new URL(channel.url).pathname;
@@ -99,6 +104,8 @@ function isDeepSocialPath(field: LinkField, raw: string): boolean {
   }
 }
 
+/** One field's candidates: the hits in that field's shape, one per official
+ *  URL, a post's account marked as such. */
 export function poolFromHits(field: LinkField, hits: Hit[]): Hit[] {
   const out: Hit[] = [];
   for (const hit of hits) {
@@ -113,6 +120,7 @@ export function poolFromHits(field: LinkField, hits: Hit[]): Hit[] {
   return out;
 }
 
+/** One candidate as the Resolver reads it: URL, origin, title, description. */
 export function candidateLine(candidate: Hit): string {
   const clip = (value: string | undefined, max: number) => value?.replace(/\s+/g, " ").trim().slice(0, max) ?? "";
   const title = clip(candidate.title, 100);
@@ -123,9 +131,9 @@ export function candidateLine(candidate: Hit): string {
     (description ? ` — ${description}` : "");
 }
 
-// Host and path, ignoring www and a trailing slash. Query strings are not
-// identity: a tracking parameter must not make a sourced URL look new. The one
-// exception is Facebook's profile.php, whose page is its id parameter.
+/** Host and path, ignoring www and a trailing slash. Query strings are not
+ *  identity: a tracking parameter must not make a sourced URL look new. The one
+ *  exception is Facebook's profile.php, whose page is its id parameter. */
 export function sameOfficialUrl(a: string, b: string): boolean {
   try {
     const left = new URL(a);
@@ -141,7 +149,7 @@ export function sameOfficialUrl(a: string, b: string): boolean {
   }
 }
 
-// The Resolver's pick survives only when it is one of the URLs Firecrawl returned.
+/** The Resolver's pick, kept only when it is one of the URLs Firecrawl returned. */
 export function confirmedLink(field: LinkField, pool: string[], answer: unknown): string | null {
   if (typeof answer !== "string") return null;
   const picked = answer.trim();
@@ -248,7 +256,7 @@ export async function discoverLinks(opts: DiscoverOptions): Promise<{
       report: completed(`${count ? `Found ${count} new link(s).` : "The Resolver kept no candidate."}${dropped}`),
     };
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = errorMessage(err);
     console.error(`[links] ${why.slice(0, 200)}`);
     return { links: {}, report: failed(`Link discovery stopped: ${why.slice(0, 160)}`) };
   }
@@ -259,9 +267,9 @@ function isGoogles(field: LinkField, url: string, google: Partial<Record<LinkFie
   return !!own && sameOfficialUrl(own, url);
 }
 
-// The brand a chain branch belongs to: the website's first host label
-// (starbucks.com.mx → "starbucks") when the place's name carries it. A host the
-// name does not carry (a group site, a link page) names no brand.
+/** The brand a chain branch belongs to: the website's first host label
+ *  (starbucks.com.mx → "starbucks") when the place's name carries it. A host the
+ *  name does not carry (a group site, a link page) names no brand. */
 export function brandFromWebsite(name: string, website: string | null): string | null {
   if (!website) return null;
   let label: string;
@@ -285,10 +293,10 @@ function coreName(name: string): string {
   return core || name.trim();
 }
 
-// The searches behind one field's pool. Measured on 20 real places, a second
-// search per social source added no pick its first did not find, and Firecrawl
-// allows 10 a minute. Instagram's name + city finds the profile; Facebook's own
-// site does, on the name without a branch's tail. A chain branch adds its brand's.
+/** The searches behind one field's pool. Measured on 20 real places, a second
+ *  search per social source added no pick its first did not find, and Firecrawl
+ *  allows 10 a minute. Instagram's name + city finds the profile; Facebook's own
+ *  site does, on the name without a branch's tail. A chain branch adds its brand's. */
 export function searchQueries(field: LinkField, name: string, city: string | null, brand: string | null): string[] {
   const join = (...parts: (string | null)[]) => parts.map((part) => part?.trim()).filter(Boolean).join(" ");
   const first = field === "facebook_url"
@@ -336,10 +344,10 @@ const GENERIC_NAME_WORDS = new Set([
   "club", "lounge", "bistro", "mariscos", "burger", "burgers", "sushi", "bakery", "panaderia",
 ]);
 
-// With no website from Google, the search's first result whose host carries a
-// distinctive word of the name is the site worth reading. A generic word
-// ("tacos", "cafe") is in every other host, so it never counts. Any other host
-// names no one.
+/** With no website from Google, the search's first result whose host carries a
+ *  distinctive word of the name is the site worth reading. A generic word
+ *  ("tacos", "cafe") is in every other host, so it never counts. Any other host
+ *  names no one. */
 export function ownSiteAmong(name: string, pool: Hit[]): string | null {
   const fold = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
   const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4 && !GENERIC_NAME_WORDS.has(word));
@@ -375,22 +383,15 @@ function addSiteLinks(
   }
 }
 
+/** The links on one page of the place's site, read with Firecrawl Scrape. Any
+ *  failure is no links. */
 async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: string): Promise<string[]> {
-  for (let attempt = 0; attempt < RATE_LIMIT_ATTEMPTS; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
-    try {
-      const res = await fetchImpl("https://api.firecrawl.dev/v2/scrape", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        // Social links live in the footer, which onlyMainContent would drop.
-        body: JSON.stringify({ url, formats: ["links"], onlyMainContent: false, timeout: 25000 }),
-        signal: ctrl.signal,
-      });
-      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
-        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
-        continue;
-      }
+  return await firecrawlPost<string[]>(fetchImpl, apiKey, {
+    endpoint: "scrape",
+    // Social links live in the footer, which onlyMainContent would drop.
+    body: { url, formats: ["links"], onlyMainContent: false, timeout: 25000 },
+    timeoutMs: 30000,
+    onAnswer: async (res) => {
       if (!res.ok) {
         console.error(`[links] firecrawl scrape ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
         return [];
@@ -401,15 +402,12 @@ async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: str
       charge("firecrawl", credits * FIRECRAWL_USD_PER_CREDIT, `scrape ${credits} credits`);
       const links = payload.data?.links;
       return Array.isArray(links) ? links.filter((link): link is string => typeof link === "string") : [];
-    } catch (err) {
-      const why = ctrl.signal.aborted ? "timeout after 30000ms" : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+    },
+    onThrow: (why) => {
       console.error(`[links] firecrawl scrape ${why}`);
       return [];
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  return [];
+    },
+  });
 }
 
 /** Firecrawl credits that must remain before a batch starts another wave. The
@@ -446,34 +444,30 @@ export async function firecrawlRemainingCredits(
 // A minute's window with two places running: a few waits always clear it.
 const RATE_LIMIT_ATTEMPTS = 6;
 
-// Firecrawl's 429 says "please retry after 5s". The jitter keeps two places from
-// waking in the same instant.
+/** How long to wait after a 429: Firecrawl says "please retry after 5s" (10 s
+ *  when it does not), plus a second and jitter that keeps two places from
+ *  waking in the same instant. */
 export function rateLimitWaitMs(body: string): number {
   const seconds = Number(/retry after (\d+)\s*s/i.exec(body)?.[1] ?? 10);
   return (seconds + 1) * 1000 + Math.floor(Math.random() * 1000);
 }
 
+type SearchRun = { hits: Hit[]; ok: boolean; noCredits?: boolean };
+
+/** One Firecrawl Search in the place's country. A 402 (no credits) is flagged so
+ *  the caller stops searching; any other failure is no hits. */
 async function firecrawlSearch(
   fetchImpl: FetchImpl,
   apiKey: string,
   query: string,
   limit: number,
   country: string | null,
-): Promise<{ hits: Hit[]; ok: boolean; noCredits?: boolean }> {
-  for (let attempt = 0; attempt < RATE_LIMIT_ATTEMPTS; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
-    try {
-      const res = await fetchImpl("https://api.firecrawl.dev/v2/search", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ query, limit, sources: [{ type: "web" }], ...(country ? { country } : {}) }),
-        signal: ctrl.signal,
-      });
-      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
-        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
-        continue;
-      }
+): Promise<SearchRun> {
+  return await firecrawlPost<SearchRun>(fetchImpl, apiKey, {
+    endpoint: "search",
+    body: { query, limit, sources: [{ type: "web" }], ...(country ? { country } : {}) },
+    timeoutMs: 20000,
+    onAnswer: async (res) => {
       if (!res.ok) {
         const body = (await res.text().catch(() => "")).slice(0, 200);
         console.error(`[links] firecrawl ${res.status} ${body}`);
@@ -483,19 +477,55 @@ async function firecrawlSearch(
       const credits = firecrawlCredits(payload, limit);
       charge("firecrawl", credits * FIRECRAWL_USD_PER_CREDIT, `search ${credits} credits`);
       return { hits: hitsFromFirecrawl(payload), ok: true };
-    } catch (err) {
-      const why = ctrl.signal.aborted
-        ? "timeout after 20000ms"
-        : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+    },
+    onThrow: (why) => {
       console.error(`[links] firecrawl ${why}`);
       return { hits: [], ok: false };
+    },
+  });
+}
+
+/** One POST to Firecrawl's v2 API. A 429 waits as long as Firecrawl asks and
+ *  retries, up to RATE_LIMIT_ATTEMPTS; the last answer, 429 or not, goes to
+ *  `onAnswer`. Each attempt has its own deadline, which also covers reading the
+ *  body in `onAnswer`. A throw (network, timeout, unreadable body) goes to
+ *  `onThrow` with why. */
+async function firecrawlPost<T>(
+  fetchImpl: FetchImpl,
+  apiKey: string,
+  call: {
+    endpoint: "search" | "scrape";
+    body: Record<string, unknown>;
+    timeoutMs: number;
+    onAnswer: (res: Response) => Promise<T>;
+    onThrow: (why: string) => T;
+  },
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), call.timeoutMs);
+    try {
+      const res = await fetchImpl(`https://api.firecrawl.dev/v2/${call.endpoint}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(call.body),
+        signal: ctrl.signal,
+      });
+      if (res.status === 429 && attempt < RATE_LIMIT_ATTEMPTS - 1) {
+        await delay(rateLimitWaitMs(await res.text().catch(() => "")));
+        continue;
+      }
+      return await call.onAnswer(res);
+    } catch (err) {
+      return call.onThrow(ctrl.signal.aborted ? `timeout after ${call.timeoutMs}ms` : errorMessage(err).slice(0, 200));
     } finally {
       clearTimeout(timer);
     }
   }
-  return { hits: [], ok: false };
 }
 
+/** The rows of a Firecrawl Search answer, in any of its shapes (`data` as a
+ *  list or split by source, or `results`), as hits with a URL. */
 export function hitsFromFirecrawl(payload: unknown): Hit[] {
   const data = payload && typeof payload === "object" ? (payload as { data?: unknown; results?: unknown }).data : undefined;
   const results = payload && typeof payload === "object" ? (payload as { results?: unknown }).results : undefined;
@@ -520,6 +550,8 @@ export function hitsFromFirecrawl(payload: unknown): Hit[] {
 // The console's own wording: buildResolverInput in
 // supabase/.../_shared/enrich/enrich-channel-discovery.ts renders this same message,
 // pinned by twins.test.ts, so admin Enrichment shows what Perplexity receives.
+
+/** The Scout's identity note as the Resolver's background, or "" without one. */
 export function resolverBackground(context: string): string {
   const text = context.trim();
   return text
@@ -527,6 +559,8 @@ export function resolverBackground(context: string): string {
     : "";
 }
 
+/** The Resolver's whole message: the place, its background, Google's links,
+ *  the brand, and each field's candidate lines. */
 export function resolverInput(
   place: {
     name: string;

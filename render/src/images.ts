@@ -1,5 +1,6 @@
-// ANALYSIS_PROMPT / SORTING_PROMPT: twin of supabase _shared/enrich/enrichment-config.ts DEFAULT_IMAGE_*_PROMPT, pinned by twins.test.ts.
-// The gallery the Enrichment page describes.
+// Step 6, the gallery the Enrichment page describes.
+// ANALYSIS_PROMPT / SORTING_PROMPT: twin of supabase _shared/enrich/enrichment-config.ts
+// DEFAULT_IMAGE_*_PROMPT, pinned by twins.test.ts.
 // Google photos are already best-first: take that many. Instagram posts come
 // back newest first: rank that window by likes, then vision the top of each.
 // Vision describes, the text model ranks, and keep is how many land on the
@@ -11,6 +12,7 @@ import { INSTAGRAM_RESERVED } from "./channels.ts";
 import { deadline } from "./timeout.ts";
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
+import { errorMessage, oneLine } from "./run-log.ts";
 
 const GALLERY_CAP = 10;
 const GOOGLE_CAP = 10;
@@ -29,6 +31,7 @@ type ChatBody = {
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 };
 
+/** The image knobs a run uses, every one filled. */
 export type ImageKnobs = {
   gatherGoogleImages: number;
   analyzeGoogleImages: number;
@@ -43,6 +46,7 @@ export type ImageKnobs = {
 
 type InstagramPost = { displayUrl?: unknown; likesCount?: unknown };
 
+/** The code defaults, what the Enrichment page ships with. */
 export function defaultImageKnobs(): ImageKnobs {
   return {
     gatherGoogleImages: 10,
@@ -62,6 +66,8 @@ function isBlack(description: string | undefined): boolean {
   return /^\s*VERDICT:\s*black\b/im.test(description ?? "");
 }
 
+/** `urls` in the ranker's order, at most `keep`. Indices it skipped follow in
+ *  their own order; an unreadable order keeps the input order. */
 export function applyPhotoOrder(urls: string[], raw: unknown, keep = GALLERY_CAP): string[] {
   const cap = clamp(keep, GALLERY_CAP);
   const order = normaliseOrder(raw, urls.length);
@@ -86,7 +92,8 @@ function normaliseOrder(raw: unknown, length: number): number[] | null {
   return order;
 }
 
-// Apify returns the newest posts. Likes decide which of that window is seen first.
+/** The posts' https image links, most liked first. Apify returns the newest
+ *  posts; likes decide which of that window is seen first. */
 export function rankPostsByLikes(posts: InstagramPost[]): string[] {
   return posts
     .filter((post): post is InstagramPost & { displayUrl: string } =>
@@ -110,6 +117,8 @@ function instagramHandle(url: string | null | undefined): string | null {
   return handle;
 }
 
+/** The account's newest posts (at most `depth`, capped at 30) from Apify,
+ *  charged per post. No handle, no key or any failure: none. */
 export async function fetchInstagramPosts(opts: {
   instagramUrl: string | null;
   depth: number;
@@ -134,7 +143,7 @@ export async function fetchInstagramPosts(opts: {
       },
     );
     if (!res.ok) {
-      const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 200);
+      const body = oneLine(await res.text().catch(() => "")).slice(0, 200);
       console.error(`[images] apify ${res.status} ${body}`);
       return [];
     }
@@ -145,7 +154,7 @@ export async function fetchInstagramPosts(opts: {
   } catch (err) {
     const why = ctrl.signal.aborted
       ? "timeout after 60000ms"
-      : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+      : errorMessage(err).slice(0, 200);
     console.error(`[images] apify ${why}`);
     return [];
   } finally {
@@ -153,6 +162,7 @@ export async function fetchInstagramPosts(opts: {
   }
 }
 
+/** A kept photo's vision description, stored as its analysis text. */
 export type PhotoAnalysis = {
   url: string;
   source: "google" | "instagram";
@@ -164,6 +174,8 @@ type GalleryRank = {
   analyses: PhotoAnalysis[];
 };
 
+/** Describes, drops black photos, ranks and keeps the gallery. Vision off, no
+ *  key or any failure keeps the gather order and stores no analysis. */
 export async function rankGallery(opts: {
   google: string[];
   instagram: string[];
@@ -215,7 +227,7 @@ export async function rankGallery(opts: {
     }
     return { urls, analyses };
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = errorMessage(err);
     console.error(`[images] ${why.slice(0, 200)}`);
     return { urls: kept, analyses: [] };
   }
@@ -282,7 +294,7 @@ async function describeOne(
       signal: ctrl.signal,
     });
     if (!res.ok) {
-      const text = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim();
+      const text = oneLine(await res.text().catch(() => ""));
       failed(`${res.status} ${text.slice(0, 200)}`);
       return "";
     }
@@ -290,7 +302,7 @@ async function describeOne(
     charge("openai", openaiUsd(knobs.visionModel, body.usage), `vision ${knobs.visionModel}`);
     return (body.choices?.[0]?.message?.content ?? "").trim();
   } catch (err) {
-    failed(err instanceof Error ? err.message : String(err));
+    failed(errorMessage(err));
     return "";
   } finally {
     clearTimeout(timer);

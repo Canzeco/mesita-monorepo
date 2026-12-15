@@ -3,6 +3,7 @@
 
 import { charge, syncSourcesUsd } from "./cost.ts";
 import { deadline, SYNC_TIMEOUT_MS } from "./timeout.ts";
+import { edgeFunctionPost, edgeFunctionUrl, writeAccess } from "./write-place.ts";
 
 type DraftLinks = {
   googlePlaceId: string;
@@ -10,29 +11,22 @@ type DraftLinks = {
   facebookUrl: string | null;
 };
 
+/** Sync's patch for the run's accounts (reviews, Instagram, Facebook), charged
+ *  to the current step. Sync unset, refusing or silent: a patch that marks
+ *  every source as errored, never a throw. */
 export async function fetchDraftSync(
   links: DraftLinks,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Record<string, unknown>> {
-  const supabaseUrl = process.env.SUPABASE_URL?.trim() ?? "";
-  const writeKey = process.env.ENRICH_WRITE_KEY?.trim() ?? "";
+  const { supabaseUrl, writeKey } = writeAccess();
   if (!supabaseUrl || !writeKey) {
     return errorPatch("Sync is not configured");
   }
   try {
     const res = await fetchImpl(
-      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/internal-enricher-sources-sync`,
-      {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${writeKey}`,
-          "Content-Type": "application/json",
-        },
-        // The spine already read the rating and count from Details.
-        body: JSON.stringify({ ...links, skipGoogleSummary: true }),
-        signal: deadline(SYNC_TIMEOUT_MS),
-      },
+      edgeFunctionUrl(supabaseUrl, "internal-enricher-sources-sync"),
+      // The spine already read the rating and count from Details.
+      edgeFunctionPost(writeKey, { ...links, skipGoogleSummary: true }, deadline(SYNC_TIMEOUT_MS)),
     );
     const body = await res.json().catch(() => null) as
       | { ok?: boolean; patch?: Record<string, unknown>; sources?: unknown }

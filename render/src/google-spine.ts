@@ -34,12 +34,14 @@ const FIELD_MASK = [
   "photos",
 ].join(",");
 
-const BUSINESS = new Set([
+/** Google's businessStatus values the profile stores as business_state. */
+const BUSINESS_STATES = new Set([
   "OPERATIONAL",
   "CLOSED_TEMPORARILY",
   "CLOSED_PERMANENTLY",
 ]);
 
+/** The Place Details fields FIELD_MASK asks for. */
 export type GooglePlace = {
   id?: string;
   displayName?: { text?: string };
@@ -61,6 +63,7 @@ export type GooglePlace = {
   regularOpeningHours?: {
     periods?: GooglePeriod[];
   };
+  /** Not in FIELD_MASK and never read: the review list is Apify's (Sync). */
   reviews?: {
     authorAttribution?: { displayName?: string };
     rating?: number;
@@ -71,6 +74,9 @@ export type GooglePlace = {
   photos?: { name?: string }[];
 };
 
+/** The spine, or why the listing cannot be a profile. `description` is
+ *  Google's own summary, capped; `facts` is the text a generated description
+ *  grounds on. */
 export type GoogleSpine =
   | {
       ok: true;
@@ -85,6 +91,8 @@ function httpUrl(value: string | undefined): string | null {
   return url.startsWith("https://") || url.startsWith("http://") ? url : null;
 }
 
+/** Maps Place Details to the profile patch. A listing with no name,
+ *  coordinates or address is not a profile. */
 export function profileFromGoogle(
   details: GooglePlace,
   requestedId: string,
@@ -145,7 +153,7 @@ export function profileFromGoogle(
   ) {
     patch.google_review_count = details.userRatingCount;
   }
-  if (BUSINESS.has(business)) {
+  if (BUSINESS_STATES.has(business)) {
     patch.business_state = business;
     patch.business_state_at = new Date().toISOString();
   }
@@ -189,7 +197,7 @@ const COUNTRY_CALLING_CODES: Record<string, string> = {
   "Mexico": "+52",
 };
 
-export function internationalPhone(
+function internationalPhone(
   details: { internationalPhoneNumber?: string; nationalPhoneNumber?: string },
   country: string | null,
 ): string | null {
@@ -202,7 +210,8 @@ export function internationalPhone(
   return code ? `${code} ${national}` : null;
 }
 
-// A failed or silent Time Zone call is no zone, never a failed run.
+/** The place's IANA zone from the Time Zone API. A failed or silent call is no
+ *  zone, never a failed run. */
 export async function fetchTimezone(
   lat: number,
   lng: number,
@@ -227,11 +236,17 @@ export async function fetchTimezone(
 
 const PHOTO_CAP = 10;
 
+/** `cap` as a whole number between 0 and PHOTO_CAP. */
+function photoLimit(cap: number): number {
+  return Math.min(PHOTO_CAP, Math.max(0, Math.floor(cap)));
+}
+
+/** The distinct https photo links in Google's media answers, at most `cap`. */
 export function photoUris(
   bodies: { photoUri?: string }[],
   cap = PHOTO_CAP,
 ): string[] {
-  const limit = Math.min(PHOTO_CAP, Math.max(0, Math.floor(cap)));
+  const limit = photoLimit(cap);
   const out: string[] = [];
   for (const body of bodies) {
     if (out.length >= limit) break;
@@ -242,12 +257,14 @@ export function photoUris(
   return out;
 }
 
+/** Resolves the first `cap` Google photo names to their image links. A photo
+ *  whose media call fails is skipped. */
 export async function fetchGooglePhotoUrls(
   photos: { name?: string }[] | undefined,
   apiKey: string,
   cap = PHOTO_CAP,
 ): Promise<string[]> {
-  const limit = Math.min(PHOTO_CAP, Math.max(0, Math.floor(cap)));
+  const limit = photoLimit(cap);
   const names = (photos ?? [])
     .map((photo) => photo.name?.trim() ?? "")
     .filter(Boolean)
@@ -265,6 +282,8 @@ export async function fetchGooglePhotoUrls(
   return photoUris(bodies, limit);
 }
 
+/** Place Details (Places API New, es-MX) for one Google place id. Throws when
+ *  Google refuses it. */
 export async function fetchGooglePlace(
   googlePlaceId: string,
   apiKey: string,
@@ -285,6 +304,8 @@ export async function fetchGooglePlace(
 
 const DESCRIBE_MODEL = "gpt-6-luna";
 
+/** A description OpenAI writes from the spine's facts, used only when Google
+ *  has no summary. Throws when OpenAI refuses the call. */
 export async function describeFromFacts(
   facts: string,
   apiKey: string,
@@ -329,12 +350,12 @@ export async function describeFromFacts(
  *  fixture pins both (MESITA-2989). */
 export const PRESENTATION_MAX = 2000;
 
-// Cut at the last full sentence, never mid-word (MESITA-2641). The twin of
-// supabase/_shared/discovery/presentation-cap.ts; Render is its own package and cannot
-// import it, so the two change together.
 const SENTENCE_END = /[.!?…](?=[\s"”'’)\]]|$)/g;
 const MIN_KEEP = 0.4;
 
+/** `text` cut to PRESENTATION_MAX at the last full sentence, else at a word
+ *  with an ellipsis, never mid-word (MESITA-2641); blank is null. The twin of
+ *  supabase _shared/discovery/presentation-cap.ts, pinned by twins.test.ts. */
 export function capPresentation(text: string): string | null {
   const t = text.trim();
   if (!t) return null;

@@ -4,6 +4,7 @@
 // agent did not answer" from "the agent answered null".
 
 import { charge, PERPLEXITY_CALL_FALLBACK_USD, perplexityUsd } from "./cost.ts";
+import { errorMessage } from "./run-log.ts";
 
 const AGENT_URL = "https://api.perplexity.ai/v1/agent";
 /** fast-search and pro-search answer in seconds. */
@@ -21,6 +22,8 @@ type FetchImpl = typeof fetch;
 
 type AgentAnswer = { answer: Record<string, unknown> };
 
+/** One Perplexity Agent call with a JSON-schema answer, charged to the current
+ *  step. Null when the agent did not answer; an unreadable answer is `{}`. */
 export async function callAgent(opts: {
   apiKey: string;
   input: string;
@@ -60,7 +63,7 @@ export async function callAgent(opts: {
   } catch (err) {
     const why = ctrl.signal.aborted
       ? `timeout after ${timeoutMs}ms`
-      : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+      : errorMessage(err).slice(0, 200);
     console.error(`[${opts.tag}] perplexity ${why}`);
     // A call that was sent and timed out was most likely still run, and billed.
     if (ctrl.signal.aborted) {

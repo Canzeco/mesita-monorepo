@@ -8,11 +8,13 @@
 // Twin: supabase/supabase/functions/_shared/integrations/openai/openai-params.ts, pinned by
 // that package's render-twins.fixture.json (twins.test.ts here).
 
+/** gpt-5 and later, and the o-series. */
 export function isReasoningModel(model: string): boolean {
   const m = model.trim().toLowerCase();
   return /^gpt-[5-9]/.test(m) || /^o\d/.test(m);
 }
 
+/** The sampling and length parameters this model accepts. */
 export function openaiParams(
   model: string,
   opts: { temperature?: number; maxTokens?: number },
