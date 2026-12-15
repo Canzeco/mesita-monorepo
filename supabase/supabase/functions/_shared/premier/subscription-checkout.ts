@@ -59,7 +59,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { isLiveManager, type ManagerRow, ownerOnly } from "../business/place-access.ts";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { isStripeRefusal, type StripeCall } from "../integrations/stripe/stripe.ts";
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import {
   type CatalogRead,
@@ -248,12 +248,6 @@ export function subscriptionLine(read: CatalogRead | null, tier: RefillTier, cen
   return { price_data: { currency: PREMIER_CURRENCY, unit_amount: cents, recurring: { interval: "year", interval_count: 1 }, ...product } };
 }
 
-/** A Stripe error that is Stripe's verdict on the request (nothing was made):
- *  a 4xx other than 409 (an idempotent twin still in flight). */
-function isRefusal(err: unknown): err is StripeError {
-  return err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 409;
-}
-
 // ── A reservation already there ────────────────────────────────────────────
 
 type Resolved =
@@ -407,7 +401,7 @@ async function upgradeToMax(
     return json({ ok: true, upgraded: !pending, pending, ...(url ? { url } : {}) });
   } catch (err) {
     console.error("[premier-subscription] upgrade_failed", JSON.stringify({ row_id: row.id, error: String(err) }));
-    return createFailed(row.flow_id ?? row.id, !isRefusal(err));
+    return createFailed(row.flow_id ?? row.id, !isStripeRefusal(err));
   }
 }
 
@@ -548,7 +542,7 @@ export async function startPremierSubscription(
     try {
       session = await stripe("POST", "checkout/sessions", params, { idempotencyKey: row.id, signal: AbortSignal.timeout(timeoutMs) });
     } catch (err) {
-      if (isRefusal(err)) {
+      if (isStripeRefusal(err)) {
         await deps.store.release(row.id);
         console.error(`[${door}] checkout_refused`, JSON.stringify({ flow_id: flowId, status: err.httpStatus, code: err.code }));
         return createFailed(flowId, err.httpStatus === 429);

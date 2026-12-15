@@ -116,6 +116,33 @@ export class StripeError extends Error {
   }
 }
 
+/** The short code a failed Stripe call leaves on a row: Stripe's error code,
+ *  else its type, at most 64 characters; `stripe_unreachable` for a throw that
+ *  never reached Stripe (network, abort). */
+export function stripeErrorCode(err: unknown): string {
+  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
+  return "stripe_unreachable";
+}
+
+/** A Stripe error that is Stripe's verdict on the request (nothing was made):
+ *  a 4xx other than 409 (an idempotent twin still in flight). */
+export function isStripeRefusal(err: unknown): err is StripeError {
+  return err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 409;
+}
+
+/** Stripe no longer has the object: a 404 or `resource_missing`. */
+export function isStripeGone(err: unknown): boolean {
+  return err instanceof StripeError && (err.httpStatus === 404 || err.code === "resource_missing");
+}
+
+/** The id of an expandable Stripe field: the string itself, or the expanded
+ *  object's `id`; null when empty or absent. */
+export function stripeObjectId(v: unknown): string | null {
+  if (typeof v === "string") return v || null;
+  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
 export type StripeCall = (
   method: "GET" | "POST" | "DELETE",
   path: string,

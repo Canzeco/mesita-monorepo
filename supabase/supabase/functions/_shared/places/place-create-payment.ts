@@ -103,7 +103,7 @@ import { type CatalogPrice, type CatalogRead, keyNotConfigured, planCheckoutMeta
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
 import { toStripeAmount } from "../wallet/money.ts";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import {
   createMinimalPlace,
   type CreatePlaceOutcome,
@@ -125,7 +125,7 @@ import {
 import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
 import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
 import { PREMIER_SUBSCRIPTION_KIND, subscriptionLine } from "../premier/subscription-checkout.ts";
-import { idOfField, stateOf } from "../premier/subscription-events.ts";
+import { stateOf } from "../premier/subscription-events.ts";
 import { resumeOtherCollection } from "../premier/keep-collection.ts";
 import { type StripeState, subscriptionEventStore, type SyncResult } from "../premier/premier-subscriptions.ts";
 
@@ -844,9 +844,9 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
   const subscription = isSubscriptionRow(row);
   if ((session.mode === "subscription") !== subscription) return { kind: "mismatch", why: "mode" };
   if (subscription && session.payment_status === "paid") {
-    const sub = idOfField(session.subscription);
+    const sub = stripeObjectId(session.subscription);
     if (!sub) return { kind: "mismatch", why: "no_subscription" };
-    return { kind: "paid", paymentIntent: null, charge: null, subscription: sub, invoice: idOfField(session.invoice) };
+    return { kind: "paid", paymentIntent: null, charge: null, subscription: sub, invoice: stripeObjectId(session.invoice) };
   }
   if (session.payment_status === "paid") {
     const pi = session.payment_intent;
@@ -896,11 +896,11 @@ export function openedAnonymously(row: Pick<PlaceCreateRow, "consumer_id" | "ano
 export async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: string): Promise<string | null> {
   const list = await stripe("GET", "invoice_payments", { invoice: invoiceId, limit: 10 });
   for (const p of (list.data ?? []) as Record<string, unknown>[]) {
-    const pi = idOfField(((p.payment ?? {}) as Record<string, unknown>).payment_intent);
+    const pi = stripeObjectId(((p.payment ?? {}) as Record<string, unknown>).payment_intent);
     if (pi && (p.status === undefined || p.status === "paid")) return pi;
   }
   const invoice = await stripe("GET", `invoices/${encodeURIComponent(invoiceId)}`);
-  return idOfField(invoice.payment_intent);
+  return stripeObjectId(invoice.payment_intent);
 }
 
 // ── Transitions (one conditional UPDATE each) ────────────────────────────

@@ -61,7 +61,7 @@ import { purchasePayWindowMs, type PurchaseStore, purchaseStore, recordPayWith }
 import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows, type FeeRow, intentFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 
@@ -96,7 +96,7 @@ async function readChargedCard(stripe: StripeCall, account: string, piId: string
     const pi = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, { expand: ["payment_method"] }, { stripeAccount: account });
     return chargedCardOf(pi);
   } catch (err) {
-    console.error("[voucher-card] charged_card_read_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeCode(err) }));
+    console.error("[voucher-card] charged_card_read_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeErrorCode(err) }));
     return null;
   }
 }
@@ -158,11 +158,6 @@ function refuse(status: number, code: string, error: string, detail?: Record<str
   return { ok: false, status, code, error, ...(detail ? { detail } : {}) };
 }
 
-function stripeCode(err: unknown): string {
-  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
-  return "stripe_unreachable";
-}
-
 /** The twin request is still talking to Stripe under the same key (409
  *  idempotency_key_in_use), or it already ran under that key with another
  *  body (400 idempotency_error, MESITA-5608: the fee switch moved between
@@ -202,7 +197,7 @@ async function cancelQuietly(stripe: StripeCall, account: string, piId: string, 
       idempotencyKey: `vouchercard-cancel:${purchaseId}:${piId}`,
     });
   } catch (err) {
-    console.error("[voucher-card] cancel_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeCode(err) }));
+    console.error("[voucher-card] cancel_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeErrorCode(err) }));
   }
 }
 
@@ -439,7 +434,7 @@ async function openExpressIntent(
     const busy = inFlight(err);
     if (busy === "key_mismatch") logKeyMismatch(err, ref.id, "express_pi");
     if (busy) return refuse(409, "in_progress", "Your purchase is already on its way.");
-    const code = stripeCode(err);
+    const code = stripeErrorCode(err);
     console.error("[voucher-card] express_start_failed", JSON.stringify({ purchase_id: ref.id, code }));
     await releaseAll(store, ref, code);
     return refuse(502, "card_failed", "Couldn't start the payment. Try again.", { stripe_code: code });
@@ -598,7 +593,7 @@ export async function runVoucherCard(
     const busy = inFlight(err);
     if (busy === "key_mismatch") logKeyMismatch(err, row.id, "pi");
     if (busy) return refuse(409, "in_progress", "Your purchase is already on its way.");
-    const code = stripeCode(err);
+    const code = stripeErrorCode(err);
     console.error("[voucher-card] start_failed", JSON.stringify({ purchase_id: row.id, code }));
     await releaseAll(store, ref, code);
     return refuse(502, "card_failed", "Couldn't start the card payment. Try again.", { stripe_code: code });

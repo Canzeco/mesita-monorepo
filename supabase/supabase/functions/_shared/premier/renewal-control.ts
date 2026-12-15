@@ -50,7 +50,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
-import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, isAllowedReturnUrl, isStripeRefusal, type StripeCall, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
 import { flagOn } from "../core/flags.ts";
 import { refillSeats } from "./refill-checkout.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -166,10 +166,6 @@ export function placeState(rows: readonly SubscriptionRow[]): { live: Subscripti
     live: rows.find((r) => r.status === "active" || r.status === "past_due") ?? null,
     takeOver: rows.find((r) => r.status === "scheduled") ?? rows.find((r) => r.status === "pending_scheduled") ?? null,
   };
-}
-
-function isRefusal(err: unknown): err is StripeError {
-  return err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 409;
 }
 
 // ── Renewal on or off ──────────────────────────────────────────────────────
@@ -561,7 +557,7 @@ async function takeOver(
       signal: AbortSignal.timeout(deps.createTimeoutMs ?? CREATE_TIMEOUT_MS),
     });
   } catch (err) {
-    if (isRefusal(err)) {
+    if (isStripeRefusal(err)) {
       await deps.store.expire(row.id, null);
       console.error(`[${door}] take_over_refused`, JSON.stringify({ flow_id: row.flow_id, status: err.httpStatus, code: err.code }));
       return createFailed(row.flow_id, err.httpStatus === 429);

@@ -46,7 +46,7 @@
 // clock while it charges; a release past the clock ends it as the timer's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { toStripeAmount } from "../wallet/money.ts";
 import { chargeFeeParams, chargeFollowsRows, FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "../wallet/fee.ts";
 import { inFlight } from "../wallet/voucher-card.ts";
@@ -175,11 +175,6 @@ export function billCardStore(admin: SupabaseClient): BillCardStore {
   };
 }
 
-function stripeCode(err: unknown): string {
-  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
-  return "stripe_unreachable";
-}
-
 async function cancelQuietly(stripe: StripeCall, account: string, piId: string, paymentId: string): Promise<void> {
   try {
     await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
@@ -187,7 +182,7 @@ async function cancelQuietly(stripe: StripeCall, account: string, piId: string, 
       idempotencyKey: `billcard-cancel:${paymentId}:${piId}`,
     });
   } catch (err) {
-    console.error("[bill-card] cancel_failed", JSON.stringify({ payment_id: paymentId, code: stripeCode(err) }));
+    console.error("[bill-card] cancel_failed", JSON.stringify({ payment_id: paymentId, code: stripeErrorCode(err) }));
   }
 }
 
@@ -357,7 +352,7 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
     }), { stripeAccount: account, idempotencyKey: `billcard-pi:${args.billId}:${args.version}` });
   } catch (err) {
     if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
-    const code = stripeCode(err);
+    const code = stripeErrorCode(err);
     console.error("[bill-card] start_failed", JSON.stringify({ bill_id: args.billId, payment_id: paymentId, code }));
     const f = await fail(code, null);
     return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", { ...f, stripe_code: code });
