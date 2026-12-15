@@ -6,11 +6,8 @@
 // hotels, schools, and shops stay ineligible. The CATEGORY side is
 // a list of families, never a primary and a secondary (MESITA-2808).
 
-import {
-  CATALOG_FAMILY_SLUGS,
-  familiesForCatalogSlug,
-  type FamilyKey,
-} from "../places/catalog-families.ts";
+import { CATALOG_FAMILY_SLUGS, type FamilyKey } from "../places/catalog-families.ts";
+import { familiesForCatalogSlug } from "../places/catalog-families-dictionary.ts";
 import { GOOGLE_TYPE_SUPER, superForGoogleType } from "../integrations/google/google-type-super.ts";
 
 export type { FamilyKey };

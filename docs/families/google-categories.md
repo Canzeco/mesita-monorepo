@@ -34,13 +34,15 @@ These sit in no family.
 
 **One rule in code.** Before Create reads the table, the shared check `primaryTypeClearsMapTypes` (`_shared/discovery/map-engine.ts`, used by Create, guest Search and admin discovery) admits a Google type exactly when the code map gives it a guest family (`familiesForGoogleType`, `_shared/discovery/sourcing.ts`); Undefined is not one. Creation has one live switch that skips both type checks while keeping the rating and review floors; a place created that way with no allowed type lands on Undefined.
 
-**The table and the code must agree.** The weekly pipeline audit (`scripts/pipeline-audit.ts`) compares the cloud allow-list with the code map and reports `PA-MEMBERSHIP-DRIFT` (`:empty`, `:none-enabled`, `:count`, `:gate`) when they differ. So allowing or disallowing a category is one PR that moves the type in `_shared/places/catalog-families.ts` and inserts or deletes its `catalog_membership` row in a migration.
+**The table and the code must agree.** The weekly pipeline audit (`scripts/pipeline-audit.ts`) compares the cloud allow-list with the code map and reports `PA-MEMBERSHIP-DRIFT` (`:empty`, `:none-enabled`, `:count`, `:gate`) when they differ. So allowing or disallowing a category is one PR that moves the type in `_shared/places/catalog-families-dictionary.ts` (or `catalog-families-excluded.ts`) and inserts or deletes its `catalog_membership` row in a migration.
 
 ## The code map
 
-Two code files mirror the database seeds and change in lock-step with them:
+These code files mirror the database seeds and change in lock-step with them:
 
-- `_shared/places/catalog-families.ts`: each Google type's families, `NO_FAMILY_TYPES` and `RETIRED_RAIL_TYPES`.
+- `_shared/places/catalog-families.ts`: the family list (`CATALOG_FAMILIES`) and `familyChips`.
+- `_shared/places/catalog-families-dictionary.ts`: each Google type's families (`familiesForCatalogSlug`).
+- `_shared/places/catalog-families-excluded.ts`: `NO_FAMILY_TYPES` and `RETIRED_RAIL_TYPES`.
 - `_shared/integrations/google/google-type-super.ts`: the coarse group of every Table A type.
 
 `_shared/places/place-taxonomy.ts` keeps only family helpers. The code map gives a Google type a list of one to four families with no first. It is used for three things: the gate above, the Google hint in the families prompt, and the families of Google-only search cards (`placeFamilies`, read by `_shared/discovery/google-stub.ts`). It never decides a stored place's families, which a model infers ([Mesita Families](mesita-families.md)).
