@@ -8,7 +8,7 @@
 // URLs. It does NOT discover phone or email: those come from Mesita input or
 // the Google Places identity spine, never from a web search.
 
-export type ChannelField =
+type ChannelField =
   | "website_url"
   | "instagram_url"
   | "facebook_url"

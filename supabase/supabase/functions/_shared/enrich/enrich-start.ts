@@ -50,9 +50,9 @@ const WORKFLOW = "mesita-monorepo";
 const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";
 
 /** The most places one start may carry. */
-export const ENRICH_MAX_PLACES = 50;
+const ENRICH_MAX_PLACES = 50;
 
-export type EnrichmentKnobs = {
+type EnrichmentKnobs = {
   discoverWebsiteN: number;
   discoverInstagramN: number;
   discoverFacebookN: number;
@@ -74,7 +74,7 @@ export type EnrichmentKnobs = {
   sortModel: string;
 };
 
-export type EnrichJob = {
+type EnrichJob = {
   placeId: string;
   googlePlaceId: string;
   knobs?: EnrichmentKnobs;
@@ -180,7 +180,7 @@ export function contentStateAfterRefusal(row: {
   return "ready";
 }
 
-export type EnrichStart =
+type EnrichStart =
   | { ok: true; task: string; started: string[]; skipped: string[]; skippedWhy: { placeId: string; reason: string }[] }
   | { ok: false; status: number; error: string; blocked?: "enriching" | "owned" };
 

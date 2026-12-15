@@ -63,7 +63,7 @@ import { readPlaces } from "../places/place-read.ts";
 // Direct INSERT into place_enrichment_events (the admin feed). Best-effort: a
 // beacon failure never breaks the caller. Moved here from the retired
 // enrich-pipeline.ts (MESITA-2424).
-export async function reportEnrichmentStep(
+async function reportEnrichmentStep(
   admin: SupabaseClient,
   placeId: string,
   // `SX` is kept in the union for historical rows. New stamps are `S<n>`.
