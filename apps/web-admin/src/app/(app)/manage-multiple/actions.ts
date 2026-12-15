@@ -225,7 +225,7 @@ export async function listAllPlaces(): Promise<
  *  consumer RLS policy places_select_public_visible gates every guest read
  *  on. Unlisting removes the place from browse, search, and any shared link
  *  at once. Its own admin door (admin-place-listed-set). */
-export async function setPlaceListed(
+async function setPlaceListed(
   placeId: string,
   listed: boolean,
 ): Promise<Result<true>> {
@@ -246,7 +246,7 @@ export async function setPlaceListed(
  *  admin-place-listed-set's own header reserves for this. Reversible
  *  only by a direct DB edit, never by any UI action, which is the whole
  *  point of the distinct state from 'paused' (a List/Unlist toggle). */
-export async function deletePlace(placeId: string): Promise<Result<true>> {
+async function deletePlace(placeId: string): Promise<Result<true>> {
   const r = await efInvoke<unknown>("admin-place-delete", { placeId });
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: true };
@@ -260,7 +260,7 @@ export async function deletePlace(placeId: string): Promise<Result<true>> {
 // (MESITA-2799): the whole pipeline, replacing what it finds. A 409 that
 // started nothing carries `blocked` (every place owned, or every place already
 // enriching), so a list reads those places skipped, not failed (MESITA-6008).
-export async function enrichPlaces(placeIds: string[]): Promise<EnrichStart> {
+async function enrichPlaces(placeIds: string[]): Promise<EnrichStart> {
   const ids = placeIds.map((id) => id.trim()).filter(Boolean);
   if (ids.length === 0) return { ok: false, error: "Missing placeId" };
   const r = await efInvoke<{ enrichmentTriggered: boolean; skipped?: string[] }>(
@@ -284,7 +284,7 @@ export async function enrichPlace(placeId: string): Promise<Result<true>> {
 /** Update Reviews for one place (admin-place-reviews-update,
  *  MESITA-3159): Google stars, the Apify review list, Instagram and Facebook
  *  followers. */
-export async function updatePlaceReviews(placeId: string): Promise<Result<true>> {
+async function updatePlaceReviews(placeId: string): Promise<Result<true>> {
   const id = placeId.trim();
   if (!id) return { ok: false, error: "Missing placeId" };
   const r = await efInvoke<{ lastSyncedAt?: string }>("admin-place-reviews-update", { placeId: id });
@@ -292,7 +292,7 @@ export async function updatePlaceReviews(placeId: string): Promise<Result<true>>
   return { ok: true, data: true };
 }
 
-export async function updatePlaceGoogle(placeId: string): Promise<Result<true>> {
+async function updatePlaceGoogle(placeId: string): Promise<Result<true>> {
   const id = placeId.trim();
   if (!id) return { ok: false, error: "Missing placeId" };
   const r = await efInvoke<{ updatedAt: string }>("admin-place-google-update", {

@@ -59,7 +59,7 @@ export function placeStateChips(hit: PlaceHit): Record<PlaceStateKey, PlaceState
 }
 
 /** One filterable state: its group, label and the value a row reads. */
-export type StateFilterColumn = {
+type StateFilterColumn = {
   key: string;
   group: "Profile" | "Place";
   label: string;

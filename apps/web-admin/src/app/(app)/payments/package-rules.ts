@@ -17,8 +17,8 @@ export type CashbackDefaults = {
   medium_bonus_bps: number;
   big_bonus_bps: number;
 };
-export type PackageField = keyof CashbackDefaults;
-export const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"];
+type PackageField = keyof CashbackDefaults;
+const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"];
 
 /** MESITA-5138: the sizes Admin › Offers' voucher sales table and dispute
  *  alert read. `welcome` is only for old sales (no Welcome in the MVP,
@@ -29,7 +29,7 @@ export const VOUCHER_SIZES: readonly VoucherSize[] = ["small", "medium", "big"];
 /** The package Mesita ships (the seed row): 5% · +10 · +20 · +20. Small
  *  and Big sell; Medium is off sale and keeps its numbers, because the
  *  ladder Small ≤ Medium ≤ Big still holds on the row (MESITA-6667). */
-export const PACKAGE_SEED: CashbackDefaults = {
+const PACKAGE_SEED: CashbackDefaults = {
   returning_bps: 500,
   small_bonus_bps: 1000,
   medium_bonus_bps: 2000,
@@ -85,9 +85,9 @@ export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | 
 
 /** The three multiplier fields. No Welcome in the MVP (MESITA-6212):
  *  `welcome_price_mult` is neither read nor sent, so a save keeps the stored one. */
-export const PRICE_MULT_FIELDS = ["small_price_mult", "medium_price_mult", "big_price_mult"] as const;
+const PRICE_MULT_FIELDS = ["small_price_mult", "medium_price_mult", "big_price_mult"] as const;
 export type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
-export const PRICE_MULT_NAME: Record<PriceMultField, string> = {
+const PRICE_MULT_NAME: Record<PriceMultField, string> = {
   small_price_mult: "Small",
   medium_price_mult: "Medium",
   big_price_mult: "Big",
@@ -104,7 +104,7 @@ export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: numbe
 
 /** The least a currency's base may be: the range's minimum, or Stripe's
  *  minimum charge when that is more. */
-export function baseMinCents(cur: string, l: VoucherPriceLimits): number {
+function baseMinCents(cur: string, l: VoucherPriceLimits): number {
   return Math.max(l.base_min_cents, l.base_floor_cents[cur] ?? 0);
 }
 

@@ -3,8 +3,8 @@ import { Loader2 } from "lucide-react";
 import { cn } from "./cn";
 import { buttonVariants, type ButtonVariantProps } from "./ui/button";
 
-export type ButtonTone = NonNullable<ButtonVariantProps["tone"]>;
-export type ButtonSize = NonNullable<ButtonVariantProps["size"]>;
+type ButtonTone = NonNullable<ButtonVariantProps["tone"]>;
+type ButtonSize = NonNullable<ButtonVariantProps["size"]>;
 
 /** The button classes, for the rare host that must stay a non-button element. */
 export function buttonClass({

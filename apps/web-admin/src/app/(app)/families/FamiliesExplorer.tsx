@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Chip, EmptyState, SearchField, SectionCard } from "@/components/admin-ui";
 import type { FamiliesMap, FamilyRow, GoogleCategoryRow, TagRow } from "./highlight";
 
-export type TagGroup = {
+type TagGroup = {
   key: string;
   title: string;
   rows: { slug: string; label: string }[];
@@ -26,7 +26,7 @@ export function groupTags(tags: TagRow[], query: string): TagGroup[] {
 }
 
 /** A Google category matches on its readable label and its stored slug. */
-export function matchesCategory(row: GoogleCategoryRow, query: string): boolean {
+function matchesCategory(row: GoogleCategoryRow, query: string): boolean {
   const q = query.trim().toLowerCase();
   return !q || `${row.label} ${row.slug} ${row.slug.replaceAll("_", " ")}`.toLowerCase().includes(q);
 }

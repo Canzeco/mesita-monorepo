@@ -63,4 +63,4 @@ function StatusBadge({
   );
 }
 
-export { Badge, badgeVariants, StatusBadge };
+export { Badge, StatusBadge };

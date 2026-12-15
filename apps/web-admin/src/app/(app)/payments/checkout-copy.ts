@@ -32,7 +32,7 @@ export type CheckoutCopyLoaded = { config: CheckoutCopy; maxChars: number | null
  *  section read again after a 409, null when that read failed too. */
 type CheckoutCopyFailure = { ok: false; error: string; code: string | null; status: number; fresh?: CheckoutCopyLoaded | null };
 
-export type CheckoutCopyResult = ({ ok: true } & CheckoutCopyLoaded) | CheckoutCopyFailure;
+type CheckoutCopyResult = ({ ok: true } & CheckoutCopyLoaded) | CheckoutCopyFailure;
 
 /** Shown when the save was refused because the configuration moved. */
 const CONFLICT = "Nothing was saved: the configuration changed since this card loaded.";

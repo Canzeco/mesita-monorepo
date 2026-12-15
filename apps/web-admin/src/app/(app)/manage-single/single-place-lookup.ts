@@ -6,7 +6,7 @@ import { parseGooglePlaceIds } from "@/app/(app)/manage-multiple/google-place-id
 // (MESITA-2896: never the Mesita name, MESITA-2907). The bulk page's parser decides what counts as a Place ID, so the
 // two pages can never disagree on a token.
 
-export type Lookup =
+type Lookup =
   | { kind: "empty" }
   | { kind: "google_place_id"; id: string }
   | { kind: "name"; query: string };

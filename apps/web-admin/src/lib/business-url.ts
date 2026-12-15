@@ -5,14 +5,14 @@
 
 const BUSINESS_PRODUCTION_URL = "https://business.mesita.ai";
 
-export function businessBaseUrl(): string {
+function businessBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_BUSINESS_URL?.trim() || BUSINESS_PRODUCTION_URL;
   return raw.endsWith("/") ? raw.slice(0, -1) : raw;
 }
 
 /** The place page lives in the Business app (MESITA-3104): staff open
  *  Reviews, Preview, Premier and Internal there. */
-export type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settings" | "admin";
+type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settings" | "admin";
 
 /** A Business app place view's address; the app's address always resolves. */
 export function businessPlaceHref(placeId: string, view: BusinessPlaceView): string {

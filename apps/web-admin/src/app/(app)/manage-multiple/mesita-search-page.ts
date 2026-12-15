@@ -2,9 +2,9 @@
 // full; the table shows it 50 rows at a time so 2,000 places never render
 // at once.
 
-export const PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 
-export type Page<T> = {
+type Page<T> = {
   rows: T[];
   /** 1-based index of the first row shown; 0 when there is none. */
   from: number;

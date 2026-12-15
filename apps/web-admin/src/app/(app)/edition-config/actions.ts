@@ -18,7 +18,7 @@ import {
 
 type Wire = { config: unknown; updatedAt: string | null; limits?: unknown; categories?: unknown };
 
-export type EditionLoad = ActionResult<{
+type EditionLoad = ActionResult<{
   config: EditionConfig;
   updatedAt: string | null;
   limits: EditionLimits;

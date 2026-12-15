@@ -83,7 +83,7 @@ function source(l: AdminCreditLine): string {
   return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(l.fx_date) : "?"})`;
 }
 
-export type LogEntry = { word: string; by: string | null; at: string | null; note: string | null };
+type LogEntry = { word: string; by: string | null; at: string | null; note: string | null };
 
 /**
  * What was decided about a line, in order (MESITA-5690): the decision
@@ -94,7 +94,7 @@ export type LogEntry = { word: string; by: string | null; at: string | null; not
  */
 /** MESITA-6751: an approved line the owner has not accepted yet (an older
  *  server sends no accepted_at: read as accepted). */
-export const awaitingOwner = (l: Pick<AdminCreditLine, "status" | "ended_at" | "accepted_at">): boolean =>
+const awaitingOwner = (l: Pick<AdminCreditLine, "status" | "ended_at" | "accepted_at">): boolean =>
   l.status === "approved" && !l.ended_at && l.accepted_at === null;
 
 export function decisionLog(l: Pick<AdminCreditLine, "status" | "fx_source" | "decided_at" | "decision_note" | "ended_at" | "end_note" | "decided_by_email" | "ended_by_email" | "accepted_at" | "accepted_by_email">): LogEntry[] {

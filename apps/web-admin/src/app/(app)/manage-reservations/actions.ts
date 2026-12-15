@@ -55,7 +55,7 @@ export type AdminReservation = {
   place: { id: string; slug: string | null; name: string | null; timezone: string } | null;
 };
 
-export type ListReservationsResult = ActionResult<{
+type ListReservationsResult = ActionResult<{
   reservations: AdminReservation[];
   capped: boolean;
 }>;

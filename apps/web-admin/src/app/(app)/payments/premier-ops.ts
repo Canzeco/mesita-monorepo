@@ -17,7 +17,7 @@ export async function listPremierSubscriptions(placeId: string | null): Promise<
   return { ok: true, rows: r.data.rows, livemode: r.data.livemode, stripe_ready: r.data.stripe_ready };
 }
 
-export type OpsAnswer = { outcome?: string; error_code?: string | null };
+type OpsAnswer = { outcome?: string; error_code?: string | null };
 
 export async function resyncPremierSubscription(rowId: string): Promise<ActionResult<OpsAnswer>> {
   const r = await efInvoke<OpsAnswer>("admin-premier-ops", { action: "resync", row_id: rowId });

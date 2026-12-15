@@ -27,9 +27,7 @@ import {
   type CrenupFlow,
 } from "@/lib/state-vocabulary";
 
-export type { CrenupFlow };
-
-export type CrenupChip = {
+type CrenupChip = {
   href: string;
   number: number;
   name: string;
@@ -37,7 +35,7 @@ export type CrenupChip = {
   label: string;
 };
 
-export type CrenupStepSpec = {
+type CrenupStepSpec = {
   id: string;
   key: string;
   /** Unnumbered 8.4 name, straight from the shared vocabulary. */

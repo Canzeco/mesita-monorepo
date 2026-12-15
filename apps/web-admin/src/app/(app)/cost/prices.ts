@@ -27,9 +27,9 @@ export type CostJob = {
 };
 
 /** Apify Free, compass/crawler-google-places, per event. */
-export const MAPS_PLACE_USD = 0.004;
-export const MAPS_DETAILS_USD = 0.002;
-export const MAPS_REVIEW_USD = 0.0005;
+const MAPS_PLACE_USD = 0.004;
+const MAPS_DETAILS_USD = 0.002;
+const MAPS_REVIEW_USD = 0.0005;
 /** Apify Free, facebook-pages-scraper, one page. The old Updation card used $0.01. */
 export const FACEBOOK_PAGE_USD = 0.012;
 /** Firecrawl, one /search call. The build runs one per discovery channel. */
@@ -162,7 +162,7 @@ function cycleDue(count: number, first: number, every: number): boolean {
  * build, so Rebuild runs at views every, 2·every…, and a view that starts a
  * Rebuild runs neither Update. Assumes every run succeeds and no owner.
  */
-export function runsInFirstViews(
+function runsInFirstViews(
   schedule: ViewSchedule,
   views = 300,
 ): { fast: number; deepUpdate: number; enrich: number } {

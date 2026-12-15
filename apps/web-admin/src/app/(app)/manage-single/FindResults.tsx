@@ -74,7 +74,7 @@ const PIN_PLACE_CELL = `sticky left-0 sm:left-36 ${PIN_CELL_BG}`;
 const FIND_TABLE_FRAME =
   "border-border bg-card -mx-4 mt-5 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border";
 
-export const rowNameId = (i: number) => `find-row-name-${i}`;
+const rowNameId = (i: number) => `find-row-name-${i}`;
 
 const NO_IDS: ReadonlySet<string> = new Set();
 const NO_ERRORS: Readonly<Record<string, string>> = {};

@@ -74,7 +74,7 @@ export async function updateReservationsConfig(
 
 // ─── Call cost (MESITA-4043) ───────────────────────────────────────────────
 
-export type CallCost = {
+type CallCost = {
   days: number;
   plan: string | null;
   /** USD → MXN (Frankfurter, ECB); null when the rate could not be read. */

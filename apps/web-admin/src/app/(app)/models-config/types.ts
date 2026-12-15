@@ -146,7 +146,7 @@ export function loadedStamp(a: string | null, b: string | null): string | null {
   return Date.parse(b) < Date.parse(a) ? b : a;
 }
 
-export type SaveOutcome = {
+type SaveOutcome = {
   savedModels: ModelsConfig;
   savedEnricher: EnricherModelSettings;
   modelsSaved: boolean;

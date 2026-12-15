@@ -54,7 +54,7 @@ function duration(secs: number | null | undefined): string {
 }
 
 /** How many calls a reservation has logged, across its legs. */
-export function callCount(legs: AdminReservationCallLeg[]): number {
+function callCount(legs: AdminReservationCallLeg[]): number {
   return legs.reduce((n, l) => n + l.entries.length, 0);
 }
 

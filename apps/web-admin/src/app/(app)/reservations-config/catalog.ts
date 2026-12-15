@@ -180,7 +180,7 @@ export const DEFAULT_CONFIG: ReservationsConfig = {
  * A loose E.164 check: a leading + and 8–15 digits. Good enough to stop a typo
  * from being saved as the test number; the real validity check is placing a call.
  */
-export function looksLikePhone(v: string): boolean {
+function looksLikePhone(v: string): boolean {
   return /^\+[1-9]\d{7,14}$/.test(v.trim());
 }
 
