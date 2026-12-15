@@ -1,9 +1,10 @@
 "use client";
 
 // Export (MESITA-4554, Pato: "add button to export excel always, but top
-// right"): every Monitor list downloads as a CSV file Excel opens (UTF-8 with
+// right"): every Activity list downloads as a CSV file Excel opens (UTF-8 with
 // a BOM, so accents survive). It reads every page with the same filters the
-// screen shows, up to 5,000 rows, through the same owner-only EFs.
+// screen shows, up to 5,000 rows, through the same EFs, which refuse a role the page
+// refuses.
 // MESITA-6026: every file starts Guest name · Customer no., every date is
 // ISO-8601 in the place's time with its offset, and the server is asked for
 // no analytics (`no_analytics`), which an export would throw away.

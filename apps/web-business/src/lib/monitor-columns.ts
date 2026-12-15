@@ -76,9 +76,8 @@ export function guestText(row: MonitorRow): string {
 
 export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   // How each bill was paid (MESITA-4684, Pato: "Like amount paid in x, in y,
-  // in z … the tip is another type of payment"): Card, Outside and Credit
-  // under one Bill header, read from the bill row (MESITA-4682); the tip
-  // stands apart.
+  // in z … the tip is another type of payment"): Cash and Credit under one
+  // Bill header, read from the bill row (MESITA-4682); the tip stands apart.
   visits: [
     whenColumn<MonitorRow>("When", (r) => r.at),
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
