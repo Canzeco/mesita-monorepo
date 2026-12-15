@@ -6,7 +6,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type AreaCandidate, areaScore, premierFactor } from "../discovery/area-score.ts";
 import { premierFactors } from "../discovery/rank-lanes-sql.ts";
-import { DEFAULT_MIX, normalizeMix } from "../discovery/discovery-config.ts";
+import { DEFAULT_MIX } from "../discovery/discovery-recipes.ts";
+import { normalizeMix } from "../discovery/discovery-recipes-normalize.ts";
 import type { Recipe } from "../discovery/pipeline-signals.ts";
 import { premierFactorOf } from "./boost.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "../integrations/stripe/stripe.ts";

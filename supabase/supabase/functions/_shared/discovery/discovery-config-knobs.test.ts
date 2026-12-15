@@ -1,15 +1,11 @@
 // The knobs MESITA-2319 wired: defaults, bounds, and the retired key that
 // must not leak into the new one.
 import { assertEquals } from "jsr:@std/assert@1";
-import {
-  DEFAULT_MIX,
-  DEFAULT_RECIPES,
-  normalizeMapConfig,
-  normalizeDeepConfig,
-  normalizeDiscoveryConfig,
-  normalizeNameConfig,
-  normalizeSignalParams,
-} from "./discovery-config.ts";
+import { DEFAULT_MIX, DEFAULT_RECIPES } from "./discovery-recipes.ts";
+import { normalizeMapConfig } from "./discovery-map-config.ts";
+import { normalizeDeepConfig, normalizeDiscoveryConfig } from "./discovery-config.ts";
+import { normalizeNameConfig } from "./discovery-name-config.ts";
+import { normalizeSignalParams } from "./discovery-recipes-normalize.ts";
 
 /** The typed params with the v2 keys at their defaults (MESITA-4454). */
 const v2 = <T extends object>(o: T) => ({ ...o, recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });

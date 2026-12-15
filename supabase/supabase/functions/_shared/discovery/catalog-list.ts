@@ -7,12 +7,9 @@ import { json } from "../core/http.ts";
 import { stripInternal } from "./place-pool-shape.ts";
 import type { PlaceProfileRow } from "./place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
-import {
-  CATALOG_PAGE_SIZE_MAX,
-  isPremierRow,
-  loadDiscoveryConfigWithMeta,
-  type RecipeRow,
-} from "./discovery-config.ts";
+import { CATALOG_PAGE_SIZE_MAX } from "./discovery-map-config.ts";
+import { isPremierRow, type RecipeRow } from "./discovery-recipes.ts";
+import { loadDiscoveryConfigWithMeta } from "./discovery-config.ts";
 import { areaPoolLogFields, resolveAreaLocation } from "./area-pipeline.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
 import type { PoolRow } from "./area-pool-shape.ts";

@@ -3,7 +3,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type AreaLocation, type LatLng, rankArea } from "./area-score.ts";
-import { type DiscoveryConfig, mixFor, NO_SCREEN_RADIUS_KM, recipeFor, type SignalParams } from "./discovery-config.ts";
+import type { DiscoveryConfig } from "./discovery-config.ts";
+import { mixFor, recipeFor, type SignalParams } from "./discovery-recipes.ts";
+import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { mesitaCandidate, roundedKm } from "./area-pool-shape.ts";

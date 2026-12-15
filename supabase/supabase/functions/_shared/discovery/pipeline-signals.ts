@@ -174,7 +174,7 @@ export function rootPopularity(
 //   premierFactor = 1 · 2 · 3 (none · Pro · Max); premierBoost = premierFactor ^ PremierExp
 //   w = 0 with no usable review history, so a cold place is (stars × reviews) ^ GoogleExp
 //
-// Every number is a recipe row (`params.recipes`, discovery-config.ts); the
+// Every number is a recipe row (`params.recipes`, discovery-recipes.ts); the
 // SQL copy is `catalog_rank_lanes` (pinned by catalog_rank_lanes.test.sql on
 // the same hand values as pipeline-signals.test.ts).
 

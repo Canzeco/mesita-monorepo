@@ -28,7 +28,8 @@
 //
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized.
 import { asRecord } from "../core/config-coerce.ts";
-import { chatPromptError, socialLikesError } from "../discovery/discovery-config.ts";
+import { chatPromptError } from "../discovery/discovery-config.ts";
+import { socialLikesError } from "../discovery/discovery-social-config.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import {
   readAppConfig,

@@ -5,15 +5,15 @@
 import type { AreaLocation, LatLng } from "./area-score.ts";
 import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } from "./pipeline-signals.ts";
 import { FEEDS, HOME_SPLIT, homeFeedKey, splitBatch } from "./discovery-feeds.ts";
+import type { DiscoveryConfig } from "./discovery-config.ts";
 import {
-  type DiscoveryConfig,
   isPremierRow,
   laneBatch,
   mixFor,
   recipeFor,
   recipeRow,
   type RecipeRow,
-} from "./discovery-config.ts";
+} from "./discovery-recipes.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import type { AreaPoolPlace, AreaPoolSummary, PoolRow } from "./area-pool-shape.ts";
 import { type CatalogRankRpc, CatalogReadError, cardsForIds, KNOWN_FAMILY_SLUGS, type RankedPoolDeps } from "./area-read.ts";

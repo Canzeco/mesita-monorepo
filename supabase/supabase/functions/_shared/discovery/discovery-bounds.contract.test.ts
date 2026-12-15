@@ -3,13 +3,13 @@
 // catalog.ts keeps its own copies; this pins them, so a server clamp and an
 // admin field can never disagree on what a value may be.
 import { assertEquals } from "jsr:@std/assert@1";
+import { DEEP_LIMIT_MAX, DEEP_LIMIT_MIN, DEFAULT_DEEP } from "./discovery-config.ts";
 import {
-  DEEP_LIMIT_MAX,
-  DEEP_LIMIT_MIN,
-  DEFAULT_DEEP,
   NAME_POPULARITY_FLOOR_DEFAULT,
   NAME_POPULARITY_FLOOR_MAX,
   NAME_POPULARITY_FLOOR_MIN,
+} from "./discovery-name-config.ts";
+import {
   SIGNAL_PARAM_BOUNDS,
   DEFAULT_SIGNAL_PARAMS,
   DEFAULT_MIX,
@@ -17,7 +17,7 @@ import {
   MIX_BOUNDS,
   RECIPE_BOUNDS,
   RECIPE_ROWS,
-} from "./discovery-config.ts";
+} from "./discovery-recipes.ts";
 import {
   POPULARITY_ROOT_DEFAULT,
   PROXIMITY_EXPONENT_DEFAULT,
