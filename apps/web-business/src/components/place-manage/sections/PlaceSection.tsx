@@ -16,7 +16,7 @@ import { googleFormattedAddress } from "../google-location";
 import { INPUT_BASE, OpenLink, PhoneField } from "@/components/ui/manage";
 import { Switch } from "@/components/ui/config";
 import { PILL_ROW_CLASS, PillSelect, pillClass } from "@/components/shell/PerformanceTabs";
-import { cn } from "@/lib/utils";
+import { cn, numberOrNull } from "@/lib/utils";
 import { FromNote, PlainCard, SettingsCard, SettingsRow } from "../SettingsRows";
 import { usePlaceContext } from "../PlaceContext";
 import { ReviewsSummary } from "./ReviewsSummary";
@@ -185,15 +185,6 @@ function ChannelLabelIcon({
   return null;
 }
 
-function statNum(v: unknown): number | null {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string") {
-    const n = Number.parseFloat(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
-
 /** A count in a small box: English as it always read ("950", "1.2K",
  *  "3.4M"); another language in its own short form ("1,2 mil", "1,2 mil").
  *  MESITA-5955. */
@@ -220,8 +211,8 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
   let body: ReactNode = null;
   let spoken = "";
   if (channel === "google_maps_url") {
-    const stars = statNum(place.google_stars_overall);
-    const count = statNum(place.google_review_count);
+    const stars = numberOrNull(place.google_stars_overall);
+    const count = numberOrNull(place.google_review_count);
     if (stars != null || count != null) {
       spoken = [
         stars != null ? t("profile.googleRating", { stars: decimals(stars, 1) }) : null,
@@ -244,7 +235,7 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
       );
     }
   } else if (channel === "foursquare_url") {
-    const score = statNum(place.foursquare_popularity);
+    const score = numberOrNull(place.foursquare_popularity);
     if (score != null) {
       spoken = t("profile.foursquareScore", { score: decimals(score, 3) });
       body = (
@@ -255,7 +246,7 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
       );
     }
   } else if (channel === "instagram_url" || channel === "facebook_url") {
-    const n = statNum(channel === "instagram_url" ? place.instagram_followers_count : place.facebook_followers);
+    const n = numberOrNull(channel === "instagram_url" ? place.instagram_followers_count : place.facebook_followers);
     if (n != null) {
       spoken = t("profile.followersSpoken", { network: channel === "instagram_url" ? "Instagram" : "Facebook", n: n.toLocaleString(locale) });
       body = (

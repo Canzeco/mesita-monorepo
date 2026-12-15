@@ -5,9 +5,10 @@ import type {
   PlaceTagOption,
 } from "@/components/place-manage/actions";
 
-// The phone shows the saved overview row. `requested` on that row means
-// "someone has asked", not "this operator voted", so the member vote state
-// stays false. Distance stays 0 so the chip reads "- km".
+/** The place as the phone draws it, from the saved overview row and the tag
+ *  catalog. `requested` on that row means "someone has asked", not "this
+ *  operator voted", so the member vote state stays false. Distance stays 0
+ *  so the chip reads "- km". */
 export function memberPreviewDetail(
   place: AdminPlace,
   catalog: PlaceTagOption[],
@@ -19,7 +20,7 @@ export function memberPreviewDetail(
   });
   return placeRowToDetail(
     {
-      ...(place as unknown as Record<string, unknown>),
+      ...place,
       requested: false,
       distance_km: 0,
     },
