@@ -3,7 +3,8 @@
 // MESITA-4538: Business › Monitor › Customers (Pato: "it counts the people
 // and how much you owe them"). Guests with any money row at the place in
 // this universe, what the place owes each, when they were last seen; plus
-// the count and the total owed. The owner and Mesita staff only.
+// the count and the total owed. The owner, an editor and Mesita staff; a
+// viewer gets 403 viewer_only (MESITA-6944).
 //
 // MESITA-4682 (Pato: "SOMEONE BECOMES YOUR CUSTOMER IF THEY HAVE CREDIT WITH
 // YOU (EVEN IF GIFTED) … IF THEY HAVE SAVED YOUR PLACE BUT HAVEN'T VISITED
@@ -16,7 +17,7 @@
 //
 // Body: { place_id, customer?: key, before?: { owed, last_seen, key },
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
-//         period?: week|month|90d|all (MESITA-6754: guests seen in it; default all) }
+//         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754: guests seen in it; default all) }
 // Response: { ok, test_mode, timezone, count, owed_cents, rows, next, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

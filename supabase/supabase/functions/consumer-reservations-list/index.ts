@@ -11,8 +11,12 @@
 // (_shared/tickets/catalog.ts): pending | calling | confirmed | declined |
 // cancelled | expired | completed. `state` and `attempts_state` stay.
 //
-// Defaults to upcoming + recently completed; pass `scope: "past"` for
-// archived bookings.
+// GET reads the defaults; POST body: { scope?: "upcoming" (default) | "past"
+// | "all", limit?: 1..200 (default 50), id?: uuid (one ticket, never cut by
+// limit) }. upcoming = pending or confirmed tickets whose slot is at most 4
+// hours gone (PASSED_GRACE_MS); past = declined, cancelled and other ended
+// tickets, plus live ones whose slot passed longer ago. Test-mode tickets
+// (is_test) are listed like any other (_shared/reservations/reservation-list.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clampIntRange, readJsonOr, serveJson } from "../_shared/core/http.ts";

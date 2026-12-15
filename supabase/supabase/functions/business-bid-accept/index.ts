@@ -2,7 +2,7 @@
 //
 // MESITA-6542 (Bids 1): the place's owner accepts a guest's bid, by hand
 // (never automatic). Behind the `bids` flag: off, 404 not_available. The
-// owner and Mesita staff only: it takes the guest's money.
+// owner, an editor or Mesita staff (canEdit, MESITA-6944); a viewer gets 403.
 //
 // The order (Bids 0, MESITA-6541; _shared/wallet/bid-accept.ts acceptBid):
 //   1. the place's Stripe account is charging (409 needs_stripe);

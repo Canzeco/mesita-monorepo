@@ -9,7 +9,8 @@
 //
 // A gift is claimed by its link only: a body without a link's key is a 400.
 //
-// Body: { token: string (22 base64url), look?: true }
+// Body: { token: string (the 6-character code, MESITA-4390, or an older
+//         22-character base64url key), look?: true }
 // Response (look): { ok: true, gift: { status: open | claimed | taken_back,
 //                    amount_cents, currency, mine, yours,
 //                    place: { id, slug, name, photo, boost_tier, mesita_pay } | null }, test_mode }

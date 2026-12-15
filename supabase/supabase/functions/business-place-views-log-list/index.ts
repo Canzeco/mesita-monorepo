@@ -17,7 +17,7 @@
 // a signed-in guest who hides their profile.
 //
 // Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
-//         period?: week|month|90d|all (MESITA-6754; default all) }
+//         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754; default all) }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
 //                        customer, person: { name, avatarUrl, handle, followers, instagram } }],

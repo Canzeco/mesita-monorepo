@@ -5,8 +5,11 @@
 // and per guest per day, cancelled tickets included (app_limits, MESITA-6606).
 //
 // Body:
-//   { project_id: uuid, reserved_at: iso8601, party_size: int, notes?: string,
-//     consumer_notify?: "call" | "app",  // default "call" (MESITA-787)
+//   { project_id: uuid, reserved_at: iso8601 (future), party_size: 1..10, notes?: string,
+//     first_name?, last_name?: string,  // the name the table is under (MESITA-3607)
+//     consumer_phone?: string | null,   // callback number (MESITA-5295); absent = the
+//                                       // profile's, "" or null = none (both answers in the app)
+//     consumer_notify?: "call" | "app",  // default "call" (MESITA-787); "app" with no number
 //     request_id?: uuid,                  // one per Reserve request (MESITA-3619)
 //     time_window_minutes?: 0|30|60,      // default 30 (MESITA-3957)
 //     seating?: "any"|"inside"|"outside"|"bar",  // default any

@@ -7,7 +7,7 @@
 // over stored weekly hours ("demote, don't hide" ranking and the reservation
 // retry).
 //
-// ONE ZONE PER PLACE (MESITA-3626): `place_profiles.timezone` — the IANA zone
+// ONE ZONE PER PLACE (MESITA-3626): `places.timezone` — the IANA zone
 // Create/Enrich stamps from Google's Time Zone API — is the place's clock for
 // every reservation decision: the slot the guest picks, the date and hour the
 // agents say, when a call may ring, and the day the per-place call meter
@@ -68,7 +68,7 @@ export function placeZone(
   return mexicoZone(typeof place?.lng === "number" ? place.lng : null);
 }
 
-/** The place_profiles columns `placeZone` reads. */
+/** The `places` columns `placeZone` reads. */
 export const PLACE_ZONE_COLUMNS = "timezone, lng";
 
 /** Wall-clock parts of `at` in `zone` (24h; "24" at midnight folded to 0). */

@@ -15,7 +15,8 @@
 // every load): `analytics` is synthesized here from every raw view event of
 // the place (place_views_events, read in pages). Nothing is stored.
 //
-// Body: { place_id: uuid, period?: week|month|90d|all (MESITA-6754: the
+// Body: { place_id: uuid, period?: 7d|30d|90d|all (MESITA-6861: week|month
+//         from older builds; MESITA-6754: the
 //         totals and analytics; the chart keeps 30 days; default all) }
 // Response: { ok: true, views: number, likes: number, shares: number, timezone: string,
 //             days: [{ day: "YYYY-MM-DD", views: number, likes: number, shares: number }],

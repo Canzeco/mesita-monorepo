@@ -107,7 +107,8 @@ async function withGuestNames<T extends NamedRow>(
   );
 }
 
-/** The caller's tickets in `scope`, at most `limit`, never operator test tickets. */
+/** The caller's tickets in `scope`, at most `limit`, test-mode tickets (is_test)
+ *  included: a ticket the guest booked in test mode is theirs and listed. */
 export async function listGuestReservations(
   admin: SupabaseClient,
   consumerId: string,

@@ -5,9 +5,10 @@
 // session the waiter types into; the QR may rotate after that.
 //
 // Body: { place_id, staff_token, token | again_bill_id }
-// Response: { ok: true, bill_id, outcome: opened | reused }
+// Response: { ok: true, bill_id, outcome: opened | reused, server_time }
 //   400 bad_request · 403 scan_needed | own_bill (MESITA-6774: the caller's
-//   session is the QR's own guest) · 404 code_gone ·
+//   session is the QR's own guest) · 404 code_gone | gone (the place is not
+//   active: it can't take payments) ·
 //   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
 //   switch, MESITA-5557, or the owner's on Business › Offers, MESITA-5605)
 //   429 checkout_limit, retry_at (MESITA-5762): the guest started as many new
