@@ -4,7 +4,7 @@
 // (never automatic). Behind the `bids` flag: off, 404 not_available. The
 // owner and Mesita staff only: it takes the guest's money.
 //
-// The order (Bids 0, MESITA-6541; _shared/wallet/bids.ts acceptBid):
+// The order (Bids 0, MESITA-6541; _shared/wallet/bid-accept.ts acceptBid):
 //   1. the place's Stripe account is charging (409 needs_stripe);
 //   2. wallet_bid_accept_open, under the bid's row lock: the bid is live,
 //      before its time and was sent to this place; the bonus is read now

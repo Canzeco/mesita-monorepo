@@ -1,5 +1,5 @@
-// Resolves the place-embedding model for the EFs that embed a query against
-// the place vectors (`_shared/discovery/name-pipeline.ts`). The OpenAI HTTP call
+// Resolves the place-embedding model for the one pipeline that embeds a query
+// against the place vectors: Deep (`_shared/discovery/deep-pipeline.ts`). The OpenAI HTTP call
 // lives in `embeddings-http.ts`, the cosine math in `embeddings-vector.ts`.
 //
 // MESITA-720: place vectors are produced from a short synthesized blurb

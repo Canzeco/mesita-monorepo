@@ -151,7 +151,7 @@ export async function resolvePhoneNumberId(
 /**
  * Read one Convai conversation — GET /v1/convai/conversations/{id}. The body
  * has the same shape as the post-call webhook's `data`, so
- * readConversation (_shared/reservations/reservation-call-outcome.ts) reads both. Only
+ * readConversation (_shared/reservations/call-result.ts) reads both. Only
  * the retry cron calls this now: once per sweep for a placed call whose
  * outcome is still owed (MESITA-3618, MESITA-5564).
  */

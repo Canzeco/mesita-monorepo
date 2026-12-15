@@ -4,8 +4,9 @@
 // that code into operator-friendly copy. Error classification lives in
 // google-places-errors.ts; re-exported here so existing imports keep working.
 //
-// Autocomplete / Text Search / Place Details live in `_shared/suggest-places.ts`,
-// `internal-places-discover`, and related product EFs that import here.
+// Autocomplete / Text Search / Place Details live in the Name pipeline
+// (`_shared/discovery/name-pipeline-google.ts`), `internal-places-discover`,
+// and the other product modules that import here.
 
 import { json } from "../../core/http.ts";
 import { googleFetch } from "./google-fetch.ts";

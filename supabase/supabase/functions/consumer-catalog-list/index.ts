@@ -41,7 +41,8 @@
 // `params.shuffle.temperature` (no reader anywhere; MESITA-6531 stripped
 // them from the stored row, and an Admin save writes them back at their
 // defaults). `params.popularity.root` is live, but only the
-// Name floor reads it (name-pipeline.ts, `demoteGoogleUnderFloor`); this
+// Name floor reads it (name-pipeline.ts passes it to name-lane.ts
+// `demoteGoogleUnderFloor`); this
 // rank does not.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,

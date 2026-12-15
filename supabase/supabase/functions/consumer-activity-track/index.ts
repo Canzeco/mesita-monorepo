@@ -27,8 +27,8 @@
 //                 (MESITA-2952), so the open profile can show the Enriching
 //                 tag the page loaded without.
 //
-// A Google-only card (`g:<id>`) is refused: it is not a place row yet, and its
-// save stays in the browser (lib/saved-places.ts). Recording never checks
+// A Google-only card (`g:<id>`) is refused (400): it is not a place row yet,
+// so nothing records it. Recording never checks
 // visibility: a member without Instagram still saves; nobody sees it
 // (place_activity_visible decides that at read time).
 //
