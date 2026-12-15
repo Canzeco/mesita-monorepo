@@ -10,7 +10,7 @@ export {
 } from "@mesita/place-profile/lib/anonymous-gate";
 
 /** Where everything the web cannot do goes: the download page we own. */
-export const APP_PAGE = "/app";
+const APP_PAGE = "/app";
 
 /** A gated action where the visitor stands: open the download page. A full
  *  load, not a client push: /app may be a server route that sends to a store. */
