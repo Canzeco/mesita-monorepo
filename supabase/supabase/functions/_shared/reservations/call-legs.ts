@@ -3,8 +3,9 @@
 //
 // Everything that runs AFTER the HTTP response, inside the background task:
 // the booking call (leg 1), the guest call (legs 2/3), the cancellation
-// notice (legs 5/6) and the reminder (leg 7). call-launch.ts validates, claims the
-// ticket (rotating run_id) and hands one of these to runInBackground. Every
+// notice (legs 5/6) and the reminder (leg 7). call-launch.ts validates;
+// call-launch-intents.ts claims the ticket (rotating run_id) and hands one of
+// these to runInBackground. Every
 // ticket write here is guarded by that run_id.
 //
 // A runner PLACES one call, saves its conversation_id on the ticket and

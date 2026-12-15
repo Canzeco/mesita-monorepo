@@ -7,7 +7,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { offerTakenNoticePatch, onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
 import { NOTICE_KINDS } from "./reservation-shape.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
-import { noticeGate, offersNotTaken } from "./call-launch.ts";
+import { noticeGate, offersNotTaken } from "./call-launch-gates.ts";
 
 const ZONE = "America/Mexico_City";
 // 2026-08-10 12:00 CDMX (UTC-6).

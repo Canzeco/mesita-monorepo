@@ -59,9 +59,10 @@ Deno.test("dialNumber: ticket, then test line, then Reservations phone, then Goo
 // The engine must not decide by channel any more: a whatsapp/instagram/web
 // pick used to dial nobody.
 Deno.test("the engine dials through dialNumber, never by reservation_channel", async () => {
-  const src = await Deno.readTextFile(
-    new URL("./call-launch.ts", import.meta.url),
-  );
+  const src = (await Promise.all(
+    ["./call-launch.ts", "./call-launch-intents.ts", "./call-launch-gates.ts"]
+      .map((f) => Deno.readTextFile(new URL(f, import.meta.url))),
+  )).join("\n");
   assert(src.includes("dialNumber("), "the engine must resolve the number with dialNumber");
   assert(!/reservation_channel/.test(src), "the engine must not read reservation_channel");
 });

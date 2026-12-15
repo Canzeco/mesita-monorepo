@@ -24,7 +24,7 @@ import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
-import { noticeGate } from "./call-launch.ts";
+import { noticeGate } from "./call-launch-gates.ts";
 
 // ── Signature ──────────────────────────────────────────────────────────────
 
