@@ -3,7 +3,8 @@
 // MESITA-4538: Business › Monitor › Customers (Pato: "it counts the people
 // and how much you owe them"). Guests with any money row at the place in
 // this universe, what the place owes each, when they were last seen; plus
-// the count and the total owed. The owner and Mesita staff only.
+// the count and the total owed. The owner, an editor and Mesita staff; a
+// viewer gets 403 viewer_only (MESITA-6944).
 //
 // MESITA-4682 (Pato: "SOMEONE BECOMES YOUR CUSTOMER IF THEY HAVE CREDIT WITH
 // YOU (EVEN IF GIFTED) … IF THEY HAVE SAVED YOUR PLACE BUT HAVEN'T VISITED

@@ -1,9 +1,10 @@
 // Supabase Edge Function — business-place-update
 //
 // MESITA-3103. The Business app's profile save. The same save as admin's
-// (`_shared/places/place-update-apply.ts`): an owner may write only the profile a
-// guest reads (OWNER_WRITABLE_FIELDS; any other key is refused whole with
-// `not_owner_field`); a super-admin writes as admin does. Anyone else: 404.
+// (`_shared/places/place-update-apply.ts`): the owner or an editor may write
+// only the profile a guest reads (OWNER_WRITABLE_FIELDS; any other key is
+// refused whole with `not_owner_field`); a super-admin writes as admin does.
+// A viewer gets 403 viewer_only (MESITA-6944); no seat at the place: 404.
 //
 // Body: UpdateBody (`id` is the place)
 // Response: { ok: true, place, familyStored }
