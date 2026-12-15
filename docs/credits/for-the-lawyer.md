@@ -22,7 +22,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
 - **Referral codes.** Anyone, often an influencer, can take a code from Mesita and share it. A place that pays with it gets 20% off adding the place and its first Premier year, and the referrer earns 50% of what the place actually paid for either one (US$8 on a US$16 add, US$80 on a US$160 year). Mesita pays it by Stripe Connect transfer to the referrer's own Stripe account; refunds and disputes take it back ([Referrals](../referrals/README.md)).
 - **No refunds.** The checkout says "Credits are not refundable." Staff return money by hand only for Mesita's own error, fraud, a place that closed for good, or where the law requires it ([Disputes and refunds](../disputes-and-refunds/README.md)).
-- **A place can close.** Staff close it and ask the owner to transfer Mesita the face value of the credit still unspent, bonus included; Mesita then transfers each guest their part ([The refund ticket](../closure/refund-ticket.md)).
+- **A place can close.** The owner transfers Mesita the face value of the unspent credit; Mesita transfers each guest their part ([The refund ticket](../closure/refund-ticket.md)).
 
 ## The questions
 
@@ -52,7 +52,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 **E. The place's agreement**
 
-13. **Closure.** The Credit Account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not that the place pays Mesita when it closes. What must it say? Can Mesita collect the closure total (the credit guests still hold, at face value) from the owner, and what if the owner does not pay? May Mesita receive that money and pass it on to the guests by bank transfer, and does doing so need a licence or a mandate?
+13. **Closure.** The Credit Account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not that the place pays Mesita when it closes. What must it say? Can Mesita collect the closure total (the credit guests still hold, at face value) from the owner, and what if the owner does not pay? May Mesita receive that money and pass it to the guests, and does that need a licence?
 14. **The first places.** Can the first places run on the Credit Account as signed in the app, with no DocuSign? What else must the agreement with the place say?
 15. **One signature, one click per line** (MESITA-6703). The owner signs the Credit Account once. Each later credit line (US$1,000, US$10,000, US$100,000: the amount the place may owe its guests in meals) is accepted with one recorded click, no new signature. The click stores the amount, its value in pesos, the exchange rate and its date, the person, the time, the IP address, the user agent and the version of the credit line terms. Is that legally enough in Mexico and in the US? If not, what does each line need (a signature, a notice, a different text)?
 
