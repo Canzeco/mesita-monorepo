@@ -58,8 +58,9 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
     next: next && (next.step === "credits" || next.step === "stripe")
       ? { step: next.step, limit_cents: Number(next.limit_cents ?? 0) }
       : null,
-    // MESITA-6645: the voucher fee is fee.ts's constant (0), never the rate a
-    // signed line recorded; null only when the read had no fee at all.
+    // MESITA-6645: the voucher fee is fee.ts's placeFeeBps (5% for every
+    // place, MESITA-6725), never the rate a signed line recorded; null only
+    // when the read had no fee at all.
     fee_bps: row.fee_bps === null || row.fee_bps === undefined ? null : placeFeeBps(row.fee_bps),
     fee_line_id: typeof row.fee_line_id === "string" ? row.fee_line_id : null,
   };

@@ -82,7 +82,7 @@ export function replayStatus(rows: ReadonlyArray<{ status: string; paid_at?: str
   return read.every((s) => s === "paid") ? "paid" : null;
 }
 
-/** MESITA-5134: a basket with a Big (MX$10,000) asks the card's bank for
+/** MESITA-5134: a basket with a Big (voucher_5000, MX$2,000) asks the card's bank for
  *  3-D Secure, so a fraud chargeback on an authenticated payment moves to
  *  the bank; the web finishes the challenge through the requires_action
  *  path. Any other basket asks nothing extra. Pure. */

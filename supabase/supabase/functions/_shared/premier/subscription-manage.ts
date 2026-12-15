@@ -7,7 +7,7 @@
 //                 subscription (active or past_due) with tier, renewal date,
 //                 the yearly price, who pays ("you" or "guest", never a name),
 //                 whether the caller may flip renewal and Upgrade to Max
-//   payerViews    Me › Plan (consumer-premier-subscriptions-list): every
+//   payerView     Me › Plan (consumer-premier-subscriptions-list): every
 //                 subscription the guest pays, with the place, and "managed by
 //                 the owner" once someone else holds the place's owner seat
 //   startPortal   Stripe's Customer Portal (business-premier-portal-start) for

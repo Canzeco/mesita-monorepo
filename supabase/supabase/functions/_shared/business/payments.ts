@@ -1,7 +1,6 @@
 // Business › Payments (MESITA-3296): the place's Stripe Connect account and
-// its money switches. Account layer only: no charge or voucher sale is
-// written anywhere yet (MESITA-3272 holds that for the owner talks, the
-// lawyer and the hand pilot).
+// its money switches. Account layer only: the charges on the account are
+// the voucher, bill and bid modules' (_shared/wallet, _shared/bills).
 //
 // The posture (Core § 8, gate 2026-08-29): a PLATFORM, not a marketplace. The
 // place is the merchant of record, pays Stripe's fees and gets the Express
@@ -144,9 +143,9 @@ export const FRESH_SNAPSHOT_MS = 5 * 60_000;
  *  (onboarding, restricted, the other universe) is always re-read, so an owner
  *  back from onboarding sees Stripe's answer at once. `updated_at` is a proxy
  *  for the last sync: the onboarding upsert and pm-domains also move it, which
- *  can make a stale live row look fresh for at most five minutes. The row is
- *  only as fresh as the last Credit/Offers open anyway until the Connect
- *  receiver (MESITA-3305) lands. Pure. */
+ *  can make a stale live row look fresh for at most five minutes; the
+ *  Connect receiver's account.updated (connect-event-dispatch.ts) writes it
+ *  too. Pure. */
 export function isFreshSnapshot(
   row: { charges_enabled?: unknown; livemode?: unknown; updated_at?: unknown } | null | undefined,
   livemode: boolean,

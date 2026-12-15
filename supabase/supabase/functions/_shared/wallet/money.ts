@@ -10,7 +10,8 @@
 // twins). The fee is taken AT THE CHARGE, never billed later (Pato,
 // 2026-12-13, MESITA-6768): the guest's charge on the place's account
 // carries it as Stripe's application_fee_amount, so the place receives the
-// price less the fee and Mesita pays Stripe's card fee. The one switch that
+// price less the fee; Stripe's card fee is paid by the account's payer
+// (FEE_PAYER, fee.ts: the place on today's accounts). The one switch that
 // turns collection on is money_config.collect_fee (fee.ts), off until a live
 // test passes. Every number is integer centavos; a rate is basis points,
 // rounded down.

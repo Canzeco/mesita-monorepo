@@ -226,8 +226,10 @@ export async function readGuestActiveBill(
 // Each poll stamps its side; a bill whose other side has been silent on its
 // turn for its grace ends. THE GRACE IS CONFIGURATION (MESITA-5715): the two
 // numbers saved on Admin › Offers, read once per request by readPayBillGrace
-// (money-config.ts) and handed down to every function here. The constants are
-// the defaults that reader falls back to, kept exported from this file.
+// (money-config.ts) and handed down to the functions that judge a silence
+// (pay-bill-quiet.ts, pay-bill-end.ts, pay-bill-sweep.ts, pay-bill-view.ts).
+// The constants are the defaults that reader falls back to, re-exported from
+// this file.
 export { GONE_SECONDS, GUEST_GONE_SECONDS } from "../wallet/money-config.ts";
 
 /** MESITA-5422: credit that lands while a bill waits (a Prepay bought from

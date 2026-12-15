@@ -1,9 +1,12 @@
 // Wallet — the guest's credit at a place (MESITA-3097, on the place's own
 // Stripe Connect account, MESITA-3302).
 //
-// A voucher purchase is one Checkout on the place's connected account
-// (wallet_purchases.stripe_account_id), with Mesita's fee as the application
-// fee; once Stripe says paid, wallet_credit_purchase writes its voucher and
+// A voucher purchase is one charge on the place's connected account
+// (wallet_purchases.stripe_account_id): a saved-card or express
+// PaymentIntent (purchase-pi.ts; a Checkout on rows before MESITA-4065),
+// carrying Mesita's fee as the application fee only when
+// money_config.collect_fee is on (fee.ts). Once Stripe says paid,
+// wallet_credit_purchase writes its voucher and
 // bonus entries (wallet_entries), Pending until available_at. The balance is
 // wallet_balance(). Settlement has three paths that call the same RPCs: the
 // webhook receiver (W2b), the cron (W2b) and this read-time settle, which

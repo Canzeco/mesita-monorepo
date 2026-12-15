@@ -24,8 +24,8 @@ export function stripeStateOf(
 /** Every requested place's StripeState, from one read for all the ids, no
  *  chunking: the caller chunks when its page can be large. `null` when the
  *  read fails, so a caller can say "unknown" instead of a false "none". The
- *  row is a snapshot: only Business › Payments refreshes it until the
- *  Connect receiver (MESITA-3305) lands. */
+ *  row is a snapshot, written by Business › Payments' refresh and the
+ *  Connect receiver's account.updated (MESITA-3305). */
 export async function stripeStateByPlace(
   admin: SupabaseClient,
   ids: string[],

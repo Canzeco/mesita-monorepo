@@ -52,9 +52,10 @@ function upgradeChargeKept(eventId: string, subscriptionId: string, why: "refund
 }
 
 /** charge.refunded on a Premier invoice: a refund reaching the Premier line
- *  ends the subscription; a smaller one (the US$10 of a combined add) is
- *  logged and changes nothing. Neither hides or removes the place. null: the
- *  charge is not a Premier subscription's. */
+ *  ends the subscription; a smaller one (the add's own part of a combined
+ *  add, Admin › Pricing's place_create_cents) is logged and changes
+ *  nothing. Neither hides or removes the place. null: the charge is not a
+ *  Premier subscription's. */
 export async function premierChargeRefunded(deps: SubDeps, eventId: string, chargeId: string, pi: string): Promise<EventAnswer | null> {
   const found = await invoiceOfPayment(deps.stripe, pi);
   if (!found) return null;
