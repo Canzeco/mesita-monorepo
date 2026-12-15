@@ -1,5 +1,5 @@
 // The waiter's calls for Pay Bill. Every rule and peso is the server's. The
-// waiter sees the guest's first name and photo, never the balance.
+// waiter sees the guest's first name, never a photo and never the balance.
 
 import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
@@ -28,12 +28,11 @@ export type Bill = {
   expires_at: string;
   updated_at: string;
   test_mode: boolean;
-  /** The waiter tapped Receive on this version. */
-  waiter_ready?: boolean;
+  /** The waiter tapped "Not yet" on the guest's "I paid": the bill is back
+   *  with the guest. */
+  not_received?: boolean;
   /** A payment past the review cap: Mesita settles it by hand. */
   checking?: boolean;
-  /** What that tap said was taken, even if the bill changed since. */
-  took_cents?: number | null;
   /** The guest's phone is quiet on its turn; the server ends the ticket in
    *  about `closes_in_s`. */
   other_quiet?: { quiet_s: number; closes_in_s: number } | null;
@@ -56,7 +55,7 @@ export type Bill = {
 };
 
 /** `server_time`: the server's clock at the read, for the ticket's timer. */
-export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; server_time?: string };
+export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_name?: string | null; server_time?: string };
 
 export type Refused = { refused: true; code: string; error: string };
 
@@ -122,8 +121,8 @@ const staffKey = (billId: string) => `mesita.bill.${billId}`;
 export const readBillStaff = (billId: string): Staff | null => readTab<Staff>(staffKey(billId));
 export const keepBillStaff = (billId: string, staff: Staff | null): void => keepTab(staffKey(billId), staff);
 
-/** What is typed and not sent yet, kept in this tab so a reload loses
- *  nothing. `pct` is the percent chip the tip was picked with; absent, the
+/** What was typed, kept in this tab so a reload loses nothing and a bill the
+ *  guest sends back opens as it was typed. `pct` is the percent chip the tip was picked with; absent, the
  *  tip was typed. */
 export type BillDraft = { bill: number; tip: number; pct?: number | null };
 const draftKey = (billId: string) => `mesita.bill-draft.${billId}`;
@@ -151,12 +150,13 @@ export function awayBill(staff: Staff, bill_id: string): void {
   void post("service-bill-get", { ...keyed(staff), bill_id, away: true }, { keepalive: true });
 }
 
-/** The waiter's side of the handshake: `paid` when the guest already paid,
- *  `ready` when not. Unreceive takes the tap back until the guest pays. */
+/** THE GUEST FIRST, THEN THE WAITER: only after the guest's "I paid" can the
+ *  waiter answer it. Receive closes the bill; "Not yet" sends it back to the
+ *  guest. Both name the version on the screen. */
 export const receiveBill = (staff: Staff, bill_id: string, version: number) =>
   call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "receive", version }, "Couldn't reach Mesita. Tap again.");
-export const unreceiveBill = (staff: Staff, bill_id: string) =>
-  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
+export const notYetBill = (staff: Staff, bill_id: string, version: number) =>
+  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "not_yet", version }, "Couldn't reach Mesita. Tap again.");
 
 /** The ✕: ends the ticket for both sides in every live state. Always with
  *  the reason the waiter picked (the catalog's WAITER_CANCEL_REASONS, stored

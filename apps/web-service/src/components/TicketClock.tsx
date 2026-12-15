@@ -62,7 +62,7 @@ function useNow(everyMs: number, on: boolean): number {
   return now;
 }
 
-/** "9:41 left"; amber under a minute; at 0 "Ending…" until the server answers,
+/** "9:41", in the header; amber under a minute; at 0 "Ending…" until the server answers,
  *  and "check your connection" when it has not in 5 s. */
 export function TicketTimer({ clock }: { clock: Clock | null }) {
   const t = useT();
@@ -72,11 +72,9 @@ export function TicketTimer({ clock }: { clock: Clock | null }) {
   // The server's time now: this phone's plus the skew.
   const left = deadlineMs - (now + (clock?.skewMs ?? 0));
   const secs = Math.ceil(left / 1000);
-  // THE LAST MINUTE SAYS SO: amber, bold, and why.
-  const text =
-    left > 0 ? t(left < 60_000 ? "clock.lastMinute" : "clock.left", { time: mmss(secs) }) : left > -CANCEL_WAIT_MS ? t("clock.ending") : t("clock.endingCheck");
+  const text = left > 0 ? mmss(secs) : left > -CANCEL_WAIT_MS ? t("clock.ending") : t("clock.endingCheck");
   return (
-    <span className={`wp-timer${left < 60_000 ? " hs-warn" : ""}`} role="timer" aria-live="off">
+    <span className={`wp-timer${left < 60_000 ? " hs-warn" : ""}`} role="timer" aria-live="off" aria-label={left > 0 ? t("clock.left", { time: mmss(secs) }) : undefined}>
       {text}
     </span>
   );
@@ -132,7 +130,7 @@ export function useEscape(onEscape: () => void, active = true) {
   }, [onEscape, active]);
 }
 
-/** The ✕: a 44 px target in the step bar. */
+/** The ✕: a 44 px target at the end of the header. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
   const t = useT();
   return (

@@ -13,23 +13,17 @@
     "noBill": "No hay cuenta aquí",
     "scanAgain": "Escanea de nuevo el QR del cliente."
   },
-  "guest": {
-    "title": "¿Es tu cliente?",
-    "anon": "Un cliente de Mesita",
-    "noPhoto": "Sin foto, pregúntale su nombre"
+  "bill": {
+    "title": "Cuenta de {{name}}"
   },
   "ended": {
-    "title": "Cuenta terminada",
-    "notGuest": "Dijiste que no es tu cliente. No se envió nada.",
-    "plain": "No se envió nada.",
-    "scanQr": "Escanea el QR de tu cliente.",
-    "nothingCharged": "No se cobró nada. Los créditos del cliente siguen intactos.",
-    "nothingChargedTook": "No se cobró nada en Mesita. Devuelve lo que recibiste o envía la cuenta de nuevo.",
-    "took": "Recibiste {{amount}}, devuélveselo al cliente",
+    "title": "Checkout terminado",
+    "nothingCharged": "Mesita no cobró nada.",
+    "already": "¿{{name}} ya te pagó? Envía la cuenta de nuevo y termínala.",
     "why": {
       "youCancelled": "Cancelaste",
       "guestCancelled": "El cliente canceló",
-      "timeRanOut": "Se acabó el tiempo",
+      "timeRanOut": "Se acabaron los 10 minutos.",
       "guestLeft": "El cliente se fue",
       "youLeft": "Saliste de esta pantalla",
       "notMine": "El cliente dijo que no es su cuenta",
@@ -61,7 +55,6 @@
   },
   "clock": {
     "left": "Quedan {{time}}",
-    "lastMinute": "Quedan {{time}} · termina antes de que acabe",
     "ending": "Terminando…",
     "endingCheck": "Terminando… revisa tu conexión"
   },
@@ -72,29 +65,37 @@
     "quietNow": "El teléfono de {{name}} no responde · cerrando ahora"
   },
   "entry": {
-    "billAsk": "¿Cuánto es la cuenta?",
-    "tipAsk": "¿Propina? Pregúntale al cliente",
-    "beforeTip": "Antes de propina",
-    "billTotal": "Cuenta {{bill}} · Total {{total}}",
     "tipHigh": "La propina es más de la mitad de la cuenta. Revísala.",
-    "declined": "El cliente rechazó {{amount}}. Corrígela y envíala de nuevo.",
-    "declinedTook": "Recibiste {{amount}}: devuélvelo o cobra la diferencia."
+    "wrong": "{{name}} dice que el monto está mal",
+    "plusTip": "+ {{tip}} de propina",
+    "noTip": "Sin propina",
+    "onBill": "Propina sobre {{bill}} · toca para cambiar la cuenta"
+  },
+  "wait": {
+    "choosing": "{{name}} está eligiendo cómo pagar",
+    "choosingLine": "Todavía no cobres nada.",
+    "notPaid": "Esperando a que {{name}} te pague",
+    "notPaidLine": "Cuando te pague, tocará I paid.",
+    "card": "{{name}} está pagando con tarjeta",
+    "cardLine": "Nada que cobrar.",
+    "checking": "Revisando el pago",
+    "checkingLine": "No lo cobres todavía.",
+    "says": "{{name}} dice que ya te pagó",
+    "how": "Efectivo o terminal"
   },
   "ticket": {
     "bill": "Cuenta",
     "tip": "Propina",
-    "credits": "Pagado con créditos",
-    "you": "Tú",
-    "waitingFor": "Esperando a {{name}}",
-    "collect": "Cobra esto, en efectivo o con tarjeta",
-    "nothing": "Nada que cobrar",
-    "changed": "La cuenta cambió. Recibiste {{took}}; ahora es {{due}}.",
-    "notDone": "Aún no termina. No dejes que {{name}} se vaya hasta que toque I paid.",
-    "checking": "Mesita está revisando este pago. No le cobres otro al cliente.",
-    "collectedAtTable": "Cobrado en la mesa",
-    "inProgress": "Pago en proceso. Puede tardar unos segundos.",
-    "paidByCard": "Pagado con tarjeta",
-    "cardSay": "Pagado con tarjeta · {{amount}}. Nada que cobrar."
+    "credits": "Credits",
+    "card": "Tarjeta",
+    "atTable": "En la mesa"
+  },
+  "paid": {
+    "credits": "Pagado con Credits · no cobres nada",
+    "card": "Pagado con tarjeta · no cobres nada",
+    "creditsCard": "Credits y tarjeta · no cobres nada",
+    "table": "{{amount}} recibidos",
+    "creditsTable": "{{credits}} en Credits · {{amount}} recibidos"
   },
   "done": {
     "title": "Listo",
@@ -130,7 +131,8 @@
     "refused": "No se pudo completar. Inténtalo de nuevo.",
     "pair_needed": "Este teléfono no está vinculado con este lugar. Pide al dueño que lo vincule en Mesita Business › General › Teléfonos de meseros.",
     "pair_gone": "Este QR de vinculación expiró. Pide uno nuevo al dueño.",
-    "already_used": "Este QR de vinculación ya se usó. Pide uno nuevo al dueño."
+    "already_used": "Este QR de vinculación ya se usó. Pide uno nuevo al dueño.",
+    "not_accepted": "El cliente todavía no toca I paid"
   },
   "home": {
     "line": "Escanea el QR de Mesita de un cliente para enviarle su cuenta. Tú escribes la cuenta y la propina."

@@ -20,7 +20,7 @@ describe("the waiter page's language", () => {
   it("reads a sentence a catalog lacks in English, never as its key", () => {
     const i18n = createWaiterI18n("es-MX");
     i18n.removeResourceBundle("es-MX", "translation");
-    expect(i18n.t("guest.title")).toBe("Is this your guest?");
+    expect(i18n.t("scan.noBill")).toBe("No bill here");
   });
 
   it("names every stored cancel reason in all three, as the staff label reads in English", () => {
@@ -60,9 +60,9 @@ describe("the waiter page's language", () => {
   it("keeps the one money format in every language", () => {
     for (const lang of ["es-MX", "pt-BR"] as const) {
       const money = entryMoney("mxn", 100_000, 15_000, createWaiterI18n(lang).t);
-      expect(money?.line).toContain("MX$1,000");
-      expect(money?.line).toContain("MX$1,150");
-      expect(money?.chips).toEqual(["MX$100", "MX$150", "MX$200"]);
+      expect(money?.tip).toContain("MX$150");
+      expect(money?.bill).toContain("MX$1,000");
+      expect(money?.total).toBe("MX$1,150");
     }
   });
 });

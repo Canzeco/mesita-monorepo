@@ -7,65 +7,37 @@ import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/wa
 import type { BillDraft } from "@/lib/bill-api";
 import { EN_T } from "@/i18n/config";
 import { useT } from "@/i18n/I18nProvider";
+import { DeleteIcon } from "./icons";
 
-// THE WAITER'S FOUR STEPS, one thing per screen, on keys drawn in the page.
-// The scan of the guest's QR opens the bill.
+// THE WAITER'S ONE PAGE TO TYPE: the bill and its tip together, on keys drawn
+// in the page. The keys type the bill; 10 · 15 · 20% pick a tip that follows
+// it; Other moves the keys to the tip. Nothing picked is no tip, and the tip
+// is never picked for the guest. The scan of the guest's QR opens it.
 //
-//   Guest    whose QR it is, on every checkout
-//   Bill     the bill, before tip; then the tip, 10 · 15 · 20% · Other, nothing is no tip; Send bill
-//   Payment  the handshake: this tap and the guest's Pay, in any order
-//   Receipt  what was paid
-//
-// The tip is never picked for the guest.
-//
-// WORDS: every explanation reads from the catalogs in the
-// waiter's language (src/i18n); the step bar and the buttons stay English in
-// every language, as the product's navigation does.
+// WORDS: every explanation reads from the catalogs in the waiter's language
+// (src/i18n); the buttons stay English in every language.
 
 const KEYS: Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
-const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
-// GUEST: "Is this your guest?" is a step of its own, on every checkout; the
-// step bar shows it when `guest` is set.
-const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
-const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
-type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
-
-/** The counter spot once the clock no longer matters: the outcome in its
- *  status box. */
-export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "green" | "grey" }) {
+/** Every bill screen's top: the place, whose bill it is, the ticket's clock
+ *  and its ✕. A first name is all the waiter reads of the guest. */
+export function WaiterHeader({ place, name, timer, cancel, onBack, busy }: { place: string; name: string | null; timer?: React.ReactNode; cancel?: React.ReactNode; onBack?: () => void; busy?: boolean }) {
+  const t = useT();
   return (
-    <span className={`wp-outcome wp-outcome-${tone}`} data-ticket-clock="outcome">
-      {label}
-    </span>
-  );
-}
-
-/** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP: the
- *  ticket's counter, then the step bar under it. */
-export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode }) {
-  const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
-  return (
-    <div className="wp-strip">
-    {timer ? <div className="wp-clock">{timer}</div> : null}
-    <div className="wp-head">
+    <header className="wp-head">
       {onBack ? (
         <button type="button" className="wp-back" aria-label="Back" disabled={busy} onClick={onBack}>
           ‹
         </button>
       ) : null}
-      <ol className="wp-steps">
-        {steps.map((s, i) => (
-          <li key={s} aria-current={s === at ? "step" : undefined} className={i <= steps.indexOf(at) ? "wp-on" : undefined}>
-            {s}
-          </li>
-        ))}
-      </ol>
-      {/* The ticket's ✕. */}
-      {end}
-    </div>
-    </div>
+      <div className="wp-who">
+        <span>Mesita Service · {place}</span>
+        <b>{t("bill.title", { name: name ?? t("common.guest") })}</b>
+      </div>
+      {timer}
+      {cancel}
+    </header>
   );
 }
 
@@ -97,7 +69,7 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
           <span key={k} />
         ) : (
           <button key={k} type="button" className="wp-key" aria-label={k === "back" ? "Delete" : k === "." ? "Decimal point" : k} onClick={() => onKey(k)}>
-            {k === "back" ? "⌫" : k}
+            {k === "back" ? <DeleteIcon className="pay-icon" /> : k}
           </button>
         ),
       )}
@@ -137,70 +109,17 @@ const Alert = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-/** ONE SCREEN AFTER THE SCAN: whose QR it is. "Yes, this is my guest" opens
- *  the amount; "Not this guest" ends the checkout. No waiter code: the scan
- *  is the waiter's key. */
-export function GuestCheck({
-  name,
-  photo,
-  closing,
-  error,
-  onYes,
-  onNo,
-  timer,
-  cancel,
-  top,
-}: {
-  name: string | null;
-  photo: string | null;
-  /** "Not this guest" is being sent. */
-  closing: boolean;
-  error: string | null;
-  onYes: () => void;
-  onNo: () => void;
-  timer?: React.ReactNode;
-  cancel?: React.ReactNode;
-  /** Under the step bar: the test band and the amber "Reconnecting…". */
-  top?: React.ReactNode;
-}) {
-  const t = useT();
-  return (
-    <main className="wp" data-bill="guest">
-      <WaiterSteps at="Guest" end={cancel} guest timer={timer} />
-      {top}
-      <div className="wp-body">
-        <h1 className="wp-title">{t("guest.title")}</h1>
-        <span className="wp-face" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photo ? <img src={photo} alt="" /> : (name ?? "?").slice(0, 1).toUpperCase()}
-        </span>
-        <p className="wp-name">{name ?? t("guest.anon")}</p>
-        {photo ? null : <p className="wp-line">{t("guest.noPhoto")}</p>}
-        <Alert text={error} />
-      </div>
-      <div className="wp-actions wp-half">
-        <button type="button" className="wp-no" disabled={closing} onClick={onNo}>
-          {closing ? "Closing…" : "Not this guest"}
-        </button>
-        <button type="button" className="wp-go wp-yes" disabled={closing} onClick={onYes}>
-          Yes, this is my guest
-        </button>
-      </div>
-    </main>
-  );
-}
-
-/** THE MONEY THE TIP STEP PRINTS: the "Bill ·
- *  Total" line and each percent's chip, in the bill's own currency. No
- *  currency, no amounts: a guessed one reads US$ at a place that charges
- *  pesos. The words are the waiter's language; the amounts are the one
- *  format in every language (MX$1,150). */
-export function entryMoney(currency: string | null, billCents: number, tipCents: number, t: TFunction = EN_T): { line: string; chips: string[] } | null {
+/** THE MONEY THE PAGE PRINTS beside the typed amount, in the bill's own
+ *  currency. No currency, no amounts: a guessed one reads US$ at a place that
+ *  charges pesos. The words are the waiter's language; the amounts are the
+ *  one format in every language (MX$1,150). */
+export function entryMoney(currency: string | null, billCents: number, tipCents: number, t: TFunction = EN_T): { tip: string; bill: string; total: string } | null {
   if (!currency) return null;
   const m = (c: number) => moneyLabel(c, currency);
   return {
-    line: t("entry.billTotal", { bill: m(billCents), total: m(billCents + tipCents) }),
-    chips: TIP_PCTS.map((p) => m(percentTip(billCents, p))),
+    tip: tipCents > 0 ? t("entry.plusTip", { tip: m(tipCents) }) : t("entry.noTip"),
+    bill: t("entry.onBill", { bill: m(billCents) }),
+    total: m(billCents + tipCents),
   };
 }
 
@@ -208,28 +127,22 @@ type BillEntryProps = {
   /** The bill's currency (ISO 4217, any case), from the server's bill. Null
    *  while the caller has not read it: then no amount is printed. */
   currency: string | null;
-  /** Cents to start from, on an edit or a reload. `pct` is the percent chip
-   *  the tip was picked with: without it the tip comes back as typed. */
+  /** Cents to start from, on an edit or a reload. `pct` is the percent the
+   *  tip was picked with: without it the tip comes back as typed. */
   start?: BillDraft;
   busy: boolean;
   error: string | null;
-  /** Above the amount: the test band, or why it is typed again. */
+  /** The page's header, then what stands under it: the test band, or why the
+   *  bill is typed again. */
+  header: React.ReactNode;
   top?: React.ReactNode;
   /** Every key, for the guest's screen and the tab's draft. */
   onTyping?: (billCents: number, tipCents: number, step: "bill" | "tip", pct: number | null) => void;
   onSend: (billCents: number, tipCents: number) => void;
-  /** Back only navigates: the ticket stays live. */
-  onLeave?: () => void;
-  /** The ticket's timer, above the step bar, and its ✕ in the step bar. */
-  timer?: React.ReactNode;
-  cancel?: React.ReactNode;
-  /** The checkout asked "Is this your guest?", so the bar names it. */
-  guest?: boolean;
 };
 
-export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
+export function BillEntry({ currency, start, busy, error, header, top, onTyping, onSend }: BillEntryProps) {
   const t = useT();
-  const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed. On an edit it
   // is a percent only when it was picked as one: a typed tip that happens to
@@ -238,98 +151,80 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
     start?.tip ? (TIP_PCTS.find((p) => p === start.pct && percentTip(start.bill, p) === start.tip) ?? null) : null,
   );
   const [typed, setTyped] = useState(start?.tip && picked === null ? amountText(start.tip) : "");
+  // OTHER: the keys type the tip.
   const [other, setOther] = useState(false);
-  const tipAt = useRef(0);
   const billCents = readAmount(bill);
   const tipCents = tipFor(billCents, picked, typed);
-  const tip = picked === null ? typed : tipCents > 0 ? amountText(tipCents) : "";
   const money = entryMoney(currency, billCents ?? 0, tipCents, t);
-  const typing = other || (tipCents > 0 && picked === null);
   const ready = !busy && billCents !== null;
 
   useEffect(() => {
-    onTyping?.(billCents ?? 0, tipCents, step === 0 ? "bill" : "tip", picked);
-  }, [onTyping, billCents, tipCents, step, picked]);
+    onTyping?.(billCents ?? 0, tipCents, other ? "tip" : "bill", picked);
+  }, [onTyping, billCents, tipCents, other, picked]);
 
   const go = () => {
-    if (!ready || billCents === null) return;
-    if (step === 0) {
-      tipAt.current = Date.now();
-      return setStep(1);
-    }
-    // Next and Send bill are one spot: a second tap is not a bill with no tip.
-    if (Date.now() - tipAt.current < REARM_MS) return;
-    onSend(billCents, tipCents);
+    if (ready && billCents !== null) onSend(billCents, tipCents);
   };
 
   return (
-    <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} />
+    <main className="wp" data-bill="type" data-keys={other ? "tip" : "bill"}>
+      {header}
       {top}
       <div className="wp-body">
-        <h1 className="wp-title">{step === 0 ? t("entry.billAsk") : t("entry.tipAsk")}</h1>
-        {step === 0 ? (
+        {other ? (
           <>
-            <Amount text={bill} label={t("ticket.bill")} currency={currency} />
-            <p className="wp-line">{t("entry.beforeTip")}</p>
+            <Amount text={typed} label={t("ticket.tip")} currency={currency} />
+            <button type="button" className="wp-swap" onClick={() => setOther(false)}>
+              {money?.bill ?? t("ticket.bill")}
+            </button>
           </>
         ) : (
           <>
-            <Amount text={tip} label={t("ticket.tip")} currency={currency} />
-            {money ? <p className="wp-line">{money.line}</p> : null}
-            <div className="wp-tips" role="group" aria-label={t("ticket.tip")}>
-              {TIP_PCTS.map((p, i) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={picked === p}
-                  onClick={() => {
-                    setOther(false);
-                    setTyped("");
-                    setPicked(picked === p ? null : p);
-                  }}
-                >
-                  <b>{p}%</b>
-                  {money?.chips[i]}
-                </button>
-              ))}
-              {/* OTHER: typed on the keys. */}
-              <button
-                type="button"
-                aria-pressed={typing}
-                onClick={() => {
-                  setOther(true);
-                  if (!typing) setTyped("");
-                  setPicked(null);
-                }}
-              >
-                <b>Other</b>
-                Type it
-              </button>
-            </div>
-            {billCents !== null && tipCents * 2 > billCents ? (
-              <p className="proof-status warn" role="status">
-                {t("entry.tipHigh")}
-              </p>
-            ) : null}
+            <Amount text={bill} label={t("ticket.bill")} currency={currency} />
+            {money ? <p className="wp-line">{money.tip}</p> : null}
           </>
         )}
+        {billCents !== null && tipCents * 2 > billCents ? (
+          <p className="proof-status warn" role="status">
+            {t("entry.tipHigh")}
+          </p>
+        ) : null}
         <Alert text={error} />
+      </div>
+      <div className="wp-tips" role="group" aria-label={t("ticket.tip")}>
+        {TIP_PCTS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={picked === p}
+            onClick={() => {
+              setOther(false);
+              setTyped("");
+              setPicked(picked === p ? null : p);
+            }}
+          >
+            {p}%
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={other || (picked === null && tipCents > 0)}
+          onClick={() => {
+            setOther(!other);
+            if (picked !== null) setTyped("");
+            setPicked(null);
+          }}
+        >
+          Other
+        </button>
       </div>
       <Keypad
         dot
-        onKey={(k) => {
-          if (step === 0) return setBill((t) => pressAmount(t, k));
-          // A key over a picked percent starts a new amount.
-          const fresh = picked !== null;
-          setOther(true);
-          setPicked(null);
-          setTyped((t) => pressAmount(fresh ? "" : t, k));
-        }}
+        onKey={(k) => (other ? setTyped((x) => pressAmount(x, k)) : setBill((x) => pressAmount(x, k)))}
         onEnter={go}
       />
       <button type="button" className="wp-go" disabled={!ready} onClick={go}>
-        {busy ? "Sending…" : step === 0 ? "Next" : tipCents === 0 ? "Send bill, no tip" : "Send bill"}
+        {busy ? "Sending…" : billCents !== null && money ? `Send ${money.total}` : "Send"}
       </button>
     </main>
   );
