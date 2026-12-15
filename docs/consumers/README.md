@@ -4,7 +4,7 @@ A consumer is a guest: a person who uses the Mesita phone app to find restaurant
 
 The account lives in two tables. `consumers` holds one row per guest, keyed by the Auth user id. `consumer_instagram` holds the Instagram half, one row only for a guest who saved a handle. Both are written only by Edge Functions (RLS on, no client policy), and one module, `supabase/supabase/functions/_shared/consumers/consumer-doc.ts`, is the single writer of both. The phone app never touches the database: it reads the account through `consumer-profile-get` and changes it through `consumer-profile-update`, `consumer-instagram-claim` and the `consumer-plan-*` functions. The app side lives in `apps/mobile/src/features/identity/` (the model, the photo upload, onboarding and Me › Profile) and `apps/mobile/src/features/settings/` (Me and the pages it opens).
 
-The guest sees and edits their account on **Me**, the phone app's last tab. Operators cannot edit a guest: Admin › Consumers only lists them, and Admin › Security only ends a suspension. Closing an account is the guest's own act, and it keeps money and reservation history while clearing the person.
+The guest sees and edits their account on **Me**, the phone app's last tab. Operators cannot edit a guest: Admin › Consumers only lists them, and Admin › Limits (`/security`) only ends a suspension. Closing an account is the guest's own act, and it keeps money and reservation history while clearing the person.
 
 ## Topics
 

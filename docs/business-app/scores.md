@@ -6,7 +6,7 @@
 
 `business-place-get` builds the card for a super-admin and sends `scores: null` to everyone else (`loadPlaceScores` in `supabase/supabase/functions/_shared/places/place-scores.ts`). It reads only what is stored: the place's Google stars and review count, its review-count history, its Foursquare score and link, and its Premier rank. It calls neither Google nor Foursquare. The web card is `ScoresCard.tsx`; the phone's twin is `ScoresCard` in `apps/mobile/src/features/business/admin/state-cards.tsx`. Both draw the rows the server sends, so the two can never disagree.
 
-The arithmetic is Discovery's own functions (`googlePopularity`, `starsMultiplier`, `foursquareBoost` and `premierBoost` in `_shared/discovery/pipeline-signals.ts`), run with the exponents of the **Places Organic** lane, the lane the place screen and Home's Popular feed use. The exponents are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is exactly the place's Places Organic score with two parts left out. The full formula and every lane are [The score](../discovery/the-score.md).
+The arithmetic is Discovery's own functions (`googlePopularity`, `googleStarsFactor`, `foursquareBoost` and `premierBoost` in `_shared/discovery/pipeline-signals.ts`), run with the exponents of the **Places Organic** lane, the lane the place screen and Home's Popular feed use. The exponents are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is exactly the place's Places Organic score with two parts left out. The full formula and every lane are [The score](../discovery/the-score.md).
 
 ## The card, row by row
 
@@ -45,7 +45,7 @@ Recent is never blank. It reads **0** until there is a measurement, and the line
 
 **Google popularity = ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth base)^Google exponent**. The two rows above are each part raised to the exponent on its own, so with both parts present Google popularity is close to, but not exactly, their weighted sum. **w** is the weight on recent: 0 while history is collecting, then 0.20 + 0.60 × min(days watched ÷ 30, 1), from 34% at 7 days to 80% from 30 days on. The line shows the split as **recent w% · lifetime (100 − w)%**. A place watched for 30 days that gained no reviews keeps only 20% of its lifetime score: Mesita rewards places people are going to now.
 
-There is no Stars row since MESITA-6911: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
+There is no Stars row: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
 
 ### Foursquare popularity
 

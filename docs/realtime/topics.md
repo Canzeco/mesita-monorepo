@@ -19,7 +19,7 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
   - `useWalletLive` (`features/wallet/live.ts`), mounted once in the root layout: a burst of `balance` events becomes one wallet re-read 300 ms later.
   - The place screen's money read (`usePlaceMoney`, `features/place/queries.ts`): re-reads on a `balance` event for its own place, or a resync.
   - Buy credits (`features/pay/screens/buy-screen.tsx`): ends its wait for a purchase at once on that purchase's `purchase` event, a `balance` event for its place, a resync, or the channel joining or dropping. Only the server's answer ends the wait.
-- **Fallback.** Buy credits reads its purchase every 2 seconds (`POLL_MS`), or every 10 (`LIVE_POLL_MS`) while the channel is joined, for up to a minute (`POLL_FOR_MS`); "Still confirming" shows by 60 seconds. The Pay Bill Prepay box (`features/pay/screens/bill-box.tsx`) does not listen: while a Prepay processes it reads the purchase every 5 seconds (`POLL_MS`, `features/pay/bill-offer.ts`).
+- **Fallback.** Buy credits reads its purchase every 2 seconds (`POLL_MS`), or every 10 (`LIVE_POLL_MS`) while the channel is joined, for up to a minute (`POLL_FOR_MS`); "Still confirming" shows by 60 seconds. The Pay Bill Prepay line (`features/pay/screens/prepay-line.tsx`, through `use-bill-offer.ts`) does not listen: while a Prepay processes it reads the purchase every 5 seconds (`POLL_MS`, `features/pay/bill-offer.ts`).
 
 ### `notification`
 

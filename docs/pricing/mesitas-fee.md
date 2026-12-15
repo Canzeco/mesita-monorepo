@@ -62,6 +62,6 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 A refund Mesita makes of a charge that carried the fee asks Stripe to return the fee's share with the money (`refund_application_fee`), so a full refund returns Mesita's fee too, on vouchers, card bills and bids alike (`refundPurchase`, `refundPayment` in `money-admin.ts`). What Stripe returned is read back from the ApplicationFee and written as `fee_refunded_cents` (`recordFeeReturned`, `wallet_fee_returned`); a failed read is a Money issues finding ([Money issues](../disputes-and-refunds/money-issues.md)). A refund the place makes on its own Stripe dashboard and a lost dispute return no fee: Stripe returns an application fee only when the platform asks.
 
-## What went
+## No monthly fee
 
-The monthly fee charge of MESITA-6648 and MESITA-6725 (the `cron-bid-fee-charge` function and its `charge-bid-fees` job, the `business-fee-card-setup` and `business-fee-card-sync` doors, the Mesita fee row on Business › Payments, the bid pause on an unpaid fee and the `bid_fee_charge` flag) was removed by MESITA-6768. Its tables (`place_bid_fee_charges`, `place_bid_fee_lines`, `place_fee_payment_lines`, `place_fee_cards`) and SQL functions (`place_bid_fee_statement_open`, `place_bid_fee_due`, `place_bid_fee_summary`, `place_bid_fee_owed`, `place_fee_payment_owed`, `place_fee_purchase_billable`, `place_fee_payment_billable`, `mesita_fee_since`) were dropped by MESITA-6815 once that deploy was live; the tables held no rows.
+Mesita's fee is taken only on the charge. Nothing bills a place monthly, no card is kept with Mesita for fees, Business › Payments has no Mesita fee row, and an unpaid fee never pauses bids. `fee.test.ts` pins that no monthly fee function, door or job exists.

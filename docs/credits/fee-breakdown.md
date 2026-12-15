@@ -2,7 +2,7 @@
 
 The fee breakdown is what the money model looks like payment by payment: for every payment a Mesita guest made at a place, what the guest paid, what Stripe took, what Mesita took and what the place kept, summed by Day, Week and Month in the place's own clock (from midnight, from Monday, from the 1st). The server computes it on every Payments read; today no screen draws it.
 
-Business › Payments showed it as a card until Pato took it off ("avoid redundancies, no Analytics on the Payments page"): the web on 2026-12-11 (MESITA-6731), the phone the same day (MESITA-6735, `ledger-box.tsx` deleted). Its numbers belong under the Analytics menu row, and a page there that reads `ledger` is a new issue. Its words stay in the `ledger` and `offers` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
+Business › Payments carries no Analytics (Pato: "avoid redundancies, no Analytics on the Payments page"), on the web or the phone. Its numbers belong under the Analytics menu row, and a page there that reads `ledger` is a new issue. Its words stay in the `ledger` and `offers` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
 
 ## What the read holds
 

@@ -35,7 +35,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 
 `SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is the card's own padding: 12px in the places column, 8px on the carousel card. There is no Like or Share on a card.
 
-- **Reserve** is black (ink `#141414`, white words; red until MESITA-6918, Pato: "make the buttons for reserve and discount black"; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
+- **Reserve** is black (ink `#141414`, white words; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
 - **Discounts** is black (it was green) while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
 - Neither is ever locked: a place that takes no reservations or sells no credits still shows both in colour, and the modal says the rest.
 
@@ -86,4 +86,4 @@ Discover has no family chips, no Menu, no locate button and no Ask AI. A family 
 
 ## Home and the Social feed
 
-Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. The old Home card grid is deleted (MESITA-6741); what remains under `components/guest/home/` is shared parts: the Social rows of a place's Social tab, `LocalDialog`, the card pieces.
+Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. There is no card grid; what sits under `components/guest/home/` is shared parts: the Social rows of a place's Social tab, `LocalDialog`, the card pieces.

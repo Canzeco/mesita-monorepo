@@ -1,6 +1,6 @@
 # Invites
 
-The owner adds a member by typing that person's Google email and choosing a role, editor or viewer. The invite waits in `place_invites`, Mesita emails the person a join link, and the invite becomes a seat with that role the next time that email signs in to Mesita Business. An invite stays open 14 days. (Before MESITA-6944 every invite was an editor and nothing was emailed.)
+The owner adds a member by typing that person's Google email and choosing a role, editor or viewer. The invite waits in `place_invites`, Mesita emails the person a join link, and the invite becomes a seat with that role the next time that email signs in to Mesita Business. An invite stays open 14 days.
 
 ## Sending one
 

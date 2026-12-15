@@ -1,6 +1,6 @@
 # Me › Referrals
 
-Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Since MESITA-6740 (Pato, 2026-12-11: the three tabs were "too much, no one will onboard") it is one page with no tabs: one line on how it works, the code, and, only once there is money, Stripe and the payouts. There is no other referral site.
+Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. It is one page with no tabs: one line on how it works, the code, and, only once there is money, Stripe and the payouts. There is no other referral site.
 
 Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's onboarding returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
 

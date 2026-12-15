@@ -59,11 +59,11 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 ## Other guest tables
 
 - `consumer_stripe_customers`: one Stripe customer per guest and Stripe mode, shared by saved cards, the Plan and Premier payments.
-- `consumer_bill_closures` and `consumer_suspensions`: when a guest's bill is closed at a place, `consumer_bill_closed()` records it; five closures at one place within 30 days (counted since the last reinstatement) suspend the whole account. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Security lists suspensions and `admin-consumer-reinstate` ends one.
+- `consumer_bill_closures` and `consumer_suspensions`: when a guest's bill is closed at a place, `consumer_bill_closed()` records it; five closures at one place within 30 days (counted since the last reinstatement) suspend the whole account. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Limits (`/security`) lists suspensions and `admin-consumer-reinstate` ends one.
 - `guest_suspensions` is a read-only view over `consumer_suspensions`, readable by `service_role` only, kept for old `consumer-web-*` functions that old phone builds still call; it goes when they are retired.
 
 ## Operators
 
 Admin › Consumers only lists guests (`admin-consumers-list`). No console screen sets a guest's Plan, cap, name or photo. To hide a guest's photo (abuse, a legal request) an operator clears `avatar_url` or soft-deletes the guest.
 
-**Gone, do not rebuild.** Class (Regular or VIP), invitation codes and every guest tier were deleted on 2026-12-03. The web guest app (`apps/web-consumer`) was deleted on 2026-12-07; the phone app is where a guest keeps their account, and mesita.ai is the browse-first [Guest web](../guest-web/README.md).
+**Do not build.** There is no guest Class (Regular or VIP), no invitation code and no guest tier. There is no web guest app: the phone app is where a guest keeps their account, and mesita.ai is the browse-first [Guest web](../guest-web/README.md).

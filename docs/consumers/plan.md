@@ -2,7 +2,7 @@
 
 Plan is the guest's subscription: **Free**, or **Mesita One** at US$1 a month.
 
-**Mesita One is off at launch** (MESITA-6959, Pato 2026-12-14: "remove it"). Every guest gets 10 reservations a month, Free included; Me has no Plan cell; the Reserve page never offers the upgrade; `/me/plan` (title Subscriptions) shows only the Premier a guest pays for places, reached from Settings › Subscriptions while there is one. The code stays behind `MESITA_ONE_ON` (`apps/mobile/src/features/reservations/reserve-plan.ts`); to sell it again, turn that on and lower Free's cap in `RESERVATION_CAP_BY_PLAN`. The web landing no longer lists it.
+**Mesita One is off at launch.** Every guest gets 10 reservations a month, Free included; Me has no Plan cell; the Reserve page never offers the upgrade; `/me/plan` (title Subscriptions) shows only the Premier a guest pays for places, reached from Settings › Subscriptions while there is one. The code stays behind `MESITA_ONE_ON` (`apps/mobile/src/features/reservations/reserve-plan.ts`); to sell it again, turn that on and lower Free's cap in `RESERVATION_CAP_BY_PLAN`. The web landing does not list it.
 
 What it is, for when it returns (Pato, 2026-12-14):
 

@@ -4,7 +4,7 @@ Me is the phone app's last tab, where a guest sees and runs their own account. S
 
 ## The top card
 
-Photo on the left, name and Instagram line beside it, on Mesita wine (black until MESITA-6968: "black is not the color of Mesita"). Each is its own tap target:
+Photo on the left, name and Instagram line beside it, on Mesita wine. Each is its own tap target:
 
 - **The photo** opens the phone's photo picker and uploads at once ([The account](the-account.md#the-photo)). The picked photo shows immediately; a failed upload puts the old one back. No photo shows the name's initial; a small camera badge sits on it.
 - **The name** (the first name, else the full name, else "Mesita member") opens Me › Profile.

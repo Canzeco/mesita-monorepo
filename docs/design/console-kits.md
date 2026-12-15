@@ -12,7 +12,7 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 **Chips:** `StatusBox` is a ticket status in its catalog colour, with a dot while a state runs (On, Visible). `TagBox` is a role, a count, Coming or You. Both live in `components/place-manage/VoucherBadge.tsx`. No page draws its own.
 
-**Type:** titles take the brand display tracking (`--type-tracking-display`). The menu's "Mesita" reads `--font-wordmark` and `--type-tracking-wordmark`. The sign-in page (`components/auth/Landing.tsx`) sets its headlines in the wordmark family, extrabold.
+**Type:** titles take the brand display tracking (`--type-tracking-display`). The menu's "Mesita" reads `--font-wordmark` and `--type-tracking-wordmark`. The sign-in page (`components/auth/SignIn.tsx`) sets its one headline, "Mesita Business", in Outfit bold, loaded by `src/app/page.tsx`.
 
 ### The frame
 
