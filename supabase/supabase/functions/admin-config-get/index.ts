@@ -10,7 +10,8 @@
 //   { section: "<key>" } one section of public.app_config —
 //                        { ok, config, updatedAt }, per
 //                        _shared/admin/config-sections.ts (discovery, enricher, models,
-//                        reservations, flags, notifications, money, checkout_copy, edition).
+//                        reservations, notifications, money, checkout_copy, edition; another key
+//                        is 400).
 //
 // The payload carried autoVerifyAiCall / autoVerifyAiEmail until MESITA-2106:
 // the MVP has no business app, so no one proves ownership and the Creation

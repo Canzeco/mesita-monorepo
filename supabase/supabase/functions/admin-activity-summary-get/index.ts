@@ -3,6 +3,8 @@
 // Activity › Logs' Recent activity: guest opens of Google-only places and
 // operator verbs, merged newest first. The counters it also answered left
 // with Activity › Analytics (MESITA-3848). Super-admin only. Read-only.
+//
+// Body: { windowDays?: number }  (default 30, clamped to 1..90)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
