@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// render-brand-raster.mjs — regenerate the PNG and PDF logo exports from the
-// generated SVGs in assets/brand/svg/.
+// render-brand-raster.mjs — regenerate the PNG, PDF and favicon logo exports
+// from the generated SVGs in assets/brand/svg/.
 //
 // This is a LOCAL tool, deliberately NOT part of `deno task sync-brand` and NOT
 // run in CI: it shells out to a headless Chrome that only exists on a designer's
 // or developer's machine. The SVGs are the source; these exports are conveniences
-// for slide decks, print, and app-store listings.
+// for slide decks, print, and app-store listings. CI only checks their colours
+// (scripts/check-brand-raster.ts, `deno task sync-brand:raster:check`).
 //
 //   node scripts/render-brand-raster.mjs
 //
