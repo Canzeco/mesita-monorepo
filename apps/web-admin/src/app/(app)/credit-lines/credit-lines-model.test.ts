@@ -6,7 +6,7 @@ vi.mock("./actions", () => ({
   listCreditLines: vi.fn(),
 }));
 
-import { answersOf, decisionLog, earlierLines, logText, noteRefusal } from "./CreditLinesClient";
+import { answersOf, decisionLog, earlierLines, logText, noteRefusal } from "./credit-lines-model";
 
 // The row reads what the request stored (MESITA-5648). A line sent without a
 // questionnaire stores null, and a stored value of another shape must not
