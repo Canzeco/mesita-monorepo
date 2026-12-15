@@ -24,7 +24,7 @@
 // location) and Radius (a point with a radius: the Map, and Chat's read).
 // Ties break on distance then id (Catalog, Chat) or on id alone (the Map).
 
-import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals.ts";
+import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals-score.ts";
 import { GROWTH_CAP_DEFAULT, type GrowthTerm } from "./review-growth.ts";
 import { haversineKm } from "../core/geo.ts";
 import { premierFactorOf } from "../premier/boost.ts";

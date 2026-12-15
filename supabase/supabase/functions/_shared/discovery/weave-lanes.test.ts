@@ -1,7 +1,7 @@
 // MESITA-4517: a feed is its lanes' batches, woven; Family both is the
 // places strong on close AND well known, never an average.
 import { assertEquals } from "jsr:@std/assert@1";
-import { weaveLanes } from "./pipeline-signals.ts";
+import { weaveLanes } from "./pipeline-signals-weave.ts";
 
 Deno.test("weaveLanes: each lane gives its batch per weave, one place once, ads by cadence and capped per weave", () => {
   const both = { key: "both", ids: ["a", "c"], batch: 2 };

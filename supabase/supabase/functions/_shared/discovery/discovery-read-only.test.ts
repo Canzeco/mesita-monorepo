@@ -20,6 +20,8 @@ const FILES = [
   "./area-chat.ts",
   "./area-score.ts",
   "./pipeline-signals.ts",
+  "./pipeline-signals-score.ts",
+  "./pipeline-signals-weave.ts",
   "./deep-pipeline.ts",
   "../../consumer-memo-ask/index.ts",
   "./memo-ask.ts",

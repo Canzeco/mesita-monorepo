@@ -11,7 +11,12 @@ import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { recipeFor } from "../discovery/discovery-recipes.ts";
 import { HOME_SPLIT } from "../discovery/discovery-feeds.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
-import { foursquareBoost, googlePopularity, googleStarsFactor, premierBoost } from "../discovery/pipeline-signals.ts";
+import {
+  foursquareBoost,
+  googlePopularity,
+  googleStarsFactor,
+  premierBoost,
+} from "../discovery/pipeline-signals-score.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
 

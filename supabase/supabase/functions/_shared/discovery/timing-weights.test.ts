@@ -4,7 +4,7 @@
 // pins them equal, so the box in Admin › Discovery shows what ranks.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { TIMING_PERIOD_HOURS } from "../core/local-time.ts";
-import { TIMING_FLOOR } from "./pipeline-signals.ts";
+import { TIMING_FLOOR } from "./pipeline-signals-score.ts";
 
 function numbers(text: string, start: string, end: string): number[] {
   const a = text.indexOf(start);

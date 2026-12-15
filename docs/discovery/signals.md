@@ -1,6 +1,6 @@
 # Signals and the Premier factor
 
-A signal is a continuous score for one place; the Premier factor is the one multiplier a plan buys. Discovery has three signals: **Description** (how well a place's own summary fits the guest's words), **Proximity** (how close it is) and **Google** (how popular and well rated it is). Every signal lives in `_shared/discovery/pipeline-signals.ts` with its missing-data rule beside its formula, and the admin console shows both. A value that is not a finite number scores 0, never NaN. The exponents each signal uses come from the lane that is ranking ([Lanes and feeds](lanes-and-feeds.md)); how the signals multiply into one score is [The score](the-score.md).
+A signal is a continuous score for one place; the Premier factor is the one multiplier a plan buys. Discovery has three signals: **Description** (how well a place's own summary fits the guest's words), **Proximity** (how close it is) and **Google** (how popular and well rated it is). Every signal lives in `_shared/discovery/pipeline-signals.ts` with its missing-data rule beside its formula (the Google mix, the Foursquare boost and Premier, the lane-exponent parts, in `pipeline-signals-score.ts`), and the admin console shows both. A value that is not a finite number scores 0, never NaN. The exponents each signal uses come from the lane that is ranking ([Lanes and feeds](lanes-and-feeds.md)); how the signals multiply into one score is [The score](the-score.md).
 
 ## Description
 

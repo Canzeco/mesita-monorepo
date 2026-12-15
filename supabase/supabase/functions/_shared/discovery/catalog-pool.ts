@@ -3,7 +3,7 @@
 // (`selectCityPool`) and the card fill by id (`selectCatalogFill`).
 
 import type { AreaLocation, LatLng } from "./area-score.ts";
-import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } from "./pipeline-signals.ts";
+import { cutAtWeave, POOL_WEAVES, type RankMode, shuffleWeaves, weaveLanes } from "./pipeline-signals-weave.ts";
 import { FEEDS, HOME_SPLIT, homeFeedKey, splitBatch } from "./discovery-feeds.ts";
 import type { DiscoveryConfig } from "./discovery-config.ts";
 import {

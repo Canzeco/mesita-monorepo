@@ -3,7 +3,7 @@
 // into the Map and the Catalog, MESITA-2909; one formula with recipe rows,
 // MESITA-4454).
 import { assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
-import type { Recipe } from "./pipeline-signals.ts";
+import type { Recipe } from "./pipeline-signals-score.ts";
 import {
   type AreaCandidate,
   type AreaContext,

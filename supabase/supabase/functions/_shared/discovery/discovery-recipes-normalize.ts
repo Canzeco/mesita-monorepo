@@ -4,7 +4,8 @@
 // (MESITA-7032); the table they read is discovery-recipes.ts.
 
 import { asRecord, num } from "../core/config-coerce.ts";
-import { type RankMode, TIMING_EXP_DEFAULT } from "./pipeline-signals.ts";
+import { TIMING_EXP_DEFAULT } from "./pipeline-signals-score.ts";
+import { type RankMode } from "./pipeline-signals-weave.ts";
 import {
   DEFAULT_MIX,
   DEFAULT_RECIPES,
