@@ -1,3 +1,8 @@
+// Tests for scripts/sync-shared.ts: a copied module brings everything it imports
+// by relative path, and a module the phone cannot run is refused by name.
+//
+// Run: deno task test:rules   (CI: .github/workflows/rules.yml)
+
 import { assertEquals } from "@std/assert";
 import { closure, refusalsOf } from "./sync-shared.ts";
 
