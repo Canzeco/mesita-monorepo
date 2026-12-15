@@ -6,7 +6,7 @@ mesita.ai is built so Google can find every Mesita place: one canonical address 
 
 `src/lib/site.ts` holds `SITE_URL`, `https://mesita.ai`. The sitemap, robots.txt, canonicals and structured data all use it, never `www`.
 
-A place's canonical address is `/place/<slug>`. The id form, or any other spelling of the slug, answers a permanent redirect there and keeps the query string, so a share link's `?s=` still counts. `generateMetadata` sets `alternates.canonical` to `/place/<slug>` with no query. Every card links the slug when the place has one, and `places.slug` is unique (`places_slug_key`). Discover's canonical is `/`; `/app`, `/add` and `/referrals` are their own.
+A place's canonical address is `/place/<slug>`. The id form, or any other spelling of the slug, answers a permanent redirect there and keeps the query string, so a share link's `?s=` still counts. `generateMetadata` sets `alternates.canonical` to `/place/<slug>` with no query. Every card links the slug when the place has one, and `places.slug` is unique (`places_slug_key`). Discover's canonical is `/`; `/app`, `/add` and `/business` are their own.
 
 ## The sitemap
 

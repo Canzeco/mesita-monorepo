@@ -12,9 +12,9 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// /business, /app and /search (MESITA-6438; Home's /home/* lens pages were
-// deleted in MESITA-6709) are listed in both switch states: before launch
-// an entry that 404s is harmless, and one list keeps the test honest.
+// /business, /add, /app and /search are listed in both switch states: an
+// entry that 404s while the switch is off is harmless, and one list keeps
+// the test honest. With the switch on, /search is a 308 to `/`.
 
 const LAST_MODIFIED = new Date("2026-11-24");
 
