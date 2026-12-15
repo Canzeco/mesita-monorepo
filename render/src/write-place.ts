@@ -17,14 +17,44 @@ type RunCost = {
   trigger: string;
 };
 
+/** The run's cost as the write stores it. */
 export function runCost(ledger: CostLedger, startedAt: string, trigger = "manual"): RunCost {
   return { startedAt, pricesReadOn: PRICES_READ_ON, usd: ledger.totalUsd(), steps: ledger.byStep(), trigger };
 }
 
 const WRITE_FUNCTION = "internal-enricher-place-write";
 
+/** SUPABASE_URL and ENRICH_WRITE_KEY, trimmed; an unset one is "". The key is
+ *  the only credential Render holds for Supabase. */
+export function writeAccess(): { supabaseUrl: string; writeKey: string } {
+  return {
+    supabaseUrl: process.env.SUPABASE_URL?.trim() ?? "",
+    writeKey: process.env.ENRICH_WRITE_KEY?.trim() ?? "",
+  };
+}
+
+/** An Edge Function's URL on the project at `supabaseUrl`. */
+export function edgeFunctionUrl(supabaseUrl: string, name: string): string {
+  return `${supabaseUrl.replace(/\/$/, "")}/functions/v1/${name}`;
+}
+
+/** A JSON POST to an internal Edge Function, authorized by the write key. */
+export function edgeFunctionPost(writeKey: string, body: unknown, signal: AbortSignal): RequestInit {
+  return {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${writeKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal,
+  };
+}
+
+/** The one write function's URL. */
 export function writePlaceUrl(supabaseUrl: string): string {
-  return `${supabaseUrl.replace(/\/$/, "")}/functions/v1/${WRITE_FUNCTION}`;
+  return edgeFunctionUrl(supabaseUrl, WRITE_FUNCTION);
 }
 
 /** The one commit body. Steps and the Scout's read ride beside the profile:
@@ -53,27 +83,23 @@ export function commitBody(
   };
 }
 
+/** Commits the finished profile through the write function. Throws when the
+ *  write refuses it (409 when the profile changed since the claim) or does not
+ *  answer within WRITE_TIMEOUT_MS. */
 export async function writeFinishedPlace(
   placeId: string,
   built: Parameters<typeof commitBody>[1],
   baseUpdatedAt?: string | null,
   cost?: RunCost,
 ): Promise<{ placeId: string }> {
-  const supabaseUrl = process.env.SUPABASE_URL?.trim() ?? "";
-  const writeKey = process.env.ENRICH_WRITE_KEY?.trim() ?? "";
+  const { supabaseUrl, writeKey } = writeAccess();
   if (!supabaseUrl || !writeKey) {
     throw new Error("Render is missing SUPABASE_URL or ENRICH_WRITE_KEY");
   }
-  const res = await fetch(writePlaceUrl(supabaseUrl), {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${writeKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(commitBody(placeId, built, baseUpdatedAt, cost)),
-    signal: deadline(WRITE_TIMEOUT_MS),
-  });
+  const res = await fetch(
+    writePlaceUrl(supabaseUrl),
+    edgeFunctionPost(writeKey, commitBody(placeId, built, baseUpdatedAt, cost), deadline(WRITE_TIMEOUT_MS)),
+  );
   const body = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
   if (!res.ok || !body?.ok) {
     throw new Error(body?.error || `write place failed (${res.status})`);
@@ -98,13 +124,13 @@ export function stopEnrichingBody(
   };
 }
 
+/** Sends the stop for one place. Never throws: a failure is logged. */
 export async function stopEnriching(
   placeId: string,
   opts: { closed?: boolean; cost?: RunCost } = {},
 ): Promise<void> {
   const id = placeId.trim();
-  const supabaseUrl = process.env.SUPABASE_URL?.trim() ?? "";
-  const writeKey = process.env.ENRICH_WRITE_KEY?.trim() ?? "";
+  const { supabaseUrl, writeKey } = writeAccess();
   if (!id) return;
   if (!supabaseUrl || !writeKey) {
     // The place stays enriching until the hourly sweep (MESITA-2804) frees it once it has been enriching for 6 hours.
@@ -115,16 +141,7 @@ export async function stopEnriching(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10_000);
   try {
-    const res = await fetch(writePlaceUrl(supabaseUrl), {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${writeKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(stopEnrichingBody(id, opts)),
-      signal: ctrl.signal,
-    });
+    const res = await fetch(writePlaceUrl(supabaseUrl), edgeFunctionPost(writeKey, stopEnrichingBody(id, opts), ctrl.signal));
     if (!res.ok) {
       const body = await res.json().catch(() => null) as { error?: string } | null;
       console.error(`[enrich] stop enriching failed: ${body?.error || res.status}`);
