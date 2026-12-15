@@ -8,7 +8,7 @@ A place is **disabled** automatically when Google stops reporting it as operatin
 
 ## Close
 
-Admin › Manage › Credit lines › All places shows **Close place** on each open row, behind a confirm that names what the place owes today, with a required note.
+Admin › Places › Credit Lines › All places shows **Close place** on each open row, behind a confirm that names what the place owes today, with a required note.
 
 `admin-place-close` calls `admin_close_place` (`_shared/business/place-closure.ts`), which in one transaction:
 
@@ -43,7 +43,7 @@ When a place stops trading, staff work it in order:
 
 1. **Find out.** The place shows as disabled (the daily check, [Staff procedures](procedures.md)), the owner writes, or a guest complains.
 2. **Ask the owner.** Still open: enable it again. Closed for a while: leave it disabled; its guests' credit stays valid. Closed for good: go on.
-3. **Close** on Admin › Manage › Credit lines › All places, with a note.
+3. **Close** on Admin › Places › Credit Lines › All places, with a note.
 4. **Download the statement** (Statement › Download CSV).
 5. **Refund each guest** with Refund on each guest's row: the unspent money they paid goes back to their card, and the bonus is cancelled, not paid.
 6. **Tell each guest**, from staff: the place closed and the amount is going back to their card.

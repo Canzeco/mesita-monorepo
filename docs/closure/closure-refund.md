@@ -4,7 +4,7 @@ On a closed place's statement, each guest row has **Refund**. One press sends ba
 
 ## Where and who
 
-Refund shows only on a closed place's statement (Admin › Manage › Credit lines › All places › Statement), on each guest row with credit on the ledger. It calls `admin-place-closure-refund` (`_shared/wallet/closure-refund.ts`). It refuses:
+Refund shows only on a closed place's statement (Admin › Places › Credit Lines › All places › Statement), on each guest row with credit on the ledger. It calls `admin-place-closure-refund` (`_shared/wallet/closure-refund.ts`). It refuses:
 
 - an open place: `place_open`;
 - a guest with an open card dispute at the place: `dispute_open` (wait for Stripe, [Disputes](../disputes-and-refunds/disputes.md));

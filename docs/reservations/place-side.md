@@ -6,7 +6,7 @@ A place does almost nothing to take reservations through Mesita: it keeps answer
 
 Reserve is on only when **both** hold (`_shared/reservations/place-reservable.ts`; the place screen draws the button by the same rule, `isReservable` in `packages/place-profile/src/lib/place-profile-actions.ts`):
 
-1. **The switch**, `place_profiles.reservations_enabled`, is not false. Only an explicit false turns it off.
+1. **The switch**, `place_settings.reservations_enabled`, is not false. Only an explicit false turns it off.
 2. **A number to dial**: the place's own Reservations phone (`reservation_target`), else Google's phone (`phone`). Clearing both turns Reserve off without touching the switch.
 
 **And only at a listed place.** Deleting a place (`archived`) or Google closing it (`paused`) leaves the switch and number as they were, so the server read (`readReservable`) also asks that the place be active and have no `closed_at` (`isListed`). A guest holding a stale place id gets `reservations_off`, and a booking call already queued ends the ticket instead of ringing a closed business. The place-side notices (an offer taken, offers released, a change declined, a cancel) check `isListed` too and are skipped once the place is gone.
@@ -39,7 +39,7 @@ After that the owner or an operator decides. How a place enters Mesita: [Creatio
 
 ## The place's time zone
 
-Each place has one zone, `place_profiles.timezone`, stamped by Create and Enrich from Google; without it, a guess from the longitude, then Mexico City (`_shared/core/local-time.ts`). It decides the time the guest picks, the day and hour the agents say, when calls may ring, retries, the 00:00–06:00 ban, and the per-place daily call count. Only the guest's monthly cap uses Mexico City's month instead.
+Each place has one zone, `places.timezone`, stamped by Create and Enrich from Google; without it, a guess from the longitude, then Mexico City (`_shared/core/local-time.ts`). It decides the time the guest picks, the day and hour the agents say, when calls may ring, retries, the 00:00–06:00 ban, and the per-place daily call count. Only the guest's monthly cap uses Mexico City's month instead.
 
 ## What the place learns
 

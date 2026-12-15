@@ -25,7 +25,7 @@ A place is disabled automatically when Google reports it closed (`CLOSED_TEMPORA
 
 Once a day, a staff member:
 
-1. **Lists them.** Admin › Manage › Multiple Places (`/manage-multiple`) › Mesita Search › All places, then State **Disabled** and the pill **yes**. The table shows every place switched off, with its profile states.
+1. **Lists them.** Admin › Places › Multiple Places (`/manage-multiple`) › Mesita Search › All places, then State **Disabled** and the pill **yes**. The table shows every place switched off, with its profile states.
 2. **Picks Google's.** A row with Pulsing **no** and Deleted **no** was most likely disabled by Google. Pulsing **yes** with Disabled **yes** was switched off by hand and is left alone. Nothing stores which writer disabled a place, so this is a reading, not a fact.
 3. **Checks each new one.** Open the place on Google Maps and call or message the owner.
    - Still open (a false positive): select it and press **Enable** on Mesita Edit (`admin-place-listed-set`), or Enable on the place's Admin tab. It stays enabled until Google's status changes again.
