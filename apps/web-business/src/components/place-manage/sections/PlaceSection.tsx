@@ -79,8 +79,11 @@ type OperatorField = "description" | "tags" | "family_keys";
 
 // Brand marks live in /public/channels (Simple Icons SVGs, same set as
 // consumer). Generic contact fields keep lucide fallbacks.
+/** A link field on the place row. */
+type ChannelKey = "website_url" | "instagram_url" | "facebook_url" | "whatsapp_url" | "google_maps_url" | "uber_eats_url" | "opentable_url" | "foursquare_url";
+
 const CHANNELS: {
-  key: keyof AdminPlace;
+  key: ChannelKey;
   label: string;
   logo?: string;
   Icon?: LucideIcon;
@@ -358,7 +361,7 @@ function placeToForm(v: AdminPlace): Form {
       : { closed: true, open: "", close: "", more: [] };
   }
   const channels: Record<string, string> = {};
-  for (const c of CHANNELS) channels[c.key as string] = str(v[c.key]);
+  for (const c of CHANNELS) channels[c.key] = str(v[c.key]);
   return {
     description: v.description ?? "",
     tags: (Array.isArray(v.tags) ? v.tags : []).filter((t): t is string => typeof t === "string"),
@@ -412,7 +415,7 @@ function boxToPatch(
       phone: nz(f.phone),
     };
     for (const c of EDITABLE_CHANNELS)
-      patch[c.key as string] = nz(f.channels[c.key as string]);
+      patch[c.key] = nz(f.channels[c.key]);
     return patch;
   }
   throw new Error(`unknown Place box: ${String(box)}`);
@@ -721,7 +724,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       <div hidden={view !== "links"}>
         <SettingsCard title="Links" sub={t("profile.linksSubtitle")}>
           {CHANNELS.map((c) => {
-            const key = c.key as string;
+            const key = c.key;
             const val = form.channels[key] ?? "";
             return (
               <SettingsRow

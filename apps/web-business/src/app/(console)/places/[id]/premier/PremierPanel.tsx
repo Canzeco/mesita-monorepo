@@ -537,8 +537,8 @@ function PlanTiers({
     const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
     if (pack) {
       const { period, until } = packLabel(t, pack, language);
-      const coded = withCode && typeof pack.with_code_cents === "number";
-      return { cents: coded ? (pack.with_code_cents as number) : pack.price_cents, was: coded ? pack.price_cents : null, period, until };
+      const coded = withCode && typeof pack.with_code_cents === "number" ? pack.with_code_cents : null;
+      return { cents: coded ?? pack.price_cents, was: coded !== null ? pack.price_cents : null, period, until };
     }
     const c = catalog.find((x) => x.tier === tier);
     if (!c) return null;
