@@ -2,7 +2,6 @@
 // capped insert and hand-off to the Reservationist (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { signInPhone } from "../consumers/sign-in-code.ts";
 import { tellGuestSoon } from "./reservation-doc.ts";
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
@@ -16,9 +15,8 @@ import {
   type CreateGuardStore,
   type CreateTicket,
   guardCreate,
-  readRequestId,
 } from "./reservation-create.ts";
-import { DEFAULT_TIME_WINDOW, PASSED_GRACE_MS, SEATING_VALUES, TIME_WINDOW_VALUES } from "./reservation-shape.ts";
+import { PASSED_GRACE_MS } from "./reservation-shape.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
@@ -44,106 +42,12 @@ import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } fro
 import { runInBackground } from "../core/background.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
-import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
-
-export type CreateBody = {
-  project_id?: string;
-  reserved_at?: string;
-  party_size?: number;
-  notes?: string;
-  /** The name the table is under (MESITA-3607). Older clients omit it and
-   *  book under the profile's last name. */
-  first_name?: string;
-  last_name?: string;
-  consumer_notify?: string;
-  request_id?: string;
-  /** MESITA-3957: 0 · 30 · 60; older clients omit it and get the default. */
-  time_window_minutes?: number;
-  /** MESITA-3957: any · inside · outside · bar. */
-  seating?: string;
-  confirm_notify?: string;
-  /** MESITA-5295: the number to call the guest back on, typed on the You
-   *  step. Absent (older clients) = the profile's; "" = no number, so no
-   *  call to the guest. */
-  consumer_phone?: string | null;
-};
-
-/** The Reserve form's fields, checked. */
-type CreateInput = {
-  body: CreateBody;
-  placeId: string;
-  reservedAt: Date;
-  reservedAtIso: string;
-  partySize: number;
-  callbackPhone: string | null | undefined;
-  guestNotify: "app" | "call";
-  confirmNotify: "app" | "call";
-  timeWindow: number;
-  seating: string;
-  requestId: string | null;
-};
+import type { CreateInput } from "./reservation-book-input.ts";
+import { giveBackDailyCreate, takeDailyCreate } from "./reservation-book-daily.ts";
+import { type CappedInsertArgs, type CappedInsertResult, madeTicket, type TicketRow } from "./reservation-book-capped.ts";
 
 const TICKET_COLUMNS =
   "id, reference_code, reserved_at, party_size, state:status, notes, consumer_notify, created_at, place_id, time_window_minutes, seating";
-
-/** Checks the fields after project_id and reserved_at are known strings.
- *  A 400 Response when one is wrong. */
-export function readCreateInput(body: CreateBody): CreateInput | Response {
-  const reservedAt = new Date(body.reserved_at as string);
-  if (Number.isNaN(reservedAt.getTime())) {
-    return json({ ok: false, error: "reserved_at must be a valid ISO 8601 timestamp" }, 400);
-  }
-  // A past slot must never reach the Booker — it would phone a place to ask for
-  // a table that has already come and gone. The clients block past slots in the
-  // picker, but this is the real gate: consumer-reservation-update has
-  // always rejected past instants and create silently did not.
-  if (reservedAt.getTime() < Date.now()) {
-    return json({ ok: false, error: "Pick a time in the future." }, 400);
-  }
-  // Keep in lock-step with consumer-reservation-update (MAX_PARTY=10)
-  // and both consumer UIs — create must not accept sizes update rejects.
-  const MAX_PARTY = 10; // MESITA-3613
-  const partySize = Math.trunc(Number(body.party_size));
-  if (!Number.isFinite(partySize) || partySize < 1 || partySize > MAX_PARTY) {
-    return json({ ok: false, error: `party_size must be 1..${MAX_PARTY}` }, 400);
-  }
-  // MESITA-5295: a typed callback number must be a whole one; "" = none.
-  const rawPhone = body.consumer_phone;
-  const noPhone = rawPhone === null || (typeof rawPhone === "string" && rawPhone.trim() === "");
-  const callbackPhone: string | null | undefined = rawPhone === undefined ? undefined : noPhone ? null : signInPhone(rawPhone);
-  if (rawPhone !== undefined && !noPhone && !callbackPhone) {
-    return json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400);
-  }
-  // No number, no call to the guest: both answers come in the app.
-  const guestNotify = callbackPhone === null ? "app" : body.consumer_notify === "app" ? "app" : "call";
-  // How a confirmed table reaches the guest (MESITA-4187): app unless asked.
-  const confirmNotify = callbackPhone !== null && body.confirm_notify === "call" ? "call" : "app";
-  const timeWindow = body.time_window_minutes === undefined || body.time_window_minutes === null
-    ? DEFAULT_TIME_WINDOW
-    : body.time_window_minutes;
-  if (!(TIME_WINDOW_VALUES as readonly unknown[]).includes(timeWindow)) {
-    return json({ ok: false, error: `time_window_minutes must be one of ${TIME_WINDOW_VALUES.join(", ")}` }, 400);
-  }
-  const seating = body.seating === undefined || body.seating === null ? "any" : body.seating;
-  if (!(SEATING_VALUES as readonly unknown[]).includes(seating)) {
-    return json({ ok: false, error: `seating must be one of ${SEATING_VALUES.join(", ")}` }, 400);
-  }
-  const requestId = readRequestId(body.request_id);
-  const reservedAtIso = reservedAt.toISOString();
-  return {
-    body,
-    placeId: body.project_id as string,
-    reservedAt,
-    reservedAtIso,
-    partySize,
-    callbackPhone,
-    guestNotify,
-    confirmNotify,
-    timeWindow,
-    seating,
-    requestId,
-  };
-}
 
 /** Gates, the capped insert and the hand-off to the Reservationist. */
 export async function createReservation(ctx: UserRequest, input: CreateInput): Promise<Response> {
@@ -445,104 +349,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     reservation: withPlace ?? reservation,
     call_triggered: call.ok,
   });
-}
-
-/** The daily create limit (MESITA-6606): app_limits' number, Pato's on
- *  Admin › Limits, rolling 24 hours, by the guest's id. */
-export const DAILY_CREATE_LIMIT_KEY = "reservation_creates_per_guest_day" as const;
-
-/** What a guest over the daily limit reads when a client prints `error`.
- *  The code is the monthly cap's (RESERVATION_LIMIT_CODE), which every
- *  guest app already treats as a cap refusal; `window: "day"` and
- *  `retry_at` tell the two apart. */
-export const DAILY_CREATE_LIMIT_MESSAGE = "You've reached today's reservation limit. Try again later.";
-
-/**
- * One slot of the guest's daily creates. `refusal` is the answer to send:
- * 409 `reservation_limit_reached` with `window: "day"` and `retry_at` (when
- * a slot frees; limit_take logs the hit in app_limit_hits), or 500 when the
- * take could not be asked: a door that places a paid call never goes past a
- * limit it could not read. `took` is true when this call recorded a new
- * take (not a repeat of the same request_id inside the window, and not a
- * limit that is off), so only that take is ever given back.
- */
-export async function takeDailyCreate(
-  admin: SupabaseClient,
-  consumerId: string,
-  requestId: string | null,
-): Promise<{ refusal: Response | null; took: boolean }> {
-  const take = await limitTake(admin, DAILY_CREATE_LIMIT_KEY, limitSubjectId(consumerId), requestId ?? undefined);
-  if (take.status === "allowed") return { refusal: null, took: take.again !== true };
-  if (take.status === "refused") {
-    console.log("[consumer-reservation-create]", JSON.stringify({ outcome: "daily_limit", retry_at: take.retryAt }));
-    return {
-      refusal: json({
-        ok: false,
-        code: RESERVATION_LIMIT_CODE,
-        window: "day",
-        error: DAILY_CREATE_LIMIT_MESSAGE,
-        retry_at: take.retryAt,
-      }, 409),
-      took: false,
-    };
-  }
-  console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_failed", error: take.error }));
-  return { refusal: json({ ok: false, error: "Couldn't make the reservation. Try again." }, 500), took: false };
-}
-
-/** Gives the daily slot back when the insert made no ticket (a replay, a
- *  live ticket already here, the monthly cap, an error): by the request_id
- *  when there is one, else the guest's newest take. Never throws: a slot
- *  that could not be given back only errs toward fewer creates. */
-export async function giveBackDailyCreate(admin: SupabaseClient, consumerId: string, requestId: string | null): Promise<void> {
-  try {
-    const back = await limitGiveBack(admin, DAILY_CREATE_LIMIT_KEY, limitSubjectId(consumerId), requestId ?? undefined);
-    if (!back.ok) console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
-  } catch (e) {
-    console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
-  }
-}
-
-/** reservation_insert_capped's arguments, all but the reference code, which
- *  each try draws. */
-export type CappedInsertArgs = {
-  p_consumer_id: string;
-  p_place_id: string;
-  p_reserved_at: string;
-  p_party_size: number;
-  p_notes: string | null;
-  p_consumer_notify: string;
-  p_confirm_notify: string;
-  p_guest_first_name: string;
-  p_guest_last_name: string;
-  p_request_id: string | null;
-  p_time_window_minutes: number;
-  p_seating: string;
-  p_month_start: string;
-  p_cap: number | null;
-  p_live_since: string;
-  /** Test mode was on when the booking was made (MESITA-5921). */
-  p_is_test: boolean;
-  /** The guest's callback number, written in the insert (MESITA-6192); null = none. */
-  p_consumer_phone: string | null;
-};
-
-type TicketRow = { id: string } & Record<string, unknown>;
-
-type CappedInsertResult =
-  | { kind: "created"; row: TicketRow }
-  | { kind: "replay"; row: TicketRow }
-  | { kind: "already_reserved"; reservationId: string | undefined }
-  | { kind: "limit"; limit: number | undefined }
-  /** reservation_insert_capped made the ticket, but reading it back failed:
-   *  the ticket exists and is called, so it is a create (MESITA-6618). */
-  | { kind: "created_unread"; reservationId: string; error: string }
-  | { kind: "error"; error: string };
-
-/** True when the insert made a new ticket, read back or not: that create
- *  keeps its daily slot (MESITA-6618). Every other outcome gives it back. */
-export function madeTicket(result: CappedInsertResult): boolean {
-  return result.kind === "created" || result.kind === "created_unread";
 }
 
 /**

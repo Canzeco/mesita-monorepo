@@ -8,15 +8,14 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { insertCapped } from "./reservation-book.ts";
+import { type CappedInsertArgs, madeTicket } from "./reservation-book-capped.ts";
 import {
-  type CappedInsertArgs,
   DAILY_CREATE_LIMIT_KEY,
   DAILY_CREATE_LIMIT_MESSAGE,
   giveBackDailyCreate,
-  insertCapped,
-  madeTicket,
   takeDailyCreate,
-} from "./reservation-book.ts";
+} from "./reservation-book-daily.ts";
 import { RESERVATION_LIMIT_CODE } from "./reservation-cap.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
 

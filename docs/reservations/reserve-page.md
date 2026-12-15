@@ -34,7 +34,7 @@ Every question is a white box on the grey page.
 
 ## What a request carries
 
-`consumer-reservation-create`, with the rules in `_shared/reservations/reservation-book.ts`:
+`consumer-reservation-create`, with the fields checked in `_shared/reservations/reservation-book-input.ts` and the gates, the capped insert and the hand-off in `_shared/reservations/reservation-book.ts` (the daily limit in `reservation-book-daily.ts`, the insert's outcomes in `reservation-book-capped.ts`):
 
 - `reserved_at`, picked on the place's wall clock in its time zone, and `party_size`, 1 to 10 (the database checks it too);
 - `notes`;
