@@ -376,3 +376,31 @@ export function sourcesFeedingSignal(
 export function pipelinesUsingSignal(signal: DiscoverySignalKey): DiscoveryPipelineKey[] {
   return DISCOVERY_PIPELINES.filter((p) => p.signals.includes(signal)).map((p) => p.key);
 }
+
+export const CATALOG_FAMILY_FACTS: readonly { key: string; label: string; emoji: string }[] = [
+  { key: "restaurants", label: "Restaurants", emoji: "🍽️" },
+  { key: "coffee", label: "Coffee", emoji: "☕" },
+  { key: "drinks", label: "Bar", emoji: "🍻" },
+  { key: "breakfast", label: "Breakfast", emoji: "🍳" },
+  { key: "brunch", label: "Brunch", emoji: "🥞" },
+  { key: "dinner", label: "Dinner", emoji: "🌙" },
+  { key: "quick_bite", label: "Quick", emoji: "⚡" },
+  { key: "tacos", label: "Tacos", emoji: "🌮" },
+  { key: "seafood", label: "Seafood", emoji: "🦐" },
+  { key: "asian", label: "Asian", emoji: "🍥" },
+  { key: "european", label: "European", emoji: "🥨" },
+  { key: "fancy", label: "Fancy", emoji: "🥂" },
+  { key: "steak", label: "Steak", emoji: "🥩" },
+  { key: "japanese", label: "Japanese", emoji: "🍱" },
+  { key: "american", label: "American", emoji: "🍟" },
+  { key: "healthy", label: "Healthy", emoji: "🥗" },
+  { key: "italian", label: "Italian", emoji: "🍝" },
+  { key: "sushi", label: "Sushi", emoji: "🍣" },
+  { key: "pizza", label: "Pizza", emoji: "🍕" },
+  { key: "burgers", label: "Burgers", emoji: "🍔" },
+  { key: "arabic", label: "Arabic", emoji: "🧆" },
+  { key: "sweet", label: "Dessert", emoji: "🍰" },
+  { key: "night_out", label: "Club", emoji: "🪩" },
+  { key: "fun", label: "Fun", emoji: "🎯" },
+  { key: "casino", label: "Casino", emoji: "🎰" },
+];
