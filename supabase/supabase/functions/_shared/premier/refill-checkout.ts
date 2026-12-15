@@ -90,7 +90,8 @@ import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
 import { readSavedCode, saveCode } from "../partners/saved-code.ts";
 import { placeHadPremierPurchase } from "./first-purchase.ts";
-import { startPremierSubscription, subscriptionDoorDeps } from "./subscription-checkout.ts";
+import { subscriptionDoorDeps } from "./subscription-checkout.ts";
+import { startPremierSubscription } from "./subscription-start.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 

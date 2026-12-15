@@ -1,6 +1,6 @@
 # Take over billing
 
-When a guest pays a place's Premier and the place's owner wants to pay it instead, the owner **takes over**: a new subscription on the owner's card that starts the day the guest's year ends, so no year is billed twice and no paid day is lost. Stripe cannot move a subscription between customers, so this is the only way billing changes hands. This page also covers cancelling a take-over, a first charge that fails, and the offer an owner gets when a guest's year ends with no take-over. **Behind the `premier_subscriptions` flag, off in production.** The door is `take_over` on the [renewal doors](renewal-control.md#the-doors); the code is `_shared/premier/renewal-control.ts`.
+When a guest pays a place's Premier and the place's owner wants to pay it instead, the owner **takes over**: a new subscription on the owner's card that starts the day the guest's year ends, so no year is billed twice and no paid day is lost. Stripe cannot move a subscription between customers, so this is the only way billing changes hands. This page also covers cancelling a take-over, a first charge that fails, and the offer an owner gets when a guest's year ends with no take-over. **Behind the `premier_subscriptions` flag, off in production.** The door is `take_over` on the [renewal doors](renewal-control.md#the-doors); the code is `_shared/premier/take-over-start.ts` (the take-over Checkout) and `take-over-cancel.ts` (its cancel and the daily sweep), reached from `renewal-control.ts`.
 
 ## Starting a take-over
 

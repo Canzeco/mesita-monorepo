@@ -9,7 +9,7 @@
 //
 // First (MESITA-6482), the take-over sweep: a `scheduled` take-over whose
 // payer no longer holds the place's owner seat is cancelled at Stripe before
-// it bills (renewal-control.ts sweepTakeOvers). Then the reminders, which
+// it bills (take-over-cancel.ts sweepTakeOvers). Then the reminders, which
 // also cover a scheduled take-over's first charge.
 //
 // Behind the `premier_subscriptions` flag: off, it answers skipped and reads
@@ -31,7 +31,7 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrat
 import { premierPackForCharge } from "../_shared/pricing/platform-prices.ts";
 import { refillSeats } from "../_shared/premier/refill-checkout.ts";
 import { reminderStore, runRenewalReminders } from "../_shared/premier/renewal-reminder.ts";
-import { scheduledTakeOvers, sweepTakeOvers } from "../_shared/premier/renewal-control.ts";
+import { scheduledTakeOvers, sweepTakeOvers } from "../_shared/premier/take-over-cancel.ts";
 import { renewalStore } from "../_shared/premier/premier-subscriptions.ts";
 
 const DEFAULT_LIMIT = 200;
