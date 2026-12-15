@@ -49,7 +49,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { toStripeAmount } from "../wallet/money.ts";
 import { chargeFeeParams, chargeFollowsRows, FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "../wallet/fee.ts";
-import { inFlight } from "../wallet/voucher-card.ts";
+import { inFlight } from "../wallet/voucher-card-gates.ts";
 import type { AccountRow } from "../business/payments.ts";
 import type { PaymentSettings } from "../business/payments-settings.ts";
 import type { CardStep } from "./tab-card.ts";

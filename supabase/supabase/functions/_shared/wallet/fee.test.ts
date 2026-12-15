@@ -31,7 +31,8 @@
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { correctFeeMark, type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
-import { inFlight, runVoucherCard } from "./voucher-card.ts";
+import { runVoucherCard } from "./voucher-card.ts";
+import { inFlight } from "./voucher-card-gates.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {

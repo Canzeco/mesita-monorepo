@@ -23,7 +23,7 @@
 //
 // A late result from an older round can't land on a newer one: the booking
 // claim rotates run_id and clears the conversation ids
-// (internal-reservation-call-place launchBook), and every outcome is
+// (launchBook in call-launch-intents.ts), and every outcome is
 // compare-and-swap on run_id + leg state + conversation id
 // (reservation-call-outcome.ts).
 

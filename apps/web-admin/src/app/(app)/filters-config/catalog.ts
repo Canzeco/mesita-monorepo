@@ -72,7 +72,7 @@ export const LANE_KEYS = RECIPE_KEYS;
 
 /** The lanes (MESITA-5176: Nearby Organic, Nearby Premier, Popular Organic,
  *  Popular Premier, then Pay). Mirrors RECIPE_ROWS in
- *  _shared/discovery-config.ts. */
+ *  _shared/discovery/discovery-recipes.ts. */
 export const RECIPE_ROWS = ["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"] as const;
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
@@ -104,7 +104,7 @@ export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits"
  *  the places the guest holds credit at, so they read exactly
  *  PAYMENT_ROW_FIELDS; every other number on their rows is the recipe table's
  *  whatever is stored, and the Lanes box shows a dash for it. Mirrors
- *  `isPaymentRow` in _shared/discovery/discovery-config.ts. */
+ *  `isPaymentRow` in _shared/discovery/discovery-recipes.ts. */
 export const isPaymentRow = (row: RecipeRow) => row === "pay" || row === "credits";
 export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offersExp", "batch"] as const;
 
@@ -112,7 +112,7 @@ export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offer
  * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
  * and exponent (the Catalog pipeline and Chat, MESITA-2909) and
  * Popularity's root (the Map, the Catalog and Chat). Mirrors SignalParams
- * in _shared/discovery-config.ts. `halfReviews` retired with MESITA-3083.
+ * in _shared/discovery/discovery-recipes.ts. `halfReviews` retired with MESITA-3083.
  */
 export type SignalParams = {
   /** Proximity is 1 ÷ (1 + (d ÷ D)^e): ½ at D km whatever e is
@@ -195,7 +195,7 @@ export type DiscoveryConfig = {
   social: SocialConfig;
 };
 
-/** Mirrors SocialConfig and its bounds in _shared/discovery/discovery-config.ts.
+/** Mirrors SocialConfig and its bounds in _shared/discovery/discovery-social-config.ts.
  *  `latestEvents` is the Social feed's length. The other three rank who shows
  *  in a place's likes preview (MESITA-5588, edited here since MESITA-5693):
  *  score = (1/2)^(ageHours / halfLifeHours) × log10(1 + min(followers, followerCap)),
@@ -332,7 +332,7 @@ export const GROWTH_WEIGHT_CAP_MAX = 0.8;
 export const PREMIER_MULTIPLIER_MIN = 1;
 export const PREMIER_MULTIPLIER_MAX = 10;
 
-/** Mirrors RECIPE_BOUNDS and MIX_BOUNDS in _shared/discovery-config.ts. */
+/** Mirrors RECIPE_BOUNDS and MIX_BOUNDS in _shared/discovery/discovery-recipes.ts. */
 export const RECIPE_BOUNDS = {
   halfKm: { min: HALF_KM_MIN, max: HALF_KM_MAX, decimals: 2 },
   distanceExp: { min: EXPONENT_MIN, max: EXPONENT_MAX, decimals: 1 },
@@ -378,28 +378,28 @@ export const DEFAULT_MIX: MixParams = {
   premierMultiplier: 2,
 };
 
-/** Mirrors MAP_PLACES_SHOWN_* in _shared/discovery/discovery-config.ts (MESITA-2713, MESITA-2909). */
+/** Mirrors MAP_PLACES_SHOWN_* in _shared/discovery/discovery-map-config.ts (MESITA-2713, MESITA-2909). */
 export const MAP_PLACES_SHOWN_MIN = 1;
 export const MAP_PLACES_SHOWN_MAX = 200;
 const MAP_PLACES_SHOWN_DEFAULT = 50;
-/** Mirrors MAP_DOTS_SHOWN_* in _shared/discovery/discovery-config.ts (MESITA-3980). */
+/** Mirrors MAP_DOTS_SHOWN_* in _shared/discovery/discovery-map-config.ts (MESITA-3980). */
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery/discovery-config.ts (MESITA-2909). */
+/** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery/discovery-map-config.ts (MESITA-2909). */
 export const CATALOG_PAGE_SIZE_MIN = 5;
 export const CATALOG_PAGE_SIZE_MAX = 100;
 const CATALOG_PAGE_SIZE_DEFAULT = 20;
-/** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery/discovery-config.ts (MESITA-2714;
+/** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery/discovery-name-config.ts (MESITA-2714;
  *  root units since MESITA-3083; on Name since MESITA-3086). */
 export const NAME_POPULARITY_FLOOR_MIN = 0;
 export const NAME_POPULARITY_FLOOR_MAX = 20;
 const NAME_POPULARITY_FLOOR_DEFAULT = 2.7;
-/** Mirrors MAP_RELOAD_IDLE_SEC_* in _shared/discovery-config.ts. */
+/** Mirrors MAP_RELOAD_IDLE_SEC_* in _shared/discovery/discovery-map-config.ts. */
 export const MAP_RELOAD_IDLE_SEC_MIN = 0.5;
 export const MAP_RELOAD_IDLE_SEC_MAX = 10;
 const MAP_RELOAD_IDLE_SEC_DEFAULT = 1.5;
-/** Mirrors MAP_RELOAD_MIN_VIEWPORT_PCT_* in _shared/discovery/discovery-config.ts (MESITA-2732). */
+/** Mirrors MAP_RELOAD_MIN_VIEWPORT_PCT_* in _shared/discovery/discovery-map-config.ts (MESITA-2732). */
 export const MAP_RELOAD_MIN_VIEWPORT_PCT_MIN = 0;
 export const MAP_RELOAD_MIN_VIEWPORT_PCT_MAX = 50;
 const MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;
@@ -441,7 +441,7 @@ export const NAME_LANE_COUNT_MAX = 20;
 const NAME_FAST_COUNT_DEFAULT = 5;
 const NAME_GOOGLE_COUNT_DEFAULT = 3;
 
-/** Mirrors CHAT_PROMPT_MAX in _shared/discovery-config.ts. */
+/** Mirrors CHAT_PROMPT_MAX in _shared/discovery/discovery-config.ts. */
 const CHAT_PROMPT_MAX = 12_000;
 
 export const DEFAULT_MAP: MapConfig = {
@@ -466,7 +466,7 @@ const DEFAULT_NAME_DEEP: NameDeepConfig = {
   googleCount: NAME_GOOGLE_COUNT_DEFAULT,
 };
 
-/** Mirrors NAME_IDLE_SEC_* / NAME_ADMIN_* in _shared/discovery-config.ts. */
+/** Mirrors NAME_IDLE_SEC_* / NAME_ADMIN_* in _shared/discovery/discovery-name-config.ts. */
 export const NAME_IDLE_SEC_MIN = 0.3;
 export const NAME_IDLE_SEC_MAX = 5;
 export const NAME_ADMIN_TEXT_MAX = 20;
