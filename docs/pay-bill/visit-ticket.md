@@ -22,7 +22,7 @@ A bill ends Cancelled in seven ways: the guest's ✕, the waiter's ✕ (with one
 
 ## How the status is read
 
-The status is never stored. `billTicket()` in `_shared/bills/pay-bill.ts` reads the bill's step (`billState()`) through the catalog's `visitTicketStatus`, so a bill past its 10-minute clock reads Cancelled (Timed out) before any sweep writes it. Every bill read carries three fields and no other status word: `ticket_status` (`in_progress` · `completed` · `cancelled`), `cancel_reason`, and `state`, the handshake step (`open` · `sent` · `accepted` · `declined` · `paid` · `expired` · `cancelled`). The reads and the wire are in [Visit cancel reasons](visit-cancel-reasons.md).
+The status is never stored. `billTicket()` in `_shared/bills/pay-bill.ts` reads the bill's step (`billState()`) through the catalog's `visitTicketStatus`, so a bill past its 10-minute clock reads Cancelled (Timed out) before any sweep writes it. Every bill read carries three fields and no other status word: `ticket_status` (`in_progress` · `completed` · `cancelled`), `cancel_reason`, and `state`, the handshake step (`open` · `sent` · `accepted` · `confirming` · `declined` · `paid` · `expired` · `cancelled`; `confirming` is an accepted bill whose payment is going through). The reads and the wire are in [Visit cancel reasons](visit-cancel-reasons.md).
 
 ## Who sees what
 
