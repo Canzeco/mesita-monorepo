@@ -17,7 +17,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **Inbox · Activity** (as a guest tab or label) → Me › Notifications.
 - **About** (as a heading) → Presentation.
 - **Save · Saved** (for the heart) → Like · Liked. "Saved" stays for a stored edit or a saved card.
-- **Add** (as a tab) → Buy Credits, on the Pay tab.
+- **Add** (for buying credit) → Buy Credits, on the Pay tab. On the guest web, **Add** is the menu item for adding a place.
 - **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay to Get Bonus" stays.
 - **Selected · Mesita Selected** (a place mark) → nothing.
 - **Active · Listed** (as place states) → Pulsing · Disabled.
@@ -27,9 +27,9 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Enrichment and agents
 
-- **Crenup** *(ratchet)* → Create · Enrich; the process is the Enricher. Exempt: the `CrenupPage` and `CRENUP_` identifiers.
-- **Intake · Intaker** *(ratchet)* → Create · Enrich / Enricher.
-- **Weak Enrich · Strong Enrich · Requested** → Enrich.
+- **Crenup** *(ratchet)* → Create · Rebuild; the process is the Enricher. Exempt: the `CrenupPage` and `CRENUP_` identifiers.
+- **Intake · Intaker** *(ratchet)* → Create · Rebuild / Enricher.
+- **Enrich · Deep Enrich · Weak Enrich · Strong Enrich · Requested** (on a screen) → Rebuild. Enrich stays in code and Edge Function names ([Enrichment](../enrichment/README.md)).
 - **Agent X · Agent Y** *(ratchet)* → Scout · Resolver.
 - **Ojo** *(ratchet)* **· MCP agent** → nothing.
 - **Mesi · Don Memo** → Mesita.

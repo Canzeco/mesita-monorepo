@@ -38,9 +38,10 @@
 // State, and CRENUP names something else entirely: the enrichment machinery.
 // One word, one meaning.
 //
-// The house word is STATE, and `status` survives only inside a payload we did
-// not author (HTTP, Stripe, Google). The columns say it too (MESITA-1542), so `place.state` / `content_state` /
-// `business_state` below mirror the schema exactly — one word, one meaning.
+// The house word is STATE: the wire and this code say `place.state` /
+// `content_state` / `business_state`. `status` survives only inside a payload
+// we did not author (HTTP, Stripe, Google) and in database column names
+// (docs/atlas/place-states.md).
 
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import type { AdminPlace } from "../actions";

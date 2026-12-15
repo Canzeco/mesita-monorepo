@@ -2,7 +2,7 @@
 //
 //   PROFILE STATES  One box (web-admin's list, MESITA-6926):
 //                 Building · Pulsing (Google active) · Rebuilding · Built ·
-//                 Premier · Disabled. Building is places.state = building
+//                 Premier · Disabled. Building is places.status = building
 //                 (bad when true); Rebuilding a live run (content_state =
 //                 generating, wire key `enriching`); Built enriched_at set
 //                 (wire key `enriched`).
@@ -11,7 +11,7 @@
 //                 Premier is a tier, not a bool — the paid
 //                 `places.boost_tier`; see `premierTierChip`.
 //                 The rest are bools (`true` / `false`). Disabled is the
-//                 operator's off switch (places.state is not active):
+//                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
 //   PLACE STATES  What the business decides (MESITA-3588,
 //                 docs/atlas/place-states.md): Owned · Stripe Account ·

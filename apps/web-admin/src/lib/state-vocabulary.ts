@@ -13,7 +13,7 @@
 //                 Premier is a tier, not a bool — the paid
 //                 `places.boost_tier`; see `premierTierChip`.
 //                 The rest are bools (`true` / `false`). Disabled is the
-//                 operator's off switch (places.state is not active):
+//                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
 //                 8. Vectors Enriched, each a bool (called or not).
@@ -48,7 +48,7 @@
  *  it is not a yes/no here.
  *
  *  MESITA-6926: Create runs the whole pipeline and a new place is hidden
- *  (places.state = "building") until its first build lands, so "Created"
+ *  (places.status = "building") until its first build lands, so "Created"
  *  said nothing (every row is created) and left: Building is that hidden
  *  first build. Rebuilding is a live Rebuild run on a place already built
  *  (wire key `enriching`); Built is the last full build that landed (wire

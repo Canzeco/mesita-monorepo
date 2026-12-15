@@ -6,9 +6,9 @@ import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
 // 🦚 Core § 5, Revenue Streams (MESITA-4994). Rows of numbers are a table:
 // restaurants first, then guests. Premier orders, it never hides or shows a
-// place, and it is always marked Promoted (MESITA-6389). Guest Pro is US$1 a month; Free gets 3
-// reservations a month and Pro 10 (MESITA-5135, Pato 2026-11-28; US$3 and
-// 10 / 30 before): every reservation is a phone call Mesita pays for.
+// place, and it is always marked Promoted (MESITA-6389). Guests see Free
+// alone, 10 reservation requests a month (RESERVATION_CAP_BY_PLAN; Mesita One
+// is off): every reservation is a phone call Mesita pays for.
 
 function Pricing({ lang = "en" }: { lang?: LandingLang }) {
   const all = LANDING_WORDS[lang];
