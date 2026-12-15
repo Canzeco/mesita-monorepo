@@ -1,13 +1,14 @@
 // Shared Enricher place field limits — enforced by the Enricher, the create
-// door and admin-web-update-place, and shipped to the admin Profile editor on
-// the one profile read, admin-web-get-overview (placeName, description,
-// tagsPerPlace and photos).
+// door and business-place-update, and shipped to the Place editor on the one
+// profile read, business-place-get (fieldLimits: the whole set, with
+// description, tagsPerPlace, familiesPerPlace and photos following the
+// Edition settings, edition-config.ts editorFieldLimits).
 
 export const ENRICH_FIELD_LIMITS = {
   placeName: { max: 80 },
   // The Presentation ceiling, one number everywhere: the Enricher's synthesis
   // slice (ENRICH_DESCRIPTION_MAX reads this), Render's Google fallback, and
-  // the Place editor (admin-web-update-place). 2000 characters (MESITA-2739).
+  // the Place editor (business-place-update). 2000 characters (MESITA-2739).
   description: { max: 2000 },
   // The Semantic Summary that OpenAI embeds (places.embedding_source_text) —
   // NOT the Presentation. One of the three enrichment texts, and the only one

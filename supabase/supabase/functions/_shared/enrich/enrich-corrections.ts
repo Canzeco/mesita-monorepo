@@ -16,14 +16,15 @@
 // matrix in enrich-triggers.ts, and the two must not merge.
 //
 // ━━━ WHAT IS BUILT (MESITA-1190) ━━━
-// The PIN HALF is live. `readFieldPins` / `carryFieldPins` / `stripPinnedColumns`
-// are wired into the paths that persist enriched facts onto `place_profiles`:
-// internal-enricher-place-write (Render's Enrich commit) and google-refetch.ts
-// (the wrong-number phone). A pin that exists is obeyed today.
+// The PIN HALF is live. `readFieldPins` / `activeFieldPins` / `stripPinnedColumns`
+// are wired into the paths that persist enriched facts onto the place tables:
+// internal-enricher-place-write (enrich-write.ts, Render's Enrich commit),
+// google-refetch.ts (the wrong-number phone) and the Google Update
+// (places/admin-google-place-update.ts). A pin that exists is obeyed today.
 //
 // ━━━ WHAT IS NOT ━━━
 // Reservationist and Ojo writers. Business-console edits write pins via
-// `field-correction-writer.ts` (MESITA-2029).
+// `places/field-correction-writer.ts` (MESITA-2029).
 //
 // Order is on purpose. The guard ships FIRST because the alternative — a writer
 // landing while persist still clobbers — produces corrections that revert
@@ -64,9 +65,9 @@ type CorrectableField =
   | "closes_at";
 
 /**
- * Correctable field → the `place_profiles` columns a pin on it must protect. One field
+ * Correctable field → the place columns a pin on it must protect. One field
  * can own more than one column: the reservation endpoint is a {channel, value}
- * pair written together by `reservationTargetPatch`, so pinning one half and
+ * pair (`reservation_channel`, `reservation_target`), so pinning one half and
  * leaving the other writable would produce a channel pointing at a stale value.
  *
  * This map is the reason the guard is a shared function rather than an `if` in
@@ -99,7 +100,7 @@ const CORRECTION_PIN_DAYS = 90;
 
 // ━━━ Pin storage ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //
-// Pins live at `place_profiles.enrichment_sources.pins`. That column is jsonb and
+// Pins live at `place_enrichment.enrichment_sources.pins`. That column is jsonb and
 // already on the row, so no migration is needed — but it is NOT free real
 // estate, and the issue's plan missed this: `enrichment_sources` is the
 // contents stage's per-run DIAGNOSTICS bag (synthesis diag, category, tags,
@@ -111,7 +112,7 @@ const CORRECTION_PIN_DAYS = 90;
 // that carry, and `enrich-corrections.test.ts` is the gate that goes red if
 // someone "tidies" the blob assignment back into a plain overwrite.
 //
-// The alternative is a dedicated `place_profiles.field_pins` column, which is cleaner
+// The alternative is a dedicated `place_enrichment.field_pins` column, which is cleaner
 // and costs a migration. If that ever lands, `readFieldPins` and
 // `carryFieldPins` are the only two functions that move.
 
@@ -210,7 +211,7 @@ export function carryFieldPins(
 }
 
 /**
- * Drop every column an active pin owns from a `place_profiles` update payload, so the
+ * Drop every column an active pin owns from a place update payload, so the
  * Enricher writes around the correction instead of over it. Returns the payload
  * to send plus the fields it withheld, which the caller reports — a pin that
  * silently eats a write is as confusing as one that does not hold.
@@ -252,7 +253,7 @@ export function mergeFieldPin(
   return { ...pins, [field]: pin };
 }
 
-/** Which correctable fields a place_profiles patch touches (reservation is one field, two columns). */
+/** Which correctable fields a place patch touches (reservation is one field, two columns). */
 export function correctableFieldsInPatch(
   patch: Record<string, unknown>,
 ): CorrectableField[] {

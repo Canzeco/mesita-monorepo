@@ -8,19 +8,20 @@
 // (tab-card.ts, MESITA-3563), on a wallet_purchases row instead of a
 // wallet_payments one:
 //
-//   1. the EF checks the card is on the caller's own customer (ownCard) and
-//      runs every voucher gate the Checkout path runs;
-//   2. openPurchaseRow opens ONE `opening` row under the tap's request_id
-//      (the Credits Limit first, as Checkout), or names the guest's open
+//   1. the buy (voucher-buy.ts) checks the card is on the caller's own
+//      customer (ownCard) after consumer-voucher-buy ran every voucher gate
+//      (voucherBuyGate, voucher-card-gates.ts);
+//   2. openPurchaseRow (voucher-open.ts) opens ONE `opening` row under the
+//      tap's request_id (the Credits Limit first), or names the guest's open
 //      purchase of the same vouchers at the place (MESITA-5848), which this
 //      tap resumes: one open purchase per guest, place and voucher;
 //   3. the card is cloned to the place's account;
 //   4. the PaymentIntent is created there UNCONFIRMED (card only, the
-//      Checkout's metadata: mesita_kind wallet_voucher, purchase_id, …) and
+//      voucherMetadata: mesita_kind wallet_voucher, purchase_id, …) and
 //      stored on the row (opening → open), so a PI that later succeeds always
 //      has a row that names it;
 //   5. it is confirmed with use_stripe_sdk: succeeded credits at once
-//      (wallet_credit_purchase, the Checkout path's RPC); requires_action
+//      (wallet_credit_purchase, the RPC every voucher credit calls); requires_action
 //      hands Stripe.js the client_secret and the account; a decline cancels
 //      it and fails the row (refusal card_declined + decline_code).
 //
@@ -335,8 +336,8 @@ export async function openVoucherCard(
   if (opened.duplicate && opened.twinId) {
     // MESITA-5848: the guest's open purchase of these same vouchers here,
     // under another request_id. It is resumed, never opened again: no second
-    // row, no second PaymentIntent. One paid another way (express, or a
-    // Checkout) is not this tap's to continue: the guest waits for it.
+    // row, no second PaymentIntent. One paid another way (express, or an
+    // older row's Checkout) is not this tap's to continue: the guest waits for it.
     const twin = await store.read(opened.twinId);
     if (
       !twin || twin.consumer_id !== args.consumerId || twin.place_id !== args.place.id || twin.stripe_checkout_session_id ||

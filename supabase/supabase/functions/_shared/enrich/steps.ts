@@ -2,9 +2,9 @@
 // the run bought is stamped from what was observed (crenup-report rule 2):
 //
 //   1 details      the Google spine committed
-//   2 serp         the task's own report (Strong): the Scout's read never
+//   2 serp         the task's own report: the Scout's read never
 //                  reaches the row, so only the task saw it
-//   3 links        the task's own report (Strong): the write cannot tell
+//   3 links        the task's own report: the write cannot tell
 //                  "nothing found" from "the Resolver did not answer"
 //   4 social       the Sync's Instagram and Facebook statuses
 //   5 reviews      the Sync's Google reviews status
@@ -12,7 +12,7 @@
 //   7 description  a persisted Presentation
 //   8 embedding    the summary vector written
 //
-// Weak buys no Scout and no Links, so it stamps 1 and 4–8 and leaves 2 and 3
+// A commit with no serp or links report stamps 1 and 4–8 and leaves 2 and 3
 // as they were (rule 3: a step a run did not buy writes nothing). Absence is
 // a result: no Instagram, no photos, nothing the Resolver kept all complete.
 

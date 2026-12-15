@@ -3,7 +3,7 @@
 // Lets the create pipeline build the identity spine in memory without a
 // DB seed. Fetches Google Places BASICS ONLY (name, address, geo, category,
 // phone, hours, first photos, Google ratings/reviews, identity links) and
-// returns them as a flat `place_profiles`-shaped object. NO Firecrawl/Perplexity/
+// returns them as a flat place-row-shaped object. NO Firecrawl/Perplexity/
 // OpenAI/CSE/Instagram — that heavy work is the enrichment pipeline's job.
 //
 // Returns { ok:true, basics } or { ok:false, code, error, status } so callers
@@ -100,7 +100,7 @@ type GoogleDetails = {
   photos?: { name?: string; widthPx?: number; heightPx?: number }[];
 };
 
-// Flat, `place_profiles`-shaped identity spine. Place-row fields (slug, state,
+// Flat, place-row-shaped identity spine. Place-row fields (slug, state,
 // content_state, currency) are intentionally absent — the save step generates
 // the unique slug and applies entity defaults.
 export type GoogleBasics = {
@@ -152,19 +152,20 @@ type GoogleBasicsResult =
   // a sourcing-gate signal (see _shared/discovery/sourcing.ts), not a persisted column.
   //
   // `businessStatus` rides alongside for the SAME reason, and the reason is
-  // load-bearing rather than stylistic: the research stage does
-  // `place = { ...basics }` and hands that object to a `place_profiles` UPDATE, so a
+  // load-bearing rather than stylistic: the create door (create-place.ts)
+  // spreads `{ ...basics }` into the place it writes, so a
   // key in `basics` with no matching column fails the persist. It is Google's
   // verbatim UPPERCASE value — OPERATIONAL, CLOSED_TEMPORARILY,
   // CLOSED_PERMANENTLY — or null when Google does not say.
   //
-  // It is the ONE fact function 1 (pulse) reads. Liveness is a question Google
-  // answers directly; every other way of guessing it (no hours? no phone?) is a
-  // fact about the LISTING, not about whether the place is open for business.
+  // It is the ONE fact function 1's liveness subprocess (pulse) reads.
+  // Liveness is a question Google answers directly; every other way of
+  // guessing it (no hours? no phone?) is a fact about the LISTING, not about
+  // whether the place is open for business.
   //
   // `editorialSummary` rides alongside for the same persist reason: it is
   // Google's short blurb, a classifier INPUT for the create door, and no
-  // longer a `place_profiles` column (MESITA-2144).
+  // longer a place column (MESITA-2144).
   | {
     ok: true;
     basics: GoogleBasics;
@@ -366,8 +367,9 @@ export async function fetchGoogleBasics(
 
 // ── Google Places (New) ──────────────────────────────────────────────────────
 // A network failure or an unreadable body is a transient error (503
-// google_unavailable up the stack), never a throw: the create-place and
-// update-from-Google EFs have no catch of their own (MESITA-2855).
+// google_unavailable up the stack), never a throw: the create door
+// (create-place.ts) and the Google Update (admin-google-place-update.ts) have
+// no catch of their own (MESITA-2855).
 export async function fetchGoogleDetails(
   placeId: string,
   apiKey: string,

@@ -1,5 +1,6 @@
 // Atlas synthesis — the "Research Backbone". Reads ONLY the gathered source
-// material (Instagram bio, Google reviews, SERP editorial blurb) — no web
+// material (Google categories and attributes, Google reviews, the SERP
+// editorial blurb) — no web
 // access, so it can't drift — and compiles the canonical place profile JSON.
 // The website is not scraped, so there is no menu source: products.menu
 // is not synthesised. Model: the Models page's enricher model (EnrichConfig.enricherModel).

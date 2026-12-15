@@ -14,7 +14,7 @@ type EnrichmentCommit =
     mirrorPhotos: boolean;
     photoAnalyses: PhotoAnalysis[];
     baseUpdatedAt: string | null;
-    /** The Scout's and Links' own reports, Strong only. */
+    /** The Scout's and Links' own reports, when the task sent them. */
     steps: TaskSteps;
     /** The Scout's read: grounding for the Presentation, never a column. */
     serpSummary: string | null;

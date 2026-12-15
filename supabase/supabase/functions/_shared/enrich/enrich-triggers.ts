@@ -182,8 +182,8 @@ export const TRIGGER_META: Record<
     label: "On create",
     blurb:
       "A place enters Mesita. The only chance to build a profile from nothing.",
-    // STAGED: both create doors save a ready place and never seed the
-    // Enricher, so nothing reads this row.
+    // STAGED: Create starts a full Enrich (startEnrichment, trigger
+    // on_create) without reading this row, so nothing reads it.
     staged: true,
   },
   on_update: {
@@ -191,9 +191,9 @@ export const TRIGGER_META: Record<
     blurb:
       "Someone edited the profile. A human just stated the truth, so nothing re-scrapes.",
     // LIVE (MESITA-1188), and the only row honoured by WITHHOLDING work rather
-    // than scheduling it. admin-web-update-place resolves
-    // subprocessesFor(triggers, "on_update") and skips the follower refresh
-    // when `social` is off, the re-embed when `embedding` is off. It seeds no
+    // than scheduling it. business-place-update (places/place-update-apply.ts)
+    // resolves subprocessesFor(triggers, "on_update") and skips the re-embed
+    // when `embedding` is off; no reader acts on `social`. It seeds no
     // run and re-derives nothing: an edit is ground truth, so the update path
     // does its work inline. lockedCell() forces the other seven cells false,
     // which is what stops a wired row re-scraping over the human who just
@@ -238,9 +238,10 @@ type TriggerRow = {
    * (_shared/enrich/google-refetch.ts) passes on_reservation_failed's window to
    * `place_enrichment_run_open`, which compares it against `max(started_at)`
    * for the pair under an advisory lock. The other rows have no emitter, so
-   * their numbers round-trip and reach no enforcement site; admin Enrich and
-   * the vote door start Render runs and open no run row (a press is explicit
-   * intent, and the vote threshold is its own gate).
+   * their numbers round-trip and reach no enforcement site; every
+   * startEnrichment caller (enrich-start.ts: an Enrich press, Create, a view
+   * or vote, the agent and smoke starts) starts a Render run and opens no run
+   * row (a press is explicit intent, and each other start has its own gate).
    *
    * The console draws no cooldown control; the whole-blob save is what keeps
    * this field alive across writes, which `enrich-triggers.test.ts` pins.
@@ -418,7 +419,7 @@ type EnrichmentTriggersMeta = {
   subprocesses: {
     key: SubprocessKey;
     label: string;
-    /** Which of §A's NINE enrich functions this unit buys. See SUBPROCESS_META. */
+    /** Which of §A's EIGHT enrich functions this unit buys. See SUBPROCESS_META. */
     functions: string;
     cost: CostTier;
     blurb: string;
