@@ -27,8 +27,8 @@ const WINDOW_MIN = 90;
 const LABEL = "deploy-watch";
 export const CODES = ["42703", "42P01", "42883"] as const;
 
-export type PgRow = { code: string; message: string; query: string; usr: string; app: string; n: number; first: string; last: string };
-export type FnRow = { function_id: string; message: string; n: number };
+type PgRow = { code: string; message: string; query: string; usr: string; app: string; n: number; first: string; last: string };
+type FnRow = { function_id: string; message: string; n: number };
 export type Finding = PgRow & { fingerprint: string; functions: string[] };
 
 /** One outage per code and message. Hex-free, digit-free, quote-free, so the same
@@ -38,14 +38,14 @@ export function fingerprint(code: string, message: string): string {
 }
 
 /** The functions whose own error log names the same missing object. Pure. */
-export function functionsFor(message: string, fnRows: FnRow[], names: Map<string, string>): string[] {
+function functionsFor(message: string, fnRows: FnRow[], names: Map<string, string>): string[] {
   const object = message.match(/"([^"]+)"/)?.[1] ?? message;
   const hit = fnRows.filter((r) => r.message.includes(object)).map((r) => names.get(r.function_id) ?? r.function_id);
   return [...new Set(hit)].sort();
 }
 
 /** Group the Postgres rows into findings, ad-hoc SQL dropped. Pure. */
-export function findingsOf(pg: PgRow[], fnRows: FnRow[], names: Map<string, string>): Finding[] {
+function findingsOf(pg: PgRow[], fnRows: FnRow[], names: Map<string, string>): Finding[] {
   const out = new Map<string, Finding>();
   for (const r of pg) {
     if (r.app === "mgmt-api") continue;

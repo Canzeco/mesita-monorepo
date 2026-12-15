@@ -20,7 +20,7 @@
 import { inflateSync } from "node:zlib";
 import { dirname, fromFileUrl, join } from "@std/path";
 
-export const RERENDER = "node scripts/render-brand-raster.mjs";
+const RERENDER = "node scripts/render-brand-raster.mjs";
 
 export type Brand = {
   color: {
@@ -35,7 +35,7 @@ const WHITE = "#ffffff";
  * The same table as scripts/sync-brand.ts (the -color, -black and -white
  * variants, and the badge); the check also holds it to the SVG the export is
  * drawn from, so the two cannot part. */
-export function expectedColors(base: string, brand: Brand): string[] {
+function expectedColors(base: string, brand: Brand): string[] {
   const pink = brand.color.pink["500"].hex;
   const ink = brand.color.role["brand-ink"].hex!;
   if (base === "mark-badge") return [pink, WHITE];
@@ -52,7 +52,7 @@ const hex = (r: number, g: number, b: number) =>
   "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
 
 /** Share of the opaque pixels each colour holds, largest first. */
-export function pngColors(bytes: Uint8Array): [string, number][] {
+function pngColors(bytes: Uint8Array): [string, number][] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (signature.some((b, i) => bytes[i] !== b)) throw new Error("not a PNG");
@@ -115,7 +115,7 @@ export function pngColors(bytes: Uint8Array): [string, number][] {
 }
 
 /** Every fill and stroke colour the PDF's content streams set. */
-export function pdfColors(bytes: Uint8Array): string[] {
+function pdfColors(bytes: Uint8Array): string[] {
   // Latin-1 keeps one character per byte, so offsets in the text are offsets
   // in the file.
   let text = "";

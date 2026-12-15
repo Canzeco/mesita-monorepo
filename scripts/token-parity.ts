@@ -31,7 +31,7 @@
 import { join } from "@std/path";
 import { stripComments } from "./vocabulary-ratchet.ts";
 
-export type Difference = { id: string; line: string };
+type Difference = { id: string; line: string };
 
 /** Why a Buy Credits key stays web-only (MESITA-6387). */
 const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
@@ -91,7 +91,7 @@ export const PALETTE: Record<string, string> = {
 };
 
 /** A colour as lowercase #rrggbb, with `aa` appended when not opaque; null when it is not a colour. */
-export function normalizeColor(value: string, alpha = 1): string | null {
+function normalizeColor(value: string, alpha = 1): string | null {
   const v = value.trim().toLowerCase();
   let rgb: number[] | null = null;
   let a = alpha;
@@ -112,7 +112,7 @@ export function normalizeColor(value: string, alpha = 1): string | null {
 }
 
 /** The phone's colour tokens: name → normalized value. */
-export function phoneColors(theme: string, designTokens: string, brand: string): Map<string, string> {
+function phoneColors(theme: string, designTokens: string, brand: string): Map<string, string> {
   const consts = (text: string, name: string) => {
     const body = text.match(new RegExp(`export const ${name} = \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
     return new Map([...body.matchAll(/^\s*"?([\w-]+)"?:\s*"([^"]+)"/gm)].map((m) => [m[1], m[2]]));
@@ -133,7 +133,7 @@ export function phoneColors(theme: string, designTokens: string, brand: string):
 const COLOR_PREFIX = "bg|text|border(?:-[trblxy])?|from|via|to|ring|fill|stroke|outline|decoration|divide|placeholder|accent|caret";
 
 /** The colours the web's classes name: normalized value → the classes that name it. Unresolved palette steps key as `?<step>`. */
-export function webColors(sources: string[]): Map<string, Set<string>> {
+function webColors(sources: string[]): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   const add = (key: string, cls: string) => (out.get(key) ?? out.set(key, new Set()).get(key)!).add(cls);
   const re = new RegExp(`(?<![\\w-])(?:${COLOR_PREFIX})-(\\[#[0-9a-fA-F]{3,8}\\]|[a-z]+-\\d{2,3}|black|white)(?:\\/(\\d{1,3}))?(?![\\w-])`, "g");
@@ -151,7 +151,7 @@ export function webColors(sources: string[]): Map<string, Set<string>> {
 // ── Radii, shadows, type ────────────────────────────────────────────────────
 
 /** The host's corner radii in px, from `--radius` and its `--radius-<step>: calc(…)` lines. */
-export function hostRadii(css: string): Record<string, number> {
+function hostRadii(css: string): Record<string, number> {
   const base = css.match(/--radius:\s*([\d.]+)rem/);
   if (!base) throw new Error(`${HOST_CSS}: no --radius in rem`);
   const r = parseFloat(base[1]) * 16;
@@ -163,7 +163,7 @@ export function hostRadii(css: string): Record<string, number> {
 }
 
 /** The phone's radius scale: base, WEB_RADII's steps, full. */
-export function phoneRadii(theme: string, designTokens: string): Record<string, number> {
+function phoneRadii(theme: string, designTokens: string): Record<string, number> {
   const body = designTokens.match(/export const WEB_RADII = \{([\s\S]*?)\n\}/)?.[1] ?? "";
   const out: Record<string, number> = Object.fromEntries([...body.matchAll(/"?([\w]+)"?:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
   const radius = theme.match(/export const radius = \{([^}]*)\}/)?.[1] ?? "";
@@ -172,7 +172,7 @@ export function phoneRadii(theme: string, designTokens: string): Record<string, 
 }
 
 /** Tailwind v4's shadows, used when the host's theme does not set `--shadow-<step>`. */
-export const SHADOWS: Record<string, string> = {
+const SHADOWS: Record<string, string> = {
   "2xs": "0 1px rgb(0 0 0 / 0.05)",
   "xs": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
   "sm": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
@@ -183,7 +183,7 @@ export const SHADOWS: Record<string, string> = {
 };
 
 /** One shadow as comparable text: colours normalized, `0px` as `0`, a missing spread as 0. */
-export function normalizeShadow(value: string): string {
+function normalizeShadow(value: string): string {
   return value.split(/,(?![^(]*\))/).map((layer) => {
     const color = layer.match(/(?:rgba?|oklch)\([^)]*\)|#[0-9a-f]{3,8}/i)?.[0] ?? "";
     const nums = layer.replace(color, "").trim().split(/\s+/).filter(Boolean).map((n) => n.replace(/^0px$/, "0").replace(/px$/, ""));
@@ -200,7 +200,7 @@ export const TEXT: Record<string, [number, number]> = {
 };
 
 /** The phone's type: BRAND_TYPE.scale's steps (size, line height) and every font size theme.ts types by hand. */
-export function phoneType(theme: string, brand: string): { scale: Record<string, [number, number]>; sizes: Set<number> } {
+function phoneType(theme: string, brand: string): { scale: Record<string, [number, number]>; sizes: Set<number> } {
   const scale: Record<string, [number, number]> = {};
   for (const m of brand.matchAll(/^\s*"?(\w+)"?:\s*\{[^}]*fontSize:\s*([\d.]+),\s*lineHeight:\s*([\d.]+)/gm)) scale[m[1]] = [Number(m[2]), Number(m[3])];
   const sizes = new Set([...Object.values(scale).map(([s]) => s), ...[...theme.matchAll(/fontSize:\s*([\d.]+)/g)].map((m) => Number(m[1]))]);
@@ -223,7 +223,7 @@ export type Inputs = {
   locales: Record<string, unknown>;
 };
 
-export function tokenDifferences(i: Inputs): Difference[] {
+function tokenDifferences(i: Inputs): Difference[] {
   const out: Difference[] = [];
   const colors = phoneColors(i.theme, i.designTokens, i.brand);
   const values = new Map<string, string[]>();
@@ -272,7 +272,7 @@ export function tokenDifferences(i: Inputs): Difference[] {
 }
 
 /** The catalog's keys and its locales, read from the catalog's text. */
-export function catalogShape(catalog: string): { keys: string[]; locales: string[]; english: Map<string, string> } {
+function catalogShape(catalog: string): { keys: string[]; locales: string[]; english: Map<string, string> } {
   const code = stripComments(catalog);
   const union = code.match(/export type PlaceProfileCatalogKey =([\s\S]*?);/)?.[1];
   if (!union) throw new Error(`${WEB}/i18n/catalog.ts: no PlaceProfileCatalogKey union`);
@@ -292,7 +292,7 @@ export function leaves(value: unknown, prefix = ""): Map<string, string> {
   return out;
 }
 
-export function wordDifferences(i: Inputs): Difference[] {
+function wordDifferences(i: Inputs): Difference[] {
   const out: Difference[] = [];
   const { keys, locales, english } = catalogShape(i.catalog);
   const names = (texts: string[]) => {

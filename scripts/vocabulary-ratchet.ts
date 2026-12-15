@@ -7,7 +7,7 @@
 
 import { join, relative } from "@std/path";
 
-export type Violation = { file: string; line: number; token: string; excerpt: string };
+type Violation = { file: string; line: number; token: string; excerpt: string };
 
 const DELETED_HOSTS = [
   "check.mesita.ai",
@@ -90,13 +90,13 @@ export function stripComments(source: string): string {
   return out;
 }
 
-export function lineNumberAt(source: string, index: number): number {
+function lineNumberAt(source: string, index: number): number {
   return source.slice(0, index).split("\n").length;
 }
 
 /** The static text of every template literal: what lies outside its `${...}` holes, each
  *  part with the index of its first character. A hole may hold braces and nested templates. */
-export function templateTextParts(stripped: string): { text: string; index: number }[] {
+function templateTextParts(stripped: string): { text: string; index: number }[] {
   const parts: { text: string; index: number }[] = [];
   const n = stripped.length;
   let i = 0;
@@ -182,7 +182,7 @@ export function extractHumanStrings(source: string): { text: string; index: numb
 }
 
 /** The string values of a JSON file (keys are names, not words), with their raw index. */
-export function extractJsonStrings(source: string): { text: string; index: number }[] {
+function extractJsonStrings(source: string): { text: string; index: number }[] {
   const hits: { text: string; index: number }[] = [];
   for (const m of source.matchAll(/"(?:\\.|[^"\\])*"/g)) {
     const after = source.slice((m.index ?? 0) + m[0].length).match(/^\s*(.)/);

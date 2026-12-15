@@ -41,12 +41,12 @@ import { PLACE_PROFILE_CATALOGS } from "../packages/place-profile/src/i18n/catal
 import { PUSH_TEXT } from "../supabase/supabase/functions/_shared/notifications/push-text.ts";
 
 export const GLOSSARY_FILE = "assets/i18n/glossary.json";
-export const TICKET_CATALOG_FILE = "packages/place-profile/src/lib/ticket-catalog.ts";
-export const PLACE_PROFILE_CATALOG_FILE = "packages/place-profile/src/i18n/catalog.ts";
-export const PUSH_TEXT_FILE = "supabase/supabase/functions/_shared/notifications/push-text.ts";
+const TICKET_CATALOG_FILE = "packages/place-profile/src/lib/ticket-catalog.ts";
+const PLACE_PROFILE_CATALOG_FILE = "packages/place-profile/src/i18n/catalog.ts";
+const PUSH_TEXT_FILE = "supabase/supabase/functions/_shared/notifications/push-text.ts";
 
 /** Where a `locales/` directory may live. */
-export const CATALOG_ROOTS = ["apps", "packages"] as const;
+const CATALOG_ROOTS = ["apps", "packages"] as const;
 
 export type Exception = { file: string; key: string; term: string; reason: string };
 
@@ -93,7 +93,7 @@ export function flatten(value: unknown, prefix = ""): Record<string, string> {
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
 /** A key without i18next's plural suffix. */
-export function baseKey(key: string): string {
+function baseKey(key: string): string {
   return key.replace(PLURAL_SUFFIX, "");
 }
 
@@ -167,7 +167,7 @@ export function glossaryProblems(sets: CatalogSet[], glossary: Glossary, terms: 
 
 /** A `locales/` directory, or a folder inside one: the Business Console keeps
  *  one folder per namespace, locales/<namespace>/en.json (MESITA-5898). */
-export function inLocales(dir: string): boolean {
+function inLocales(dir: string): boolean {
   return /\/locales(\/|$)/.test(dir.replaceAll("\\", "/"));
 }
 
