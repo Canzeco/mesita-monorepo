@@ -11,7 +11,7 @@ import { placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
 
-// The signed-in Google account, in the place's Settings (MESITA-3120). An
+// The signed-in Google account, on the Account page (MESITA-3120). An
 // account is one person; places and accounts are the only layers. Its
 // sentences come from the console's catalogs (MESITA-5825); the Sign out
 // button stays English in every language.
@@ -67,7 +67,7 @@ export function SwitchToGuestCard() {
 
 /** The places this account runs (MESITA-6720, Pato: "account page must
  *  mention which places of yours are actually yours"): one row each, Owner
- *  (yours) or Editor (on someone's team). A claim still waiting is not
+ *  (yours), Editor or Viewer (on someone's team, MESITA-6944). A claim still waiting is not
  *  yours yet and shows only on Switch place. */
 export function AccountPlaces({ places }: { places: MyPlace[] }) {
   const t = useT();

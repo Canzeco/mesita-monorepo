@@ -30,15 +30,18 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const places = identity.ok
     ? identity.data.places
       .filter((p) => p.state === "owner")
-      // MESITA-5865: each place's Manage gate, so the menu lists Onboard or
-      // Offers and Credit from the first frame and on /places and /account.
+      // MESITA-5865: whether each place is onboarded, so the menu's Payments
+      // row is right from the first frame and on /places and /account.
       .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
   // of Google's name or of the email.
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const text = (k: string) => (typeof meta[k] === "string" && meta[k] ? (meta[k] as string) : null);
+  const text = (k: string) => {
+    const v = meta[k];
+    return typeof v === "string" && v ? v : null;
+  };
   const face = { photo: text("avatar_url") ?? text("picture"), initials: initialsOf(text("full_name") ?? text("name"), user.email ?? null) };
 
   // MESITA-5825/5898: the console's language, read here and only here, so

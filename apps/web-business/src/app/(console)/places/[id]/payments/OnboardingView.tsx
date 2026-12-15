@@ -14,9 +14,10 @@
 //                                 Account first when it is not signed yet,
 //                                 then sends the request; the server keeps
 //                                 that order (needs_contract) either way.
-//   3 Turn on payments            no button here: Mesita's approval makes the
-//                                 place onboarded and Payments then draws the
-//                                 Switches (./page). The locked Switches
+//   3 Turn on payments            no button here: once Mesita approves a line
+//                                 (step 2 then offers Accept) and the owner
+//                                 accepts it, the place is onboarded and
+//                                 Payments draws the Switches (./page). The locked Switches
 //                                 preview is gone from setup.
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // business-place-get derives (`onboardSteps`), and the server repeats each
@@ -24,10 +25,10 @@
 // it. A step the server could not read is "unknown": it offers nothing.
 // After a signature the page asks the server again (router.refresh); it never
 // opens the next step by its own guess.
-// THE SWITCH: the last step is Mesita's approval, made in Admin. While a
-// request waits, the page reads the lines again when the owner comes back to
-// the tab and once a minute while it is in view; when a line is approved it
-// calls router.refresh(), and Payments (./page) draws the management view in
+// THE SWITCH: Mesita's approval, made in Admin, then the owner's Accept.
+// While a request waits, the page reads the lines again when the owner comes
+// back to the tab and once a minute while it is in view; when a line is live
+// it calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
 // ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
 // MESITA-6730): each step is its circle, its title and one line; the step

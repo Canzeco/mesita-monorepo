@@ -12,41 +12,38 @@ import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
 import { formatAbsoluteUtc } from "@/lib/format";
 
-// Admin — the Mesita-internal tab (Pato, 2026-08-04).
-//
-// Admin — two boxes (Pato, 2026-10-13, MESITA-2176; Partnership States went
-// with the MVP First Stage cut, MESITA-2115):
+// Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards in this
+// order (docs/business-app/admin.md):
+//   Scores              Mesita popularity and its parts (MESITA-4556)
 //   Profile States      Created · Pulsing · Enriched · Premier · Disabled
 //                         (Selected died, MESITA-2925; no Enriching since
 //                         MESITA-6926). There is no step ladder.
-//   Place States        Owned · Stripe · Reservations · Cash
-//                         Payments · Mesita Payments
-//                         · Mesita Prepayments (MESITA-3588, docs/atlas/place-states.md).
+//   Place States        Owned · Stripe Account · Reservations · Credit
+//                         Account · Pay Bill · Vouchers (MESITA-3588,
+//                         docs/atlas/place-states.md).
+//   Special actions     Enrich · Fast Update · Deep Update · Enable ·
+//                         Disable, the five staff writes (MESITA-3159)
 //   Links Found         Google · Instagram · Facebook · Foursquare · Uber
 //                         Eats · OpenTable · Website ·
 //                         WhatsApp (MESITA-4551, MESITA-4569).
 //                         Yes or no. Stars and follower counts are display.
-// Reports and Enrichment left this tab (MESITA-4551, Pato: "remove reports
-// from there"; "remove enrichment box, with special actions is enough").
-// Then the rest:
-//   Special actions  Enrich · Update Google · Update Reviews · Enable ·
-//                    Disable, the five staff writes (MESITA-3159)
+//   Foursquare · Rush table
+//   the page's own cards (Verification, then Team with the owner's Revoke)
 //   Vectors / Metadata (UID & audit). The SERP Summary box went with the
 //   enrichment stage path (MESITA-2424): Render never stored the summary.
-// Verification (claim requests, MESITA-3157) is a card in the same columns;
-// who runs the place is Settings'. Actions lives on Profile, for staff
-// (MESITA-3205); the place's view and like counts are on Views (MESITA-3222).
+// Reports and Enrichment left this tab (MESITA-4551, Pato: "remove reports
+// from there"; "remove enrichment box, with special actions is enough").
+// The place's view and like counts are on Views (MESITA-3222).
 
 /** The tab's cards in one full-width column at every width (MESITA-6954,
  *  Pato 2026-12-14: "in general don't use two columns"; a two-column masonry
  *  before, MESITA-5350). The tab's loading.tsx lays its cards out in it too. */
 const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
 
-/** `children`: cards the page adds to the same masonry (Verification,
- *  MESITA-3159: "keep the three columns"). */
+/** `children`: cards the page adds to the same column (Verification and
+ *  Team), between the Rush table and Vectors. */
 export function AdminSection({ place, children }: { place: AdminPlace; children?: React.ReactNode }) {
   return (
-    // Same masonry as the Place tab — columns pack top-down (MESITA-399).
     <div className={ADMIN_COLUMNS_CLASS}>
       {/* Scores first (Pato, 2026-11-21, MESITA-4556: "MOVE SCORES TO
           ADMIN"); it was the first card on Profile (MESITA-4515). */}

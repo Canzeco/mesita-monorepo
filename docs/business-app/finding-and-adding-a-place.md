@@ -29,7 +29,7 @@ The search on `/places` (`components/claim/ClaimSearch.tsx`) shows the label **F
 
 | Row | Tag | Action |
 |---|---|---|
-| A place you run | "You run this place" (green) | Open (its Profile) |
+| A place you run | "You run this place" (green) | Open (the place's first page, `placeHomeHref`) |
 | A place Mesita holds | "On Mesita" (pink) | Claim (the claim dialog) |
 | Your claim waiting or ended | "Mesita is checking your claim" or "Your verification ended" | Claim |
 | Someone else holds the owner seat | "Run on Mesita by p•••@domain" | Claimed |

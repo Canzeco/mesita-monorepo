@@ -14,7 +14,10 @@ import { useState } from "react";
 import { listMonitor } from "@/lib/business-api";
 import {
   cancelReason,
+  collectedCents,
+  isSplit,
   money,
+  payloadNumber,
   rowStatus,
   rowTicket,
   shortId,
@@ -23,7 +26,6 @@ import {
   type MonitorPage,
   type MonitorRow,
 } from "@/lib/monitor";
-import { collectedCents } from "@/lib/monitor-columns";
 import { GuestAvatar } from "./GuestAvatar";
 import { FilterBanner, GuestCell, knownTotal, MonitorEmpty, monitorErrorText, rowActions, serverTotal, TableFoot, TableHead } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
@@ -36,20 +38,18 @@ import { useLivePage } from "@/lib/realtime/live-page";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
-const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
-const isSplit = (row: MonitorRow) => row.payload.split === true;
 
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow, t: TFunction): string {
-  if (isSplit(row)) return money(n(row, "shares_total_cents"), row.currency);
+  if (isSplit(row)) return money(payloadNumber(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
   if (cancelReason(row)) return row.payload.bill_cents == null ? t("monitor.noBill") : money(collectedCents(row), row.currency);
   return row.payload.bill_cents == null ? t("monitor.noBillYet") : money(collectedCents(row), row.currency);
 }
 
 function status(row: MonitorRow): string {
-  return isSplit(row) ? `Split · ${n(row, "shares")}` : rowStatus("visits", row);
+  return isSplit(row) ? `Split · ${payloadNumber(row, "shares")}` : rowStatus("visits", row);
 }
 
 /** One visit's modal: who and when, the total, the breakdown, where to go next. */

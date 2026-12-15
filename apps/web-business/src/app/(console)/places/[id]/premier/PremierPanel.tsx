@@ -1,22 +1,21 @@
 "use client";
 
-// Premier, a plan page (MESITA-6297, MESITA-6553): Free · Pro · Max side by
-// side (no numbers on top since MESITA-6662, Pato: "don't show analytics on
-// premier"), full width from `lg`
-// (stacked below), each with its price, two perks and its button. Free is
-// white; Pro and Max are the same dark card (#141414) with a gold button
-// (Pato 2026-12-09: "both pro boxes same color, dark and golden"); the
-// current plan is marked. Under them the footnote ("… on Home and Search")
+// Premier, a plan page (MESITA-6297, MESITA-6553): Free · Premier, stacked
+// full width at every width (MESITA-6954; Max is no longer sold or shown,
+// MESITA-6696), no numbers on top since MESITA-6662 (Pato: "don't show
+// analytics on premier"), each with its price, its perks and its button.
+// Free is white; Premier is the dark card (#141414) with a gold button
+// (Pato 2026-12-09: "dark and golden"); the current plan is marked. Under them the footnote ("… on Home and Search")
 // and the no-refunds line; then the Upgrade days, running and queued: a
 // table from `sm`, one stacked row each below it, so nothing scrolls
 // sideways at 375 px.
-// Pro and Max show a place higher; guests see it marked Promoted, never a
+// Premier shows a place higher; guests see it marked Promoted, never a
 // multiplier (MESITA-6389).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
 // owner manages the plan here: the plan running now and its end date, then
-// the plan cards carry the read's offer (Buy Pro, Buy Max, Upgrade to Max for
-// the difference with the same end date, Renew), each with the server's
+// the Premier card carries the read's offer (Buy, Upgrade for the difference
+// with the same end date, Renew), each with the server's
 // amount in its currency (moneyLabel) and its period. A button goes to Stripe Checkout
 // through business-premier-start; on return (`?refill=`) the page polls the
 // read until the purchase settles. An editor reads the plan and the counts
@@ -36,7 +35,7 @@
 // to input code every time"): the first code that checks valid here is saved
 // for the place (business-partner-code-check with save), and from then on the
 // field gives way to a strip in the same card: the code, a green "20% off"
-// box, Change and Remove. Pro and Max say "20% off with your saved code" and
+// box, Change and Remove. Premier says "20% off with your saved code" and
 // show the code's price; every Buy, Upgrade and Renew sends it, and the start
 // checks it again (the server also applies it by itself when the owner sends
 // none). A saved code that stopped working says why in the strip and keeps
@@ -44,19 +43,20 @@
 // (Cancel goes back); Remove stops future discounts only.
 //
 // Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") prices
-// the same Pro and Max cards, which say guests buy them in the Mesita app. No button: a place is
-// never billed (MESITA-5423).
+// the same Premier card, which says guests buy it in the Mesita app. No
+// button: a place is never billed (MESITA-5423).
 //
 // With premier_subscriptions on (MESITA-6473; the read's `subscriptions`)
-// Premier is a yearly Stripe subscription: the plan cards carry Subscribe to
-// Pro / Subscribe to Max for the owner while none runs (the same
+// Premier is a yearly Stripe subscription: the Premier card carries Subscribe
+// to Premier for the owner while none runs (the same
 // business-premier-start, which opens a subscription Checkout), and the
 // running one shows in its own card: tier, renewal date, the yearly price,
 // who pays, the renewal toggle (business-premier-renewal, MESITA-6468; back
-// on only for the owner who pays), Upgrade to Max for the owner who pays a Pro
-// (prorated, business-premier-start with tier 2) and Manage card and
-// invoices (Stripe's Customer Portal, business-premier-portal-start). No
-// downgrade: Max to Pro is renewal off, then Pro once it ends.
+// on only for the owner who pays), Upgrade to Max when the server still
+// offers it to the owner who pays a level-1 plan (prorated,
+// business-premier-start with tier 2) and Manage card and invoices (Stripe's
+// Customer Portal, business-premier-portal-start). No downgrade: Max to
+// Premier is renewal off, then Premier once it ends.
 //
 // Every level, date, amount and count is the server's (business-premier-get).
 // Sentences read from the console catalogs (premier.*); buttons, labels and
@@ -80,11 +80,11 @@ import {
   startPremier,
   upgradePremierToMax,
 } from "@/lib/business-api";
-import { INPUT_BASE } from "@/components/ui/manage";
 import { Card, CARD_TITLE_CLASS, LoadFailed } from "@/components/shell/Page";
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
+import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
 import { placeTabHref } from "@/lib/routes";
@@ -120,24 +120,7 @@ const POLL_TRIES = 24;
 
 /** The pause after the last keystroke before a typed code is checked. */
 const CODE_PAUSE_MS = 450;
-/** A code as it is stored: capitals and digits, at most 15 (partner_codes.code). */
-const CODE_MAX = 15;
-
-/** The Partner code field's state: nothing typed, waiting for the pause or
- *  the server, a valid code (as stored, with its percent), or the sentence
- *  for what is wrong. */
-type CodeState =
-  | { kind: "empty" }
-  | { kind: "checking" }
-  | { kind: "ok"; code: string; percent: number }
-  | { kind: "bad"; message: string };
-
 type T = ReturnType<typeof useT>;
-
-/** The typed text as a code: no spaces, capitals. */
-function asCode(raw: string): string {
-  return raw.replace(/\s+/g, "").toUpperCase().slice(0, CODE_MAX);
-}
 
 /** The visibility a level gives, in the guest Upgrade's words (MESITA-3910). */
 function visibility(t: T, level: 0 | 1 | 2): string {
@@ -235,9 +218,8 @@ export function PremierPanel({
   const sells = shop != null || data.subscriptions;
 
   // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
-  // subscription tier you can get"): Free · Pro · Max side by side, full
-  // width, the current one marked, then
-  // the Upgrades.
+  // subscription tier you can get"): Free · Premier, full width, the current
+  // one marked, then the Upgrades.
   // The plan running now, said in the header too (MESITA-6781).
   const until = level > 0 ? data.upgrades.filter((u) => levelOf(u.tier) === level).map((u) => u.ends_at).sort().at(-1) : undefined;
   return (
@@ -324,8 +306,8 @@ export function PremierPanel({
   );
 }
 
-/** What each plan gives, as checklist rows: [key, included]. Pro and Max
- *  name their perks only (MESITA-6553, Pato: "it's just publicity"). */
+/** What each plan gives, as checklist rows: [key, included]. The paid
+ *  levels (keyed pro and max, the catalog's names) name their perks only (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
   free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
@@ -333,8 +315,8 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
 
-/** The three plans side by side: Free (white), Pro and Max (the same dark
- *  card with a gold button, MESITA-6553). Prices come from the owner's shop when it is open
+/** The plans, stacked: Free (white) and Premier (the dark card with a gold
+ *  button, MESITA-6553). Prices come from the owner's shop when it is open
  *  (`genesis_premier_plans`), else from the catalog; a plan the server
  *  offers gets its button, a refused one its reason, and without a shop the
  *  catalog's line says who buys it. The purchase just back from Checkout,
@@ -555,8 +537,8 @@ function PlanTiers({
     const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
     if (pack) {
       const { period, until } = packLabel(t, pack, language);
-      const coded = withCode && typeof pack.with_code_cents === "number";
-      return { cents: coded ? (pack.with_code_cents as number) : pack.price_cents, was: coded ? pack.price_cents : null, period, until };
+      const coded = withCode && typeof pack.with_code_cents === "number" ? pack.with_code_cents : null;
+      return { cents: coded ?? pack.price_cents, was: coded !== null ? pack.price_cents : null, period, until };
     }
     const c = catalog.find((x) => x.tier === tier);
     if (!c) return null;
@@ -801,7 +783,7 @@ function CurrentMark({ dark = false }: { dark?: boolean }) {
 }
 
 /** One plan's card: the name, the price large, what it gives. Free is the
- *  white card; Pro and Max are `dark` (#141414) with a gold button. */
+ *  white card; Premier is `dark` (#141414) with a gold button. */
 function Tier({
   name,
   flag,
@@ -876,120 +858,5 @@ function Tier({
         ))}
       </ul>
     </li>
-  );
-}
-
-/** The place's saved code (MESITA-6554): the code, a green "20% off" box
- *  (or why it no longer works), Change and Remove. */
-function SavedCodeStrip({
-  saved,
-  disabled,
-  onChange,
-  onRemove,
-}: {
-  saved: SavedPartnerCode;
-  disabled: boolean;
-  onChange: () => void;
-  onRemove: () => void;
-}) {
-  const t = useT();
-  const ok = saved.status === "ok";
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="font-mono text-base font-semibold tracking-wider">{saved.code}</span>
-        {ok ? (
-          <span className="bg-status-green text-status-green-foreground rounded-full px-2.5 py-0.5 text-sm font-semibold">
-            {t("premier.percentOff", { percent: saved.discount_percent ?? 0 })}
-          </span>
-        ) : null}
-        <span className="ml-auto flex gap-2">
-          <button
-            type="button"
-            onClick={onChange}
-            disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-          >
-            {t("premier.savedCodeChange")}
-          </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-          >
-            {t("premier.savedCodeRemove")}
-          </button>
-        </span>
-      </div>
-      <p className={cn("text-sm", ok ? "text-muted-foreground" : "text-destructive")} role="status">
-        {ok ? t("premier.savedCodeNote") : t(`premier.savedRefused.${saved.status}`)}
-      </p>
-    </div>
-  );
-}
-
-/** The optional Partner code: capitals as typed, then a tick and the
- *  discount, or the server's sentence for what is wrong. With a saved code
- *  (MESITA-6554) it is the change, and Cancel goes back to the strip. */
-function PartnerCodeField({
-  value,
-  state,
-  disabled,
-  onChange,
-  onCancel = null,
-}: {
-  value: string;
-  state: CodeState;
-  disabled: boolean;
-  onChange: (v: string) => void;
-  onCancel?: (() => void) | null;
-}) {
-  const t = useT();
-  const bad = state.kind === "bad";
-  return (
-    <div className="flex flex-col gap-1.5 sm:max-w-xs">
-      <label htmlFor="partner-code" className="text-sm font-medium">
-        Code <span className="text-muted-foreground font-normal">(optional)</span>
-      </label>
-      <div className="flex items-center gap-2">
-      <input
-        id="partner-code"
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        maxLength={CODE_MAX}
-        autoComplete="off"
-        autoCapitalize="characters"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="done"
-        aria-invalid={bad || undefined}
-        aria-describedby="partner-code-state"
-        className={cn(INPUT_BASE, "h-11 min-w-0 flex-1 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
-      />
-      {onCancel ? (
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={disabled}
-          className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
-        >
-          {t("premier.codeCancel")}
-        </button>
-      ) : null}
-      </div>
-      <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
-        {state.kind === "checking" ? <span className="text-muted-foreground">{t("premier.checking")}</span> : null}
-        {state.kind === "ok" ? (
-          <span className="text-status-green-foreground font-medium">
-            <span aria-hidden>✓ </span>
-            {t("premier.percentOff", { percent: state.percent })}
-          </span>
-        ) : null}
-        {bad ? <span className="text-destructive">{state.message}</span> : null}
-      </p>
-    </div>
   );
 }

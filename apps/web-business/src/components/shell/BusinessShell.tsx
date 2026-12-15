@@ -25,7 +25,7 @@
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
-// MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
+// MESITA-3148's "no colour"): small-caps soft-white labels over Activity and
 // Manage, white rows, the open page a white-20% pill. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
@@ -90,8 +90,8 @@ type ShellPlace = {
   name: string | null;
   photo: string | null;
   role: SeatRole | null;
-  /** MESITA-5865: the place's Manage gate as business-identity-get answered
-   *  it (placeOnboarded), so the menu is right from the first frame. */
+  /** MESITA-5865: whether the place is onboarded as business-identity-get
+   *  answered it (placeOnboarded), so the menu is right from the first frame. */
   onboarded?: boolean;
 };
 
@@ -459,8 +459,8 @@ export function BusinessShell({
       {/* Ink for everyone (MESITA-6555, the phone's menu from
           MESITA-6536, reversing MESITA-3297's staff-only dark rail).
           `.business-rail` swaps the tokens inside the menu only. 288px at
-          every width, the phone's MENU_WIDTH, so the place card's two pills
-          fit their words. From lg the fixed rail; below lg the same menu as a drawer that slides in from
+          every width, the phone's MENU_WIDTH, so the place card's name
+          has room. From lg the fixed rail; below lg the same menu as a drawer that slides in from
           the left (MESITA-6327), out of sight and out of the Tab order when
           closed. */}
       <aside

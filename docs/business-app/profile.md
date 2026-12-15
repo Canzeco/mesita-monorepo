@@ -1,6 +1,6 @@
 # Profile
 
-Profile (`/places/<id>/profile`) is the place editor: what guests see about the place, edited by its team. It is where a single-place owner lands after sign-in. The owner and editors change the place's own fields; Mesita's fields stay Mesita's. Who may edit each field and the profile's data model are [Atlas](../atlas/README.md).
+Profile (`/places/<id>/profile`) is the place editor: what guests see about the place, edited by its team. The claim's Open the profile lands here. The owner and editors change the place's own fields; Mesita's fields stay Mesita's. Who may edit each field and the profile's data model are [Atlas](../atlas/README.md).
 
 ## What it shows
 

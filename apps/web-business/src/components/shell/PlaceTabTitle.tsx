@@ -12,9 +12,9 @@ import { MONITOR_TABS } from "@/lib/routes";
 import { PERIOD_SLOT_ID } from "./HeaderActions";
 
 export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
-  // Onboard is a tab only while its flag is on (MESITA-5597; the guard is in
-  // placeTabFromPathname, MESITA-5661): off, its address is a 404 like any
-  // unknown one, with no header.
+  // Bids and Past bids are tabs only while the `bids` flag is on (the guard
+  // is in placeTabFromPathname, MESITA-5661): off, their address is a 404
+  // like any unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
   if (!tab) return null;

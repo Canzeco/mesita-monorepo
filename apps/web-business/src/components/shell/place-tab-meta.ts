@@ -41,7 +41,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   gifts: { label: "Gifts", icon: GiftIcon },
   // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,
   // Visits, Vouchers, Gifts, Payments, Payouts"; one page called Stripe since
-  // MESITA-4568). Payments' URL stays /money: Offers owns /payments.
+  // MESITA-4568). Its URL stays /money: the Payments page owns /payments.
   // Stripe card charges only since MESITA-4682 (Pato: "just mention the Stripe
   // Payments events"); cash and credit are on Visits.
   // "Card payments" since MESITA-6275, when Offers and Credit became the one

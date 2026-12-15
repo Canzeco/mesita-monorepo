@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Star, X } from "lucide-react";
 import { PillSelect } from "@/components/shell/PerformanceTabs";
-import { cn } from "@/lib/utils";
+import { cn, numberOrNull } from "@/lib/utils";
 import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { day } from "@/lib/format";
 import { usePlaceContext } from "../PlaceContext";
@@ -18,15 +18,6 @@ import { useLanguage } from "@/i18n/useT";
 // MESITA-3393).
 
 type BoxState = "no-link" | "never-synced" | "syncing" | "synced" | "error";
-
-function num(v: unknown): number | null {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string") {
-    const n = Number.parseFloat(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 export function syncSubtitle(input: {
   syncedAt: string | null;
@@ -182,7 +173,7 @@ function storedReviews(raw: unknown): StoredReview[] {
       ? row.text.trim()
       : "";
     if (!quote) continue;
-    const rating = num(row.rating);
+    const rating = numberOrNull(row.rating);
     const when = typeof row.published === "string" ? row.published : row.date;
     const date = typeof when === "string" && when.trim() ? when.trim() : null;
     out.push({ quote, rating, date });

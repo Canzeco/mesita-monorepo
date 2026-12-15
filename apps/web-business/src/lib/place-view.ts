@@ -17,8 +17,8 @@ export const getManagePlace = cache(async (placeId: string) => {
 type StripeView = { canSell: boolean | null; onboarding: OnboardingState };
 
 /**
- * The place's Stripe state AFTER business-payments-get (MESITA-5597 on
- * Onboard; one helper for Offers too since MESITA-5661).
+ * The place's Stripe state AFTER business-payments-get (MESITA-5597,
+ * MESITA-5661), read by Payments.
  * business-place-get reads the STORED Stripe snapshot, and only
  * business-payments-get refreshes it from Stripe. The layout's read starts
  * before that refresh, so right after Stripe's setup (before its webhook

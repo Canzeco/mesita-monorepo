@@ -1,8 +1,8 @@
 "use client";
 
-// The Agreement row and its Sign dialog (MESITA-3589; on the Credit page
-// since MESITA-5460; one component since MESITA-5597, so the Credit page and
-// Onboard's second step draw the same row and sign through the same dialog).
+// The Agreement row and its Sign dialog (MESITA-3589; one component since
+// MESITA-5597, so Payments' management view and its onboarding's second step
+// draw the same row and sign through the same dialog).
 // Signed at an older terms version reads unsigned, "A new version is ready
 // to sign". The owner and Mesita staff sign; the server refuses anyone else,
 // and refuses a signature before Stripe takes payments (MESITA-5577).
@@ -153,7 +153,7 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
           Credit Account
         </h2>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
-            reads the page afresh (the dialog lives on Credit and Onboard). */}
+            reads the page afresh (the dialog lives on Payments). */}
         {contract.text ? (
           <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
             {contract.text}

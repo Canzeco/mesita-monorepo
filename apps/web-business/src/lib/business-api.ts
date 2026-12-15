@@ -40,9 +40,10 @@ export type MyPlace = {
   method: string | null;
   expires_at: string | null;
   decision_note: string | null;
-  /** MESITA-5865: the Manage gate (placeOnboarded) from the server's
-   *  `onboarding.ever_approved_line`, so the menu knows Onboard from Offers
-   *  and Credit from the first frame. A failed or missing read is true. */
+  /** MESITA-5865: placeOnboarded, from the server's
+   *  `onboarding.ever_approved_line`, so the menu knows from the first frame
+   *  whether Payments wears its Complete box. A failed or missing read is
+   *  true. */
   onboarded: boolean;
 };
 
