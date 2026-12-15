@@ -54,7 +54,7 @@
 // Enricher never derived) were steps until then and are ignored on read,
 // never folded.
 
-export type StateBoolChip = "true" | "false" | "?" | "…";
+type StateBoolChip = "true" | "false" | "?" | "…";
 
 /** Chip for a binary State fact. Loading and unknown stay distinct. */
 export function stateBoolChip(
@@ -65,26 +65,12 @@ export function stateBoolChip(
   return value ? "true" : "false";
 }
 
-/** The profile states (web-admin's list, MESITA-6926), in the order the Profile States box prints them.
- *  Verified · Owned · Partnered · Rewards · Mesita Pay · Mesita Credits left
- *  with the MVP First Stage cut (MESITA-2106, MESITA-2115): nobody holds,
- *  proves, pays or redeems yet. Wire key `seeded` stays; the label is Created. */
-export const GENERAL_STATE_FACTS = [
-  { key: "building", label: "Building" },
-  { key: "pulsing", label: "Pulsing" },
-  { key: "enriching", label: "Rebuilding" },
-  { key: "enriched", label: "Built" },
-  { key: "disabled", label: "Disabled" },
-] as const;
-
 /** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
  *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 · 3 reads
  *  Off · Pro · Max (never a multiplier, MESITA-6389). */
-export const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
+const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
 
 export function premierTierChip(tier: number | null | undefined): string {
   if (tier == null) return "?";
   return BOOST_TIER_LABELS[tier] ?? "?";
 }
-
-export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];

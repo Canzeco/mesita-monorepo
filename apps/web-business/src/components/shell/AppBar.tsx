@@ -23,7 +23,7 @@ import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
 /** The Mesita Business listing, with its store buttons (web-landing's /business). */
-export const APP_URL = "https://mesita.ai/business";
+const APP_URL = "https://mesita.ai/business";
 
 export function AppBar({ className }: { className?: string }) {
   const t = useT();

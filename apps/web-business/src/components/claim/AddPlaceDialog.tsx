@@ -25,7 +25,7 @@ import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 
-export type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; code: AddCode };
+type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; code: AddCode };
 
 export function AddPlaceDialog({
   place,

@@ -10,7 +10,7 @@ import { Check } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-export type OnboardingStep = 1 | 2 | 3;
+type OnboardingStep = 1 | 2 | 3;
 
 const KEYS = ["onboarding.signIn", "onboarding.find", "onboarding.prove"] as const;
 

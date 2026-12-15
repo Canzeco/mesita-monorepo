@@ -89,7 +89,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The emails typed in the Add member field: split on commas, spaces and
  *  new lines, lower-cased, each once. */
-export function splitEmails(raw: string): string[] {
+function splitEmails(raw: string): string[] {
   return [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
 }
 

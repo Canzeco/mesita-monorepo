@@ -4,7 +4,7 @@ import { EN_T } from "@/i18n/english";
 /** Stable keys registered via PlaceContext.setSectionDirty. */
 const DIRTY_SECTION_ORDER = ["place", "photos", "profile_photo"] as const;
 
-export type DirtySectionKey = (typeof DIRTY_SECTION_ORDER)[number];
+type DirtySectionKey = (typeof DIRTY_SECTION_ORDER)[number];
 
 // The KEYS are the sections that register a saver (useSectionSaver); the
 // LABELS are what a human reads.

@@ -19,7 +19,7 @@ type CrenupBlock = { at: number; reason?: string | null } | null;
 /** A menu item's nutrition, as Enrich stores it. */
 type MenuNutrition = Record<string, unknown>;
 
-export type PlaceRole = "owner" | "editor" | "viewer" | "superadmin";
+type PlaceRole = "owner" | "editor" | "viewer" | "superadmin";
 
 type Result<T> =
   | { ok: true; data: T }
@@ -396,7 +396,7 @@ function readProfile(value: unknown): ProfileRead | null {
 
 type ReviewFoundFlags = { google_found?: boolean; instagram_found?: boolean; facebook_found?: boolean };
 
-export type ReviewsReloadSource = "sync" | "google" | "google_reviews" | "instagram" | "facebook";
+type ReviewsReloadSource = "sync" | "google" | "google_reviews" | "instagram" | "facebook";
 
 type ReviewsReloadPayload = {
   source: ReviewsReloadSource;

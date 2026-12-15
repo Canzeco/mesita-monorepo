@@ -32,7 +32,7 @@ const WHO = ["Guest name", "Customer no."];
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
 
-export type ExportKind = MonitorKind | "customers" | "views" | "payouts";
+type ExportKind = MonitorKind | "customers" | "views" | "payouts";
 
 /** The rows as the file's text (Bids' export reads it too, MESITA-6544). */
 export function csv(rows: string[][]): string {

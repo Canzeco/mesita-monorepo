@@ -8,7 +8,7 @@ import { usePlaceContext, type PatchResult } from "./PlaceContext";
  * Registers a section's draft dirty flag + discard reset with PlaceContext.
  * Shared by Profile/Menus and Controls cards.
  */
-export function useSectionDirty(
+function useSectionDirty(
   section: string,
   dirty: boolean,
   onDiscard: () => void,

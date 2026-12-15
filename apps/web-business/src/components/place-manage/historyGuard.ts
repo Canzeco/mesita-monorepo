@@ -18,7 +18,7 @@ export type HistoryGuardState = {
   dialogOpen: boolean;
 };
 
-export type HistoryGuardEvent =
+type HistoryGuardEvent =
   | { type: "dirty-on" }
   | { type: "dirty-off" }
   | { type: "popstate" }
@@ -26,7 +26,7 @@ export type HistoryGuardEvent =
 
 /** "drop-sentinel": step back off the entry the trap pushed. The caller does
  *  it only while that entry is still the current one. */
-export type HistoryGuardEffect = "push-sentinel" | "reassert" | "drop-sentinel";
+type HistoryGuardEffect = "push-sentinel" | "reassert" | "drop-sentinel";
 
 export const INITIAL_HISTORY_GUARD: HistoryGuardState = {
   trapping: false,

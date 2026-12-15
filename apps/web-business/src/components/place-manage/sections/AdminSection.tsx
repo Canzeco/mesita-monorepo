@@ -40,7 +40,7 @@ import { formatAbsoluteUtc } from "@/lib/format";
 /** The tab's cards in one full-width column at every width (MESITA-6954,
  *  Pato 2026-12-14: "in general don't use two columns"; a two-column masonry
  *  before, MESITA-5350). The tab's loading.tsx lays its cards out in it too. */
-export const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
+const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
 
 /** `children`: cards the page adds to the same masonry (Verification,
  *  MESITA-3159: "keep the three columns"). */

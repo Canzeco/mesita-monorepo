@@ -69,7 +69,7 @@ export function choiceFromCookieHeader(cookie: string): ConsoleLanguage | null {
 }
 
 /** The catalog one browser language tag maps to, or null when none does. */
-export function languageFromTag(tag: string): ConsoleLanguage | null {
+function languageFromTag(tag: string): ConsoleLanguage | null {
   const base = tag.trim().toLowerCase().split(/[-_]/)[0];
   if (base === "es") return "es-MX";
   if (base === "pt") return "pt-BR";

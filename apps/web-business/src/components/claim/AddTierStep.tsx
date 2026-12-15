@@ -13,7 +13,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 import { AddCodeField, type AddCode } from "./AddCodeField";
 
-export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" };
+const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" };
 // The names on screen come from `add.tiers.name.*` (MESITA-6697); TIER_NAME is
 // the English fallback for other readers.
 

@@ -17,10 +17,10 @@ import { getServerT } from "@/i18n/server";
 import { MonitorCard } from "./MonitorList";
 
 /** The Offers boxes a Monitor page can point at (ids on /places/<id>/payments). */
-export type OffersAnchor = "stripe-account" | "visit-checkout" | "prepaid-vouchers";
+type OffersAnchor = "stripe-account" | "visit-checkout" | "prepaid-vouchers";
 
 /** `line` is a catalog key (MESITA-5832), said in the owner's language. */
-export type CapabilityOffState = { line: "monitor.offStripe" | "monitor.offVouchers"; anchor: OffersAnchor };
+type CapabilityOffState = { line: "monitor.offStripe" | "monitor.offVouchers"; anchor: OffersAnchor };
 
 /** Why a Monitor page has nothing new to show, or null when it is on. */
 export function monitorCapabilityOff(kind: "vouchers" | "payouts", p: PlacePayments): CapabilityOffState | null {

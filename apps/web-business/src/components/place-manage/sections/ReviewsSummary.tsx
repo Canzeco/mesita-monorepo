@@ -203,7 +203,7 @@ const SORTS: { key: ReviewSort; label: string }[] = [
 ];
 
 /** Stored order is Google's; a date that won't parse keeps its stored place. */
-export function sortReviews<T extends { rating: number | null; date: string | null }>(
+function sortReviews<T extends { rating: number | null; date: string | null }>(
   reviews: T[],
   sort: ReviewSort,
 ): T[] {

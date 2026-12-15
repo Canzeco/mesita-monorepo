@@ -95,7 +95,7 @@ export function closedReason(o: CreditLineOption): { key: string; values: Record
 /** The size_locked refusal in the owner's language (MESITA-5956): the server
  *  names the size to hold first (`needs_usd_cents`); the server's English
  *  sentence only when it names none. */
-export function sizeLockedSentence(
+function sizeLockedSentence(
   r: { error: string; extra?: Record<string, unknown> | null },
   usdCents: number | null,
   t: TFunction = EN_T,
@@ -171,11 +171,11 @@ export function shortDay(isoDate: string | null, lng?: string | null): string {
 // attempt()'s "no answer": the server may or may not have acted, so the same
 // request_id is kept and a retry replays it (the EF is idempotent on it).
 
-export type SendResult =
+type SendResult =
   | { ok: true }
   | { ok: false; error: string; code: string | null; extra?: Record<string, unknown> | null };
 
-export type AfterSend = {
+type AfterSend = {
   /** Close the dialog. */
   close: boolean;
   /** Take a fresh request_id for the next send. */

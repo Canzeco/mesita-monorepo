@@ -6,7 +6,7 @@ import type { PaymentSettings, PlacePayments } from "@/lib/business-api";
 
 /** The vouchers Offers lists: Small and Big (Welcome gone for the MVP,
  *  MESITA-6212; Medium off sale, MESITA-6667). */
-export const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
+const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
 
 /** The Stripe Account takes cards in the server's mode (MESITA-3599). */
 export function stripeTakesCards(p: Pick<PlacePayments, "account" | "test_mode">): boolean {
@@ -14,7 +14,7 @@ export function stripeTakesCards(p: Pick<PlacePayments, "account" | "test_mode">
 }
 
 /** Accept Prepayments reads On: both keys on and the Stripe Account takes cards. */
-export function prepaymentsOn(settings: PaymentSettings, takesCards: boolean): boolean {
+function prepaymentsOn(settings: PaymentSettings, takesCards: boolean): boolean {
   return Boolean(settings.prepayments && settings.stripe_payments && takesCards);
 }
 

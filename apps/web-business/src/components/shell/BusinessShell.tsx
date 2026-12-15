@@ -85,7 +85,7 @@ import { cn } from "@/lib/utils";
 /** The side menu's id, for the phone menu button's aria-controls. */
 const MENU_ID = "business-menu";
 
-export type ShellPlace = {
+type ShellPlace = {
   id: string;
   name: string | null;
   photo: string | null;
@@ -96,7 +96,7 @@ export type ShellPlace = {
 };
 
 /** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
-export type AccountFace = { photo: string | null; initials: string };
+type AccountFace = { photo: string | null; initials: string };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
 type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: AccountFace };

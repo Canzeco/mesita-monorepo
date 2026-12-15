@@ -15,7 +15,7 @@ import { placeIdFromPathname } from "@/lib/routes";
 import { shellPlaceStatus } from "@/lib/shell-place-check";
 import { paymentsOn } from "@/lib/onboarding";
 
-export type NamedPlace = { id: string; name: string | null; photo: string | null };
+type NamedPlace = { id: string; name: string | null; photo: string | null };
 
 /** MESITA-3384: the open place's Stripe account cannot charge yet, so the menu
  *  draws one quiet dot on Payments. Set only by the place layout, which read
@@ -117,7 +117,7 @@ export function forgetShellPlace(id: string) {
 }
 
 /** The place the open page shows, or null. */
-export function useShellPlace(): NamedPlace | null {
+function useShellPlace(): NamedPlace | null {
   return useSyncExternalStore(subscribe, () => current, () => null);
 }
 
@@ -215,7 +215,7 @@ export function markOnboarded(id: string, onboarded: boolean) {
 /** Whether this place's money pages are locked (MESITA-6729): the server said
  *  Stripe does not charge or the Credit Account is unsigned. Payments' fresh
  *  "Stripe charges" (markStripeReady) wins over the layout's older read. */
-export function paymentsLocked(placeId: string | null): boolean {
+function paymentsLocked(placeId: string | null): boolean {
   if (!placeId) return false;
   const a = paymentsAnswer.get(placeId);
   if (!a) return false;
@@ -223,7 +223,7 @@ export function paymentsLocked(placeId: string | null): boolean {
 }
 
 /** The server's payments steps for this place (MESITA-6729). */
-export function markPayments(id: string, stripe: boolean | null, signed: boolean | null) {
+function markPayments(id: string, stripe: boolean | null, signed: boolean | null) {
   const was = paymentsAnswer.get(id);
   if (was?.stripe === stripe && was?.signed === signed) return;
   paymentsAnswer.set(id, { stripe, signed });

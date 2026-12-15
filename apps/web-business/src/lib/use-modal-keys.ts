@@ -25,12 +25,12 @@ const FOCUSABLE = [
 ].join(",");
 
 /** The box's controls a Tab can reach, in document order. */
-export function focusables(box: HTMLElement): HTMLElement[] {
+function focusables(box: HTMLElement): HTMLElement[] {
   return Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.hasAttribute("inert") && el.getAttribute("aria-hidden") !== "true");
 }
 
 /** Where Tab goes inside the box: null when the browser's own move is right. */
-export function nextFocus(items: readonly HTMLElement[], active: Element | null, back: boolean, inside: boolean): HTMLElement | null {
+function nextFocus(items: readonly HTMLElement[], active: Element | null, back: boolean, inside: boolean): HTMLElement | null {
   if (items.length === 0) return null;
   const first = items[0];
   const last = items[items.length - 1];

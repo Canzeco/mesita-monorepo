@@ -17,7 +17,7 @@ import { usePaymentsLocked } from "@/lib/shell-place";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-export function SetUpPaymentsPanel({ placeId }: { placeId: string }) {
+function SetUpPaymentsPanel({ placeId }: { placeId: string }) {
   const t = useT();
   return (
     <div className="bg-card border-border flex flex-col items-center gap-4 rounded-2xl border px-6 py-16 text-center">

@@ -12,7 +12,7 @@ export function rovingStop<T>(options: readonly T[], checked: T | null | undefin
 }
 
 /** Where a key moves the pick, or null when the key is not the group's. */
-export function rovingNext<T>(options: readonly T[], from: T | null | undefined, key: string, enabled: (o: T) => boolean = () => true): T | null {
+function rovingNext<T>(options: readonly T[], from: T | null | undefined, key: string, enabled: (o: T) => boolean = () => true): T | null {
   const open = options.filter(enabled);
   if (open.length === 0) return null;
   if (key === "Home") return open[0];

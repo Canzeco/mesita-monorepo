@@ -20,7 +20,7 @@ import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
 import { type Ledger, readLedger } from "@/lib/payments-ledger";
 import type { SeatRole } from "@/lib/roles";
 
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
+type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
 function fail(r: { error: string; code: string | null }): { ok: false; error: string; code: string | null } {
   return { ok: false, error: r.error, code: r.code };
@@ -46,7 +46,7 @@ export type MyPlace = {
   onboarded: boolean;
 };
 
-export type Identity = {
+type Identity = {
   email: string | null;
   phone: string | null;
   isSuperAdmin: boolean;
@@ -215,7 +215,7 @@ export async function addCodesOn(): Promise<boolean> {
   return r.ok && r.data.on === true;
 }
 
-export type PaidAddStart =
+type PaidAddStart =
   | { kind: "checkout"; url: string; rowId: string }
   | { kind: "exists"; placeId: string; building: boolean }
   | { kind: "free" };
@@ -254,7 +254,7 @@ export async function startPaidAdd(input: {
   return { ok: false, error: "The payment didn't start.", code: null };
 }
 
-export type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
+type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
 
 /** One paid add's status, moved along; `cancel`: Checkout's cancel return. */
 export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<{ status: PaidAddStatus; placeId: string | null; building: boolean; name: string | null }>> {
@@ -394,7 +394,7 @@ export async function setMemberRole(placeId: string, managerId: string, role: In
 }
 
 /** What a join link shows its signed-in reader (MESITA-6944). */
-export type JoinInvite = {
+type JoinInvite = {
   state: "joined" | "other_account" | "ended";
   place_id: string;
   place_name: string | null;
@@ -691,7 +691,7 @@ export async function openPremierPortal(returnUrl: string): Promise<Result<{ url
 
 // ── Claim requests (Mesita staff) ────────────────────────────────────────────
 
-export type OwnerView = {
+type OwnerView = {
   id: string;
   consumer_id: string;
   name: string | null;
@@ -1326,7 +1326,7 @@ export async function getBids(placeId: string, before: BidCursor = null, period?
 /** What Accept answered. `unknown`: a 500 or no answer, so the money may or
  *  may not have moved; the screen reads the list again until it settles,
  *  never shows a failure it does not know. */
-export type AcceptAnswer =
+type AcceptAnswer =
   /** `won`: the answer carried the won bid; false (bid null) reads the list again. */
   | { outcome: "accepted"; won: boolean }
   | { outcome: "processing"; message: string }

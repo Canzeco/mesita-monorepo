@@ -14,7 +14,7 @@ import { moneyState } from "@mesita/place-profile";
 import type { PaymentSettings, PlacePayments } from "@/lib/business-api";
 
 /** A failed call as attempt() and the Result-style doors answer it. */
-export type Failed = { ok: false; error: string; code?: string | null };
+type Failed = { ok: false; error: string; code?: string | null };
 
 /** A refusal is the server's answer (it holds a code); no code, or 500
  *  `internal`, leaves the outcome unknown. */
@@ -23,7 +23,7 @@ export const refused = (r: { code?: string | null }): boolean => !!r.code && r.c
 /** How a switch's save ended: the settings the server saved, the server's
  *  read showing the switch already where it was asked to be, or the sentence
  *  to show. */
-export type SwitchOutcome = { ok: true; settings: PaymentSettings } | { ok: true; settings: null } | { ok: false; error: string };
+type SwitchOutcome = { ok: true; settings: PaymentSettings } | { ok: true; settings: null } | { ok: false; error: string };
 
 /**
  * Saves one switch: `save` is the one-key call, `read` the page's refetch

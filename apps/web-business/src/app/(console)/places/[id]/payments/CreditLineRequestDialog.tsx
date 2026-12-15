@@ -160,7 +160,7 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
 }
 
 /** The unsigned Credit Account, signed by "Sign and send" before the request. */
-export type SignFirst = {
+type SignFirst = {
   /** The agreement's text; null when it could not be read (then no sending). */
   text: string | null;
   /** Signs it: null when signed, else the server's sentence. */

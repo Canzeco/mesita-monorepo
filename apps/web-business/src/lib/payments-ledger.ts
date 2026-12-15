@@ -3,11 +3,11 @@
 // is the server's: the page adds nothing up and never works out a fee. A
 // Stripe fee Stripe has not reported yet is null and reads "—".
 
-export type LedgerKind = "bill" | "voucher" | "bid";
+type LedgerKind = "bill" | "voucher" | "bid";
 export type LedgerPeriod = "day" | "week" | "month";
-export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
+const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
 
-export type LedgerSum = {
+type LedgerSum = {
   count: number;
   sales_cents: number;
   stripe_fee_cents: number;

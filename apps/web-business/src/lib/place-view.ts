@@ -14,7 +14,7 @@ export const getManagePlace = cache(async (placeId: string) => {
 });
 
 /** What business-place-get says about Stripe: `canSell` is `onboarding.stripe_ready`. */
-export type StripeView = { canSell: boolean | null; onboarding: OnboardingState };
+type StripeView = { canSell: boolean | null; onboarding: OnboardingState };
 
 /**
  * The place's Stripe state AFTER business-payments-get (MESITA-5597 on
