@@ -29,7 +29,7 @@
 //                switch says (MESITA-5608): one purchase, one PaymentIntent.
 //                Two tries of one tap that read the switch differently send
 //                two bodies under it; Stripe refuses the second (400
-//                idempotency_error) and voucher-card.ts reads that as "in
+//                idempotency_error) and voucher-card-gates.ts reads that as "in
 //                progress", releasing nothing. The try that owns the
 //                PaymentIntent checks it against the rows once they name it
 //                (chargeFollowsRows) and before it can take money; the same

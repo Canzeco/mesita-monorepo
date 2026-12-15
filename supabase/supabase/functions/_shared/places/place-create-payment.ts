@@ -69,7 +69,7 @@
 // only works when buying the place, adding the place, not when upgrading
 // subscription of a place that has already being added"): Standard and
 // Premier at add take it; an upgrade or renewal of a place already added refuses
-// it (premier/subscription-checkout.ts, `partner_codes_off`). On a
+// it (premier/subscription-start.ts, `partner_codes_off`). On a
 // subscription add the 20% comes off the FIRST invoice only: the lines stay at
 // their list prices (the yearly line is the plan's own recurring price) and a
 // `duration: once` coupon for the discount, made for this row alone

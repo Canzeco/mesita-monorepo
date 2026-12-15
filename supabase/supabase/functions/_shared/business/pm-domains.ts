@@ -9,7 +9,7 @@
 // is hosted.
 //
 // Three callers, one module:
-//   - connect-events.ts, account.updated with charges_enabled: registers,
+//   - connect-event-dispatch.ts, account.updated with charges_enabled: registers,
 //     after the account snapshot write, never blocking it;
 //   - consumer-express-pay-setup: while a wallet's stamp is null, checks
 //     (and registers) at most once every 6 hours per account, inside 1.5 s;

@@ -37,7 +37,7 @@
 //
 // MESITA-6462, behind the `premier_subscriptions` flag (off until the webhook
 // handlers, MESITA-6463, land): on, this door sells Premier as a yearly Stripe
-// subscription instead (_shared/premier/subscription-checkout.ts): a
+// subscription instead (_shared/premier/subscription-start.ts): a
 // pending_checkout reservation in premier_subscriptions first, then a Checkout
 // in mode subscription with the stored yearly Price. Body adds price_key?
 // ("default" only). Answers { ok: true, url, mode: "subscription", flow_id,
