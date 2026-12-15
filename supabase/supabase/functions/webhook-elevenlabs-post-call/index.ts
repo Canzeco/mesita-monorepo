@@ -35,11 +35,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
+import { cleanConversationId } from "../_shared/reservations/reservation-call-outcome.ts";
 import {
-  cleanConversationId,
   INITIATION_FAILURE,
   readConversation,
-} from "../_shared/reservations/reservation-call-outcome.ts";
+} from "../_shared/reservations/call-result.ts";
 import {
   applyPostCallEvent,
   postCallGate,

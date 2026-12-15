@@ -16,11 +16,10 @@ import {
 import {
   applyCallResult,
   decideLegOutcome,
-  INITIATION_FAILURE,
   type OutcomeStore,
-  type OutcomeTicket,
-  readConversation,
 } from "./reservation-call-outcome.ts";
+import { INITIATION_FAILURE, readConversation } from "./call-result.ts";
+import type { OutcomeTicket } from "./call-outcome-legs.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
 import { RETRY_SEED } from "./reservations-config.ts";
 import { staleRunReply } from "./agent-tools.ts";

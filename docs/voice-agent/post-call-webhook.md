@@ -14,7 +14,7 @@ The spec is `_shared/reservations/reservationist/post-call-webhook.ts`: this pro
 
 ## What the function accepts
 
-`verify_jwt` is off, because ElevenLabs holds no Supabase token; the gate is ElevenLabs' HMAC signature (`ElevenLabs-Signature: t=<secs>,v0=<hex>` over `<t>.<raw body>`). In order:
+`verify_jwt` is off, because ElevenLabs holds no Supabase token; the gate is ElevenLabs' HMAC signature (`ElevenLabs-Signature: t=<secs>,v0=<hex>` over `<t>.<raw body>`, checked in `_shared/reservations/call-signature.ts`). In order:
 
 1. A non-POST answers 405 with `door`, the version (`POST_CALL_DOOR_VERSION`) the deploy script waits for. A body over 5 MB answers 413.
 2. No signature header, or a malformed one, answers 400 before anything is read.

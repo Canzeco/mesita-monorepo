@@ -8,21 +8,19 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   applyCallResult,
   decideLegOutcome,
+  type OutcomeStore,
+} from "./reservation-call-outcome.ts";
+import {
   GIVE_UP,
   giveUp,
   hadUnreadCall,
-  inFlightStep,
   INITIATION_FAILURE,
-  type OutcomePlace,
-  type OutcomeStore,
-  type OutcomeTicket,
-  owedCallStep,
   readConversation,
-  reaperTakes,
-  signElevenPayload,
   unreadCallNote,
-  verifyElevenSignature,
-} from "./reservation-call-outcome.ts";
+} from "./call-result.ts";
+import { type OutcomePlace, type OutcomeTicket } from "./call-outcome-legs.ts";
+import { inFlightStep, owedCallStep, reaperTakes } from "./call-outcome-sweep.ts";
+import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
