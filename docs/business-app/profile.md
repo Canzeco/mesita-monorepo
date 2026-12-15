@@ -4,7 +4,9 @@ Profile (`/places/<id>/profile`) is the place editor: what guests see about the 
 
 ## What it shows
 
-One box at a time, picked by a row of pills under the header (MESITA-6781; one black select on a phone): **Basics** (name, family and tags pickers and the other descriptive fields), **Photos** (the gallery and the **Profile picture**), **Location**, **Hours**, **Links** and **Reviews**. Every box stays mounted, so moving between them keeps the draft, and an address ending in a box's `#id` opens it. Profile has no read of its own: the place layout's `business-place-get` gates and fills it. Hours names the place's timezone under its title.
+One box at a time, picked by a row of pills under the header (MESITA-6781; one black select on a phone): **Basics**, **Photos** (the gallery and the **Profile picture**), **Location**, **Hours**, **Links** and **Reviews**. Every box stays mounted, so moving between them keeps the draft, and an address ending in a box's id (`#basics`, `#photos`, `#location`, `#hours`, `#links`, `#reviews`) opens it. Profile has no read of its own: the place layout's `business-place-get` gates and fills it.
+
+In the code, `PlaceSection.tsx` holds the pills and mounts one `Profile*Card.tsx` per box; the draft and its save are `usePlaceForm.ts`, and the form's model (days, link fields, the patch each box sends) is `profile-form.ts`, all under `components/place-manage/sections/`.
 
 **Preview** is a button in the header that opens the guest place inside a phone frame, drawn by `packages/place-profile`, the same module as the guest place screen; its buttons are drawn but do nothing. Notes on it say what is still being filled in and that unsaved edits are not shown. `/places/<id>/preview` redirects to Profile.
 
@@ -13,6 +15,14 @@ One box at a time, picked by a row of pills under the header (MESITA-6781; one b
 One save bar holds **Discard** and **Save changes** for the whole page. The save calls `business-place-update`, which runs the shared `_shared/places/place-update-apply.ts` (the same code the admin and guest doors use). An owner's or editor's save may touch only the place's own fields; a field Mesita sets is refused with `not_owner_field`, never silently dropped. Mesita staff write as the admin console does.
 
 Unsaved edits are guarded: Back asks about them, the tab asks before it closes, and any in-app link that leaves the place opens the discard dialog first (links to the place's other pages pass, since the draft stays loaded). A request that gets no answer shows an error and unlocks the page.
+
+## Basics
+
+Six rows: **Google name**, **Google price** (the `$` level with its name and price band) and **Google category** are Google's and read-only; **Mesita families**, **Mesita presentation** (with a count of its characters against the limit) and **Mesita tags** are the team's to edit. An edited family, presentation or tags list stays the team's through every Enrich; the row then says "Enrich keeps it" beside a **Reset** that hands it back to the next Enrich at once (no Save needed). A save sends only the Basics fields that changed, so an untouched field stays Enrich's.
+
+## Location
+
+Read-only: the **Google address**, the **Google Place ID**, the **Mesita zone** (inferred by Create and every Enrich) and a Google map of the place's point.
 
 ## Photos
 
@@ -26,13 +36,13 @@ The round photo guests see beside the place's name, and the photo on the menu's 
 
 ## Hours
 
-Hours keeps every range of a day; each later shift can be edited or removed. A half-typed time blocks the save instead of closing the day.
+One row per day, Monday to Sunday, in the place's local time; the box's subtitle names the timezone ("America/Monterrey (CST)"). Each day has an **Open** switch: off reads Closed, and turning a day back on with no times kept fills 09:00 to 21:00. Hours keeps every range of a day; each later shift can be edited or removed, but the page cannot add one. A half-typed time blocks the save instead of closing the day.
 
 ## Links and reviews
 
-The **Links** box has one row per link, the field with its number under it and Open at the right: Google Maps the rating and review count, Instagram and Facebook the followers; a missing number reads "—". Saving a changed Instagram or Facebook link starts a reviews update in the background.
+The **Links** box has one row per link, in this order: Website, Instagram, Facebook, WhatsApp, Google Maps, Uber Eats, OpenTable, Foursquare, then Phone. Each row has the field, a number under it where the link earns one, and Open at the right once it holds a value. The numbers: Google Maps the rating and review count, Instagram and Facebook the followers, Foursquare its popularity score; with no number stored, the line is left out. Google Maps and Foursquare are filled by Mesita and read-only. WhatsApp and Phone take a number with a country picker (WhatsApp is stored as a `wa.me` link). An Uber Eats store link or an OpenTable restaurant link on the service's own domain is named beside Open. Saving a changed Instagram or Facebook link starts a reviews update in the background, at most once per place in ten minutes.
 
-**Reviews** is the last box, read-only, for the whole team. It shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
+**Reviews** is the last box, read-only, for the whole team. It shows the three newest reviews; **See all reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
 
 ## Building
 

@@ -682,7 +682,7 @@ function SubscriptionCard({
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-semibold tracking-tight">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</h3>
+          <h3 className="font-display text-xl font-semibold tracking-tight">{t("premier.sub.title", { plan: LEVEL_NAME[sub.tier] })}</h3>
           <p className="mt-1 text-sm">
             {date ? <span className="font-semibold">{t(sub.renews ? "premier.sub.renewsOn" : "premier.sub.endsOn", { date })}</span> : null}
           </p>
