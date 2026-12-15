@@ -7,7 +7,8 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { BILL_COLUMNS, type BillRow, liveBillTopic, staffBillView } from "./pay-bill.ts";
+import { BILL_COLUMNS, type BillRow, liveBillTopic } from "./pay-bill.ts";
+import { staffBillView } from "./pay-bill-view.ts";
 import { billTopic } from "../core/realtime.ts";
 import type { PayBillGrace } from "../wallet/money-config.ts";
 

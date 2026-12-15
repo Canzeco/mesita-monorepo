@@ -23,7 +23,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
-import { readPayBillOff } from "../_shared/bills/pay-bill.ts";
+import { readPayBillOff } from "../_shared/bills/pay-bill-refusals.ts";
 import { checkoutOk } from "../_shared/bills/pay-places.ts";
 
 serveJson("consumer-pay-place-name-get", async (req) => {

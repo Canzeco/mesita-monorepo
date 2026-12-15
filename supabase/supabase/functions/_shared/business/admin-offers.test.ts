@@ -8,7 +8,7 @@ import { type AccountRow } from "./payments.ts";
 import { type PaymentSettings, settingsFromRow } from "./payments-settings.ts";
 import { offerFrom } from "../wallet/vouchers.ts";
 import { buyRefusal } from "../wallet/voucher-open.ts";
-import { payBillOff } from "../bills/pay-bill.ts";
+import { payBillOff } from "../bills/pay-bill-refusals.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a5557";

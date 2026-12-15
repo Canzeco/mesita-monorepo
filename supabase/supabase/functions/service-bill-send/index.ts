@@ -16,7 +16,9 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billRefusal, billStaff, ownBillRefusal, readCents } from "../_shared/bills/pay-bill.ts";
+import { readCents } from "../_shared/bills/pay-bill-input.ts";
+import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
+import { billRefusal } from "../_shared/bills/pay-bill-refusals.ts";
 
 serveJson("service-bill-send", async (req) => {
   const ctx = openRequest(req);

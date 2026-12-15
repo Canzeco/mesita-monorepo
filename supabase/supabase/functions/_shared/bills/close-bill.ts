@@ -5,7 +5,9 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { callTabRpc } from "./tab.ts";
-import { billRefusal, type BillRow, endTicket } from "./pay-bill.ts";
+import type { BillRow } from "./pay-bill.ts";
+import { endTicket } from "./pay-bill-end.ts";
+import { billRefusal } from "./pay-bill-refusals.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";

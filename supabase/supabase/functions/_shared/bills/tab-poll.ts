@@ -11,7 +11,8 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";
 import { prepayTip } from "./prepay-tip.ts";
 import { billAsTab, callTabRpc, guestTabView, hashTabToken, mintTabToken, readBillParts, tabUrl } from "./tab.ts";
-import { billState, billTicket, endTicket, readBill } from "./pay-bill.ts";
+import { billState, billTicket, readBill } from "./pay-bill.ts";
+import { endTicket } from "./pay-bill-end.ts";
 
 /** Cash Payments as a bill that is already open reads it (MESITA-5647).
  *  Mesita's Pay Bill switch (`admin_pay_off`, MESITA-5557) stops a bill being

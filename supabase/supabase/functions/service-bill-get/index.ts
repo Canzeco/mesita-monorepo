@@ -33,7 +33,10 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readPayBillGrace } from "../_shared/wallet/money-config.ts";
-import { awayBill, billStaff, liveBillTopic, readBill, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
+import { liveBillTopic, readBill } from "../_shared/bills/pay-bill.ts";
+import { staffBillView } from "../_shared/bills/pay-bill-view.ts";
+import { billStaff } from "../_shared/bills/pay-bill-staff.ts";
+import { awayBill, seeBill } from "../_shared/bills/pay-bill-end.ts";
 
 serveJson("service-bill-get", async (req) => {
   const ctx = openRequest(req);
