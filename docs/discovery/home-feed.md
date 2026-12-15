@@ -13,7 +13,7 @@ Home's list of places is the **Catalog pipeline**: every ready Mesita place, ran
 
 `POST { lat, lng, rankMode, familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`. Any request without `fill` is a rank.
 
-- `rankMode` is `nearby` or `popular`; absent reads as `popular`. While Home is one list both rank with the Places lanes, so the two answers differ only in the first-screen pool below. Anything else is 400 `rank_mode_invalid`, before any read.
+- `rankMode` is `nearby`, `popular` or `city` ([A picked city](#a-picked-city)); absent reads as `popular`. While Home is one list both rank with the Places lanes, so the two answers differ only in the first-screen pool below. Anything else is 400 `rank_mode_invalid`, before any read.
 - No point is 400 `location_required`: a product rule, not a data limit.
 - `shuffleSeed` is an integer 0 to 4,294,967,295, one per reload and mode; absent draws one, echoed as `seed`. Anything else is 400 `shuffle_seed_invalid`.
 - `seedLat` and `seedLng` are the point the seed was made at; while the guest stays within 300 m of it, that point ranks, so small moves do not reshuffle the list.
@@ -54,7 +54,7 @@ Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonu
 **The server stores no feed.** Every rank is computed fresh from the point and the live config, then shuffled with the request's seed (`shuffleWeaves`, `cutAtWeave` in `pipeline-signals-weave.ts`):
 
 1. Cut the order at 1,000 ids on a weave boundary (the first weave is always kept).
-2. **The first-screen pool** (`POOL_WEAVES`: 1 weave for `nearby`, which the phone asks, 3 for `popular`) puts places this guest has not been shown first, then the seen ones, each group shuffled by the feed's Temperature. The Pro and Max places rotate evenly among the pool's ad slots.
+2. **The first-screen pool** (`POOL_WEAVES`: 1 weave for `nearby`, which the phone asks, 3 for `popular`) puts places this guest has not been shown first, then the seen ones, each group shuffled by the feed's Temperature. The Premier places (and old Max days) rotate evenly among the pool's ad slots.
 3. Every later weave's organic places shuffle in place.
 
 **Ad slots never move.**

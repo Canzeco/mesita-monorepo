@@ -5,7 +5,7 @@ Nothing guest-facing exists for events. There is no events table, no Edge Functi
 ## Things that sound related but are not
 
 - **Home's Social chip** is live, but it is the members' feed of likes and views, not happenings at a place ([Social](../social/README.md)).
-- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the feed's length and the likes ranking, not events.
+- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the members' feed's length, its distance and recency ranking, and the likes ranking, not events.
 - **Discovery's signals score the place**, not what it is doing tonight. If events are ever read, they arrive through that Mesita Social Search source, not as a new signal ([Discovery](../discovery/README.md)).
 
 ## The word "event" is already used in engineering
@@ -21,7 +21,7 @@ These uses stay, and none of them is a guest happening. Guest copy never calls a
 
 ## Nightlife is already places
 
-The catalog sees nightlife as kinds of place, not as happenings. `night_club`, `dance_hall`, `live_music_venue`, `comedy_club` and `karaoke` (also Bar) are Google categories mapped to the Club family (slug `night_out`) in `_shared/places/catalog-families.ts`. `event_venue` maps to the leftover `undefined` family, so no guest rail shows it. Those describe what a place is; an event is something that place is doing tonight ([Families](../families/README.md)).
+The catalog sees nightlife as kinds of place, not as happenings. `night_club`, `dance_hall`, `live_music_venue`, `comedy_club` and `karaoke` (also Bar) are Google categories mapped to the Club family (slug `night_out`) in `_shared/places/catalog-families-dictionary.ts`. `event_venue` maps to the leftover `undefined` family, so no guest rail shows it. Those describe what a place is; an event is something that place is doing tonight ([Families](../families/README.md)).
 
 ## Scope
 

@@ -50,7 +50,7 @@ Both gates live in `_shared/discovery/area-score.ts` and are pushed down into th
 
 Families are the guest's words for kinds of place, and Discovery reads them in two ways: the Family gate (a chip narrows a feed) and the Chat Agent's intent (the model picks families from the same list). The list and its order are `CATALOG_FAMILY_FACTS`: Restaurants, Coffee, Bar, Breakfast, Brunch, Dinner, Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert, Club, Fun, Casino. Some stored slugs differ from their labels (Bar is `drinks`, Quick `quick_bite`, Dessert `sweet`, Club `night_out`).
 
-What sits in no family is not a Mesita place: gyms, courts, studios, salons, barbers and tattoo shops (`NO_FAMILY_TYPES` in `_shared/places/catalog-families.ts`), and every hotel, shop, office, service and transit type. How a place gets its families, and the family dictionary, is [Families](../families/README.md).
+What sits in no family is not a Mesita place: gyms, courts, studios, salons, barbers, tattoo shops and public places nobody runs, such as parks and plazas (`NO_FAMILY_TYPES` in `_shared/places/catalog-families-excluded.ts`), the venues that are not a table (`RETIRED_RAIL_TYPES`, beside it), and every hotel, shop, office, service and transit type. How a place gets its families, and the family dictionary, is [Families](../families/README.md).
 
 ## Always-on rules
 

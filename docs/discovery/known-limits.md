@@ -15,7 +15,7 @@ What Discovery does not do today, and the traps an operator or a developer meets
 
 ## Pipelines
 
-- **Deep and the Chat Agent are unreachable** by guests: Ask AI on the phone's Search bar shows a "coming soon" window ([Chat agent](../chat-agent/README.md)).
+- **Deep and the Chat Agent are unreachable** by guests: neither the phone's Search bar nor mesita.ai's has an Ask AI button any more ([Chat agent](../chat-agent/README.md)).
 - **Deep's kNN** runs in Postgres over every gated place (`deep_knn`), an exact distance sort with no pool cap.
 - **The Chat Agent's area read** (`areaMesitaPlaces`, `area-chat.ts`) walks the whole 15 km box by id, up to 10 pages of 1,000 rows (`CATALOG_SCAN_PAGES_MAX`, `CATALOG_SCAN_PAGE` in `area-read.ts`), then ranks in TypeScript. The Map and Home rank in SQL with no row cap.
 - **The Chat Agent's intent has no time of day** and no "open now"; it names Mesita places only.
