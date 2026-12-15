@@ -210,7 +210,7 @@ export const CATALOG_LINES = catalogLines(MONEY_CURRENCY);
 
 /** The connected account's currency, from its country: Stripe's default
  *  currency is not stored, and a MX account settles in pesos. */
-export function accountCurrency(account: AccountRow | null): string | null {
+function accountCurrency(account: AccountRow | null): string | null {
   return currencyForCountry(account?.account_country);
 }
 
@@ -362,7 +362,6 @@ export async function readCreditRoom(admin: SupabaseClient, placeId: string, cur
 // ── Buying ─────────────────────────────────────────────────────────────────
 
 export type BuyRefusal = { ok: false; status: number; code: MoneyCode; error: string; url?: string; detail?: Record<string, unknown> };
-export type BuyOk = { ok: true; url: string; purchase_id: string };
 
 export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string }> = {
   off: { code: "not_available", error: "This place does not sell that voucher" },

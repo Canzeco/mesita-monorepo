@@ -27,17 +27,10 @@ export const PLACE_NOTES_MAX_CHARS = 1200;
  *  ending of a call carry what matters. */
 const TRANSCRIPT_MAX_CHARS = 12_000;
 
-export const PLACE_NOTES_HEADINGS = [
-  "Mesas",
-  "Reglas para reservar",
-  "Cómo contactarlos",
-  "Otros",
-] as const;
-
 /** What a model answers when the call taught nothing new. */
-export const NO_CHANGE = "SIN_CAMBIOS";
+const NO_CHANGE = "SIN_CAMBIOS";
 
-export const PLACE_NOTES_SYSTEM = [
+const PLACE_NOTES_SYSTEM = [
   `Mantienes las notas de Mesita sobre cómo UN restaurante maneja sus reservaciones. Un agente de voz las lee antes de cada llamada con ese restaurante para no repetir preguntas.`,
   `Recibes las notas actuales y la transcripción de la llamada más reciente con el restaurante. Devuelve las notas COMPLETAS, reescritas: un resumen de todo lo aprendido, nunca una bitácora de llamadas.`,
   `Reglas:`,
@@ -81,7 +74,7 @@ export function transcriptText(transcript: unknown): string {
 }
 
 /** The user message of the rewrite. */
-export function rewritePrompt(currentNotes: string, transcript: string): string {
+function rewritePrompt(currentNotes: string, transcript: string): string {
   return [
     `NOTAS ACTUALES:`,
     currentNotes.trim() || "(todavía no hay notas)",

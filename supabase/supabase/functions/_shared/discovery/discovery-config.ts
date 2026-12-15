@@ -236,7 +236,7 @@ export const DEFAULT_RECIPES: Recipes = {
 };
 
 /** A lane's batch when a caller's row has none (MESITA-4517). */
-export const LANE_BATCH_DEFAULT = 10;
+const LANE_BATCH_DEFAULT = 10;
 export const LANE_BATCH_MIN = 1;
 /** 50: a weave (a lane plus Premier) stays within one 100-id fill. */
 export const LANE_BATCH_MAX = 50;
@@ -504,7 +504,7 @@ const roundTo = (v: number, decimals: number) => {
   return Math.round(v * f) / f;
 };
 
-export function normalizeSocialConfig(raw: unknown): SocialConfig {
+function normalizeSocialConfig(raw: unknown): SocialConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
   const likes = (k: SocialLikesKey) =>
     Math.round(num(r[k], DEFAULT_SOCIAL[k], SOCIAL_LIKES_BOUNDS[k].min, SOCIAL_LIKES_BOUNDS[k].max));
@@ -731,12 +731,12 @@ export function chatPromptError(raw: unknown): string | null {
   return null;
 }
 
-export function normalizeChatPrompt(raw: unknown): string {
+function normalizeChatPrompt(raw: unknown): string {
   if (typeof raw !== "string") return "";
   return raw.slice(0, CHAT_PROMPT_MAX);
 }
 
-export function normalizeGeneralConfig(raw: unknown): GeneralConfig {
+function normalizeGeneralConfig(raw: unknown): GeneralConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
     requireActive: bool(r.requireActive, DEFAULT_GENERAL.requireActive),

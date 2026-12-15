@@ -28,7 +28,7 @@ export type OpenPayment = {
 /** How long an in-app PaymentIntent may sit unfinished (a 3-D Secure
  *  challenge the guest left) before the cron cancels it and frees the
  *  credit it held. */
-export const PI_TTL_MS = 10 * 60_000;
+const PI_TTL_MS = 10 * 60_000;
 
 export type PaymentSettleOutcome = "paid" | "already_paid" | "pending" | "expired" | "mismatch" | "late_completion";
 

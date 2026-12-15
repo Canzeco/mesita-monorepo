@@ -5,7 +5,7 @@ export type CallRow = { cost: number; seconds: number };
 
 /** ElevenLabs list prices (USD a month, credits a month) — used only when the
  *  subscription read carries no invoice to divide. */
-export const PLAN_LIST_PRICES: Record<string, { usd: number; credits: number }> = {
+const PLAN_LIST_PRICES: Record<string, { usd: number; credits: number }> = {
   starter: { usd: 5, credits: 30_000 },
   creator: { usd: 22, credits: 100_000 },
   pro: { usd: 99, credits: 500_000 },

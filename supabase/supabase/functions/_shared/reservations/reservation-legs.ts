@@ -93,7 +93,7 @@ export function legDynamicVariables(
  * "mañana" into a date from this, not from the UTC clock (which is a day ahead
  * of Mexico City after 18:00).
  */
-export function todayLocal(zone: string | undefined, now: Date = new Date()): string {
+function todayLocal(zone: string | undefined, now: Date = new Date()): string {
   const z = zone || DEFAULT_ZONE;
   return `${esDate(now.toISOString(), z)} (${zoneDay(now, z)})`;
 }

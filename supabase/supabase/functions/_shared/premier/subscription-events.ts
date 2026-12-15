@@ -61,7 +61,7 @@ import { resumeOtherCollection } from "./keep-collection.ts";
 import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND, type PremierTakeOverSender } from "./subscription-notices.ts";
 
 /** A reservation past its Checkout's expiry by this much is the cron's. */
-export const SETTLE_GRACE_MS = 5 * 60 * 1000;
+const SETTLE_GRACE_MS = 5 * 60 * 1000;
 /** An `unknown` row this old is reconciled by the cron. */
 export const UNKNOWN_AFTER_MS = 2 * 60 * 1000;
 
@@ -92,7 +92,7 @@ function metaOf(obj: unknown): Obj {
   return ((obj as Obj | null | undefined)?.metadata ?? {}) as Obj;
 }
 
-export function isPremierMeta(meta: Obj): boolean {
+function isPremierMeta(meta: Obj): boolean {
   return meta.mesita_kind === PREMIER_SUBSCRIPTION_KIND;
 }
 
@@ -108,7 +108,7 @@ function firstItem(sub: Obj): Obj | null {
  *  Price lookup_key); a line made inline (no catalog Price yet) falls back to
  *  the tier the Checkout wrote in metadata. A Pro → Max still pending payment
  *  has not changed the item, so it still reads Pro. */
-export function tierOfSubscription(sub: Obj): 1 | 2 | null {
+function tierOfSubscription(sub: Obj): 1 | 2 | null {
   const price = (firstItem(sub)?.price ?? null) as Obj | null;
   const product = idOfField(price?.product);
   if (product && PRODUCT_TIER[product]) return PRODUCT_TIER[product];
@@ -477,7 +477,7 @@ async function endNow(deps: SubDeps, eventId: string, sub: Obj, why: "refunded" 
 
 /** A charge's invoice and subscription, read through invoice_payments (the
  *  charge carries neither on this API version). null: not an invoice's. */
-export async function invoiceOfPayment(stripe: StripeCall, pi: string): Promise<{ invoice: Obj; subscriptionId: string } | null> {
+async function invoiceOfPayment(stripe: StripeCall, pi: string): Promise<{ invoice: Obj; subscriptionId: string } | null> {
   const list = await stripe("GET", "invoice_payments", { payment: { type: "payment_intent", payment_intent: pi }, limit: 1 });
   const invoiceId = idOfField(((list.data ?? []) as Obj[])[0]?.invoice);
   if (!invoiceId) return null;
@@ -488,7 +488,7 @@ export async function invoiceOfPayment(stripe: StripeCall, pi: string): Promise<
 
 /** invoice.parent.subscription_details.subscription (invoice.subscription
  *  before this API version). */
-export function subscriptionOfInvoice(invoice: Obj): string | null {
+function subscriptionOfInvoice(invoice: Obj): string | null {
   const details = ((invoice.parent as Obj | undefined)?.subscription_details ?? null) as Obj | null;
   return idOfField(details?.subscription) ?? idOfField(invoice.subscription);
 }
@@ -500,7 +500,7 @@ function subscriptionMetaOfInvoice(invoice: Obj): Obj {
 
 /** The Premier part of an invoice: its subscription lines (a combined add
  *  invoice also carries the one-time US$10 line, which is not Premier). */
-export function premierCentsOf(invoice: Obj): number {
+function premierCentsOf(invoice: Obj): number {
   const lines = ((invoice.lines as { data?: unknown[] } | undefined)?.data ?? []) as Obj[];
   let cents = 0;
   for (const line of lines) {
@@ -512,7 +512,7 @@ export function premierCentsOf(invoice: Obj): number {
 }
 
 /** The Pro → Max proration invoice (upgradeToMax's always_invoice). */
-export function isUpgradeInvoice(invoice: Obj): boolean {
+function isUpgradeInvoice(invoice: Obj): boolean {
   return invoice.billing_reason === "subscription_update";
 }
 

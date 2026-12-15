@@ -51,9 +51,9 @@ type Obj = Record<string, unknown>;
 type Tier = 1 | 2;
 
 /** The statuses a view shows and renewal can be set on. */
-export const LIVE_STATUSES = ["active", "past_due"] as const;
+const LIVE_STATUSES = ["active", "past_due"] as const;
 /** What Me › Plan lists: live rows and the owner's scheduled take-over. */
-export const PAYER_STATUSES = ["active", "past_due", "scheduled"] as const;
+const PAYER_STATUSES = ["active", "past_due", "scheduled"] as const;
 
 /** Business › Premier's card. */
 export type OwnerView = {
@@ -208,7 +208,7 @@ export async function startPortal(deps: PortalDeps, userId: string, body: Obj): 
 
 /** The place's live row (active or past_due) in this mode; the one-active
  *  index allows one. Throws when the read fails. */
-export async function readLiveRow(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<SubscriptionRow | null> {
+async function readLiveRow(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<SubscriptionRow | null> {
   const { data, error } = await admin
     .from("premier_subscriptions")
     .select(SUBSCRIPTION_COLUMNS)

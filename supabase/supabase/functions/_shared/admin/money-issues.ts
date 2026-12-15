@@ -8,7 +8,7 @@
 //   retryDecision       whether Retry settle may run on a row, and how
 
 export const STUCK_MS = 30 * 60 * 1000;
-export const CLEARED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const CLEARED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type FindingState = "open" | "cleared" | "resolved" | "old";
 

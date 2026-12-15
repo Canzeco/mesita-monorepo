@@ -355,7 +355,7 @@ export type Seating = typeof SEATING_VALUES[number];
 // trigger owns it on every UPDATE regardless, but business-web-confirm-
 // reservation already sets it explicitly in its patch today — excluding it
 // would be a behavior change this refactor isn't here to make.
-export const RESERVATION_PATCH_KEYS = [
+const RESERVATION_PATCH_KEYS = [
   "updated_at",
   "consumer_id",
   "project_id",
@@ -915,7 +915,7 @@ export async function hasLiveWork(admin: SupabaseClient): Promise<boolean> {
 }
 
 /** Open change proposals past their deadline: their tickets' ids. */
-export async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
+async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
   const { data, error } = await admin
     .from("reservation_changes")
     .select("reservation_id")
@@ -970,7 +970,7 @@ export type ReservationWriteArgs =
  *  ending (Calling is attempts_state 'running', tickets/catalog.ts), the
  *  table's time, the place's offer, a change the place asked for. Claims,
  *  call logs, counters and notes are not here: the guest sees none of them. */
-export const GUEST_SHOWN_FIELDS: ReadonlySet<string> = new Set([
+const GUEST_SHOWN_FIELDS: ReadonlySet<string> = new Set([
   "state",
   "attempts_state",
   "reserved_at",

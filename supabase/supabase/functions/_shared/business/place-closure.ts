@@ -20,7 +20,7 @@ import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-export const CLOSURE_NOTE_MAX = 500;
+const CLOSURE_NOTE_MAX = 500;
 
 export type ClosureWrite = { placeId: string; note: string };
 export type ClosureRefusal = { code: "bad_request" | "note_required"; error: string };

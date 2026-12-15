@@ -20,7 +20,7 @@ import { googleFetch } from "../integrations/google/google-fetch.ts";
 import { numOf } from "../core/parse-utils.ts";
 import { errorMessage } from "../core/errors.ts";
 
-export const REVIEW_VERIFY_TIMEOUT_MS = 20_000;
+const REVIEW_VERIFY_TIMEOUT_MS = 20_000;
 // An Apify run-sync often needs more than 20s just to start, and a timed-out
 // lookup leaves the follower count empty, so the header greys a channel
 // whose link was found (MESITA-3080). Sync runs the longer Google review

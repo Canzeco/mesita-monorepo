@@ -39,10 +39,9 @@ import {
  *  (20261128230000_offers_one_package.sql): each bonus 0..+50 %, cashback
  *  1..10 % and below Small's bonus, Welcome ≥ Small, Small ≤ Medium ≤ Big. */
 export const PACKAGE_BONUS_MAX_BPS = 5000;
-export const PACKAGE_CASHBACK_MIN_BPS = 100;
-export const PACKAGE_CASHBACK_MAX_BPS = 1000;
+const PACKAGE_CASHBACK_MIN_BPS = 100;
+const PACKAGE_CASHBACK_MAX_BPS = 1000;
 
-export const CASHBACK_WAIT_SEC = 60 * 60;
 /** MESITA-4831: the most one bill earns (SQL: visit_cashback_cap_cents). */
 export const CASHBACK_CAP_CENTS = 100_000;
 
@@ -64,7 +63,7 @@ export type CashbackRates = {
 };
 
 /** MESITA-4762: each voucher bonus field and its voucher. */
-export const VOUCHER_BONUS_FIELDS = {
+const VOUCHER_BONUS_FIELDS = {
   welcome_bonus_bps: "voucher_welcome",
   small_bonus_bps: "voucher_200",
   medium_bonus_bps: "voucher_1000",
@@ -159,7 +158,7 @@ export function cashbackLine(): CashbackLine {
   return "returning";
 }
 
-export function rateFor(rates: CashbackRates, line: CashbackLine): number {
+function rateFor(rates: CashbackRates, line: CashbackLine): number {
   if (line === "returning") return rates.returning_bps;
   // A retired line (Welcome) earns nothing new.
   return 0;
@@ -283,7 +282,7 @@ export function packageStamp(r: Partial<Record<PackageField, unknown>>): string 
 }
 
 /** The three fee keys a save may carry (MESITA-5409). */
-export const FEE_INPUT_FIELDS = ["voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps"] as const;
+const FEE_INPUT_FIELDS = ["voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps"] as const;
 
 /** THE FEE STAMP (MESITA-6016): Mesita's stored fee range and fee today as one
  *  opaque string; `fee_stamp` in admin-voucher-prices-get, sent back by a fee
@@ -317,7 +316,7 @@ export function voucherBaseFloorCents(): Record<string, number> {
 /** The first base below Stripe's minimum charge for its currency, in a
  *  sentence Admin shows as is; null when none is. Run after
  *  voucherPriceRuleBroken, on the same whole configuration. Pure. */
-export function voucherBaseFloorBroken(c: VoucherPriceConfig): string | null {
+function voucherBaseFloorBroken(c: VoucherPriceConfig): string | null {
   for (const [cur, min] of Object.entries(voucherBaseFloorCents())) {
     if (c.voucher_base_cents[cur] < min) return `The ${cur.toUpperCase()} base price must be at least ${centsText(min)}, the least Stripe charges.`;
   }
@@ -325,7 +324,7 @@ export function voucherBaseFloorBroken(c: VoucherPriceConfig): string | null {
 }
 
 /** The five price keys a save may carry (MESITA-5586). */
-export const VOUCHER_PRICE_INPUT_FIELDS = ["voucher_base_cents", ...Object.values(VOUCHER_PRICE_MULT_FIELDS)] as const;
+const VOUCHER_PRICE_INPUT_FIELDS = ["voucher_base_cents", ...Object.values(VOUCHER_PRICE_MULT_FIELDS)] as const;
 
 /** True when the save's body carries a price. */
 export function hasVoucherPriceInput(body: Record<string, unknown>): boolean {

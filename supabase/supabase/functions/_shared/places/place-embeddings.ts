@@ -86,7 +86,7 @@ export function composeEmbeddingBlurb(v: EmbeddablePlace): string {
   return clampToWordLimit(`${head}. ${body}`);
 }
 
-export async function synthesizePlaceEmbeddingText(
+async function synthesizePlaceEmbeddingText(
   v: EmbeddablePlace,
   apiKey: string,
   synthModel = DEFAULT_SYNTH_MODEL,

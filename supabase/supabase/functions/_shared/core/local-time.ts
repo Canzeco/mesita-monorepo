@@ -39,7 +39,7 @@ export function mexicoZone(lng: number | null): string {
 const zoneOk = new Map<string, boolean>();
 
 /** True when `v` is an IANA zone this runtime knows. */
-export function isZone(v: unknown): v is string {
+function isZone(v: unknown): v is string {
   if (typeof v !== "string" || v.trim() === "") return false;
   const z = v.trim();
   let ok = zoneOk.get(z);
@@ -281,8 +281,8 @@ export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
  *  week … if there is no data, each place has evenly 10 rush units … build
  *  the Rush Table using 1680 Rush Units. one per hour"): the week's budget
  *  (168 hours × 10) and a normal hour. */
-export const RUSH_WEEK = 1680;
-export const RUSH_NORMAL = 10;
+const RUSH_WEEK = 1680;
+const RUSH_NORMAL = 10;
 
 /** Hours per Visiting hours block: 1, so 24 a day (MESITA-5364; 3-hour
  *  blocks before). The one place the block size lives (visiting-hours.ts and

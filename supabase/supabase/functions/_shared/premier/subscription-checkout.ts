@@ -151,11 +151,11 @@ export function longDay(iso: string): string {
 }
 
 /** "14:05 UTC". */
-export function clockUtc(iso: string): string {
+function clockUtc(iso: string): string {
   return `${new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
 }
 
-export function alreadyActive(retryAfter: string | null = null): Response {
+function alreadyActive(retryAfter: string | null = null): Response {
   return json({
     ok: false,
     code: "premier_already_active",
@@ -166,7 +166,7 @@ export function alreadyActive(retryAfter: string | null = null): Response {
   }, 409);
 }
 
-export function packActive(endsAt: string): Response {
+function packActive(endsAt: string): Response {
   return json({
     ok: false,
     code: "premier_pack_active",

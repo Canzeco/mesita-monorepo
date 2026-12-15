@@ -44,7 +44,7 @@ export type TriggerKey =
   | "on_reservation_ok"
   | "on_reservation_failed";
 
-export const SUBPROCESS_KEYS: SubprocessKey[] = [
+const SUBPROCESS_KEYS: SubprocessKey[] = [
   "google",
   "reviews",
   "serp",
@@ -108,7 +108,7 @@ export type CostTier = "free" | "low" | "high";
  * liveness was never a separate purchase — both functions came off one
  * `fetchGoogleBasics` call — so the unit buys exactly function 1 now.
  */
-export const SUBPROCESS_META: Record<
+const SUBPROCESS_META: Record<
   SubprocessKey,
   { label: string; functions: string; cost: CostTier; blurb: string }
 > = {

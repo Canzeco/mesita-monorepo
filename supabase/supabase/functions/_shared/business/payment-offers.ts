@@ -4,11 +4,11 @@
 import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS, type StripeState } from "./payments.ts";
 
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
-export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Credit Account first." };
-export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Credit Account has new terms: sign the new version." };
+const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Credit Account first." };
+const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Credit Account has new terms: sign the new version." };
 /** MESITA-5145: the loyalty_cards guard's `cashback_off:` (the old door during the deploy window). */
-export const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
-export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
+const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
+const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
 
 /** The owner's Pay Bill switch, Business › Offers, Visit Checkout
  *  (MESITA-5605): the stored key that already meant "a bill can be paid
@@ -16,7 +16,7 @@ export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback 
 export const PAY_BILL_KEY = "cash_payments";
 /** That switch On while Mesita holds Pay Bill off at the place
  *  (`admin_pay_off`, MESITA-5557). */
-export const PAY_OFF_BY_MESITA = { ok: false, code: "pay_off_by_mesita", error: "Mesita switched Pay Bill off at this place." };
+const PAY_OFF_BY_MESITA = { ok: false, code: "pay_off_by_mesita", error: "Mesita switched Pay Bill off at this place." };
 
 /** The refusal of one plain (non-offer) switch that needs no account read,
  *  or null: Accept Stripe Payments Off while an offer is on, and Pay Bill On

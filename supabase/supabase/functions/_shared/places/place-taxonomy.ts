@@ -16,7 +16,7 @@ const FAMILY_ORDER = new Map<FamilyKey, number>(
   FAMILIES.map((s) => [s.slug, s.sort_order]),
 );
 
-export function isFamilyKey(value: string): value is FamilyKey {
+function isFamilyKey(value: string): value is FamilyKey {
   return FAMILY_SLUGS.has(value);
 }
 

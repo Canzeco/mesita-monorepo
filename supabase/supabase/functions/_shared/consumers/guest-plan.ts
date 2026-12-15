@@ -43,7 +43,7 @@ export type PlanRow = {
 };
 
 /** True when a stored subscription still pays for Pro at `now`. */
-export function paidThrough(row: PlanRow | null | undefined, now: number, livemode: boolean): boolean {
+function paidThrough(row: PlanRow | null | undefined, now: number, livemode: boolean): boolean {
   if (!row || typeof row.plan_stripe_subscription !== "string" || row.plan_stripe_subscription === "") return false;
   if (row.plan_livemode !== livemode) return false;
   const until = typeof row.plan_paid_until === "string" ? Date.parse(row.plan_paid_until) : NaN;

@@ -223,7 +223,7 @@ export function closeEntry(
 // ── Reading the four legs (Manage › Reservations) ──────────────────────────
 
 /** The operator's name for each stored call kind. */
-export const LEG_OF_KIND = {
+const LEG_OF_KIND = {
   attempt: "booking",
   callback: "guest_call",
   notice: "notice",

@@ -164,8 +164,8 @@ export function sniffImage(b: Uint8Array): SniffedImage | null {
   return null;
 }
 
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-export const PHOTO_TIMEOUT_MS = 10_000;
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_TIMEOUT_MS = 10_000;
 
 export type DownloadResult =
   | { ok: true; bytes: Uint8Array; image: SniffedImage }

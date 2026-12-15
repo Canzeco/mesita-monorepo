@@ -120,11 +120,11 @@ import {
 /** ElevenLabs signs `${t}.${rawBody}` (HMAC-SHA256, hex) and sends
  *  `ElevenLabs-Signature: t=<unix secs>,v0=<hex>`. Their own examples reject
  *  a timestamp older than 30 minutes. */
-export const SIGNATURE_TOLERANCE_SEC = 30 * 60;
+const SIGNATURE_TOLERANCE_SEC = 30 * 60;
 
 /** Minutes the guest has to pick one of the place's times in the app before
  *  a2 phones them once (MESITA-3958). */
-export const COUNTER_OFFER_CALL_DELAY_MIN = 15;
+const COUNTER_OFFER_CALL_DELAY_MIN = 15;
 
 export type SignatureVerdict = { ok: true } | {
   ok: false;
@@ -342,11 +342,11 @@ export function giveUp(why: string): CallResult {
 
 /** Attempt results that mean "the call was placed and Mesita never learned
  *  how it ended": the place may have said yes. */
-export const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
+const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
 
 /** Attempt results that mean "the place gave a1 its answer about this table":
  *  whatever an earlier unread call left open is settled by it. */
-export const ANSWERED_RESULTS: readonly string[] = [
+const ANSWERED_RESULTS: readonly string[] = [
   "confirmed",
   "counter_offer",
   "declined",
@@ -491,14 +491,14 @@ export const IN_FLIGHT: Record<
 
 /** Whether any leg of this ticket is dialing or on the line. Only then does
  *  claimed_at mean something (MESITA-5564). */
-export function claimHeld(row: Record<string, unknown>): boolean {
+function claimHeld(row: Record<string, unknown>): boolean {
   return (Object.keys(IN_FLIGHT) as Leg[]).some((leg) =>
     IN_FLIGHT[leg].states.includes(String(row[IN_FLIGHT[leg].field]))
   );
 }
 
 /** Which leg of this ticket is waiting on this very conversation, or null. */
-export function awaitingLeg(
+function awaitingLeg(
   t: OutcomeTicket,
   conversationId: string,
 ): Leg | null {
@@ -1523,7 +1523,7 @@ export const GIVE_UP_AFTER_MS = 30 * 60_000;
 /** Whether the reaper may take an unplaced claim: it is older than
  *  STALE_CLAIM_MS, or the ticket carries no claim time at all — a leg in
  *  flight with no clock would otherwise wait forever (MESITA-5564). */
-export function claimStale(
+function claimStale(
   claimedAtIso: string | null | undefined,
   nowMs: number,
 ): boolean {

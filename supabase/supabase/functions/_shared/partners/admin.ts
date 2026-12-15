@@ -414,7 +414,7 @@ const SOURCE = "admin-partner-code-deactivate";
 /** Postgres reads the timestamptz input 'now' as the current transaction's
  *  start time: a write that sends it is stamped by the database's clock, not
  *  the function's (MESITA-5894). */
-export const DB_NOW = "now";
+const DB_NOW = "now";
 
 /** admin-partner-code-deactivate's whole answer, after its door.
  *  Body: { code_id: uuid }

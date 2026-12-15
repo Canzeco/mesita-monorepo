@@ -56,9 +56,6 @@ import { flagOn } from "./flags.ts";
 /** The Broadcast event name every topic carries. */
 export const USER_EVENT = "change";
 
-/** The same name on a place's topic. */
-export const PLACE_EVENT = USER_EVENT;
-
 /** How long one publish may take before it is given up. */
 const PUBLISH_TIMEOUT_MS = 2000;
 

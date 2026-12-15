@@ -15,7 +15,7 @@ import {
  *  by an operator only, and so is the reservation cap override
  *  (MESITA-2555). Class and the VIP keys left with VIP (MESITA-5455). A body that
  *  carries one is refused loudly instead of being silently ignored. */
-export const NOT_WRITABLE_FROM_APP = [
+const NOT_WRITABLE_FROM_APP = [
   "plan",
   "reservationCapOverride",
   "reservation_cap_override",

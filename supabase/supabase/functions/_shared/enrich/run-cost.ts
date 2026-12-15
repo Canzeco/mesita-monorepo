@@ -43,7 +43,7 @@ export function readRunCost(body: unknown): RunCost | null {
   return { startedAt, pricesReadOn, usd, steps, trigger };
 }
 
-export function runCostRow(placeId: string, cost: RunCost, outcome: RunOutcome, endReason: string | null) {
+function runCostRow(placeId: string, cost: RunCost, outcome: RunOutcome, endReason: string | null) {
   return {
     place_id: placeId,
     // What queued the run, from the job (a Run now is 'manual'). Only the

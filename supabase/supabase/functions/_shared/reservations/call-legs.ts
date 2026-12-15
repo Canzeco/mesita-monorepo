@@ -83,7 +83,7 @@ export class OrphanedRunError extends Error {
 // (MESITA-6188).
 const GUARDED_WRITE_DELAYS_MS = [250, 750];
 
-export function conversationIdOf(patch: Record<string, unknown>): string | null {
+function conversationIdOf(patch: Record<string, unknown>): string | null {
   for (const k of ["last_conversation_id", "callback_conversation_id", "notice_conversation_id", "reminder_conversation_id"]) {
     if (typeof patch[k] === "string") return patch[k] as string;
   }

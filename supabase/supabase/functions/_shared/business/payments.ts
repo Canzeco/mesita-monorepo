@@ -60,7 +60,7 @@ export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 /** The settings that need the place's Stripe account to take cards before
  *  they turn On (MESITA-3599): Mesita Payments,
  *  Mesita Prepayments (MESITA-3597) and its six vouchers. Loyalty Cards and Cash Payments never do. */
-export const NEEDS_STRIPE_KEYS = [
+const NEEDS_STRIPE_KEYS = [
   // MESITA-5134: Cashback (loyalty_cards) needs Stripe charging too.
   "loyalty_cards",
   "pay_cards",
@@ -106,7 +106,7 @@ export function isPaymentKey(v: unknown): v is PaymentKey {
  *  row. Never a PAYMENT_KEY: the owner's set door (business-payment-set)
  *  cannot write them; admin-place-offers-set is their one writer. Every
  *  settings read carries them, so moneyState applies them on every surface. */
-export const ADMIN_OFF_KEYS = ["admin_vouchers_off", "admin_pay_off"] as const;
+const ADMIN_OFF_KEYS = ["admin_vouchers_off", "admin_pay_off"] as const;
 export type AdminOffKey = (typeof ADMIN_OFF_KEYS)[number];
 
 /** Every column a settings read selects. */
@@ -593,7 +593,7 @@ export const CONNECT_CONTROLLER = {
  *  version above is refused. */
 export const CONNECT_CONTROLLER_NO_DASHBOARD = { ...CONNECT_CONTROLLER, stripe_dashboard: { type: "none" } } as const;
 
-export const CONNECT_CAPABILITIES = { card_payments: { requested: true }, transfers: { requested: true } } as const;
+const CONNECT_CAPABILITIES = { card_payments: { requested: true }, transfers: { requested: true } } as const;
 
 /** The first API version that takes Express + fees.payer=account + losses.payments=stripe. */
 export const CONNECT_API_VERSION = "2026-06-24.preview";
@@ -663,7 +663,7 @@ export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_
  *  payouts_paused. */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
 
-export function stripeStage(
+function stripeStage(
   row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason" | "payouts_enabled" | "requirements_due"> | null,
 ): StripeStage {
   if (!row) return "none";

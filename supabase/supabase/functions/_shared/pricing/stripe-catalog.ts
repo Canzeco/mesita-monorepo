@@ -44,7 +44,7 @@ export const STRIPE_CATALOG: Record<PlatformPriceKey, CatalogEntry> = {
   premier_max_cents: { productId: "mesita_premier_max", productName: "Mesita Premier Max", lookupKey: "mesita_premier_max_year", interval: "year" },
 };
 
-export const STRIPE_PRICES_TABLE = "platform_stripe_prices";
+const STRIPE_PRICES_TABLE = "platform_stripe_prices";
 
 /** One stored catalog price: what a Checkout charges for a key in a mode. */
 export type CatalogPrice = {
@@ -76,7 +76,7 @@ export function keyNotConfigured(envVar: string): { ok: false; code: "not_config
 
 /** The 503 body a Checkout answers when the stored Price is missing or is
  *  not the saved amount. */
-export function priceNotConfigured(key: PlatformPriceKey, livemode: boolean): { ok: false; code: "not_configured"; price_key: string; error: string } {
+function priceNotConfigured(key: PlatformPriceKey, livemode: boolean): { ok: false; code: "not_configured"; price_key: string; error: string } {
   const mode = livemode ? "live" : "test";
   return {
     ok: false,
@@ -110,7 +110,7 @@ export async function ensureCatalogProduct(stripe: StripeCall, key: PlatformPric
 }
 
 /** Does a Stripe Price charge exactly this key's amount and shape? Pure. */
-export function priceMatches(price: Record<string, unknown>, key: PlatformPriceKey, cents: number): boolean {
+function priceMatches(price: Record<string, unknown>, key: PlatformPriceKey, cents: number): boolean {
   const e = STRIPE_CATALOG[key];
   const product = typeof price.product === "string" ? price.product : (price.product as { id?: string } | null)?.id;
   const recurring = price.recurring as { interval?: string; interval_count?: number } | null | undefined;
@@ -215,7 +215,7 @@ export async function readCatalogPrice(
 }
 
 /** The same judgement on a row already read. Pure. */
-export function catalogPriceFor(row: CatalogPrice | undefined, key: PlatformPriceKey, cents: number, livemode: boolean): CatalogRead {
+function catalogPriceFor(row: CatalogPrice | undefined, key: PlatformPriceKey, cents: number, livemode: boolean): CatalogRead {
   if (!row || row.unitAmountCents !== cents || row.livemode !== livemode || !row.priceId) {
     const stale = row && row.livemode === livemode && row.productId ? row : undefined;
     return { ok: false, status: 503, body: priceNotConfigured(key, livemode), ...(stale ? { stale } : {}) };

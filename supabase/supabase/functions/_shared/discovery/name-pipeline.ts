@@ -153,7 +153,7 @@ export type NameDeepQueries = {
  * Concatenate query arrays. Overlaps drop. Earlier query keeps the slot.
  * Name Deep order: Autocomplete → Text.
  */
-export function concatQueryLanes(lanes: LaneItem[][]): LaneItem[] {
+function concatQueryLanes(lanes: LaneItem[][]): LaneItem[] {
   const byKey = new Map<string, LaneItem>();
   const order: LaneItem[] = [];
 

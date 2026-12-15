@@ -26,13 +26,13 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { updateAccountByStripeId } from "./payments.ts";
 
 /** Registered on every account. The app is served on mesita.ai. */
-export const EXPRESS_DOMAINS = ["mesita.ai", "www.mesita.ai"] as const;
+const EXPRESS_DOMAINS = ["mesita.ai", "www.mesita.ai"] as const;
 /** The domain whose status decides whether a wallet shows. */
-export const PRIMARY_DOMAIN = "mesita.ai";
+const PRIMARY_DOMAIN = "mesita.ai";
 /** The guest path re-checks a missing stamp at most this often. */
 export const DOMAIN_RECHECK_MS = 6 * 60 * 60_000;
 /** The guest path waits at most this long for Stripe. */
-export const DOMAIN_CHECK_TIMEOUT_MS = 1_500;
+const DOMAIN_CHECK_TIMEOUT_MS = 1_500;
 
 export type WalletDomains = { apple_pay: boolean; google_pay: boolean };
 
@@ -68,7 +68,7 @@ function logFailure(ctx: { accountId: string; placeId: string; livemode: boolean
 }
 
 /** A PaymentMethodDomain's wallets as booleans. Pure. */
-export function walletsOf(pmd: Record<string, unknown> | null): WalletDomains {
+function walletsOf(pmd: Record<string, unknown> | null): WalletDomains {
   const status = (k: string) => ((pmd?.[k] ?? {}) as Record<string, unknown>).status === "active";
   return { apple_pay: !!pmd && pmd.enabled !== false && status("apple_pay"), google_pay: !!pmd && pmd.enabled !== false && status("google_pay") };
 }
@@ -103,7 +103,7 @@ async function ensureDomain(
 }
 
 /** Every express domain on one account; the primary's wallets decide. */
-export async function ensureDomains(
+async function ensureDomains(
   stripe: StripeCall,
   ctx: { accountId: string; placeId: string; livemode: boolean },
   opts: { create: boolean; signal?: AbortSignal },
@@ -132,7 +132,7 @@ export async function ensureDomains(
 }
 
 /** The stamps on a place's account row; null when it has no account. */
-export async function readDomainStamps(admin: SupabaseClient, placeId: string): Promise<DomainStamps | null> {
+async function readDomainStamps(admin: SupabaseClient, placeId: string): Promise<DomainStamps | null> {
   const { data, error } = await admin.from("place_payment_accounts")
     .select("apple_pay_domain_at, google_pay_domain_at, pm_domains_checked_at").eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`pm_domain_stamps: ${error.message}`);
@@ -141,7 +141,7 @@ export async function readDomainStamps(admin: SupabaseClient, placeId: string): 
 
 /** Writes what Stripe said: a stamp keeps its first time while active and
  *  clears when inactive; checked_at is now. */
-export async function stampDomains(
+async function stampDomains(
   admin: SupabaseClient,
   accountId: string,
   before: DomainStamps | null,

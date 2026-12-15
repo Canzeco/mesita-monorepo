@@ -26,7 +26,7 @@ const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";
 // guest who saved it can still call (see legacyGuestLine).
 const DEFAULT_FROM_NUMBER = "+16282960710";
 
-export function elevenLabsKey(): string | null {
+function elevenLabsKey(): string | null {
   // Canonical name ELEVENLABS_KEY; ELEVEN_KEY accepted (the name the secret was
   // first created under in the dashboard). Prefer a value that looks like a
   // real API key (sk_…) over a key *id* — operators have pasted the id into

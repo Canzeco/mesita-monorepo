@@ -10,7 +10,7 @@
 // The pure parts live here; the EF owns the fetch and the isolate cache.
 
 /** Decimals kept before the call: 3 ≈ 110 m of latitude. */
-export const REVERSE_GEOCODE_DECIMALS = 3;
+const REVERSE_GEOCODE_DECIMALS = 3;
 
 /** True when the body asks for a precision: none is served any more. */
 export function asksPrecision(body: { precision?: unknown }): boolean {
@@ -201,7 +201,7 @@ export type NearbyArea = {
 /** At most this many rows under the search field. */
 export const NEARBY_AREAS_MAX = 4;
 /** An area wider than this is never offered under "Around you". */
-export const NEARBY_AREA_MAX_KM = 100;
+const NEARBY_AREA_MAX_KM = 100;
 
 const LEVEL_WORD: Record<(typeof LEVELS)[number], NearbyArea["level"]> = {
   neighborhood: "neighborhood",

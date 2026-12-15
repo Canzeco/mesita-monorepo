@@ -5,7 +5,7 @@ import type { ExpressWallet } from "./money-config.ts";
 import type { WalletDomains } from "../business/pm-domains.ts";
 
 /** The wallet sheet's line is at most this long. */
-export const EXPRESS_LABEL_MAX = 60;
+const EXPRESS_LABEL_MAX = 60;
 
 /** The kill switch's list, narrowed to the wallets whose domain is active
  *  on the place's account, in the switch's order. `domains` null: a native

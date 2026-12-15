@@ -35,7 +35,7 @@ import { applySubscription, idOfField, sessionOf, UNKNOWN_AFTER_MS } from "./sub
 export const SOURCE = "admin-premier-ops";
 export const LIST_LIMIT = 50;
 /** An override runs at most this long; the SQL refuses longer too. */
-export const OVERRIDE_MAX_DAYS = 366;
+const OVERRIDE_MAX_DAYS = 366;
 
 export type OpsDeps = {
   store: AdminOpsStore;
@@ -98,7 +98,7 @@ async function rowFor(deps: OpsDeps, rowId: unknown): Promise<SubscriptionRow | 
 
 /** Rewrites one row from what Stripe says now. The event id is fixed per row,
  *  so a duplicate refund it triggers is keyed the same on every run. */
-export async function resyncRow(deps: OpsDeps & { stripe: StripeCall }, row: SubscriptionRow): Promise<Obj> {
+async function resyncRow(deps: OpsDeps & { stripe: StripeCall }, row: SubscriptionRow): Promise<Obj> {
   const subDeps = { subs: deps.store, stripe: deps.stripe, livemode: deps.livemode, nowMs: deps.nowMs };
   const eventId = `admin-resync-${row.id}`;
   if (row.stripe_subscription_id) {

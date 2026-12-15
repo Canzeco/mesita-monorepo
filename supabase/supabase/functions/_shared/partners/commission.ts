@@ -299,7 +299,7 @@ export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Pr
  *  the row the first wrote: the unique key on the purchase keeps one.
  *  Throws on a failed read, Stripe call or write. Does not read the flag:
  *  commissionStep does. */
-export async function recordCommission(
+async function recordCommission(
   admin: SupabaseClient,
   stripe: StripeCall,
   p: CommissionPurchase,
@@ -422,7 +422,7 @@ type PartnerAccount = {
 };
 
 /** Why a partner cannot receive this commission now, or null when it can. Pure. */
-export function partnerNotReady(partner: PartnerAccount | null, livemode: boolean): string | null {
+function partnerNotReady(partner: PartnerAccount | null, livemode: boolean): string | null {
   if (!partner) return "no_partner";
   if (partner.deactivated_at) return "partner_deactivated";
   if (!partner.stripe_account_id || partner.stripe_livemode !== livemode) return "no_account";
@@ -482,7 +482,7 @@ async function unnet(admin: SupabaseClient, row: CommissionRow): Promise<void> {
 
 /** What the commission's transfer moves: the commission less the debt taken
  *  out of it, never negative. Pure. */
-export function transferCents(row: Pick<CommissionRow, "commission_cents" | "netted_cents">): number {
+function transferCents(row: Pick<CommissionRow, "commission_cents" | "netted_cents">): number {
   return Math.max(0, row.commission_cents - (row.netted_cents ?? 0));
 }
 
@@ -767,7 +767,7 @@ export function isBalanceRefusal(err: unknown): boolean {
  *  failed database write, or on a Stripe failure that is not the balance
  *  refusal (nothing is marked owed: the caller's retry, or the cron, finishes
  *  it). */
-export async function reverseCommission(
+async function reverseCommission(
   admin: SupabaseClient,
   stripe: StripeCall,
   row: CommissionRow,
@@ -1012,7 +1012,7 @@ export async function takeBackCommission(
 
 /** How far back the sweep looks for a purchase whose commission a settle
  *  path missed. */
-export const BACKFILL_DAYS = 30;
+const BACKFILL_DAYS = 30;
 
 export type SyncCounts = { recorded: number; transferred: number; voided: number; waiting: number; failed: number };
 

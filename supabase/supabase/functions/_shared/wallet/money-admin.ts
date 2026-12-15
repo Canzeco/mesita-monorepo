@@ -104,7 +104,7 @@ export const PAYMENT_COLUMNS =
  *  Stripe charge exists. A waiter-led bill paid in credits records its tip
  *  with no charge (it was paid at the table), so its card part is 0
  *  (MESITA-5419). Pure. */
-export function paymentCardCents(row: PaymentRow): number {
+function paymentCardCents(row: PaymentRow): number {
   return row.stripe_payment_intent_id ? row.card_cents + row.tip_cents : 0;
 }
 

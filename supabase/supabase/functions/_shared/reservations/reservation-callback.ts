@@ -26,7 +26,7 @@ import { placeLocalHour } from "../core/local-time.ts";
 import type { CallbackState } from "./reservation-doc.ts";
 
 /** Minutes to wait after attempt N fails (index N-1). Length defines the cap. */
-export const GUEST_CALL_LADDER_MIN = [10, 60] as const;
+const GUEST_CALL_LADDER_MIN = [10, 60] as const;
 /** Total guest-call attempts per errand — ladder + the immediate first call. */
 export const GUEST_CALL_MAX_ATTEMPTS = GUEST_CALL_LADDER_MIN.length + 1;
 

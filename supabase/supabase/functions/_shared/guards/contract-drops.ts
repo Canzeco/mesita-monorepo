@@ -77,7 +77,7 @@ const WORD = /[A-Za-z0-9_]/;
  * function/procedure bodies are spaces; string literals stay, for `execute`.
  * A DO block's body is scanned as SQL: its `$tag$` delimiters become `;`.
  */
-export function scanSql(raw: string): { blank: string; code: string } {
+function scanSql(raw: string): { blank: string; code: string } {
   const n = raw.length;
   const b = raw.split("");
   const c = raw.split("");
@@ -207,7 +207,7 @@ function norm(s: string): string {
 }
 
 /** Split on commas outside parentheses. */
-export function splitTop(s: string): string[] {
+function splitTop(s: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let cur = "";
@@ -439,7 +439,7 @@ function outputName(item: string): string | null {
 }
 
 /** Output columns of `select …` (the first top-level select); null when unreadable. */
-export function selectColumns(query: string): string[] | null {
+function selectColumns(query: string): string[] | null {
   let depth = 0;
   let start = -1;
   let stop = query.length;
@@ -583,7 +583,7 @@ export function baseDefinitions(files: { file: string; raw: string }[]): BaseDef
  * base argument with a default may go when `argUsed` says the base function
  * code never names it.
  */
-export function sameContract(base: FnDef, next: FnDef, argUsed: (arg: string) => boolean = () => true): boolean {
+function sameContract(base: FnDef, next: FnDef, argUsed: (arg: string) => boolean = () => true): boolean {
   if (base.returns !== next.returns) {
     const was = /^table\((.*)\)$/.exec(base.returns);
     const now = /^table\((.*)\)$/.exec(next.returns);

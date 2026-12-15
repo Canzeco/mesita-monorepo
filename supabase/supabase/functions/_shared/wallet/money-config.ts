@@ -120,7 +120,7 @@ export const PAY_BILL_GRACE_DEFAULT: PayBillGrace = { guest_seconds: GUEST_GONE_
  *  only a blob written before, or by hand: it must never end a live ticket
  *  early); anything else (absent, not a whole number, zero or less, over the
  *  ceiling) reads the default. Pure. */
-export function graceSecondsFrom(raw: unknown, fallback: number): number {
+function graceSecondsFrom(raw: unknown, fallback: number): number {
   if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1 || raw > GRACE_SECONDS.max) return fallback;
   return Math.max(raw, GRACE_SECONDS.min);
 }

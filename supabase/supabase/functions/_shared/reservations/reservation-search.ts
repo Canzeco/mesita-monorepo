@@ -31,7 +31,7 @@ export type SearchableTicket = TicketNameParts & { reserved_at: string; party_si
 // ── Names ────────────────────────────────────────────────────────────────────
 
 /** Lowercase, accents off, letters and spaces only. */
-export function plainName(s: string): string {
+function plainName(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ")
     .replace(/\s+/g, " ").trim();
 }
@@ -40,7 +40,7 @@ export function plainName(s: string): string {
  * How a Spanish name SOUNDS, so a phone mishearing collapses to the same key:
  * b/v, ll/y, s/z/c(e,i), qu/k/c(a,o,u), silent h, doubled letters.
  */
-export function soundKey(word: string): string {
+function soundKey(word: string): string {
   return plainName(word)
     .replace(/ch/g, "1") // keep ch apart from c/h
     .replace(/qu/g, "k")
@@ -85,7 +85,7 @@ function wordFit(spoken: string, booked: string): number {
  * article right before one of them ("la señora López" → "lopez"). A lone "de"
  * stays: it is part of surnames like "de la Cruz".
  */
-export function nameWords(s: string): string[] {
+function nameWords(s: string): string[] {
   return plainName(s)
     .replace(/(^|\s)a nombre de(?=\s|$)/g, " ")
     .replace(/(^|\s)(?:(?:el|la|los|las)\s+)?(?:senor|senora|senorita|sr|sra|srta|don|dona|familia|joven)(?=\s|$)/g, " ")

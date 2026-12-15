@@ -39,7 +39,7 @@ import {
 } from "./place-state.ts";
 import { readPlaces } from "./place-read.ts";
 
-export const REQUEST_THRESHOLD_MIN = 0;
+const REQUEST_THRESHOLD_MIN = 0;
 
 /** A view never retries a failed first Enrich sooner than this after the last failure. */
 export const VIEW_RETRY_COOLDOWN_HOURS = 6;
@@ -99,7 +99,7 @@ export async function loadFirstEnrichViewRetryRefusal(
   if (error) return `The place's Enrich runs could not be read (${error.message}); no run started.`;
   return firstEnrichViewRetryRefusal((data ?? []) as EnrichRunRow[], now);
 }
-export const REQUEST_THRESHOLD_MAX = 100;
+const REQUEST_THRESHOLD_MAX = 100;
 
 export type PlaceRequestLifecycle = "listed" | "requested" | "enriched";
 

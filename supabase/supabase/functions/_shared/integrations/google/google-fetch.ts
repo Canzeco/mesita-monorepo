@@ -7,7 +7,7 @@
 
 /** The deadline when a caller names none. Interactive search sees Google
  *  answer in 1-3 s; 10 s is a stall, not a slow page. */
-export const GOOGLE_TIMEOUT_MS = 10_000;
+const GOOGLE_TIMEOUT_MS = 10_000;
 
 export type GoogleFetchInit = {
   /** Sent as `X-Goog-Api-Key`. The legacy Maps web services (Geocoding,

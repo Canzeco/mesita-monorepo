@@ -35,8 +35,8 @@ import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessa
 import type { PushEventType } from "../notifications/policy.ts";
 import { type PushLocale, pushText, waitText } from "../notifications/push-text.ts";
 
-export const CREDIT_ARRIVED_KIND = "credit_arrived";
-export const CREDIT_READY_KIND = "credit_ready";
+const CREDIT_ARRIVED_KIND = "credit_arrived";
+const CREDIT_READY_KIND = "credit_ready";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,7 +48,7 @@ type CreditKind = typeof CREDIT_ARRIVED_KIND | typeof CREDIT_READY_KIND;
 
 /** The switch each kind answers to (policy.ts): a won bid's credit is the
  *  guest bid switch's. */
-export function creditEventType(kind: CreditKind, bidId: string | null = null): PushEventType {
+function creditEventType(kind: CreditKind, bidId: string | null = null): PushEventType {
   if (kind === CREDIT_ARRIVED_KIND) return bidId ? "bid_guest" : "voucher_principal_credited";
   return "bonus_credited";
 }
@@ -72,7 +72,7 @@ export type CreditAmounts = {
 
 /** The amounts a row's payload (or the bonus writer's answer) names; null
  *  when it names no amount. */
-export function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
+function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
   const amountCents = cents(source.amount_cents);
   if (amountCents === null) return null;
   const currency = text(source.currency) || DEFAULT_CURRENCY;
@@ -114,7 +114,7 @@ export function creditPushMessage(
 }
 
 /** One credit row as a push. Null when the row does not name what it needs. */
-export function creditPushEvent(
+function creditPushEvent(
   kind: CreditKind,
   row: { notificationId: string; consumerId: string; subjectId: string; placeName: string | null; amounts: CreditAmounts | null },
 ): PushEvent | null {

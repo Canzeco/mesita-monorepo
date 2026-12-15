@@ -22,7 +22,7 @@ import { writePlaceSwitches } from "../places/place-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-export const ADMIN_OFFERS_NOTE_MAX = 500;
+const ADMIN_OFFERS_NOTE_MAX = 500;
 export const ADMIN_OFFERS_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_offers_by, admin_offers_at, admin_offers_note";
 
 /** What one write asks for: either switch or both, and the note. */
@@ -30,7 +30,7 @@ export type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?
 export type AdminOffersRefusal = { code: "bad_request" | "note_required"; error: string };
 
 /** MESITA-5906: what a closed place's refusal says. */
-export const PLACE_CLOSED_ERROR = "This place is closed. Reopen it before changing its sales.";
+const PLACE_CLOSED_ERROR = "This place is closed. Reopen it before changing its sales.";
 
 /** Pure: true when a database error is the closed-place guard's refusal
  *  (internal.place_settings_closed_guard raises "place_closed: ..."). */

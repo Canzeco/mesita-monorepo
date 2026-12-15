@@ -23,7 +23,7 @@ export type PlaceOffersRow = {
 
 /** Pure: a place_settings row (or none) and the writers' emails as the row's
  *  switches. A place with no settings row sells as its owner set it. */
-export function placeOffersRow(placeId: string, row: Record<string, unknown> | null, emailOf: Map<string, string>): PlaceOffersRow {
+function placeOffersRow(placeId: string, row: Record<string, unknown> | null, emailOf: Map<string, string>): PlaceOffersRow {
   const v = adminOffersView(placeId, row);
   return {
     vouchers_off: v.admin_vouchers_off,

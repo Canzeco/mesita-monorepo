@@ -13,7 +13,7 @@
 
 import { shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
-export const LIKE_FACES = 3;
+const LIKE_FACES = 3;
 
 export type LikeFace = {
   avatarUrl: string | null;

@@ -39,12 +39,12 @@ export type EditionConfig = {
 };
 
 /** The place-images bucket takes 8 MB at most, so the setting can only go lower. */
-export const PHOTO_MB = { min: 1, max: 8 } as const;
+const PHOTO_MB = { min: 1, max: 8 } as const;
 /** A gallery never holds more than Enrich's own cap. */
-export const GALLERY_PHOTOS = { min: 1, max: ENRICH_FIELD_LIMITS.photos.max } as const;
+const GALLERY_PHOTOS = { min: 1, max: ENRICH_FIELD_LIMITS.photos.max } as const;
 
 /** The description's cap everywhere, Enrich included. */
-export const DESCRIPTION_CHARS = { min: 100, max: ENRICH_FIELD_LIMITS.description.max } as const;
+const DESCRIPTION_CHARS = { min: 100, max: ENRICH_FIELD_LIMITS.description.max } as const;
 /** The tag cap everywhere. */
 export const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as const;
 /** The database refuses more than seven families (places_taxonomy trigger). */
@@ -52,7 +52,7 @@ export const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max 
 /** What the sign-up screen allows for a first name. */
 export const GUEST_NAME_CHARS = { min: 10, max: 60 } as const;
 /** Each copy is a paid read; once an hour was the rule (MESITA-5342). */
-export const INSTAGRAM_PHOTO_GAP_MINUTES = { min: 10, max: 1440 } as const;
+const INSTAGRAM_PHOTO_GAP_MINUTES = { min: 10, max: 1440 } as const;
 
 /** The ranges a save is refused by, sent with every answer of the section. */
 export const EDITION_LIMITS = {
@@ -70,7 +70,7 @@ const INT_KEYS = Object.keys(EDITION_LIMITS) as (keyof typeof EDITION_LIMITS)[];
 
 /** Refused from day one: sexual content, sexual content involving minors,
  *  graphic violence and self-harm. */
-export const DEFAULT_REFUSED: readonly ModerationCategory[] = [
+const DEFAULT_REFUSED: readonly ModerationCategory[] = [
   "sexual",
   "sexual/minors",
   "violence/graphic",

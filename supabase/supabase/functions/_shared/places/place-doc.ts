@@ -61,7 +61,7 @@ import { VisitingHoursSchema } from "../discovery/visiting-hours.ts";
 /** How a guest reaches the place on Reservations (Pato 2026-08-25). */
 export type ServingChannel = "phone" | "whatsapp" | "instagram" | "web" | "none";
 
-export const SERVING_CHANNELS: readonly ServingChannel[] = [
+const SERVING_CHANNELS: readonly ServingChannel[] = [
   "phone",
   "whatsapp",
   "instagram",
@@ -69,7 +69,7 @@ export const SERVING_CHANNELS: readonly ServingChannel[] = [
   "none",
 ];
 
-export function isServingChannel(value: unknown): value is ServingChannel {
+function isServingChannel(value: unknown): value is ServingChannel {
   return typeof value === "string" &&
     (SERVING_CHANNELS as readonly string[]).includes(value);
 }
@@ -658,7 +658,7 @@ export function placeDbColumn(column: string): string {
 }
 
 /** A `places` select list with the renamed columns aliased back: "id, state" → "id, state:status". */
-export function placeDbSelect(select: string): string {
+function placeDbSelect(select: string): string {
   return select.split(",").map((c) => c.trim()).filter(Boolean)
     .map((c) => (PLACE_DB_COLUMN[c] ? `${c}:${PLACE_DB_COLUMN[c]}` : c)).join(", ");
 }
@@ -672,7 +672,7 @@ const CHILD_TABLES: readonly Exclude<PlaceTable, "places">[] = [
 ];
 
 /** Splits a validated patch by table. */
-export function splitPlacePatch(patch: Record<string, unknown>): Map<PlaceTable, Record<string, unknown>> {
+function splitPlacePatch(patch: Record<string, unknown>): Map<PlaceTable, Record<string, unknown>> {
   const out = new Map<PlaceTable, Record<string, unknown>>();
   for (const [key, value] of Object.entries(patch)) {
     const table = PLACE_COLUMN_TABLE[key as PlaceColumn];

@@ -10,7 +10,7 @@ export const URL_FIELDS = [
 export type UrlField = (typeof URL_FIELDS)[number];
 
 /** The longest URL any place field stores. */
-export const MAX_URL_LEN = 2048;
+const MAX_URL_LEN = 2048;
 
 /** The hosts a channel field may point at (subdomains included); website_url
  *  is any https host. OpenTable has one host per country: opentable.*. */

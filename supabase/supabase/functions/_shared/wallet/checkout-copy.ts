@@ -19,7 +19,7 @@
 // the checkout always has a sentence to print.
 // WRITE never coerces: validateCheckoutCopyChanges refuses the same values.
 
-export const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
+const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
 export type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
 export const CHECKOUT_COPY_LANGS = ["en", "es"] as const;
 export type CheckoutCopyLang = (typeof CHECKOUT_COPY_LANGS)[number];

@@ -48,9 +48,9 @@ export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
 export const LEDGER_KINDS: readonly LedgerKind[] = ["bill", "voucher", "bid"];
 
 /** The most rows the page is sent, newest first; the period sums count every row. */
-export const LEDGER_ROWS_MAX = 100;
+const LEDGER_ROWS_MAX = 100;
 /** The most rows one read adds up (a month at a busy place stays far under). */
-export const LEDGER_READ_MAX = 5000;
+const LEDGER_READ_MAX = 5000;
 /** How many charges with no reported Stripe fee one read asks Stripe about, past the answer. */
 export const LEDGER_FEE_BACKFILL_MAX = 5;
 

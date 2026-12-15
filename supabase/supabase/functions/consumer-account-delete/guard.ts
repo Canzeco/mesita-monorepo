@@ -39,9 +39,9 @@ export type CloseGuard =
   | { ok: true }
   | { ok: false; status: number; body: Record<string, unknown> };
 
-export const RUNS_A_PLACE_MESSAGE =
+const RUNS_A_PLACE_MESSAGE =
   "This account also runs a place on Mesita Business. Close the place there first.";
-export const ADMIN_MESSAGE = "This account is a Mesita admin and can't be closed here.";
+const ADMIN_MESSAGE = "This account is a Mesita admin and can't be closed here.";
 
 /** A failed read: the raw text stays in the server log, the guest gets a fixed line and an id. */
 function readFailed(what: string, error: string): CloseGuard {

@@ -166,7 +166,7 @@ export async function consumerHasTransactionHistory(
  * once, so a close that deleted it would end the paid year the day the
  * account closes and the place would lose its tier with no refund.
  */
-export const CUSTOMER_HOLDING_STATUSES = [
+const CUSTOMER_HOLDING_STATUSES = [
   "pending_checkout",
   "pending_scheduled",
   "unknown",
@@ -258,7 +258,7 @@ async function detachStripeCustomers(
 }
 
 /** How many closed guests' customers one sweep reads. */
-export const SWEEP_SCAN = 1000;
+const SWEEP_SCAN = 1000;
 
 export type CustomerSweep = { deleted: number; kept: number; failed: number };
 

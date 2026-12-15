@@ -29,7 +29,7 @@ const MAX_SCANS = 6;
  *  largest Latest events cap. */
 const POOL_MAX_SCANS = 20;
 /** A ranked page's cursor carries this kind: it names a position, not a row. */
-export const RANKED_CURSOR_KIND = "ranked";
+const RANKED_CURSOR_KIND = "ranked";
 /** A city's circle, km: the bounds Home's city question takes. */
 const CITY_RADIUS_MAX_KM = 200;
 
@@ -61,7 +61,7 @@ export function socialScore(
 }
 
 /** Sort by score, highest first; equal scores keep the pool's order (newest first). */
-export function rankPool<T>(pool: T[], score: (item: T) => number): T[] {
+function rankPool<T>(pool: T[], score: (item: T) => number): T[] {
   return pool
     .map((item, i) => ({ item, i, s: score(item) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)

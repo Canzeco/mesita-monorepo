@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export const CAME_BACK_DAYS = 30;
+const CAME_BACK_DAYS = 30;
 
 export type CameBack = { guests: number; spent_cents: number; days: number };
 
@@ -23,7 +23,7 @@ type PaidBill = {
 };
 
 /** Pure: a bill counts when its guest earned cashback here before it was paid. */
-export function countCameBack(tabs: Tab[], earned: Earned[], days = CAME_BACK_DAYS): CameBack {
+function countCameBack(tabs: Tab[], earned: Earned[], days = CAME_BACK_DAYS): CameBack {
   const first = new Map<string, string>();
   for (const e of earned) {
     const was = first.get(e.consumer_id);

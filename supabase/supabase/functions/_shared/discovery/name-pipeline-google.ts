@@ -38,7 +38,7 @@ import type { LaneItem, LaneKind } from "./name-pipeline.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readPlaces } from "../places/place-read.ts";
 
-export const GOOGLE_TEXT_MAX = 20;
+const GOOGLE_TEXT_MAX = 20;
 
 // Autocomplete (New) marks regions, cities and areas with these types.
 // administrative_area_level_* matches by prefix. An establishment marker
@@ -197,7 +197,7 @@ export const LISTED_COLUMNS =
  *  unreadable body. Text Search returns it too (MESITA-2894): a failure is
  *  never an empty lane, so deep mode can tell "Google is down" from "Google
  *  found nothing". */
-export const GOOGLE_UNREACHABLE_ENVELOPE: Readonly<Record<string, unknown>> = Object.freeze({
+const GOOGLE_UNREACHABLE_ENVELOPE: Readonly<Record<string, unknown>> = Object.freeze({
   ok: false,
   code: "google_unreachable",
   error: "Search is unavailable right now. Try again.",

@@ -27,7 +27,7 @@ import { readFeeTerms } from "../business/credit-lines.ts";
  *  broken price rule from the server's numbers, never a copy of them.
  *  `base_floor_cents` (MESITA-5634) is Stripe's minimum charge per selling
  *  currency: a base below it is refused. */
-export const VOUCHER_PRICE_LIMITS = {
+const VOUCHER_PRICE_LIMITS = {
   base_min_cents: VOUCHER_BASE_MIN_CENTS,
   base_max_cents: VOUCHER_BASE_MAX_CENTS,
   mult_max: VOUCHER_PRICE_MULT_MAX,

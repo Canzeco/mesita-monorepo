@@ -90,7 +90,7 @@ export function partnerNoProfile(): Response {
 
 /** The partner's account country: the program runs in Mexico, and Stripe
  *  moves a transfer only to an account in the platform's region. */
-export const PARTNER_ACCOUNT_COUNTRY = "MX";
+const PARTNER_ACCOUNT_COUNTRY = "MX";
 
 /** The one capability a partner's account asks for. Frozen by connect.test.ts. */
 export const PARTNER_CAPABILITIES = { transfers: { requested: true } } as const;
@@ -120,7 +120,7 @@ export function partnerAccountParams(args: { partnerId: string; consumerId: stri
 
 /** The idempotency key of a partner's account create: one account per
  *  partner and Stripe mode, so two first taps at once open one account. */
-export function partnerAccountKey(partnerId: string, livemode: boolean): string {
+function partnerAccountKey(partnerId: string, livemode: boolean): string {
   return `partner-connect:${partnerId}:${livemode ? "live" : "test"}`;
 }
 
@@ -142,7 +142,7 @@ export async function partnerByAccount(admin: SupabaseClient, accountId: string)
 
 /** The status the partner reads. An account from the other Stripe mode is
  *  unreachable with this key, so it reads none. Pure. */
-export function partnerStatus(row: PartnerRow | null, livemode: boolean): PartnerStripeStatus {
+function partnerStatus(row: PartnerRow | null, livemode: boolean): PartnerStripeStatus {
   if (!row || row.stripe_livemode !== livemode) return "none";
   return partnerStripeStatus(row);
 }
@@ -162,20 +162,20 @@ export type PartnerDeps = {
 export const ACCOUNT_KEY_IN_USE_WAIT_MS = 1500;
 /** How many pages of 100 accounts the lookup reads before it gives up and
  *  creates (the idempotency key still guards the 24 h window). */
-export const ACCOUNT_LOOKUP_PAGES = 10;
+const ACCOUNT_LOOKUP_PAGES = 10;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Stripe answers 409 idempotency_key_in_use while a twin request with the
  *  same key is still running. Pure. */
-export function keyInUse(err: unknown): boolean {
+function keyInUse(err: unknown): boolean {
   return err instanceof StripeError && (err.code === "idempotency_key_in_use" || err.httpStatus === 409);
 }
 
 /** The partner's account already on Stripe in this key's mode, found by its
  *  metadata among the accounts made since the partner joined (a minute of
  *  slack for the two clocks), or null. Throws on a failed Stripe read. */
-export async function findPartnerAccount(
+async function findPartnerAccount(
   stripe: StripeCall,
   partner: { id: string; created_at?: string | null },
 ): Promise<Record<string, unknown> | null> {

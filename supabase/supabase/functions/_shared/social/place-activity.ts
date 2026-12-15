@@ -86,7 +86,7 @@ function noteUnknown(field: string, v: unknown): void {
 
 /** Anything but "premium" reads as free: an old row or a missing field must never
  *  show a plan the member does not have. */
-export function toPlan(v: unknown): ConsumerPlan {
+function toPlan(v: unknown): ConsumerPlan {
   if (v === "premium") return "premium";
   if (v !== "free") noteUnknown("plan", v);
   return "free";

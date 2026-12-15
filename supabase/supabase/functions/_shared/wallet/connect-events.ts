@@ -79,7 +79,7 @@ import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { errorMessage } from "../core/errors.ts";
 import { applyPartnerAccountUpdate, partnerByAccount, type PartnerRow } from "../partners/connect.ts";
 
-export const SIGNATURE_TOLERANCE_SEC = 300;
+const SIGNATURE_TOLERANCE_SEC = 300;
 /** Stripe's events are a few KB; anything past this is not Stripe. */
 export const MAX_BODY_BYTES = 64 * 1024;
 

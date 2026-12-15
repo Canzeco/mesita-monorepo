@@ -20,7 +20,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { isUuid } from "./place-id.ts";
 
-export const ADD_STEPS = [
+const ADD_STEPS = [
   "add_started",
   "tier_shown",
   "checkout_started",
@@ -146,10 +146,10 @@ export async function placeAdded(
 
 // ── The weekly count (Admin › Pricing) ─────────────────────────────────────
 
-export const ADD_FUNNEL_WEEKS = 8;
+const ADD_FUNNEL_WEEKS = 8;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** The read's ceiling: past it the counts are a floor and say so. */
-export const ADD_FUNNEL_READ_CAP = 50_000;
+const ADD_FUNNEL_READ_CAP = 50_000;
 const ADD_FUNNEL_PAGE = 1000;
 
 export type AddFunnelWeek = {
@@ -163,7 +163,7 @@ export type AddFunnelWeek = {
 export type AddFunnel = { weeks: AddFunnelWeek[]; capped: boolean };
 
 /** Monday 00:00 UTC of the week holding `ms`. Pure. */
-export function weekStartMs(ms: number): number {
+function weekStartMs(ms: number): number {
   const d = new Date(ms);
   const day = (d.getUTCDay() + 6) % 7; // Monday = 0
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
@@ -173,7 +173,7 @@ const zeroSteps = (): Record<AddStep, number> =>
   Object.fromEntries(ADD_STEPS.map((s) => [s, 0])) as Record<AddStep, number>;
 
 /** The last `weeks` weeks (the current one first) from raw rows. Pure. */
-export function countAddFunnel(
+function countAddFunnel(
   rows: Array<{ step: string; door: string | null; created_at: string }>,
   nowMs: number,
   weeks = ADD_FUNNEL_WEEKS,

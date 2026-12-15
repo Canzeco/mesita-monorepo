@@ -120,7 +120,7 @@ function envStripe(): RefillStripe {
 }
 
 /** MESITA-6698: a code on a place that already paid for Premier. */
-export const CODE_FIRST_ONLY = {
+const CODE_FIRST_ONLY = {
   ok: false,
   code: "code_first_only",
   error: "A referral code works only on a place's first Premier purchase.",
@@ -155,7 +155,7 @@ export async function openPurchases(admin: SupabaseClient, placeId: string, live
 
 /** The partner fields a resumed start answers, from the open row itself: the
  *  same keys a new start sends (partnerAnswerFields). Pure. */
-export function resumedPartnerFields(twin: Pick<RefillPurchase, "amount_cents" | "partner_code" | "list_amount_cents" | "discount_cents">, partner: StartPartnerCode): Record<string, unknown> {
+function resumedPartnerFields(twin: Pick<RefillPurchase, "amount_cents" | "partner_code" | "list_amount_cents" | "discount_cents">, partner: StartPartnerCode): Record<string, unknown> {
   if (partner.status === "not_available") return { partner_code: "not_available" };
   if (partner.status !== "ok" || !twin.partner_code) return {};
   return {
@@ -452,7 +452,7 @@ export function isPremierPageUrl(raw: string, placeId: string): boolean {
 }
 
 /** The answer while genesis_premier_plans is off: the door does not exist yet. */
-export function premierNotAvailable(): Response {
+function premierNotAvailable(): Response {
   return json({ ok: false, code: "not_available", error: "Buying Premier here isn't available yet" }, 404);
 }
 

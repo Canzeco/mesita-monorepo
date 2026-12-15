@@ -20,11 +20,11 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 /** The host of the web app, for the WebOTP line (`@host #code`) that lets
  *  the browser fill the code in from the text. */
-export const SIGN_IN_WEB_HOST = "mesita.ai";
+const SIGN_IN_WEB_HOST = "mesita.ai";
 
 /** The SMS text — the words of [auth.sms] template in config.toml, then the
  *  WebOTP line. */
-export function signInSmsBody(code: string): string {
+function signInSmsBody(code: string): string {
   return `Your Mesita code is ${code}\n\n@${SIGN_IN_WEB_HOST} #${code}`;
 }
 
@@ -377,7 +377,7 @@ async function twilioPost(
 }
 
 /** MESITA-6619: how long the cancel may take before the send goes ahead. */
-export const VERIFY_CANCEL_TIMEOUT_MS = 3_000;
+const VERIFY_CANCEL_TIMEOUT_MS = 3_000;
 
 /** MESITA-6619: cancels the pending Verify check for this number, so the
  *  next custom code is the one Twilio holds (Auth replaces its code on every

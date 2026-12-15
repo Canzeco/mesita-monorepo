@@ -9,7 +9,7 @@ import { DEFAULT_MODELS_CONFIG } from "../../core/models-config.ts";
 export const DEFAULT_EMBEDDING_MODEL = DEFAULT_MODELS_CONFIG.embeddings.model;
 export const EMBEDDING_DIMS = 1536;
 
-export function callEmbeddings(
+function callEmbeddings(
   input: string | string[],
   apiKey: string,
   model = DEFAULT_EMBEDDING_MODEL,

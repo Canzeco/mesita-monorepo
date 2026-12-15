@@ -6,8 +6,8 @@
 // schedule. `discovery_growth_weight` in the database is the same schedule;
 // the tests pin both to the same numbers.
 
-export const GROWTH_MIN_SPAN_DAYS = 7;
-export const GROWTH_FULL_SPAN_DAYS = 30;
+const GROWTH_MIN_SPAN_DAYS = 7;
+const GROWTH_FULL_SPAN_DAYS = 30;
 export const GROWTH_CAP_DEFAULT = 0.5;
 
 /** Why a place did or did not receive a growth base. */

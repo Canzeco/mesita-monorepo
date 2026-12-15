@@ -143,7 +143,7 @@ export type RecentVoucherPurchase = {
 };
 
 /** How many purchases the sales card lists as tickets to open. */
-export const RECENT_PURCHASES = 50;
+const RECENT_PURCHASES = 50;
 
 /** The newest sold vouchers of the window, each a ticket to open. A voucher
  *  the page does not sell and an unpaid row are dropped, as in the weeks. Pure. */

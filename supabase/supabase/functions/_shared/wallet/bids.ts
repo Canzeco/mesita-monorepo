@@ -49,34 +49,34 @@ import { BID_AMOUNTS_BY_CURRENCY, BID_DEFAULT_CURRENCY, bidBonusCents, bidCurren
 
 /** What a guest reads on every bid screen (Pato: "Every guest bid screen
  *  says so"): the bonus waits 1 hour (BID_BONUS_WAIT_SEC). */
-export const BID_BONUS_WAIT_LINE = "The bonus lands 1 hour after a place accepts.";
+const BID_BONUS_WAIT_LINE = "The bonus lands 1 hour after a place accepts.";
 
 /** What the guest reads when the bank refuses their card at Send
  *  (MESITA-6760): no bid went out and no place saw it. */
-export const SEND_DECLINED_LINE = "Your card was declined. Use another card.";
+const SEND_DECLINED_LINE = "Your card was declined. Use another card.";
 
 /** What the guest reads when the picked places are in two currencies
  *  (MESITA-6773): a bid is in one. */
-export const MIXED_CURRENCY_LINE = "A bid is in one currency. Pick places that all take the same one.";
+const MIXED_CURRENCY_LINE = "A bid is in one currency. Pick places that all take the same one.";
 
 /** What the guest reads when the amount was picked in another currency
  *  than the places take (MESITA-6773). */
-export const CURRENCY_MISMATCH_LINE = "These places take another currency. Pick the amount again.";
+const CURRENCY_MISMATCH_LINE = "These places take another currency. Pick the amount again.";
 
 /** What a place reads when another place won the bid first. */
-export const TAKEN_LINE = "Taken by another place";
+const TAKEN_LINE = "Taken by another place";
 
 /** What a place reads when its Accept's charge failed (Bids 0, Q4). */
-export const DECLINED_LINE = "The guest's card was declined. This bid is closed.";
+const DECLINED_LINE = "The guest's card was declined. This bid is closed.";
 
 /** What a place reads when its own Stripe account is not ready to charge:
  *  before an Accept, and when its account refused the charge (MESITA-6591). */
-export const NEEDS_STRIPE_LINE = "Finish connecting Stripe before accepting bids.";
+const NEEDS_STRIPE_LINE = "Finish connecting Stripe before accepting bids.";
 
 /** What a place reads when Mesita stopped its Accept before any charge
  *  (MESITA-6591: pi_write, fee_moved, or a refusal it can no longer name).
  *  The bid stays open for every place. */
-export const RETRY_LINE = "This Accept didn't go through and nothing was charged. The bid is still open: try again.";
+const RETRY_LINE = "This Accept didn't go through and nothing was charged. The bid is still open: try again.";
 
 /** Whether `v` is a bid amount in `currency` (pesos when none is named). */
 export function isBidAmount(v: unknown, currency: string = BID_DEFAULT_CURRENCY): v is number {
@@ -466,7 +466,7 @@ export const BID_PLACES_CAP = 300;
 
 /** Pick places' order (MESITA-6543): nearest first, a place without a point
  *  after them, then by name. Pure. */
-export function orderBidPlaces(rows: BidPlace[]): BidPlace[] {
+function orderBidPlaces(rows: BidPlace[]): BidPlace[] {
   return [...rows].sort((a, b) => {
     const da = a.distance_m ?? Number.POSITIVE_INFINITY;
     const db = b.distance_m ?? Number.POSITIVE_INFINITY;
@@ -626,7 +626,7 @@ async function readPlaceBidCurrency(admin: SupabaseClient, placeId: string): Pro
 }
 
 /** How many history rows one business-bid-list read returns. */
-export const BID_HISTORY_PAGE = 50;
+const BID_HISTORY_PAGE = 50;
 
 /** The history cursor: the last row's raw created_at string and id. */
 export type BidCursor = { created_at: string; id: string };

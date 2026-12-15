@@ -15,7 +15,7 @@ import type { PlaceFamily } from "./categories.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { isRestaurantType, placeFamilies } from "../discovery/sourcing.ts";
 
-export const FAMILIES_MIN = 1;
+const FAMILIES_MIN = 1;
 /** One number with the editor's cap and the trigger's literal (MESITA-2893). */
 export const FAMILIES_MAX = ENRICH_FIELD_LIMITS.familiesPerPlace.max;
 
@@ -24,7 +24,7 @@ export const FAMILIES_MAX = ENRICH_FIELD_LIMITS.familiesPerPlace.max;
  * Restaurants, which code adds (offered, it made the model skip Dinner:
  * families-eval recall 0.46).
  */
-export function familyChoices(families: readonly PlaceFamily[]): PlaceFamily[] {
+function familyChoices(families: readonly PlaceFamily[]): PlaceFamily[] {
   return families.filter((f) => f.slug !== "undefined" && f.slug !== "restaurants");
 }
 

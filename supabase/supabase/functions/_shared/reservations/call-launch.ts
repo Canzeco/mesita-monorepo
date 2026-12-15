@@ -106,7 +106,7 @@ const IN_FLIGHT: Record<"attempts_state" | "callback_state" | "notice_state" | "
   notice_state: "running",
   reminder_state: "calling",
 };
-export function otherLegsIdle(own: keyof typeof IN_FLIGHT): FlatGuard[] {
+function otherLegsIdle(own: keyof typeof IN_FLIGHT): FlatGuard[] {
   return (Object.keys(IN_FLIGHT) as Array<keyof typeof IN_FLIGHT>)
     .filter((field) => field !== own)
     .map((field) => ({ field, op: "neq" as const, v: IN_FLIGHT[field] }));
@@ -198,7 +198,7 @@ const NOTICE_WAITING = ["pending", "scheduled"];
  * cancelled, the notice still the same kind and still waiting. null = no
  * cancel owed instead.
  */
-export function cancelNoticeInstead(
+function cancelNoticeInstead(
   t: { state: string; notice_kind: string | null; cancelled_by?: string | null },
 ): {
   kind: "place_cancel" | "guest_cancel";

@@ -45,7 +45,7 @@ export function isUuid(v: unknown): v is string {
 }
 
 /** The longest Google place id any add door takes. */
-export const GOOGLE_PLACE_ID_MAX = 300;
+const GOOGLE_PLACE_ID_MAX = 300;
 
 /** A Google place id from a request body: trimmed, 1..GOOGLE_PLACE_ID_MAX
  *  characters, else null. The one rule every add door shares. */

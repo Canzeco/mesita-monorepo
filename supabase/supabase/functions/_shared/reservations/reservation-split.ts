@@ -10,7 +10,7 @@
 // the parts to SQL reservation_write; readers ask for flat columns, strip the
 // moved ones with ticketSelect and get them back from flattenLegs.
 
-export const CALL_KINDS = ["attempt", "callback", "notice", "reminder"] as const;
+const CALL_KINDS = ["attempt", "callback", "notice", "reminder"] as const;
 export type CallKind = typeof CALL_KINDS[number];
 
 /** Flat field → [kind, reservation_calls column]. 24 fields; the 25th,
@@ -64,7 +64,7 @@ export const CHANGE_FIELDS: Readonly<Record<string, string>> = {
 
 /** Flat names of the reservation's own columns that differ from the table's
  *  (MESITA-5451 renamed `state` to `status`; JSON keeps `state`). */
-export const ROW_COLUMNS: Readonly<Record<string, string>> = { state: "status" };
+const ROW_COLUMNS: Readonly<Record<string, string>> = { state: "status" };
 
 /** The 32 flat fields that live outside the reservations table. */
 export const MOVED_FIELDS: ReadonlySet<string> = new Set([
@@ -106,7 +106,7 @@ export const CHANGE_COLUMNS = "id, reservation_id, status, reserved_at, party_si
 
 /** What a ticket's call of each kind reads as before it has a row (the old
  *  columns' defaults). */
-export const CALL_DEFAULTS: Readonly<Record<CallKind, Omit<CallRow, "reservation_id" | "kind" | "updated_at">>> = {
+const CALL_DEFAULTS: Readonly<Record<CallKind, Omit<CallRow, "reservation_id" | "kind" | "updated_at">>> = {
   attempt: { subkind: null, status: "idle", attempts: 0, planned: 2, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
   callback: { subkind: null, status: "none", attempts: 0, planned: 0, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
   notice: { subkind: null, status: "none", attempts: 0, planned: 0, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
@@ -174,7 +174,7 @@ export function matchGuards(match: Record<string, unknown> | undefined): FlatGua
 }
 
 /** Top-level comma split of a PostgREST select (embeds keep their commas). */
-export function selectItems(select: string): string[] {
+function selectItems(select: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let cur = "";
@@ -208,7 +208,7 @@ export function ticketSelect(select: string): string {
 }
 
 /** One ticket's flat moved fields, from its calls and changes. */
-export function legsOf(
+function legsOf(
   calls: CallRow[],
   changes: ChangeRow[],
 ): Record<string, unknown> {

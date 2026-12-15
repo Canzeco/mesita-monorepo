@@ -57,7 +57,7 @@ function unhandledError(fnName: string, err: unknown): Response {
 const WHOLE_NUMBER = /^\d+$/;
 
 /** The app's number: null when it sent none, 0 when it is not a whole number. */
-export function seenContract(req: Request): number | null {
+function seenContract(req: Request): number | null {
   const raw = req.headers.get("x-mesita-contract");
   if (raw === null) return null;
   return WHOLE_NUMBER.test(raw.trim()) ? Number(raw.trim()) : 0;
@@ -162,7 +162,7 @@ export function corsPreflight(): Response {
 }
 
 /** Canonical 405 for every Mesita EF that only accepts POST (+ OPTIONS). */
-export function methodNotAllowed(): Response {
+function methodNotAllowed(): Response {
   return json({ ok: false, error: "Method not allowed" }, 405);
 }
 

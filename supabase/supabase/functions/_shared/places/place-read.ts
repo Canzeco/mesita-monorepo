@@ -19,7 +19,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_COLUMN_TABLE, PLACE_DB_COLUMN, placeDbColumn, type PlaceTable } from "./place-doc.ts";
 
 /** Every readable column's table: the writable ones plus what only Postgres writes. */
-export const PLACE_READ_TABLE: Record<string, PlaceTable> = {
+const PLACE_READ_TABLE: Record<string, PlaceTable> = {
   ...PLACE_COLUMN_TABLE,
   id: "places",
   created_at: "places",
@@ -126,7 +126,7 @@ export function flattenPlaceRow(raw: Row, columns: string[], opts: PlaceReadOpti
   return out;
 }
 
-export function parseColumns(select: string): string[] {
+function parseColumns(select: string): string[] {
   return select.split(",").map((c) => c.trim()).filter(Boolean);
 }
 
@@ -138,7 +138,7 @@ type Builder = any;
  * on the views: select columns by name, filter and order by any place column,
  * await it (or maybeSingle / single) for flat rows.
  */
-export class PlaceQuery<T = Row[]> implements PromiseLike<Result<T>> {
+class PlaceQuery<T = Row[]> implements PromiseLike<Result<T>> {
   #client: SupabaseClient;
   #columns: string[];
   #opts: PlaceReadOptions;

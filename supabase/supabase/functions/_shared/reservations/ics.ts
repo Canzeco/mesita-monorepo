@@ -16,7 +16,7 @@ export type CalendarEvent = {
 };
 
 /** 20261114T203000Z */
-export function icsDate(d: Date): string {
+function icsDate(d: Date): string {
   return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 

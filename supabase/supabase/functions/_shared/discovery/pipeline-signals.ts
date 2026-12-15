@@ -183,7 +183,6 @@ export function rootPopularity(
  *  2 on every lane (Pato: "squared is enough"); 0 leaves stars out. */
 export const STARS_EXP_MIN = 0;
 export const STARS_EXP_MAX = 5;
-export const STARS_EXP_DEFAULT = 2;
 
 /** THE GOOGLE STARS FACTOR (MESITA-6911): stars act only inside Google.
  *  Google's base is stars × reviews (establishedBase, the growth cohort's
@@ -229,7 +228,7 @@ export const TIMING_FLOOR = 0.01;
  *  MESITA-6210). Exponent 0 is raw^0, so any present score is 2×. */
 export const FOURSQUARE_EXPONENT_MIN = 0;
 export const FOURSQUARE_EXPONENT_MAX = 40;
-export const FOURSQUARE_EXPONENT_DEFAULT = 20;
+const FOURSQUARE_EXPONENT_DEFAULT = 20;
 /** The mix: per-mode Temperature (the shuffle's) and the ad cadence. No ad
  *  floor since MESITA-5029. */
 export const MIX_TEMPERATURE_MIN = 0;
@@ -427,7 +426,6 @@ export function recipeScore(
   };
 }
 
-
 // ── The weave and the shuffle (MESITA-4454) ─────────────────────────────────
 
 /** One organic lane of a feed (MESITA-4517): its ranked ids and how many
@@ -520,7 +518,7 @@ export function weaveLanes(
 /** A keyed uniform in (0, 1) from (seed, id): FNV-1a over the id, mixed
  *  with the seed, then a murmur3 finalizer. Same seed and id → same draw,
  *  whatever else is in the list (M-b). */
-export function keyedUniform(seed: number, id: string): number {
+function keyedUniform(seed: number, id: string): number {
   let h = (0x811c9dc5 ^ (seed >>> 0)) >>> 0;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);
@@ -662,7 +660,7 @@ export function cutAtWeave(
  *  narrows either. "family" is gone (MESITA-5181, Pato: "remove older. it
  *  doesn't matter if phone breaks for the moment"): an old build asking it
  *  gets a 400. */
-export const RANK_MODES = ["nearby", "popular"] as const;
+const RANK_MODES = ["nearby", "popular"] as const;
 export type RankMode = (typeof RANK_MODES)[number];
 
 export function isRankMode(v: unknown): v is RankMode {

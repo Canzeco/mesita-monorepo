@@ -24,7 +24,7 @@ import { writePlaceOperatorFields } from "./place-doc.ts";
 
 export type OperatorField = "description" | "tags" | "family_keys" | "photos";
 
-export const OPERATOR_FIELDS: readonly OperatorField[] = [
+const OPERATOR_FIELDS: readonly OperatorField[] = [
   "description",
   "tags",
   "family_keys",
@@ -34,7 +34,7 @@ export const OPERATOR_FIELDS: readonly OperatorField[] = [
 ];
 
 /** Where inside `enrichment_sources` the marks live. */
-export const OPERATOR_FIELDS_KEY = "operator_fields";
+const OPERATOR_FIELDS_KEY = "operator_fields";
 
 export function isOperatorField(v: unknown): v is OperatorField {
   return typeof v === "string" && (OPERATOR_FIELDS as string[]).includes(v);

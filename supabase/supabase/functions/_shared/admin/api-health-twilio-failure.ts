@@ -8,13 +8,13 @@
 // active") is the documented code; 10001 is the Messaging twin.
 
 /** Twilio's documented "this account is not active" codes. */
-export const TWILIO_INACTIVE_CODES: ReadonlySet<number> = new Set([
+const TWILIO_INACTIVE_CODES: ReadonlySet<number> = new Set([
   20005,
   10001,
 ]);
 
 /** Twilio's plain bad-credentials code. */
-export const TWILIO_BAD_KEY_CODE = 20003;
+const TWILIO_BAD_KEY_CODE = 20003;
 
 const INACTIVE_WORDS = /\bnot active\b|\bsuspended\b|\bclosed\b/i;
 
