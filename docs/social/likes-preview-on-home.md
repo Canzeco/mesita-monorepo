@@ -28,7 +28,7 @@ Every shown like (kind `saved`, not quiet, by a member who is not deleted and no
 
 ## The settings
 
-The three parameters live in `app_config.discovery_config.social` as `halfLifeHours` (H), `followerCap` (F_max) and `unknownFollowers`, edited in Admin › Discovery (`/filters-config`), the **Social** box, under **Likes ranking**. They are whole numbers; the console and `admin-config-update` refuse a value outside the bounds in `_shared/discovery/discovery-config.ts`, and an unstored key reads its code default. The live values are on the Admin page ([Discovery](../discovery/README.md)). The same box holds **Latest events shown**, the feed's length ([The feed](the-feed.md)).
+The three parameters live in `app_config.discovery_config.social` as `halfLifeHours` (H), `followerCap` (F_max) and `unknownFollowers`, edited in Admin › Discovery (`/filters-config`), the **Social** box, under **Likes ranking**. They are whole numbers; the console and `admin-config-update` refuse a value outside the bounds in `_shared/discovery/discovery-social-config.ts` (`SOCIAL_LIKES_BOUNDS`), and an unstored key reads its code default. The live values are on the Admin page ([Discovery](../discovery/README.md)). The same box holds **Latest events shown**, the feed's length ([The feed](the-feed.md)).
 
 ## Stored, refreshed, filtered
 

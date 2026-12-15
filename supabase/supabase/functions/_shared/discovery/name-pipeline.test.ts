@@ -1,17 +1,14 @@
 // deno test supabase/functions/_shared/discovery/name-pipeline.test.ts
 import { assertEquals } from "jsr:@std/assert@1";
+import { toWire } from "./name-pipeline.ts";
 import {
-  resolveMode,
-  deepModuleFlags,
-  deepOutage,
-  unknownModeResponse,
   laneDedupeKeys,
   mergeNameDeepQueries,
   takeFastLane,
-  toWire,
-  weaveStampedAutocomplete,
   type LaneItem,
-} from "./name-pipeline.ts";
+} from "./name-lane.ts";
+import { resolveMode, unknownModeResponse } from "./name-request.ts";
+import { deepModuleFlags, deepOutage, weaveStampedAutocomplete } from "./name-search.ts";
 import {
   applyResolvedMesitaName,
   classifyPredictionKind,
@@ -202,7 +199,11 @@ Deno.test("deepModuleFlags: which Deep modules fire", () => {
 Deno.test("Deep source never calls searchNearbyPlaces", async () => {
   const src = await Deno.readTextFile(
     new URL("./name-pipeline.ts", import.meta.url),
-  ) + await Deno.readTextFile(new URL("./name-pipeline-google.ts", import.meta.url));
+  ) + await Deno.readTextFile(new URL("./name-pipeline-google.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./name-lane.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./name-request.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./name-search.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./name-chat-lookup.ts", import.meta.url));
   assertEquals(src.includes("searchNearbyPlaces"), false);
   assertEquals(src.includes("applyPlacesCallerRegion"), false);
   assertEquals(src.includes("includedRegionCodes"), false);

@@ -2,7 +2,7 @@
 // places under it last on the guest Search bar; nothing is removed and no
 // row carries a mark (the `underFloor` card rule of MESITA-2849 retired).
 import { assertEquals } from "jsr:@std/assert@1";
-import { demoteGoogleUnderFloor, type LaneItem } from "./name-pipeline.ts";
+import { demoteGoogleUnderFloor, type LaneItem } from "./name-lane.ts";
 
 const row = (placeId: string, over: Partial<LaneItem> = {}): LaneItem => ({
   placeId,

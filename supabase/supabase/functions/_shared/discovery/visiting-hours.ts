@@ -56,7 +56,7 @@ export function parseVisitingHours(raw: unknown): VisitingHours | null {
   return { source: o.source as VisitingSource, at: o.at, share };
 }
 
-/** The writePlace check for the column (place-doc.ts). */
+/** The writePlace check for the column (place-patch-validate.ts). */
 export const VisitingHoursSchema = {
   parse(v: unknown): { ok: boolean; error?: string } {
     if (v === null) return { ok: true };

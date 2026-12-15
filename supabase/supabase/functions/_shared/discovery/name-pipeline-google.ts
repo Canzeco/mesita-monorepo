@@ -2,7 +2,8 @@
 // the two Google calls the Name pipeline makes (Autocomplete, Text Search),
 // the classifiers that read their rows, and the stamp that resolves a Google
 // hit onto the Mesita row holding the same google_place_id. The pipeline's
-// order, merge and wire stay in name-pipeline.ts.
+// merge and order are name-lane.ts, its searches name-search.ts, its wire
+// name-pipeline.ts (MESITA-7037).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
@@ -35,7 +36,7 @@ import {
   LISTING_FIELD_MASK,
 } from "../places/google-listing.ts";
 import { googleStub } from "./google-stub.ts";
-import type { LaneItem, LaneKind } from "./name-pipeline.ts";
+import type { LaneItem, LaneKind } from "./name-lane.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readPlaces } from "../places/place-read.ts";
 

@@ -9,7 +9,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type DiscoveryConfig, loadDiscoveryConfig } from "./discovery-config.ts";
 import { deepDepsFor, runDeepPipeline } from "./deep-pipeline.ts";
 import { areaMesitaPlaces } from "./area-chat.ts";
-import { nameGooglePlaces } from "./name-pipeline.ts";
+import { nameGooglePlaces } from "./name-chat-lookup.ts";
 import {
   type ChatPipelines,
   type ChatPlace,
