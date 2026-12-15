@@ -256,7 +256,7 @@ export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
 };
 
 /** How many of each voucher the guest picked on the Offers page. */
-export type Basket = Partial<Record<MoneyVoucherKey, number>>;
+type Basket = Partial<Record<MoneyVoucherKey, number>>;
 
 /** WHAT PAY CHARGES (MESITA-4647): the picked vouchers in the page's order,
  *  each clamped to its cap, the zero ones and the ones not buyable dropped.

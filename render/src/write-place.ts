@@ -7,7 +7,7 @@ import { deadline, WRITE_TIMEOUT_MS } from "./timeout.ts";
 
 /** What the run spent, per step (MESITA-2806). The write stores it as one
  *  place_enrichment_runs row; an estimate, never a cap. */
-export type RunCost = {
+type RunCost = {
   startedAt: string;
   pricesReadOn: string;
   usd: number;

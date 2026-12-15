@@ -26,7 +26,7 @@ export const LINK_FIELDS = [
 
 export type LinkField = (typeof LINK_FIELDS)[number];
 
-export type LinkCounts = Partial<Record<LinkField, number>>;
+type LinkCounts = Partial<Record<LinkField, number>>;
 
 // What the Enrichment page ships when a run has no knobs: website 5,
 // Instagram 7, Facebook 3, OpenTable 3, Uber Eats 3. Each is capped at 10.
@@ -83,7 +83,7 @@ export function validateLink(field: LinkField, raw: string): string | null {
 }
 
 /** One Firecrawl result, before it is held to a field's shape. */
-export type Hit = { url: string; title?: string; description?: string; origin?: string };
+type Hit = { url: string; title?: string; description?: string; origin?: string };
 
 const BEHIND_A_POST = "the account behind a post in the results";
 
@@ -280,7 +280,7 @@ export function brandFromWebsite(name: string, website: string | null): string |
 
 // The name without a branch's tail: "Taquería Orinoco ( TEC )" → "Taquería
 // Orinoco", "Hello Kitty Burgerland - Park Point" → "Hello Kitty Burgerland".
-export function coreName(name: string): string {
+function coreName(name: string): string {
   const core = name.replace(/\([^)]*\)/g, " ").split(/\s[-–—|]\s/)[0].replace(/\s+/g, " ").trim();
   return core || name.trim();
 }

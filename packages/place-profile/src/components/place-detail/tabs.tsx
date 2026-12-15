@@ -35,7 +35,7 @@ import { cn } from "../../lib/cn";
 // Social Menu"): the three live screens first, the Soon screen after them.
 export type PlaceTab = "place" | "reviews" | "products" | "social";
 
-export type PlaceTabDef = {
+type PlaceTabDef = {
   key: PlaceTab;
   label: string;
 };

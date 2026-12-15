@@ -25,7 +25,7 @@ const DAY_KEYS: DayKey[] = [
   "saturday",
 ];
 
-export type WeeklyHours = Partial<Record<DayKey, { open: string; close: string }[]>>;
+type WeeklyHours = Partial<Record<DayKey, { open: string; close: string }[]>>;
 
 export function weeklyHoursFromPeriods(periods: GooglePeriod[] | undefined): WeeklyHours | null {
   if (!periods || periods.length === 0) return null;

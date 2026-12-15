@@ -17,7 +17,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export const PRICES_READ_ON = "2026-10-28";
 
 /** USD per 1M tokens. https://openai.com/api/pricing/ */
-export const OPENAI_PER_MTOK: Record<string, { input: number; output: number }> = {
+const OPENAI_PER_MTOK: Record<string, { input: number; output: number }> = {
   "gpt-4o-mini": { input: 0.15, output: 0.6 },
   "gpt-4o": { input: 2.5, output: 10 },
   "gpt-4.1-mini": { input: 0.4, output: 1.6 },
@@ -54,8 +54,8 @@ export const APIFY_USD = {
   googleMapsReview: 0.5 / 1000,
 };
 
-export type Vendor = "openai" | "perplexity" | "firecrawl" | "apify";
-export type Charge = { step: string; vendor: Vendor; usd: number; basis: string };
+type Vendor = "openai" | "perplexity" | "firecrawl" | "apify";
+type Charge = { step: string; vendor: Vendor; usd: number; basis: string };
 
 /** Four decimals, the column's scale (numeric(8,4)). */
 export function roundUsd(usd: number): number {

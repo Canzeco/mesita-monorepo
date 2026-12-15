@@ -27,12 +27,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Typing } from "./bill-api";
 import { realtimeClient } from "./visit-api";
 
-export const BILL_EVENT = "change";
-export const BILL_TYPING_EVENT = "typing";
+const BILL_EVENT = "change";
+const BILL_TYPING_EVENT = "typing";
 /** At most this often a typing event (10 a second). */
 export const TYPING_EVERY_MS = 100;
 /** A presence gap shorter than this draws nothing (a rejoin, a blip). */
-export const AWAY_AFTER_MS = 1000;
+const AWAY_AFTER_MS = 1000;
 const RETRY_FIRST_MS = 1_000;
 const RETRY_MAX_MS = 30_000;
 const BILL_TOPIC = /^bill:[0-9a-f]{32}$/;
@@ -43,7 +43,7 @@ export function billTopicOrNull(topic: unknown): string | null {
 }
 
 /** Whether the guest is on the topic in a presence state. */
-export function guestPresent(state: Record<string, unknown> | null | undefined): boolean {
+function guestPresent(state: Record<string, unknown> | null | undefined): boolean {
   if (!state || typeof state !== "object") return false;
   return Object.values(state).some(
     (metas) => Array.isArray(metas) && metas.some((m) => !!m && typeof m === "object" && (m as Record<string, unknown>).side === "guest"),
@@ -74,7 +74,7 @@ export type LinkClock = {
   clearTimeout(handle: unknown): void;
 };
 
-export type LinkHandlers = {
+type LinkHandlers = {
   /** The bill changed, or the channel came back and events may have been missed: re-read. */
   change(): void;
   /** Whether the guest is on the topic now. */
@@ -263,7 +263,7 @@ function same(a: Typing, b: Typing): boolean {
   return a.bill_cents === b.bill_cents && a.tip_cents === b.tip_cents && a.step === b.step;
 }
 
-export type BillLive = {
+type BillLive = {
   /** Joined now: the page reads every LISTEN_READ_MS and sends typing here. */
   joined: boolean;
   /** The guest was on the topic and has been gone AWAY_AFTER_MS: the amber. */
