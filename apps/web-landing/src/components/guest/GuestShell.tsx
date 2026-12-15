@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { AddPlaceDialog } from "./add/AddPlaceDialog";
 import { AppDialogs } from "./app/AppDialogs";
-import { BidSoonDialog } from "./bids/BidSoonDialog";
 import { BottomBar } from "./BottomBar";
 import { NoPageZoom } from "./NoPageZoom";
 import { RightColumn } from "./RightColumn";
@@ -17,8 +16,8 @@ import { SideBar } from "./shell/SideBar";
 //   md and up   an open place is a white modal centred over a light dim
 //               (overlay/SlideOverShell); below md it is the whole screen
 //
-// It also mounts the modals any page can open: Add a place, the app modals
-// and Bid Credits' Coming soon.
+// It also mounts the modals any page can open: Add a place and the app
+// modals.
 // NARROW OR WIDE IS CSS ALONE (the menu at lg 1024px, MESITA-7103; the
 // pages' own layouts at md 768px), never a script, so the server's
 // first paint is already the right frame.
@@ -40,7 +39,6 @@ export function GuestShell({ children, place }: { children: ReactNode; place?: R
       <BottomBar />
       <AddPlaceDialog />
       <AppDialogs />
-      <BidSoonDialog />
       <NoPageZoom />
     </div>
   );

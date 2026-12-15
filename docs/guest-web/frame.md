@@ -1,6 +1,6 @@
 # The frame: menus, bands and modals
 
-Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Get the app, Reserve, Discounts, Like, Bid Credits' Coming soon, and Add a place. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
+Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Get the app, Reserve, Discounts, Like, and Add a place. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
 
 ## From `lg`: the side bar
 
@@ -31,7 +31,7 @@ The side bar, the phone's Mesita header, the two app pages' phone headers and th
 
 ## The modals' look
 
-Every modal of the frame but the place modal shares one look: `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). The Add a place modal draws the same sheet itself, as a bottom sheet on a phone. Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine: actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed; Bid Credits stays blue.
+Every modal of the frame but the place modal shares one look: `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). The Add a place modal draws the same sheet itself, as a bottom sheet on a phone. Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine: actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed.
 
 ## The app modals
 
@@ -45,8 +45,6 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Global Discovery** |
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
-
-**Bid Credits, coming soon** (`bids/BidSoonDialog.tsx`, mounted in the shell beside AppDialogs; [A place on the web](place.md)) is the same sheet in Bids' blue `#2563EB`, the one exception to the black modals: a blue Coming soon tag over the head, a blue box with the bonus falling in one straight line from 50% now to 20% at 1 hour in white, five numbered steps and a blue Got it.
 
 ## The place modal
 

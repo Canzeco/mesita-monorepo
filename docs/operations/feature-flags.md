@@ -23,7 +23,7 @@ On in production: the four a migration in the repo leaves on. Every other flag i
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
 | `genesis_partners` | on | Referral (partner) codes, commissions and Me › Referrals ([Referrals](../referrals/README.md)). |
 | `realtime` | off (`20270201140300_realtime_off_until_enabled.sql`: Realtime is disabled for the Supabase project; enable it there before a migration turns this on) | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |
-| `bids` | off (not live at launch; guests see Bid Credits as Coming soon, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
+| `bids` | off (not live at launch; guests see Bid Credits as Coming soon on Pay, and on no place profile, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `credit_account_document` | off | The credits agreement document in the onboarding steps; nothing reads it yet. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
 | `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |

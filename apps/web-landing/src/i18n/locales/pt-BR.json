@@ -445,26 +445,6 @@
         "remove": "Remover",
         "failed": "Não foi possível verificar o código. Tente de novo."
       }
-    },
-    "bidsSoon": {
-      "soon": "Em breve",
-      "title": "Bid Credits chega em breve",
-      "lede": "Num leilão holandês, o preço começa alto e vai caindo até alguém dizer “sim”. Aqui, o que cai é o seu bônus: começa em 50%, cai 1 ponto a cada 2 minutos e chega a 20% ao completar a hora. O primeiro lugar a aceitar ganha e, se ninguém aceitar, você não paga nada.",
-      "yourBonus": "Seu bônus",
-      "starts": "Começa em 50% e cai até 20%",
-      "now": "Agora",
-      "later": "1 hora",
-      "send": "Envie sua oferta",
-      "sendLine": "Escolha MX$200, MX$500 ou MX$1.000 e de 2 a 10 lugares",
-      "compete": "Os lugares competem",
-      "competeLine": "Quanto antes um lugar aceita, maior o seu bônus",
-      "credits": "Você recebe seus créditos",
-      "creditsLine": "Seu cartão só é cobrado quando um lugar aceita",
-      "bonus": "Seu bônus chega",
-      "bonusLine": "1 hora depois que o lugar aceita",
-      "none": "Se nenhum lugar aceitar",
-      "noneLine": "Você não paga nada; a oferta termina em 1 hora",
-      "gotIt": "Entendi"
     }
   },
   "home": {
