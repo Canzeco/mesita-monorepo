@@ -79,7 +79,7 @@
 // CHANNEL SHAPE: place_phone/consumer_phone are validated as flat nullable
 // strings, on purpose — reservations stores PRE-RESOLVED phone numbers
 // for this one ticket's calls, not the place's own {channel,value}+fallbacks[]
-// contact configuration (that shape lives on place_profiles.reservation_channel /
+// contact configuration (that shape lives on place_settings.reservation_channel /
 // reservation_target, the place aggregate's concern, not this one's).
 //
 // THE CALL ENGINE (internal-reservation-call-place, its legs in

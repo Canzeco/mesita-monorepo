@@ -46,9 +46,9 @@ const GALLERY_PHOTOS = { min: 1, max: ENRICH_FIELD_LIMITS.photos.max } as const;
 /** The description's cap everywhere, Enrich included. */
 const DESCRIPTION_CHARS = { min: 100, max: ENRICH_FIELD_LIMITS.description.max } as const;
 /** The tag cap everywhere. */
-export const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as const;
+const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as const;
 /** The database refuses more than seven families (places_taxonomy trigger). */
-export const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max } as const;
+const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max } as const;
 /** What the sign-up screen allows for a first name. */
 export const GUEST_NAME_CHARS = { min: 10, max: 60 } as const;
 /** Each copy is a paid read; the default is once an hour (MESITA-5342). */

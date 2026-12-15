@@ -75,7 +75,7 @@ const COLUMNS: readonly string[] = [
   "google_maps_url",
   // Read-only signal columns — populated by enrichment, never by the
   // business. Shown on the Place page's Signals section and on consumer
-  // surfaces that compare place_profiles.
+  // surfaces that compare places.
   "google_stars_overall",
   "google_review_count",
   "foursquare_place_id",
@@ -122,7 +122,7 @@ const COLUMNS: readonly string[] = [
 // because consumers don't need to see when the business last touched a row.
 export const PLACE_PUBLIC_COLUMNS = COLUMNS.join(", ");
 
-// The four enrichment-filled jsonb columns a LIST of place_profiles never needs —
+// The four enrichment-filled jsonb columns a LIST of places never needs —
 // each is priced for one place read (a detail page), not N per request.
 // place-columns.test.ts (MESITA-1247 guard test 7 / MESITA-1283) proves a row
 // stripped of these stays under the 50KB card budget even worst-case-stuffed.
@@ -148,7 +148,7 @@ export const PLACE_CARD_COLUMNS = PLACE_CARD_COLUMNS_ARRAY.join(", ");
 // (MESITA-1208; typed columns since routing left the products jsonb).
 // BUSINESS-ONLY on purpose: a consumer never dials the place itself, so the
 // selected endpoint stays out of the public payload even though it is usually
-// just a copy of the already-public place_profiles.phone.
+// just a copy of the already-public places.phone.
 const ROUTING_COLUMNS: readonly string[] = [
   "reservation_channel",
   "reservation_target",

@@ -66,7 +66,7 @@ export type UpdateBody = {
   /** Ignored; older business builds still send it. */
   reservation_channel?: string;
   /** Business › Reservations' Reservations phone (MESITA-3601): the number
-   *  the Reservationist dials; null = Google's (place_profiles.phone). */
+   *  the Reservationist dials; null = Google's (places.phone). */
   reservation_target?: string | null;
   /** Profile's Actions: Mesita Prepayments Enabled (MESITA-3098). */
   prepay_enabled?: boolean;
@@ -77,7 +77,7 @@ export type UpdateBody = {
 type PlaceUpdate = {
   /** The profiles patch. */
   update: Record<string, unknown>;
-  /** Families to write on place_profiles; undefined = not sent, null = clear. */
+  /** Families to write on places.family_keys; undefined = not sent, null = clear. */
   familyKeys: string[] | null | undefined;
   /** Operator fields handed back to Enrich (Basics' Reset). */
   resetFields: OperatorField[];
@@ -168,8 +168,8 @@ export function buildPlaceUpdate(
   }
   // Mesita Families (MESITA-2893): the operator's few of the twenty-five. Validated
   // against the live vocabulary here, so the 400 names the slug instead of the
-  // trigger's bare "unknown family"; the handler writes them on place_profiles,
-  // because the profiles view's INSTEAD OF trigger drops family_keys.
+  // trigger's bare "unknown family"; the handler writes them on
+  // places.family_keys.
   let familyKeys: string[] | null | undefined;
   if ("family_keys" in body) {
     if (families.length === 0) {
@@ -192,7 +192,7 @@ export function buildPlaceUpdate(
   // Business › Reservations' Reservations phone (MESITA-3601, Pato: "You can
   // add another phone number for Reservations, not necessarily the one in
   // Google"). The Reservationist dials reservation_target, else
-  // place_profiles.phone (Google's), so null hands it back to
+  // places.phone (Google's), so null hands it back to
   // Google's number. Enrich never writes it. Ten bare digits are Mexican.
   if ("reservation_target" in body) {
     const target = reservationPhone(body.reservation_target);

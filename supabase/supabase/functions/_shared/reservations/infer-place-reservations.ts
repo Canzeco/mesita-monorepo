@@ -1,7 +1,7 @@
 // Does a new place take reservations? (MESITA-3623, Pato: "lots of
 // businesses don't have reservations ... be realistic about it.")
 //
-// Create seeds place_profiles.reservations_enabled from this; the operator
+// Create seeds place_settings.reservations_enabled from this; the operator
 // owns it afterwards. Most places are walk-in, so the rule leans OFF:
 //   1. Google's own `reservable` answer, when it gives one.
 //   2. An OpenTable or Resy link on the listing: on.

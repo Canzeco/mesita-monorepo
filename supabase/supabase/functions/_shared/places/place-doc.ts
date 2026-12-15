@@ -7,8 +7,8 @@
 //   • place_enrichment  what the Enricher measured or derived
 //   • place_settings    the owner's switches (reservations, pay, payments)
 // The four 1:1 rows exist from the place's birth (trigger places_children_init).
-// `profiles` and `place_profiles` are views over them with their old columns,
-// for readers only; this door never writes a view. A caller hands one patch
+// Readers go through readPlaces (place-read.ts); this door is the one writer.
+// A caller hands one patch
 // (any mix of columns); writePlace validates it and splits it by
 // PLACE_COLUMN_TABLE.
 //
@@ -35,11 +35,11 @@
 //     UPDATE patch is refused before validation even runs.
 //
 // THE INVARIANTS below mirror LIVE Postgres CHECK constraints (pulled via
-// `pg_get_constraintdef` against the `place_profiles` / `places` tables, MESITA
+// `pg_get_constraintdef` against `places` and its 1:1 tables, MESITA
 // project) and the two tables' native Postgres enum columns (`place_state`,
 // `content_state`, pulled via `pg_enum`) — not invented rules. Each group
 // in place-patch-validate.ts names the constraint it mirrors. One invariant is only PARTIALLY checkable from a
-// patch alone (place_profiles_name_present + the name-fallback trigger, see checkPlaceNameSourceInvariant)
+// patch alone (places_name_present + the name-fallback trigger, see checkPlaceNameSourceInvariant)
 // — Postgres, which sees the whole row, is the final authority there.
 //
 // Deliberately NOT here: URL shape (`isUrl`), hours structure

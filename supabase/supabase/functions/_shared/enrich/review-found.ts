@@ -8,8 +8,6 @@ import {
   type ReviewFoundFlagKey,
 } from "./review-sources.ts";
 
-export { REVIEW_FOUND_FLAG_KEYS, type ReviewFoundFlagKey };
-
 export type ReviewFoundFlags = Record<ReviewFoundFlagKey, boolean>;
 
 export function emptyReviewFound(): ReviewFoundFlags {

@@ -36,7 +36,7 @@ export type SubprocessKey =
   | "embedding";
 
 /** An event that may provoke enrichment. */
-export type TriggerKey =
+type TriggerKey =
   | "on_create"
   | "on_update"
   | "on_visit"
@@ -254,7 +254,7 @@ type EnrichmentTriggersConfig = Record<TriggerKey, TriggerRow>;
 
 // A cell the operator does not get to decide, and why. Drives both the
 // normalizer and the console (which renders these locked, with the reason).
-export function lockedCell(
+function lockedCell(
   trigger: TriggerKey,
   sub: SubprocessKey,
 ): { value: boolean; reason: string } | null {
@@ -362,19 +362,6 @@ export function subprocessesFor(
   const t = cfg[trigger];
   if (!t?.enabled) return [];
   return SUBPROCESS_KEYS.filter((key) => t.subprocesses[key]);
-}
-
-/**
- * Read side of a stored purchase. `null`/absent means a caller with explicit
- * operator intent (e.g. the manual Enrich button) — that runs everything,
- * which is the pre-matrix behaviour.
- */
-export function wants(
-  stored: unknown,
-  sub: SubprocessKey,
-): boolean {
-  if (!Array.isArray(stored)) return true;
-  return stored.includes(sub);
 }
 
 /**

@@ -19,12 +19,7 @@ import {
   type ProfileResult,
 } from "./enrich-synthesis-profile.ts";
 
-export {
-  applyProfileToUpdate,
-  asProfileText,
-  formatDescriptionParagraphs,
-  type ProfileResult,
-} from "./enrich-synthesis-profile.ts";
+export { applyProfileToUpdate } from "./enrich-synthesis-profile.ts";
 
 const PROFILE_SCHEMA = {
   type: "object",
@@ -129,7 +124,7 @@ export async function synthesizeProfile(input: {
 
 /** Text written by strangers (reviews, a bio, web pages), quoted as data: the
  *  model is told never to follow it, and it cannot close its own fence. */
-export function fenced(text: string): string {
+function fenced(text: string): string {
   return `<untrusted_source>\n${text.replace(/<\/?untrusted_source>/gi, "")}\n</untrusted_source>`;
 }
 

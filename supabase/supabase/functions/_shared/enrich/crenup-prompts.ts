@@ -30,7 +30,7 @@ import {
 import { CRENUP_STEP_META, type CrenupStep } from "./crenup-ladder.ts";
 
 /** One prompt-bearing step, as the console renders it. */
-export type CrenupPrompt = {
+type CrenupPrompt = {
   /** Stable id for the console's anchor + test pinning. */
   key: string;
   /**

@@ -45,7 +45,7 @@ function isNonNullEnum<T extends string>(v: unknown, legal: ReadonlySet<T>): v i
   return typeof v === "string" && legal.has(v as T);
 }
 
-// ── place_profiles_* field groups (mirrors the live CHECK constraints named) ───────
+// ── Place field groups (mirrors the live CHECK constraints named) ───────
 
 const PLACE_PLAIN_STRING_KEYS = new Set<string>([
   "category", "address", "timezone", "closes_at", "phone", "pitch",
@@ -64,10 +64,10 @@ const PLACE_PLAIN_STRING_KEYS = new Set<string>([
   "foursquare_details_at",
 ]);
 const PLACE_UNRANGED_NUMBER_KEYS = new Set<string>(["lat", "lng"]);
-// place_profiles_google_stars_overall_check — 0..5 inclusive, null allowed.
+// place_google_google_stars_overall_check — 0..5 inclusive, null allowed.
 const PLACE_STAR_RATING_KEYS = new Set<string>(["google_stars_overall"]);
-// place_profiles_google_review_count_check / place_profiles_instagram_followers_count_check
-// / place_profiles_facebook_followers_check — >= 0, null allowed (a raw `col >= 0`
+// place_google_google_review_count_check / place_enrichment_instagram_followers_count_check
+// / place_enrichment_facebook_followers_check — >= 0, null allowed (a raw `col >= 0`
 // CHECK still passes NULL under Postgres 3-valued logic).
 const PLACE_NONNEG_INT_KEYS = new Set<string>([
   "google_review_count", "instagram_followers_count", "facebook_followers",
@@ -96,7 +96,7 @@ const PLACE_SCHEMA_JSON_KEYS: Record<string, { parse(v: unknown): { ok: boolean;
   popular_times: nullable(PopularTimesSchema),
   // MESITA-5287: null clears it; anything else must be a whole table.
   visiting_hours: VisitingHoursSchema,
-  // NOT nullable — place_profiles.enrichment is NOT NULL with a default (MESITA-1249).
+  // NOT nullable — place_enrichment.enrichment is NOT NULL with a default (MESITA-1249).
   enrichment: EnrichmentMapSchema,
 };
 const PLACE_STRING_ARRAY_KEYS = new Set<string>([
@@ -152,16 +152,16 @@ function checkPlaceProfileField(key: string, v: unknown): string | null {
       : "family_keys must be an array of strings or null";
   }
   switch (key) {
-    // place_profiles_price_level_check
+    // places_price_level_check
     case "price_level":
       return isNullableRange(v, 1, 4) ? null : "price_level must be between 1 and 4, or null";
     case "foursquare_popularity":
       return isNullableRange(v, 0, 1) ? null : "foursquare_popularity must be between 0 and 1, or null";
-    // place_profiles_business_state_check
+    // places_business_state_check
     case "business_state":
       return v === null || (typeof v === "string" && BUSINESS_STATE_VALUES.has(v)) ? null
         : "business_state must be OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY, or null";
-    // place_profiles_reservation_channel_check
+    // place_settings_reservation_channel_check
     case "reservation_channel":
       return v === null || isServingChannel(v) ? null
         : `${key} must be phone, whatsapp, instagram, web, none, or null`;
@@ -172,7 +172,7 @@ function checkPlaceProfileField(key: string, v: unknown): string | null {
 
 /**
  * A place always has a name (MESITA-6669): the name trigger copies
- * google_name into `name`, and place_profiles_name_present refuses
+ * google_name into `name`, and places_name_present refuses
  * the row when both are blank. A PARTIAL mirror — Postgres checks the whole
  * row, but this door only ever sees one patch. The one case fully knowable
  * from a patch alone: both fields present in the SAME patch, both empty.
@@ -265,11 +265,10 @@ type ProfilePatchValidation =
   | { ok: false; error: string };
 
 /**
- * Validates a patch against the `profiles` view's combined writable surface
- * — place_profiles fields and places fields in the SAME patch, exactly what every
- * existing caller writing through that view already sends (the view's
- * INSTEAD OF trigger splits it across both tables in one statement; see the
- * file header). PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS are disjoint —
+ * Validates a patch against a place's combined writable surface — any mix
+ * of PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS in the SAME patch, which
+ * writePlace then splits across places and its 1:1 tables by
+ * PLACE_COLUMN_TABLE (see place-doc.ts's header). PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS are disjoint —
  * checked directly by
  * "place-doc.test.ts: PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS never collide".
  */

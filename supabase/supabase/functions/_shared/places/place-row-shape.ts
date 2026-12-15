@@ -3,7 +3,7 @@
 // Belt 1 of place-doc.ts's two-belt pattern types writePlace with. Pure: no
 // imports, no database.
 
-// ── PlaceProfileRow — the full `place_profiles` row shape ──────────────────────────────────
+// ── PlaceProfileRow — a place's full row shape (places + its 1:1 tables) ──────────────────────────────────
 
 /** How a guest reaches the place on Reservations (Pato 2026-08-25). */
 type ServingChannel = "phone" | "whatsapp" | "instagram" | "web" | "none";
@@ -34,7 +34,7 @@ export type PlaceProfileRow = {
   google_types: unknown;
   /** Google's own types as last fetched: the categories model's input. */
   google_source_types: unknown;
-  /** Mesita Families, 1–7 place_families slugs (MESITA-2891); null = Undefined. Written on place_profiles only: the profiles view's INSTEAD OF trigger drops it. */
+  /** Mesita Families, 1–7 place_families slugs (MESITA-2891); null = Undefined. Stored on places.family_keys. */
   family_keys: string[] | null;
   price_level: number | null;
   lat: number | null;
@@ -46,7 +46,7 @@ export type PlaceProfileRow = {
   pitch: string | null;
   story: string | null;
   photos: string[];
-  /** The owner's profile picture (MESITA-3528); null follows the cover. Written on place_profiles only: the profiles view answers coalesce(profile_photo, photos[1]). */
+  /** The owner's profile picture (MESITA-3528); null follows the cover. Stored on places.profile_photo; readPlaces answers it as the cover when null (raw: true returns it as stored). */
   profile_photo: string | null;
   website_url: string | null;
   instagram_url: string | null;

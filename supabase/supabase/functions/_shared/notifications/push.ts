@@ -284,7 +284,7 @@ export async function membersDevices(admin: SupabaseClient, consumerIds: string[
 }
 
 /** Per member, the business installs when there is one, else every install. */
-export function pickTeamDevices(rows: (TokenRow & { consumer_id?: string | null })[]): MemberDevices {
+function pickTeamDevices(rows: (TokenRow & { consumer_id?: string | null })[]): MemberDevices {
   const business: MemberDevices = new Map();
   const any: MemberDevices = new Map();
   for (const row of rows) {

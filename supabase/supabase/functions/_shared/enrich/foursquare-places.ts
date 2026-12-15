@@ -141,7 +141,7 @@ export type FoursquareTrace = {
 /** The search queries (MESITA-4552): the name; the name without its
  *  parenthesised branch ("Taquería Orinoco (TEC)" → "Taquería Orinoco");
  *  and its distinctive words alone ("Orinoco"). */
-export function foursquareQueries(name: string): string[] {
+function foursquareQueries(name: string): string[] {
   const full = name.trim();
   const bare = full.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
   const GENERIC = new Set([
