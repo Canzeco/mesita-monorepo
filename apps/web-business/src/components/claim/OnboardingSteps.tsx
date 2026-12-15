@@ -3,8 +3,8 @@
 // Where a new owner is (MESITA-5769): the three steps from sign-in to a
 // claimed place as three equal pills (MESITA-6642): the one they are on
 // ink, the ones behind them grey with a green tick, the next outlined.
-// The same three the sign-in page lists, so every screen of the way in says
-// the same thing. It ends at the claim: the money steps after it are Onboard's.
+// The claim's dialog and page draw it at the third step. It ends at the
+// claim: the money steps after it are Payments' own (OnboardingView).
 
 import { Check } from "lucide-react";
 import { useT } from "@/i18n/useT";
