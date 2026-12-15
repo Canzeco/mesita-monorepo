@@ -1,13 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   activeFieldPins,
-  carryFieldPins,
   CORRECTABLE_FIELD_COLUMNS,
   FIELD_PINS_KEY,
   type FieldPins,
   buildFieldPin,
   correctableFieldsInPatch,
-  mergeFieldPin,
   readFieldPins,
   stripPinnedColumns,
 } from "./enrich-corrections.ts";
@@ -15,18 +13,11 @@ import {
 // THE SHIP GATE for corrections (MESITA-1190).
 //
 // The whole feature is one claim: a fact an agent learned by CALLING the place
-// outranks a fact the Enricher can refetch. Two things can break that claim
-// quietly, and both are tested here.
-//
-//   1. The persist steps overwrite a pinned column anyway. Then a correction
-//      lasts until the next scheduled run and every call is wrong again.
-//   2. `places.enrichment_sources` is rebuilt wholesale by S8 — it is that
-//      stage's per-run diagnostics bag — and the pins live INSIDE it. A write
-//      that forgets to carry them forward deletes every correction on the row.
-//
-// (2) is the non-obvious one: the pin is destroyed by exactly the run it exists
-// to survive. `carryFieldPins` is the carry; these tests are what goes red if
-// someone "tidies" it back into a plain assignment.
+// outranks a fact the Enricher can refetch. The way that claim breaks quietly
+// is a persist step that overwrites a pinned column anyway: then a correction
+// lasts until the next scheduled run and every call is wrong again. These
+// tests are what goes red if it does. (Pins are stored by the SQL merge
+// `place_enrichment_pins_merge`, which keeps sibling pins under a row lock.)
 
 const FUTURE = new Date("2099-01-01T00:00:00.000Z").toISOString();
 const PAST = new Date("2020-01-01T00:00:00.000Z").toISOString();
@@ -38,25 +29,6 @@ function pinned(field: string, until: string) {
     },
   };
 }
-
-Deno.test("pins survive a rebuilt enrichment_sources blob", () => {
-  // Exactly what S8 does: build a fresh diagnostics object from this run's
-  // material, then assign it over the column. The pins must ride along.
-  const live = pinned("hours", FUTURE);
-  const pins = activeFieldPins(readFieldPins(live));
-  const freshRunDiagnostics = { synthesis: { ok: true }, cost: { spentUsd: 1 } };
-
-  const written = carryFieldPins(freshRunDiagnostics, pins);
-
-  assertEquals(Object.keys(readFieldPins(written)), ["hours"]);
-  // …and the run's own diagnostics are not disturbed by the carry.
-  assertEquals(written.synthesis, { ok: true });
-});
-
-Deno.test("a place with no pins gets no pins key — the blob stays clean", () => {
-  const written = carryFieldPins({ synthesis: { ok: true } }, {});
-  assertEquals(FIELD_PINS_KEY in written, false);
-});
 
 Deno.test("an active pin is stripped from the persist payload", () => {
   const pins = activeFieldPins(readFieldPins(pinned("hours", FUTURE)));
@@ -146,13 +118,6 @@ Deno.test("correctableFieldsInPatch maps reservation columns to one field", () =
     correctableFieldsInPatch({ hours: {}, description: "x" }).sort(),
     ["hours"],
   );
-});
-
-Deno.test("mergeFieldPin keeps sibling pins", () => {
-  const a = buildFieldPin("business", 1);
-  const b = buildFieldPin("admin", 1);
-  const merged = mergeFieldPin({ hours: a }, "phone", b);
-  assertEquals(Object.keys(merged).sort(), ["hours", "phone"]);
 });
 
 Deno.test("activeFieldPins keeps every unexpired field, not just the first", () => {

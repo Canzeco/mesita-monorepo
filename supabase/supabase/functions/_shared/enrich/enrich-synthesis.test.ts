@@ -2,13 +2,13 @@
 //   deno test supabase/functions/_shared/enrich/enrich-synthesis.test.ts
 
 import { assertEquals } from "jsr:@std/assert@1";
+import { PRESENTATION_INSTRUCTIONS } from "./enrich-synthesis.ts";
 import {
   applyProfileToUpdate,
   asProfileText,
   formatDescriptionParagraphs,
-  PRESENTATION_INSTRUCTIONS,
   type ProfileResult,
-} from "./enrich-synthesis.ts";
+} from "./enrich-synthesis-profile.ts";
 
 Deno.test("asProfileText: trims strings, joins arrays and string-valued objects, drops the rest", () => {
   assertEquals(asProfileText("  hola  "), "hola");

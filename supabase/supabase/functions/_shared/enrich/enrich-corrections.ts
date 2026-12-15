@@ -100,21 +100,12 @@ const CORRECTION_PIN_DAYS = 90;
 
 // ━━━ Pin storage ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //
-// Pins live at `place_enrichment.enrichment_sources.pins`. That column is jsonb and
-// already on the row, so no migration is needed — but it is NOT free real
-// estate, and the issue's plan missed this: `enrichment_sources` is the
-// contents stage's per-run DIAGNOSTICS bag (synthesis diag, category, tags,
-// cost, image funnel), and S8 assigns it WHOLESALE on every run. A pin written
-// into it and left alone would be destroyed by the first re-enrich after it —
-// i.e. by exactly the run it exists to survive.
-//
-// So the pin sub-key must be carried forward explicitly. `carryFieldPins` is
-// that carry, and `enrich-corrections.test.ts` is the gate that goes red if
-// someone "tidies" the blob assignment back into a plain overwrite.
-//
-// The alternative is a dedicated `place_enrichment.field_pins` column, which is cleaner
-// and costs a migration. If that ever lands, `readFieldPins` and
-// `carryFieldPins` are the only two functions that move.
+// Pins live at `place_enrichment.enrichment_sources.pins`, a sub-key of the
+// per-run diagnostics bag. A pin is written only through the SQL function
+// `place_enrichment_pins_merge` (`_shared/places/place-doc.ts`), which merges
+// the new pins into that one key under a row lock, so sibling pins and the
+// rest of the bag survive. Nothing in TypeScript writes the `pins` key; this
+// file reads it (`readFieldPins`) and builds the pins the merge stores.
 
 /** Where inside `enrichment_sources` the durable pins live. */
 export const FIELD_PINS_KEY = "pins";
@@ -196,30 +187,6 @@ export function activeFieldPins(pins: FieldPins, now = new Date()): FieldPins {
   return out;
 }
 
-/**
- * Fold the live pins into a freshly built `enrichment_sources` blob. Call this
- * on EVERY wholesale write of that column — the pins are durable state living
- * in a bag that is otherwise rebuilt per run, and a write that skips this step
- * deletes them.
- */
-export function carryFieldPins(
-  sources: Record<string, unknown>,
-  pins: FieldPins,
-): Record<string, unknown> {
-  if (Object.keys(pins).length === 0) return sources;
-  return { ...sources, [FIELD_PINS_KEY]: pins };
-}
-
-/**
- * Drop every column an active pin owns from a place update payload, so the
- * Enricher writes around the correction instead of over it. Returns the payload
- * to send plus the fields it withheld, which the caller reports — a pin that
- * silently eats a write is as confusing as one that does not hold.
- *
- * A column the payload does not carry is not "skipped": the persist contract is
- * that absent keys are untouched, so there is nothing to withhold and nothing
- * to report.
- */
 /** ISO instant `days` from `now` when a pin expires and the Enricher owns the field again. */
 function pinnedUntilFromNow(
   now = new Date(),
@@ -244,15 +211,6 @@ export function buildFieldPin(
   };
 }
 
-/** Merge one live pin without dropping siblings on the row. */
-export function mergeFieldPin(
-  pins: FieldPins,
-  field: CorrectableField,
-  pin: FieldPin,
-): FieldPins {
-  return { ...pins, [field]: pin };
-}
-
 /** Which correctable fields a place patch touches (reservation is one field, two columns). */
 export function correctableFieldsInPatch(
   patch: Record<string, unknown>,
@@ -271,6 +229,16 @@ export function correctableFieldsInPatch(
   return out;
 }
 
+/**
+ * Drop every column an active pin owns from a place update payload, so the
+ * Enricher writes around the correction instead of over it. Returns the payload
+ * to send plus the fields it withheld, which the caller reports — a pin that
+ * silently eats a write is as confusing as one that does not hold.
+ *
+ * A column the payload does not carry is not "skipped": the persist contract is
+ * that absent keys are untouched, so there is nothing to withhold and nothing
+ * to report.
+ */
 export function stripPinnedColumns<T extends Record<string, unknown>>(
   update: T,
   pins: FieldPins,

@@ -25,7 +25,7 @@ const REVIEW_VERIFY_TIMEOUT_MS = 20_000;
 // lookup leaves the follower count empty, so the header greys a channel
 // whose link was found (MESITA-3080). Sync runs the longer Google review
 // scrape in parallel, so this wait does not lengthen a run.
-export const APIFY_VERIFY_TIMEOUT_MS = 60_000;
+const APIFY_VERIFY_TIMEOUT_MS = 60_000;
 
 export const REVIEW_FOUND_FLAG_KEYS = [
   "google_found",
