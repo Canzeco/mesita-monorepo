@@ -13,9 +13,9 @@ Each field a person changes by hand, who may change it, the rules it must pass, 
 | Field | Rules today | Where it lives |
 |---|---|---|
 | Name | Not editable: it is Google's name | constant (Create owns it) |
-| Description | At most **2000** characters after trimming; blank clears; safety check on the text | **Edition** (was a constant); safety check: Edition |
-| Tags | A list, de-duplicated, at most **20**, each a known tag | **Edition** (was a constant); known tags: DB trigger |
-| Families | A list, at most **7**, each one of the 25 | **Edition** (was a constant); the database refuses more than 7 whatever the setting |
+| Description | At most **2000** characters after trimming; blank clears; safety check on the text | **Edition**; safety check: Edition |
+| Tags | A list, de-duplicated, at most **20**, each a known tag | **Edition**; known tags: DB trigger |
+| Families | A list, at most **7**, each one of the 25 | **Edition**; the database refuses more than 7 whatever the setting |
 | Gallery photos | At most **10**; each already in the gallery or this place's own upload; https only | Edition (MESITA-6908); origin rule: constant |
 | Photo upload | At most **8 MB**; JPG, PNG or WEBP by its bytes; safety check before it is stored | Edition (size, check); type: constant; bucket 8 MB ceiling |
 | Profile picture | One of the gallery or the place's own uploads; blank follows the cover | constant |
@@ -32,9 +32,9 @@ Saves have no rate limit. A changed Instagram or Facebook link starts Update Rev
 
 | Field | Rules today | Where it lives |
 |---|---|---|
-| First and last name | Trimmed and cut to **60** characters; a half sent blank is refused; safety check on both | **Edition** (was a constant); safety check: Edition |
+| First and last name | Trimmed and cut to **60** characters; a half sent blank is refused; safety check on both | **Edition**; safety check: Edition |
 | Photo | Uploaded by the phone, at most 2 MB (the phone shrinks it to 512 px); JPG, PNG or WEBP; safety check on the save that points the profile at it | bucket 2 MB: constant; safety check: Edition |
-| "Use my Instagram photo" | Needs a handle; adults only; at most once every **60** minutes | **Edition** (was a constant): each tap pays for a fresh copy |
+| "Use my Instagram photo" | Needs a handle; adults only; at most once every **60** minutes | **Edition**: each tap pays for a fresh copy |
 | Instagram handle | Instagram's own format, 1–30 of `a-z 0-9 . _` | constant: Instagram's rule |
 | Privacy (Private or Public), show my Instagram | One of the levels; minors stay Private; showing needs a verified handle | constant: privacy law |
 | Birth year | 1900 to this year, at least 14; a minor cannot change it | constant: legal |

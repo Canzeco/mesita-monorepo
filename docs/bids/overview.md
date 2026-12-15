@@ -32,7 +32,7 @@ Any place that fails is named in a 409 `place_unavailable` with its `place_ids`,
 
 ## The falling bonus
 
-The bonus starts at 50% and falls in one straight line, continuously, 1 point every 2 minutes (`decay_bps_per_min` 50), reaching 20% as the hour ends (Pato, 2026-12-14, MESITA-6953; it used to fall 2 points a minute to minute 15, then hold). A bid lives 1 hour: `expires_at` = sent + (start − floor) / fall + hold = 60 minutes of fall plus a hold at the floor (`hold_min`) of 0. The guest reads "The bonus drops 1% every 2 minutes."; a place's row reads "20% · lowest" once the bonus stops falling.
+The bonus starts at 50% and falls in one straight line, continuously, 1 point every 2 minutes (`decay_bps_per_min` 50), reaching 20% as the hour ends. A bid lives 1 hour: `expires_at` = sent + (start − floor) / fall + hold = 60 minutes of fall plus a hold at the floor (`hold_min`) of 0. The guest reads "The bonus drops 1% every 2 minutes."; a place's row reads "20% · lowest" once the bonus stops falling.
 
 The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`), a live config value: a migration changes a number, never a key, since a renamed or dropped key resets it (the straight hour is `20270201163000_bid_bonus_linear_hour.sql`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 

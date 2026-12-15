@@ -1,6 +1,6 @@
 # Accepting a bid and the charge
 
-A place accepts a bid by hand, and only its owner or an editor can (MESITA-6944; the owner alone before): an Accept takes a guest's money, gives up to 50% of the price again as bonus credit, and cannot be undone.
+A place accepts a bid by hand, and only its owner or an editor can: an Accept takes a guest's money, gives up to 50% of the price again as bonus credit, and cannot be undone.
 
 ## Who accepts
 
