@@ -19,8 +19,9 @@
 //   deno task deploy-watch --dry-run  # prints, files nothing
 //   deno task deploy-watch --dry-run --until=2026-12-02T20:20:00Z  # replay
 
-const PROJECT = "yjalywfzdelacdzccpgb";
-const API = `https://api.supabase.com/v1/projects/${PROJECT}`;
+/** The one cloud project (I-5); scripts/pipeline-audit.ts reads it from here. */
+export const SUPABASE_PROJECT = "yjalywfzdelacdzccpgb";
+const API = `https://api.supabase.com/v1/projects/${SUPABASE_PROJECT}`;
 // Wider than the 15 minute cron gap, so a skipped or delayed run loses nothing;
 // the open issue's fingerprint keeps the overlap from filing twice.
 const WINDOW_MIN = 90;

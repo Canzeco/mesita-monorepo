@@ -47,12 +47,11 @@ import { dirname, fromFileUrl, join } from "@std/path";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
 import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
-import { linearIssue } from "./deploy-watch.ts";
+import { linearIssue, SUPABASE_PROJECT } from "./deploy-watch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
 const REPO = "Canzeco/mesita-monorepo";
-const SUPABASE_PROJECT = "yjalywfzdelacdzccpgb";
 export const FUNCTIONS_PATH = "supabase/supabase/functions";
 const MAIN = "origin/main";
 export const ACCEPTED_FILE = "scripts/pipeline-audit.accepted.json";
