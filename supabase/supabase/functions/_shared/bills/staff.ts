@@ -1,6 +1,5 @@
-// The phone that verified a bill, as a hash (MESITA-3707). MESITA-5239: the
-// staff token, staff access and the staff payments list are gone with the
-// guest-led tab flow; pay-bill.ts keeps the waiter's device hash.
+// The phone that verified a bill, as a hash (MESITA-3707); pay-bill.ts keeps
+// the waiter's device hash (MESITA-5239).
 
 /** The hash a bill keeps of the phone that verified it: its device id,
  *  never the token. */

@@ -19,9 +19,9 @@ export type PlaceFamily = {
 };
 
 // Reads the family vocabulary ordered by sort_order. Returns [] on error so
-// callers degrade gracefully rather than failing the whole read. (The
-// place_categories reader is gone, MESITA-6529: the table holds only
-// `undefined`, and no caller needs its labels.)
+// callers degrade gracefully rather than failing the whole read. Nothing
+// reads place_categories (MESITA-6529): the table holds only `undefined`,
+// and no caller needs its labels.
 export async function fetchPlaceFamilies(
   admin: SupabaseClient,
 ): Promise<PlaceFamily[]> {

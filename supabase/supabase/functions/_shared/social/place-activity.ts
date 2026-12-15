@@ -63,7 +63,7 @@ export type ActivityPerson = {
   instagramVerified: boolean;
   /** No handle on this row: a member without a verified Instagram
    *  (MESITA-2580) or any view in the feed (MESITA-2594).
-   *  The FIRST NAME still shows (MESITA-2612: "A member" is gone), and so do
+   *  The FIRST NAME still shows (MESITA-2612: never "A member"), and so do
    *  Plan, the Instagram flag and the photo (MESITA-2608; every
    *  profile is public, MESITA-4690). Every row is a door to the person card
    *  (MESITA-2609). */

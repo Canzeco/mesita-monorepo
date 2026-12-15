@@ -14,8 +14,8 @@
 //     back as bare dots (MESITA-3980)
 //   Catalog (Home)         (point or nothing, NO radius)
 //     `catalog_rank_lanes` ranks each organic lane with Premier in SQL for
-//     the guest's feed (Home Nearby · Home Popular; Home Family is gone,
-//     MESITA-5181); `weaveLanes` weaves them, every weave
+//     the guest's feed (Home Nearby · Home Popular, MESITA-5181);
+//     `weaveLanes` weaves them, every weave
 //     is shuffled by the mode's Temperature with ad slots fixed, places the
 //     guest has not been shown first (`shuffleWeaves`, MESITA-5170), and only
 //     the first weave's cards are read; the client pages the rest by id. The
@@ -130,7 +130,7 @@ function latLngOrNull(raw: unknown): LatLng | null {
 
 /** The Map's visible `bounds`, or null when absent or inverted. Any size is
  *  read (Pato, MESITA-2918: "should work doesn't matter how big is the
- *  radius"); the 100 km ceiling that fell back to the operator's radius is gone. */
+ *  radius"), with no ceiling. */
 export function parseAreaBounds(raw: unknown): AreaBounds | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;

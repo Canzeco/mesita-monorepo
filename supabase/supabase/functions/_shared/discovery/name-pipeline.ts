@@ -2,8 +2,8 @@
 // Google Autocomplete · Google Text Search — GOOGLE'S NAME IS CANONICAL
 // (Pato, MESITA-2896: "Kill Mesita Name from everywhere. Now we are only using
 // Google Name which is canonic. If the Text Search API nor the Autocomplete
-// API does shit, then the place is not visible"). The Mesita Places lane
-// (name embeddings, MESITA-2327) and its `mesita` mode are gone. A Google hit
+// API does shit, then the place is not visible"): there is no name-embedding
+// lane and no `mesita` mode. A Google hit
 // Mesita holds (same google_place_id) is stamped as the Mesita place and
 // carries its Mesita card; a place neither Google API returns is not found.
 //
@@ -624,7 +624,7 @@ function takeLane(items: LaneItem[], cap: number): LaneItem[] {
 }
 
 /** Which Deep modules fire: a cap of 0 skips that Google module. The family
- *  switches that once gated both (`supers`) retired in MESITA-2767. */
+ *  switches play no part (MESITA-2767). */
 export function deepModuleFlags(args: {
   autoCount: number;
   googleCount: number;

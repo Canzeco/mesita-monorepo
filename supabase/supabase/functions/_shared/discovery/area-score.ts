@@ -30,8 +30,8 @@ import { haversineKm } from "../core/geo.ts";
 import { premierFactorOf } from "../premier/boost.ts";
 
 /** Where a candidate's card comes from: `mesita` = a ready Mesita row,
- *  `google` = a Google-only stub (never Premier). Selected is gone
- *  (MESITA-2925). */
+ *  `google` = a Google-only stub (never Premier). There is no Selected
+ *  source (MESITA-2925). */
 type AreaSource = "mesita" | "google";
 
 export type LatLng = { lat: number; lng: number };
@@ -186,7 +186,7 @@ export type AreaDiagnostics = {
     active: 1;
     ready: 1 | null;
     reviews: 1 | null;
-    // `popularity` (the Area floor gate, MESITA-2714) retired in MESITA-3086.
+    // No `popularity` gate (MESITA-3086).
   };
   signals: { proximity: number | null; popularity: number | null };
   /** Popularity's two halves (MESITA-4517, the dev score tag): Google

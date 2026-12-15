@@ -46,7 +46,7 @@ export type UpdateProfileBody = {
   last_name?: string | null;
   sex?: string | null;
   birthday?: string | null;
-  // MESITA-4302: the year of birth, the age source since the day/month went.
+  // MESITA-4302: the year of birth, the age source (no day or month is kept).
   // An old client that still sends `birthday` gets its year written too.
   birth_year?: number | null;
   // Public URL of a photo the caller already uploaded to consumer-avatars
