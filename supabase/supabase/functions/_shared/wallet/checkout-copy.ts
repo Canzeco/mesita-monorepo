@@ -45,7 +45,7 @@ export const CHECKOUT_COPY_DEFAULTS: CheckoutCopy = {
     es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
   },
   // A paid add that fails, or whose place already exists, is refunded in
-  // full by the code (refundRow, _shared/places/place-create-payment.ts), so
+  // full by the code (refundRow, _shared/places/place-create-refunds.ts), so
   // the default speaks only of after the place is added or the plan starts.
   place_no_refund: {
     en: "No refunds once the place is added or the plan starts.",

@@ -739,6 +739,22 @@ Deno.test("start: Stripe unavailable answers 503 and leaves no open row behind",
 const checkoutsOpened = (s: ReturnType<typeof fakeStripe>) =>
   s.calls.filter((c) => c.startsWith("POST checkout/sessions [")).length;
 
+/** The paid add's source: the entry and every `place-create-*.ts` sibling
+ *  (MESITA-7025 split the entry into row, session, moves, plan and refunds),
+ *  never a test, so a source assertion guards all of it (MESITA-7026). */
+async function paidAddSource(): Promise<string> {
+  const dir = new URL("./", import.meta.url);
+  const names: string[] = [];
+  for await (const e of Deno.readDir(dir)) {
+    if (e.isFile && /^place-create-.*\.ts$/.test(e.name) && !e.name.endsWith(".test.ts")) names.push(e.name);
+  }
+  names.sort();
+  for (const part of ["payment", "row", "session", "moves", "plan", "refunds"]) {
+    assert(names.includes(`place-create-${part}.ts`), `place-create-${part}.ts is read`);
+  }
+  return (await Promise.all(names.map((n) => Deno.readTextFile(new URL(n, dir))))).join("\n");
+}
+
 Deno.test("a paid add takes no daily slot: one guest opens a Checkout for every place they start in a day", async () => {
   const m = memoryDb();
   const s = fakeStripe();
@@ -751,14 +767,14 @@ Deno.test("a paid add takes no daily slot: one guest opens a Checkout for every 
     m.rows.get(String(ok.body.row_id))!.status = "paid";
   }
   assertEquals(checkoutsOpened(s), gids.length);
-  const src = await Deno.readTextFile(new URL("./place-create-payment.ts", import.meta.url));
+  const src = await paidAddSource();
   assert(!src.includes("create_quota_exceeded") && !src.includes("DAILY_ADD_REFUSAL"), "the paid door never answers the daily add limit");
 });
 
 // ═══ The free path's counts ═════════════════════════════════════════════
 
 Deno.test("M2: paid adds never write the preview meter's ledger; a paid verdict says the price", async () => {
-  const src = await Deno.readTextFile(new URL("./place-create-payment.ts", import.meta.url));
+  const src = await paidAddSource();
   const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
   assert(!code.includes("place_creation_attempts"), "paid adds never write the 24 h preview meter's ledger");
   const paid = addVerdict({
