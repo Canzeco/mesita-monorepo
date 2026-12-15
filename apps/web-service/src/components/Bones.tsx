@@ -1,4 +1,4 @@
-// Loading placeholder for every staff page (MESITA-4378): bones shaped like
+// Loading placeholder for every staff page: bones shaped like
 // the proof card — a big amount, two lines, a button — never "Checking…".
 export function Bones({ label }: { label: string }) {
   return (

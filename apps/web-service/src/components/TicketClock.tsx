@@ -7,10 +7,10 @@ import { type CancelWhy, clipNote } from "@/lib/bill-api";
 import { useT } from "@/i18n/I18nProvider";
 import { mmss, reasonLabel } from "@/i18n/words";
 
-// THE TICKET'S CLOCK AND ITS ✕ (MESITA-5236). One clock per ticket: it starts
-// at the scan (MESITA-5464) and never moves (deadline_at). The phone counts it on
-// the server's time, never its own: the skew is the server's clock minus this
-// phone's, read with every answer.
+// THE TICKET'S CLOCK AND ITS ✕. One clock per ticket: it starts at the scan
+// and never moves (deadline_at). The phone counts it on the server's time,
+// never its own: the skew is the server's clock minus this phone's, read with
+// every answer. Also the modal helpers the ✕'s picker and Why share.
 
 export type Clock = { deadlineMs: number; skewMs: number };
 
@@ -43,29 +43,36 @@ export function withinMs<T>(p: Promise<T>, ms: number): Promise<T | "late"> {
   });
 }
 
+/** How long a cancel waits for its answer before the ✕ is offered again. */
 export const CANCEL_WAIT_MS = 5000;
+
+/** Date.now(), redrawn every `everyMs` while `on`; 0 before the first tick. */
+function useNow(everyMs: number, on: boolean): number {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, everyMs);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [everyMs, on]);
+  return now;
+}
 
 /** "9:41 left"; amber under a minute; at 0 "Ending…" until the server answers,
  *  and "check your connection" when it has not in 5 s. */
 export function TicketTimer({ clock }: { clock: Clock | null }) {
   const t = useT();
-  const [now, setNow] = useState(0);
   const deadlineMs = clock?.deadlineMs ?? null;
-  const skewMs = clock?.skewMs ?? 0;
-  useEffect(() => {
-    if (deadlineMs === null) return;
-    const tick = () => setNow(Date.now() + skewMs);
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 250);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [deadlineMs, skewMs]);
+  const now = useNow(250, deadlineMs !== null);
   if (deadlineMs === null || now === 0) return null;
-  const left = deadlineMs - now;
+  // The server's time now: this phone's plus the skew.
+  const left = deadlineMs - (now + (clock?.skewMs ?? 0));
   const secs = Math.ceil(left / 1000);
-  // THE LAST MINUTE SAYS SO (Pato, MESITA-5290): amber, bold, and why.
+  // THE LAST MINUTE SAYS SO: amber, bold, and why.
   const text =
     left > 0 ? t(left < 60_000 ? "clock.lastMinute" : "clock.left", { time: mmss(secs) }) : left > -CANCEL_WAIT_MS ? t("clock.ending") : t("clock.endingCheck");
   return (
@@ -75,23 +82,12 @@ export function TicketTimer({ clock }: { clock: Clock | null }) {
   );
 }
 
-/** "Reconnecting… · closes in about 0:42" in the catalog's amber
- *  (MESITA-5812): the guest left the bill's topic, the server says the
+/** "Reconnecting… · closes in about 0:42" in the catalog's amber: the guest left the bill's topic, the server says the
  *  guest's phone is quiet, or this page's reads fail. The countdown is the
  *  server's (`other_quiet.closes_in_s`), counted down from the read; none
  *  when the server gives none. It never ends anything. */
 export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | null; readAtMs: number }) {
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    if (closesInS === null) return;
-    const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 500);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [closesInS, readAtMs]);
+  const now = useNow(500, closesInS !== null);
   const t = useT();
   const left = closesInS === null || now === 0 ? null : Math.max(closesInS - Math.floor(Math.max(now - readAtMs, 0) / 1000), 0);
   return (
@@ -102,7 +98,7 @@ export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | 
   );
 }
 
-/** A MODAL KEEPS FOCUS INSIDE AND GIVES IT BACK (MESITA-6135). While `active`
+/** A MODAL KEEPS FOCUS INSIDE AND GIVES IT BACK. While `active`
  *  every other child of <body> is `inert` (no Tab, no click, hidden from
  *  assistive tech) and the dialog portalled into <body> stays live; on close
  *  the inert marks come off and focus returns to the element that opened it.
@@ -124,6 +120,18 @@ export function useModalFocus(active = true) {
   }, [active]);
 }
 
+/** Escape calls `onEscape` while `active`: a modal's way out. */
+export function useEscape(onEscape: () => void, active = true) {
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onEscape();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onEscape, active]);
+}
+
 /** The ✕: a 44 px target in the step bar. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
   const t = useT();
@@ -134,15 +142,14 @@ export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () =
   );
 }
 
-/** THE ✕ ASKS WHY (MESITA-5808), over the whole page, the same on
+/** THE ✕ ASKS WHY, over the whole page, the same on
  *  /pay/<token> and /bill/<id>: the catalog's six waiter reasons as six large
  *  buttons, one tap each, which cancels at once. "Other" opens one short note
  *  (optional, at most WAITER_CANCEL_NOTE_MAX characters as the server counts
  *  them) and Cancel checkout. "Keep going", the backdrop and Escape cancel
- *  nothing, and ask first when a note is typed (MESITA-5938). The
- *  question, its line and the reasons read in the waiter's language; Keep
- *  going and Cancel checkout are buttons, English in every language
- *  (MESITA-5845). */
+ *  nothing, and ask first when a note is typed. The question, its line and
+ *  the reasons read in the waiter's language; Keep going and Cancel checkout
+ *  are buttons, English in every language. */
 export function CancelPicker({ open, ...card }: { open: boolean; waiting: boolean; onKeep: () => void; onCancel: (why: CancelWhy) => void }) {
   // Mounted only while open: the next ✕ starts clean.
   return open ? <PickerCard {...card} /> : null;
@@ -154,7 +161,7 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
   const [other, setOther] = useState(false);
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<WaiterCancelReason | null>(null);
-  // ONE CANCEL PER CHECKOUT (MESITA-5938): the first pick sends; a second tap
+  // ONE CANCEL PER CHECKOUT: the first pick sends; a second tap
   // before `waiting` reaches this card sends nothing. The card mounts fresh
   // on the next ✕, so a cancel that failed can be picked again.
   const sent = useRef(false);
@@ -164,7 +171,7 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
   useEffect(() => {
     keep.current?.focus();
   }, []);
-  // A typed note is never dropped without asking (MESITA-5938).
+  // A typed note is never dropped without asking.
   const latest = useRef({ note, waiting, onKeep, t });
   useEffect(() => {
     latest.current = { note, waiting, onKeep, t };
@@ -175,13 +182,7 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
     if (note.trim() && !window.confirm(t("cancel.dropNote"))) return;
     onKeep();
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") leave();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [leave]);
+  useEscape(leave);
   useEffect(() => {
     if (other) noteRef.current?.focus();
   }, [other]);

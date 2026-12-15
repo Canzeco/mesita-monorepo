@@ -1,4 +1,4 @@
-// THE WAITER PAGE'S LANGUAGES (MESITA-5845; Genesis L2). English, Spanish
+// THE WAITER PAGE'S LANGUAGES. English, Spanish
 // (Mexico) and Portuguese (Brazil), English the base. Plain functions, no
 // React and no Next API.
 //

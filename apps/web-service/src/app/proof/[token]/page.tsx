@@ -8,15 +8,15 @@ import { Bones } from "@/components/Bones";
 import { useTranslation } from "react-i18next";
 import { useT } from "@/i18n/I18nProvider";
 
-// /proof/<token> — the staff page for a guest's payment proof (MESITA-3304,
-// W2a). The guest's Pay tab shows a QR; staff scan it and land here. The
+// /proof/<token> — the staff page for a guest's payment proof. Staff scan
+// the proof's QR and land here. The
 // page reads the proof once: the amount, when it was paid, the ticket, the
 // place, and a clock ticking from the server's time (a screenshot's clock
 // stands still). The guard against a proof shown twice is the seen stamp:
 // "Mark as seen" sets it once, and a proof already seen leads with "Already
 // seen" in the warning tone. Nothing here says who paid.
 //
-// WORDS (MESITA-5938): the explanations read from the catalogs in the
+// WORDS: the explanations read from the catalogs in the
 // waiter's language; the buttons and the statuses (Paid, Refunded, Seen)
 // stay English in every language.
 
@@ -25,8 +25,7 @@ type Read = { kind: "loading" } | { kind: "ok"; proof: Proof; firstSeen: string 
 export default function ProofPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const t = useT();
-  // The other-day stamp reads in the page's language ("7 nov · 12:04",
-  // MESITA-5954).
+  // The other-day stamp reads in the page's language ("7 nov · 12:04").
   const lng = useTranslation().i18n.language;
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [nonce, setNonce] = useState(0);
@@ -63,8 +62,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
     setMarkFailed(false);
     try {
       const r = await markProofSeen(token);
-      // Another phone marked it first: lead with the warning, not green Seen
-      // (MESITA-6144).
+      // Another phone marked it first: lead with the warning, not green Seen.
       if (r.already) setRead((cur) => (cur.kind === "ok" ? { ...cur, firstSeen: r.seen_at } : cur));
       else setSeenAt(r.seen_at);
     } catch (e) {

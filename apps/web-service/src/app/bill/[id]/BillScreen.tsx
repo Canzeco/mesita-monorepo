@@ -5,44 +5,73 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { awayBill, type CancelWhy, closeBill, getBill, isRefused, keepBillDraft, keepBillStaff, openBill, readBillDraft, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, useModalFocus, withinMs } from "@/components/TicketClock";
+import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, useEscape, useModalFocus, withinMs } from "@/components/TicketClock";
 import { useT } from "@/i18n/I18nProvider";
 import { mmss, reasonLabel, refusalText } from "@/i18n/words";
 import { billTopicOrNull, LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
 import { UserIcon, XIcon } from "@/components/icons";
 
-// THE WAITER'S BILL (MESITA-4823), by its state:
+// /bill/<id> — the waiter's bill after it is sent, drawn by its state:
 //
-// The waiter's Confirm and Receipt, and Bill and Tip again on an edit (MESITA-4879):
-//
-//   open       Bill and Tip, Send bill
-//   sent       Guest paid me $X, Edit, Cancel; once tapped, waiting for the guest, Undo
-//   declined   the same boxes, "The guest declined"
+//   open, declined   Bill and Tip again (declined: "The guest declined"), Send bill
+//   sent       Guest paid me $X (Receive), Edit, Cancel; once tapped, waiting
+//              for the guest, Undo
 //   accepted   the guest already paid on their phone: Receive $X closes it
-//   card       the guest paid by card through Mesita (MESITA-6656, tender
-//              card): "Paid by card · MX$X", nothing to collect, no Receive;
-//              Stripe's answer closes it (Receive answers 409 confirming)
-//   paid       the green screen, Next guest
-//   cancelled, expired   why, Send again
+//   confirming the payment is going through: no ✕, no clock
+//   card       (tender card) the guest pays by card through Mesita: "Paid by
+//              card · MX$X", nothing to collect, no Receive; Stripe's answer
+//              closes it
+//   paid       the green receipt and Done; another guest scans their own QR
+//   cancelled, expired   the red "Checkout ended" with why, Send again
 //
 // Every live screen but confirming shows the ticket's 10-minute clock and its
-// ✕ (MESITA-5236); the clock is the server's, counted with its skew.
+// ✕; the clock is the server's, counted with its skew.
 //
-// LISTENING (MESITA-5812): when the read answers a `topic`, the page joins it
-// (useBillLive) and re-reads on every change; one read every 5 s stays (the
-// safety net and the waiter's heartbeat). No topic, or the join failing: the
-// same 5 s read alone (MESITA-5824 took out the 200 ms and 1 s poll).
+// LISTENING: when the read answers a `topic`, the page joins it (useBillLive)
+// and re-reads on every change; one read every 5 s stays either way (the
+// safety net and the waiter's heartbeat).
 //
-// The tip is never picked for the guest: None until the waiter asks. The
-// waiter sees the guest's first name and photo, never the balance. Every peso
-// is the server's.
+// The tip is never picked for the guest. The waiter sees the guest's first
+// name and photo, never the balance. Every peso is the server's.
 //
-// WORDS (MESITA-5845): explanations read from the catalogs in the waiter's
-// language; buttons, the step bar and the statuses (Paid, Ready, Waiting,
-// Confirming…) stay English in every language.
+// WORDS: explanations read from the catalogs in the waiter's language;
+// buttons, the step bar and the statuses (Paid, Ready, Waiting, Confirming…)
+// stay English in every language.
+
+type TicketLine = { label: string; value: string; good?: boolean };
+
+/** The guest's photo (or a person mark), first name and the place. */
+function GuestWho({ photo, name, place }: { photo: string | null; name: string; place: string }) {
+  return (
+    <div className="tk-who">
+      <span className="tk-photo" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo ? <img src={photo} alt="" /> : <UserIcon className="pay-icon" />}
+      </span>
+      <span className="tk-names">
+        <b>{name}</b>
+        <span>{place}</span>
+      </span>
+    </div>
+  );
+}
+
+/** A ticket's label and amount lines; a `good` line (credit) reads green. */
+function TicketLines({ lines }: { lines: TicketLine[] }) {
+  return (
+    <ul className="tk-lines">
+      {lines.map((l) => (
+        <li key={l.label} className={l.good ? "tk-good" : undefined}>
+          <span>{l.label}</span>
+          <b>{l.value}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
 export function BillScreen({ billId }: { billId: string }) {
@@ -62,24 +91,20 @@ export function BillScreen({ billId }: { billId: string }) {
   // A bill that just changed is not received by a tap already on its way.
   const [armedAt, setArmedAt] = useState(0);
   const [now, setNow] = useState(0);
-  // The itemized bill stays behind Why until the waiter asks (MESITA-4955),
-  // and Why is a modal over the whole page (MESITA-4962).
+  // The itemized bill stays behind Why until the waiter asks; Why is a modal
+  // over the whole page.
   const [why, setWhy] = useState(false);
   const whyClose = useRef<HTMLButtonElement>(null);
   useModalFocus(why);
   useEffect(() => {
-    if (!why) return;
-    whyClose.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setWhy(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    if (why) whyClose.current?.focus();
   }, [why]);
+  const closeWhy = useCallback(() => setWhy(false), []);
+  useEscape(closeWhy, why);
   const stamp = useRef("");
 
   // Another phone, a closed tab or a 403 scan_needed: a new key by the bill's
-  // id, silently (MESITA-5464, no waiter code). Refused: the bill is gone.
+  // id, silently. Refused with "gone": the bill is gone.
   // One sign-in at a time; null when none came back.
   const signingIn = useRef<Promise<Staff | null> | null>(null);
   const signIn = useCallback((): Promise<Staff | null> => {
@@ -113,7 +138,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // A newer read is on its way: this one is old.
     if (n !== reads.current) return;
     if (r === "failed") return setMisses((x) => x + 1);
-    const readAt = Date.now();
+    const at = Date.now();
     if ("refused" in r) {
       if (r.code === SCAN_NEEDED) {
         await signIn();
@@ -130,20 +155,20 @@ export function BillScreen({ billId }: { billId: string }) {
       setArmedAt(Date.now() + 1000);
       setTimeout(() => setNow(Date.now()), 1050);
     }
-    setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
-    setReadAt(readAt);
+    setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, at, c));
+    setReadAt(at);
     setRead(r);
   }, [billId, signIn, staff]);
 
   const state = read?.bill.state ?? null;
   const stopped = gone || (state !== null && DONE.includes(state));
-  // ON THE BILL'S TOPIC (MESITA-5812): every change re-reads now.
+  // ON THE BILL'S TOPIC: every change re-reads now.
   const onChange = useCallback(() => {
     if (document.visibilityState === "visible") void refresh();
   }, [refresh]);
   const live = useBillLive(stopped ? null : read?.bill.topic, onChange);
-  // THE GUEST WATCHES IT BEING TYPED (MESITA-4887, MESITA-5824): each change
-  // as a `typing` event on the topic, and the digits kept as a draft.
+  // THE GUEST WATCHES IT BEING TYPED: each change as a `typing` event on the
+  // topic, and the digits kept as a draft.
   const liveTyping = live.typing;
   const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
     liveTyping({ bill_cents, tip_cents, step });
@@ -158,7 +183,7 @@ export function BillScreen({ billId }: { billId: string }) {
       if (alive) timer = setTimeout(() => void loop(), LISTEN_READ_MS);
     };
     void loop();
-    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the loop reads
+    // A LOCKED PHONE DOES NOT END A CHECKOUT: the loop reads
     // only on screen, so locking the phone with the bill running sends one
     // away read and the server excuses the waiter for its lock allowance.
     const onShow = () => {
@@ -176,7 +201,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   /** One call at a time; whatever it answers, the screen reads the truth. A
    *  403 scan_needed signs in again and tries once more. */
-  async function run(name: string, call: (s: Staff) => Promise<Refused | "failed" | { ok?: unknown } | object>): Promise<boolean> {
+  async function run(name: string, call: (s: Staff) => Promise<object | Refused | "failed">): Promise<boolean> {
     if (busy) return false;
     setBusy(name);
     setError(null);
@@ -187,7 +212,7 @@ export function BillScreen({ billId }: { billId: string }) {
         return false;
       }
       let r = await call(s);
-      if (r !== "failed" && "refused" in r && (r as Refused).code === SCAN_NEEDED) {
+      if (isRefused(r) && r.code === SCAN_NEEDED) {
         const again = await signIn();
         if (!again) {
           setError(t("common.unreachableTap"));
@@ -199,8 +224,8 @@ export function BillScreen({ billId }: { billId: string }) {
         setError(t("common.unreachableTap"));
         return false;
       }
-      if ("refused" in r) {
-        setError(refusalText(r as Refused, t));
+      if (isRefused(r)) {
+        setError(refusalText(r, t));
         await refresh();
         return false;
       }
@@ -211,7 +236,7 @@ export function BillScreen({ billId }: { billId: string }) {
     }
   }
 
-  /** The ✕'s reason (MESITA-5808): "Cancelling…" on it; no answer in 5 s,
+  /** The ✕'s reason: "Cancelling…" on it; no answer in 5 s,
    *  back with "Couldn't cancel" and the ✕ enabled. Paid, confirming or
    *  ended: the read shows which. */
   async function cancelTicket(why: CancelWhy) {
@@ -261,11 +286,12 @@ export function BillScreen({ billId }: { billId: string }) {
       {TEST_BAND_TEXT}
     </p>
   ) : null;
-  // THE GUEST'S PHONE IS QUIET (MESITA-5271): said before the ticket ends.
+  // THE GUEST'S PHONE IS QUIET: said before the ticket ends.
   const q = bill.other_quiet ?? null;
-  // ON THE TOPIC (MESITA-5812): one amber line, the guest gone from the
-  // topic, the server saying their phone is quiet, or this page's own reads
-  // failing; with the server's countdown when it gives one. Off it: as before.
+  // ON THE TOPIC: one amber line, the guest gone from the topic, the server
+  // saying their phone is quiet, or this page's own reads failing; with the
+  // server's countdown when it gives one. Off it: "may close" after two lost
+  // reads, and the server's quiet line with its countdown.
   const onTopic = !!billTopicOrNull(bill.topic);
   const reconnecting = onTopic ? (
     live.guestAway || q || misses >= 1 ? <ReconnectingLine closesInS={q?.closes_in_s ?? null} readAtMs={readAt} /> : null
@@ -282,34 +308,19 @@ export function BillScreen({ billId }: { billId: string }) {
       {error}
     </p>
   ) : null;
-  // ONE TICKET (Pato, 2026-11-24, MESITA-4886: "better design in those"), the
-  // guest's own: a solid top with who and how much, its lines under it.
-  const ticket = (tone: "ink" | "green", words: React.ReactNode, amount: string, lines: { label: string; value: string; good?: boolean }[]) => (
+  const who = <GuestWho photo={photo} name={guestName ?? t("common.guest")} place={placeName} />;
+  // ONE TICKET, the guest's own: a solid top with who and how much, its lines
+  // under it.
+  const ticket = (tone: "ink" | "green", words: React.ReactNode, amount: string, lines: TicketLine[]) => (
     <section className="tk">
       <div className={`tk-top${tone === "green" ? " tk-green" : ""}`}>
-        <div className="tk-who">
-          <span className="tk-photo" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {photo ? <img src={photo} alt="" /> : <UserIcon className="pay-icon" />}
-          </span>
-          <span className="tk-names">
-            <b>{guestName ?? t("common.guest")}</b>
-            <span>{placeName}</span>
-          </span>
-        </div>
+        {who}
         <p className="tk-words" role="status">
           {words}
         </p>
         <p className="tk-amount">{amount}</p>
       </div>
-      <ul className="tk-lines">
-        {lines.map((l) => (
-          <li key={l.label} className={l.good ? "tk-good" : undefined}>
-            <span>{l.label}</span>
-            <b>{l.value}</b>
-          </li>
-        ))}
-      </ul>
+      <TicketLines lines={lines} />
     </section>
   );
   const dots = (
@@ -322,26 +333,24 @@ export function BillScreen({ billId }: { billId: string }) {
   const took = bill.took_cents ?? null;
   const billLine = { label: t("ticket.bill"), value: m(bill.bill_cents ?? 0) };
   const tipLine = bill.tip_cents > 0 ? [{ label: t("ticket.tip"), value: m(bill.tip_cents) }] : [];
-  const offLines = [
-    ...(bill.credit_cents > 0 ? [{ label: t("ticket.credits"), value: `−${m(bill.credit_cents)}`, good: true }] : []),
-  ];
-  // MESITA-6656: a card bill (tender card) is paid by Stripe, never at the table.
+  const creditLine = bill.credit_cents > 0 ? [{ label: t("ticket.credits"), value: `−${m(bill.credit_cents)}`, good: true }] : [];
+  // A card bill (tender card) is paid by Stripe, never at the table.
   const byCard = bill.tender === "card";
   const cardCents = bill.card_cents ?? 0;
   const cardLine = byCard ? [{ label: t("ticket.paidByCard"), value: m(cardCents) }] : [];
-  const detailLines: { label: string; value: string; good?: boolean }[] = [billLine, ...offLines, ...tipLine, ...cardLine];
+  const detailLines: TicketLine[] = [billLine, ...creditLine, ...tipLine, ...cardLine];
   const sendAgain = () =>
     run("again", async (s) => {
       const r = await openBill(s, { again_bill_id: billId });
-      if (r !== "failed" && !("refused" in r)) {
+      if (r !== "failed" && !isRefused(r)) {
         keepBillStaff(r.bill_id, s);
         router.replace(`/bill/${r.bill_id}`);
       }
       return r;
     });
 
-  // DONE (Pato, MESITA-4890: "after all done, enable to close"). A browser closes
-  // only a page it opened from another: where it won't, this says so.
+  // DONE: the page closes itself. A browser closes only a page it opened from
+  // another: where it won't, this says so.
   if (bill.state === "paid" && finished) {
     return (
       <main className="proof pay-end" data-bill="done">
@@ -382,10 +391,10 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  // CHECKOUT ENDED (MESITA-5812, over MESITA-5236): the whole screen in the
-  // catalog's red: money first, then "Checkout ended" and why (the stored
-  // reason's staff label), then the line to scan the QR again, and Send again (a new ticket, a
-  // new 10 minutes). It stays until Send again or the page is left.
+  // CHECKOUT ENDED: the whole screen in the catalog's red: money first, then
+  // "Checkout ended" and why (the stored reason's staff label), then the line
+  // to scan the QR again, and Send again (a new ticket, a new 10 minutes). It
+  // stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
     const why =
       reasonLabel(bill.cancel_reason, t) ??
@@ -413,7 +422,7 @@ export function BillScreen({ billId }: { billId: string }) {
         <p className="proof-line" data-ended-money>
           {took !== null && took > 0 ? t("ended.nothingChargedTook") : t("ended.nothingCharged")}
         </p>
-        {/* A line, not a button (MESITA-5938): the page cannot open the
+        {/* A line, not a button: the page cannot open the
             camera; the phone's own camera scans the guest's QR. */}
         <p className="proof-line pay-red-scan">
           {t("scan.scanAgain")}
@@ -430,8 +439,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
 
-  // THE HANDSHAKE (Pato, 2026-11-24, MESITA-4889: "a screen that waits for both
-  // sides to confirm, not sequential order, but just both sides to coincide").
+  // THE HANDSHAKE: the page waits for both sides to confirm, in either order.
   // The other person's tap is the second check: nothing is asked twice.
   if ((bill.state === "sent" && !editing) || bill.state === "accepted" || bill.state === "confirming") {
     const due = bill.outside_cents ?? 0;
@@ -451,7 +459,7 @@ export function BillScreen({ billId }: { billId: string }) {
     return (
       <main className="wp" data-bill="handshake" data-ready={ready}>
         {/* Confirming: the payment is going through, so no ✕ and no clock:
-            its outcome word instead (MESITA-5290). */}
+            its outcome word instead. */}
         <WaiterSteps
           at="Payment"
           end={confirming ? null : cancelX}
@@ -462,16 +470,7 @@ export function BillScreen({ billId }: { billId: string }) {
         {reconnecting}
         {quiet}
         <section className="tk tk-open" data-pay-amount>
-          <div className="tk-who">
-            <span className="tk-photo" aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {photo ? <img src={photo} alt="" /> : <UserIcon className="pay-icon" />}
-            </span>
-            <span className="tk-names">
-              <b>{guestName ?? t("common.guest")}</b>
-              <span>{placeName}</span>
-            </span>
-          </div>
+          {who}
           <p className="tk-say" role="status">
             {byCard ? t("ticket.cardSay", { amount: m(cardCents) }) : waiting ? <>{t("ticket.waitingFor", { name: guest })} {dots}</> : due > 0 ? t("ticket.collect") : t("ticket.nothing")}
           </p>
@@ -492,14 +491,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         <XIcon className="pay-icon" />
                       </button>
                     </div>
-                    <ul className="tk-lines">
-                      {detailLines.map((l) => (
-                        <li key={l.label} className={l.good ? "tk-good" : undefined}>
-                          <span>{l.label}</span>
-                          <b>{l.value}</b>
-                        </li>
-                      ))}
-                    </ul>
+                    <TicketLines lines={detailLines} />
                   </div>
                 </div>,
                 document.body,
@@ -522,7 +514,7 @@ export function BillScreen({ billId }: { billId: string }) {
         {confirm}
         {confirming ? (
           <p className="wp-line wp-center">
-            {/* Past the review cap Mesita settles it by hand (MESITA-5274). */}
+            {/* Past the review cap Mesita settles it by hand. */}
             {bill.checking ? t("ticket.checking") : t("ticket.inProgress")}
           </p>
         ) : null}

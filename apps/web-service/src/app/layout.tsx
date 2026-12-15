@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// THE WAITER'S LANGUAGE (MESITA-5845): the browser's, read from this
+// THE WAITER'S LANGUAGE: the browser's, read from this
 // request's Accept-Language; no setting, the page has no account.
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const language = browserLanguage(acceptLanguageTags((await headers()).get("accept-language")));

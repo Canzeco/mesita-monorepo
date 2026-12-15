@@ -1,7 +1,7 @@
-// THE SYSTEM (MESITA-5845): the Business Console's choice (MESITA-5825),
-// i18next + react-i18next, with the waiter page's own instance and its three
-// catalogs (./locales). English is the fallback, so a key a catalog has not
-// got reads in English, never as the key's name.
+// THE SYSTEM: the Business Console's choice, i18next + react-i18next, with
+// the waiter page's own instance and its three catalogs (./locales).
+// English is the fallback, so a key a catalog has not got reads in English,
+// never as the key's name.
 //
 // One instance per provider, never a module-wide one: the server renders
 // many waiters' pages at once, and a shared instance switched for one would
