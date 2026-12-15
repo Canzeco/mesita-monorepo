@@ -57,8 +57,6 @@
 // _shared/reservations/reservationist/sync/run.ts loads only the context the
 // mode needs and dispatches; sync/modes/<mode>.ts holds each mode;
 // sync/el-client.ts the ElevenLabs fetch wrapper and shapes (MESITA-5448).
-//
-// Deploy: supabase functions deploy internal-reservationist-sync
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";

@@ -15,6 +15,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { PROOF_ORIGIN } from "./proof.ts";
+import { base64Url } from "../core/link-token.ts";
 
 export const PAIR_TTL_SEC = 15 * 60;
 /** A place keeps at most this many live waiter phones. */
@@ -26,21 +27,15 @@ const PHONE_LABEL_MAX = 40;
 const PAIR = /^p1\.(\d{10})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const PHONE_KEY = /^[A-Za-z0-9_-]{43}$/;
 
-function b64url(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
 async function mac(secret: string, text: string): Promise<string> {
   const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`waiter-pair-key:${secret}`)));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
+  return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
 }
 
 export async function mintPairToken(secret: string, placeId: string, nowMs: number): Promise<{ token: string; expiresAt: string }> {
   const exp = Math.floor(nowMs / 1000) + PAIR_TTL_SEC;
-  const jti = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const jti = base64Url(crypto.getRandomValues(new Uint8Array(16)));
   return { token: `p1.${exp}.${placeId}.${jti}.${await mac(secret, `${placeId}:${exp}:${jti}`)}`, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
@@ -63,7 +58,7 @@ export function pairUrl(token: string, read: (n: string) => string | undefined =
 }
 
 export function mintPhoneKey(): string {
-  return b64url(crypto.getRandomValues(new Uint8Array(32)));
+  return base64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 export async function hashPhoneKey(key: string): Promise<string> {

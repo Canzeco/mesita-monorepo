@@ -7,16 +7,15 @@
 // from the Wallet, so it is never rotated. W2c's charge token gates a money
 // flow and stays hashed; this one does not.
 
+import { base64Url } from "../core/link-token.ts";
+
 export const PROOF_ORIGIN = "https://service.mesita.ai";
 
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 
 /** 16 bytes from the platform CSPRNG, base64url without padding. */
 export function mintProofToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return base64Url(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 export function isProofToken(v: unknown): v is string {

@@ -18,6 +18,11 @@ export function nonBlank(v: unknown): string | null {
   return s ? s : null;
 }
 
+/** A string trimmed, or "" when it is not a string. */
+export function trimmedText(v: unknown): string {
+  return typeof v === "string" ? v.trim() : "";
+}
+
 /** A string trimmed and capped at maxLen, or null when it is not a string or
  *  trims to nothing. Unlike clean(), a non-string is null, never String()-ed. */
 export function optString(v: unknown, maxLen: number): string | null {
@@ -28,4 +33,10 @@ export function optString(v: unknown, maxLen: number): string | null {
 /** A finite number as-is, or null (no coercion: "3" is null). */
 export function finiteOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** Whole positive cents, from a number or a numeric string; else null. */
+export function positiveCents(value: unknown): number | null {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
 }

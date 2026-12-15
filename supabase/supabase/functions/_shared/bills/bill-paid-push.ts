@@ -24,29 +24,19 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { DEFAULT_CURRENCY, moneyLabel } from "../core/money-label.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
+import { positiveCents, trimmedText } from "../core/input.ts";
+import { isUuid } from "../places/place-id.ts";
 
 const BILL_PAID_KIND = "bill_paid";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/** Whole positive cents, or null. */
-function cents(value: unknown): number | null {
-  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
-}
 
 /** What a bill_paid push says: the amount paid and its currency. */
 type BillPaidAmount = { amountCents: number; currency: string };
 
 /** The amount a row's payload names; null when it names none. */
 function billPaidAmount(payload: Record<string, unknown>): BillPaidAmount | null {
-  const amountCents = cents(payload.amount_cents);
+  const amountCents = positiveCents(payload.amount_cents);
   if (amountCents === null) return null;
-  return { amountCents, currency: text(payload.currency) || DEFAULT_CURRENCY };
+  return { amountCents, currency: trimmedText(payload.currency) || DEFAULT_CURRENCY };
 }
 
 /** The locked-screen text in one language: the place's name over
@@ -70,11 +60,11 @@ function billPaidPushEvent(row: {
   consumerId: string;
   payload: Record<string, unknown>;
 }): PushEvent | null {
-  const billId = text(row.payload.key);
-  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(billId)) return null;
+  const billId = trimmedText(row.payload.key);
+  if (!isUuid(row.notificationId) || !isUuid(row.consumerId) || !isUuid(billId)) return null;
   const amount = billPaidAmount(row.payload);
   if (!amount) return null;
-  const placeName = text(row.payload.place_name) || null;
+  const placeName = trimmedText(row.payload.place_name) || null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
@@ -96,7 +86,7 @@ export function billPaidBy(r: Record<string, unknown>): boolean {
  *  sender's claim makes a second call for the same bill send nothing. */
 export async function sendBillPaidPush(admin: SupabaseClient, billId: string, post: Post = expoPost): Promise<void> {
   try {
-    if (!UUID.test(billId)) return;
+    if (!isUuid(billId)) return;
     const { data, error } = await admin.from("consumer_notifications")
       .select("id, consumer_id, payload")
       .eq("kind", BILL_PAID_KIND)
@@ -105,8 +95,8 @@ export async function sendBillPaidPush(admin: SupabaseClient, billId: string, po
     if (error || !data) return;
     const row = data as { id?: unknown; consumer_id?: unknown; payload?: unknown };
     const event = billPaidPushEvent({
-      notificationId: text(row.id),
-      consumerId: text(row.consumer_id),
+      notificationId: trimmedText(row.id),
+      consumerId: trimmedText(row.consumer_id),
       payload: (row.payload && typeof row.payload === "object" ? row.payload : {}) as Record<string, unknown>,
     });
     if (event) await sendPush(admin, event, post);

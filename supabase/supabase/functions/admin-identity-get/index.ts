@@ -10,9 +10,6 @@
 // This door only authenticates — it doesn't authorize. A non-allowlisted
 // caller still gets a 200 with `isSuperAdmin: false`; the shell handles the
 // rendering. The privileged EFs are the real auth gate.
-//
-// Local:  supabase functions serve admin-identity-get
-// Deploy: supabase functions deploy admin-identity-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { jsonOk, serveJson } from "../_shared/core/http.ts";

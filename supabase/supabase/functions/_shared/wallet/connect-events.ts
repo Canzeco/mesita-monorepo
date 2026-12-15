@@ -71,7 +71,7 @@ import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
 import { registerAndStamp } from "../business/pm-domains.ts";
 import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
-import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
 import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
@@ -407,12 +407,6 @@ async function paymentForIntent(
   return { id: r.id, sessionId: r.stripe_checkout_session_id };
 }
 
-function idOfField(v: unknown): string | null {
-  if (typeof v === "string") return v || null;
-  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
-  return null;
-}
-
 /** What the ledger must count as gone from a charge: Stripe's cumulative
  *  amount_refunded plus what lost disputes took, never past the charge. */
 function goneCents(charge: Record<string, unknown>, refunded: number, lost: number): number {
@@ -471,7 +465,7 @@ async function refundGone(
  *  charge while collect_fee is off) reads nothing, here or at Stripe. A
  *  failure throws: the event answers 500 and Stripe retries. */
 async function feeReturned(deps: EventDeps, row: LedgerRow, pi: string, feeRef: unknown): Promise<{ fee_returned_cents?: number }> {
-  if (row.kind !== "purchase" || !idOfField(feeRef)) return {};
+  if (row.kind !== "purchase" || !stripeObjectId(feeRef)) return {};
   const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number }>(
     deps.admin,
     pi,
@@ -615,7 +609,7 @@ async function dispatch(
       // A refund after a lost dispute: Stripe's amount_refunded does not
       // count what the dispute took, so the ledger adds it back, or the
       // refund would read as already applied (MESITA-3460).
-      const chargeId = idOfField(obj.id);
+      const chargeId = stripeObjectId(obj.id);
       const lost = obj.disputed === true && chargeId ? await lostDisputeCents(deps.stripe, event.account as string, chargeId) : 0;
       // On a charge with no fee at it, the refund RPC also writes the
       // refunded share of Mesita's fee (MESITA-3461).
@@ -643,7 +637,7 @@ async function dispatch(
     case "charge.dispute.created":
     case "charge.dispute.closed": {
       const disputeStatus = typeof obj.status === "string" ? obj.status : null;
-      const chargeId = idOfField(obj.charge);
+      const chargeId = stripeObjectId(obj.charge);
       // MESITA-5138: a dispute object carries its own payment_intent; flag
       // every voucher purchase sharing it with Stripe's status, whatever it
       // is — this runs before the early return below, so Admin sees it the

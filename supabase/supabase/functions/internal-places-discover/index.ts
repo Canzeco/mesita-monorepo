@@ -23,8 +23,6 @@
 //
 // Auth: internal caller — verify_jwt = true, so the gateway verifies the
 // service_role JWT signature; requireInternalRequest then checks role=service_role.
-//
-// Deploy: supabase functions deploy internal-places-discover
 
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

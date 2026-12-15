@@ -88,7 +88,7 @@ import {
   isConnectEvent,
   verifyStripeSignature,
 } from "../wallet/connect-events.ts";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { readCommissionOf, takeBackCommission, type TakeBackWhy } from "../partners/commission.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -549,12 +549,6 @@ async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, tag: stri
 
 // ── application_fee.refunded ───────────────────────────────────────────────
 
-function idOfField(v: unknown): string | null {
-  if (typeof v === "string") return v || null;
-  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
-  return null;
-}
-
 /** An ApplicationFee event's charge, read on the place's account, and the
  *  PaymentIntent it names; or the answer that ends the event. The fee names
  *  its charge and the place's account. An account that is not one of ours
@@ -569,8 +563,8 @@ async function feeCharge(
 ): Promise<{ feeId: string; account: string; pi: string } | EventAnswer> {
   const fee = event.data?.object ?? {};
   const feeId = typeof fee.id === "string" && fee.id.startsWith("fee_") ? fee.id : null;
-  const chargeId = idOfField(fee.charge);
-  const account = idOfField(fee.account);
+  const chargeId = stripeObjectId(fee.charge);
+  const account = stripeObjectId(fee.account);
   if (!feeId || !chargeId || !account) {
     console.log("[platform-events] fee_shape", tag);
     return ignored("fee_shape");
@@ -593,7 +587,7 @@ async function feeCharge(
     throw err;
   }
   const pi = paymentIntentOf(charge);
-  if (!pi || idOfField(charge.application_fee) !== feeId) {
+  if (!pi || stripeObjectId(charge.application_fee) !== feeId) {
     console.log("[platform-events] fee_unmatched", tag, chargeId);
     return ignored("fee_unmatched");
   }

@@ -55,8 +55,6 @@
 //
 // Body: { limit?: number } — per-sweep batch cap (default 25).
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
-//
-// Deploy: supabase functions deploy cron-reservations-retry
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";

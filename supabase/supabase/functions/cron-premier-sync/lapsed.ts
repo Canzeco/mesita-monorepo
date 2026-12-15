@@ -20,7 +20,7 @@
 // row with no subscription id is skipped (a live row always has one).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type StripeCall, StripeError } from "../_shared/integrations/stripe/stripe.ts";
+import { isStripeGone, type StripeCall } from "../_shared/integrations/stripe/stripe.ts";
 import { SUBSCRIPTION_COLUMNS, subscriptionEventStore, type SubscriptionRow } from "../_shared/premier/premier-subscriptions.ts";
 import { applySubscription, type SubDeps } from "../_shared/premier/subscription-events.ts";
 import { premierNoticeSender, premierTakeOverSender } from "../_shared/premier/subscription-notices.ts";
@@ -66,10 +66,6 @@ export function lapsedReader(admin: SupabaseClient): LapsedReader {
 
 type LapsedCounts = { reread: number; gone: number; failed: number };
 
-function isGone(err: unknown): boolean {
-  return err instanceof StripeError && (err.httpStatus === 404 || err.code === "resource_missing");
-}
-
 /** Re-reads every lapsed live row from Stripe and applies what Stripe says.
  *  One row's failure is counted and logged; the others still run. */
 export async function repairLapsed(deps: SubDeps, read: LapsedReader, limit: number): Promise<LapsedCounts> {
@@ -82,7 +78,7 @@ export async function repairLapsed(deps: SubDeps, read: LapsedReader, limit: num
       try {
         sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`);
       } catch (err) {
-        if (!isGone(err)) throw err;
+        if (!isStripeGone(err)) throw err;
         counts.gone++;
         console.error("[cron-premier-sync] lapsed_gone", JSON.stringify({ row_id: row.id, subscription_id: row.stripe_subscription_id }));
         continue;

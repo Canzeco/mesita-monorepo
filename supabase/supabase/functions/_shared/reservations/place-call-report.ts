@@ -5,7 +5,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "./agent-tools.ts";
 import { normalizeAlternatives, offerIsBookable } from "./reservation-alternatives.ts";
-import { type ReportedVerdict, type ReservationWriteResult, writeReservation } from "./reservation-doc.ts";
+import { type ReportedVerdict, writeReservation } from "./reservation-doc.ts";
+import { lostRace } from "./guest-answer.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../enrich/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../enrich/google-refetch.ts";
 import { runInBackground } from "../core/background.ts";
@@ -24,12 +25,6 @@ export const VERDICTS = [
   // the engine counts the call as no answer.
   "machine",
 ] as const;
-
-/** A guarded write whose guards no longer held: with `select`, writeReservation
- *  answers ok:false code PGRST116 rather than a null row. */
-function lostRace(write: ReservationWriteResult): boolean {
-  return (!write.ok && write.code === "PGRST116") || (write.ok && !write.row);
-}
 
 export type ReportBody = {
   reference_code?: unknown;

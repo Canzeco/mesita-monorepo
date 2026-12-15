@@ -11,7 +11,7 @@
 // again answers already_signed.
 //
 // The record keeps who agreed, when and to which version (v3,
-// package-2026-12 since MESITA-5409, _shared/business/payments.ts).
+// package-2026-12, _shared/business/payments.ts).
 // Signing never turns Loyalty Cards on: that is the owner's next switch.
 //
 // MESITA-5134, THE CREDITS AGREEMENT v2 (terms_version package-2026-11): a

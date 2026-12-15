@@ -11,22 +11,12 @@ import { readMoneyConfig } from "../wallet/money-config.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { maskMonitorRow, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
+import { usableTimezone } from "./place-views.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
-const DEFAULT_TIMEZONE = "America/Mexico_City";
 const PAGE = 1000;
 /** Ids per side read (MESITA-5652): an `in` list rides in the URL. */
 export const SIDE_CHUNK = 100;
-
-function usableTimezone(timezone: string | null | undefined): string {
-  if (!timezone) return DEFAULT_TIMEZONE;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
-    return timezone;
-  } catch {
-    return DEFAULT_TIMEZONE;
-  }
-}
 
 type MonitorListInput = {
   place_id: string;

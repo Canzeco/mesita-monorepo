@@ -12,9 +12,6 @@
 // Body: { dryRun?, arm?: "repick"|"enrich", model?, place_ids?, cursor?, batch?, run_id? }
 // Errors: 401/403 for anyone else · 400 {code:"bad_request", detail} · 500
 // {code:"unexpected", correlation_id}. A per-place failure is a row, never a 5xx.
-//
-// Local:  supabase functions serve admin-families-repick
-// Deploy: supabase functions deploy admin-families-repick
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";

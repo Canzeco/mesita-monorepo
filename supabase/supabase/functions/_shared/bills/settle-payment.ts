@@ -140,7 +140,7 @@ export async function settleByPaymentIntent(
   };
   const first = await decide(pi.status);
   if (first) return first;
-  // A held card (MESITA-3856) waits: no bill captures one since MESITA-4708.
+  // A held card waits: no bill captures one.
   if (pi.status === "requires_capture") return "pending";
   const letGo = opts?.letGo === true && (pi.status === "requires_action" || pi.status === "requires_payment_method");
   if (pi.status === "processing" || (!letGo && nowMs - Date.parse(payment.created_at) < PI_TTL_MS)) return "pending";

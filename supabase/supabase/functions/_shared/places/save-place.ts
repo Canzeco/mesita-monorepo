@@ -1,7 +1,5 @@
-// Shared persist half of the create pipeline (formerly the
-// enricher-agent-save-place-data EF — folded in-process per the caller
-// doctrine: internal callers survive only as shared code; the HTTP hop no
-// longer earned its cost once create-place.ts became the single call site).
+// The persist half of the create pipeline, called in-process by
+// create-place.ts (its one call site).
 //
 // Takes the `place` JSON produced by fetchGoogleBasics and writes it as the
 // real rows:

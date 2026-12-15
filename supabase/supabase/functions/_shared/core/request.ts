@@ -1,5 +1,5 @@
 // The door every Edge Function opens through: one per caller, all in this
-// file, all the same shape (MESITA-3612). The EF name's prefix says which
+// file, all the same shape. The EF name's prefix says which
 // door it uses:
 //
 //   door                        callers                     who gets in
@@ -7,7 +7,7 @@
 //                               consumer-* with its own     checks its own proof
 //                               in-code auth
 //   requireConsumerRequest      consumer-*                  a signed-in guest
-//   consumerOrAnonymousRequest  consumer-* (Social)         a guest, or nobody
+//   consumerOrAnonymousRequest  consumer-* a visitor calls  a guest, or nobody
 //   requireBusinessRequest      business-*                  a Google sign-in
 //   requireBusinessSuperAdmin   business-* (ops only)       ...who is a super-admin
 //   requireAdminRequest         admin-*                     a super-admin

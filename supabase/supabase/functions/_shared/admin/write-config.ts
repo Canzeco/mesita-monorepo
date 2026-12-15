@@ -5,12 +5,8 @@
 // exactly one `.from("app_config")` chain behind the whole config surface and
 // the write-surface ratchet has one name to allow.
 //
-// This file used to be a generic wrapper with no callers, written against the
-// day the scattered config writers would be migrated onto it (MESITA-1248 was
-// expected to restructure app_config first). MESITA-1724 is that migration:
-// twenty edge functions collapsed into admin-config-get +
-// admin-config-update, dispatching through _shared/admin/config-sections.ts,
-// which reads and writes here.
+// Its callers are admin-config-get and admin-config-update, which dispatch
+// through _shared/admin/config-sections.ts.
 //
 // Both helpers take the column list verbatim so a section can select or patch
 // whatever it owns — the enricher touches two columns, models wants no

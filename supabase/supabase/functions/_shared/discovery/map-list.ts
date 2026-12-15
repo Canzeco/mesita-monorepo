@@ -52,19 +52,19 @@ export type ListBody = {
   limit?: number;
   nearby?: boolean;
   google?: boolean;
-  /** Ignored since MESITA-2379: the guest never picks a source. */
+  /** Ignored: the guest never picks a source. */
   placesScope?: unknown;
   /** Ignored (the pre-2026-09-05 ordinal of the same). */
   searchPower?: number;
   familyKeys?: unknown;
-  /** Ignored since MESITA-2417; no reviews minimum since MESITA-2721. */
+  /** Ignored: there is no reviews minimum. */
   minReviews?: unknown;
   lat?: number;
   lng?: number;
   radiusKm?: number;
   /** The visible map, `{ low, high }` (MESITA-2499). */
   bounds?: unknown;
-  /** Ignored since MESITA-2499: the mode is the server's. */
+  /** Ignored: the mode is the server's. */
   prefer?: unknown;
 };
 

@@ -3,7 +3,7 @@
 // The Edge Functions keep one flat ticket (ReservationDoc: attempts_state,
 // callback_next_attempt_at, change_state, …), so every leg's patch logic and
 // every JSON response stays as it was. Storage is three tables:
-//   reservations          the reservation itself (was reservation_tickets)
+//   reservations          the reservation itself
 //   reservation_calls     one row per kind: attempt · callback · notice · reminder
 //   reservation_changes   one row per proposal; the newest is the ticket's change
 // reservation-doc.ts (the one writer) splits a patch with splitPatch and hands

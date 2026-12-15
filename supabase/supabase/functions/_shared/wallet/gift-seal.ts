@@ -1,10 +1,7 @@
-// Showing an open gift's link again (MESITA-4390).
+// Showing an open gift's link again, and the claim hash.
 //
-// Pato, 2026-11-18: "if i click to create gift, but i already have gift
-// oepns, like show the prev list as a prev step … select current and copy or
-// just create new gift". A link's key gates money, so wallet_gifts keeps its
-// hash for claims (MESITA-3292). To show the link to its sender again, the
-// key is ALSO kept sealed: AES-GCM under a key derived (HKDF-SHA-256) from
+// A link's key gates money, so wallet_gifts keeps its hash for claims. To
+// show the link to its sender again, the key is ALSO kept sealed: AES-GCM under a key derived (HKDF-SHA-256) from
 // the project's service-role secret. A copy of the database alone cannot
 // open it; the EFs, which hold that secret, can. No new secret to manage: if
 // the service-role secret rotates, old sealed keys stop opening and their
@@ -12,12 +9,14 @@
 //
 // Sealed form: "v1." + base64url(12-byte IV ‖ ciphertext+tag).
 //
-// The same secret keys the claim hash (MESITA-6198): wallet_gifts.token_hash
+// The same secret keys the claim hash: wallet_gifts.token_hash
 // is HMAC-SHA-256 of the key under a second HKDF-derived key, so a copy of
 // the database cannot brute-force the 62^6 keys of the open gifts. If the
 // service-role secret rotates, open gifts can no longer be found by their
 // link (their senders take them back); that is the cost of a hash only the
 // Edge Functions can compute.
+
+import { base64Url } from "../core/link-token.ts";
 
 const INFO = new TextEncoder().encode("mesita gift-token seal v1");
 const SALT = new TextEncoder().encode("mesita-gift-token");
@@ -70,12 +69,6 @@ export async function hmacGiftToken(token: string, secret: string): Promise<stri
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function toB64url(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
 function fromB64url(s: string): Uint8Array | null {
   try {
     const bin = atob(s.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - (s.length % 4)) % 4));
@@ -94,7 +87,7 @@ export async function sealGiftToken(token: string, secret: string): Promise<stri
   const out = new Uint8Array(iv.length + ct.length);
   out.set(iv);
   out.set(ct, iv.length);
-  return `v1.${toB64url(out)}`;
+  return `v1.${base64Url(out)}`;
 }
 
 /** The key back, or null when it cannot be opened (no seal, another

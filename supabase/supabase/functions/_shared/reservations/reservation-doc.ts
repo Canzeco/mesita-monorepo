@@ -1,5 +1,5 @@
 // STORAGE (MESITA-5451): the flat ReservationDoc below is one ticket across
-// three tables — reservations (was reservation_tickets), reservation_calls (attempt · callback ·
+// three tables — reservations, reservation_calls (attempt · callback ·
 // notice · reminder) and reservation_changes. The map is reservation-split.ts;
 // writes go through SQL reservation_write (one guarded transaction), reads
 // through readTicket / withLegs. The history below predates the split.

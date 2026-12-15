@@ -1,27 +1,22 @@
-// The waiter's key (MESITA-5464): no waiter codes. The waiter scans the
+// The waiter's key. The waiter scans the
 // guest's live QR (or reopens a bill it started) on service.mesita.ai;
 // service-sign-in answers a token `s2.<exp>.<place id>.<epoch>.<jti>.<mac>`
 // for the place of that QR, good for three hours. Every waiter call carries
 // it. The guest's own Pay is the check on every bill; the token only says
 // which place the phone is billing for.
 //
-// MESITA-6209: the MAC key is SCAN_TOKEN_SECRET (the service-role key until
+// The MAC key is SCAN_TOKEN_SECRET (the service-role key until
 // that secret is set), and the token carries the place's scan epoch
 // (place_scan_epochs): Mesita staff bumping it (in SQL; no app or Edge
 // Function does) makes every token minted before stop working. A token of the old shape `s1.` carried no epoch and is refused.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
+import { base64Url } from "../core/link-token.ts";
 
 const TOKEN_TTL_SEC = 3 * 60 * 60;
 export const SCAN_TOKEN_MAX = 200;
 const TOKEN = /^s2\.(\d{10})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(\d{1,9})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
-
-function b64url(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
 
 /** The key the tokens are signed with: SCAN_TOKEN_SECRET, else the service-role key. */
 export function scanTokenSecret(serviceKey: string): string {
@@ -31,7 +26,7 @@ export function scanTokenSecret(serviceKey: string): string {
 async function mac(secret: string, text: string): Promise<string> {
   const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`scan-token-key:${secret}`)));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
+  return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
 }
 
 /** The place's current scan epoch: 0 until its owner bumps it. */
@@ -43,7 +38,7 @@ export async function readScanEpoch(admin: SupabaseClient, placeId: string): Pro
 
 export async function mintScanToken(secret: string, placeId: string, epoch: number, nowMs: number): Promise<string> {
   const exp = Math.floor(nowMs / 1000) + TOKEN_TTL_SEC;
-  const jti = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const jti = base64Url(crypto.getRandomValues(new Uint8Array(16)));
   return `s2.${exp}.${placeId}.${epoch}.${jti}.${await mac(secret, `${placeId}:${exp}:${epoch}:${jti}`)}`;
 }
 

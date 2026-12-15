@@ -19,8 +19,6 @@
 // here, every engine write is guarded by it, and a late call result finds no
 // conversation id to land on (_shared/reservations/reservation-call-outcome.ts). The place
 // leg starts fresh attempts (freshPlaceRound, MESITA-3630).
-//
-// Deploy: supabase functions deploy consumer-reservation-update
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

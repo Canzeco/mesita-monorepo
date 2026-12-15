@@ -13,8 +13,6 @@
 // "cancelled_by_venue" (docs/reservations/paths-end-to-end.md). The guest's
 // Me › Notifications row is written here too (outcome place_cancelled).
 // Auth: anon bearer + x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-place-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

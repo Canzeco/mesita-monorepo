@@ -52,7 +52,7 @@
 // Answers that are a 200 but not a clean success carry error_code and
 // error_detail (ids only), which handlePlatformEvent stores on the event row.
 
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { isStripeGone, type StripeCall, StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import type { EventAnswer } from "../wallet/connect-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
@@ -82,12 +82,6 @@ type Obj = Record<string, unknown>;
 
 // ── Reading Stripe's shapes ────────────────────────────────────────────────
 
-export function idOfField(v: unknown): string | null {
-  if (typeof v === "string") return v || null;
-  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
-  return null;
-}
-
 function metaOf(obj: unknown): Obj {
   return ((obj as Obj | null | undefined)?.metadata ?? {}) as Obj;
 }
@@ -110,7 +104,7 @@ function firstItem(sub: Obj): Obj | null {
  *  has not changed the item, so it still reads Pro. */
 function tierOfSubscription(sub: Obj): 1 | 2 | null {
   const price = (firstItem(sub)?.price ?? null) as Obj | null;
-  const product = idOfField(price?.product);
+  const product = stripeObjectId(price?.product);
   if (product && PRODUCT_TIER[product]) return PRODUCT_TIER[product];
   const lookup = typeof price?.lookup_key === "string" ? price.lookup_key : "";
   if (LOOKUP_TIER[lookup]) return LOOKUP_TIER[lookup];
@@ -152,7 +146,7 @@ export function stateOf(sub: Obj, opts: { sessionId?: string | null; adopt: bool
   const status = opts.status ?? statusOf(sub.status);
   const starts = sub.status === "trialing" ? isoOf(sub.trial_end) : isoOf(item?.current_period_start ?? sub.current_period_start);
   return {
-    subscription_id: idOfField(sub.id),
+    subscription_id: stripeObjectId(sub.id),
     session_id: opts.sessionId ?? null,
     status,
     tier: tierOfSubscription(sub),
@@ -185,16 +179,12 @@ function noted(code: string, detail: Obj, extra: Obj = {}): EventAnswer {
   return ok({ outcome: code, error_code: code, error_detail: JSON.stringify(detail).slice(0, 1000), ...extra });
 }
 
-function isGone(err: unknown): boolean {
-  return err instanceof StripeError && (err.httpStatus === 404 || err.code === "resource_missing");
-}
-
 // ── One subscription, rewritten ────────────────────────────────────────────
 
 /** The row a subscription belongs to: by its id, else by the reservation the
  *  Checkout wrote in its metadata. */
 async function rowOf(subs: SubscriptionEventStore, sub: Obj): Promise<SubscriptionRow | null> {
-  const id = idOfField(sub.id);
+  const id = stripeObjectId(sub.id);
   const byId = id ? await subs.bySubscription(id) : null;
   if (byId) return byId;
   const reservation = metaOf(sub).reservation_id;
@@ -215,7 +205,7 @@ export async function applySubscription(
   const row = opts.row !== undefined && opts.row !== null ? opts.row : await rowOf(deps.subs, sub);
   const reservation = isUuid(meta.reservation_id) ? meta.reservation_id : null;
   const rowId = row?.id ?? reservation;
-  const subId = idOfField(sub.id);
+  const subId = stripeObjectId(sub.id);
   if (!rowId) return noted("unknown_row", { subscription_id: subId });
   if (row && row.livemode !== deps.livemode) return { status: 200, body: { ok: true, ignored: "livemode" } };
   if (row && mismatch(row, meta)) {
@@ -332,7 +322,7 @@ async function payerRenewalOff(deps: SubDeps, payerRowId: string, placeId: strin
       idempotencyKey: `premier-take-over-${payer.id}`,
     });
   } catch (err) {
-    if (isGone(err)) return;
+    if (isStripeGone(err)) return;
     throw err;
   }
   await deps.subs.sync(payer.id, stateOf(sub, { adopt: false, livemode: deps.livemode }));
@@ -360,7 +350,7 @@ async function retireOthersAtStripe(deps: SubDeps, takeOver: SubscriptionRow, pa
         sub = await deps.stripe("DELETE", path, { invoice_now: false, prorate: false }, { idempotencyKey: `premier-take-over-retire-${other.id}` });
       }
     } catch (err) {
-      if (isGone(err)) continue;
+      if (isStripeGone(err)) continue;
       throw err;
     }
     await resumeOtherCollection(deps.stripe, sub.customer, otherSub);
@@ -386,11 +376,11 @@ async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: string): Pr
   const list = await stripe("GET", "invoice_payments", { invoice: invoiceId, limit: 10 });
   for (const p of (list.data ?? []) as Obj[]) {
     const payment = (p.payment ?? {}) as Obj;
-    const pi = idOfField(payment.payment_intent);
+    const pi = stripeObjectId(payment.payment_intent);
     if (pi && (p.status === undefined || p.status === "paid")) return pi;
   }
   const invoice = await stripe("GET", `invoices/${encodeURIComponent(invoiceId)}`);
-  return idOfField(invoice.payment_intent);
+  return stripeObjectId(invoice.payment_intent);
 }
 
 /** Refund in full (Idempotency-Key = the event id), end the subscription at
@@ -405,8 +395,8 @@ async function refundDuplicate(
   state: StripeState,
   res: SyncResult,
 ): Promise<EventAnswer> {
-  const subId = idOfField(sub.id);
-  const invoiceId = idOfField(sub.latest_invoice);
+  const subId = stripeObjectId(sub.id);
+  const invoiceId = stripeObjectId(sub.latest_invoice);
   const pi = invoiceId ? await paymentIntentOfInvoice(deps.stripe, invoiceId) : null;
   let refundId: string | null = null;
   if (pi) {
@@ -416,19 +406,19 @@ async function refundDuplicate(
         reason: "duplicate",
         metadata: { mesita_kind: PREMIER_SUBSCRIPTION_KIND, reservation_id: rowId },
       }, { idempotencyKey: eventId });
-      refundId = idOfField(refund.id);
+      refundId = stripeObjectId(refund.id);
     } catch (err) {
       // Another delivery refunded it first: its refund is the one to store.
       if (!(err instanceof StripeError && err.code === "charge_already_refunded")) throw err;
       const list = await deps.stripe("GET", "refunds", { payment_intent: pi, limit: 1 });
-      refundId = idOfField(((list.data ?? []) as Obj[])[0]?.id);
+      refundId = stripeObjectId(((list.data ?? []) as Obj[])[0]?.id);
     }
   }
   if (subId && sub.status !== "canceled") {
     try {
       await deps.stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`);
     } catch (err) {
-      if (!isGone(err)) throw err;
+      if (!isStripeGone(err)) throw err;
     }
   }
   // The cancel stopped every invoice of the customer (MESITA-6495); run on a
@@ -449,7 +439,7 @@ async function refundDuplicate(
  *  Stripe; a Stripe failure throws, so the event is delivered again and the
  *  row, already canceled, stays so. */
 async function endNow(deps: SubDeps, eventId: string, sub: Obj, why: "refunded" | "disputed", detail: Obj): Promise<EventAnswer> {
-  const subId = idOfField(sub.id);
+  const subId = stripeObjectId(sub.id);
   const row = await rowOf(deps.subs, sub);
   if (!row) return noted("unknown_row", { subscription_id: subId, ...detail });
   if (row.livemode !== deps.livemode) return { status: 200, body: { ok: true, ignored: "livemode" } };
@@ -461,7 +451,7 @@ async function endNow(deps: SubDeps, eventId: string, sub: Obj, why: "refunded" 
     try {
       await deps.stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: `premier-end-${subId}-${eventId}` });
     } catch (err) {
-      if (!isGone(err)) throw err;
+      if (!isStripeGone(err)) throw err;
     }
   }
   // The cancel stopped every invoice of the customer (MESITA-6495); run on a
@@ -479,7 +469,7 @@ async function endNow(deps: SubDeps, eventId: string, sub: Obj, why: "refunded" 
  *  charge carries neither on this API version). null: not an invoice's. */
 async function invoiceOfPayment(stripe: StripeCall, pi: string): Promise<{ invoice: Obj; subscriptionId: string } | null> {
   const list = await stripe("GET", "invoice_payments", { payment: { type: "payment_intent", payment_intent: pi }, limit: 1 });
-  const invoiceId = idOfField(((list.data ?? []) as Obj[])[0]?.invoice);
+  const invoiceId = stripeObjectId(((list.data ?? []) as Obj[])[0]?.invoice);
   if (!invoiceId) return null;
   const invoice = await stripe("GET", `invoices/${encodeURIComponent(invoiceId)}`);
   const subscriptionId = subscriptionOfInvoice(invoice);
@@ -490,7 +480,7 @@ async function invoiceOfPayment(stripe: StripeCall, pi: string): Promise<{ invoi
  *  before this API version). */
 function subscriptionOfInvoice(invoice: Obj): string | null {
   const details = ((invoice.parent as Obj | undefined)?.subscription_details ?? null) as Obj | null;
-  return idOfField(details?.subscription) ?? idOfField(invoice.subscription);
+  return stripeObjectId(details?.subscription) ?? stripeObjectId(invoice.subscription);
 }
 
 function subscriptionMetaOfInvoice(invoice: Obj): Obj {
@@ -538,7 +528,7 @@ export async function premierChargeRefunded(deps: SubDeps, eventId: string, char
   const charge = await deps.stripe("GET", `charges/${encodeURIComponent(chargeId)}`);
   const refunded = Number(charge.amount_refunded ?? 0);
   const premier = premierCentsOf(found.invoice);
-  const detail = { charge_id: chargeId, invoice_id: idOfField(found.invoice.id), amount_refunded: refunded, premier_cents: premier };
+  const detail = { charge_id: chargeId, invoice_id: stripeObjectId(found.invoice.id), amount_refunded: refunded, premier_cents: premier };
   if (isUpgradeInvoice(found.invoice)) return upgradeChargeKept(eventId, found.subscriptionId, "refunded", detail);
   if (refunded < premier) {
     console.log("[premier-subscription] partial_refund_kept", JSON.stringify({ event_id: eventId, subscription_id: found.subscriptionId, ...detail }));
@@ -554,7 +544,7 @@ export async function premierDisputeCreated(deps: SubDeps, eventId: string, disp
   if (!found) return null;
   const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(found.subscriptionId)}`);
   if (!isPremierMeta(metaOf(sub))) return null;
-  const detail = { dispute_id: disputeId, invoice_id: idOfField(found.invoice.id) };
+  const detail = { dispute_id: disputeId, invoice_id: stripeObjectId(found.invoice.id) };
   if (isUpgradeInvoice(found.invoice)) return upgradeChargeKept(eventId, found.subscriptionId, "disputed", detail);
   return await endNow(deps, eventId, sub, "disputed", detail);
 }
@@ -565,7 +555,7 @@ export async function premierDisputeCreated(deps: SubDeps, eventId: string, disp
  *  Checkout. The session is read back; the payload only names it. */
 export async function premierSessionEvent(deps: SubDeps, eventId: string, type: string, payload: Obj): Promise<EventAnswer> {
   const meta = metaOf(payload);
-  const sessionId = idOfField(payload.id);
+  const sessionId = stripeObjectId(payload.id);
   if (!sessionId) return { status: 200, body: { ok: true, ignored: "not_mesita" } };
   const row = (isUuid(meta.reservation_id) ? await deps.subs.byId(meta.reservation_id) : null) ?? await deps.subs.bySession(sessionId);
   if (row && mismatch(row, meta)) {
@@ -588,7 +578,7 @@ export async function premierSessionEvent(deps: SubDeps, eventId: string, type: 
 
   const session = await deps.stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.status !== "complete") return ok({ session_id: sessionId, outcome: "not_complete" });
-  const subId = idOfField(session.subscription);
+  const subId = stripeObjectId(session.subscription);
   if (!subId) throw new Error(`session ${sessionId} is complete with no subscription`);
   const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(subId)}`);
   if (!row && !isUuid(metaOf(sub).reservation_id)) {
@@ -602,7 +592,7 @@ export async function premierSessionEvent(deps: SubDeps, eventId: string, type: 
 /** customer.subscription.updated · .deleted: the subscription read back. */
 export async function premierSubscriptionEvent(deps: SubDeps, eventId: string, payload: Obj): Promise<EventAnswer | null> {
   if (!isPremierMeta(metaOf(payload))) return null;
-  const subId = idOfField(payload.id);
+  const subId = stripeObjectId(payload.id);
   if (!subId) return null;
   const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(subId)}`);
   return await applySubscription(deps, eventId, sub);
@@ -629,7 +619,7 @@ export async function sessionOf(deps: SubDeps, row: SubscriptionRow): Promise<Ob
     try {
       return await deps.stripe("GET", `checkout/sessions/${encodeURIComponent(row.stripe_checkout_session_id)}`);
     } catch (err) {
-      if (isGone(err)) return null;
+      if (isStripeGone(err)) return null;
       throw err;
     }
   }
@@ -655,9 +645,9 @@ export async function settleDueReservations(deps: SubDeps, limit: number): Promi
   for (const row of rows) {
     try {
       const session = await sessionOf(deps, row);
-      if (session?.status === "complete" && idOfField(session.subscription)) {
-        const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(idOfField(session.subscription)!)}`);
-        const answer = await applySubscription(deps, `cron-premier-sync-${row.id}`, sub, { sessionId: idOfField(session.id), row });
+      if (session?.status === "complete" && stripeObjectId(session.subscription)) {
+        const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(stripeObjectId(session.subscription)!)}`);
+        const answer = await applySubscription(deps, `cron-premier-sync-${row.id}`, sub, { sessionId: stripeObjectId(session.id), row });
         if (answer.status === 200) counts.settled++;
         continue;
       }
@@ -670,7 +660,7 @@ export async function settleDueReservations(deps: SubDeps, limit: number): Promi
           continue; // paid in the last second: the next run reads it complete
         }
       }
-      if (await deps.subs.expire(row.id, idOfField(session?.id) ?? row.stripe_checkout_session_id)) counts.released++;
+      if (await deps.subs.expire(row.id, stripeObjectId(session?.id) ?? row.stripe_checkout_session_id)) counts.released++;
     } catch (err) {
       counts.failed++;
       console.error("[premier-subscription] settle_failed", JSON.stringify({ row_id: row.id, error: String(err) }));
@@ -716,7 +706,7 @@ export async function turnOffPayerRenewals(
           idempotencyKey: `premier-payer-closed-v2-${row.id}`,
         });
       } catch (err) {
-        if (!isGone(err)) {
+        if (!isStripeGone(err)) {
           console.error("[premier-subscription] payer_renewal_off_failed", JSON.stringify({ row_id: row.id, error: String(err) }));
           return { ok: false, status: 503, code: "stripe_unavailable", error: "We couldn't turn off your Premier renewal right now, so your account is still open. Try again later." };
         }

@@ -3,9 +3,6 @@
 // Activity › Logs' Recent activity: guest opens of Google-only places and
 // operator verbs, merged newest first. The counters it also answered left
 // with Activity › Analytics (MESITA-3848). Super-admin only. Read-only.
-//
-// Local:  supabase functions serve admin-activity-summary-get
-// Deploy: supabase functions deploy admin-activity-summary-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

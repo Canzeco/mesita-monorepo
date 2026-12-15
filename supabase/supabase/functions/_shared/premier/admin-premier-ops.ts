@@ -25,12 +25,12 @@
 
 import { json, readJson } from "../core/http.ts";
 import { requireAdminRequest } from "../core/request.ts";
-import { boostLivemode, boostStripeKey, type StripeCall, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, type StripeCall, StripeError, stripeClient, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
 import { keyNotConfigured, missingStripeKeyVar } from "../pricing/stripe-catalog.ts";
 import { type AdminOperatorEventInsert, recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 import { adminOpsStore, type AdminOpsStore, EXPIRABLE_STATUSES, type SubscriptionRow } from "./premier-subscriptions.ts";
-import { applySubscription, idOfField, sessionOf, UNKNOWN_AFTER_MS } from "./subscription-events.ts";
+import { applySubscription, sessionOf, UNKNOWN_AFTER_MS } from "./subscription-events.ts";
 
 export const SOURCE = "admin-premier-ops";
 export const LIST_LIMIT = 50;
@@ -108,15 +108,15 @@ async function resyncRow(deps: OpsDeps & { stripe: StripeCall }, row: Subscripti
     return {
       ...answer.body,
       stripe_status: sub.status ?? null,
-      latest_invoice: invoice ? { id: idOfField(invoice.id), status: invoice.status ?? null, amount_paid: invoice.amount_paid ?? null } : null,
+      latest_invoice: invoice ? { id: stripeObjectId(invoice.id), status: invoice.status ?? null, amount_paid: invoice.amount_paid ?? null } : null,
     };
   }
   // A reservation: the Checkout decides, as the cron net reads it.
   const session = await sessionOf(subDeps, row);
-  const subId = idOfField(session?.subscription);
+  const subId = stripeObjectId(session?.subscription);
   if (session?.status === "complete" && subId) {
     const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(subId)}`, { expand: ["latest_invoice"] });
-    const answer = await applySubscription(subDeps, eventId, sub, { sessionId: idOfField(session.id), row });
+    const answer = await applySubscription(subDeps, eventId, sub, { sessionId: stripeObjectId(session.id), row });
     return { ...answer.body, stripe_status: sub.status ?? null };
   }
   if (session?.status === "open") return { ok: true, outcome: "checkout_open", row_id: row.id };
@@ -125,7 +125,7 @@ async function resyncRow(deps: OpsDeps & { stripe: StripeCall }, row: Subscripti
     // still be creating it.
     return { ok: true, outcome: "too_new", row_id: row.id };
   }
-  const released = EXPIRABLE_STATUSES.includes(row.status) && await deps.store.expire(row.id, idOfField(session?.id) ?? row.stripe_checkout_session_id);
+  const released = EXPIRABLE_STATUSES.includes(row.status) && await deps.store.expire(row.id, stripeObjectId(session?.id) ?? row.stripe_checkout_session_id);
   return { ok: true, outcome: released ? "released" : "unchanged", row_id: row.id, session_status: session?.status ?? null };
 }
 
@@ -171,7 +171,7 @@ async function release(deps: OpsDeps, body: Obj): Promise<Response> {
     if (session?.status === "complete") {
       return json({ ok: false, code: "checkout_paid", error: "This Checkout was paid. Resync the row to land it; do not release it." }, 409);
     }
-    sessionId = idOfField(session?.id) ?? row.stripe_checkout_session_id;
+    sessionId = stripeObjectId(session?.id) ?? row.stripe_checkout_session_id;
     if (session?.status === "open") {
       try {
         await deps.stripe("POST", `checkout/sessions/${encodeURIComponent(String(session.id))}/expire`);

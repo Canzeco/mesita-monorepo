@@ -33,6 +33,8 @@ import { type PushLocale, pushText, type PushTextKey } from "../notifications/pu
 import { changeIsOpen } from "./reservation-change.ts";
 import { readTicket } from "./reservation-doc.ts";
 import { offerOpen } from "./reservation-negotiation.ts";
+import { trimmedText } from "../core/input.ts";
+import { isUuid } from "../places/place-id.ts";
 
 export { OFFER_MAX, OFFER_WINDOW_HOURS };
 
@@ -140,12 +142,6 @@ export async function sendReservationPush(
 const RESERVATION_NOW =
   "consumer_id, state, reserved_at, cancelled_by, reported_verdict, attempts_state, change_state, change_expires_at";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** Whether the table a stored notification is about still stands at `now`.
  *  Not when its time has passed. Not when the reservation is cancelled,
  *  except for the news that the place cancelled it, which is true exactly
@@ -208,17 +204,17 @@ export const reservationCatchUp: CatchUpSource = {
     // Newest first, so the first row seen for a reservation is its latest outcome.
     const latest = new Map<string, PushNotice>();
     for (const row of rows) {
-      const notificationId = text(row.id);
-      const reservationId = text(row.payload.reservation_id);
-      const outcome = text(row.payload.outcome);
-      if (!UUID.test(notificationId) || !UUID.test(reservationId) || !outcome || outcome.length > 40) continue;
+      const notificationId = trimmedText(row.id);
+      const reservationId = trimmedText(row.payload.reservation_id);
+      const outcome = trimmedText(row.payload.outcome);
+      if (!isUuid(notificationId) || !isUuid(reservationId) || !outcome || outcome.length > 40) continue;
       if (latest.has(reservationId)) continue;
       latest.set(reservationId, {
         notificationId,
         consumerId,
         reservationId,
         outcome,
-        placeName: text(row.payload.place_name) || null,
+        placeName: trimmedText(row.payload.place_name) || null,
       });
     }
 

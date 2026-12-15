@@ -49,7 +49,7 @@
 
 import { toStripeAmount } from "./money.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
-import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { availableAtFor } from "./wallet.ts";
 import { storedStatus } from "./voucher-purchase.ts";
@@ -91,11 +91,6 @@ export type BidChargeArgs = {
   collectFee?: boolean;
 };
 
-function stripeCode(err: unknown): string {
-  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
-  return "stripe_unreachable";
-}
-
 /** A Stripe answer that can never succeed on a retry of the same call: a
  *  card or request error (4xx other than 429 and the idempotency answers). */
 function finalStripeRefusal(err: unknown): boolean {
@@ -110,7 +105,7 @@ async function cancelQuietly(stripe: StripeCall, account: string, piId: string, 
       idempotencyKey: `bid-accept-cancel:${bidId}:${piId}`,
     });
   } catch (err) {
-    console.error("[bid-charge] cancel_failed", JSON.stringify({ bid_id: bidId, code: stripeCode(err) }));
+    console.error("[bid-charge] cancel_failed", JSON.stringify({ bid_id: bidId, code: stripeErrorCode(err) }));
   }
 }
 
@@ -233,7 +228,7 @@ export async function chargeBidPurchase(store: PurchaseStore, stripe: StripeCall
   } catch (err) {
     if (inFlight(err)) return { outcome: "in_progress" };
     if (!finalStripeRefusal(err)) throw err;
-    const code = stripeCode(err);
+    const code = stripeErrorCode(err);
     if (!cardRefusal(err)) {
       // MESITA-6591: the place's account refused; no charge was made.
       console.error("[bid-charge] place_refused", JSON.stringify({ bid_id: args.bidId, step: "start", code }));
@@ -292,7 +287,7 @@ async function confirm(
       if (after && (after.status === "succeeded" || after.status === "processing")) {
         return await settle(store, stripe, row, account, after, args);
       }
-      const code = stripeCode(err);
+      const code = stripeErrorCode(err);
       console.error("[bid-charge] place_refused", JSON.stringify({ bid_id: args.bidId, step: "confirm", code }));
       if (after?.status !== "canceled") await cancelQuietly(stripe, account, piId, args.bidId);
       await store.release(row.id, `${PLACE_SIDE}${code}`.slice(0, 64));

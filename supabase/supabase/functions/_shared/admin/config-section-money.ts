@@ -47,7 +47,7 @@
 // reservation call is costed (reservations/call-cost.ts). On a day none of
 // those ran, the card shows the last stored rate under its own date.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { asRecord } from "../core/config-coerce.ts";
+import { asRecord, isIntIn } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
 import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
@@ -127,10 +127,6 @@ export const readMoneyFx: MoneyFxReader = (admin) => {
     }
   }));
 };
-
-function isIntIn(v: unknown, range: { min: number; max: number }): v is number {
-  return typeof v === "number" && Number.isInteger(v) && v >= range.min && v <= range.max;
-}
 
 /** The stored blob as the console renders it. Absent or bad keys read their
  *  defaults: not paused, 5 minutes, both wallets, 30 and 15 seconds. The

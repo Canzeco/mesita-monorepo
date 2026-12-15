@@ -45,9 +45,9 @@ export type GuestVisit = {
   created_at: string;
   paid_at: string | null;
   expires_at: string;
-  /** MESITA-3772: a guest's open payment is verified_at null, accepted
-   *  or paid, expires_at in the future (any device finds it). Every tab is a
-   *  guest's since MESITA-5456: `origin` is always "guest", kept for the app. */
+  /** A guest's open payment is verified_at null, accepted or paid,
+   *  expires_at in the future (any device finds it). Every tab is a guest's:
+   *  `origin` is always "guest", kept for the app. */
   origin: "guest";
   verified_at: string | null;
   part_payment_ids: string[];

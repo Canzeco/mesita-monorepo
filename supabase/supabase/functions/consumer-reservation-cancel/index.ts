@@ -14,8 +14,6 @@
 // The engine may still have a run in flight; it only ever writes to a ticket
 // it already started, and the next state write loses to this one because the
 // app reads `state` as the single visible verdict.
-//
-// Deploy: supabase functions deploy consumer-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

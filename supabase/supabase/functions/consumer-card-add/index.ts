@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-card-add
 //
-// MESITA-3523, in-app since MESITA-4065: Add a card. Creates a SetupIntent on
+// Add a card. Creates a SetupIntent on
 // the guest's platform customer (created once, shared with Premier:
 // consumer_stripe_customers) and answers its client secret; the app confirms it with
 // Stripe's Payment Element inside its own sheet (no Stripe page; Mesita never

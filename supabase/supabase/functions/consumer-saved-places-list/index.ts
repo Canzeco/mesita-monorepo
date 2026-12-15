@@ -1,8 +1,7 @@
 // Supabase Edge Function — consumer-saved-places-list
 //
 // The guest's saves, newest first (Home's Saved row): every id (the browser
-// cache adopts them) and the cards of the ones still listed. Its own name
-// since MESITA-3042 (it was consumer-activity-list's "saved" scope).
+// cache adopts them) and the cards of the ones still listed.
 //
 // Body: {}
 //   → { ids, places, truncated }

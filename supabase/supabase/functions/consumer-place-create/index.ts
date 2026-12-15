@@ -31,9 +31,6 @@
 // MESITA-6390: a place this open CREATED writes place_added on the guest's
 // add flow (`flow_id`, when it is theirs) or on a fresh one (add_started +
 // place_added), past the answer. Opening a place Mesita holds writes nothing.
-//
-// Local:  supabase functions serve consumer-place-create
-// Deploy: supabase functions deploy consumer-place-create
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

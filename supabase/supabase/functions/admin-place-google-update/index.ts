@@ -4,9 +4,6 @@
 // (MESITA-3931). Respects field pins,
 // never blanks a filled field and never writes the review list (MESITA-3844).
 // Does not enqueue Enrich. Audited via source_sync.lastGoogleUpdateAt.
-//
-// Local:  supabase functions serve admin-place-google-update
-// Deploy: supabase functions deploy admin-place-google-update
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";

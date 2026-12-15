@@ -41,6 +41,7 @@ import { readPlaces } from "../places/place-read.ts";
 import { isPlaceDeleted } from "../places/place-state.ts";
 import { publishBuiltPlace } from "./publish.ts";
 import type { RunTrigger } from "./enrich-triggers.ts";
+import { trimmedText } from "../core/input.ts";
 
 const WORKFLOW = "mesita-monorepo";
 const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";
@@ -137,20 +138,16 @@ const SAVED_KEYS = [
   "website_url",
 ] as const;
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** The Scout's message for one place, from what the place already holds. */
 export function scoutInputFor(saved: Record<string, unknown>): string | null {
-  const name = text(saved.name) || text(saved.google_name);
+  const name = trimmedText(saved.name) || trimmedText(saved.google_name);
   if (!name) return null;
-  const category = text(saved.category_label) || text(saved.category);
+  const category = trimmedText(saved.category_label) || trimmedText(saved.category);
   return buildScoutInput({
     name,
-    locationLine: text(saved.address),
+    locationLine: trimmedText(saved.address),
     category: category && category !== "undefined" ? category : null,
-    website: text(saved.website_url) || null,
+    website: trimmedText(saved.website_url) || null,
   });
 }
 
@@ -327,7 +324,7 @@ export async function startEnrichment(
     if (!row) unusable.push({ placeId: id, reason: "Place not found", status: 404 });
     else if (isPlaceDeleted(row.state)) {
       unusable.push({ placeId: id, reason: "Place is deleted: never enriched.", status: 409 });
-    } else if (!text(row.google_place_id)) {
+    } else if (!trimmedText(row.google_place_id)) {
       unusable.push({ placeId: id, reason: "Place has no Google Place ID — nothing to enrich from.", status: 422 });
     } else usableIds.push(id);
   }
@@ -402,13 +399,13 @@ export async function startEnrichment(
       const scoutInput = scoutInputFor(saved);
       return {
         placeId: id,
-        googlePlaceId: text(row.google_place_id),
+        googlePlaceId: trimmedText(row.google_place_id),
         knobs,
         baseUpdatedAt: updatedAt.get(id) ?? null,
         trigger: opts.trigger ?? "manual",
         ...(scoutInput ? { scoutInput } : {}),
-        savedInstagramUrl: text(row.instagram_url) || null,
-        savedFacebookUrl: text(row.facebook_url) || null,
+        savedInstagramUrl: trimmedText(row.instagram_url) || null,
+        savedFacebookUrl: trimmedText(row.facebook_url) || null,
       };
     });
     const run = enrichmentRun(jobs);

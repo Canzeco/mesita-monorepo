@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
+import { isUuid } from "../places/place-id.ts";
 
 export const SAVED_ADDRESSES_MAX = 8;
 export const ADDRESS_KINDS = ["home", "work", "hotel", "other"] as const;
@@ -25,8 +26,7 @@ const toWire = (r: Row): SavedAddressWire => ({ id: r.id, kind: r.address_kind, 
 const isKind = (v: unknown): v is AddressKind => typeof v === "string" && (ADDRESS_KINDS as readonly string[]).includes(v);
 const isLat = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= -90 && v <= 90;
 const isLng = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= -180 && v <= 180;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const idOf = (v: unknown): string | null => (typeof v === "string" && UUID.test(v.trim()) ? v.trim() : null);
+const idOf = (v: unknown): string | null => (typeof v === "string" && isUuid(v.trim()) ? v.trim() : null);
 
 type Ctx = { admin: SupabaseClient; consumerId: string; fn: string };
 

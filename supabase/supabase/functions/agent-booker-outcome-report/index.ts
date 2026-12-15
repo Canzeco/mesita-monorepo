@@ -39,8 +39,6 @@
 // the response (_shared/enrich/google-refetch.ts, MESITA-2420): the agent is mid-call
 // and does not wait on Google. Best-effort: a refetch failure never fails the
 // caller's outcome report.
-//
-// Deploy: supabase functions deploy agent-booker-outcome-report
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

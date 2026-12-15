@@ -21,7 +21,7 @@
 // on. A settings read that fails reads the defaults too: the checks stay on.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { asRecord, bool, num } from "../core/config-coerce.ts";
+import { asRecord, bool, isIntIn, num } from "../core/config-coerce.ts";
 import { MODERATION_CATEGORIES, type ModerationCategory } from "../integrations/openai/moderation.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 
@@ -115,10 +115,6 @@ export function editionConfigFrom(raw: unknown): EditionConfig {
 type EditionChanges =
   | { ok: true; changes: Partial<EditionConfig> }
   | { ok: false; error: string };
-
-function isIntIn(v: unknown, range: { min: number; max: number }): v is number {
-  return typeof v === "number" && Number.isInteger(v) && v >= range.min && v <= range.max;
-}
 
 /** The keys a save sent, checked. Pure. Refuses, never coerces. */
 export function validateEditionChanges(sent: unknown): EditionChanges {

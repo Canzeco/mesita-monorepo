@@ -8,8 +8,6 @@
 //
 // The ticket's consumer phone must be the same line as caller_phone, else 403.
 // cancelled_by = consumer. Auth: anon bearer + x-agent-secret.
-//
-// Deploy: supabase functions deploy agent-guest-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

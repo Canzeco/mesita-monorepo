@@ -45,9 +45,8 @@
 // bounds falls back to the centre inside `NO_SCREEN_RADIUS_KM` (15 km; the
 // operator's `map.radiusKm` retired in MESITA-3086). The
 // answer carries R and each place's breakdown for the debug readout
-// (MESITA-2504). Mesita's places only (Google Nearby retired in
-// MESITA-2872); no Popularity floor since MESITA-3086 (it orders the Search
-// bar only), so a place with no Google numbers ranks last. A stale
+// (MESITA-2504). Mesita's places only; no Popularity floor (it orders the
+// Search bar only), so a place with no Google numbers ranks last. A stale
 // `placesScope` is ignored.
 //
 // Anything else is refused: a GET is 405, a POST without `google: true` or
@@ -56,9 +55,6 @@
 // PostgREST message is logged, never sent. The listed `{ lat, lng }` lane and the
 // GET / `{ limit }` newest-first lane retired with their last callers, and
 // `discovery_config.filters` with them (MESITA-2337).
-//
-// Local:  supabase functions serve consumer-places-list
-// Deploy: supabase functions deploy consumer-places-list
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -87,10 +83,8 @@ serveJson("consumer-places-list", async (req) => {
       code: "invalid_nearby",
     }, 400);
   }
-  // `google: true` is web Search's marker (it once meant "can render a
-  // Google-only stub"; no stub comes back since MESITA-2872). It is the only
-  // caller left, so a call without it, or without a centre,
-  // has nothing to answer (MESITA-2337).
+  // `google: true` is web Search's marker. It is the only caller left, so a
+  // call without it, or without a centre, has nothing to answer.
   if (
     nearbyDecision.mode !== "ok" ||
     !wantsGoogleFill(body as Record<string, unknown>)

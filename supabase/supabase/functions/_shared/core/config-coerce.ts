@@ -63,3 +63,8 @@ export function asRecord(raw: unknown): Record<string, unknown> {
     ? raw as Record<string, unknown>
     : {};
 }
+
+/** An integer number inside [range.min, range.max]; no coercion, no clamp. */
+export function isIntIn(v: unknown, range: { min: number; max: number }): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= range.min && v <= range.max;
+}

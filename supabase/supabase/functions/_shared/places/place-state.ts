@@ -1,6 +1,5 @@
-// State — the facts that say where a place stands (MESITA-1171 · MESITA-1186 · MESITA-1323).
-// Renamed from `pulse` 2026-08-22. Since MESITA-2028 the ladder is CRENUP
-// and `pulse` names only the liveness subprocess inside step 1.
+// State — the facts that say where a place stands. The ladder is CRENUP;
+// `pulse` names only the liveness subprocess inside step 1.
 //
 //   seeded      a google_place_id exists — the identity spine every enrichment
 //               run starts from. Without it nothing can be gathered.
