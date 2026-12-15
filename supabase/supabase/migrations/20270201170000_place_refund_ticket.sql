@@ -72,14 +72,13 @@ create table public.place_closed_reports (
   id uuid primary key default gen_random_uuid(),
   place_id uuid not null references public.places (id) on delete cascade,
   consumer_id uuid not null references public.consumers (id) on delete cascade,
-  note text check (note is null or char_length(note) between 1 and 500),
   created_at timestamptz not null default now(),
-  resolved_at timestamptz,
-  resolved_by uuid,
+  answered_at timestamptz,
+  answered_by uuid,
   resolution text check (resolution in ('closed', 'still_open')),
-  constraint place_closed_reports_resolved_chk check ((resolved_at is null) = (resolution is null))
+  constraint place_closed_reports_answered_chk check ((answered_at is null) = (resolution is null))
 );
-create unique index place_closed_reports_waiting_idx on public.place_closed_reports (place_id, consumer_id) where resolved_at is null;
+create unique index place_closed_reports_waiting_idx on public.place_closed_reports (place_id, consumer_id) where answered_at is null;
 create index place_closed_reports_consumer_idx on public.place_closed_reports (consumer_id, created_at desc);
 comment on table public.place_closed_reports is
   'MESITA-7097: a guest says a place closed. One waiting report per guest and place; staff resolve them all at once (closed or still_open). EF-only.';
@@ -232,7 +231,7 @@ begin
      or (p_action = 'guest_paid' and p_guest_id is null) then
     return jsonb_build_object('ok', false, 'code', 'bad_request');
   end if;
-  if v_text is null or length(v_text) > case when p_action = 'cancel' then 500 else 200 end then
+  if v_text is null or length(v_text) > (case when p_action = 'cancel' then 500 else 200 end) then
     return jsonb_build_object('ok', false, 'code', case when p_action = 'cancel' then 'note_required' else 'reference_required' end);
   end if;
   select * into v from public.place_refunds where id = p_refund_id for update;
@@ -289,14 +288,12 @@ as $function$
      group by 1, 2
   ),
   reports as (
-    select r.place_id, count(*)::integer as n, min(r.created_at) as first_at,
-           coalesce(jsonb_agg(r.note order by r.created_at desc) filter (where r.note is not null), '[]'::jsonb) as notes
-      from public.place_closed_reports r where r.resolved_at is null group by 1
+    select r.place_id, count(*)::integer as n, min(r.created_at) as first_at
+      from public.place_closed_reports r where r.answered_at is null group by 1
   ),
   seen as (
     select p.id, p.name, lower(p.currency) as currency, p.status::text as status, p.business_status, p.closed_at, p.closed_note,
-           greatest(coalesce(h.cents, 0), 0) as owed_cents, coalesce(r.n, 0) as reports, r.first_at,
-           coalesce(r.notes, '[]'::jsonb) as notes
+           greatest(coalesce(h.cents, 0), 0) as owed_cents, coalesce(r.n, 0) as reports, r.first_at
       from public.places p
       left join held h on h.place_id = p.id and h.currency = lower(p.currency)
       left join reports r on r.place_id = p.id
@@ -307,7 +304,7 @@ as $function$
   select jsonb_build_object(
     'check', coalesce((select jsonb_agg(jsonb_build_object(
         'place_id', id, 'place_name', name, 'currency', currency, 'status', status, 'google', business_status,
-        'owed_cents', owed_cents, 'reports', reports, 'first_report_at', first_at, 'notes', notes)
+        'owed_cents', owed_cents, 'reports', reports, 'first_report_at', first_at)
         order by reports desc, owed_cents desc, name, id) from seen where closed_at is null), '[]'::jsonb),
     'closed', coalesce((select jsonb_agg(jsonb_build_object(
         'place_id', s.id, 'place_name', s.name, 'currency', s.currency, 'closed_at', s.closed_at, 'closed_note', s.closed_note,
@@ -412,8 +409,8 @@ begin
   -- MESITA-7097: closed_place_stays_hidden pauses it; the guests who said so
   -- are answered.
   update public.place_closed_reports
-     set resolved_at = v_now, resolved_by = p_admin, resolution = 'closed'
-   where place_id = p_place_id and resolved_at is null;
+     set answered_at = v_now, answered_by = p_admin, resolution = 'closed'
+   where place_id = p_place_id and answered_at is null;
 
   -- Mesita's two switches, as admin-place-offers-set writes them (the stamp
   -- included). A place always has its settings row (places_children_init);

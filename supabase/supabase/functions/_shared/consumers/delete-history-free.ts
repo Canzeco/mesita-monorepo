@@ -58,6 +58,8 @@ export const HISTORY = [
   ["wallet_purchases", "consumer_id"],
   // MESITA-6542: a guest's bids; a won one is a purchase.
   ["wallet_bids", "consumer_id"],
+  // MESITA-7097: what a closed place owes them, until Mesita pays it.
+  ["place_refund_guests", "consumer_id"],
 ] as const;
 
 /**
@@ -89,6 +91,7 @@ export const PERSONAL = [
   ["social_blocks", "consumer_id"],
   ["social_blocks", "blocked_id"],
   ["social_reports", "consumer_id"],
+  ["place_closed_reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
   // MESITA-6472: Mesita emails owed to a place's owner; none to a closed account.
   ["premier_owner_emails", "owner_id"],

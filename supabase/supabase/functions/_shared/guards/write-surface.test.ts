@@ -308,6 +308,8 @@ const ONE_WRITER: Record<string, string> = {
   social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
   social_reports: "consumer-person-report/index.ts",
+  // MESITA-7097: a guest's report and staff's "Still open".
+  place_closed_reports: "_shared/places/closed-reports.ts",
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",

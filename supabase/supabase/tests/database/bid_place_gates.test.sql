@@ -73,8 +73,8 @@ select isnt((select id from bid_a), null, 'four open places take the bid');
 
 -- Then place 1 closes, Mesita stops place 2's vouchers, and place 3's owner
 -- switches card payments off.
--- (Written directly, so only closed_at gates it here; admin_close_place
--- would also switch Mesita's vouchers off.)
+-- (Written directly; admin_close_place would also switch Mesita's vouchers
+-- off. The close pauses the place, MESITA-7097, which alone refuses a bid.)
 update public.places set closed_at = now(), closed_by = '00000000-0000-4000-8000-0000000a6588', closed_note = 'MESITA-6588 probe'
  where id = '00000000-0000-4000-8000-000000016588';
 update public.place_settings set admin_vouchers_off = true where place_id = '00000000-0000-4000-8000-000000026588';
@@ -82,7 +82,7 @@ update public.place_settings set stripe_payments = false where place_id = '00000
 
 -- ━━━ Accept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000016588') ->> 'code', 'place_off',
+select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000016588') ->> 'ok', 'false',
   'a closed place cannot accept');
 select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000026588') ->> 'code', 'place_off',
   'a place whose vouchers Mesita stopped cannot accept');
@@ -107,9 +107,9 @@ select is(pg_temp.send('00000000-0000-4000-8000-0000000b6588', '00000000-0000-40
 select is((select count(*)::int from public.wallet_bids where consumer_id = '00000000-0000-4000-8000-0000000b6588'), 0,
   'and no bid was written');
 
--- Mesita reopens place 1 and turns place 2's vouchers back on: they take
+-- Mesita reopens place 1, enables it (closing paused it, MESITA-7097) and turns place 2's vouchers back on: they take
 -- bids again.
-update public.places set closed_at = null, closed_by = null, closed_note = null where id = '00000000-0000-4000-8000-000000016588';
+update public.places set closed_at = null, closed_by = null, closed_note = null, status = 'active' where id = '00000000-0000-4000-8000-000000016588';
 update public.place_settings set admin_vouchers_off = false where place_id = '00000000-0000-4000-8000-000000026588';
 select is(pg_temp.send('00000000-0000-4000-8000-0000000b6588', '00000000-0000-4000-8000-00000000b002',
     array['00000000-0000-4000-8000-000000016588'::uuid, '00000000-0000-4000-8000-000000026588'::uuid]) ->> 'ok', 'true',

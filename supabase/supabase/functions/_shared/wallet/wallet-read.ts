@@ -29,7 +29,7 @@ import {
 import { readPayMethod, readSavedCards } from "./cards.ts";
 import { guestSell } from "./vouchers.ts";
 import { paidWith } from "./paid-card.ts";
-import { voucherTicketStatus } from "../tickets/catalog.ts";
+import { refundTicketStatus, voucherTicketStatus } from "../tickets/catalog.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "./wallet-gifts.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
@@ -76,6 +76,14 @@ export type PurchaseRow = PurchaseStatusRow & {
   pay_with?: string | null;
   card_brand?: string | null;
   card_last4?: string | null;
+};
+
+/** The guest's part of a closed place's refund ticket (MESITA-7097). */
+type ClosureRefundRow = {
+  id: string;
+  amount_cents: number;
+  paid_at: string | null;
+  ticket: { place_id: string; currency: string; status: string; opened_at: string };
 };
 
 /** MESITA-6776: how long a Failed purchase stays on Tickets › Vouchers. */
@@ -169,7 +177,7 @@ export async function readWallet(
   const payMethodRead = input.withCards ? readPayMethod(admin, userId) : null;
 
   // ── Wave 1: everything that needs only the guest ──────────────────────
-  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults] = await Promise.all([
+  const [openRes, ledger, pinsRes, giftRes, closureRes, moneyConfig, previewOrder, cashbackDefaults] = await Promise.all([
     admin
       .from("wallet_purchases")
       .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id")
@@ -189,6 +197,14 @@ export async function readWallet(
       .eq("livemode", livemode)
       .order("created_at", { ascending: false })
       .limit(100),
+    // MESITA-7097: what a closed place owes the guest.
+    admin
+      .from("place_refund_guests")
+      .select("id, amount_cents, paid_at, ticket:place_refunds!inner(place_id, currency, livemode, status, opened_at)")
+      .eq("consumer_id", userId)
+      .eq("ticket.livemode", livemode)
+      .neq("ticket.status", "cancelled")
+      .limit(50),
     readMoneyConfig(admin),
     // MESITA-5158: Admin › Offers' preview order, so the Wallet's preview
     // picks the same voucher as Home (never throws).
@@ -262,8 +278,11 @@ export async function readWallet(
   // MESITA-6776: what was bought and never credited, from the newest page
   // (read again after settling), and its places' names.
   const uncredited = uncreditedPurchases(purchaseRows, Date.now());
+  // MESITA-7097: a failed read only hides the refund rows.
+  if (closureRes.error) console.error(`[consumer-wallet-get] closure refunds read: ${closureRes.error.message}`);
+  const closureRefunds = ((closureRes.error ? [] : closureRes.data) ?? []) as unknown as ClosureRefundRow[];
   const ids = [
-    ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id)]),
+    ...new Set([...closureRefunds.map((r) => r.ticket.place_id), ...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id)]),
   ];
   const empty = { data: [], error: null };
 
@@ -373,6 +392,17 @@ export async function readWallet(
     })),
     gifts: giftList.map((g) => ({ ...g, place: places.get(g.place_id) ?? null })),
     // MESITA-6776: Tickets › Vouchers' Processing and Failed rows.
+    // MESITA-7097: Tickets' Refund rows, one per closed place that owes them.
+    refunds: closureRefunds.map((r) => ({
+      refund_id: r.id,
+      place_id: r.ticket.place_id,
+      amount_cents: r.amount_cents,
+      currency: r.ticket.currency,
+      created_at: r.ticket.opened_at,
+      paid_at: r.paid_at,
+      ticket_status: refundTicketStatus({ status: r.ticket.status, paid_at: r.paid_at }),
+      place: places.get(r.ticket.place_id) ?? null,
+    })),
     purchases: uncredited.map((p) => ({ ...p, place: places.get(p.place_id) ?? null })),
     can_send: sendingOn(moneyConfig, livemode),
     // MESITA-5655: the voucher ticket's two legal lines, the same

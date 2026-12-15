@@ -1,7 +1,6 @@
 // THE TICKET STATUS CATALOG (MESITA-5538; Pato, 2026-12-04, Genesis point 17).
-// Mesita has five ticket types: reservation, visit, voucher, gift, bid
-// (MESITA-6542). Each has a
-// fixed list of statuses, a ticket stands on exactly one of them, and no
+// Mesita has six ticket types: reservation, visit, voucher, gift, bid
+// (MESITA-6542), refund (MESITA-7097). Each has a fixed list of statuses, a ticket stands on exactly one of them, and no
 // status exists outside this file. A status is a key, an English label (the
 // same word in every language), a colour, whether it is final, and the
 // statuses it may move to.
@@ -108,11 +107,23 @@ export const TICKET_CATALOG = {
     // Business only: another place accepted it first.
     { key: "taken", label: "Taken by another place", color: "grey", final: true, to: [] },
   ],
+  // MESITA-7097: one per closed place. The place pays Mesita what its guests'
+  // unused credit is worth, then Mesita pays each guest; by hand, never Stripe.
+  refund: [
+    // Opened: the guests' credit is off the ledger, the place has not paid.
+    { key: "waiting", label: "Waiting for the place", color: "amber", final: false, to: ["place_paid", "cancelled"] },
+    // The place's transfer arrived; Mesita is paying the guests.
+    { key: "place_paid", label: "Place paid", color: "blue", final: false, to: ["completed"] },
+    // Every guest was paid. On a guest's own row: they were.
+    { key: "completed", label: "Completed", color: "green", final: true, to: [] },
+    // Staff took it back before the place paid; the guests have their credit again.
+    { key: "cancelled", label: "Cancelled", color: "grey", final: true, to: [] },
+  ],
 } as const satisfies Record<string, readonly CatalogStatus[]>;
 
 export type TicketType = keyof typeof TICKET_CATALOG;
 
-export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid"];
+export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid", "refund"];
 
 /** A status key of one ticket type. */
 export type TicketStatusKey<T extends TicketType = TicketType> = (typeof TICKET_CATALOG)[T][number]["key"];
@@ -139,13 +150,15 @@ export function canMove(type: TicketType, from: string, to: string): boolean {
 
 /** Every value the status column of each ticket's table can hold today:
  *  reservations.status (the enum reservation_state), pay_bills.status,
- *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status. */
+ *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status,
+ *  place_refunds.status. */
 export const STORED_STATUSES = {
   reservation: ["pending", "confirmed", "declined", "cancelled", "unreachable", "unresolved"],
   visit: ["open", "sent", "accepted", "declined", "paid", "cancelled", "expired"],
   voucher: ["opening", "open", "paid", "failed", "expired", "refunded", "partly_refunded", "needs_review"],
   gift: ["open", "claimed", "taken_back"],
   bid: ["live", "accepting", "accepted", "expired", "cancelled", "failed"],
+  refund: ["open", "funded", "completed", "cancelled"],
 } as const satisfies Record<TicketType, readonly string[]>;
 
 /** A confirmed table reads Completed this long after its time: the guest may
@@ -433,6 +446,24 @@ export function giftTicketStatus(g: { status: string }): TicketStatusKey<"gift">
       return "received";
     case "taken_back":
       return "taken_back";
+    default:
+      return null;
+  }
+}
+
+/** A place_refunds row as a catalog status (MESITA-7097); null for a status
+ *  the table does not hold. `paid_at` is the reading guest's own transfer:
+ *  once they are paid, theirs is Completed while others still wait. */
+export function refundTicketStatus(r: { status: string; paid_at?: string | null }): TicketStatusKey<"refund"> | null {
+  switch (r.status) {
+    case "open":
+      return "waiting";
+    case "funded":
+      return r.paid_at ? "completed" : "place_paid";
+    case "completed":
+      return "completed";
+    case "cancelled":
+      return "cancelled";
     default:
       return null;
   }
