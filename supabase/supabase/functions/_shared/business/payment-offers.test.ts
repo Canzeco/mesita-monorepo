@@ -2,7 +2,9 @@
 // per-place switch"): the business-payment-set door's pure half. Money
 // and the place's live config, so pinned.
 import { assertEquals } from "jsr:@std/assert@1";
-import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION, OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow, type StripeState } from "./payments.ts";
+import { OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow } from "./payments-settings.ts";
+import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
+import { type StripeState } from "./payments-stripe-state.ts";
 import { anyOfferOn, guardRefusal, offerGate, offerPatch, offSaleSwitchOn, retiredKey } from "./payment-offers.ts";
 
 const OFF: PaymentSettings = { ...settingsFromRow(null), stripe_payments: false };

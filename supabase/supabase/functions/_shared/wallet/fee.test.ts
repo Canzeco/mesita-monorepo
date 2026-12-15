@@ -55,7 +55,7 @@ import { voucherPricesFrom } from "./money.ts";
 import { markPurchaseFeeAtCharge, markPurchaseFeeNotTaken } from "./purchases.ts";
 import { fakeAdmin } from "../testing/fake-admin.ts";
 import { moneyConfigFrom } from "./money-config.ts";
-import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD } from "../business/payments.ts";
+import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD } from "../business/payments-connect.ts";
 
 const LEAD = "22222222-2222-4222-8222-222222222222";
 const FOLLOWER = "33333333-3333-4333-8333-333333333333";

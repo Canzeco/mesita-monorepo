@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { type PaymentSettings, readSettings } from "../business/payments.ts";
+import { type PaymentSettings, readSettings } from "../business/payments-settings.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";

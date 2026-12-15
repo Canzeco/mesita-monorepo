@@ -6,7 +6,7 @@ import { json } from "../core/http.ts";
 // The id-scoped side read below is walked in chunks: an ALL run can carry
 // far more ids than a 250-id paste, and an `in` list rides in the URL.
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
-import { type StripeState } from "../business/payments.ts";
+import { type StripeState } from "../business/payments-stripe-state.ts";
 import { type PlaceStatesFacts, readPlaceStatesFacts } from "../places/place-states-read.ts";
 import {
   isPlaceEnriched,

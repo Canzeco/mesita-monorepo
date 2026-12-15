@@ -4,7 +4,8 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { adminOffersStamp, adminOffersView, isPlaceClosedError, parseAdminOffers, setAdminOffers } from "./admin-offers.ts";
-import { type AccountRow, type PaymentSettings, settingsFromRow } from "./payments.ts";
+import { type AccountRow } from "./payments.ts";
+import { type PaymentSettings, settingsFromRow } from "./payments-settings.ts";
 import { offerFrom } from "../wallet/vouchers.ts";
 import { buyRefusal } from "../wallet/voucher-open.ts";
 import { payBillOff } from "../bills/pay-bill.ts";

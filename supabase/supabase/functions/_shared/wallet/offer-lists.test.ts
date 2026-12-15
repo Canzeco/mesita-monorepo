@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { withVouchersUpTo } from "../business/payments.ts";
+import { withVouchersUpTo } from "../business/payments-list-row.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 

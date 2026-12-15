@@ -9,7 +9,7 @@
 
 import { FEE_AT_CHARGE } from "../wallet/fee.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { withVouchersUpTo } from "../business/payments.ts";
+import { withVouchersUpTo } from "../business/payments-list-row.ts";
 import { proofUrl } from "./proof.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 

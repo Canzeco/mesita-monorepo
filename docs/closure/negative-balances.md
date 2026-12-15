@@ -4,7 +4,7 @@ Closure refunds come off the place's own Stripe balance, so a place that has alr
 
 ## The account Mesita creates
 
-`business-payment-onboarding-start` creates every place's account with `CONNECT_CONTROLLER` (`_shared/business/payments.ts`): an Express dashboard, `fees.payer = account`, `losses.payments = stripe`, `requirement_collection = stripe`. The fallback with no dashboard changes only the dashboard; `losses.payments` is `stripe` on both paths ([Connect Stripe](../stripe-connect/connect-stripe.md)). Referral partners' accounts (`_shared/partners/connect.ts`) use `losses.payments = application` and are not part of this.
+`business-payment-onboarding-start` creates every place's account with `CONNECT_CONTROLLER` (`_shared/business/payments-connect.ts`): an Express dashboard, `fees.payer = account`, `losses.payments = stripe`, `requirement_collection = stripe`. The fallback with no dashboard changes only the dashboard; `losses.payments` is `stripe` on both paths ([Connect Stripe](../stripe-connect/connect-stripe.md)). Referral partners' accounts (`_shared/partners/connect.ts`) use `losses.payments = application` and are not part of this.
 
 ## Stripe's rule
 

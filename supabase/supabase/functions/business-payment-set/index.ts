@@ -59,7 +59,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { isPaymentKey } from "../_shared/business/payments.ts";
+import { isPaymentKey } from "../_shared/business/payments-settings.ts";
 import { offSaleSwitchOn, retiredKey } from "../_shared/business/payment-offers.ts";
 import { setPaymentSwitch } from "../_shared/business/payment-switch.ts";
 

@@ -45,7 +45,9 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { paymentsLivemode, paymentsStripeKey, type ReadEnv, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { type ContractView, readAccount, readContract, refreshAccount, stripeStateByPlace, stripeStateOf } from "./payments.ts";
+import { readAccount, refreshAccount } from "./payments.ts";
+import { type ContractView, readContract } from "./payments-terms.ts";
+import { stripeStateByPlace, stripeStateOf } from "./payments-stripe-state.ts";
 
 /** Each step is `null` when its read failed: "unknown", never a false "no"
  *  (as `can_sell` has always answered). */

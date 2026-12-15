@@ -15,7 +15,7 @@ import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
 import type { PoolRow } from "./area-pool-shape.ts";
 import { selectCatalogFill, selectCatalogPool, selectCityPool } from "./catalog-pool.ts";
 import type { CatalogMode, LatLngPoint } from "./catalog-request.ts";
-import { withVouchersUpTo } from "../business/payments.ts";
+import { withVouchersUpTo } from "../business/payments-list-row.ts";
 import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 import { isUuid } from "../places/place-id.ts";
 import { demoteSeen, readSeen } from "./catalog-seen.ts";

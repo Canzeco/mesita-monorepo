@@ -5,7 +5,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import type { Timer } from "../core/timing.ts";
-import { accountForRead, accountView, readContract, readCurrentTerms, readSettings } from "./payments.ts";
+import { accountForRead, accountView } from "./payments.ts";
+import { readSettings } from "./payments-settings.ts";
+import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
@@ -322,7 +324,7 @@ export async function readPaymentsPage(
   // limit read leaves the fee unknown and the panel shows no split.
   // The owner is shown the place's share and Mesita's fee only; Stripe's
   // processing fee and Mesita's net are Admin's (MESITA-5603). Today's
-  // Connect accounts are created with controllerFees(false) (payments.ts),
+  // Connect accounts are created with controllerFees(false) (payments-connect.ts),
   // payer "account": the place pays Stripe's card fee, which this split does
   // not show; the Offers footer says card processing is separate.
   const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps((limitRes.data as { fee_bps?: unknown }).fee_bps);

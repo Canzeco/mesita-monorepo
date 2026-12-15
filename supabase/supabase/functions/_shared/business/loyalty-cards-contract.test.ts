@@ -10,7 +10,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
-import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
+import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 import { signerIp, signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
 import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 

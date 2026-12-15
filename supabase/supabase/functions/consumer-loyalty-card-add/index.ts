@@ -15,7 +15,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
-import { readSettings } from "../_shared/business/payments.ts";
+import { readSettings } from "../_shared/business/payments-settings.ts";
 import { pinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
 
 serveJson("consumer-loyalty-card-add", async (req) => {

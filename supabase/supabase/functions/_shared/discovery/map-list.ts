@@ -9,7 +9,7 @@ import { adminClient, readEFEnv } from "../core/auth.ts";
 import type { NearbyDecision } from "../core/geo.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import type { FamilyKey } from "../places/place-taxonomy.ts";
-import { withVouchersUpTo } from "../business/payments.ts";
+import { withVouchersUpTo } from "../business/payments-list-row.ts";
 import { loadDiscoveryConfig, DISCOVERY_READ_FAILED } from "./discovery-config.ts";
 import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
