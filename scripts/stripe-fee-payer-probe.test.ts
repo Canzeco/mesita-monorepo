@@ -1,3 +1,8 @@
+// Tests for scripts/stripe-fee-payer-probe.ts (MESITA-6699): the probe refuses
+// any key but a test one before a network call, so it can never touch live money.
+//
+// Run: deno task test:rules   (CI: .github/workflows/rules.yml)
+
 import { assertEquals } from "@std/assert";
 import { PROBE_FIELDS, probeArgs, probeKey } from "./stripe-fee-payer-probe.ts";
 

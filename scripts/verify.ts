@@ -112,9 +112,6 @@ export const LANES: Lane[] = [
   { name: "shared modules in sync", workflow: "shared.yml", filter: "shared", steps: task("sync-shared:check") },
 ];
 
-/** Test files no required check runs: named, never run under a guessed runner. */
-export const UNCHECKED: Record<string, string> = {};
-
 /** The globs of one `dorny/paths-filter` key in a workflow's text. */
 export function filterGlobs(workflowText: string, filter: string): string[] {
   const doc = parse(workflowText) as { jobs?: Record<string, { steps?: Array<{ with?: { filters?: unknown } }> }> };
@@ -149,10 +146,8 @@ export function route(files: readonly string[], lanes: readonly Lane[] = LANES):
   const out: Routed = { groups: [], unchecked: [], unowned: [] };
   for (const file of files) {
     const lane = owners.find((l) => file.startsWith(l.tests!.root));
-    const skipped = Object.entries(UNCHECKED).find(([root]) => file.startsWith(root));
     if (lane?.ci) out.unchecked.push({ file, why: `left to CI (${lane.name}): ${lane.ci}` });
     else if (lane) (out.groups.find((g) => g.lane === lane) ?? out.groups[out.groups.push({ lane, files: [] }) - 1]).files.push(file);
-    else if (skipped) out.unchecked.push({ file, why: skipped[1] });
     else out.unowned.push(file);
   }
   return out;

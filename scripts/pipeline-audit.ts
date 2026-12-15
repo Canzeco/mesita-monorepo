@@ -12,11 +12,12 @@
 // those gates assume, so that is all this script reads:
 //
 //   required checks   the main-protection ruleset vs .github/required-checks.json
-//   merged PRs        the last 5 merges: each passed every required check it owed
+//   merged PRs        every merge of the last 7 days (the newest 150 at most): each passed every
+//                     required check it owed
 //   workflows         red on main, or red on half of the last 20 human PR runs; supabase CI, the
 //                     only place pgTAP always runs, with no finished run on main for a day (MESITA-5656)
 //   edge functions    cloud slugs vs folders on main; the last functions merge redeployed
-//   bot PRs           Dependabot PRs open over 7 days (re-land the month's set under one issue)
+//   bot PRs           bot PRs (Dependabot) open over 7 days (re-land the month's set under one issue)
 //   membership        cloud catalog_membership: not empty, enabled, one row per allowed Google type and no other (MESITA-4576),
 //                     each type's switch equal to the category gate's answer (MESITA-2974)
 //   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
@@ -24,6 +25,8 @@
 //   welcome gift      a number to watch, never a finding (MESITA-5139): how many Welcome
 //                     purchases had their credit sent onward as a gift within 7 days, and
 //                     to how many distinct receivers
+//   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
+//                     first and pg_temp last (MESITA-6202)
 //   vercel deploys    each Vercel project's newest main commit its ignore step builds has a READY
 //                     production deployment, that commit's or a later one's (MESITA-5959). With no
 //                     VERCEL_TOKEN it is SKIPPED, never failed: Pato declined that repo secret
@@ -44,33 +47,32 @@ import { dirname, fromFileUrl, join } from "@std/path";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
 import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
-import { linearIssue } from "./deploy-watch.ts";
+import { linearIssue, SUPABASE_PROJECT } from "./deploy-watch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
-export const REPO = "Canzeco/mesita-monorepo";
-export const SUPABASE_PROJECT = "yjalywfzdelacdzccpgb";
+const REPO = "Canzeco/mesita-monorepo";
 export const FUNCTIONS_PATH = "supabase/supabase/functions";
-export const MAIN = "origin/main";
+const MAIN = "origin/main";
 export const ACCEPTED_FILE = "scripts/pipeline-audit.accepted.json";
 /** The sweep's own workflow: its last run is boot's line, not one of its findings. */
-export const SELF = "pipeline-audit.yml";
+const SELF = "pipeline-audit.yml";
 /** checkMerged walks every merge of the last week: the audit runs weekly, so none goes unread. */
-export const MERGED_DAYS = 7;
+const MERGED_DAYS = 7;
 /** A merge costs about three GitHub calls and the workflow token allows 1,000 an hour a repo, so the
  *  walk reads the newest merges first and stops here with a note rather than going blind on a 403. */
-export const MAX_MERGES = 150;
-export const PR_RUNS = 20;
-export const MIN_PR_RUNS = 4;
-export const BOT_PR_DAYS = 7;
+const MAX_MERGES = 150;
+const PR_RUNS = 20;
+const MIN_PR_RUNS = 4;
+const BOT_PR_DAYS = 7;
 /** The workflows a clock starts on main every night: a day with no finished run there is a finding. */
-export const NIGHTLY = ["supabase.yml"];
+const NIGHTLY = ["supabase.yml"];
 /** supabase-deploy deletes a retired function 3 days after its folder leaves main, and runs daily: a day of slack. */
-export const RETIRED_EF_DAYS = 4;
+const RETIRED_EF_DAYS = 4;
 /** Retired slugs kept deployed on purpose; supabase/scripts/cleanup-retired-efs.sh never deletes them. */
-export const KEEP_PATH = "supabase/scripts/retired-efs-keep.txt";
+const KEEP_PATH = "supabase/scripts/retired-efs-keep.txt";
 /** The Supabase integration deploys within minutes of a push to main; younger merges are not judged. */
-export const DEPLOY_GRACE_MS = 60 * 60 * 1000;
+const DEPLOY_GRACE_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RULESET = `repos/${REPO}/rules/branches/main`;
@@ -110,9 +112,9 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
+type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
 /** skipped: why a check did not run by decision (never an outage); it neither passes nor fails the sweep. */
-export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
+type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
 export type Row = { status: "fail" | "accepted" | "unknown"; code: string; detail: string };
@@ -121,10 +123,10 @@ export type Report = { head: string; rows: Row[]; notes: string[]; checks: Check
 type Run = { conclusion: string | null; event: string; created_at: string; html_url: string; actor?: { type?: string } };
 type Pull = { number: number; title?: string; created_at: string; merge_commit_sha?: string | null; head: { sha: string }; user?: { login?: string; type?: string } };
 type CheckRun = { id: number; name: string; status: string; conclusion: string | null; app?: { slug?: string } };
-export type CloudFunction = { slug: string; version: number; updatedAt: number };
+type CloudFunction = { slug: string; version: number; updatedAt: number };
 
 /** The code prefix each check owns; an accepted code outside it is invalid. */
-export const CHECK_OF: Record<string, CheckId> = {
+const CHECK_OF: Record<string, CheckId> = {
   "PA-MISSING-CHECK": "required-checks",
   "PA-NOT-ENFORCED": "required-checks",
   "PA-MERGED-WITHOUT": "merged-prs",
@@ -179,7 +181,7 @@ const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boo
 const days = (ms: number) => Math.floor(ms / DAY_MS);
 
 /** The names the ruleset requires, read from the rules the API says apply to main. */
-export function rulesetChecks(rules: unknown): string[] {
+function rulesetChecks(rules: unknown): string[] {
   if (!Array.isArray(rules)) throw new Error(`${RULESET} did not return a list of rules`);
   return rules
     .filter((r) => r?.type === "required_status_checks")
@@ -187,7 +189,7 @@ export function rulesetChecks(rules: unknown): string[] {
     .map((c) => c.context);
 }
 
-export function parseRequired(text: string, where: string): string[] {
+function parseRequired(text: string, where: string): string[] {
   const list = JSON.parse(text);
   if (!Array.isArray(list) || !list.every((n) => typeof n === "string")) {
     throw new Error(`${where} is not a JSON list of check names`);
@@ -222,7 +224,7 @@ async function checkRunsOf(io: Io, sha: string): Promise<CheckRun[]> {
   return runs;
 }
 
-export function parseFunctions(data: unknown): CloudFunction[] {
+function parseFunctions(data: unknown): CloudFunction[] {
   if (!Array.isArray(data)) throw new Error("the functions list is not a JSON list");
   return data.map((f) => {
     const updatedAt = typeof f.updated_at === "number" ? f.updated_at : Date.parse(f.updated_at);
@@ -281,7 +283,7 @@ export async function bundleOf(entry: string, read: (path: string) => Promise<st
 }
 
 /** The functions whose bundle a commit changed, read as of that commit. */
-export async function changedFunctions(io: Io, sha: string, folders: string[]): Promise<{ time: number; slugs: string[] }> {
+async function changedFunctions(io: Io, sha: string, folders: string[]): Promise<{ time: number; slugs: string[] }> {
   const time = Number((await git(io, ["show", "-s", "--format=%ct", sha])).trim()) * 1000;
   const changed = new Set(lines(await git(io, ["diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", FUNCTIONS_PATH])));
   if (changed.size === 0) return { time, slugs: [] };
@@ -460,10 +462,10 @@ async function checkBots(io: Io): Promise<Omit<CheckResult, "check">> {
 
 // ── --ef-deploy ─────────────────────────────────────────────────────────────
 
-export type DeployRow = { slug: string; version: number | null; updatedAt: number | null; deployed: boolean | null };
+type DeployRow = { slug: string; version: number | null; updatedAt: number | null; deployed: boolean | null };
 
 /** Each function a commit changed, its cloud version, and whether that version is newer than the commit. */
-export async function deployRows(io: Io, sha: string, cloud: CloudFunction[], folders: string[]): Promise<{ time: number; rows: DeployRow[] }> {
+async function deployRows(io: Io, sha: string, cloud: CloudFunction[], folders: string[]): Promise<{ time: number; rows: DeployRow[] }> {
   const { time, slugs } = await changedFunctions(io, sha, folders);
   const rows = slugs.map((slug): DeployRow => {
     const fn = cloud.find((f) => f.slug === slug);
@@ -495,16 +497,16 @@ function asUnknown(e: unknown): Unknown {
   return { endpoint: "(reading the response)", status: null, permission: "-", message: e instanceof Error ? e.message : String(e) };
 }
 
-export function describeUnknown(u: Unknown): string {
+function describeUnknown(u: Unknown): string {
   return `${u.endpoint} → ${u.status === null ? "no HTTP status" : `HTTP ${u.status}`}; needs ${u.permission}; ${u.message}`;
 }
 
 // ── catalog_membership (MESITA-2766, MESITA-2933) ───────────────────────────
 
 /** The read the membership check runs against the cloud. */
-export const MEMBERSHIP_SQL = "select slug, enabled from public.catalog_membership order by slug";
+const MEMBERSHIP_SQL = "select slug, enabled from public.catalog_membership order by slug";
 
-export function parseMembership(data: unknown): Map<string, boolean> {
+function parseMembership(data: unknown): Map<string, boolean> {
   if (!Array.isArray(data)) throw new Error("the catalog_membership query did not return a JSON list");
   const rows = new Map<string, boolean>();
   for (const r of data) {
@@ -564,13 +566,13 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 // ── The package vs the landing (MESITA-5134) ────────────────────────────────
 
 /** The read the offer-numbers check runs against the cloud. */
-export const OFFERS_SQL =
+const OFFERS_SQL =
   "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
 
 /** The landing constant's key for each cashback_defaults column the landing
  *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
  *  MVP (MESITA-5145), so the live row's rate is no promise. */
-export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
+const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
   welcome_bonus_bps: "welcomeBonusBps",
   small_bonus_bps: "smallBonusBps",
   medium_bonus_bps: "mediumBonusBps",
@@ -587,7 +589,7 @@ export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
 // for every place at once; the landing prints the same four voucher bonuses and prices from OFFER_NUMBERS
 // (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
 // A save the landing did not follow is a promise the product no longer keeps.
-export async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
+async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
   const got = await io.sql(OFFERS_SQL);
   if (!got.ok) {
     throw new Blind({ endpoint: `supabase db query --linked "${OFFERS_SQL}"`, status: got.status, permission: NEEDS.membership, message: got.message });
@@ -610,15 +612,15 @@ export async function checkOfferNumbers(io: Io, landing: Record<string, number> 
 // ── Welcome credit gifted onward (MESITA-5139) ──────────────────────────────
 
 /** A Welcome purchase older than this is no longer read. */
-export const WELCOME_GIFT_LOOKBACK_DAYS = 30;
+const WELCOME_GIFT_LOOKBACK_DAYS = 30;
 /** A gift sent within this many days of the purchase counts as "onward". */
-export const WELCOME_GIFT_WINDOW_DAYS = 7;
+const WELCOME_GIFT_WINDOW_DAYS = 7;
 
 /** The read the welcome-gift check runs against the cloud: every gift a
  *  live, paid Welcome buyer's own (sender_id, place_id, livemode) sent, any
  *  time — the window and the status are judged in TS so the test suite can
  *  drive every case from plain rows, the way parseMembership does. */
-export const WELCOME_GIFT_SQL = `select wp.id as purchase_id, wp.paid_at, wg.created_at as gift_at, wg.status, wg.recipient_id
+const WELCOME_GIFT_SQL = `select wp.id as purchase_id, wp.paid_at, wg.created_at as gift_at, wg.status, wg.recipient_id
   from public.wallet_purchases wp
   join public.wallet_gifts wg
     on wg.sender_id = wp.consumer_id
@@ -641,7 +643,7 @@ export function parseWelcomeGiftRows(data: unknown): WelcomeGiftRow[] {
   });
 }
 
-export type WelcomeGiftStats = { purchases: number; receivers: number };
+type WelcomeGiftStats = { purchases: number; receivers: number };
 
 /**
  * Of every gift a Welcome buyer's own sender_id/place_id sent (any time),
@@ -683,14 +685,14 @@ async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** Every SECURITY DEFINER function of ours (public and internal, not an
  *  extension's) with the search_path it pins, or null for none. */
-export const SEARCH_PATH_SQL =
+const SEARCH_PATH_SQL =
   "select p.oid::regprocedure::text as fn, (select substr(c, 13) from unnest(p.proconfig) c where c like 'search_path=%') as search_path from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public', 'internal') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') order by 1";
 
 /** Whether a pinned search_path reads pg_catalog first and pg_temp last, the
  *  one form a SECURITY DEFINER function may carry: without pg_temp listed
  *  Postgres searches it first for relations. Schemas between them are kept
  *  (storage, auth, vault, extensions). Pure. */
-export function searchPathOk(value: string | null): boolean {
+function searchPathOk(value: string | null): boolean {
   if (value === null) return false;
   const parts = value.split(",").map((x) => x.trim().replace(/^"|"$/g, ""));
   return parts.length >= 2 && parts[0] === "pg_catalog" && parts[parts.length - 1] === "pg_temp";
@@ -716,8 +718,8 @@ async function checkSearchPath(io: Io): Promise<Omit<CheckResult, "check">> {
 
 // ── Vercel production deploys (MESITA-5959) ─────────────────────────────────
 
-export const VERCEL_API = "https://api.vercel.com";
-export const VERCEL_TEAM = "canzeco";
+const VERCEL_API = "https://api.vercel.com";
+const VERCEL_TEAM = "canzeco";
 /** Each Vercel project and the app folder whose vercel.json holds its ignore step. */
 export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-admin": "apps/web-admin",
@@ -726,10 +728,10 @@ export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-service": "apps/web-service",
 };
 /** How many of a project's newest READY production deployments are searched for the commit. */
-export const VERCEL_READY = 20;
+const VERCEL_READY = 20;
 
 /** The one ignore step every app's vercel.json carries, around its own path list (MESITA-5971). */
-export const IGNORE_STEP = {
+const IGNORE_STEP = {
   head: '[ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git cat-file -e "$VERCEL_GIT_PREVIOUS_SHA^{commit}" && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- ',
   tail: " || exit 1",
 };
@@ -757,10 +759,10 @@ export function ignorePaths(vercelJson: string, appDir: string): string[] {
   });
 }
 
-export type VercelDeploy = { uid: string; sha: string | null; state: string; created: number };
+type VercelDeploy = { uid: string; sha: string | null; state: string; created: number };
 
 /** The deployments list (GET /v7/deployments): `readyState` or `state`, `uid` or `id`. */
-export function parseDeployments(data: unknown): VercelDeploy[] {
+function parseDeployments(data: unknown): VercelDeploy[] {
   const list = (data as { deployments?: unknown } | null)?.deployments;
   if (!Array.isArray(list)) throw new Error("the Vercel answer holds no deployments list");
   return list.map((d) => {
@@ -879,7 +881,7 @@ function expired(until: string, now: Date): boolean {
   return now.getTime() >= Date.parse(until) + DAY_MS;
 }
 
-export function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], now: Date): Row[] {
+function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], now: Date): Row[] {
   const rows: Row[] = [];
   for (const c of checks) {
     if (c.unknown) rows.push({ status: "unknown", code: `PA-UNKNOWN:${c.check}`, detail: describeUnknown(c.unknown) });
@@ -932,8 +934,8 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
 /** The checks whose details are live business numbers (the package's values, Welcome gift
  *  counts). The repo is public, and so are its job summaries and logs: there the sweep
  *  prints only their codes and verdicts, and the details go to Linear. */
-export const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers", "welcome-gift"]);
-export const WITHHELD = "withheld from the public log (live business numbers)";
+const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers", "welcome-gift"]);
+const WITHHELD = "withheld from the public log (live business numbers)";
 
 /** A row a private check owns, or an accepted-file row about one (PA-ACCEPTED-*:PA-OFFER-DRIFT:…). */
 function isPrivateCode(code: string): boolean {
@@ -986,7 +988,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
-export const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
+const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
 
 /** Files the withheld lines as one Low Linear issue; the line the public log prints instead. */
 async function fileWithheld(withheld: string[], head: string, now: Date): Promise<string> {

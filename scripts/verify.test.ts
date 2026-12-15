@@ -1,3 +1,8 @@
+// Tests for scripts/verify.ts (MESITA-5664): each lane reads its path filter
+// from the workflow that owns the check, and a test file routes to its lane.
+//
+// Run: deno task test:rules   (CI: .github/workflows/rules.yml)
+
 import { assert, assertEquals, assertThrows } from "@std/assert";
 import { filterGlobs, LANES, lanesFor, matches, route } from "./verify.ts";
 

@@ -614,7 +614,7 @@ const tagBody = (x: number, y: number, indent = "  ") => {
 };
 /** A body whose last group holds the wordmark's outlines, with the tag added
  *  to that group: the tag is placed in the wordmark's own units. */
-const tagged = (body: string) => body.replace(/\n  <\/g>$/, `\n${tagBody(TAG_X, TAG_Y, "    ")}\n  </g>`);
+const tagged = (body: string) => body.replace(/\n {2}<\/g>$/, `\n${tagBody(TAG_X, TAG_Y, "    ")}\n  </g>`);
 const TAGGED_TITLE = `${brand.name} ${TAG.text}`;
 const TAG_ASSETS: { name: string; viewBox: string; body: string; title: string }[] = [
   { name: "beta-tag", viewBox: `0 0 ${num(TAG_W)} ${num(TAG_H)}`, body: tagBody(0, 0), title: TAG.text },

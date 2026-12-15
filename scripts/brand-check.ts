@@ -103,7 +103,7 @@ export function validate(root: Schema, value: unknown): string[] {
 }
 
 /** One family a file loads from next/font/google. */
-export type FontLoad = {
+type FontLoad = {
   /** The family's import name: its Google Fonts name, spaces as underscores. */
   family: string;
   /** The custom property its options give it (`variable: "--font-body"`). */

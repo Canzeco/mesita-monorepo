@@ -7,7 +7,7 @@
 // prints one PASS or FAIL line with Stripe's own words, then deletes the account.
 // A key that does not start with sk_test_ is refused before any network call.
 
-export const PROBE_API_VERSION = "2026-11-18.endive";
+const PROBE_API_VERSION = "2026-11-18.endive";
 
 /** The controller Pato chose on 2026-12-11 (MESITA-6699), as Stripe's form fields. */
 export const PROBE_FIELDS: ReadonlyArray<[string, string]> = [

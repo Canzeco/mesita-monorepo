@@ -7,13 +7,15 @@
 
 import { join, relative } from "@std/path";
 
-export type Violation = { file: string; line: number; token: string; excerpt: string };
+type Violation = { file: string; line: number; token: string; excerpt: string };
 
+/** Hosts that no longer exist: a string naming one is a dead link. */
 const DELETED_HOSTS = [
   "check.mesita.ai",
   "validate.mesita.ai",
 ] as const;
 
+/** Apps that no longer exist, by their slug. */
 const DELETED_SLUGS = [
   "web-validate",
   "mobile-business",
@@ -30,6 +32,7 @@ export const SCAN_ROOTS = [
   "supabase/supabase/functions",
 ] as const;
 
+/** The package boot cards scanPackageCards reads for the retired venue lesson. */
 const CARD_PATHS = [
   "apps/web-admin/CLAUDE.md",
   "apps/web-landing/CLAUDE.md",
@@ -90,13 +93,13 @@ export function stripComments(source: string): string {
   return out;
 }
 
-export function lineNumberAt(source: string, index: number): number {
+function lineNumberAt(source: string, index: number): number {
   return source.slice(0, index).split("\n").length;
 }
 
 /** The static text of every template literal: what lies outside its `${...}` holes, each
  *  part with the index of its first character. A hole may hold braces and nested templates. */
-export function templateTextParts(stripped: string): { text: string; index: number }[] {
+function templateTextParts(stripped: string): { text: string; index: number }[] {
   const parts: { text: string; index: number }[] = [];
   const n = stripped.length;
   let i = 0;
@@ -182,7 +185,7 @@ export function extractHumanStrings(source: string): { text: string; index: numb
 }
 
 /** The string values of a JSON file (keys are names, not words), with their raw index. */
-export function extractJsonStrings(source: string): { text: string; index: number }[] {
+function extractJsonStrings(source: string): { text: string; index: number }[] {
   const hits: { text: string; index: number }[] = [];
   for (const m of source.matchAll(/"(?:\\.|[^"\\])*"/g)) {
     const after = source.slice((m.index ?? 0) + m[0].length).match(/^\s*(.)/);
@@ -193,6 +196,7 @@ export function extractJsonStrings(source: string): { text: string; index: numbe
   return hits;
 }
 
+/** A banned token inside an allowed form: CrenupPage, CRENUP_*, family membership, lowercase intake. */
 function isCarvedOut(token: string, text: string): boolean {
   switch (token) {
     case "Crenup":
@@ -223,6 +227,7 @@ function checkLiteral(
   return { file, line, token, excerpt };
 }
 
+/** Files whose strings are Crenup identifiers (enricher and filter config), not words a person reads. */
 function isCrenupIdentifierPath(relPath: string): boolean {
   return /crenup/i.test(relPath) ||
     relPath.includes("enricher-config/") ||
@@ -260,22 +265,12 @@ function scanStrings(
   };
 
   for (const { text, index } of strings) {
-    for (const host of DELETED_HOSTS) {
-      if (text.includes(host)) {
+    for (const gone of [...DELETED_HOSTS, ...DELETED_SLUGS]) {
+      if (text.includes(gone)) {
         violations.push({
           file: relPath,
           line: lineNumberAt(source, index),
-          token: host,
-          excerpt: text.slice(0, 80),
-        });
-      }
-    }
-    for (const slug of DELETED_SLUGS) {
-      if (text.includes(slug)) {
-        violations.push({
-          file: relPath,
-          line: lineNumberAt(source, index),
-          token: slug,
+          token: gone,
           excerpt: text.slice(0, 80),
         });
       }
@@ -305,6 +300,7 @@ function scanStrings(
   return violations;
 }
 
+/** Every .ts, .tsx and .json file under `dir`, node_modules and .next left out. */
 async function walkScannedFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
   for await (const entry of Deno.readDir(dir)) {
@@ -319,6 +315,7 @@ async function walkScannedFiles(dir: string): Promise<string[]> {
   return out;
 }
 
+/** A package CLAUDE.md that still teaches venue → place / business. */
 export function scanPackageCards(repoRoot: string): Violation[] {
   const violations: Violation[] = [];
   for (const rel of CARD_PATHS) {
@@ -342,6 +339,7 @@ export function scanPackageCards(repoRoot: string): Violation[] {
   return violations;
 }
 
+/** Every violation in the cards and the SCAN_ROOTS; a root missing from a partial checkout is skipped. */
 export async function scanVocabulary(repoRoot: string): Promise<Violation[]> {
   const violations: Violation[] = [...scanPackageCards(repoRoot)];
   for (const root of SCAN_ROOTS) {
