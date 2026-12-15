@@ -26,6 +26,13 @@
 // Body: { q?: string, sessionToken?: string, place_id?: uuid, preview_place_id?: string }
 // Response: { ok: true, places: [{ id | null, google_place_id | null, name,
 //   address, photo, masked_phone, phone_on_listing, mine, claimed_by }] }
+//   (+ preliminary: true for the empty-query rows). A `q` under 2 characters
+//   answers no places and spends nothing. `place_id` wins, then
+//   `preview_place_id` ({ ok: true, preview }), then `q`. The `place_id` read
+//   keeps active and paused places only.
+// Refusals: 429 `search_budget` (200 Google searches per account a day,
+//   business_search_take); preview 404 `preview_not_found` · 502
+//   `google_unreachable`; 500 when a read fails.
 //
 // `claimed_by` (MESITA-3155): when someone else holds the place's owner
 // seat, their email masked to `p•••@canzeco.com` (maskEmail), so the claim

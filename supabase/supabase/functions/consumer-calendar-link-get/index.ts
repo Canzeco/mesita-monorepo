@@ -11,6 +11,8 @@
 //                      an empty calendar, so Mesita's tables leave it
 // Response: { ok: true, calendars: { google|apple|outlook:
 //              { url, last_read_at: string|null, on: boolean } } }
+// A `calendar` that is not one of the three, or without a boolean `on`, is
+// 400. An empty or unreadable body is {}. 401 for no session.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";

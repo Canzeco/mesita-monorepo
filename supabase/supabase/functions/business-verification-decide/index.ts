@@ -11,7 +11,8 @@
 //   had an owner), { ok: true, successor_id } on revoke (the editor promoted
 //   when the owner was revoked; the oldest live editor unless successor_id
 //   names one; open invites are revoked with an owner), { ok: true } on reject.
-//   404 not found; 409 not_pending; 400 bad_successor.
+//   404 not found; 409 not_pending; 400 bad_successor; 400 (no code) for a
+//   note over 500 characters, a bad decision or a missing/bad id.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -8,7 +8,9 @@
 //   1. authenticate the consumer; an anonymous session is refused 401
 //      `sign_in` before anything (MESITA-4681: anonymous visitors never add
 //      a place),
-//   2. look the id up; an existing row opens at once,
+//   1b. `googlePlaceId` must parse as a Google place id, else 400,
+//   2. look the id up; an existing row opens at once (a paused or archived
+//      one is 409 `place_not_listed`, MESITA-6182),
 //   2b. Configurations › Creation › "Create the profile on open · consumer
 //       app" must be on, else 403 `create_on_open_off` (no slot taken, no Google),
 //   2c. no count of adds, by day or by month (MESITA-6309, MESITA-6315);

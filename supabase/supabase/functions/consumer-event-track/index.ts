@@ -11,7 +11,10 @@
 //
 // Body: { event, payload? }. `event` is checked against a fixed allowlist
 // so a typo or a rename on the client can't silently start writing a
-// second, uncounted name — add here first, then use it.
+// second, uncounted name — add here first (events.ts), then use it.
+// `payload` keeps scalar values only (strings cut to 256), at most 2 KB.
+// Answer: { ok: true }. Refusals: 400 `unknown_event` · `payload_too_big` ·
+// a bill-offer event missing a field (no code); 500 with a request_id.
 //
 // Auth: every instrumented screen sits behind (shell)/layout.tsx's auth
 // wall already, so this requires a session like the rest of consumer-*.

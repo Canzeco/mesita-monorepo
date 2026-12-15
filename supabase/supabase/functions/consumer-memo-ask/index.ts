@@ -19,6 +19,12 @@
 // slot of ask_turns_per_member_day (Admin › Limits) before OpenAI or Google
 // is asked: over it, a 429 `limit`.
 //
+// Body: { query?, history?, latitude?, longitude? }. An empty query is the
+// greeting (no slot taken): { ok: true, greeting, answer: "", predictions: [],
+// related: [] }. A query of 1 character is 400 `query_too_short`, over 1000
+// is 400 `query_too_long`. A turn answers { ok: true, greeting, answer,
+// predictions: [], related: [], places: [{ id, slug, name, why }] }.
+//
 // Secrets: OPENAI_KEY. Never leaves Supabase.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

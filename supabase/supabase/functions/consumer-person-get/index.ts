@@ -8,9 +8,13 @@
 // newest first, with the place cards (place_activity_history_by).
 //
 // Body: { place_id, kind, at, first? }   (the feed event that names the member)
-//   → { person, items: [{ placeId, kind, at, place? }] }
-// Body: { fill: [place ids] }            (the next page's cards)
-//   → { places: [card] }
+//   → { ok: true, person, items: [{ placeId, kind, at, place? }] }
+//   kind is saved | viewed; at an ISO time; first an integer, clamped 1…24
+//   (PAGE_MAX); anything else for first = no paging.
+// Body: { fill: [place ids] }            (the next page's cards, at most 24)
+//   → { ok: true, places: [card] }
+// Refusals: 400 { ok: false, error } for a bad place_id, kind, at or fill;
+// 500 when a read fails. A signed-in guest only.
 //
 // Paged like Home (MESITA-3212, Pato: "use loading pagination too when loading
 // profiles"): with `first`, every event comes back but only the first `first`

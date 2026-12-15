@@ -6,7 +6,9 @@
 // holds throughout (place_transfer_owner, under the place lock).
 //
 // Body: { place_id: uuid, manager_id: uuid }
-// Response: { ok: true }   409 not_an_editor · 403 owner_only
+// Response: { ok: true }   400 a bad place_id or manager_id · 409 not_an_editor
+//   (not a live member of this place's team) · 403 owner_only · 404 not_found
+//   (no access to the place) · 500 the transfer failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

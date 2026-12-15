@@ -5,7 +5,9 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true }
-// Errors: 400 bad body · 404 place gone or not listed (MESITA-6159)
+// Errors: 400 bad JSON or place_id not a uuid · 404 place gone or not listed
+// (MESITA-6159) · 500 the listed read or the upsert failed. A test guest
+// (MESITA-4931) gets { ok: true } and nothing is recorded.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

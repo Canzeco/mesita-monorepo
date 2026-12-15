@@ -5,7 +5,8 @@
 // guests it brings can be counted (_shared/social/share-codes.ts).
 //
 // Body: {}
-// Response: { ok: true, code: string }
+// Response: { ok: true, code: string }; 500 { ok: false, error } when the
+// code cannot be read or made. A signed-in guest only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";

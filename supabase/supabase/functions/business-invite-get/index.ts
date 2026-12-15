@@ -11,7 +11,8 @@
 //   state  joined         this person holds a live seat on the place
 //          other_account  the invite is open and was sent to another email
 //          ended          accepted by someone else, cancelled or past 14 days
-//   404 not_found (no such invite, or its place was deleted)
+//   400 invite_id not a uuid · 404 not_found (no such invite, or its place
+//   was deleted or is archived) · 500 a read failed
 //
 // `email` (the invited address) is answered only for other_account, so the
 // page can say which account to use; the link was mailed to that address.

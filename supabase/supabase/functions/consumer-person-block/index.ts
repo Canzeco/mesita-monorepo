@@ -1,7 +1,10 @@
 // Supabase Edge Function — consumer-person-block
 //
 // A signed-in guest stops seeing the person behind one Social event.
-// Body: { place_id, kind, at }
+// Body: { place_id, kind, at }   (kind saved | viewed, at an ISO time)
+// Answer: { ok: true }. Refusals: 404 { ok: false, error } when the event
+// names no one, and also for a bad place_id, kind or at or a failed lookup
+// (`subjectOf`'s every failure is a 404); 400 "yourself"; 500 the upsert.
 // The test guest's block is not stored.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

@@ -1,7 +1,8 @@
 // Supabase Edge Function — business-place-photo-upload
 //
-// MESITA-3504. Profile's Photos box: one photo in, its URL out. Whoever runs
-// the place (or a super-admin) uploads; anyone else gets 404. The photo is
+// MESITA-3504. Profile's Photos box: one photo in, its URL out. The owner or
+// an editor (or a super-admin) uploads; a viewer gets 403 `viewer_only`;
+// anyone else gets 404. The photo is
 // stored in place-images under business/<place>/, saved in the 160/640/1280
 // sizes screens load (MESITA-2966). It does NOT touch the gallery: the
 // Profile save (business-place-update,
@@ -17,6 +18,10 @@
 //
 // Body: multipart/form-data { place_id: uuid, file: JPG | PNG | WEBP, up to Edition's largest photo (8 MB at most, the bucket's own limit) }
 // Response: { ok: true, url }
+//   400 not multipart, bad place_id, no file, `not_a_photo` (the bytes are not
+//   JPG/PNG/WEBP) or `photo_too_large` (empty or over the cap; 413 when the
+//   declared body is already too big, before it is read) · 500 the upload
+//   failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";

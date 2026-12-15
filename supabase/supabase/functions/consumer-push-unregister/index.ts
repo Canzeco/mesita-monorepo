@@ -1,7 +1,8 @@
 // Supabase Edge Function — consumer-push-unregister
 //
 // Drops this install only, for the guest in the session.
-// Body: { install_id }
+// Body: { install_id }   Answer: { ok: true } (also for an empty or over-80
+// install_id, which deletes nothing); 500 { ok: false, error: "unavailable" }.
 // A guest id in the body is ignored. The test guest has no row.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

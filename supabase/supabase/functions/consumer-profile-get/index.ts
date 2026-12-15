@@ -6,6 +6,11 @@
 // chose (en | es-MX | pt-BR); null = never chose, the app follows the device
 // (MESITA-5707). Beside the row, `flags` holds the feature flags the guest
 // app reads: `guest_language` (MESITA-5734) and `realtime` (MESITA-5731).
+// GET or POST, no body read; a suspended guest is answered too. Answer:
+// { ok: true, consumer: { …row, social_level, social_lock,
+// emulator_available, instagram_photo_state, phone_verified }, flags:
+// { guest_language, realtime } }; a failed read or code assignment is a 500
+// with a requestId.
 //
 // Self-contained: verifies the JWT, does its own DB read/upsert through the
 // service role, never calls another Edge Function.

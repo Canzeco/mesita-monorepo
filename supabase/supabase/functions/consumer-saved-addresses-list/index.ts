@@ -4,6 +4,7 @@
 // Saved rows of the phone's Location window, on every device.
 //
 // Body: {} (ignored). Response: { ok: true, addresses: SavedAddressWire[] }
+// ({ id, kind, line, lat, lng }, at most 8); 500 with a request_id.
 // Reads only the caller's own rows: the consumer id is the JWT's user id.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

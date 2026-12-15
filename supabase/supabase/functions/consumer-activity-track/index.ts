@@ -27,6 +27,10 @@
 //                 (MESITA-2952), so the open profile can show the Enriching
 //                 tag the page loaded without.
 //
+// Refusals: 400 kind not saved | viewed, or place_id not a Mesita id; 401
+// `sign_in_required` for a signed-out `saved`; 404 "That place isn't
+// available" (no such place row); 500 on a failed write. The test guest's
+// view is not recorded and their save is quiet (MESITA-4931).
 // A Google-only card (`g:<id>`) is refused (400): it is not a place row yet,
 // so nothing records it. Recording never checks
 // visibility: a member without Instagram still saves; nobody sees it
