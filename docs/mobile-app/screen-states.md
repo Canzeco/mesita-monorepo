@@ -38,7 +38,7 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 | `pay/code` | No signal, nothing minted | Try again, where the QR goes |
 | `pay/code` | Expired | A new code, minted at once when online |
 | `pay/code` | Bill arrives | The bill opens on the same screen with a haptic; there is no separate bill route |
-| `pay/code` | Waiting on either side | Who has said yes and who has not; it re-reads while open, follows the bill's Realtime topic and re-reads on return to the front |
+| `pay/code` | Waiting for the waiter | "You paid" and the amount, or "Your waiter is fixing it"; it re-reads while open, follows the bill's Realtime topic and re-reads on return to the front |
 | `pay/code` | No signal on a sent bill | "Reconnecting…" in place of the total, which may be old, and no Pay button |
 | `pay/code` | Paid | "Paid" until the guest taps Done; Share receipt shares it as text |
 
