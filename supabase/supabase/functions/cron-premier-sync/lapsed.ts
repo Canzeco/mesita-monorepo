@@ -22,7 +22,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isStripeGone, type StripeCall } from "../_shared/integrations/stripe/stripe.ts";
 import { SUBSCRIPTION_COLUMNS, subscriptionEventStore, type SubscriptionRow } from "../_shared/premier/premier-subscriptions.ts";
-import { applySubscription, type SubDeps } from "../_shared/premier/subscription-events.ts";
+import { applySubscription, type SubDeps } from "../_shared/premier/subscription-apply.ts";
 import { premierNoticeSender, premierTakeOverSender } from "../_shared/premier/subscription-notices.ts";
 
 /** A live row's period ended at least this long ago before the cron re-reads

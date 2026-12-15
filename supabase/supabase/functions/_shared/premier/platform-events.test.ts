@@ -14,7 +14,8 @@ import type { CreatePlaceOutcome } from "../places/create-place.ts";
 import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-row.ts";
 import type { RefillPurchase } from "./premier-purchase.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow } from "./premier-subscriptions.ts";
-import { handlePlatformEvent, type PlatformDeps, type PlatformEvent, receivePlatformEvent } from "./platform-events.ts";
+import { handlePlatformEvent, receivePlatformEvent } from "./platform-events.ts";
+import type { PlatformDeps, PlatformEvent } from "./platform-event-deps.ts";
 
 const SECRET = "whsec_test_5672";
 const NOW_SEC = 1_800_000_000;

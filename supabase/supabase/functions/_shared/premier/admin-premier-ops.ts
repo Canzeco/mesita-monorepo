@@ -30,7 +30,8 @@ import { isUuid } from "../places/place-id.ts";
 import { keyNotConfigured, missingStripeKeyVar } from "../pricing/stripe-catalog.ts";
 import { type AdminOperatorEventInsert, recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 import { adminOpsStore, type AdminOpsStore, EXPIRABLE_STATUSES, type SubscriptionRow } from "./premier-subscriptions.ts";
-import { applySubscription, sessionOf, UNKNOWN_AFTER_MS } from "./subscription-events.ts";
+import { sessionOf, UNKNOWN_AFTER_MS } from "./subscription-events.ts";
+import { applySubscription } from "./subscription-apply.ts";
 
 export const SOURCE = "admin-premier-ops";
 export const LIST_LIMIT = 50;

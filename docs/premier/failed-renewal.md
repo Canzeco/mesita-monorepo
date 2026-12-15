@@ -25,7 +25,7 @@ When the yearly charge of a [Premier subscription](subscriptions.md) fails, the 
 ## The code
 
 - `_shared/premier/subscription-notices.ts`: `premierNoticeOf(row, subscription)` decides from the subscription read back from Stripe (pure); `premierNoticeSender(admin)` writes through `premier_subscription_notice(row, kind, key)` and pushes the payer's row; the device-registering catch-up for both kinds.
-- `_shared/premier/subscription-events.ts` asks for the notice after the row is written (`applySubscription`), and for the end also when the row was already `canceled`. A notice that cannot be written answers 5xx, so Stripe delivers the event again; the row's rewrite is the same the second time.
+- `_shared/premier/subscription-apply.ts` asks for the notice after the row is written (`applySubscription`), and for the end also when the row was already `canceled`. A notice that cannot be written answers 5xx, so Stripe delivers the event again; the row's rewrite is the same the second time.
 - **The push** goes through the one sender (`_shared/notifications/push.ts`) behind the switch `premier_billing` ("Premier renewal failed or ended", on by default; Admin › System › Notifications). Title: the place's name; body (`_shared/notifications/push-text.ts`, en, es-MX, pt-BR): "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile." and "Premier ended: the renewal payment didn't go through. The place is Standard now." The push's `data` carries the kind and the place's name only.
 - **Me › Notifications** on the phone (`apps/mobile/src/features/notifications/copy.ts`, `notifications.premierRenewalFailed` and `notifications.premierEnded`) reads "{place} · " and the same sentence, and opens the place.
 
