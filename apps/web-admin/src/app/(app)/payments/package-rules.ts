@@ -36,36 +36,6 @@ export const PACKAGE_SEED: CashbackDefaults = {
   big_bonus_bps: 2000,
 };
 
-const pct = (bps: number) => `${bps / 100}%`;
-
-/** Each number's broken rule, in the server's words (packageRuleBroken in
- *  supabase/functions/_shared/wallet/cashback.ts); empty when it saves.
- *  CASHBACK OFF IN THE MVP (MESITA-5145): the Cashback row has no input, so
- *  the one rule that ties it to an editable number, cashback below Small's
- *  bonus, is named on the Small row, where the operator can fix it. */
-export function packageRuleErrors(d: CashbackDefaults): Partial<Record<PackageField, string>> {
-  const out: Partial<Record<PackageField, string>> = {};
-  const names: Record<PackageField, string> = {
-    returning_bps: "Cashback",
-    small_bonus_bps: "Small's bonus",
-    medium_bonus_bps: "Medium's bonus",
-    big_bonus_bps: "Big's bonus",
-  };
-  for (const k of PACKAGE_FIELDS) {
-    if (!Number.isInteger(d[k])) out[k] = `${names[k]} must be a whole number of basis points.`;
-  }
-  if (!out.returning_bps && (d.returning_bps < 100 || d.returning_bps > 1000)) out.returning_bps = "Cashback must be between 1% and 10%.";
-  for (const k of ["small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
-    if (!out[k] && (d[k] < 0 || d[k] > 5000)) out[k] = `${names[k]} must be between 0% and 50%.`;
-  }
-  if (!out.returning_bps && !out.small_bonus_bps && d.returning_bps >= d.small_bonus_bps) {
-    out.small_bonus_bps = `Small's bonus must be above the stored cashback, ${pct(d.returning_bps)}.`;
-  }
-  if (!out.medium_bonus_bps && d.medium_bonus_bps < d.small_bonus_bps) out.medium_bonus_bps = `Medium's bonus must be at least Small's (${pct(d.small_bonus_bps)}).`;
-  if (!out.big_bonus_bps && d.big_bonus_bps < d.medium_bonus_bps) out.big_bonus_bps = `Big's bonus must be at least Medium's (${pct(d.medium_bonus_bps)}).`;
-  return out;
-}
-
 /** Each voucher's bonus field in the package. */
 const BONUS_FIELD: Record<string, PackageField> = {
   voucher_200: "small_bonus_bps",
@@ -131,16 +101,6 @@ export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } 
  *  `base_floor_cents` (MESITA-5634) is Stripe's minimum charge per currency
  *  (lower-case code), the least a base may be; empty from an older server. */
 export type VoucherPriceLimits = { base_min_cents: number; base_max_cents: number; mult_max: number; price_max_cents: number; base_floor_cents: Record<string, number> };
-
-/** The order the currencies are listed in (MESITA-5634): the stored base is
- *  a jsonb object, which answers its keys sorted (CAD, MXN, USD) after a
- *  save, so the order is never read from the object. */
-const CURRENCY_ORDER = ["mxn", "usd", "cad"];
-/** A configuration's currencies: MXN, USD, CAD, then any other by code. */
-export function priceCurrencies(c: VoucherPriceConfig): string[] {
-  const rank = (cur: string) => (CURRENCY_ORDER.includes(cur) ? CURRENCY_ORDER.indexOf(cur) : CURRENCY_ORDER.length);
-  return Object.keys(c.voucher_base_cents).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-}
 
 /** The least a currency's base may be: the range's minimum, or Stripe's
  *  minimum charge when that is more. */

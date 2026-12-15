@@ -124,8 +124,6 @@ export const CRENUP_STEPS = [
   { key: "embedding", label: "Vectors", n: 8, flows: ["create", "enrich"] },
 ] as const;
 
-export type CrenupStepKey = (typeof CRENUP_STEPS)[number]["key"];
-
 /** True when Rebuild (flow id `enrich`) runs this function. Seed is the only
  *  step this rejects. */
 export function stepEnriches(flows: readonly string[]): boolean {

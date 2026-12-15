@@ -51,9 +51,6 @@ export const FEEDS: Record<FeedKey, Feed> = {
  *  and the Map when Home is split. */
 export const LIVE_FEED_KEYS: readonly FeedKey[] = HOME_SPLIT ? ["nearby", "popular", "map"] : ["places", "map"];
 
-/** The feed a Home rank weaves: the mode's own when Home is split, else Places. */
-export const homeFeedKey = (mode: "nearby" | "popular"): FeedKey => (HOME_SPLIT ? mode : "places");
-
 /** True for a recipe row no live feed reads (the Nearby and Popular lanes
  *  while Home is one list). Rows outside every feed (the payment lanes) are
  *  never idle. */
