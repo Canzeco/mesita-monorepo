@@ -6,7 +6,6 @@
 export type LedgerKind = "bill" | "voucher" | "bid";
 export type LedgerPeriod = "day" | "week" | "month";
 export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
-export const LEDGER_KINDS: readonly LedgerKind[] = ["bill", "voucher", "bid"];
 
 export type LedgerSum = {
   count: number;
@@ -99,10 +98,4 @@ export function readLedger(raw: unknown, fallbackCurrency: string): Ledger | nul
     rows,
     rows_total: n(l.rows_total),
   };
-}
-
-/** The rows paid in a period, of one kind or all: the list's filter. */
-export function ledgerRowsOf(ledger: Ledger, period: LedgerPeriod, kind: LedgerKind | "all"): LedgerRow[] {
-  const from = Date.parse(ledger.periods[period].from);
-  return ledger.rows.filter((r) => Date.parse(r.at) >= from && (kind === "all" || r.kind === kind));
 }

@@ -495,25 +495,6 @@ export type PlaceEnrichmentState = {
   last_enriched_at: string | null;
 };
 
-type PlaceEnrichment = {
-  state: PlaceEnrichmentState | null;
-};
-
-export async function getPlaceEnrichment(
-  placeId: string,
-): Promise<Result<PlaceEnrichment>> {
-  const r = await efInvoke<PlaceEnrichment>(
-    "admin-place-enrichment-get",
-    // Wire key stays `projectId` — this EF's MESITA-26 alias base.
-    { projectId: placeId },
-  );
-  if (!r.ok) return { ok: false, error: r.error };
-  return {
-    ok: true,
-    data: { state: r.data.state ?? null },
-  };
-}
-
 /** Profile's Photos box (MESITA-3504): store one photo for this place and get
  *  its URL. The gallery changes only when Profile saves `photos`. */
 export async function uploadPlacePhoto(form: FormData): Promise<Result<{ url: string }>> {

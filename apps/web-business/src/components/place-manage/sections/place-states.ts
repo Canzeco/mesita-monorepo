@@ -12,10 +12,6 @@ export {
   ownedState,
   stripeState,
   PLACE_STATE_ROWS,
-  type OwnedState,
   type PlaceStateKey,
-  type MoneyPlaceStates,
-  type PlaceStatesInput,
-  type PlaceStateValue,
   type StripeState,
 } from "@mesita/place-profile/lib/place-states";

@@ -21,8 +21,3 @@ export function useWide(): boolean {
     () => false,
   );
 }
-
-/** Its children below md only: a wide window unmounts them. */
-export function PhoneOnly({ children }: { children: React.ReactNode }) {
-  return useWide() ? null : children;
-}

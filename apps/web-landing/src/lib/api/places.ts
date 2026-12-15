@@ -358,29 +358,6 @@ function readWeaves(raw: unknown): { weaves?: number[] } {
   return raw.every((n) => typeof n === "number" && Number.isInteger(n) && n > 0) ? { weaves: raw as number[] } : {};
 }
 
-/** Where the page that starts at `asked` ends (MESITA-5429): the end of the
- *  batch round `asked` falls in, so every page is one round, each lane's
- *  Batch size; past the rounds, or with none, `asked + fallback`. */
-export function pageEnd(asked: number, weaves: readonly number[] | undefined, fallback: number): number {
-  let end = 0;
-  for (const w of weaves ?? []) {
-    end += w;
-    if (end > asked) return end;
-  }
-  return asked + Math.max(1, fallback);
-}
-
-/** The batch round of `order` position `at` (0-based), or null with no rounds. */
-export function roundAt(at: number, weaves: readonly number[] | undefined): number | null {
-  if (!weaves || weaves.length === 0 || at < 0) return null;
-  let end = 0;
-  for (let i = 0; i < weaves.length; i++) {
-    end += weaves[i];
-    if (at < end) return i;
-  }
-  return weaves.length;
-}
-
 /** `laneOf` as id → lane key; anything else is dropped. */
 function readLaneOf(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {};
@@ -428,17 +405,6 @@ export async function apiFillAreaPool(
     ...(rankedFrom ? { lat: rankedFrom.lat, lng: rankedFrom.lng } : {}),
   });
   return (data.places ?? []).map(cleanPlace);
-}
-
-/** A pool with a fill's cards appended in `order`'s order, each place once,
- *  and `asked` moved past the slice the fill covered. */
-export function mergeFilledPlaces(pool: AreaPool, filled: readonly Place[], askedTo: number): AreaPool {
-  const seen = new Set(pool.places.map((p) => p.id));
-  return {
-    ...pool,
-    places: [...pool.places, ...filled.filter((p) => !seen.has(p.id))],
-    asked: Math.min(askedTo, pool.order.length),
-  };
 }
 
 // Legacy rows may carry http:// photos. Next.js Image rejects them and

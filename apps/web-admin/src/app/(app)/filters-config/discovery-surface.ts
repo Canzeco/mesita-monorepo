@@ -377,14 +377,6 @@ export function pipelinesUsingSignal(signal: DiscoverySignalKey): DiscoveryPipel
   return DISCOVERY_PIPELINES.filter((p) => p.signals.includes(signal)).map((p) => p.key);
 }
 
-export function pipelinesUsingGate(gate: DiscoveryGateKey): DiscoveryPipelineKey[] {
-  return DISCOVERY_PIPELINES.filter((p) => p.gates.includes(gate)).map((p) => p.key);
-}
-
-export function pipelinesUsingSource(source: DiscoverySourceKey): DiscoveryPipelineKey[] {
-  return DISCOVERY_PIPELINES.filter((p) => p.sources.includes(source)).map((p) => p.key);
-}
-
 export const CATALOG_FAMILY_FACTS: readonly { key: string; label: string; emoji: string }[] = [
   { key: "restaurants", label: "Restaurants", emoji: "🍽️" },
   { key: "coffee", label: "Coffee", emoji: "☕" },

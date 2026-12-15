@@ -69,7 +69,6 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
  * (MESITA-6393); apps/mobile/CLAUDE.md names them, and no other admin door.
  */
 const GRANDFATHERED_VIOLATIONS = new Set<string>([
-  "admin-place-enrichment-get:web-business",
   "admin-place-reviews-reload:web-business",
   "admin-place-enrichment-get:mobile",
   "admin-place-reviews-reload:mobile",

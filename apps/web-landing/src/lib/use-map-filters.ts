@@ -88,17 +88,6 @@ function patchMapFilters(partial: Partial<MapFilters>) {
   emit();
 }
 
-/** The chip row's one-tap pick: that family ALONE (MESITA-2412). Picking
- *  it again when it is the only one goes back to All. The Menu does
- *  the same (`setMapFamilies` with one key, or none for All;
- *  MESITA-4469). */
-export function selectMapFamily(key: FamilyKey) {
-  patchMapFilters({
-    familyKeys: state.familyKeys.length === 1 && state.familyKeys[0] === key ? [] : [key],
-    special: null,
-  });
-}
-
 /** The Menu's pick (MESITA-4469): one family, or none for All.
  *  Unknown keys are dropped. An old session may still hold several; the
  *  next pick replaces them. */

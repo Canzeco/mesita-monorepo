@@ -88,7 +88,3 @@ export function premierTierChip(tier: number | null | undefined): string {
 }
 
 export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
-
-/** Facts where `true` is the problem: a Disabled place is switched off. The
- *  tables draw them rose when true and green when false. */
-export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["building", "disabled"]);

@@ -86,9 +86,6 @@ const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token 
 export const signIn = (by: { token: string } | { bill_id: string }) =>
   call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", { ...by, phone_keys: phoneKeys() }, "Couldn't open the bill. Try again.");
 
-/** MESITA-6780: this phone is not paired with the place; the owner pairs it in Business. */
-export const PAIR_NEEDED = "pair_needed";
-
 /** Pairs this phone with a place from the owner's pairing link (MESITA-6780). */
 export const pairPhone = (pairToken: string, label: string) =>
   call<{ place: { id: string; name: string | null }; phone_key: string }>("service-phone-pair", { pair_token: pairToken, label }, "Couldn't pair this phone. Try again.");

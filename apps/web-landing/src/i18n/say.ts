@@ -55,14 +55,6 @@ function fromFiles(key: string, vars: Vars | undefined, lng: string): string | u
   return undefined;
 }
 
-/** The language say() reads: `lng` when the caller names one, else the
- *  shared instance's (English before i18next starts), for words that come
- *  from place-profile's own catalog (MESITA-5923). */
-export function sayLocale(lng?: string): string {
-  if (lng) return lng;
-  return i18n.isInitialized ? i18n.language : "en";
-}
-
 /** The sentence at `key`, with `vars` filled in, in `lng` when given (a line
  *  said during render, MESITA-5937), else in the shared instance's language;
  *  the key itself when the catalog has no such sentence. */

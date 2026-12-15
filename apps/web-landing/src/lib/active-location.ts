@@ -22,7 +22,7 @@
 //             (consumer-geocode-reverse in the anonymous gate).
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { requestUserLocation, useNoDeviceFix, useUserLocation } from "@/lib/use-user-location";
+import { requestUserLocation, useNoDeviceFix } from "@/lib/use-user-location";
 import { DISTRITO_TEC_ID, distritoTecLocation } from "@/lib/saved-locations";
 import { cityById } from "@/lib/cities";
 
@@ -76,17 +76,6 @@ function ensureHydrated(): void {
   }
 }
 
-export function setActiveLocation(choice: GuestChoice): void {
-  ensureHydrated();
-  state = choice;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
-  } catch {
-    /* the choice still lives for this visit */
-  }
-  for (const l of listeners) l();
-}
-
 function subscribe(l: () => void): () => void {
   ensureHydrated();
   listeners.add(l);
@@ -137,12 +126,4 @@ export function useActiveLocation(): ActiveLocation | null {
     }
     return distritoActive();
   }, [choice.kind, noFix, lat, lng, cityId]);
-}
-
-/** The point Home ranks from: the chosen pin, else the device's fix. Null
- *  only while a "here" ask is out. */
-export function useHomePoint(): { lat: number; lng: number } | null {
-  const origin = useActiveLocation();
-  const coords = useUserLocation();
-  return origin ?? coords ?? null;
 }
