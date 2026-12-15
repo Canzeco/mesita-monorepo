@@ -38,10 +38,7 @@ serveJson("admin-payment-refund", async (req) => {
   }
 
   return await handleRefund({ admin, actor: ctx.user.id }, { kind, id }, {
-    stripeUpFront: true,
-    otherModeError: "That row belongs to the other Stripe mode",
     refuse: refuseSpentCredit(admin, kind),
-    holdSpentCredit: true,
     catchUnknownAs: "[admin-payment-refund]",
     reply: adminRefundReply(kind, id, ctx.user.id),
   });

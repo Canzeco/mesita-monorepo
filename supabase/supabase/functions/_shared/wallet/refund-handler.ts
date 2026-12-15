@@ -9,7 +9,6 @@ import { errorMessage } from "../core/errors.ts";
 import {
   CREDIT_SPENT_ERROR,
   PAYMENT_COLUMNS,
-  paymentNeedsStripe,
   type PaymentRow,
   PURCHASE_COLUMNS,
   type PurchaseRow,
@@ -25,27 +24,18 @@ type RefundKind = "purchase" | "payment";
 type RefundRow = PurchaseRow & PaymentRow;
 
 type RefundOptions = {
-  /** Business: only this place's rows (the read filters by it and re-checks it). */
-  placeId?: string;
-  /** Business: a partial refund; admin refunds in full. */
-  amountCents?: number;
-  /** Admin: Stripe must be configured before the row is read. Business: only
-   *  a row that needs Stripe asks, after the row checks. */
-  stripeUpFront: boolean;
-  /** The 409 error for a row of the other Stripe mode ("That row…" / "This row…"). */
-  otherModeError: string;
-  /** Admin: the purchase refund re-checks the spent credit under the guest's
-   *  wallet lock, before Stripe (MESITA-6199). */
-  holdSpentCredit?: boolean;
-  /** The caller's refusal for this row (admin credit_spent, business final_payment). */
+  /** The caller's refusal for this row (credit_spent). */
   refuse: (row: RefundRow) => Promise<Response | null>;
-  /** Admin: a throw from the refusal on answers 502 refund_pending_unknown,
-   *  logged under this tag. Business lets it throw. */
-  catchUnknownAs?: string;
+  /** A throw from the refusal on answers 502 refund_pending_unknown, logged
+   *  under this tag. */
+  catchUnknownAs: string;
   /** The caller's log line and reply for the refund's result. */
   reply: (result: RefundResult) => Response;
 };
 
+/** Refunds the row in full. Stripe must be configured before the row is read;
+ *  the purchase refund re-checks the spent credit under the guest's wallet
+ *  lock, before Stripe (MESITA-6199). */
 export async function handleRefund(
   deps: { admin: SupabaseClient; actor: string },
   input: { kind: RefundKind; id: string },
@@ -54,49 +44,32 @@ export async function handleRefund(
   const { admin } = deps;
   const { kind, id } = input;
   const key = paymentsStripeKey();
-  if (options.stripeUpFront && !key) {
+  if (!key) {
     return json({ ok: false, code: "not_configured", error: "Stripe is not configured" }, 503);
   }
   const livemode = paymentsLivemode();
   const table = kind === "purchase" ? "wallet_purchases" : "wallet_payments";
-  let query = admin
+  const { data, error } = await admin
     .from(table)
     // Widened to string: the literal union is too complex for the client's types.
     .select((kind === "purchase" ? PURCHASE_COLUMNS : PAYMENT_COLUMNS) as string)
-    .eq("id", id);
-  if (options.placeId !== undefined) query = query.eq("place_id", options.placeId);
-  const { data, error } = await query.maybeSingle();
+    .eq("id", id)
+    .maybeSingle();
   if (error) return json({ ok: false, error: `${table}: ${error.message}` }, 500);
   if (!data) return json({ ok: false, code: "gone", error: "No such row" }, 404);
   const row = data as unknown as RefundRow;
-  if (options.placeId !== undefined && row.place_id !== options.placeId) {
-    return json({ ok: false, code: "gone", error: "No such row" }, 404);
-  }
   if (row.livemode !== livemode) {
-    return json({ ok: false, code: "not_configured", error: options.otherModeError }, 409);
+    return json({ ok: false, code: "not_configured", error: "That row belongs to the other Stripe mode" }, 409);
   }
 
-  const refund = async (): Promise<Response> => {
+  try {
     const refused = await options.refuse(row);
     if (refused) return refused;
-    const stripeDeps = { admin, stripe: key ? stripeClient(key) : null, actor: deps.actor, holdSpentCredit: options.holdSpentCredit === true };
-    // An outside bill (MESITA-3545) never needs Stripe: its tip was paid at the table.
-    const needsStripe = kind === "purchase" || paymentNeedsStripe(row);
-    if (needsStripe && !stripeDeps.stripe) {
-      return json({ ok: false, code: "not_configured", error: "Stripe is not configured" }, 503);
-    }
-    const stripe = stripeDeps.stripe ?? (() => Promise.reject(new Error("stripe not configured")));
-    const result: RefundResult = kind === "purchase"
-      ? await refundPurchase({ ...stripeDeps, stripe }, row, options.amountCents)
-      : await refundPayment({ ...stripeDeps, stripe }, row, options.amountCents);
+    const stripeDeps = { admin, stripe: stripeClient(key), actor: deps.actor, holdSpentCredit: true };
+    const result: RefundResult = kind === "purchase" ? await refundPurchase(stripeDeps, row) : await refundPayment(stripeDeps, row);
     // MESITA-5806: the place's open Monitor shows the refund.
     if (result.ok) await tellPlace(admin, kind === "purchase" ? "voucher" : "payment", row.id, row.place_id);
     return options.reply(result);
-  };
-
-  if (options.catchUnknownAs === undefined) return await refund();
-  try {
-    return await refund();
   } catch (e) {
     console.error(options.catchUnknownAs, JSON.stringify({ kind, id, error: errorMessage(e) }));
     return json({ ok: false, code: "refund_pending_unknown", error: `The refund may or may not have gone through: ${errorMessage(e)}. Reload before trying again.` }, 502);
