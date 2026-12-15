@@ -38,7 +38,7 @@
 // `pg_get_constraintdef` against the `place_profiles` / `places` tables, MESITA
 // project) and the two tables' native Postgres enum columns (`place_state`,
 // `content_state`, pulled via `pg_enum`) — not invented rules. Each group
-// below names the constraint it mirrors. One invariant is only PARTIALLY checkable from a
+// in place-patch-validate.ts names the constraint it mirrors. One invariant is only PARTIALLY checkable from a
 // patch alone (place_profiles_name_present + the name-fallback trigger, see checkPlaceNameSourceInvariant)
 // — Postgres, which sees the whole row, is the final authority there.
 //

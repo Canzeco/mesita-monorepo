@@ -1,6 +1,6 @@
-// The webhook tools the three agents call, one Edge Function each
-// (caller family eleven-a1-* … eleven-a3-*, plus the shared
-// agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
+// The eleven webhook tools the three agents call, on nine Edge Functions
+// (agent-booker-*, agent-confirmer-*, agent-caller-identify for three tools,
+// agent-guest-*, agent-place-*, plus the shared agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
 // Identity and keys are BOUND to dynamic variables so the LLM never types

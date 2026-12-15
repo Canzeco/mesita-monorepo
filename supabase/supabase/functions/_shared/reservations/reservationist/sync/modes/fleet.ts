@@ -1,7 +1,7 @@
 // internal-reservationist-sync · mode "fleet".
 //
-// Make the four live agents match _shared/reservations/reservationist/ on EVERY run:
-// upsert the nine tools, then push each agent's name, first message, prompt,
+// Make the three live agents match _shared/reservations/reservationist/ on EVERY run:
+// upsert the eleven tools, then push each agent's name, first message, prompt,
 // tools, settings (voice, LLM, ASR, turn, conversation) and guardrails
 // (platform_settings.guardrails, MESITA-4136) onto its Main
 // branch, read it back, and store the repo hash in
@@ -62,7 +62,7 @@ export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
   const secret = await ensureWorkspaceSecret(key, TOOL_SECRET_NAME, toolSecret);
   if (!secret.ok) return json({ ok: false, error: `tool secret: ${secret.error}` }, 502);
 
-  // 1 · The nine webhook tools.
+  // 1 · The eleven webhook tools.
   const toolReport: Array<{ name: string; id: string; action: string }> = [];
   for (const def of toolConfigs(env.url, env.anonKey, { secret_id: secret.id })) {
     const up = await upsertTool(key, toolIdByName, def.name, def.config);

@@ -1,9 +1,9 @@
 // a3 · INBOUND: anyone phones Mesita's one number (MESITA-3974).
 //
 // Pato, 2026-11-14: "A3 AND A4 DON'T MAKE SENSE BECAUSE HOW THE FUCK DOES THE
-// AGENT KNOWS WHO IS CALLING". It knows by the caller id: the first step,
-// inbound_identify_caller, looks the number up in places and guests (never
-// what the caller says) and the workflow branches. Since MESITA-4022 the
+// AGENT KNOWS WHO IS CALLING". It knows by the caller id: the first steps
+// look the number up in places and guests (never what the caller says) and
+// the workflow branches. Since MESITA-4022 the
 // branch is two tool steps, so the model never decides who is calling:
 // inbound_identify_place, and on its failure inbound_identify_guest, then
 // the unknown lane:
