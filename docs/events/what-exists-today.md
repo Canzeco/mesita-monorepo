@@ -15,7 +15,9 @@ These uses stay, and none of them is a guest happening. Guest copy never calls a
 - **`place_events`** — the log of every view, like and share of a place, read by Social and by Mesita Business's Views ([Where the data lives](../social/where-the-data-lives.md)).
 - **`place_enrichment_events`** — the Enricher's step log, one row per step across every place; in the place document model it is the top-level `events` feed ([Atlas](../atlas/README.md)).
 - **`consumer_analytics_events`** — screen instrumentation written by `consumer-event-track`.
-- **Stripe events** — webhook deliveries handled by `webhook-stripe-event` and `webhook-stripe-platform-event`.
+- **`funnel_events`** — one raw row per step of a funnel (adding a place), written by the Edge Function that runs the step.
+- **`place_open_events`** — one row per open of a Google-only result; **`admin_operator_events`** — one row per finished admin action.
+- **Stripe events** — webhook deliveries handled by `webhook-stripe-event` and `webhook-stripe-platform-event` (`stripe_connect_events`, `stripe_platform_events`).
 
 ## Nightlife is already places
 

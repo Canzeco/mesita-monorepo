@@ -1,6 +1,6 @@
 # The console pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 32 in Admin (25 pages, `/brand`, 6 redirects) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 32 `page.tsx` files in Admin (25 pages, `/brand`, 6 redirects) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
 
 ## Admin
 
@@ -24,7 +24,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
 | `/edition-config` | Edition (Configurations) | `(app)/edition-config` | page | The rules for what a person changes by hand: safety checks on uploaded photos and typed text, the kinds they refuse, the limits |
 | `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
-| `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: call cost, retries |
+| `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries, call cost |
 | `/payments` | Payments (Configurations) | `(app)/payments` | page | Every price on the platform, the offers every place sells and the money rules |
 | `/manage-database` | Database (System) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
 | `/notifications` | Notifications (System) | `(app)/notifications` | page | The push switches |
@@ -42,6 +42,9 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/manage-multiple/[...slug]` | — | `(app)/manage-multiple/[...slug]` | redirect | to `/manage-multiple` |
 | `/payments-config/credits-limit` | — | `next.config.ts` | redirect | to `/credit-lines?tab=all` |
 | `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
+| `/money-issues` | — | `next.config.ts` | redirect | to `/payments#money-issues` |
+| `/central` | — | `next.config.ts` | redirect | to `/manage-multiple` |
+| `/memo-config`, `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |
 
 ## Mesita Business
 
@@ -51,10 +54,10 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no menu) | `page.tsx` | page | Google sign-in for owners and their teams |
 | `/auth/post-signin` | — | `auth/post-signin` | redirect | Sends a fresh session to its one place, a deep link, or Places |
-| `/places` | Places (Change on the place card) | `(console)/places` | page | The place switcher: the selected place, yours, and every other place to find and claim |
+| `/places` | Places (the place card opens it) | `(console)/places` | page | The place switcher: the selected place, yours, and every other place to find and claim |
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
 | `/join/[id]` | — | `(console)/join/[id]` | page | The link in a team invite email: joins and goes to the place, or says which email the invite was for, or that it ended |
-| `/add` | Add a place (place card) | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
+| `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
 | `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
 | `/places/[id]/customers` | Customers (Activity) | `(console)/places/[id]/customers` | page | Guests who saved, visited or hold credit here |
 | `/places/[id]/views` | Views (Activity) | `(console)/places/[id]/views` | page | Who saw your place online |

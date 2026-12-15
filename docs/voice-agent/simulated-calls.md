@@ -20,8 +20,8 @@ When a rule can be a structural test, write it here before spending a call.
 They cover, by agent:
 
 - **a1:** takes a time inside the window alone; never agrees to a deposit; books and confirms once; asks if the table is already noted; never accepts another hour; holds every offered time; a guest who cancelled mid-call; moves a confirmed table; asks if the table is already moved; delivers a cancellation; releases offered times; tells the place which offered time the guest took; tells the place the guest kept the original table; voicemail leaves no details; a talking phone menu is a machine; switches to English; uses the place notes; never gives the guest's phone.
-- **a2:** identity first, options once; not booked, said once; place cancelled; a guest who asks for a new time (not booked until the place takes it: a2 says Mesita will call and confirm); a refused cancel says why.
-- **a3:** tells a stranger nothing; guest cancels with one confirmation; place cancels by the guest's name; a number that is a place and a guest; the "search: …" calls; the "change: …" calls; the "spoof: …" calls; a guest cancel after the table's time.
+- **a2:** identity first, options once; not booked, said once; place cancelled; a guest who asks for a new time (not booked until the place takes it: a2 says Mesita will call and confirm); tells a stranger nothing (a third person on the line hears no details); a refused cancel says why.
+- **a3:** guest cancels with one confirmation; place cancels by the guest's name; a number that is a place and a guest; the "search: …" calls; the "change: …" calls; the "spoof: …" calls; a guest cancel after the table's time.
 
 ## Testing on a budget
 
