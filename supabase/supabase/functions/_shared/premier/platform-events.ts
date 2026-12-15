@@ -53,7 +53,7 @@
 //       refunded_duplicate, …) is stored as the event row's error_code and
 //       error_detail (ids only).
 //   place_create with a subscription  (MESITA-6466)
-//       an add that bought Pro or Max as a yearly subscription is paid on a
+//       an add that bought Premier as a yearly subscription is paid on a
 //       subscription invoice: its session is place_create (the add's row),
 //       its subscription premier_subscription. A refund or a dispute of that
 //       charge stamps the add's row AND runs the Premier rule above, so a

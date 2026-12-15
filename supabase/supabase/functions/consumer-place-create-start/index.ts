@@ -12,23 +12,23 @@
 // (_shared/places/place-create-payment.ts owns every move).
 //
 // Body: { google_place_id: string, name?: string, return_url: string,
-//         plan?: 0 | 1 | 2 }  plan: the place only (0, the default), + a year
-//         of Premier Pro (1) or Max (2), one payment (MESITA-5712); the
-//         server prices both parts, the client never sends a price. A plan
-//         while genesis_premier_plans is off answers `plans_off`.
-//         MESITA-6466: with premier_subscriptions on, plan 1 or 2 is ONE
+//         plan?: 0 | 1 }  plan: the place only (0, the default) or + a year
+//         of Premier (1), one payment (MESITA-5712), offered whatever
+//         genesis_premier_plans says (MESITA-6697); Max (2) is not sold and
+//         answers 400 invalid (MESITA-6696). The server prices both parts,
+//         the client never sends a price.
+//         MESITA-6466: with premier_subscriptions on, plan 1 is ONE
 //         Checkout in mode `subscription` (the one-time Standard line + the
-//         yearly Pro or Max line, both charged now, no trial; renews yearly
-//         until renewal is turned off), plans are on sale whatever
-//         genesis_premier_plans says, and a partner_code takes its 20% off
+//         yearly Premier line, both charged now, no trial; renews yearly
+//         until renewal is turned off), and a partner_code takes its 20% off
 //         the first invoice only (MESITA-6577: a duration-once coupon; the
 //         yearly price renews in full). The answer
 //         adds mode: "subscription" and renews_on. The place is still made
 //         only from the paid row; its premier_subscriptions row is written
-//         once the place exists. Off: exactly as before.
+//         once the place exists. Off: one one-time payment.
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
 //         partner's code: 20% off the whole payment, rounded half up, checked
-//         again here. Refused: not_found · expired · own_code, no Checkout.
+//         again here. Refused: not_found · expired, no Checkout.
 //         Flag off: a sent code is refused with partner_codes_off, nothing opens.
 //       flow_id?: string  (MESITA-6390) the add flow the pricing read minted;
 //         an opened Checkout writes checkout_started on it, or on a fresh
@@ -40,10 +40,10 @@
 //     (+ plan, place_cents, plan_cents when a plan was bought; amount_cents
 //      and the parts are what Stripe charges)
 //     (+ partner_code, list_cents, discount_cents when a code applied)
-//   { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } }
+//   { ok: false, code: "not_found" | "expired", error, message: { en, es } }
 //   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
-//                    | "slow_down" | "invalid" | "plans_off", error }
+//                    | "slow_down" | "invalid", error }
 //   429 { ok: false, code: "create_quota_exceeded", error }  the preview meter
 //     (Google look-ups per day), never a count of adds: a paid add takes no
 //     daily slot, so a guest may pay to add any number a day (MESITA-6299)

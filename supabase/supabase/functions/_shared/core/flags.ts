@@ -33,8 +33,9 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
-  // Spec H and I: add-a-place sells the place only, + Pro or + Max; Premier
-  // quotes upgrades and renewals; the owner buys from the Business app.
+  // Spec H and I: add-a-place sells the place only or + Premier (always,
+  // MESITA-6697); Premier quotes renewals; the owner buys from the Business
+  // app.
   genesis_premier_plans: {
     about: "Premier plans: renewals and the owner's purchase in the Business app (the add-a-place bundle is always on since MESITA-6697).",
     reader:

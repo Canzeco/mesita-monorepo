@@ -118,7 +118,7 @@ export type ListedRow = {
   lng: number | null;
   content_state: string | null;
   enriched_at: string | null;
-  /** Premier's paid tier, 0..2: none · Pro · Max (MESITA-2925). */
+  /** Premier's paid tier, 0..2: none · Premier · Max, old Max days only (MESITA-2925). */
   boost_tier?: number | null;
   business_state: string | null;
   google_review_count: number | null;

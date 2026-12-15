@@ -12,7 +12,8 @@
 //   listPartnerPurchases
 //                       consumer-partner-purchases-list: the partner's rows
 //                       of partner_commissions, newest first: when, what was
-//                       bought (place creation, Pro, Max, upgrade, renewal),
+//                       bought (place creation, a Premier year, an old Max
+//                       year or upgrade, renewal),
 //                       the place's public name, what was paid, the
 //                       commission (less what a refund or a dispute took
 //                       back, MESITA-5786) and where it stands

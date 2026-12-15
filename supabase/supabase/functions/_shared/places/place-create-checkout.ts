@@ -118,7 +118,7 @@ async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unkn
   const [config, plansOn, subscriptionsOn] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     flagOn(admin, "genesis_premier_plans"),
-    // MESITA-6466: on, Pro and Max at add are a yearly subscription.
+    // MESITA-6466: on, Premier at add is a yearly subscription.
     flagOn(admin, "premier_subscriptions"),
   ]);
   const key = boostStripeKey() ?? null;
@@ -243,8 +243,8 @@ async function checkoutStarted(
 
 /** The pricing read: the price and the two products, "Add place" and "Add
  *  place with Premier" (MESITA-6697), Premier recommended. With
- *  `premier_subscriptions` on (MESITA-6466) the three are always shown,
- *  Standard picked first, Pro and Max with their renewal date and yearly
+ *  `premier_subscriptions` on (MESITA-6466) both are always shown,
+ *  Standard picked first, Premier with its renewal date and yearly
  *  price and `mode: "subscription"`. `partner_codes` says whether referral
  *  codes are on (MESITA-6759: they work on both products). Admin ›
  *  Pricing's prices (MESITA-6354), one per product, the same in every country

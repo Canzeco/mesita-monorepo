@@ -14,8 +14,7 @@
 // and (MESITA-5670) the line for what a place pays Mesita:
 //
 //   place_no_refund   no refunds once the place is added or the plan starts
-//                     (adding a place, Premier Pro and Max, an upgrade, a
-//                     renewal); consumer-place-create-get and
+//                     (adding a place, a year of Premier, a renewal); consumer-place-create-get and
 //                     consumer-premier-refill-get answer it
 //
 // They live under ONE key of app_config.money_config, `checkout_copy`, so no

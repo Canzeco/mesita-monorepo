@@ -236,7 +236,8 @@ export function refillCheckoutParams(args: {
   nowSec: number;
   /** The server's offer (genesis_premier_plans on); absent, the full pack. */
   offer?: RefillOffer;
-  /** MESITA-6354: the place's Pro and Max prices (Admin › Pricing). */
+  /** MESITA-6354: the Premier price (tier 1) and the stored Max price
+   *  (tier 2, not sold), from Admin › Pricing. */
   packCents?: Record<RefillTier, number>;
   /** MESITA-5752: a partner code's price; Stripe charges its charge_cents. */
   price?: { partner_code: string | null; charge_cents: number };

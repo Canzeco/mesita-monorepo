@@ -5,7 +5,7 @@
 // reads where a refund of a voucher purchase would be, on the Business
 // Console's voucher row. And
 // `place_no_refund` (MESITA-5670): the line for what a place pays Mesita
-// (adding a place, Premier Pro and Max, an upgrade, a renewal), answered by
+// (adding a place, a year of Premier, a renewal), answered by
 // consumer-place-create-get and consumer-premier-refill-get. The guest's
 // Buy Credits offer carries neither (guestCheckoutCopy).
 //

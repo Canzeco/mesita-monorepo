@@ -2,7 +2,7 @@
 // an Upgrade press on a place. It says what comes next and mints the flow the
 // claim and the Checkout carry (upgrade-funnel.ts).
 //
-//   the caller owns the place        next "tier": choose Pro or Max and pay
+//   the caller owns the place        next "tier": choose Premier and pay
 //   nobody owns it                   next "claim": claim it first; once the
 //                                    claim is verified the app continues to
 //                                    the tier with the same flow. While the

@@ -90,7 +90,8 @@ export type LaneItem = {
   /** Server's answer: did we write a profile for this place? */
   enriched?: boolean;
   /** Premier (MESITA-2925): the row's paid tier, `places.boost_tier`
-   *  (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); 1 or more is Premier. Absent
+   *  (0 · 1 · 2 = none · Premier · Max, old Max days only; premierFactorOf
+   *  gives the factor); 1 or more is Premier. Absent
    *  on a Google-only row (0 on the wire). */
   premierTier?: number;
   /**

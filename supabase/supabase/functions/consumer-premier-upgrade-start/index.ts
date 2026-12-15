@@ -7,9 +7,9 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, next: "tier" | "claim", flow_id: uuid | null }
-//   tier   the caller owns the place (or, while premier_subscriptions is off,
-//          nobody does and the one-time sponsor sale still runs): pick Pro or
-//          Max and pay with consumer-premier-refill-start, flow_id in its body
+//   tier   the caller owns the place (or premier_subscriptions is off and
+//          the one-time year is sold to anyone, MESITA-6931): pick Premier
+//          and pay with consumer-premier-refill-start, flow_id in its body
 //   claim  nobody owns it: claim it on the Business side with the flow
 //          (business-place-code-call / business-verification-request), then
 //          the tier once the claim is verified
