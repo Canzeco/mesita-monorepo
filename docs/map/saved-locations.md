@@ -1,6 +1,6 @@
 # Saved addresses and naming a point
 
-**Saved addresses** are a signed-in guest's Home, Work, Hotel and Other, kept on the server so they follow the guest to every phone (MESITA-6914, 2026-12-14). The phone's Location page shows them in their own card, between Current location and the cities ([Mobile app › Location](../mobile-app/home-search-cards.md#location)). A saved address is a **point**: picked, Home, Search and Social rank around it exactly as around Current location, Nearby included. The guest web has none: it is signed out and picks a city.
+**Saved addresses** are a signed-in guest's Home, Work, Hotel and Other, kept on the server so they follow the guest to every phone. The phone's Location page shows them in their own card, between Current location and the cities ([Mobile app › Location](../mobile-app/home-search-cards.md#location)). A saved address is a **point**: picked, Home, Search and Social rank around it exactly as around Current location, Nearby included. The guest web has none: it is signed out and picks a city.
 
 **`consumer-geocode-reverse`** turns a point into a place name, for the Current location row.
 
