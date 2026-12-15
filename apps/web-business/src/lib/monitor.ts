@@ -383,24 +383,37 @@ export function rowStatus(kind: MonitorKind, row: MonitorRow): string {
   return PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
 }
 
+/** A figure the server sent in the row's payload; a missing one reads 0. */
+export function payloadNumber(row: MonitorRow, key: string): number {
+  return Number(row.payload[key] ?? 0);
+}
+
+/** A visit whose bill the guests split: its shares, not its bill, are what
+ *  it collected. */
+export function isSplit(row: MonitorRow): boolean {
+  return row.payload.split === true;
+}
+
+/** What a bill collected: the printed bill plus the tip. */
+export function collectedCents(row: MonitorRow): number {
+  return payloadNumber(row, "bill_cents") + payloadNumber(row, "tip_cents");
+}
+
 /** A payment's Amount (MESITA-6038): what was charged on the card, the bill's
  *  card part plus the tip. Payments lists Stripe card charges only
  *  (MESITA-4682), so the table's Amount column, the modal's big figure and
  *  the CSV all read this one number; the credit and cash parts are never
  *  added in. */
 export function paymentCents(row: MonitorRow): number {
-  const n = (k: string) => Number(row.payload[k] ?? 0);
-  return n("card_cents") + n("tip_cents");
+  return payloadNumber(row, "card_cents") + payloadNumber(row, "tip_cents");
 }
 
 /** The row's amount, in the row's currency: the figure its table's Amount,
  *  Total or Paid column says. */
 export function rowAmount(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string {
-  const p = row.payload;
-  const n = (k: string) => Number(p[k] ?? 0);
-  if (kind === "visits") return p.bill_cents == null ? t("monitor.waitingBill") : money(n("bill_cents") + n("tip_cents"), row.currency);
+  if (kind === "visits") return row.payload.bill_cents == null ? t("monitor.waitingBill") : money(collectedCents(row), row.currency);
   if (kind === "payments") return money(paymentCents(row), row.currency);
-  return money(n("amount_cents"), row.currency);
+  return money(payloadNumber(row, "amount_cents"), row.currency);
 }
 
 // ── The voucher ticket ──────────────────────────────────────────────────
