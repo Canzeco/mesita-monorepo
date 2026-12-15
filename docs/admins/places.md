@@ -18,7 +18,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 4. **Mesita Edit** has two groups of buttons:
    - **Refresh**: **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Rebuild** (the whole build again, paid, only for places with no owner; `admin-place-enrich`). See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
    - **Visibility**: **Enable** and **Disable** (`admin-place-listed-set`), which show or hide places from guests.
-5. **Mesita Delete** archives places (`admin-place-delete` sets `places.state = 'archived'`). The console has no undo.
+5. **Mesita Delete** archives places (`admin-place-delete` sets `places.status` to `archived` through `place_archive`). The console has no undo.
 
 **Before a run.** Create, Deep Update and Rebuild always confirm first, naming the count and that the calls are paid. Enable and Disable confirm above 10 places. Delete always confirms ("No Undo in this console") and, above 10 places, asks you to type the number. The guard is `confirmRun` in `WriteBox.tsx`, pinned by `pipeline.test.ts`.
 

@@ -10,7 +10,7 @@ Every `business-*` Edge Function takes only an account with a Google identity un
 
 `/` (`src/app/page.tsx`, drawing `components/auth/SignIn.tsx`) is static and is the sign-in only, no landing (MESITA-6857, Pato 2026-12-13: "business.mesita.ai should not have landing. its a direct sign page"; the landing with its hero, How it works and Getting started is gone). It shows the phone app's bar, then one centered column: the Mesita mark, "Mesita Business" with the Beta tag, "Sign in to manage your place.", the sign-in error if any, the Google button (`GoogleSignInButton`) and "Google accounts only". Google's account chooser always shows (`prompt=select_account`).
 
-A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `?error=`: `oauth_failed` ("Google sign-in didn't finish. Try again.") or `google_only` ("Mesita for places signs in with a Google account…"). A failure to start sign-in shows "Couldn't start Google sign-in. Try again." under the button.
+A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `?error=`: `oauth_failed` ("Google sign-in didn't finish. Try again.") or `google_only` ("Mesita Business signs in with a Google account. Sign in with Google to continue."). A failure to start sign-in shows "Couldn't start Google sign-in. Try again." under the button.
 
 **Language before sign-in.** A signed-out page has no identity to read the `business_language` flag from. The sign-in page and the sign-in hop paint English, then switch in the browser to the language saved in the `mesita_business_lang` cookie (`PublicI18n` in `i18n/I18nProvider.tsx`). The cookie is written only while the flag is on.
 
@@ -32,7 +32,7 @@ A signed-out visit to any console address goes to `/?next=<path>`, and the path 
 
 ## Sign-out
 
-`/auth/signout` (`src/app/auth/signout/route.ts`) ends the session in this browser only (`scope: "local"`) and clears `mb_next`. It acts only on a request the app itself made (`Sec-Fetch-Site` `same-origin` or `none`, else a same-origin Origin or Referer, `src/lib/same-origin.ts`). Any other request gets a plain page, "Sign out of Mesita for places?", with a Sign out button that posts back and a Stay signed in link, so no other site can sign an owner out.
+`/auth/signout` (`src/app/auth/signout/route.ts`) ends the session in this browser only (`scope: "local"`) and clears `mb_next`. It acts only on a request the app itself made (`Sec-Fetch-Site` `same-origin` or `none`, else a same-origin Origin or Referer, `src/lib/same-origin.ts`). Any other request gets a plain page, "Sign out of Mesita Business?", with a Sign out button that posts back and a Stay signed in link, so no other site can sign an owner out.
 
 ## Account
 

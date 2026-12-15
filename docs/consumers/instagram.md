@@ -24,7 +24,7 @@ Two states, nothing between. `InstagramMark` (`apps/mobile/src/components/instag
 
 The message proof runs only when the four secrets `META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME` are set **and** the feature flag `instagram_verification` is on (`_shared/core/flags.ts`; a key in `app_config.feature_flags`, changed only by a migration). The flag is off.
 
-- **While off:** `channel` answers `"off"`; `start_dm` and `dm_status` answer 409 `dm_unavailable` and write nothing. Me › Instagram shows no Verify button, only "Verification isn't available yet. Your handle is saved."
+- **While off:** `channel` answers `"off"`; `start_dm` and `dm_status` answer 409 `dm_unavailable` and write nothing. Me › Instagram shows no Verify button, only "Verification is coming soon. Your handle is saved and shows on your public profile."
 - `webhook-instagram-message` still answers Meta 200 (Meta retries otherwise) and proves nothing; it logs `instagram_dm` with outcome `verification_off`.
 - Accounts proved before keep `instagram_proved_at` and their ✓.
 
