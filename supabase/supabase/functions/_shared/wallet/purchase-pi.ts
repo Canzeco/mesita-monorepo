@@ -1,10 +1,11 @@
-// A voucher bought with a saved card (MESITA-3552) is a PaymentIntent on the
-// place's connected account, not a Checkout: this file is how its ledger row
+// A voucher bought with a saved card (MESITA-3552) or express pay
+// (MESITA-4384) is a PaymentIntent on the place's connected account; every
+// voucher is since MESITA-4065 (a Checkout only on older rows): this file is how its ledger row
 // (wallet_purchases) is read, opened, released and credited, and how the
 // three settle paths (the Connect receiver, the cron, the Wallet read) settle
 // it by its PaymentIntent. The credit itself is wallet_credit_purchase, the
-// same RPC the Checkout path calls, so the voucher and its bonus land exactly
-// as they do there.
+// same RPC an older row's Checkout settles through, so the voucher and its
+// bonus land the same either way.
 //
 // wallet_purchases.stripe_payment_intent_id is unique among single purchases
 // and basket leads (MESITA-3841 shares it with a lead's followers).

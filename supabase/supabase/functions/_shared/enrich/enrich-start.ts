@@ -1,13 +1,16 @@
 // Starting an Enrich run. Render runs every Enrich: one place starts enrich
 // single place, a list starts enrich multiple places, and Render decides how
-// many run at once. Two callers start one: admin Enrich (admin-place-enrich)
-// and the guest vote door at its threshold (place-requests.ts).
+// many run at once. The callers: Enrich pressed in admin or Business
+// (enrich-place-handler.ts, admin-place-enrich and business-place-enrich),
+// Create (create-place.ts, on_create), a guest's view or vote at its
+// threshold (place-requests.ts, on_visit), the agent Enrich (agent-enrich.ts)
+// and the smoke Enrich (smoke-enrich.ts).
 //
 // Before Render is called each place is claimed: marked enriching (content_state
 // = generating) only when it is not already, the only write before the profile
 // exists. A place already enriching is skipped, never started twice. If Render
-// refuses the run, a place still generating goes back to ready when it was enriched before
-// and to failed when it never was. Render writes the profile once, at the end,
+// refuses the run, a place still generating goes back to ready, enriched before
+// or not (contentStateAfterRefusal, MESITA-6926). Render writes the profile once, at the end,
 // through internal-enricher-place-write.
 //
 // There is one Enrich (MESITA-2799): the whole ladder, replacing what it finds;
@@ -197,7 +200,8 @@ export function ownedPlaceIds(
 /** Firecrawl credits that must remain before a run of many places starts
  *  (MESITA-5977; the agent path's floor since MESITA-3242). Links spends about
  *  15 a place, and an empty plan still spends Apify and OpenAI for nothing.
- *  Render's twin (render/src/links.ts) stops starting waves under it. */
+ *  Render's twin (render/src/links-firecrawl.ts, read by enrich-multiple.ts)
+ *  stops starting waves under it. */
 export const FIRECRAWL_FLOOR = 100;
 
 /** Firecrawl credits Links spends on one place, about. */

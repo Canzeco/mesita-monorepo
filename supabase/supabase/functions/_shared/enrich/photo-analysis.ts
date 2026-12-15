@@ -1,4 +1,4 @@
-// Vision text for the photos a Full run kept. The gallery order is best to
+// Vision text for the photos an Enrich run kept. The gallery order is best to
 // worst. The text stays on the photo after the file is copied into storage.
 
 export type PhotoAnalysis = {

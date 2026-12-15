@@ -71,7 +71,7 @@ export async function writeEnrichment(
     if (!next) {
       return json({ ok: true, placeId: stop.placeId, content_state: data?.content_state ?? null });
     }
-    // The read above picks ready or failed. The write itself matches only a
+    // The read above picks ready (contentStateAfterStop). The write itself matches only a
     // row that is still generating, so a finish that landed in between is
     // not overwritten.
     const cleared = await writePlace(admin, {
@@ -174,9 +174,9 @@ export async function writeEnrichment(
     commit.placeId,
     pairedAnalyses(stored, commit.photoAnalyses),
   );
-  // Mesita Families (MESITA-2891) live on place_profiles; the profiles view
-  // derives its column, so a write through the view would drop them. A list
-  // the operator set by hand is theirs until its Reset (MESITA-2893).
+  // Mesita Families (MESITA-2891) live on places.family_keys and are written
+  // on their own here. A list the operator set by hand is theirs until its
+  // Reset (MESITA-2893).
   if (filled.families !== undefined) {
     const familiesOwned = owned.includes("family_keys");
     const fam = familiesOwned ? { ok: true as const } : await writePlace(admin, {
@@ -217,7 +217,7 @@ export async function writeEnrichment(
 }
 
 /** A person saved the place after the run started: the run's profile is
- *  dropped and the place leaves enriching by the stop's ready-or-failed rule.
+ *  dropped and the place leaves enriching by the stop's rule (back to ready).
  *  The write that clears it matches only a row still generating. */
 async function keepPreviousProfile(admin: SupabaseClient, placeId: string): Promise<Response> {
   const { data, error } = await readPlaces(admin, "content_state, enriched_at").eq("id", placeId).maybeSingle();

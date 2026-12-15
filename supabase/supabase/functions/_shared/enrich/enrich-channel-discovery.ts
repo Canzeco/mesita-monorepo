@@ -72,7 +72,7 @@ export const RESOLVER_INSTRUCTIONS =
 // The per-place message. Pure and exported so crenup-prompts.ts can render the
 // REAL template with sentinel values — the console never re-types this prose.
 // The Enricher on Render sends this same text (resolverInput in
-// render/src/links.ts), pinned by render/src/twins.test.ts.
+// render/src/links-resolver.ts), pinned by render/src/twins.test.ts.
 export function buildResolverInput(
   place: {
     name: string;

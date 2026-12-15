@@ -1,9 +1,11 @@
 // Settling a mixed payment against Stripe (MESITA-3305, W2b): the twin of
-// settlePurchase in wallet.ts for wallet_payments. Three callers, one rule:
-// the Connect receiver, the cron and consumer-payment-get (a read of the
-// payment the guest came back to) all read the session on the place's
-// connected account and call the same replay-safe RPCs, so two deliveries
-// of one event write the spend once.
+// settlePurchase in wallet.ts for wallet_payments. Four importers, one rule:
+// the Connect receiver (connect-event-dispatch.ts), the settle cron
+// (settle-cron.ts, also admin-settle-retry's), consumer-payment-get
+// (payment-poll.ts, a read of the payment the guest came back to) and the
+// card bill (bill-card.ts) all read the payment on the place's connected
+// account (its Checkout session, or its PaymentIntent) and call the same
+// replay-safe RPCs, so two deliveries of one event write the spend once.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
@@ -37,7 +39,7 @@ type SettleAnswer = { ok?: boolean; outcome?: string; code?: string; bill_id?: s
 /** Stripe said paid: the hold becomes the spend (MESITA-3909).
  *  Idempotent through the RPC. The one door every paid payment passes (the
  *  Connect receiver's checkout.session.completed and payment_intent.succeeded,
- *  the settle cron, the guest's payment poll), so the place is told here
+ *  the settle cron, the guest's payment poll, the card bill's charge), so the place is told here
  *  (MESITA-5892): a fresh paid row sends one { kind: "payment", id } to its
  *  topic and the open Money/Payments page re-reads; a replay sends nothing. */
 export async function settlePaidPayment(admin: SupabaseClient, paymentId: string, paymentIntent: string | null): Promise<PaymentSettleOutcome> {

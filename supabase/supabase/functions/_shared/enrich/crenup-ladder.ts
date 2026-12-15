@@ -173,7 +173,7 @@ export const CRENUP_STEP_META: Record<
  * beside every number if a reorder had missed it.
  *
  * INDEXED BY FUNCTION NUMBER: `labels[0]` is Seed (the floor, never
- * stamped) and `labels[8]` is Embedding, so a reader renders
+ * stamped) and `labels[8]` is Vectors (`embedding`), so a reader renders
  * `labels[level]` with no off-by-one.
  */
 export const CRENUP_LABELS_IN_ORDER: readonly string[] = [
@@ -229,8 +229,8 @@ function latestByStep(
  * How far the queue got, 0-8.
  *
  * The index of the last function such that IT AND EVERY FUNCTION BEFORE IT
- * completed. A gap stops the count: if `links` (4) failed but `social` (5)
- * later succeeded, the answer is 3, because a profile built past a hole is a
+ * completed. A gap stops the count: if `links` (3) failed but `social` (4)
+ * later succeeded, the answer is 2, because a profile built past a hole is a
  * profile built on incomplete data — which is the whole reason the queue is
  * linear.
  *
