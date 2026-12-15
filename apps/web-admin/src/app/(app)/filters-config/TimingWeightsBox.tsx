@@ -6,6 +6,7 @@
 import { Clock } from "lucide-react";
 import { SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { TIMING_PERIOD_HOURS } from "./catalog";
+import { Formula } from "./Formula";
 
 const COUNT = 1 + TIMING_PERIOD_HOURS.length;
 
@@ -34,9 +35,9 @@ export function TimingWeightsBox() {
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-3">
-        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+        <Formula>
           Timing = (average of p0 … p{COUNT - 1}) ^ Timing exponent
-        </code>
+        </Formula>
         {/* The kit table (MESITA-5711): it scrolls inside the card on a
             phone, the period pinned, so the page never scrolls sideways. */}
         <Table>

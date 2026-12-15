@@ -1,5 +1,6 @@
 import type { Faq } from "@/components/admin-ui";
 import { HowItWorks } from "./PipelineBox";
+import { Formula } from "./Formula";
 
 // Discovery's FAQs (MESITA-5232). Every number here is the code's:
 // review-growth.ts (the schedule), discovery_growth_bases (the 90 days, the 8
@@ -47,9 +48,9 @@ const RANKING_FAQS: readonly Faq[] = [
     q: "How is a place's score worked out?",
     a: (
       <>
-        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+        <Formula>
           Score = Premier × Google × Foursquare × Payments × Timing × Proximity
-        </code>
+        </Formula>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
           stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill use a shorter score,
@@ -180,9 +181,9 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           is getting new reviews now, scaled by the same stars. Stars act only here; there is no separate Stars
           factor. The mix is
         </p>
-        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+        <Formula>
           Google = ((1 − w) × lifetime + w × recent) ^ Google exponent
-        </code>
+        </Formula>
         <p>
           w is the recent share. It grows with how many days of review history we have: 20% plus 2% for every
           day, from day 7 on, and it stops at 80%.
@@ -251,9 +252,9 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     q: "How does Foursquare change the score?",
     a: (
       <>
-        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+        <Formula>
           Foursquare boost = 1 + Foursquare raw score ^ Foursquare exponent
-        </code>
+        </Formula>
         <p>
           The Foursquare raw score (Foursquare&apos;s own number) runs from 0 to 1. The boost multiplies Google and is at most 2×. A high
           exponent (the default is 20) leaves most places near 1× and gives the boost only to the very top. A
@@ -294,9 +295,9 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           <li>Rush is read with an average hour of the week as 1 (10 units).</li>
           <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
-        <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+        <Formula>
           Timing = Rush now ^ Timing exponent
-        </code>
+        </Formula>
         <p>
           Rush now is the average of the five periods. The whole score is multiplied by Timing, and the exponent is
           applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.3 while it is open and about 0.7
