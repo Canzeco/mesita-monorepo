@@ -19,6 +19,7 @@
 // answer says skipped: flag_off). Step 3 runs either way (MESITA-5935).
 //
 // Body: { limit?: number }  (default 100, max 500)
+// No Stripe key for this mode: { ok: true, skipped: "no_stripe_key" }.
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
