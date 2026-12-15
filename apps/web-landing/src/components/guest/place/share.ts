@@ -10,7 +10,7 @@
 //   no sheet / fails  -> clipboard + ONE line that says what was copied
 //   visitor dismissed -> nothing (AbortError is not a failure)
 
-export type ShareOutcome = "shared" | "cancelled" | "copied" | "failed";
+type ShareOutcome = "shared" | "cancelled" | "copied" | "failed";
 
 export function canShareNatively(data: ShareData): boolean {
   if (typeof navigator === "undefined" || typeof navigator.share !== "function") return false;

@@ -12,7 +12,7 @@
 export const MIN_QUERY = 2;
 
 /** Lower case, no accents, single spaces: "Café  Ñandú" → "cafe nandu". */
-export function foldName(text: string): string {
+function foldName(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

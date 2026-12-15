@@ -18,7 +18,7 @@ const APP_ID = "com.mesita.consumer";
 
 /** The addresses the app takes, as Apple's components and Android's
  *  pathPattern prefixes (apps/mobile app.config.ts APP_LINK_PATHS). */
-export const APP_LINK_PATHS = ["/place/*", "/g/*", "/me/tickets", "/me/tickets/*", "/me/partners", "/me/referrals"] as const;
+const APP_LINK_PATHS = ["/place/*", "/g/*", "/me/tickets", "/me/tickets/*", "/me/partners", "/me/referrals"] as const;
 
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;

@@ -23,10 +23,10 @@ export type City = {
 // and a circle that covers it, ranked with the Map and City lanes over that
 // circle. 25 km covers most metros from their centre; a wider one names its
 // own radius. The server takes 1 to 100 km (`readCityRadiusKm`).
-export const CITY_RADIUS_KM = 25;
+const CITY_RADIUS_KM = 25;
 
 /** A city's circle radius, km. */
-export function cityRadiusKm(city: Pick<City, "radiusKm">): number {
+function cityRadiusKm(city: Pick<City, "radiusKm">): number {
   return city.radiusKm ?? CITY_RADIUS_KM;
 }
 
@@ -61,7 +61,7 @@ export type Country = {
   cities: City[];
 };
 
-export type Continent = {
+type Continent = {
   id: "na" | "sa" | "eu" | "af" | "as";
   /** i18n key of the continent's name. */
   labelKey: string;

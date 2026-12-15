@@ -41,7 +41,7 @@ type PlaceFamily = {
   emoji: string;
 };
 
-export const PLACE_FAMILIES: PlaceFamily[] = [
+const PLACE_FAMILIES: PlaceFamily[] = [
   { key: "restaurants", label: "Restaurants", emoji: "🍽️" },
   { key: "coffee", label: "Coffee", emoji: "☕" },
   { key: "drinks", label: "Bar", emoji: "🍻" },

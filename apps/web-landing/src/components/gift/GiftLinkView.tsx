@@ -13,7 +13,7 @@ import { GiftCardFace } from "./GiftCardFace";
 // Nothing can be taken here. Taken back, gone and error show no amount and
 // no place.
 
-export type GiftLinkData = {
+type GiftLinkData = {
   view: GiftView;
   placeName: string | null;
   placePhoto: string | null;

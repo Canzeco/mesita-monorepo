@@ -21,7 +21,7 @@ import { useLocale, useT } from "@/i18n/useT";
 
 type Sentence = { en: string | null; es: string | null } | null;
 
-export type ReferralCode = ReturnType<typeof useReferralCode>;
+type ReferralCode = ReturnType<typeof useReferralCode>;
 
 /** The code's state, shared by the field and Continue (which applies a typed
  *  code first and drops one the start refuses). */

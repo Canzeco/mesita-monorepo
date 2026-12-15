@@ -33,7 +33,7 @@ export function isGoogleOnlyPlace(place: {
   return place.googleOnly === true || place.from_google === true;
 }
 
-export type PlacePlaceholder =
+type PlacePlaceholder =
   | { kind: "emoji"; emoji: string }
   | { kind: "initial"; text: string };
 

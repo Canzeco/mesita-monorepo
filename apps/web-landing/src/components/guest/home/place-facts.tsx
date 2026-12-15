@@ -10,7 +10,7 @@ import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 
 /** $ to $$$$ from a price range's low end ("MX$200–300" → $$), on the
  *  place screen's level ranges (place-price.ts LEVEL_RANGES). */
-export function priceSymbolsFromRange(
+function priceSymbolsFromRange(
   range: string | null | undefined,
 ): string | null {
   const low = Number(range?.match(/[\d.,]+/)?.[0]?.replace(/,/g, ""));
@@ -41,7 +41,7 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
  * the hour from `hoursTail`; null when the hours are unknown. Open and Closed
  * stay English, as the card's (landing-polish.md).
  */
-export type PlaceOpenFact = { open: boolean; tail: string | null };
+type PlaceOpenFact = { open: boolean; tail: string | null };
 
 export function placeFactLine(place: Place): string | null {
   const facts = cardFacts(place);

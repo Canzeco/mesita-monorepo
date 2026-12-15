@@ -21,7 +21,7 @@ export const REFERRAL_DISCOUNT_PERCENT = 20;
 /** `live`: the server takes the code, and says its percent. `dead`: unknown,
  *  ended, expired, or codes are off. `unknown`: the read failed, was late or
  *  hit its limit; nothing is known. */
-export type ReferralCodeState = { kind: "live"; percent: number } | { kind: "dead" } | { kind: "unknown" };
+type ReferralCodeState = { kind: "live"; percent: number } | { kind: "dead" } | { kind: "unknown" };
 
 const DEAD = new Set(["not_found", "expired", "not_available"]);
 /** A chat app keeps a link's first preview, so the page waits for the read. */
@@ -80,7 +80,7 @@ export function referralPercent(state: ReferralCodeState): number | null {
 /** Where the code's card is drawn: a .jpg path under /og, outside the
  *  proxy's guest roots. ?v= is the design's version: chat apps keep an image
  *  by its address. */
-export function referralCardImagePath(code: string): string {
+function referralCardImagePath(code: string): string {
   return `/og/referral/${encodeURIComponent(code)}.jpg?v=1`;
 }
 
@@ -90,11 +90,11 @@ export function referralOffer(percent: number): string {
 }
 
 /** "Code PATO: 20% off adding your restaurant to Mesita". */
-export function referralTitle(code: string, percent: number): string {
+function referralTitle(code: string, percent: number): string {
   return `Code ${displayReferralCode(code)}: ${referralOffer(percent)}`;
 }
 
-export function referralDescription(code: string, percent: number): string {
+function referralDescription(code: string, percent: number): string {
   return `Add your restaurant on mesita.ai or in the Mesita app with code ${displayReferralCode(code)} and pay ${percent}% less, on its first year of Premier too.`;
 }
 

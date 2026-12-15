@@ -200,7 +200,7 @@ export async function checkAddCode(client: SupabaseClient, code: string, listCen
   }
 }
 
-export type StartAnswer =
+type StartAnswer =
   /** `building`: another add is still building it (MESITA-6926), so it is not open yet. */
   | { kind: "exists"; id: string; slug: string; building?: boolean }
   | { kind: "checkout"; url: string }
@@ -253,7 +253,7 @@ export async function startAdd(
   }
 }
 
-export type AddPayment = {
+type AddPayment = {
   status:
     | "open"
     | "paid"

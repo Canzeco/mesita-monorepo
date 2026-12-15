@@ -9,7 +9,7 @@ const PIN_CLEARANCE_X = 9;
 /** Keep two halos from kissing. */
 const LABEL_GAP = 4;
 
-export type PinLabelCandidate = {
+type PinLabelCandidate = {
   id: string;
   title: string;
   x: number;
@@ -17,7 +17,7 @@ export type PinLabelCandidate = {
   focused: boolean;
 };
 
-export type LabelRect = {
+type LabelRect = {
   left: number;
   top: number;
   right: number;

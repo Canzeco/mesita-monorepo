@@ -26,13 +26,13 @@ import { requestUserLocation, useNoDeviceFix } from "@/lib/use-user-location";
 import { DISTRITO_TEC_ID, distritoTecLocation } from "@/lib/saved-locations";
 import { cityById } from "@/lib/cities";
 
-export type GuestChoice =
+type GuestChoice =
   | { kind: "distrito" }
   | { kind: "here" }
   | { kind: "pin"; lat: number; lng: number }
   | { kind: "city"; id: string };
 
-export type ActiveLocation = {
+type ActiveLocation = {
   /** `saved:distrito-tec`, `pin:<lat>,<lng>` or `city:<id>`. */
   key: string;
   kind: "distrito" | "pin" | "city";
@@ -54,7 +54,7 @@ function finite(v: unknown): v is number {
 }
 
 /** A stored value, or Distrito Tec for anything else. */
-export function readGuestChoice(raw: string | null): GuestChoice {
+function readGuestChoice(raw: string | null): GuestChoice {
   try {
     const v = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
     if (v?.kind === "here") return { kind: "here" };
@@ -93,11 +93,11 @@ const serverSnapshot = () => DISTRITO;
 
 /** The visitor's choice. The server render and the first paint read
  *  Distrito Tec; the stored choice lands right after. */
-export function useGuestChoice(): GuestChoice {
+function useGuestChoice(): GuestChoice {
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }
 
-export function distritoActive(): ActiveLocation {
+function distritoActive(): ActiveLocation {
   const pin = distritoTecLocation();
   return { key: `saved:${DISTRITO_TEC_ID}`, kind: "distrito", name: pin.name, lat: pin.lat, lng: pin.lng };
 }

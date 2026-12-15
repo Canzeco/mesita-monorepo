@@ -23,15 +23,15 @@ import { isMesitaPlaceId } from "./place-links";
 //      gateway (verify_jwt=true) takes the publishable key (probed
 //      2026-12-08: the function answered, not the gateway).
 
-export const SHARE_PARAM = "s";
+const SHARE_PARAM = "s";
 const VISITOR_KEY = "mesita.visitor";
 
-export function isShareCode(v: unknown): v is string {
+function isShareCode(v: unknown): v is string {
   return typeof v === "string" && /^[a-z0-9]{8}$/.test(v);
 }
 
 /** The place a link names, from a /place/<id or slug> path. */
-export function placeRefFromPath(pathname: string): string | null {
+function placeRefFromPath(pathname: string): string | null {
   const m = /^\/place\/([^/?#]+)/.exec(pathname);
   if (!m) return null;
   let ref: string;
@@ -60,7 +60,7 @@ function visitorId(): string | null {
 
 /** The page was opened from a share link: take `?s=` off the address and
  *  record the open. Never throws. */
-export function recordShareOpen(): void {
+function recordShareOpen(): void {
   try {
     const url = new URL(window.location.href);
     const code = url.searchParams.get(SHARE_PARAM);
@@ -82,7 +82,7 @@ export function recordShareOpen(): void {
 }
 
 /** One anonymous view of a Mesita place. Never throws. */
-export function recordView(placeId: string): void {
+function recordView(placeId: string): void {
   if (!isMesitaPlaceId(placeId)) return;
   try {
     void invokeEF(browserSupabase(), "consumer-activity-track", {

@@ -193,7 +193,7 @@ const EN = {
   solutions: { guests: GUEST_SOLUTIONS, places: PLACE_SOLUTIONS, modules: MODULES },
 };
 
-export type LandingWords = typeof EN;
+type LandingWords = typeof EN;
 
 const ES: LandingWords = {
   nav: {

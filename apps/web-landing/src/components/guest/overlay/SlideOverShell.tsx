@@ -52,7 +52,7 @@ function subscribeTablet(onChange: () => void) {
 }
 
 /** Is the window a tablet's width? False on the server. */
-export function useIsTablet(): boolean {
+function useIsTablet(): boolean {
   return useSyncExternalStore(
     subscribeTablet,
     () => window.matchMedia(TABLET_QUERY).matches,

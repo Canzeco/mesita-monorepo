@@ -11,7 +11,7 @@ import {
   pickVisiblePinLabels,
 } from "./map-pin-labels";
 
-export type PinLabelItem = {
+type PinLabelItem = {
   id: string;
   lat: number;
   lng: number;

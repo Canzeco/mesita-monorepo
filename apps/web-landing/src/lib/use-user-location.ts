@@ -12,7 +12,7 @@ export type Coords = { lat: number; lng: number };
  *  Services are off for the browser), it took too long (3), there is no
  *  geolocation at all, or the browser is still waiting on its "allow
  *  location?" prompt (MESITA-2616). A dropped error read as a dead button. */
-export type LocationError =
+type LocationError =
   "denied" | "unavailable" | "timeout" | "unsupported" | "pending";
 
 /** NEVER HANG ON THE PROMPT (MESITA-2616). While the browser's permission
@@ -23,7 +23,7 @@ export type LocationError =
 const STALL_MS = 5000;
 
 /** GeolocationPositionError.code → our reason. */
-export function locationErrorFromCode(code: number): LocationError {
+function locationErrorFromCode(code: number): LocationError {
   return code === 1 ? "denied" : code === 3 ? "timeout" : "unavailable";
 }
 
@@ -131,7 +131,7 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-export function sameCoords(a: Coords | null, b: Coords | null): boolean {
+function sameCoords(a: Coords | null, b: Coords | null): boolean {
   if (!a || !b) return a === b;
   return a.lat === b.lat && a.lng === b.lng;
 }
@@ -199,7 +199,7 @@ async function stallReason(): Promise<LocationError> {
 }
 
 /** The store as the hooks read it. */
-export function locationSnapshot(): {
+function locationSnapshot(): {
   coords: Coords | null;
   locating: boolean;
   settled: boolean;

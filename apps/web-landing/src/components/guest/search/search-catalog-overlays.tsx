@@ -26,7 +26,7 @@ import { RailCard, RailCardSkeleton } from "./SearchRailCard";
  *  wider, each neighbour peeking ~30px. AGAIN A BIT WIDER (MESITA-3515, Pato:
  *  "a bit wider, just a bit"): 24px in, each neighbour peeking ~18px. The carousel spans the map's full width, floating over its
  *  foot. The scroll math in SearchClient reads `railPageWidth`. */
-export const RAIL_PAGE_INSET_PX = 48;
+const RAIL_PAGE_INSET_PX = 48;
 
 /** One card page's width in px for a carousel `clientWidth` wide. */
 export function railPageWidth(clientWidth: number): number {
@@ -46,7 +46,7 @@ const RAIL_PAGE =
 export const RAIL_PAGE_SIZE = 1;
 
 /** The catalog cut into pages of RAIL_PAGE_SIZE, in order. */
-export function railPages<T>(items: T[]): T[][] {
+function railPages<T>(items: T[]): T[][] {
   const pages: T[][] = [];
   for (let i = 0; i < items.length; i += RAIL_PAGE_SIZE) {
     pages.push(items.slice(i, i + RAIL_PAGE_SIZE));
@@ -55,7 +55,7 @@ export function railPages<T>(items: T[]): T[][] {
 }
 
 /** Where the carousel floats: over the map's foot, 8px up (MESITA-2670). */
-export const RAIL_FLOAT_CLASS =
+const RAIL_FLOAT_CLASS =
   "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:bottom-5";
 
 /** Pages ahead of the places. The Add card was page 0 (MESITA-2886) and
@@ -81,7 +81,7 @@ const RAIL_SCROLLER =
  *  score sits on the photo since MESITA-2877, so nothing waits above it).
  *  search/loading.tsx draws this same row, so the route's skeleton hands
  *  over to the first load without a move. */
-export function CatalogRailSkeleton() {
+function CatalogRailSkeleton() {
   return (
     <div className={RAIL_ROW} aria-hidden>
       <div className={cn(RAIL_SCROLLER, "overflow-hidden")}>

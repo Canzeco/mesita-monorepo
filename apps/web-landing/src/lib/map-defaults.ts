@@ -112,7 +112,7 @@ export const MAP_MINIMAL_STYLES = [
 // selected pin is purple at the same r 7 (MESITA-4014).
 // The visible circle sits in a 44px pad so the hit box is a finger, not
 // the painted disk. Cursor stays default — never the pointing hand.
-export const MAP_PLACE_PIN_RADIUS = 7;
+const MAP_PLACE_PIN_RADIUS = 7;
 // Premier (amber) is this same radius (MESITA-5001, Pato: "red dot must be
 // same size as black dot or purple dot or blue dot"). It was r 9.
 // The selected (purple) pin is the plain pin's size, like the blue dot
@@ -129,7 +129,7 @@ export const MAP_SELECTED_PIN_STROKE_WEIGHT = MAP_PIN_STROKE_WEIGHT;
 
 /** SVG for the Search pin: near-invisible full pad + the coloured disk.
  *  Boost's ⚡ badge is gone (MESITA-2925): Premier is the amber disk alone. */
-export function mapPinSvg(
+function mapPinSvg(
   fillColor: string,
   strokeColor: string,
   strokeWeight: number = MAP_PIN_STROKE_WEIGHT,

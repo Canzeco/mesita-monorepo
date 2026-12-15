@@ -40,7 +40,7 @@ const RESERVED_PLACE_SEGMENTS = new Set([
 ]);
 
 /** The place's address on the web, `/place/<id or slug>`. */
-export function placeHref(idOrSlug: string): string {
+function placeHref(idOrSlug: string): string {
   return `/place/${encodeURIComponent(idOrSlug)}`;
 }
 
@@ -56,13 +56,13 @@ export function toCanonicalPlaceHrefOrNull(idOrSlug: string): string | null {
  *  consumer-place-get row for what PlaceDetail does not carry (its slug,
  *  `google_types`), which the canonical address and the structured data
  *  read (MESITA-6441). */
-export type PlaceRecord = { detail: PlaceDetail; row: Record<string, unknown> };
+type PlaceRecord = { detail: PlaceDetail; row: Record<string, unknown> };
 
 /** One place, by uuid or slug (consumer-place-get, OPEN to a visitor and
  *  verify_jwt=false). ONLY A 404 IS A GONE PLACE: it returns null. Any other
  *  failure (a 500, the network) throws to the place's error screen, so a
  *  blip never reads as a deleted place. */
-export async function fetchPlace(
+async function fetchPlace(
   idOrSlug: string,
 ): Promise<PlaceRecord | null> {
   try {
@@ -107,7 +107,7 @@ export async function readPlaceOnce(
 }
 
 /** The place's slug, when it has one that is a place address. */
-export function placeSlug(row: Record<string, unknown>): string | null {
+function placeSlug(row: Record<string, unknown>): string | null {
   const slug = typeof row.slug === "string" ? row.slug.trim() : "";
   return slug && toCanonicalPlaceHrefOrNull(slug) ? slug : null;
 }

@@ -6,11 +6,6 @@
 // places land where the silhouettes stood. A plain module: a server loading
 // frame reads these strings too.
 
-/** The grid card's buttons (MESITA-6611's canvas): 44px round pills. Reserve
- *  · Discounts and Like · Share read it, and so do their silhouettes. The
- *  phone row and Search keep CARD_BUTTON_BOX. */
-export const GRID_BUTTON_BOX = "h-11 rounded-[10px]";
-
 /** The photo (never 4:3 here, MESITA-3675): 16px corners on the outer side
  *  only, stretched to the info box's height (a square, or taller when the
  *  facts need it, MESITA-3665). */
