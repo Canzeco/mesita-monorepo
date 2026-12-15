@@ -32,7 +32,7 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
 /**
  * THE ROUND 4 FACT LINES (MESITA-6571, the R4Search board), one formatter
  * for every board row: Search's list rows (Home's wide card splits the same
- * parts in two lines since MESITA-6611, PlaceGridFacts). Line two is grey words joined by " · ", each only when the place
+ * parts in two lines, MESITA-6611, PlaceGridFacts). Line two is grey words joined by " · ", each only when the place
  * has it:
  *
  *   Taco restaurant · $ · 2.3 km

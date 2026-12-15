@@ -1,4 +1,4 @@
-// Every path in the Business app (MESITA-3103; one helper since MESITA-3141).
+// Every path in the Business app (MESITA-3103, MESITA-3141).
 // Links, router calls, redirects and Checkout return URLs build their paths
 // here, never by hand. Client-safe: no server imports.
 //
@@ -23,23 +23,20 @@ export const ACCOUNT = "/account";
 export const ADD_PLACE = "/add";
 
 // Preview is a modal on Profile (MESITA-3136). All is the one page listing
-// every product, current and future (MESITA-3238; was Soon, MESITA-3197).
+// every product, current and future (MESITA-3238).
 // Payments (MESITA-3296) holds the place's Stripe account and money switches.
 // Operations is Views · Visits · Vouchers · Gifts · Money
-// (MESITA-3301; Money was Transactions, MESITA-3308; MESITA-4487 adds the
-// ticket kinds). Visits is a page, not the MESITA-3202 log.
+// (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Visits is a page, not the MESITA-3202 log.
 // No Wallet (MESITA-3391, Pato: "wallet is for consumers, not for
-// businesses"; the MESITA-3377 mock is gone): credits are the guest's, and
+// businesses"): credits are the guest's, and
 // a place's ways to pay live on Payments.
 // No Reviews tab (MESITA-3393, Pato: "move reviews inside Profile"): the
 // reviews boxes sit under the Profile editor; /reviews redirects there.
 // Reservations (MESITA-3600, Pato: "in capabilities add Reservations, only
 // configure no or yes") holds its one switch, moved from Settings › Actions.
-// General (MESITA-4528) gathers the pages the rail no longer lists.
-// No Stories since MESITA-4766 (Instagram Stories removed); /stories
-// redirects to Offers.
-// Onboard is no tab (MESITA-6353; its flag `genesis_onboard` left in
-// MESITA-5915): its three steps are Payments' first view until the place is
+// General (MESITA-4528) gathers the pages the rail does not list.
+// No Stories (MESITA-4766); /stories redirects to Offers.
+// Onboard is no tab (MESITA-6353): its three steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
 // (`onboardGateHref`).
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag: off,

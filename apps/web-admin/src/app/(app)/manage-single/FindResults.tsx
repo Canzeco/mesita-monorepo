@@ -1,12 +1,11 @@
 "use client";
 
-// Single Place › Find › the one results table (MESITA-2124, MESITA-2181,
-// MESITA-2187, MESITA-2188). A row per place. The first column says whether
-// Mesita holds it or it is Google only — the first fact to read. Then the
-// states (Premier is a tier: Off · Pro · Max, MESITA-2925), then Views · Likes,
-// then, on a word, Google Text Search's rank. 50 rows a page
-// (MESITA-2335); no group header over the states.
-// Reviews stay off this table (MESITA-2222). The action sits at the row end.
+// Single Place › Find › the one results table. A row per place. The first
+// column says whether Mesita holds it or it is Google only — the first fact
+// to read. Then the states (Premier is a tier: Off · Premier · Max), then
+// Views · Likes, then, on a word, Google Text Search's rank. 50 rows a page;
+// no group header over the states.
+// Reviews stay off this table. The action sits at the row end.
 // Drawn once both have settled, so no row ever moves under the cursor.
 //
 // From 640px, On and Place stay pinned while the state columns scroll.
@@ -529,8 +528,8 @@ const QUICK_STATS = [
   { key: "saved", label: "Likes" },
 ] as const;
 
-/** Premier is a tier, not a yes/no (MESITA-2925, was Boost — MESITA-2809):
- *  Off · Pro · Max. Off is the normal case, so it is muted rather than
+/** Premier is a tier, not a yes/no: Off · Premier · Max (Max only for old
+ *  Max days). Off is the normal case, so it is muted rather than
  *  rose; a paid tier is green. */
 function PremierPill({ tier }: { tier: number | null | undefined }) {
   const chip = premierTierChip(tier);

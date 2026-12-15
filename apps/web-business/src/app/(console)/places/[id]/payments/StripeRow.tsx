@@ -1,7 +1,7 @@
 "use client";
 
-// The Stripe row (MESITA-5440; one component since MESITA-5597, so Payments'
-// management view and its onboarding's first step draw the same row).
+// The Stripe row (MESITA-5440): one component, so Payments' management view
+// and its onboarding's first step draw the same row (MESITA-5597).
 // The place's own Stripe account as Stripe last said it stands: the stage in
 // the owner's words and one purple button, "Connect Stripe" until the account
 // takes cards, "Open Stripe" after. The page that draws it owns the busy

@@ -5,7 +5,7 @@ import { Accent, AppListing } from "./AppListing";
 import { PhotoPage } from "./PhotoPage";
 
 // /app, THE CONSUMERS PAGE: the menus' Consumer App and the one address the
-// QR points at, drawn by AppListing since MESITA-6889. The photo page under a
+// QR points at, drawn by AppListing (MESITA-6889). The photo page under a
 // link's hand-off or a Referrals code stays here.
 
 /** The Consumers page. Under a link's hand-off or a Referrals code

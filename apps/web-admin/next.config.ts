@@ -16,8 +16,8 @@ function packageAlias(name: string): string {
   return `./${relative}`;
 }
 
-// Security headers on every response (MESITA-5970), the full policy enforced
-// since MESITA-6059. The console is never framed. Origins: Supabase (auth,
+// Security headers on every response (MESITA-5970), the full policy enforced.
+// The console is never framed. Origins: Supabase (auth,
 // Edge Functions, Realtime), photos from any HTTPS host, the place profile's
 // Google Maps embed, and the Maps JavaScript API on Manage multiple's map
 // (Google's published CSP list: scripts, tiles, fonts and a blob: worker).
@@ -71,8 +71,8 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    // Discovery is ONE page since MESITA-2327. Every retired subpage, and the
-    // Memo editor before them, lands on it in one hop.
+    // Discovery is ONE page (MESITA-2327). Every old subpage URL, and the Memo
+    // editor's, lands on it in one hop so bookmarks keep working.
     const retired = [
       "/memo-config",
       "/filters-config/modes",

@@ -55,7 +55,7 @@ export default async function PaymentsPage({
       ) : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {!payments.ok ? (
-        // A failed read (MESITA-5795; the kit's LoadFailed since MESITA-5811).
+        // A failed read: the kit's LoadFailed (MESITA-5795).
         <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
       ) : onboarded === false && stripeView ? (
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />

@@ -8,7 +8,7 @@ import { BidsPanel } from "./BidsPanel";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bids" };
 
-// Bids (MESITA-6544; its own menu row since MESITA-6781): guests' live bids for
+// Bids (MESITA-6544; its own menu row): guests' live bids for
 // credits at this place, and Accept. Behind the `bids` flag: off, this address is a
 // 404 like any unknown one (and the menu has no row). Any member reads it
 // (business-bid-list); Accept is the owner's, an editor's or Mesita staff's

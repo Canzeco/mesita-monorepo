@@ -7,7 +7,7 @@ import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import type { AppLanguage } from "@/i18n/language";
 import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 
-// /pricing (MESITA-6470, pricing plan step 8; one Premier since MESITA-6696): Standard and
+// /pricing (MESITA-6470; one Premier, MESITA-6696): Standard and
 // Premier in en, es-MX and pt-BR, and the rules a buyer must read before
 // paying. Every line says what the code does TODAY (docs/premier/, docs/pricing/):
 //

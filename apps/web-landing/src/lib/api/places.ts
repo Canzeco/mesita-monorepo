@@ -5,7 +5,7 @@
 // components/guest/search/catalog-api.ts, which goes through invokeEF,
 // never the database.
 
-/** Home's likes preview (MESITA-5226; named since MESITA-5687): the server's
+/** Home's likes preview (MESITA-5226, MESITA-5687): the server's
  *  top three likers in its order, the stored total, and the first name of the
  *  first face. A face is the photo, else its initials. `sex` and `age` still
  *  ride the wire; the bar does not draw them. No id, no other name. */
@@ -30,9 +30,9 @@ export type Place = {
    *  MESITA-2154)? Absent on an older payload, where `enriched_at` alone
    *  answers, never `content_state`. */
   enriched?: boolean | null;
-  /** Mesita Premier (MESITA-2925, the paid tier since MESITA-2789):
-   *  `places.boost_tier`, 0 none · 1 2X · 2 5X. Above 0 the name
-   *  wears "Premier 2X" and the pin is red. Absent on an older payload
+  /** Mesita Premier, the paid tier: `places.boost_tier`, 0 none ·
+   *  1 Premier · 2 Max (old Max days only). Above 0 the card wears the
+   *  Promoted pill (PremierPill) and the pin is amber. Absent on an older payload
    *  reads as not Premier. */
   boost_tier?: number | null;
   id: string;
@@ -69,10 +69,8 @@ export type Place = {
 
   // ── Overview parity (optional) ────────────────────────────────────
   //
-  // The catalog cards used to show only what's strictly on the
-  // places row (name, category, price_level, closes_at).
-  // The "all info on the card too" checkpoint widens that to
-  // mirror the place-detail overview grid. Every field below is
+  // Beyond the places row (name, category, price_level, closes_at),
+  // the catalog cards mirror the place-detail overview grid. Every field below is
   // optional because the list-catalog / list-places EFs don't return
   // them yet — the card hides cells when the field is null/undefined,
   // so the contract degrades cleanly until the EF starts populating
@@ -162,7 +160,6 @@ export type AreaDiagnostics = {
     active: 1;
     ready: 1 | null;
     reviews: 1 | null;
-    // `popularity` (the Area floor gate) retired in MESITA-3086.
   };
   signals: { proximity: number | null; popularity: number | null };
   /** Where the card came from; diagnostics and events only. `selected`

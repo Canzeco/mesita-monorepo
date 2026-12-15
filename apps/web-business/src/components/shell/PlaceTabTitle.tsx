@@ -1,6 +1,6 @@
 "use client";
 
-// The open place page's header (MESITA-3151; the band since MESITA-3232): its
+// The open place page's header (MESITA-3151; the band, MESITA-3232): its
 // name and one line. The place's name and your role are in the side menu.
 
 import { usePlaceTab } from "@/lib/place-tab";

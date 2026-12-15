@@ -1,15 +1,15 @@
 "use client";
 
 // Monitor › Customers (MESITA-4538, Pato: "it counts the people and how much
-// you owe them"; a table since MESITA-4682, Pato: "THE CUSTOMERS PAGE CAN DO
+// you owe them"; a table, MESITA-4682, Pato: "THE CUSTOMERS PAGE CAN DO
 // BE A TABLE"). One line on top, then one row per guest who saved the place,
 // visited, paid, bought or holds credit here (gifted credit too): Saved ·
 // Visits · Spent · Credit · Vouchers · Last seen. A click on a guest opens
 // their modal (MESITA-5379): the same figures, and buttons to their Visits,
 // Vouchers, Views, Gifts and Payments. Since MESITA-6549 the card is the
 // Monitor pattern: title and count on top, "Showing N of M" and Older at the
-// bottom; You owe is one of the page's four numbers. Below `lg` (MESITA-6550;
-// `md` and its own row since MESITA-5776) MonitorTable draws each guest as one
+// bottom; You owe is one of the page's four numbers. Below `lg` (MESITA-6550)
+// MonitorTable draws each guest as one
 // row of the card, as on every Monitor page: name, #code and last seen on the
 // left, the credit they hold on the right, the rest as lines under it.
 

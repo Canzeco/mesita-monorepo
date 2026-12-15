@@ -768,7 +768,7 @@ export type PaymentKey =
 /** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
  *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
  *  from an older server. */
-/** `voucher_welcome` is no switch since MESITA-6514 (business-payment-set
+/** `voucher_welcome` is no switch (MESITA-6514; business-payment-set
  *  refuses it, On or Off); the server still answers it, always false. */
 export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: boolean; admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
@@ -1133,7 +1133,7 @@ export async function receiveGuestCash(placeId: string, attemptId: string, amoun
 
 /** One switch a call: a way to pay or one voucher; returns every switch as it
  *  now stands (MESITA-5134: each `voucher_*` offer is its own key;
- *  `loyalty_cards`, Cashback, is refused since MESITA-5145). Turning an offer on needs the
+ *  `loyalty_cards`, Cashback, is refused, MESITA-5145). Turning an offer on needs the
  *  credits agreement at the current version (409 `needs_contract`) and
  *  Stripe charging (409 `needs_stripe`); off is always allowed. A refusal
  *  carries its code; 500 `internal` (or no answer, code null) means the

@@ -6,11 +6,10 @@
 //   CREATE runs 0–8, the whole pipeline (MESITA-6926).
 //   REBUILD (flow id `enrich`) runs 1–8 again, only on places with no owner.
 //
-// THE NUMBER IS THE LADDER'S, NOT THE FLOW'S. This file used to number each
-// flow from 1 by position, so `details` was chip 3 on Create and chip 2 on
-// Enrich — two answers to "which step is this", and a third ladder beside the
-// two in §8.4. Numbers now come from `CRENUP_STEPS`, the shared vocabulary,
-// so a reorder there moves these chips and cannot desync.
+// THE NUMBER IS THE LADDER'S, NOT THE FLOW'S. Numbering each flow from 1 by
+// position would give one step two numbers across flows. Numbers come from
+// `CRENUP_STEPS`, the shared vocabulary, so a reorder there moves these chips
+// and cannot desync.
 //
 // Chips are short jump labels. On Creation each step is a row of the
 // pipeline's step list (id f-<key>), which links on to its settings group;

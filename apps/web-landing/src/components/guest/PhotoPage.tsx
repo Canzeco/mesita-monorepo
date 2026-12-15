@@ -50,7 +50,7 @@ export function PhotoPage({
   /** Where the photo's crop centres (Tailwind object-position classes). */
   photoPosition?: string;
   title: ReactNode;
-  /** Optional since MESITA-6858: /app says one sentence, no line. */
+  /** Optional: /app says one sentence, no line (MESITA-6858). */
   line?: string;
   /** The note while no store is live. */
   soon: string;

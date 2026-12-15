@@ -2,8 +2,8 @@ import { CompassIcon } from "@phosphor-icons/react/dist/ssr";
 
 // Discovery — ONE sidebar entry, ONE page (MESITA-2327): seven cards under a
 // jump row (Score overlay, Lanes, Timing periods, Feeds, Map, Search bars,
-// Social), no subpages. The prefix is frozen: /filters-config. Every retired subpage
-// (Modes, Signals, Sources, Matrix, Catalog, Chat, modules) redirects here
+// Social), no subpages. The prefix is frozen: /filters-config. Every old subpage
+// URL (Modes, Signals, Sources, Matrix, Catalog, Chat, modules) redirects here
 // in one hop (next.config.ts).
 export const FILTERS_PARENT = {
   href: "/filters-config",

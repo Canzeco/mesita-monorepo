@@ -6,9 +6,8 @@ import { useCallback, useEffect, useRef } from "react";
 // tablet's slide-over (MESITA-6442): only this hook and its two helpers.
 // LocalSheet, LocalDialog and the MobileFrame portal stayed behind.
 //
-// Focus in, focus back (MESITA-2939). Opening an overlay used to leave
-// keyboard and screen-reader focus on the control behind the scrim; closing
-// one dropped it on <body>. On open: remember what had focus, and once the
+// Focus in, focus back (MESITA-2939): focus never stays on the control behind
+// the scrim, and closing never drops it on <body>. On open: remember what had focus, and once the
 // panel mounts move focus to its first actionable control, or to the panel
 // itself. A text field is never the first stop: focusing it pops the phone
 // keyboard over a sheet the guest has not read yet, so the panel takes focus

@@ -5,8 +5,7 @@ import { guestAppLink } from "@/lib/app-return";
 
 // EVERY OTHER OLD GUEST ADDRESS, WITH GUEST_WEB ON (MESITA-6439). Off, the
 // proxy (src/proxy.ts) answers each guest root with the "Open Mesita" page
-// before this route, and the (guest) layout 404s anything else, as the
-// [...path] route handler did since MESITA-6289. On:
+// before this route, and the (guest) layout 404s anything else. On:
 //
 //   /wallet/gift/<t>   307 to /g/<t>, the gift's own page (the old web's
 //                      gift address)

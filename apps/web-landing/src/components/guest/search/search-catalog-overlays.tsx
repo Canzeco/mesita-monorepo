@@ -78,7 +78,7 @@ const RAIL_SCROLLER =
  *  similar to the page you are loading, like the sizes"): the loaded row's
  *  own shape, the first page centred and
  *  the next one peeking at the right edge, each card RailCard's face (the
- *  score sits on the photo since MESITA-2877, so nothing waits above it).
+ *  score sits on the photo, so nothing waits above it).
  *  search/loading.tsx draws this same row, so the route's skeleton hands
  *  over to the first load without a move. */
 function CatalogRailSkeleton() {

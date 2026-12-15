@@ -1,6 +1,6 @@
 "use client";
 
-// Discovery: ONE page (MESITA-2327). Numbers first since MESITA-4694 (Pato:
+// Discovery: ONE page (MESITA-2327). Numbers first (MESITA-4694, Pato:
 // "make it cleaner … simpler"): every card shows its numbers, one short line
 // of help per field, a status line and Save; anything longer sits in a closed
 // "How it works" at the card's foot. Seven cards, in render order (page.tsx):
@@ -13,7 +13,7 @@
 //   Map                 reload timing → two `map` keys
 //   Search bars         the guest bar and the Admin & Business bar, one Save
 //   Social              Home › Social's length and order, and the likes ranking → `social`
-//   (How ranking works is the FAQs' first questions since MESITA-5280.)
+//   (How ranking works is the FAQs' first questions, MESITA-5280.)
 //
 // Each card saves only its own slices (BOX_SLICES, pinned by actions.test.ts),
 // so two cards can never overwrite each other. Every save carries the stamp
@@ -621,8 +621,8 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
 
 // 3 ─ Feeds ────────────────────────────────────────────────────────────────
 //
-// What a guest sees (MESITA-5151, MESITA-5162). One card since MESITA-5172
-// (Pato: "make a better design for this stupid feed"): one line of shared
+// What a guest sees (MESITA-5151, MESITA-5162). One card (MESITA-5172,
+// Pato: "make a better design for this stupid feed"): one line of shared
 // numbers (each lane's places per round, the places between ads), then a row
 // per feed with a strip of its first screen, lane by lane, ads in red. The
 // rows come from the one feed definition the Edge Functions weave from
@@ -650,7 +650,7 @@ function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
 type Slot = "places" | "nearby" | "popular" | "map" | "ad";
 
 /** The first screen's slots in order (MESITA-5172): the organic lanes'
- *  places interleaved one from each (one lane per feed since MESITA-5181), one
+ *  places interleaved one from each (one lane per feed), one
  *  ad after every `adEvery` organic places, at most Premier's round — the
  *  shape `weaveLanes` gives the first weave. Which places fill them is the
  *  reload's shuffle; the shape is fixed. */
@@ -908,7 +908,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
 
 // Social ───────────────────────────────────────────────────────────────
 // Home › Social's length (MESITA-4572) and how a place's likers are ranked
-// for the Home preview (MESITA-5588; edited here since MESITA-5693, Pato:
+// for the Home preview (MESITA-5588; edited here, MESITA-5693, Pato:
 // the box states how likes are ranked and lets him change the parameters).
 // One Save sends `social` whole; the server merges it and refuses a likes
 // parameter outside its bounds.

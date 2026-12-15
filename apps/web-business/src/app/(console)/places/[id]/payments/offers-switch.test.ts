@@ -1,5 +1,5 @@
 // Money (MESITA-5134): the rates are Mesita's, fixed for every place; each
-// offer (Small, Medium, Big; Cashback off since MESITA-5145, Welcome since MESITA-6212) is its own switch, one key a
+// offer (Small and Big; no Cashback, MESITA-5145; no Welcome, MESITA-6212) is its own switch, one key a
 // call, and no number on this page can be edited. Under the MVP test rule:
 // unwanted money writes.
 // MESITA-6029: the panel's decisions live in @/lib/offers-switch and are

@@ -12,7 +12,7 @@ import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 import { businessClaimHref, placeUpgradePath } from "./place-links";
 
-// THE THREE DOTS (MESITA-4621; on the web since MESITA-6437): Upgrade to
+// THE THREE DOTS (MESITA-4621): Upgrade to
 // Premier, Claim this business, and Cancel. Both rows always show
 // (MESITA-6904, Pato 2026-12-14: the profile already exists, so upgrading and
 // claiming are two different things): the web has no session, so the place

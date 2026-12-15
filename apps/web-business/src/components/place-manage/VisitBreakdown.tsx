@@ -1,4 +1,4 @@
-// A visit's modal body (MESITA-5379; its own file since MESITA-5799, so a test
+// A visit's modal body (MESITA-5379; its own file so a test
 // can render it): the bill's breakdown, every part
 // the server sent; a zero part reads "—", except Cashback earned, which has
 // no line on a visit that earned none (MESITA-6065). A cancelled visit says why, and the

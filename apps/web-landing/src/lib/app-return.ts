@@ -97,7 +97,7 @@ const GUEST_ROOTS = new Set([
 ]);
 
 // THE GUEST WEB TAKES ROOTS BACK (MESITA-6431). With GUEST_WEB on, a root
-// whose page the web draws itself is no longer sent to the app: `sign` (the
+// whose page the web draws itself is not sent to the app: `sign` (the
 // (guest) [...path] page answers /sign with a 307 to /app), `home` and
 // `search` (the proxy sends both to `/`, Discover), `place` (/place/<id> is
 // the place's own page; a bare /place is this site's 404). `g` stays: the

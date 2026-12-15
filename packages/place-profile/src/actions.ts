@@ -72,8 +72,7 @@ export type PlaceActions = {
   reservation?: { weekday: string; date: string; time: string; confirmed: boolean; onOpen: () => void } | null;
   onOpenMenu?: (menu: PlaceMenuItem) => void;
   onOpenLink?: (url: string) => void;
-  /** The Offers page's Pay (MESITA-3303; a basket since MESITA-3841; in the
-   *  page since MESITA-4065): pays the guest's selection with the card the
+  /** The Offers page's Pay: pays the guest's selection with the card the
    *  page drew as selected, one charge for all, on the place's account. No
    *  second sheet. `cardId` null: no usable card, the host opens its card
    *  sheet. Absent, the button is inert (the Business preview). Resolves with how

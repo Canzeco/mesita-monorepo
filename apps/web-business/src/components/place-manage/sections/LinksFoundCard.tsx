@@ -1,6 +1,6 @@
 "use client";
 
-// Links Found (MESITA-4551, was Reviews States, MESITA-2190): one row per
+// Links Found (MESITA-4551): one row per
 // source, true when the place has it. Google, Instagram and Facebook read
 // the resolved flags the payload carries; Foursquare is true once a place
 // is linked by Foursquare's own search (MESITA-4544, MESITA-4552), never by

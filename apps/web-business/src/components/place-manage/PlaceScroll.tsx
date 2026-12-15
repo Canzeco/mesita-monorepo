@@ -7,8 +7,8 @@ import { MONITOR_TABS, type PlaceTab } from "@/lib/routes";
 
 const WIDE: readonly PlaceTab[] = ["profile", "admin", "general", "bids", "premier", "payments"];
 
-// The profile editor stays mounted on every tab. Leaving /profile used to
-// unmount it, and the section cleanup wiped the draft. Off Profile the form
+// The profile editor stays mounted on every tab. Unmounting it on leaving
+// /profile would let the section cleanup wipe the draft. Off Profile the form
 // is hidden and inert so it cannot take focus.
 // `staff` reaches the Google Reviews card at the foot of the editor.
 // `readOnly` (MESITA-6944): a viewer sees the profile with every control

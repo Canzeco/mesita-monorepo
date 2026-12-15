@@ -8,9 +8,8 @@ import { usePlaceContext } from "./PlaceContext";
 /**
  * The page's ONE save.
  *
- * It replaces the per-card SaveBars that used to sit inside Basics, Hours,
- * Channels, Photos, Menus, Orders and Reservations — seven footers asking the
- * same question, each answerable only by finding the amber dot inside the card
+ * No card has its own SaveBar: per-card footers would ask the same question
+ * many times, each answerable only by finding the amber dot inside the card
  * you happened to edit. Here the answer is one line, in one place, and it names
  * WHICH boxes are unsaved rather than just asserting that something is.
  *

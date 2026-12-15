@@ -566,7 +566,7 @@ export function CreditLinesClient({
       );
     }
     // The limit is in the place's currency. A line signed in another currency
-    // no longer counts toward it, so ending one subtracts nothing.
+    // does not count toward it, so ending one subtracts nothing.
     const sameCurrency = l.currency === l.place_currency;
     const after = (l.limit_cents ?? 0) - l.local_cents;
     return (

@@ -24,8 +24,8 @@ const SUPABASE_ORIGIN = new URL(
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yjalywfzdelacdzccpgb.supabase.co",
 ).origin;
 
-// Security headers on every response (MESITA-5970), the full policy enforced
-// since MESITA-6059. The page may only be framed by itself. It talks to the
+// Security headers on every response (MESITA-5970), the full policy enforced.
+// The page may only be framed by itself. It talks to the
 // Supabase project for the guest reads (MESITA-6434).
 // Scripts keep 'unsafe-inline': there is no per-request nonce for Next's
 // inline bootstrap. Home's pin step (MESITA-6436) and Search (MESITA-6438)

@@ -10,7 +10,7 @@ import { useT } from "@/i18n/useT";
 // card or be illustrative"). A gift's red and gold (MESITA-4352, Pato: "why
 // white?? use standard red and yellow gift colors"): a red face wrapped in
 // one gold ribbon down its right third and one across its middle, a gold bow
-// where they cross. Deep and quiet since MESITA-4371 (Pato: "use a bit less
+// where they cross. Deep and quiet (MESITA-4371, Pato: "use a bit less
 // repulsive colors for the gift card"; picked A of four): a wine face and a
 // champagne-gold ribbon, not Tailwind's bright red and amber. The place's photo and name sit
 // above the ribbon, the amount and "Gift Card" under it, clear of the band.

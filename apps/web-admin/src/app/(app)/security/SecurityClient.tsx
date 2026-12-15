@@ -7,7 +7,7 @@
 // against the version the page read, and a 409 asks for a reload. Under the
 // limits, the latest hits (as many as the server says). Suspension stays as the strictest limit, with
 // Reinstate (MESITA-4899). Closed tickets show only while there are some: no
-// waiter codes close tickets since MESITA-5464.
+// waiter code closes a ticket (MESITA-5464).
 //
 // Design pass (MESITA-5725), look only: each limit is one row at every width, its columns lined up from lg
 // (name and window, the number with its unit "per 1 hour", the switch with On

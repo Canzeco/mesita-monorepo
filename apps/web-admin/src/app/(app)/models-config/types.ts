@@ -120,7 +120,7 @@ const TIER_PRICE: Record<"writing" | "photos", string> = {
   photos: `~${money(COST_RATES.visionEfficient * 100, "USD", { digits: 4 })} per photo`,
 };
 
-/** The model a tier row runs and what it costs (one tier since MESITA-3966).
+/** The model a tier row runs and what it costs (one tier, MESITA-3966).
  *  `model` is the saved models_config.enricher.model, which every Enricher
  *  step runs (MESITA-6529); the rate card prices only the default model, so
  *  another one shows without a price rather than the default's. */

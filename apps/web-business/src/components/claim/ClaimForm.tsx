@@ -1,6 +1,6 @@
 "use client";
 
-// "This is my place" (MESITA-3103; works since MESITA-3127). Two ways in:
+// "This is my place" (MESITA-3103). Two ways in:
 //   1. Get a call at the place — when the listing has a phone. A Twilio call
 //      to that phone says a 6-digit code; the right code makes you run the
 //      place at once (business-place-code-call → -check-place-code).

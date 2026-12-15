@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 // THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
-// on the map's top left since MESITA-6571 (the Round 4 board R4Search), a
+// on the map's top left (MESITA-6571, the Round 4 board R4Search), a
 // 40px dark pill (#141414, white words and icons, MESITA-6613, like the
 // phone app's): a pin, the city ("Monterrey" by default, the page's
 // `label`), a chevron. It opens a panel with a tab per
@@ -175,7 +175,7 @@ function CitiesPanel({
     // title or sub-line; underlined continent tabs, the chosen city bold with
     // a check. The country dots and the city icon circles stay (MESITA-6670,
     // Pato: "keep the icons for the countries too"). The Design canvas's
-    // look since MESITA-6949: a white sheet, continent tabs as pills (wine
+    // look (MESITA-6949): a white sheet, continent tabs as pills (wine
     // when chosen); the modal adds the title, the line and a round close.
     <section
       role="dialog"

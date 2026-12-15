@@ -29,8 +29,8 @@
 // OPERATING is Google's, not ours (MESITA-1239). It answers "does this business
 // still exist and trade", which is a different question from Disabled ("can a
 // guest reach it on Mesita") — a place can be OPERATIONAL in Google and
-// disabled here, or enabled here and long dead. Since MESITA-4233 (Pato,
-// 2026-11-17) Pulsing off IS a gate, one way: Google's CLOSED_* disables the
+// disabled here, or enabled here and long dead. Pulsing off IS a gate
+// (MESITA-4233, Pato, 2026-11-17), one way: Google's CLOSED_* disables the
 // place in the database (trigger pulsing_off_disables_the_place); Google
 // saying OPERATIONAL again does not re-enable it — Enable is the operator's.
 //
@@ -38,13 +38,10 @@
 // State, and CRENUP names something else entirely: the enrichment machinery.
 // One word, one meaning.
 //
-// It used to be Status, which collided with the old `projects.status`
-// (lead/active/paused/archived) — and the collision was handled by each row's
-// detail line naming the column value rather than by renaming the box. That
-// compromise is over: the house word is STATE, and `status` survives only
-// inside a payload we did not author (HTTP, Stripe, Google). MESITA-1542
-// renamed the columns too, so `place.state` / `content_state` /
-// `business_state` below mirror the schema exactly — one word, one meaning.
+// The house word is STATE: the wire and this code say `place.state` /
+// `content_state` / `business_state`. `status` survives only inside a payload
+// we did not author (HTTP, Stripe, Google) and in database column names
+// (docs/atlas/place-states.md).
 
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import type { AdminPlace } from "../actions";
@@ -139,9 +136,8 @@ export function StateCard({ place }: { place: AdminPlace }) {
   const enrichedDetail = enriched
     ? "A build completed" + (enrichedAt ? ` ${enrichedAt}.` : ".")
     : "No build has completed: the place shows its quick profile. Rebuild runs it again.";
-  // Premier (MESITA-2925, was Boost — MESITA-2789, shown here since
-  // MESITA-2795): paid visibility guests bought, read off `places.boost_tier`
-  // (1 · 2 = Pro · Max). Read-only: payers manage it in the consumer
+  // Premier: paid visibility guests bought, read off `places.boost_tier`
+  // (1 · 2 = Premier · Max, Max only for old Max days). Read-only: payers manage it in the consumer
   // app; the Premier view lists them.
   const premierTier =
     typeof place.boost_tier === "number" ? place.boost_tier : null;

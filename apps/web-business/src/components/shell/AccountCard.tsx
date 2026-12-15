@@ -16,7 +16,7 @@ import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
 // sentences come from the console's catalogs (MESITA-5825); the Sign out
 // button stays English in every language.
 //
-// Settings rows since MESITA-6781: the email with Sign out, then Language.
+// Settings rows (MESITA-6781): the email with Sign out, then Language.
 export function AccountCard({ email, children }: { email: string | null; children?: React.ReactNode }) {
   const t = useT();
   return (

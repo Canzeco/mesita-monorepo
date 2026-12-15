@@ -1,45 +1,35 @@
 // State — two boxes (Pato, 2026-08-25 · Profile States + Enrichment Steps, 2026-10-13).
 //
-//   PROFILE STATES  One box (Pato, 2026-10-13, MESITA-2176; Requested
-//                 dropped MESITA-2735 / discovery overhaul uc1b; Selected
-//                 died MESITA-2925; renamed MESITA-6926, web-admin's list):
+//   PROFILE STATES  One box (web-admin's list, MESITA-6926):
 //                 Building · Pulsing (Google active) · Rebuilding · Built ·
-//                 Premier · Disabled. Building is places.state = building
+//                 Premier · Disabled. Building is places.status = building
 //                 (bad when true); Rebuilding a live run (content_state =
 //                 generating, wire key `enriching`); Built enriched_at set
 //                 (wire key `enriched`).
 //   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Liked — unique
 //                 members from place_activity. No request count.
-//                 Premier (MESITA-2925, was Boost) is a tier, not a bool —
-//                 the paid `places.boost_tier`; see `premierTierChip`.
-//                 All are bools (`true` / `false`). Disabled is the
-//                 operator's off switch (places.state is not active), the
-//                 old Listed turned over: `true` is the warning.
-//
-//                 The MVP First Stage cut the commercial facts: Verified
-//                 (MESITA-2106), then Owned · Partnered · Rewards · Mesita
-//                 Pay · Mesita Credits (MESITA-2115). Nobody holds, proves,
-//                 pays or redeems yet.
-//                 They came back as PLACE STATES (MESITA-3588, docs/atlas/place-states.md):
-//                 what the business decides — Owned ·
-//                 Stripe Account · Reservations · Cash Payments ·
-//                 Mesita Payments · Mesita Prepayments, with
-//                 Loyalty Cards (never "Mesita Credits": credits are the
-//                 place's debt). Drawn by PlaceStatesCard / place-states.ts.
+//                 Premier is a tier, not a bool — the paid
+//                 `places.boost_tier`; see `premierTierChip`.
+//                 The rest are bools (`true` / `false`). Disabled is the
+//                 operator's off switch (places.status is not active):
+//                 `true` is the warning.
+//   PLACE STATES  What the business decides (MESITA-3588,
+//                 docs/atlas/place-states.md): Owned · Stripe Account ·
+//                 Reservations · Credit Account · Pay Bill · Vouchers
+//                 (never "Mesita Credits": credits are the place's debt).
+//                 Drawn by PlaceStatesCard / place-states.ts.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
 //                 8. Vectors Enriched, each a bool (called or not).
 //                 Seed is Create-only and is not a step on this box.
-//                 Details, Description and Vectors also run on Create;
-//                 the "Enriched" suffix is the Enrich pass of that function.
 //                 The stored key of function 8 stays `embedding`.
 //
 // Repeating the row name on the chip is redundant. Built is the
-// last-completed build. Since MESITA-2027 there
-// is ONE ladder: Create runs 0, 1, 7, 8; Enrich runs 1–8 (one Enrich,
-// MESITA-2799), one Render task per place, and its write stamps each
-// step (MESITA-2420). Enrichment Steps prints the Enrich pass only (1–8),
-// each named "X Enriched". Seed stays step 0 in the ladder and off that box.
-// Wire key `seeded` stays; the row existing IS the seed.
+// last-completed build. There is ONE ladder (MESITA-2027): Create runs 0–8,
+// the whole pipeline (MESITA-6926); Rebuild (flow id `enrich`) runs 1–8, one
+// Render task per place, and its write stamps each step (MESITA-2420).
+// Enrichment Steps prints the Rebuild pass only (1–8), each named
+// "X Enriched". Seed stays step 0 in the ladder and off that box. Wire key
+// `seeded` stays; the row existing IS the seed.
 //
 // A NOTE ON THE WORD `STEP`. These are the LADDER's steps — what an operator
 // is told ran. The pipeline's own stages (S1…S8 inside the three Enricher
@@ -49,10 +39,9 @@
 // schedule; steps are a report. Nothing matches on the S-number.
 //
 // Step 8 was renamed `semantic` → `embedding` (§8.4); stored blobs and event
-// payloads may still say `semantic` — readers fold, never rewrite. `pulse`
-// (a subprocess of Details since MESITA-2027) and `menu` (operator input the
-// Enricher never derived) were steps until then and are ignored on read,
-// never folded.
+// payloads may still say `semantic` — readers fold, never rewrite. A stored
+// `pulse` (a subprocess of Details) or `menu` (operator input, not an
+// Enricher step) is ignored on read, never folded.
 
 type StateBoolChip = "true" | "false" | "?" | "…";
 
@@ -65,9 +54,9 @@ export function stateBoolChip(
   return value ? "true" : "false";
 }
 
-/** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
- *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 · 3 reads
- *  Off · Pro · Max (never a multiplier, MESITA-6389). */
+/** Premier tier chip: Premier is a tier, not a yes/no — `places.boost_tier`
+ *  0 · 1 · 2 reads Off · Premier · Max (Max only for old Max days; never a
+ *  multiplier, MESITA-6389). */
 const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
 
 export function premierTierChip(tier: number | null | undefined): string {

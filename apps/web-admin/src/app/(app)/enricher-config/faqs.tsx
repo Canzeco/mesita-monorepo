@@ -90,8 +90,7 @@ export const CREATION_FAQS: readonly Faq[] = [
   },
 ];
 
-// Updation's boxes keep their controls; what they used to explain in place
-// lives here (MESITA-5324, Pato: "move a lot of the explanations to the FAQs").
+// Updation's boxes keep their controls; their explanations live here (MESITA-5324, Pato: "move a lot of the explanations to the FAQs").
 // MESITA-6926: Pato asked for clear answers on how the three levels differ.
 export const UPDATION_FAQS: readonly Faq[] = [
   {

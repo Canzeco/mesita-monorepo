@@ -1,6 +1,6 @@
 "use client";
 
-// The Reservations switch (MESITA-2786/2787; its own page since MESITA-3600).
+// The Reservations switch (MESITA-2786/2787), General's Reservations card.
 // It saves the moment it flips, as the operator's answer, so a later Enrich
 // cannot reopen or close bookings (reservationsPatch). No "Mesita" prefix
 // (MESITA-3588: the booking is between the guest and the place). Under it the

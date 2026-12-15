@@ -1,7 +1,7 @@
 "use client";
 
-// Credit › the lines (MESITA-5432; Credit page since MESITA-5460; always
-// open since MESITA-5465, Pato: "you have a lot of space more"): the live
+// Credit › the lines (MESITA-5432; always open, MESITA-5465, Pato: "you have
+// a lot of space more"): the live
 // lines (oldest first) and their history. A line opens its rate, terms and
 // disclosed fee range. A pending request shows only on the Credit line row.
 //

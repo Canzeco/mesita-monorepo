@@ -69,7 +69,7 @@ export function SectionStrip({ view }: { view: CrenupView }) {
 
   return (
     // STICKY, NOT FIXED. `fixed` resolves against the window, so this strip
-    // used to lie across the whole viewport: under the mobile topbar (which
+    // would lie across the whole viewport: under the mobile topbar (which
     // outranks it at z-30, hiding the strip outright) and over the desktop
     // rail. A zero-height sticky wrapper pins it to the top of the scrolling
     // main column instead — correct on both — while the bar inside stays

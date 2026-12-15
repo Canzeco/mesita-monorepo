@@ -74,8 +74,8 @@ export type PlaceHit = {
   enriched: boolean;
   /** When the last Enrich run completed; null for a Created place. */
   enriched_at: string | null;
-  /** Premier (MESITA-2925, was Boost — MESITA-2809): the paid tier,
-   *  0 · 1 · 2 = Off · Pro · Max. Null when the payload does not
+  /** Premier: the paid tier, 0 · 1 · 2 = Off · Premier · Max (Max only for
+   *  old Max days). Null when the payload does not
    *  carry it. */
   boost_tier?: number | null;
   /** Reservations (docs/atlas/place-states.md): the guest Reserve CTA's switch; null = not
@@ -237,8 +237,8 @@ async function setPlaceListed(
   return { ok: true, data: true };
 }
 
-// Verified and Partnered are read-only here (MESITA-1664); their write doors
-// were retired with the business console (MESITA-2090). Google's business
+// Verified and Partnered are read-only here (MESITA-1664): this console has no
+// write door for them. Google's business
 // status is display-only. Disable is the operator write
 // (admin-place-listed-set).
 

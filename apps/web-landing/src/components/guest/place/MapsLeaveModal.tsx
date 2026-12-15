@@ -5,7 +5,7 @@ import { GHOST, IconTile, PRIMARY_INK } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 
-// MAPS ASKS FIRST (MESITA-4448, on the web since MESITA-6437): the place
+// MAPS ASKS FIRST (MESITA-4448): the place
 // screen's Maps tile and its address open Google Maps in a new tab; this says
 // so first. Open Google Maps opens it; Not now stays.
 

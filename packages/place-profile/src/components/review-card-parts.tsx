@@ -2,8 +2,8 @@ import { Star } from "lucide-react";
 import { cn } from "../lib/cn";
 
 // Google's yellow for the earned stars, a pale grey for the rest (Pato,
-// MESITA-2916: "use yellow here ... all gray just feels weird"). The empty
-// stars used to have no fill at all, so a 1★ review drew one star and a gap.
+// MESITA-2916: "use yellow here ... all gray just feels weird"). Every empty
+// star is filled grey, so a 1★ review still draws five stars, never a gap.
 export function StarRow({ rating }: { rating: number }) {
   return (
     <div

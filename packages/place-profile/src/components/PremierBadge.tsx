@@ -2,11 +2,9 @@ import { cn } from "../lib/cn";
 import { premierLabel, PROMOTED_LABEL } from "../premier";
 
 // THE PREMIER MARK: the rosette right after a place's name, then the small
-// word "Promoted" (MESITA-6389, Pato 2026-12-08; it was "Ad", and before
-// that the level "Premier 2X · 5X"). It draws for every Premier place
-// (`boost_tier` 1..2, Pro or Max) and never names a level or a multiplier.
-// It is the place's one mark: the grey "Boosted" text and the Selected check
-// are gone. Display only; it is never a button.
+// word "Promoted" (MESITA-6389, Pato 2026-12-08). It draws for every Premier
+// place (`boost_tier` 1..2, Premier or Max) and never names a level or a
+// multiplier. It is the place's one mark. Display only; it is never a button.
 //
 // The rosette IS the classic Twitter verified badge in red (Pato,
 // MESITA-2865), 20px after the name (MESITA-2628).

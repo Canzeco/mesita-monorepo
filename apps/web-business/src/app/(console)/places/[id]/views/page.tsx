@@ -11,9 +11,8 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Views" };
 
-// Views (MESITA-3206; one list since MESITA-4538, Pato: "REMOVE THE STUPID
-// ANALYTICS … JUST DISPLAY LISTS"): who viewed, liked and shared, newest
-// first. ?customer=<key> shows one guest's views. Analytics came back on top
+// Views (MESITA-3206; one list, MESITA-4538): who viewed, liked and shared,
+// newest first. ?customer=<key> shows one guest's views. Analytics on top
 // (MESITA-4675, Pato: "do add analytics at the top"), computed from the raw
 // events on every load; hidden while one guest is filtered. A summary that
 // fails to load while the list loads says so in one quiet line (MESITA-5779).

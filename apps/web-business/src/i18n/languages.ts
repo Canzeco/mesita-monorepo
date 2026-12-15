@@ -103,7 +103,7 @@ export function acceptLanguageTags(header: string | null | undefined): string[] 
 }
 
 /** The place screen's own catalog for a console language: place-profile
- *  carries the same three (en, es-MX, pt-BR since MESITA-5734), so the
+ *  carries the same three (en, es-MX, pt-BR), so the
  *  preview reads the console's language (MESITA-5898). */
 export function placeProfileLocale(lang: ConsoleLanguage): PlaceProfileLocale {
   return lang;

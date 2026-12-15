@@ -172,7 +172,7 @@ export function computeEnrichmentCost({
   scrape = true,
   synth = true,
 }: CostParams): CostEstimate {
-  // One tier since MESITA-3966 (efficient, gpt-6-luna).
+  // One tier (MESITA-3966): efficient, gpt-6-luna.
   const synthCost = COST_RATES.synthEfficient;
   const synthSecs = TIME_RATES.synthEfficient;
   const visionImgs = gAnalyze + igAnalyze;

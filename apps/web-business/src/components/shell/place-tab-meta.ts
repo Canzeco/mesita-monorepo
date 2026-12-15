@@ -39,13 +39,10 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // Activity's Bids: the ended ones and the numbers (MESITA-6781).
   "past-bids": { label: "Bids", icon: HandCoinsIcon },
   gifts: { label: "Gifts", icon: GiftIcon },
-  // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,
-  // Visits, Vouchers, Gifts, Payments, Payouts"; one page called Stripe since
-  // MESITA-4568). Its URL stays /money: the Payments page owns /payments.
-  // Stripe card charges only since MESITA-4682 (Pato: "just mention the Stripe
-  // Payments events"); cash and credit are on Visits.
-  // "Card payments" since MESITA-6275, when Offers and Credit became the one
-  // Payments page: two pages never share a name.
+  // Card payments and Payouts are two pages (MESITA-4679). Its URL stays
+  // /money: the Payments page owns /payments, and two pages never share a
+  // name (MESITA-6275). Stripe card charges only (MESITA-4682, Pato: "just
+  // mention the Stripe Payments events"); cash and credit are on Visits.
   money: { label: "Card payments", icon: CreditCardIcon },
   payouts: { label: "Payouts", icon: BankIcon },
   customers: { label: "Customers", icon: UsersThreeIcon },
@@ -57,7 +54,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   payments: { label: "Payments", icon: TagIcon },
   general: { label: "General", icon: GearIcon },
   reservations: { label: "Reservations", icon: CalendarCheckIcon },
-  // Every product, current and future (MESITA-3238; was Soon, MESITA-3197). The
+  // Every product, current and future (MESITA-3238). The
   // line is about Mesita, not the page (Pato, MESITA-3237); it leads with "the
   // Shopify for independent restaurants" (Pato, MESITA-3866).
   all: {

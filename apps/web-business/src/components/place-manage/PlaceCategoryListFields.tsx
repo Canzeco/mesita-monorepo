@@ -105,7 +105,7 @@ export function PlaceGoogleCategoriesField() {
   );
 }
 
-// Editable since MESITA-2836 (Pato: "Mesita Tags (editable, inferred with
+// Editable (MESITA-2836, Pato: "Mesita Tags (editable, inferred with
 // llm based on all profile)"): the Atlas picker, saved with Basics through
 // business-place-update; the next Enrich re-infers them.
 export function PlaceMesitaTagsField({

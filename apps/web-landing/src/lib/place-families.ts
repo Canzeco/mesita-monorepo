@@ -3,7 +3,7 @@
 // same mark in the admin console. A place may wear more than one (MESITA-2749);
 // its families are a dictionary of its Google categories, never a model's
 // pick and never edited by hand (MESITA-2834). Two rails sit past the table
-// since MESITA-4588: Fun and Casino.
+// (MESITA-4588): Fun and Casino.
 // One word each (MESITA-2760): the labels are words a guest says, the keys
 // stay as stored.
 

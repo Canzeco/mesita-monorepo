@@ -1,8 +1,8 @@
 "use client";
 
 // Premier, a plan page (MESITA-6297, MESITA-6553): Free · Premier, stacked
-// full width at every width (MESITA-6954; Max is no longer sold or shown,
-// MESITA-6696), no numbers on top since MESITA-6662 (Pato: "don't show
+// full width at every width (MESITA-6954; Max is not sold or shown,
+// MESITA-6696), no numbers on top (MESITA-6662, Pato: "don't show
 // analytics on premier"), each with its price, its perks and its button.
 // Free is white; Premier is the dark card (#141414) with a gold button
 // (Pato 2026-12-09: "dark and golden"); the current plan is marked. Under them the footnote ("… on Home and Search")
@@ -206,7 +206,7 @@ export function PremierPanel({
   }, [placeId, sessionId, firstStatus]);
 
   // A failed read: the kit's LoadFailed, as on every Business page
-  // (MESITA-5802; one shared shape since MESITA-5811).
+  // (MESITA-5802, MESITA-5811).
   if (!data) {
     return <LoadFailed title={t("premier.loadError")} message={loadError} retryHref={placeTabHref(placeId, "premier")} />;
   }
@@ -569,7 +569,7 @@ function PlanTiers({
           features={FEATURES.free}
           cta={level === 0 ? <CurrentMark /> : null}
         />
-        {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
+        {/* Premier is one plan; Max is not sold or shown (MESITA-6696). */}
         {([1] as const).map((tier) => {
           const p = price(tier);
           return (
