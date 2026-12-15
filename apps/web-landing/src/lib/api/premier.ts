@@ -7,18 +7,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { CodeAnswer } from "./add-place";
+import { codeAnswerOf, errorSentence, sentenceOf, str, type CodeAnswer, type Sentence } from "./add-place";
 import { invokeAddEF } from "./_invoke";
-
-type Sentence = { en: string | null; es: string | null };
-
-const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
-
-const sentenceOf = (v: unknown): Sentence | null => {
-  if (!v || typeof v !== "object") return null;
-  const m = v as Record<string, unknown>;
-  return { en: str(m.en), es: str(m.es) };
-};
 
 /** The year of Premier as the server would sell it now. */
 export type PremierPack = {
@@ -99,17 +89,9 @@ export async function checkPremierCode(client: SupabaseClient, placeId: string, 
       "consumer-premier-anonymous-get",
       { place_id: placeId, partner_code: code, list_cents: listCents },
     );
-    const stored = str(res.partner_code);
-    const prices: Record<number, number> = {};
-    for (const p of Array.isArray(res.prices) ? (res.prices as Record<string, unknown>[]) : []) {
-      if (typeof p?.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
-    }
-    if (!stored || typeof res.discount_percent !== "number" || listCents.some((c) => prices[c] === undefined)) {
-      return { kind: "refused", message: null };
-    }
-    return { kind: "ok", code: { code: stored, percent: res.discount_percent, prices } };
+    return codeAnswerOf(res, listCents);
   } catch (err) {
-    return { kind: "refused", message: sentenceOf((err as { body?: { message?: unknown } | null })?.body?.message) };
+    return { kind: "refused", message: errorSentence(err) };
   }
 }
 
@@ -134,9 +116,9 @@ export async function startPremier(
     if (typeof res.url === "string" && res.url.startsWith("https://")) return { kind: "checkout", url: res.url };
     return { kind: "refused", code: null };
   } catch (err) {
-    const e = err as { code?: unknown; body?: { message?: unknown } | null };
-    const message = input.code ? sentenceOf(e.body?.message) : null;
+    const message = input.code ? errorSentence(err) : null;
     if (message && (message.en || message.es)) return { kind: "code", message };
-    return { kind: "refused", code: typeof e.code === "string" ? e.code : null };
+    const code = (err as { code?: unknown } | null)?.code;
+    return { kind: "refused", code: typeof code === "string" ? code : null };
   }
 }

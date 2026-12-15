@@ -41,4 +41,4 @@ New likes are counted live and loaded only when the guest asks. A thin grey stri
 
 ## Signed out
 
-The feed is open to visitors. Every person is "Guest" with the age-and-sex face, never a name, photo or handle, and every time is rounded to the start of its day (UTC). Tapping a row's person asks the visitor to sign in first, because the person card is for members. The guest web shows the same signed-out feed ([Social on the guest web](guest-web.md)).
+The feed is open to visitors. Every person is "Guest" with the age-and-sex face, never a name, photo or handle, and every time is rounded to the start of its day (UTC). Tapping a row's person asks the visitor to sign in first, because the person card is for members. The guest web has no feed; it reads a place's Social tab the same signed-out way ([Social on the guest web](guest-web.md)).

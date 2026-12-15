@@ -9,7 +9,8 @@ import {
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 import { usd, usdMonthly } from "@/lib/platform-prices";
 
-const pesos = (mult: number) =>
+/** "MX$1,000": the base voucher price times `mult`, in pesos. */
+export const pesos = (mult: number) =>
   `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
 
 // The page says what 🦚 Core says (MESITA-4994, Pato: "landing page must say

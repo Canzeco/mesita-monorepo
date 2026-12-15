@@ -1,10 +1,8 @@
 "use client";
 
-// SEARCH ON THE WEB (MESITA-6438): the map, its catalog rail, and the bar.
-// Imported from the old guest web's SearchClient.tsx (f89818baa^), cut to what
-// a visitor with no account can do: browse the map, pick a family, open a
-// place. Every member path is gone (saved places, the Generate dialog, sign-in
-// prompts, the created-places swap, reverse geocoding).
+// DISCOVER ON THE WEB (MESITA-6438, MESITA-6683): the map, its places (the
+// column from md, the carousel below), and the bar. Only what a visitor with
+// no account can do: browse the map, pick a city, open a place.
 //
 // THE BAR FILTERS THE LOADED PLACES (name-filter.ts). The old bar sent every
 // query to Google through consumer-places-suggest, a paid call the anonymous

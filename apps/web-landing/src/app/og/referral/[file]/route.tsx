@@ -1,9 +1,8 @@
 import { ImageResponse } from "next/og";
 
-import { jpegResponse, loadGoogleFont } from "@/lib/og-draw";
+import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
 import { displayReferralCode, referralCodeOf } from "@/lib/referral-code";
 import { referralCodeState, referralOffer, referralPercent } from "@/lib/referral-link-card";
-import { safeDecode } from "@/lib/safe-decode";
 
 // /og/referral/<CODE>.jpg — a referral link's card, the image /r/<CODE>'s
 // link tags name (Pato, 2026-12-14, MESITA-6906: an influencer sends the link
@@ -25,17 +24,12 @@ const WINE = "#940543";
 const WINE_SOFT = "#ffccd6";
 const WINE_DEEP = "#47071f";
 
-/** The landing's own share card (app/opengraph-image.tsx). */
-function mesitaCard(req: Request): Response {
-  return Response.redirect(new URL("/opengraph-image", req.url), 302);
-}
-
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  const code = referralCodeOf(safeDecode(file).replace(/\.jpe?g$/i, ""));
+  const code = referralCodeOf(cardKey(file));
   if (!code) return mesitaCard(req);
 
   const percent = referralPercent(await referralCodeState(code));

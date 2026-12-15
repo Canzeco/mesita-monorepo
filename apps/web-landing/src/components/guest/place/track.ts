@@ -4,9 +4,8 @@ import { useEffect } from "react";
 
 import { anonymousSessionId } from "@/lib/anonymous";
 import { invokeEF } from "@/lib/api/_invoke";
+import { isMesitaPlaceId } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
-
-import { isMesitaPlaceId } from "./place-links";
 
 // THE PLACE SCREEN'S TWO COUNTS on the web (MESITA-6437), as the old guest
 // web and the phone send them. Both are fire-and-forget: a count that could

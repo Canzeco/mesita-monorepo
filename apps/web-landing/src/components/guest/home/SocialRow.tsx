@@ -1,8 +1,8 @@
 // THE SOCIAL ROW'S PIECES ON THE WEB (MESITA-6440): who leads the line,
-// their face and how long ago, shared by a place's Social tab
-// (SocialPlaceList.tsx). Home's own Social feed is gone from the web
-// (MESITA-6995); the phone (apps/mobile features/social/screens/
-// feed-screen.tsx) wins on look and words.
+// their face and how long ago, for a place's Social tab
+// (SocialPlaceList.tsx). The web has no Social feed of its own; the phone
+// (apps/mobile features/social/screens/feed-screen.tsx) wins on look and
+// words.
 //
 // WHAT A VISITOR SEES IS WHAT THE SERVER SENDS AN ANONYMOUS CALLER
 // (consumer-activity-list): every person is "Guest", their age on their

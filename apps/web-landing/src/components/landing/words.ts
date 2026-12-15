@@ -5,14 +5,14 @@ import {
   bidAmounts,
   GUEST_SOLUTIONS,
   MODULES,
+  pesos,
   PLACE_SOLUTIONS,
   type Solution,
 } from "@/components/landing/solutions";
 
-// THE LANDING'S WORDS IN TWO LANGUAGES (MESITA-6456). `/` with GUEST_WEB off
-// is the landing in English, as it always was; `/about` in the guest web
-// reads the visitor's language, and Spanish (es-MX) has its own text here.
-// Portuguese reads English: the page has no pt-BR text yet.
+// THE OLDER LANDING'S WORDS IN TWO LANGUAGES (MESITA-6456): English for
+// app/page.tsx, and Spanish (es-MX) for AboutBody, which no page draws now
+// (about-body.tsx). Portuguese reads English: there is no pt-BR text.
 //
 // The English is 🦚 Core's (MESITA-4994): change Core first, then the English
 // here, then the Spanish beside it. Product and plan names stay English in
@@ -22,9 +22,6 @@ import {
 // reads Créditos con Descuento in Spanish (MESITA-6561).
 
 export type LandingLang = "en" | "es";
-
-const pesos = (mult: number) =>
-  `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
 
 const GUEST_SOLUTIONS_ES: Solution[] = [
   {

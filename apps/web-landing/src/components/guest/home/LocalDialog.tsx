@@ -4,16 +4,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
-// THE FLOATING CARD (MESITA-4433, MESITA-4628), cut from the old guest web's
-// overlay/LocalOverlay.tsx for Home on mesita.ai (MESITA-6436). The old one
-// portalled into the phone-sized MobileFrame card and shared an Escape
-// stack and an exit fade with every sheet; the web has no frame and two
-// dialogs (Categories, Location), so this is the dialog alone, over the
+// THE FLOATING CARD (MESITA-4433, MESITA-6436): the sheet the frame's app
+// modals, Bid Credits' Coming soon and Add's pre-checkout open in, over the
 // whole window: a dimmed backdrop, a rounded card 20px in from every edge,
 // Escape and the backdrop close it, focus moves in and comes back, and Tab
 // stays inside while it is open. The look is the Design canvas's Modals
-// row (MESITA-6946): a white sheet, 24px corners, up to 460px across, over
-// a darker blurred backdrop.
+// row (MESITA-6946): a white sheet, 24px corners, up to 460px across (760px
+// `wide`), over a darker blurred backdrop.
 
 const ACTIONABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

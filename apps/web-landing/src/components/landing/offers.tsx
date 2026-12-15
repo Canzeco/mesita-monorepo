@@ -1,3 +1,4 @@
+import { pct } from "@/lib/credit-terms";
 import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 import { numberWord } from "@/lib/number-word";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
@@ -10,7 +11,6 @@ import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 // MVP (MESITA-5145). No Welcome voucher in the MVP (MESITA-6212).
 // Every reward is credit: there are no discounts. No Post
 // reward is named while Post is not built. Guest words: credit and bonus.
-const pct = (bps: number) => `${bps / 100}%`;
 const mx = (pesos: number) => `MX$${pesos.toLocaleString("en-US")}`;
 const credit = (pesos: number, bps: number) =>
   pesos + Math.floor((pesos * bps) / 10000);

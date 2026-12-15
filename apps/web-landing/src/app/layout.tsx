@@ -4,6 +4,7 @@ import "./globals.css";
 import { say } from "@/i18n/say";
 import { guestWebOn } from "@/lib/guest-web";
 import { requestLanguage } from "@/lib/request-language";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({
   variable: "--font-body",
@@ -27,7 +28,7 @@ const DESCRIPTION =
   "Mesita: enjoy more and pay less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 const METADATA: Metadata = {
-  metadataBase: new URL("https://mesita.ai"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Mesita — enjoy more and pay less",
     template: "%s · Mesita",
@@ -41,7 +42,7 @@ const METADATA: Metadata = {
     siteName: "Mesita",
     locale: "en_US",
     type: "website",
-    url: "https://mesita.ai",
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
@@ -53,7 +54,7 @@ const METADATA: Metadata = {
 // IN THE GUEST'S LANGUAGE (MESITA-6456): with GUEST_WEB on, <html lang>
 // and the default title and description follow the request's
 // Accept-Language, as the guest pages' words do. Off, nothing reads the
-// request, so the landing at `/` stays static and English. The share card
+// request, so the pages outside the guest group stay static and English. The share card
 // (openGraph, twitter) stays English: a crawler reads it.
 export async function generateMetadata(): Promise<Metadata> {
   if (!guestWebOn()) return METADATA;

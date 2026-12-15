@@ -7,24 +7,22 @@ import { NoPageZoom } from "./NoPageZoom";
 import { RightColumn } from "./RightColumn";
 import { TopBar } from "./shell/TopBar";
 
-// THE GUEST WEB'S FRAME (MESITA-6431, MESITA-6435, MESITA-6480): the frame
+// THE GUEST WEB'S FRAME (MESITA-6431, MESITA-6435, MESITA-6886): the frame
 // every guest page fills.
 //
-//   md and up   the 72px white top menu across the window (shell/TopBar,
-//               MESITA-6886; the side menu of MESITA-6884 is gone), then the
-//               page under it; an open place is a white modal centred over a
-//               dark scrim (overlay/SlideOverShell)
-//   below md    one column: the page (Home and App draw the phone app's
-//               header; Search's map is the page), the bottom bar
-//               (Home · Search · App)
+//   md and up   the 72px wine top menu across the window (shell/TopBar),
+//               then the page under it; an open place is a white modal
+//               centred over a light dim (overlay/SlideOverShell)
+//   below md    one column: the page (each draws its own header), then the
+//               bottom bar (Discover · Add · Consumers · Businesses)
 //
-// The tablet's icon rail is gone (MESITA-6480).
-// PHONE, TABLET OR DESKTOP IS CSS ALONE (md 768px, lg 1024px), never a
-// script, so the server's first paint is already the right frame.
+// It also mounts the modals any page can open: Add a place, the app modals
+// and Bid Credits' Coming soon.
+// PHONE OR WIDE IS CSS ALONE (md 768px), never a script, so the server's
+// first paint is already the right frame.
 //
-// THE SHELL ROOT DOES NOT WEAR `.guest-web`: the menus, the bar, the header
-// and the right column do, and each guest page's centre wrapper does. So
-// About, the landing drawn in the centre, keeps its own pink tokens.
+// THE SHELL ROOT DOES NOT WEAR `.guest-web`: the menus, the bar, the headers
+// and the place slot do, and each guest page's own wrapper does.
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
     <div className="flex min-h-dvh w-full flex-col" data-guest-shell>

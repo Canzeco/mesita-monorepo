@@ -4,14 +4,14 @@ import type { PlaceDetail } from "@mesita/place-profile";
 import { placeRowToDetail } from "@mesita/place-profile/map";
 
 import { EFError, invokeEF } from "@/lib/api/_invoke";
+import { placeHref } from "@/lib/place-route";
 import { safeDecode } from "@/lib/safe-decode";
 import { serverSupabase } from "@/lib/supabase/server";
 
-// ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-6437, from the old guest web's
-// lib/load-place.ts, lib/place-route.ts and lib/safe-decode.ts). The page,
-// its right-column twin, Contact, Menu and the link card each read the place
-// here: an id that is no place address goes Home; a place that is gone goes
-// Home and says so (`?gone=<id>`, components/guest/place/PlaceGoneNotice).
+// ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-6437). The page, its
+// intercepted twin in the @place slot, Contact, Menu, Upgrade and the link
+// card each read the place here: an id that is no place address goes Home; a
+// place that is gone goes Home with `?gone=<id>`, which no page reads yet.
 // The read runs on the server with the publishable key and no cookie: the
 // visitor is always anonymous.
 
@@ -38,11 +38,6 @@ const RESERVED_PLACE_SEGMENTS = new Set([
   "google",
   "open",
 ]);
-
-/** The place's address on the web, `/place/<id or slug>`. */
-function placeHref(idOrSlug: string): string {
-  return `/place/${encodeURIComponent(idOrSlug)}`;
-}
 
 /** The address an id or slug names, or null when it is no place address
  *  (empty, or a reserved route word). */

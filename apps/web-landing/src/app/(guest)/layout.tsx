@@ -9,16 +9,14 @@ import { acceptLanguage } from "@/i18n/language";
 import { guestWebOn } from "@/lib/guest-web";
 
 // THE GUEST WEB (MESITA-6431, MESITA-6435): every page in this group sits
-// behind GUEST_WEB. Off (production until J10), each answers 404, as it did
-// before the group existed. On, the page is drawn in the guest frame, in the
+// behind GUEST_WEB. Off, each answers 404. On, the page is drawn in the guest frame, in the
 // visitor's language (the request's Accept-Language, then the browser's).
 //
 // Reading the request's headers makes every page here render per request, so
 // GUEST_WEB is read at request time; Vercel still binds env vars to a
 // deployment, so switching it on or off takes a redeploy.
-// `place` is the right column's slot (@place, MESITA-6437): a selected place,
-// else Get the app.
-// The browser's chrome takes the dark header's ink (MESITA-6502).
+// `place` is the @place slot (MESITA-6437): a selected place, else nothing.
+// The browser's chrome takes the header's wine (GUEST_PINK).
 // No page zoom on a phone (MESITA-6849): the map zooms, the page does not.
 // iOS ignores user-scalable for a pinch; NoPageZoom cancels it there.
 export const viewport: Viewport = {

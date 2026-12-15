@@ -11,12 +11,9 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826, 6843, 6877): Discover · Add (was Create, MESITA-6890) · Referrals · Get App.
-// Imported from the old guest web's BottomNav.tsx, its anonymous bar
-// (MESITA-4246) with About added; the member bar, the avatar, the unseen
-// bubble, the pending tab and analytics stayed behind (the web is
-// browse-only and calls nothing to count a tap). Below md only: a tablet has
-// the top bar (shell/TopBar, MESITA-6611).
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
+// Consumers · Businesses (nav-items.ts). The web is browse-only and counts no
+// tap. Below md only: a tablet has the top bar (shell/TopBar).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();

@@ -10,39 +10,27 @@ import { goBack } from "../place/nav";
 import { useOverlayFocus } from "./focus";
 import { useOverlayPresence } from "./overlay-presence";
 
-// THE PLACE MODAL (MESITA-6563, Round 4; Pato: "the selected place must be a
-// modal centered appearing on top of screen, dark in order to not move the
-// map"; "Keep it white"). From md a place opened from a card is a white panel
-// centred over a dark scrim, over Home's grid or Search's map, which never
-// move; the scrim or Escape closes it (Back). It was MESITA-6442's tablet
-// slide-over, from the right, md to lg only; the notes below are its history.
+// THE PLACE MODAL (MESITA-6563, MESITA-6864). From md a place opened from a
+// card, or a pasted /place/<id>, is a plain white panel (up to 440px wide
+// and 880px tall) centred over a light dim (black at 30%), over Discover's
+// map, which never moves or blurs. No slide, scale or fade: it appears and
+// closes at once. The dim, Escape or the place's Back closes it, and
+// closing goes back in history. The address stays /place/<id>.
 //
-// THE TABLET'S SLIDE-OVER (MESITA-6442), imported from the old guest web's
-// overlay/SlideOverShell.tsx (f89818baa^). From md to lg (768 to 1023 px) a
-// place opened from a card slides in from the right over the feed, the icon
-// rail still beside it; the dimmed feed under it closes it. The address is
-// still /place/<id> (MESITA-6437), and closing runs Back.
-//
-// ONLY THE TABLET SEES IT. Every class here wears `md:max-lg:`; below md and
-// from lg the shell and its panel are `contents`, so the place screen inside
-// lays out as it did before: a full screen on a phone, the right column on a
-// desktop. The layout is CSS alone, so the server's first paint is right.
-// What CSS cannot say (the dialog's role, focus, Escape, the close
-// animation) waits for the tablet media query on the client.
+// BELOW md IT IS NOT A BOX: the shell and its panel are `contents`, so the
+// place screen inside is a full screen of its own (place/PlaceLayer). The
+// layout is CSS alone, so the server's first paint is right. What CSS cannot
+// say (the dialog's role, focus, Escape) waits for the md media query on the
+// client.
 //
 // Mounting contract: render this from the intercepted segment's layout.tsx,
-// NOT its page.tsx, so the panel slides in once while the skeleton inside it
-// resolves to content. PlacePage (a pasted /place/<id>) wears it too, over
-// Home's feed.
+// NOT its page.tsx, so the panel mounts once while the skeleton inside it
+// resolves to content. PlacePage (a pasted /place/<id>) wears it too.
 //
-// POSITION. The old rule was `absolute` inside the MobileFrame card, never
-// `fixed`. The guest web has no card: the document scrolls, so a panel
-// `absolute` in the feed column would sit at the column's top, off screen
-// once the feed has scrolled. It is `fixed`, and starts under the 64px top
-// menu (shell/TopNav.tsx, MESITA-6480) so the menu stays usable.
+// POSITION: `fixed` over the whole window, since the document scrolls.
 
 /** md and up: every wide window opens a place as the centred modal
- *  (MESITA-6563). The name stays; it once meant md to lg only. */
+ *  (MESITA-6563). "Tablet" is the name it had when it meant md to lg only. */
 const TABLET_QUERY = "(min-width: 48rem)";
 
 function subscribeTablet(onChange: () => void) {
@@ -61,19 +49,18 @@ function useIsTablet(): boolean {
 }
 
 const SlideOverContext = createContext<{
-  /** The animated close; null off the tablet (Back is plain there). */
+  /** The modal's close; null below md (Back is plain there). */
   close: (() => void) | null;
   titleId: string;
 } | null>(null);
 
 /** Is this inside a SlideOverShell? PlaceLayer asks, to stop being a full
- *  screen of its own on a tablet. */
+ *  screen of its own from md. */
 export function useInSlideOver(): boolean {
   return useContext(SlideOverContext) !== null;
 }
 
-/** Back from a place: the slide-over's animated close on a tablet, else
- *  `fallback`. */
+/** Back from a place: the modal's close from md, else `fallback`. */
 export function useSlideOverClose(fallback: () => void): () => void {
   const close = useContext(SlideOverContext)?.close;
   return close ?? fallback;
@@ -84,7 +71,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   const t = useT();
   const pathname = usePathname() ?? "/";
   // Stale-slot guard: Next.js keeps a slot's last page on a soft move (the
-  // rail's Search, say), so a panel left over from /place/<id> hides once
+  // menu's Discover, say), so a panel left over from /place/<id> hides once
   // the address is no longer a place's.
   const onPlaceRoute = pathname.startsWith("/place/");
   const tablet = useIsTablet();
@@ -94,10 +81,6 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   useOverlayPresence(exit, { active });
   const panelRef = useOverlayFocus(active, { handOn: true });
   const titleId = useId();
-  // A PLAIN MODAL (MESITA-6864, Pato: "just put a simple modal, don't close
-  // nor open anything … what is the background dying"): no slide, scale or
-  // fade; the page behind stays sharp under a light dim, and a click outside
-  // or Back closes it at once.
   const context = useMemo(() => ({ close: tablet ? exit : null, titleId }), [tablet, exit, titleId]);
 
   return (

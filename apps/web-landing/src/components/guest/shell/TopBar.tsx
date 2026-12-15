@@ -11,20 +11,16 @@ import { cn } from "@/lib/utils";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
 
-// THE WIDE TOP MENU (MESITA-6886, Pato 2026-12-13: "don't include mini shit.
-// use top menu"; then "Discover, Create, Consumer App, Business App. FOUR
-// ITEMS", canvas F and G; it replaces the side
-// menu of MESITA-6884). From md (768px) up, a 72px wine bar (MESITA-6891,
-// Pato 2026-12-14: "make the menu wine color … only on web. keep it white on
-// mobile": apps/mobile's bar stays white) across the
-// window, sticky, Mesita and the four items together in the centre:
+// THE WIDE TOP MENU (MESITA-6886, MESITA-6891). From md (768px) up, a 72px
+// wine bar across the window, sticky, Mesita and the four items together in
+// the centre (only on the web: apps/mobile's bar stays white):
 //
-//     [M] Mesita   ◎ Discover   ⊕ Create   ☺ Consumer App   ⌂ Business App
+//     [M] Mesita   ◎ Discover   ⊕ Add   ☺ Consumers   ⌂ Businesses
 //
-// Plain links, no dropdowns and no sub-rows: Referrals lives inside the
-// Create page. The page you are on is
-// bold on a faint white pill, with a thicker icon. Below md the phone header and the bottom bar
-// (the same four items, nav-items.ts) stay.
+// Plain links, no dropdowns and no sub-rows: Referrals lives inside the Add
+// page. The page you are on is bold on a faint white pill, with a thicker
+// icon. Below md the phone header and the bottom bar (the same four items,
+// nav-items.ts) stay.
 const ITEM =
   "flex h-11 items-center gap-2 rounded-full px-4 text-base whitespace-nowrap transition outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white";
 

@@ -5,6 +5,8 @@
 
 import sharp from "sharp";
 
+import { safeDecode } from "@/lib/safe-decode";
+
 const DAY = 60 * 60 * 24;
 
 // Google serves TTF to a client that names no browser, which is what Satori
@@ -53,4 +55,16 @@ export async function jpegResponse(png: Response): Promise<Response | null> {
     console.error("[og-draw] card failed:", err);
     return null;
   }
+}
+
+/** The landing's own share card (app/opengraph-image.tsx): what every link
+ *  card falls back to when it has nothing of its own to draw. */
+export function mesitaCard(req: Request): Response {
+  return Response.redirect(new URL("/opengraph-image", req.url), 302);
+}
+
+/** The token, code or slug a card's file names: `<key>.jpg` decoded, the
+ *  `.jpg` or `.jpeg` dropped. */
+export function cardKey(file: string): string {
+  return safeDecode(file).replace(/\.jpe?g$/i, "");
 }

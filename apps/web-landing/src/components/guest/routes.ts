@@ -1,23 +1,22 @@
 // THE GUEST WEB'S ROUTE MAP (MESITA-6435): the only place a guest-web address
-// is written. Imported from the old guest web's lib/routes/map.ts
-// (f89818baa^), trimmed to the rows a visitor without an account can open:
-// the web is browse-only (MESITA-6431), so there are no member, partners or
-// legacy rows. The menu, the bottom bar and Back all read it.
+// is written, trimmed to the rows a visitor without an account can open: the
+// web is browse-only (MESITA-6431), so there are no member or partners rows.
+// The menu, the bottom bar and Back all read it.
 //
 // THE WORDS. tab: one of the menu's four. page: pushed over the screen it was
-// opened from; it has Back. panel: a place, beside the feed on a desktop and
+// opened from; it has Back. panel: a place, a modal over the map from md and
 // full screen on a phone. An address says what the thing is; `parent` says
 // where Back lands.
 //
-//   label     tab key   tab address
-//   Add       create    /add (Add a place, MESITA-6706; a tab since MESITA-6826; /create until MESITA-6890)
-//   Home      home      /  (its old lenses /home/* are 308s to /, MESITA-6709)
-//   Search    search    /search
-//   App       app       /app (every Mesita app; the web never signs in)
+//   label        tab key    tab address
+//   Discover     home       /  (Search's screen; /search and /home/* are 308s to /)
+//   Add          create     /add (Add a place, with Referrals inside it)
+//   Consumers    app        /app (the phone app; the web never signs in)
+//   Businesses   business   /business (Mesita Business)
 //
-// For business (/business, Mesita Business; /about until MESITA-6614) is no
-// tab since MESITA-6485: the top bar and the App page link it, and it
-// lights App.
+// `search` is Discover too: the proxy draws `/` from `/search`, so a place
+// opened over the map lights `search` (use-lit-tab.ts), and both light the
+// Discover item.
 
 /** The menu's tabs, in order. */
 export type GuestTab = "create" | "home" | "search" | "app" | "business";
@@ -53,17 +52,12 @@ const ROUTE_MAP = {
   placeContact: row("/place/:id/contact", "home", "page", "place", false),
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
-  // The App page lists every Mesita app (MESITA-6485): the web never signs
-  // anyone in. For business is opened from it.
+  // The Consumers page: the phone app (the web never signs anyone in).
   app: row("/app", "app", "tab", null),
-  // Its pink header keeps only the mark; the bottom bar is its menu
-  // (MESITA-6826, Pato: "the menu must be at the bottom").
-  // Business App is its own tab since MESITA-6886 (Pato: "Discover, Create,
-  // Consumer App, Business App. FOUR ITEMS").
+  // The Businesses page, Mesita Business (MESITA-6886).
   business: row("/business", "business", "tab", null),
-  // Create (MESITA-6706): one big field that opens Add a place. A tab again
-  // since MESITA-6886 (MESITA-6880 had put it inside Discover behind a bar),
-  // with Referrals inside it (a modal since MESITA-6900).
+  // Add (MESITA-6706): one big field that opens Add a place, with the
+  // Referrals pill inside it (a modal, MESITA-6900).
   create: row("/add", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 

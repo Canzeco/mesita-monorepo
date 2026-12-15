@@ -15,17 +15,15 @@ import {
   startPremier,
   type PremierView,
 } from "@/lib/api/premier";
+import { isMesitaPlaceId } from "@/lib/place-route";
+import { usdCents } from "@/lib/platform-prices";
 import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
 
 import { PRIMARY_INK } from "../modal/parts";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
-import {
-  isMesitaPlaceId,
-  placePath,
-  placeUpgradePath,
-} from "./place-links";
+import { placePath, placeUpgradePath } from "./place-links";
 
 // UPGRADE, a page at /place/<slug>/upgrade (MESITA-6904, Pato 2026-12-14:
 // an owner an influencer brings must be able to pay on the place's own web
@@ -37,11 +35,8 @@ import {
 // "anyone can upgrade a place, even if they don't own the place"); a place
 // with Premier running gets one more year after the current one. The page
 // is reached from the place's dots menu only. The look is the Design
-// canvas's (MESITA-6949): a wine hero, the price large, the perk as a check,
-// a 52px wine Continue; presentation only.
-
-const usd = (cents: number) =>
-  `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+// canvas's (MESITA-6949): a black hero, the price large, the perk as a check,
+// a 52px black Continue (PRIMARY_INK).
 
 /** Checkout's return is asked again while the purchase is still open. */
 const POLL_MS = 2500;
@@ -313,11 +308,11 @@ function UpgradeBody({
               className="text-[34px] font-extrabold tracking-[-0.03em] text-[#171717]"
               data-place-upgrade-price
             >
-              {usd(code.charge(pack.priceCents))}
+              {usdCents(code.charge(pack.priceCents))}
             </span>
             {code.charge(pack.priceCents) !== pack.priceCents ? (
               <s className="text-base font-semibold text-[#5c5c5c]">
-                {usd(pack.priceCents)}
+                {usdCents(pack.priceCents)}
               </s>
             ) : null}
             <span className="text-[15px] text-[#5c5c5c]">
@@ -344,7 +339,7 @@ function UpgradeBody({
         {pack && pack.available ? (
           <>
             {code.on ? (
-              <CodeField code={code} listCents={pack.priceCents} usd={usd} />
+              <CodeField code={code} listCents={pack.priceCents} />
             ) : null}
             <div className="flex flex-col gap-2">
               {error ? (
@@ -365,7 +360,7 @@ function UpgradeBody({
                 {paying ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                 ) : null}
-                {t("upgradePay", { price: usd(code.charge(pack.priceCents)) })}
+                {t("upgradePay", { price: usdCents(code.charge(pack.priceCents)) })}
               </button>
               <p className="text-center text-[12.5px] leading-[18px] text-[#5c5c5c]">
                 {t("upgradeStripe")}

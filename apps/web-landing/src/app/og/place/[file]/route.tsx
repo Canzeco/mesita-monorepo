@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
-import { fetchPlaceDetail, safeDecode, toCanonicalPlaceHrefOrNull } from "@/lib/load-place";
-import { jpegResponse, loadGoogleFont } from "@/lib/og-draw";
+import { fetchPlaceDetail, toCanonicalPlaceHrefOrNull } from "@/lib/load-place";
+import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
 import { PLACE_PREVIEW_SIZE, placePreviewLine } from "@/lib/place-preview";
 
 // /og/place/<slug>.jpg — a shared place link's card (MESITA-4334, on
@@ -18,22 +18,17 @@ export const runtime = "nodejs";
 
 const PHOTO_HEIGHT = 440;
 
-/** The landing's own share card (src/app/opengraph-image.tsx). */
-function genericCard(req: Request): Response {
-  return Response.redirect(new URL("/opengraph-image", req.url), 302);
-}
-
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  const slug = safeDecode(file).replace(/\.jpe?g$/i, "");
-  if (!toCanonicalPlaceHrefOrNull(slug)) return genericCard(req);
+  const slug = cardKey(file);
+  if (!toCanonicalPlaceHrefOrNull(slug)) return mesitaCard(req);
 
   const place = await fetchPlaceDetail(slug.trim()).catch(() => null);
   const photo = place?.photos[0] ?? place?.profilePhoto ?? null;
-  if (!place || !photo) return genericCard(req);
+  if (!place || !photo) return mesitaCard(req);
 
   const [font, sans, markSvg] = await Promise.all([
     loadGoogleFont("family=Fraunces:opsz,wght@144,600"),
@@ -116,5 +111,5 @@ export async function GET(
     },
   );
 
-  return (await jpegResponse(png)) ?? genericCard(req);
+  return (await jpegResponse(png)) ?? mesitaCard(req);
 }

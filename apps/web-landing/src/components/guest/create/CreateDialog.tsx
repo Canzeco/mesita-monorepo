@@ -7,6 +7,7 @@ import { CodeField, useReferralCode } from "@/components/guest/create/CodeField"
 import { startAdd, type AddOption, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
 import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
+import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -17,8 +18,6 @@ import { PRIMARY_INK } from "../modal/parts";
 // code that takes its percent off either one (CodeField), and Continue to Stripe with the
 // total. Every number is the server's: the two options from the pricing read,
 // the discounted totals from the code check; the start prices it again.
-
-const usd = (cents: number) => `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
 type Plan = AddOption["plan"];
 
@@ -131,7 +130,7 @@ export function CreateDialog({
         </div>
       ) : null}
 
-      {code.on ? <CodeField code={code} listCents={listCents} usd={usd} /> : null}
+      {code.on ? <CodeField code={code} listCents={listCents} /> : null}
 
       <div className="flex flex-col gap-3">
         {error ? (
@@ -147,7 +146,7 @@ export function CreateDialog({
           data-create-pay
         >
           {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
-          {listCents !== null ? t("guest.addPlace.pay", { price: usd(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
+          {listCents !== null ? t("guest.addPlace.pay", { price: usdCents(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
         </button>
         <p className="text-center text-[12.5px] leading-[1.45] text-[#5c5c5c]">{t("guest.addPlace.stripe")}</p>
       </div>
@@ -190,8 +189,8 @@ function PlanCard({
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="flex items-baseline gap-2">
-          <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[36px]">{usd(chargeCents)}</span>
-          {chargeCents !== listCents ? <s className="text-[17px] font-semibold text-[#5d5d5d]">{usd(listCents)}</s> : null}
+          <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[36px]">{usdCents(chargeCents)}</span>
+          {chargeCents !== listCents ? <s className="text-[17px] font-semibold text-[#5d5d5d]">{usdCents(listCents)}</s> : null}
         </span>
         <span className="text-[14px] text-[#5d5d5d]">{sub}</span>
       </span>

@@ -8,7 +8,9 @@ import {
   type AddCode,
   type AddPricing,
   type CodeAnswer,
+  type Sentence,
 } from "@/lib/api/add-place";
+import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useLocale, useT } from "@/i18n/useT";
@@ -18,8 +20,6 @@ import { useLocale, useT } from "@/i18n/useT";
 // had hidden it behind a link): a bold "Have a referral code?" over one field
 // with Apply inside it, then a green chip once the server took the code. Every price is
 // the server's: the check answers each list total with its discount.
-
-type Sentence = { en: string | null; es: string | null } | null;
 
 type ReferralCode = ReturnType<typeof useReferralCode>;
 
@@ -40,7 +40,7 @@ export function useReferralCode(
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const say = (message: Sentence) =>
+  const say = (message: Sentence | null) =>
     setError((es ? message?.es : message?.en) ?? t("guest.create.code.failed"));
 
   const type = (value: string) => {
@@ -86,7 +86,7 @@ export function useReferralCode(
     apply,
     remove: () => type(""),
     /** The start refused the code after all. */
-    reject: (message: Sentence) => {
+    reject: (message: Sentence | null) => {
       setApplied(null);
       say(message);
     },
@@ -97,11 +97,9 @@ export function useReferralCode(
 export function CodeField({
   code,
   listCents,
-  usd,
 }: {
   code: ReferralCode;
   listCents: number | null;
-  usd: (cents: number) => string;
 }) {
   const t = useT();
 
@@ -126,7 +124,7 @@ export function CodeField({
             {listCents !== null
               ? t("guest.create.code.saved", {
                   percent: code.applied.percent,
-                  off: usd(listCents - code.charge(listCents)),
+                  off: usdCents(listCents - code.charge(listCents)),
                 })
               : t("guest.create.code.percent", {
                   percent: code.applied.percent,

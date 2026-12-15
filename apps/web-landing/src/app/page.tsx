@@ -10,8 +10,8 @@ import {
   Pricing,
 } from "@/components/landing";
 
-// Landing page — landing.mesita.ai. It says what 🦚 Core says, section by
-// section, and nothing says Soon (MESITA-4994). The copy lives in
+// THE OLDER LANDING. It says what 🦚 Core says, section by section, and
+// nothing says Soon (MESITA-4994). The copy lives in
 // `components/landing/solutions.ts`, `offers.tsx` and `pricing.tsx`.
 //
 //   1. <Nav />      Five anchors, Open Mesita, Claim your place (leads)
@@ -24,9 +24,9 @@ import {
 //   8. <Close />    One door per side, restaurants first
 //   9. <Footer />
 
-// WITH GUEST_WEB ON, src/proxy.ts rewrites `/` to Discover
-// (app/(guest)/search) before this page, so it draws only the landing below
-// (MESITA-6741 deleted the old Home that sat here).
+// NO REQUEST REACHES IT: src/proxy.ts rewrites `/` to Discover
+// (app/(guest)/search) with GUEST_WEB on and answers `/` with a 404 with it
+// off.
 export default function Home() {
   return (
     <div className="bg-background min-h-screen">

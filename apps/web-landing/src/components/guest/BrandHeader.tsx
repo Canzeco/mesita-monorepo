@@ -4,12 +4,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { HEADER_BAND_HEIGHT } from "./chrome";
 
-/** THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "use mesita
- *  header on top of discover … same for create"): below md only, a wine
- *  56px band (white until MESITA-6921, Pato: "add mesita header … but red") with the side menu's top, the wine M tile and the word Mesita
- *  (a link to Discover), then the page's own control at the right (Discover:
- *  the city button). Sticky by default; a page that lays it over a photo
- *  passes its own position in `className`. */
+/** THE PHONE'S MESITA HEADER (MESITA-6847, MESITA-6921): below md only, a
+ *  wine 56px band with white words: the white M on a faint white tile and
+ *  the word Mesita (a link to Discover), centred, or at the left when the
+ *  page puts its own control at the right (Discover: the city button).
+ *  Sticky by default; a page that lays it over a photo passes its own
+ *  position in `className`. */
 export function PhoneMesitaHeader({
   children,
   className,
@@ -21,8 +21,8 @@ export function PhoneMesitaHeader({
     <header
       className={cn(
         "guest-web sticky top-0 z-40 flex shrink-0 items-center gap-3 bg-[#940543] pr-3 pl-4 text-white md:hidden",
-        // Centred (MESITA-6927, Pato: "header text white, and centralized");
-        // with a control at the right (Discover's city), the mark stays left.
+        // Centred (MESITA-6927); with a control at the right (Discover's
+        // city), the mark stays left.
         children ? "justify-between" : "justify-center",
         HEADER_BAND_HEIGHT,
         className,
