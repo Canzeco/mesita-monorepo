@@ -62,8 +62,8 @@ export type CatalogBody = {
   laneOf?: unknown;
 };
 
-/** The rows a Home card can be woven from (MESITA-5162, four since
- *  MESITA-5176). */
+/** The rows a Home card can be woven from (MESITA-5162; four since
+ *  MESITA-5176, eight since Home's one list and the city lanes). */
 const FEED_ROWS: readonly RecipeRow[] = [
   // Home's one list (MESITA-6958).
   "places",

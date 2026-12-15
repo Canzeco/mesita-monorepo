@@ -196,8 +196,9 @@ function nameKey(s: string): string {
  * An ilike pattern that ignores accents (MESITA-3622): every vowel and n
  * becomes the one-character wildcard `_`, so "Lopez" finds "López" and
  * "Nunez" finds "Núñez" in the database. Wider than the truth on purpose;
- * ticketMatchesGuestName narrows the rows in code. PostgREST's .or() syntax
- * characters and wildcards are stripped first.
+ * a caller must narrow the rows in code. No Edge Function calls it today,
+ * only its test. PostgREST's .or() syntax characters and wildcards are
+ * stripped first.
  */
 export function accentTolerantPattern(term: string): string {
   const key = nameKey(term.replace(/[,()%*_\\]/g, ""));

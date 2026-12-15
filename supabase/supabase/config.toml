@@ -154,7 +154,7 @@ backend = "postgres"
 # admin-place-create, consumer-places-list). The closed caller set (Rules §2,
 # supabase/CLAUDE.md) is admin · consumer · business · service · agent ·
 # webhook · cron · internal · public.
-# Every function verifies the JWT except the 27 blocks below with
+# Every function verifies the JWT except the 24 blocks below with
 # verify_jwt = false: they answer a caller with no Supabase session (public
 # reads, service-* and consumer-* doors that check their own proof, vendor webhooks, the two enricher
 # endpoints Render calls with ENRICH_WRITE_KEY) and check their own proof in code.
@@ -181,8 +181,9 @@ verify_jwt = true
 verify_jwt = true
 
 # Wakes reservations parked by the engine: a venue that doesn't answer gets
-# attempts_state='scheduled' + next_attempt_at (+5 min if open, ~30 min after it
-# next opens — _shared/reservations/reservation-retry.ts), because a run can't sleep that
+# attempts_state='scheduled' + next_attempt_at (try 2 five minutes on, open or
+# closed; then 30 min after it next opens, or every 30 min while open —
+# _shared/reservations/reservation-retry.ts), because a run can't sleep that
 # long. pg_cron job run-reservation-retries fires this every minute with the
 # Vault service-role bearer; it hands each due ticket back to the engine.
 # Kill switch: select cron.unschedule('run-reservation-retries');
@@ -199,8 +200,6 @@ verify_jwt = true
 # the recall / search / consumer-context endpoints: no caller was left once
 # ask-memo became a stateless OpenAI turn.
 
-# Memo's own config: greeting, persona instructions and model. Read side only —
-# Chat persona writes stay on admin-config-update's `discovery` section.
 # MESITA-4544: links places to Foursquare (or refreshes linked venues'
 # popularity) in batches; internal-only, service-role bearer.
 [functions.internal-foursquare-sync]
@@ -211,6 +210,8 @@ verify_jwt = true
 [functions.internal-places-deep-update]
 verify_jwt = true
 
+# Memo's own config: greeting, persona instructions and model. Read side only —
+# Chat persona writes stay on admin-config-update's `discovery` section.
 [functions.internal-memo-config-get]
 verify_jwt = true
 
@@ -342,8 +343,9 @@ verify_jwt = true
 # Premier (MESITA-2925): a place is never billed (MESITA-5423); its level
 # (places.premier_tier) comes only from guest Upgrade days (place_manual_premier).
 # MESITA-3168: a guest buys a 30-day Refill pack (start = Checkout, get = the
-# Premier tab's read, settling on return). No webhook:
-# cron-premier-sync polls Stripe every 5 minutes.
+# Premier tab's read, settling on return). Stripe's platform webhook
+# (webhook-stripe-platform-event) settles it too, and cron-premier-sync polls
+# Stripe every 5 minutes as the net.
 [functions.consumer-premier-refill-start]
 verify_jwt = true
 
@@ -368,7 +370,8 @@ verify_jwt = true
 [functions.business-premier-renewal]
 verify_jwt = true
 
-# MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
+# MESITA-5180: adding a new place costs Admin › Pricing's price (US$20 by
+# default, _shared/pricing/platform-prices.ts). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →
 # expired). cron-place-creates-sync sweeps the rest.
@@ -397,7 +400,7 @@ verify_jwt = true
 [functions.consumer-premier-anonymous-get]
 verify_jwt = true
 
-# MESITA-3870: the guest Plan, sold — Pro $2/month by Stripe subscription
+# MESITA-3870: the guest Plan, sold — Pro $1/month by Stripe subscription
 # (_shared/consumers/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
 # start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
 [functions.consumer-plan-get]
@@ -574,10 +577,11 @@ verify_jwt = true
 [functions.cron-bills-sweep]
 verify_jwt = true
 
-# MESITA-6545: a place's team hears about a bid (new, at 60%, last 10
-# minutes), every minute while the bids flag is on and a bid is live.
-# Kill switch: the bid_team notification switch, or a forward migration with
-# select cron.unschedule('push-bids');
+# MESITA-6545: a place's team hears about a bid (new, halfway down, last 5
+# minutes), every minute while the bids flag is on and a bid is live; the same
+# tick tells a guest how their bid ended (MESITA-6767).
+# Kill switch: the bid_team and bid_guest notification switches, or a forward
+# migration with select cron.unschedule('push-bids');
 [functions.cron-bid-pushes]
 verify_jwt = true
 
@@ -654,8 +658,9 @@ verify_jwt = true
 # --- Admin (Supabase Auth + super_admins allowlist) ---
 #
 # Operators sign in as themselves (Google OAuth via the admin web).
-# Each EF re-checks the caller's JWT email against public.super_admins
-# before doing anything privileged.
+# Each EF re-checks that the caller is a Google-only account bound to its
+# public.super_admins row (_shared/core/auth-super-admin.ts) before doing
+# anything privileged.
 
 # Admin's per-caller identity door (the endpoint name IS the ACL): returns
 # the caller's email and whether it is on public.super_admins. The old shared
@@ -854,7 +859,7 @@ verify_jwt = true
 
 # THE admin config pair (MESITA-1724). Every app_config section the console
 # edits arrives here under `section`, and the no-section read is the Crenup
-# page's own payload. Registry: functions/_shared/config-sections.ts. Both
+# page's own payload. Registry: functions/_shared/admin/config-sections.ts. Both
 # re-check super_admins.
 [functions.admin-config-get]
 verify_jwt = true
@@ -864,7 +869,7 @@ verify_jwt = true
 
 # --- ElevenLabs Reservationist ---
 
-# Pushes the four agents (_shared/reservations/reservationist/) to ElevenLabs.
+# Pushes the three agents (_shared/reservations/reservationist/) to ElevenLabs.
 [functions.internal-reservationist-sync]
 verify_jwt = true
 
@@ -996,7 +1001,9 @@ verify_jwt = true
 verify_jwt = true
 
 # MESITA-3104: the rest of the place page moved to web-business; these three
-# share their bodies with the admin list pages (_shared/*-handler.ts).
+# share their bodies with the admin-place-* doors
+# (_shared/places/place-listed-handler.ts, _shared/enrich/enrich-place-handler.ts,
+# _shared/places/google-update-handler.ts).
 [functions.business-place-listed-set]
 verify_jwt = true
 

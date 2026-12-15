@@ -13,12 +13,15 @@ import {
 
 // ── Discovery ranking v2 (MESITA-4454): one formula, two lanes, three modes ──
 //
-//   Score     = Premier boost × Popularity × Proximity
+//   Score     = Premier boost × Popularity × Proximity × Payments × Timing
 //   Popularity = Google popularity × Foursquare boost
-//   Google popularity = ((1 − w) × stars × reviews + w × growthBase) ^ GoogleExp
-//   Foursquare boost = 1 + factor × raw ^ exponent   (missing or 0 raw → 1×; exponent 0 → 2× at factor 1)
+//   Google popularity = (((1 − w) × stars × reviews + w × growthBase) × stars^(StarsExp − 1)) ^ GoogleExp
+//   Foursquare boost = 1 + raw ^ exponent   (missing or 0 raw → 1×; exponent 0 → 2×)
 //   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp)   (Map: none)
-//   premierFactor = 1 · 2 · 3 (none · Pro · Max); premierBoost = premierFactor ^ PremierExp
+//   Payments = (1 + payment points) ^ PaymentsExp;  Timing = max(0.01, Rush) ^ TimingExp
+//   premierFactor = 1 with no plan, `params.mix.premierMultiplier` (default 2)
+//   for Premier, at least 3 for an old Max (premierFactorOf, premier/boost.ts);
+//   premierBoost = premierFactor ^ PremierExp
 //   w = 0 with no usable review history, so a cold place is (stars × reviews) ^ GoogleExp
 //
 // Every number is a recipe row (`params.recipes`, discovery-recipes.ts); the

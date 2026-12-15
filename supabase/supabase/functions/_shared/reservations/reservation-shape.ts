@@ -218,9 +218,9 @@ export type Seating = typeof SEATING_VALUES[number];
 // Every field a patch may touch — everything except `id` (server-generated,
 // gen_random_uuid() default) and `created_at` (server-stamped, never
 // patched). `updated_at` stays IN the set: a `reservations_set_updated_at`
-// trigger owns it on every UPDATE regardless, but business-web-confirm-
-// reservation already sets it explicitly in its patch today — excluding it
-// would be a behavior change this refactor isn't here to make.
+// trigger owns it on every UPDATE regardless. It was kept because
+// business-web-confirm-reservation (since deleted) set it in its patch; no
+// caller sets it today.
 export const RESERVATION_PATCH_KEYS = [
   "updated_at",
   "consumer_id",

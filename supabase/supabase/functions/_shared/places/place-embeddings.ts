@@ -13,7 +13,8 @@
 //   · mode "synth" — the on-update path (profile edits): Description's
 //     synthesis helper then the embed, composed in one call.
 // Called by Create (create-place.ts, mode "stored") and by
-// admin-web-update-place when embedding-relevant fields change.
+// business-place-update (place-update-apply.ts) when embedding-relevant
+// fields change.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runInBackground } from "../core/background.ts";

@@ -1,7 +1,7 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Eight jsonb columns on the public.app_config singleton (money_config holds
-// two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
+// Eight sections over seven jsonb columns on the public.app_config singleton
+// (money_config holds two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
 //                                 { section: "<key>" } -> that section
