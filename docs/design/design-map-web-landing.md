@@ -26,12 +26,12 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
 
 ## The guest frame
 
-`components/guest/GuestShell.tsx`. Phone or desktop is decided by CSS alone (`md` 768px), never by a script, so the server's first paint is already the right frame. The four items are the same everywhere (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place with Referrals inside it) · **Consumers** (`/app`) · **Businesses** (`/business`).
+`components/guest/GuestShell.tsx`. Phone or desktop is decided by CSS alone (`md` 768px), never by a script, so the server's first paint is already the right frame. The five items are the same everywhere (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Referrals** (`/referrals`, a gift) · **Consumers** (`/app`) · **Businesses** (`/business`).
 
-- **From `md`, the top menu** (`shell/TopBar.tsx`): a 72px wine bar across the window's top, sticky, with the white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white, linking Discover, then the four items centred beside it. Plain links, no dropdowns. The lit item is bold on a faint white pill (`bg-white/15`) with a thicker icon; the rest are white at 85%. A page that fills the window (Discover) is the window's height less the bar (`WIDE_PAGE_H`).
+- **From `md`, the top menu** (`shell/TopBar.tsx`): a 72px wine bar across the window's top, sticky, with the white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white, linking Discover, then the five items centred beside it. Plain links, no dropdowns. The lit item is bold on a faint white pill (`bg-white/15`) with a thicker icon; the rest are white at 85%. A page that fills the window (Discover) is the window's height less the bar (`WIDE_PAGE_H`).
 - **Below `md`, the phone's frame:**
   - A 56px wine header (`PhoneMesitaHeader` in `BrandHeader.tsx`): the white M on a faint white tile and the word Mesita in white, linking Discover, centred, or at the left when the page puts its own control at the right (Discover's city button).
-  - The bottom bar (`BottomBar.tsx`), wine, with the four items. The lit item is a white circle with a wine icon, a semibold white label and a 4px bar on top; the rest are white at 75%. It navigates on finger-down, and steps aside while the keyboard is up. A place owns the whole screen and hides the bar (`barShowsOn` in `routes.ts`).
+  - The bottom bar (`BottomBar.tsx`), wine, with the five items. The lit item is a white circle with a wine icon, a semibold white label and a 4px bar on top; the rest are white at 75%. It navigates on finger-down, and steps aside while the keyboard is up. A place owns the whole screen and hides the bar (`barShowsOn` in `routes.ts`).
   - A place is a full screen of its own (`place/PlaceLayer.tsx`).
 - **An open place from `md`** is a white modal centred over a light dim, black at 30% (`overlay/SlideOverShell.tsx`); Discover's map never moves under it. The dim or Escape closes it, which runs Back.
 - **The QR** to mesita.ai/app is ink on a white tile inside a hairline (`AppQr.tsx`).

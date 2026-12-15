@@ -3,14 +3,15 @@
 // web is browse-only (MESITA-6431), so there are no member or partners rows.
 // The menu, the bottom bar and Back all read it.
 //
-// THE WORDS. tab: one of the menu's four. page: pushed over the screen it was
+// THE WORDS. tab: one of the menu's five. page: pushed over the screen it was
 // opened from; it has Back. panel: a place, a modal over the map from md and
 // full screen on a phone. An address says what the thing is; `parent` says
 // where Back lands.
 //
 //   label        tab key    tab address
 //   Discover     home       /  (Search's screen; /search and /home/* are 308s to /)
-//   Add          create     /add (Add a place, with Referrals inside it)
+//   Add          create     /add (Add a place)
+//   Referrals    referrals  /referrals (what a code earns; the app makes it)
 //   Consumers    app        /app (the phone app; the web never signs in)
 //   Businesses   business   /business (Mesita Business)
 //
@@ -19,7 +20,7 @@
 // Discover item.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "create" | "home" | "search" | "app" | "business";
+export type GuestTab = "create" | "referrals" | "home" | "search" | "app" | "business";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -56,9 +57,10 @@ const ROUTE_MAP = {
   app: row("/app", "app", "tab", null),
   // The Businesses page, Mesita Business (MESITA-6886).
   business: row("/business", "business", "tab", null),
-  // Add (MESITA-6706): one big field that opens Add a place, with the
-  // Referrals pill inside it (a modal, MESITA-6900).
+  // Add (MESITA-6706): one big field that opens Add a place.
   create: row("/add", "create", "tab", null),
+  // Referrals (MESITA-7099): a page of its own; Add's pill links here.
+  referrals: row("/referrals", "referrals", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 type RouteId = keyof typeof ROUTE_MAP;

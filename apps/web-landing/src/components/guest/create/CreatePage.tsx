@@ -22,7 +22,7 @@ import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 import { codeFromLink } from "@/lib/referral-code";
-import { openAppDialog } from "../app/open-app-dialogs";
+import { routeHref } from "../routes";
 
 // THE CREATE PAGE (MESITA-6706): a photo page (MESITA-6836), the title,
 // three numbered steps and one big search field (MESITA-6941).
@@ -75,13 +75,11 @@ export function CreatePage() {
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
 
-  // /referrals answers 308 to /add?referrals (MESITA-6900): open the
-  // Referrals modal once the shell's dialogs listen.
+  // /referrals was a permanent redirect to /add?referrals for a day
+  // (MESITA-6900), which a browser may still hold: go on to the page.
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has("referrals")) return;
-    const id = window.setTimeout(() => openAppDialog("referrals"), 0);
-    return () => window.clearTimeout(id);
-  }, []);
+    if (new URLSearchParams(window.location.search).has("referrals")) router.replace(routeHref("referrals"));
+  }, [router]);
 
   useEffect(() => {
     token.current = crypto.randomUUID();
