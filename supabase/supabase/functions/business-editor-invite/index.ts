@@ -11,7 +11,9 @@
 //   and a new email) }
 // Response: { ok: true, invite: { id, email, role, created_at }, emailed:
 //   "sent" | "skipped" | "failed" }
-//   400 bad_email | bad_role | self · 409 already_invited · 403 owner_only
+//   400 bad_email | bad_role | self (or place_id not a uuid, no code) ·
+//   409 already_invited · 403 owner_only (an editor or viewer) · 404
+//   not_found (no access to the place) · 500 with a request_id
 //
 // The email never fails the invite: `emailed` says what became of it, and the
 // person can still join by signing in with that email.

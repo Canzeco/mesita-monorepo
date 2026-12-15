@@ -8,6 +8,9 @@
 // Body: { place_id: uuid }
 // Response: { ok: true, role, members: [{ id, name, email, role, live,
 //   expires_at, me }], invites: [{ id, email, role, created_at }] }
+//   invites is [] for an editor or viewer, and holds only invites still open
+//   (not accepted or revoked, under 14 days). 400 bad place_id · 404
+//   not_found (no access) · 500 a read or an email lookup failed.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

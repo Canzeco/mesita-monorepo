@@ -7,7 +7,8 @@
 // Body: { token: 22 base64url chars }
 // Response: { ok: true, seen_at, already } — already is true when an earlier
 //   tap set the stamp (MESITA-6144)
-//   400 (not a token) · 404 gone (no paid payment carries it)
+//   400 (not a token) · 404 `gone` (no paid payment carries it) · 500 the
+//   read failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

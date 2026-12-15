@@ -7,7 +7,8 @@
 // `locale` is the phone's language (MESITA-5826): stored as en, es-MX or
 // pt-BR, or null when it has no catalog; a push to this device reads in it
 // when the guest saved no language of their own.
-// A guest id in the body is ignored. An empty token writes no row.
+// A guest id in the body is ignored. An empty token, or an install_id that is
+// empty or over 80 characters, writes no row and still answers { ok: true }.
 // The test guest's token is not stored. A token over 200 characters is a 400,
 // not a silent drop; a guest keeps their newest 10 installs (MESITA-6159).
 // Once the token is saved, the guest's recent notifications that were
@@ -17,7 +18,10 @@
 // bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and Premier renewal
 // reminders (MESITA-6471: _shared/premier/renewal-reminder.ts), failed
 // renewals and their end (MESITA-6472) and the owner's take-over offer
-// (MESITA-6479: _shared/premier/subscription-notices.ts).
+// (MESITA-6479: _shared/premier/subscription-notices.ts) and ended bids
+// (_shared/wallet/bid-guest-push.ts). A Business install gets no catch-up.
+// Answer: { ok: true }; 500 { ok: false, error: "unavailable" } when the save
+// fails.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";

@@ -7,7 +7,8 @@
 // owner's open invites are revoked with them (MESITA-6164, place_member_leave).
 //
 // Body: { place_id: uuid }
-// Response: { ok: true }
+// Response: { ok: true }   400 bad place_id · 409 transfer_first · 404
+//   not_found (the caller holds no live seat) · 500 the leave failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

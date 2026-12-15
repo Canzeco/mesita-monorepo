@@ -5,8 +5,11 @@
 // cancels an open invite. The owner is never removed here: hand the place
 // over first (business-owner-transfer).
 //
-// Body: { place_id: uuid, manager_id?: uuid, invite_id?: uuid }
-// Response: { ok: true }   409 cannot_remove_owner | member_changed · 403 owner_only · 404
+// Body: { place_id: uuid, manager_id?: uuid, invite_id?: uuid }  exactly one
+//   of manager_id or invite_id (none, or both, is 400)
+// Response: { ok: true }   409 cannot_remove_owner | member_changed · 403 owner_only ·
+//   404 not_found (no access, no such live member or open invite) · 500 with
+//   a request_id
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";

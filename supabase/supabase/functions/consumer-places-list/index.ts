@@ -50,8 +50,16 @@
 // Search bar only), so a place with no Google numbers ranks last. A stale
 // `placesScope` is ignored.
 //
-// Anything else is refused: a GET is 405, a POST without `google: true` or
-// without a lat/lng pair is 400. A failed read is a 502 with
+// Request: POST { google: true, lat, lng, bounds?, familyKeys?, limit? }.
+// `google: "true"`, `nearby: true` or `nearby: "true"` also mark web Search;
+// `limit` (1…200) caps the cards; `radiusKm`, when sent, must be > 0 or the
+// point is invalid. Answer: { ok: true, places: [... { ad?, score? }], dots,
+// radiusKm, reloadIdleSec, reloadMinViewportPct } (`score` only with Show
+// Scores on).
+// Anything else is refused: a GET is 405; a lat without a lng (or the
+// reverse) or a point out of range is 400 `invalid_nearby`; a POST without
+// the web Search marker or without a point is 400 `web_search_only`. A
+// failed read is a 502 with
 // `code: "places_read_failed"`, the pass, page or chunk and a requestId; the
 // PostgREST message is logged, never sent. The listed `{ lat, lng }` lane and the
 // GET / `{ limit }` newest-first lane retired with their last callers, and

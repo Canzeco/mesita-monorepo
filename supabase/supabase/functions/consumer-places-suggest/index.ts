@@ -19,7 +19,14 @@
 // one Autocomplete call for street addresses only, `{ addresses }`.
 //
 // JWT-protected: clients send the Supabase anon JWT in Authorization.
-// Anonymous (anon key only, no user session) still get predictions.
+// Anonymous (anon key only, no user session) still get predictions. Only a
+// `previewPlaceId` call reads the session: a broken one there is 401
+// `session_invalid`.
+//
+// Request: POST { input?, sessionToken?, lat?, lng?, mode?, anchorPlaceId?,
+// previewPlaceId? }; an `anchorPlaceId` wins over `previewPlaceId`, which
+// wins over a search. `mode` absent or null = fast; lat/lng count only as a
+// finite pair. Bad JSON is 400. The limit is taken before any branch.
 //
 // Limited per caller (MESITA-5969): every call is a paid Google request, so
 // each one (a search, an anchor, a preview) first takes one slot of the limit

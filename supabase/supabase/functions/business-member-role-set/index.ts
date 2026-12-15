@@ -6,7 +6,9 @@
 //
 // Body: { place_id: uuid, manager_id: uuid, role: "editor" | "viewer" }
 // Response: { ok: true, role }
-//   400 bad_role · 403 owner_only · 404 not_found ·
+//   A member already in that role answers { ok: true, role } unchanged.
+//   400 bad_role (or a bad place_id / manager_id, no code) · 403 owner_only ·
+//   404 not_found (no access, or no such live member) · 500 with a request_id ·
 //   409 cannot_change_owner | member_changed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

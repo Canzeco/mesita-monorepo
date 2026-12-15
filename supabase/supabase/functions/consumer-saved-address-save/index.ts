@@ -6,8 +6,13 @@
 // Body: { op: "add", kind, line, lat, lng }
 //     | { op: "rename", id, kind }   kind: home · work · hotel · other
 //     | { op: "remove", id }
-// Response: { ok: true, addresses }, the caller's list after the write;
-// 409 `{ ok: false, code: "full" }` on a ninth address.
+// Response: { ok: true, addresses }, the caller's list after the write
+// ({ id, kind, line, lat, lng }, oldest first). `line` is trimmed, 1…400
+// characters; lat/lng a valid point. Refusals: 400 { ok: false, error } for a
+// bad op, missing id, kind, line or point; 409 `{ ok: false, code: "full" }`
+// on a ninth address; 404 "No account found" (no consumer row); 500 with a
+// request_id. A rename or remove of an id that is not the caller's changes
+// nothing and still answers the list.
 //
 // Rows are the caller's own: the consumer id is the JWT's user id, never a
 // body field (_shared/consumers/saved-addresses.ts).

@@ -25,8 +25,9 @@
 //
 // ONE PLACE (MESITA-3417, Pato: "social is just the notifications for one
 // given place"): with `place_id`, the feed is that place's events alone, the
-// place screen's Social tab, and the 15 km circle does not apply (the guest
-// is already looking at the place). Who is named is unchanged.
+// place screen's Social tab, walked a page at a time newest first, with no
+// rank and no city circle (the guest is already looking at the place); a
+// point only fills distanceKm. Who is named is unchanged.
 //
 // ANONYMOUS (MESITA-4246): no session, or the project key, reads one page
 // of the same feed with every person reduced to age, sex and Class
@@ -42,12 +43,17 @@
 // the cursor says were delivered, not the `shown` the app sends.
 //
 // Body: { lat?, lng?, radiusKm?, before?, place_id?, shown? }
-//   → { viewer: "member"|"anonymous", items: [{ placeId, kind, at, person, distanceKm, place }], next,
+//   radiusKm counts only with a point and > 0 (capped at 200 km): a city.
+//   A page holds at most 20 items.
+//   → { ok: true, viewer: "member"|"anonymous", items: [{ placeId, kind, at, person, distanceKm, place }], next,
 //       blocked?: "private"|"minor"|"no_birth_year" }   (the viewer is private: no items, MESITA-4854)
 //   distanceKm is the guest to the PLACE (it draws the circle and is the
 //   row's "0.7 km away"). Nothing about where the EVENT happened leaves
 //   this function (MESITA-2946: MESITA-2853's eventKm let two readings from
 //   two spots triangulate a member).
+// Refusals: 400 place_id not a Mesita id; 400 "before is not a cursor" (a
+// member's `before` that does not open); 401 `session_invalid` for a broken
+// session; 500 when a read fails (most with a request_id).
 //
 // Who appears is the SQL's call (consumer_social_level, MESITA-4850: private
 // members and minors never; a name, photo and handle only at the instagram

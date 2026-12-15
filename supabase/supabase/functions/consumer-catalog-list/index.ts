@@ -46,9 +46,9 @@
 // rank does not.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
-//   seedLat?, seedLng?, seen?, seenV?, fill?, adIds? }   (any request without
-//   `fill` is a rank)
-//   rankMode     "nearby" | "popular" | "city"; absent → popular, with or without
+//   seedLat?, seedLng?, seen?, seenV?, fill?, adIds?, laneOf?, radiusKm? }
+//   (any request without `fill` is a rank)
+//   rankMode     "nearby" | "popular" | "city"; absent or null → popular, with or without
 //                familyKeys. Anything else ("family" too, MESITA-5181: old
 //                phone builds fail loudly) = 400 `rank_mode_invalid`
 //                before any read. Any rank (no `fill`) with no point = 400
@@ -67,26 +67,32 @@
 //   familyKeys   the family row's families (MESITA-2438); absent = every one.
 //   fill         1..100 Mesita ids (uuids, duplicates collapsed): their cards
 //                only, in that order; anything else = 400 `fill_invalid`.
-//   adIds        with `fill`: the rank's `adIds` (uuids); those cards score
+//   adIds        with `fill`: the rank's `adIds` (uuids); a bad `adIds` or
+//                `laneOf` is 400 `fill_invalid` too; those cards score
 //                with the mode's Inorganic row and carry `ad: true`. A fill
 //                never adds or removes an ad.
 //   laneOf       with `fill`: the rank's `laneOf` for those ids; each card
 //                scores with its organic lane's row and carries `lane`.
 //   radiusKm     with rankMode "city" (MESITA-6912): the city's circle, 1…100
-//                km, else 400 `city_radius_invalid`. A city rank is the Map's
+//                km, else 400 `city_radius_invalid` (a rank only; a city fill
+//                is not checked). A city rank is the Map's
 //                (`map_rank_lanes` over the circle, the Map and City lanes,
 //                no shuffle, no distance on the cards); a city fill scores
-//                with those lanes. Ignored by Nearby and Popular.
+//                with those lanes. Not read as a circle by Nearby and Popular,
+//                but `decideNearby` still checks it: a radiusKm ≤ 0 or not a
+//                number makes lat/lng invalid (then `location_required`).
 //   bounds, google, unified, prefer, minReviews: ignored.
-// Rank response: { ok, location: { kind }, rankMode, pageSize, total, order,
-//   adIds, lanes: true, preShuffle, seed, updatedAt, showScores, places: [... { area,
-//   ad? }], summary }.
+// Rank response: { ok, location: { kind } (a city: { kind: "city", radiusKm }),
+//   rankMode, pageSize, total, order, adIds, lanes: true, laneOf, weaves,
+//   preShuffle, seed, updatedAt, showScores, places: [... { area, ad? }],
+//   summary }.
 //   order       every ranked id, each weave shuffled (ad slots fixed)
 //   adIds       ids sitting in ad slots, across the whole order
 //   laneOf      id → the recipe row it was woven from (MESITA-4517); a fill
 //               sends its ids' entries back so each card scores by its lane
 //   weaves      each weave's length; pageSize is the first
-//   preShuffle  id → its 1-based merged rank before the shuffle (first page)
+//   preShuffle  id → its 1-based merged rank before the shuffle (first page);
+//               {} when `showScores` is off
 //   seed        the shuffle's seed (sent or drawn)
 //   updatedAt   the config row's updated_at: a change drops cached orders
 //   showScores  `general.showScores` (MESITA-4757): Home draws the temporary
@@ -95,8 +101,8 @@
 // Fill response: { ok, rankMode, places: [... { area, ad? }], summary:
 //   { asked, returned, chunks, ads } }.
 // Errors: 400 { ok: false, code, error, got?, requestId } for
-//   rank_mode_invalid · location_required · shuffle_seed_invalid ·
-//   fill_invalid; 502 { ok: false, code: "catalog_read_failed", error, pass,
+//   rank_mode_invalid · city_radius_invalid · location_required ·
+//   shuffle_seed_invalid · fill_invalid (`n`, not `got`); 502 { ok: false, code: "catalog_read_failed", error, pass,
 //   page | chunk, requestId } (pass 1 is the SQL rank, pass 2 a card chunk;
 //   the PostgREST message is logged, never sent). Read-only, safe to retry.
 

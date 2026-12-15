@@ -2,17 +2,21 @@
 //
 // MESITA-3103. The place as the Business app's profile editor paints it: the
 // same one read as admin's Single Place (`_shared/places/place-overview.ts`). Whoever
-// runs the place gets the profile; a super-admin also gets the internal
+// runs the place (owner, editor or viewer) gets the profile; a super-admin also gets the internal
 // fields (embedding, Enrich ladder, Profile Stats, owners and requests).
 // Anyone else: 404.
 //
 // Body: { place_id: uuid }
-// Response: { ok: true, role: "owner" | "superadmin", place, profile,
+// Response: { ok: true, role: "owner" | "editor" | "viewer" | "superadmin",
+//             place, profile,
 //             manager: { method, expires_at, role } | null,
 //             can_sell: boolean | null,
 //             onboarding: { stripe_ready, credit_account_signed,
 //                           has_approved_line, ever_approved_line },
-//                           each boolean | null }
+//                           each boolean | null,
+//             credit_decision, notifications }
+//   400 place_id not a uuid · 404 not_found (no access) · the overview's own
+//   status (404 / 500) when the place read fails.
 //   ever_approved_line (MESITA-5865): a line was ever approved in this mode,
 //               ended or not; the Business menu's gate is one-way and reads it.
 //   place.scores is null for anyone but Mesita staff (MESITA-5466): only the

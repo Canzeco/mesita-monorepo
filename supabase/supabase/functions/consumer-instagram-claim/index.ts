@@ -14,6 +14,8 @@
 //   { action: "set", handle, show?, usePhoto? } → { ok, handle, shown, photo_saved? }
 //     usePhoto (boolean) is the photo yes; a minor's is saved false. If the
 //     handle saves but the yes does not: 200 photo_saved:false, code photo_pref_not_saved.
+//     400 invalid_username (not a username) · invalid_use_photo (usePhoto
+//     not a boolean); 500 when the save fails.
 //     Saves the handle (a username, @username or profile URL) unverified. A
 //     changed handle loses its badge and code (DB trigger). `show`
 //     shares it; a guest under 18 or with no birth year, a guest who chose
@@ -27,6 +29,8 @@
 //   { action: "dm_status" } → { ok, status: "pending" | "wrong_account" | "expired" | "none",
 //                               handle, provedAt }
 //     409 dm_unavailable while verifying is off.
+//   Any other action is 400. A read or write that fails is 500 { ok: false,
+//   error }.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

@@ -8,7 +8,8 @@
 // Body: { token: 22 base64url chars }
 // Response: { ok: true, place: { name }, amount_cents, currency, paid_at,
 //             status, seen_at, server_time, test_mode, ticket }
-//   400 (not a token) · 404 gone (no paid payment carries it)
+//   400 (not a token) · 404 `gone` (no paid payment carries it) · 500 the
+//   read failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

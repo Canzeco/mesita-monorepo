@@ -20,7 +20,8 @@
 //   `truncated`: more than 50 tabs exist (the app shows "50+").
 //   `part_payment_ids`: every payment of that tab, any status; the app keeps
 //   them out of Payments (one meal, one ticket).
-//   401 sign_in · 500 { ok: false, error: "Couldn't load your visits",
+//   401 sign_in · 400 `before` not a timestamp · 500 { ok: false, error:
+//   "Couldn't load your visits",
 //   request_id } (the log line carries the same request_id and the cause)
 //
 // Only paid bills are listed; this list never asks Stripe.

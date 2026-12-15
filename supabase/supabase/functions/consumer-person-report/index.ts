@@ -2,6 +2,11 @@
 //
 // A signed-in guest reports the person behind one Social event.
 // Body: { place_id, kind, at, reason, note? }
+//   reason harassment | spam | inappropriate | other, else 400 `reason`;
+//   note trimmed, required for other (400 `note_required`), at most 500
+//   characters (400 `note`). An event that names no one, or a bad place_id,
+//   kind or at, is 404 { ok: false, error } (no code); yourself is 400
+//   `yourself`; a failed insert is 500 with a requestId. Answer { ok: true }.
 // The test guest's report is not stored. HOURLY_CAP reports an hour per guest
 // (429 too_many_reports); the same guest reporting the same person for the
 // same reason again is one report (unique index, 23505 answers ok).

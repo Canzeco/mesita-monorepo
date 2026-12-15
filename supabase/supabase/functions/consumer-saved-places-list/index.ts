@@ -4,8 +4,8 @@
 // cache adopts them) and the cards of the ones still listed.
 //
 // Body: {}
-//   → { ids, places, truncated }
-//   Bounded (MESITA-6159): the newest SAVED_CAP saves. `truncated` is true when
+//   → { ok: true, ids, places, truncated }; 500 with a request_id
+//   Bounded (MESITA-6159): the newest SAVED_CAP (100) saves. `truncated` is true when
 //   the guest holds more, so the app never reads a cut list as the whole one.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
