@@ -1,4 +1,4 @@
-// Manage › Partners' one write (MESITA-5755): Deactivate turns a code off for
+// People › Referrals' one write (MESITA-5755): Deactivate turns a code off for
 // good and the checkout refuses it from then on. The call must name exactly
 // the code confirmed, and the page must show that code, and only that code,
 // as deactivated afterwards; a wrong answer switches off a partner's live code.

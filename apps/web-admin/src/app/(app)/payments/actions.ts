@@ -1,10 +1,10 @@
 "use server";
 
-// Admin › Offers (MESITA-3918): a thin wrapper over admin-voucher-prices-get
-// and the package's one save door, admin-cashback-defaults-save. The
-// package row (cashback_defaults) is the editable part: the bonuses
-// (MESITA-5134), the preview order, Mesita's fee, and the voucher prices
-// (MESITA-5586: a base per currency and a multiplier per voucher).
+// Payments' reads outside Prices (MESITA-3918, on Payments since
+// MESITA-6873): the voucher catalog (admin-voucher-prices-get), the Pay Bill
+// offer stats, voucher sales and one sale's ticket. The one write here is the
+// preview order, through admin-cashback-defaults-save; prices, bonuses and
+// Mesita's fee save on Prices (pricing-actions.ts, admin-pricing-save).
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";

@@ -18,7 +18,7 @@ import { formatCountOf } from "@/lib/format";
 import type { AdminReservation } from "./actions";
 import { CallLog, callLogZone } from "./CallLog";
 
-// Manage › Reservations (MESITA-3960): one read-only table of every
+// Places › Reservations (MESITA-3960): one read-only table of every
 // reservation ticket, newest first. When and Asked are the place's wall clock
 // (every slot is booked in the place's own zone, docs/reservations/place-side.md);
 // a row with no place, or a zone the runtime does not know, reads UTC and says

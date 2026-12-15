@@ -1,6 +1,6 @@
 "use server";
 
-// Manage › Credit lines (MESITA-5409). Types mirror
+// Places › Credit lines (MESITA-5409). Types mirror
 // supabase/functions/_shared/business/credit-lines.ts and admin_credit_lines.
 
 import { efInvoke } from "@/lib/supabase-ef";

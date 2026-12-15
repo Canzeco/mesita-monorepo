@@ -1,6 +1,6 @@
 "use client";
 
-// Manage › Consumers (MESITA-5386). One card: every guest (email, phone,
+// People › Consumers (MESITA-5386). One card: every guest (email, phone,
 // plan, places managed), searchable here because the list is whole.
 // Design pass (MESITA-5689): below md each guest is one stacked row with its
 // contact lines under the name, so nothing scrolls sideways at 375 px; from

@@ -1,6 +1,6 @@
 "use client";
 
-// Manage › Credit lines (MESITA-5409, Pato 2026-12-01: places request a
+// Places › Credit lines (MESITA-5409, Pato 2026-12-01: places request a
 // credit line once Stripe charges; Mesita approves or rejects it here, with
 // no second signature).
 //

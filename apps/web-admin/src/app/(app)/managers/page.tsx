@@ -3,7 +3,7 @@ import { Chip, EmptyState, Notice, PageContainer, PageHeader, SectionCard } from
 import { formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 
-// Manage › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
+// People › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
 // person, their contact lines under the name and each place they run under
 // that, so a person who runs three places reads once, not three times. Below
 // md the block stacks; from md the person sits left of their places. No

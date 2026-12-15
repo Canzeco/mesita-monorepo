@@ -1,6 +1,6 @@
 "use client";
 
-// Manage › Partners (MESITA-5755; Pato, 2026-12-04, Genesis I5 and point 20):
+// People › Referrals (MESITA-5755; Pato, 2026-12-04, Genesis I5 and point 20):
 // "the list of partners, each code and its status, commissions paid, and the
 // switch to deactivate a code." One card row per partner, newest first; its
 // codes with status and expiry; its totals per currency; Show commissions

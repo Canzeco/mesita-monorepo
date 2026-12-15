@@ -1,6 +1,6 @@
 import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr";
 
-// Manage › Credit lines (MESITA-5409): approve, reject or end the credit
+// Places › Credit lines (MESITA-5409): approve, reject or end the credit
 // lines places sign, and grant one by hand. Replaces Offers › Credits Limit.
 export const CREDIT_LINES_PARENT = { href: "/credit-lines", label: "Credit Lines", Icon: HandCoinsIcon } as const;
 

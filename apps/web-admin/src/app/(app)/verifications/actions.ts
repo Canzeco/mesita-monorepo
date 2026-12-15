@@ -1,6 +1,6 @@
 "use server";
 
-// Manage › Verifications (MESITA-5699): a thin wrapper over
+// People › Verifications (MESITA-5699): a thin wrapper over
 // admin-verifications-list (MESITA-5674). Read-only; deciding is
 // business-verification-decide, on the place's Admin tab.
 
