@@ -8,7 +8,7 @@
 // endpoint returns only the dataset, so Apify is results × the Free-plan
 // rate. cost_usd EXCLUDES Google Places (Details, photo media and Time Zone
 // calls: a monthly free tier, no per-call meter here) and the write's own
-// OpenAI synthesis (it runs in the Edge Function, not here). Read it as the
+// OpenAI synthesis and embedding (they run in the Edge Function, not here). Read it as the
 // vendor spend Render can see, not the whole bill.
 // Recording only: nothing here caps a run.
 
