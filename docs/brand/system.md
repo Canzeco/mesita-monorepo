@@ -20,7 +20,7 @@ How the brand is stored, generated and used in code: one source file, one script
 
 ## The guidelines page
 
-[admin.mesita.ai/brand](https://admin.mesita.ai/brand) (`apps/web-admin/src/app/(app)/brand/page.tsx`, unlisted, read-only) is the brand's visual guide. Its sections are Lockups, Mark and wordmark, Beta tag, Mesita Pink, Action colours, Status colours, Gradients, Typography, Type scale, Rules, Logo misuse and Voice. It reads only generated values: its status boxes are the kit's `StatusChip` over the ticket catalog, its amounts come from `moneyLabel`, its English words from `assets/i18n/glossary.json`. Change the brand and the page follows by itself.
+[admin.mesita.ai/brand](https://admin.mesita.ai/brand) (`apps/web-admin/src/app/(app)/brand/`: `page.tsx` lays out the sections, drawn from the `Brand*Sections.tsx` files beside it, `brand-parts.tsx` and `brand-values.ts`; unlisted, read-only) is the brand's visual guide. Its sections are Lockups, Mark and wordmark, Beta tag, Mesita Pink, Action colours, Status colours, Gradients, Typography, Type scale, Rules, Logo misuse and Voice. It reads only generated values: its status boxes are the kit's `StatusChip` over the ticket catalog, its amounts come from `moneyLabel`, its English words from `assets/i18n/glossary.json`. Change the brand and the page follows by itself.
 
 ## The mark is undecided
 
