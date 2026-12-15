@@ -44,7 +44,7 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 ## How it closes
 
 ```mermaid
-flowchart LR
+flowchart TD
   GO["Google says closed"] -->|"the place is disabled at once"| Q["Places to check"]
   GU["A guest taps Report as closed"] -->|"nothing else changes"| Q
   OW["The owner tells Mesita"] --> ST
