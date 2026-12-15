@@ -16,7 +16,7 @@
 //
 // Body: { place_id, customer?: key, before?: { owed, last_seen, key },
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
-//         period?: week|month|90d|all (MESITA-6754: guests seen in it; default all) }
+//         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754: guests seen in it; default all) }
 // Response: { ok, test_mode, timezone, count, owed_cents, rows, next, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

@@ -11,8 +11,8 @@
 // MESITA-5868: each analytics amount is a list of { currency, cents }, one
 // line per currency the Stripe account holds or pays out in, never the place's.
 //
-// Body: { place_id, before?: payout id, period?: week|month|90d|all
-//         (MESITA-6754: payouts created in it; the balance stays now; default all) }
+// Body: { place_id, before?: payout id, period?: 7d|30d|90d|all
+//         (MESITA-6861: week|month from older builds; MESITA-6754: payouts created in it; the balance stays now; default all) }
 // Response: { ok, state: ok|no_account|stripe_error, payouts?, next?, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

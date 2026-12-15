@@ -2,18 +2,22 @@
 //
 // MESITA-4538: Business › Monitor's plain lists. One page of visits,
 // vouchers, gifts, payments or credits (the credit ledger) at one place,
-// newest first, each row with the ids of the rows it relates to. The owner
-// and Mesita staff only; an editor gets 403. The universe is
+// newest first, each row with the ids of the rows it relates to. Access by
+// kind (MESITA-6944): visits any member of the place; vouchers and gifts an
+// editor or above (a viewer gets 403 viewer_only); payments and credits the
+// owner and Mesita staff only (anyone else 403 owner_only). The universe is
 // PAYMENTS_STRIPE_MODE's. Guests are per-place keys and masked names; the
 // email and the member id never leave this function.
 //
 // Body: { place_id, kind: visits|vouchers|gifts|payments|credits,
 //         customer?: key, id?: uuid, before?: { rank, at, id },
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
-//         period?: week|month|90d|all (MESITA-6728; default all) }
+//         period?: 7d|30d|90d|all (MESITA-6728, MESITA-6861; default all;
+//                  week|month still accepted from older phone builds) }
 //
-// MESITA-6728: `period` cuts the rows and the analytics to This week, This
-// month (both on the place's calendar), the last 90 days or all time.
+// MESITA-6728: `period` cuts the rows and the analytics to the last 7, 30 or
+// 90 days or all time; the legacy `week` and `month` start on Monday and on
+// the 1st on the place's calendar (_shared/business/monitor-period.ts).
 // Response: { ok, test_mode, kind, timezone, rows, next, analytics?, refund_note?, invoice_note? }
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line

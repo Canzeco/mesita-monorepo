@@ -12,7 +12,7 @@
 //
 // Body: { place_id: uuid, scope?: "live" | "full" (default),
 //   before?: { created_at, id } (the `next` of the page before),
-//   period?: week|month|90d|all (MESITA-6754: History and stats; default all) }
+//   period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754: History and stats; default all) }
 // can_accept (MESITA-6771, MESITA-6944): whether this caller may Accept (the
 // owner, an editor or Mesita staff, canEdit); false for a viewer, and the apps
 // grey Accept. The list itself stays open to every member.
