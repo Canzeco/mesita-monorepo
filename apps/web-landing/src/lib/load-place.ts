@@ -8,11 +8,10 @@ import { placeHref } from "@/lib/place-route";
 import { safeDecode } from "@/lib/safe-decode";
 import { serverSupabase } from "@/lib/supabase/server";
 
-// ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-6437, from the old guest web's
-// lib/load-place.ts, lib/place-route.ts and lib/safe-decode.ts). The page,
-// its right-column twin, Contact, Menu and the link card each read the place
-// here: an id that is no place address goes Home; a place that is gone goes
-// Home and says so (`?gone=<id>`, components/guest/place/PlaceGoneNotice).
+// ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-6437). The page, its
+// intercepted twin in the @place slot, Contact, Menu, Upgrade and the link
+// card each read the place here: an id that is no place address goes Home; a
+// place that is gone goes Home with `?gone=<id>`, which no page reads yet.
 // The read runs on the server with the publishable key and no cookie: the
 // visitor is always anonymous.
 

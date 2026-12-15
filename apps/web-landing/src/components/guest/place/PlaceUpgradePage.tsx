@@ -35,8 +35,8 @@ import { placePath, placeUpgradePath } from "./place-links";
 // "anyone can upgrade a place, even if they don't own the place"); a place
 // with Premier running gets one more year after the current one. The page
 // is reached from the place's dots menu only. The look is the Design
-// canvas's (MESITA-6949): a wine hero, the price large, the perk as a check,
-// a 52px wine Continue; presentation only.
+// canvas's (MESITA-6949): a black hero, the price large, the perk as a check,
+// a 52px black Continue (PRIMARY_INK).
 
 /** Checkout's return is asked again while the purchase is still open. */
 const POLL_MS = 2500;

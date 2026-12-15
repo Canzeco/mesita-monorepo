@@ -2,21 +2,22 @@ import { titledMetadata } from "@/lib/request-language";
 
 import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 
-// /search (MESITA-6438): the map and its results, behind GUEST_WEB like every
-// guest page. Off, proxy.ts answers /search before this page with the "Open
-// Mesita" page [...path]/route.ts sent before it existed. On, the map fills the
-// centre column on a desktop (a place opens in the right one, J5) and the
-// whole width between the header and the bottom bar on a phone.
+// DISCOVER (MESITA-6438, MESITA-6683): the map and its places, behind
+// GUEST_WEB like every guest page. proxy.ts draws `/` from here and sends a
+// typed /search to `/`; with the switch off it answers /search itself with
+// the "Open Mesita" page. The map fills the window under the top menu from md
+// (a place opens as a modal over it) and the space between the header and
+// the bottom bar on a phone.
 //
 // The Maps key is public by design (NEXT_PUBLIC_, restricted by HTTP referrer
 // in Google Cloud). It lives on the mesita-web-landing Vercel project as a
 // Config variable and is inlined at build time, so setting it needs a rebuild
 // (MESITA-6484, MESITA-6487). With none, SearchMap draws its plain fallback
-// and the rail still loads.
+// and the cards still load.
 export const dynamic = "force-dynamic";
 
-// The title in the request's language (MESITA-6456).
-// The tab reads Discover (MESITA-6685): this page is Discover at `/`.
+// The tab reads "Discover · Mesita", in the request's language (MESITA-6456,
+// MESITA-6685).
 export const generateMetadata = titledMetadata("discover", {
   alternates: { canonical: "/" },
 });
@@ -25,14 +26,14 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/** `?q=` as Home's wide bar sends it (MESITA-6611); the first one if repeated. */
+/** `?q=`, cut to 200 characters; the first one if repeated. */
 function firstQ(raw: string | string[] | undefined): string {
   const q = Array.isArray(raw) ? raw[0] : raw;
   return (q ?? "").slice(0, 200);
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  // The words Home's bar sent open in the field, filtered as if typed
+  // `/?q=<words>` opens with them in the field, filtered as if typed
   // (MESITA-6628).
   return <DiscoverScreen initialQuery={firstQ((await searchParams).q)} />;
 }
