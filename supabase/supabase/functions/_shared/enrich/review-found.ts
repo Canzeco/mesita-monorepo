@@ -1,6 +1,7 @@
-// Review-source found booleans on place_profiles (MESITA-2189). The profiles
-// view does not carry these columns; admin reads and the enrichment writer
-// peel them before touching the view.
+// Review-source found booleans (MESITA-2189): google_found on place_google,
+// instagram_found and facebook_found on place_enrichment. The place overview
+// (place-overview.ts) reads them and the Reviews reload (reviews-reload.ts)
+// merges a sync's answer into them.
 
 import {
   REVIEW_FOUND_FLAG_KEYS,

@@ -15,8 +15,8 @@ import {
 import { findAddressComponent } from "./enrich-google-basics-normalizers.ts";
 import { errorMessage } from "../core/errors.ts";
 
-// The one sentence-safe cap (MESITA-2641); re-exported for this EF's callers
-// and its test.
+// The one sentence-safe cap (MESITA-2641); re-exported for this module's
+// test.
 export { capPresentation } from "../discovery/presentation-cap.ts";
 import { capPresentation } from "../discovery/presentation-cap.ts";
 import { fetchPlaceTags, pickVocabularyTags } from "../places/tags.ts";
@@ -59,7 +59,7 @@ function slugs(value: unknown): string[] {
  * re-inferred every run: written when the call succeeded, left as stored when
  * it failed (null). Google categories are never written here: the trigger
  * derives them from Google's own types (MESITA-2836). Families ride out as
- * `families` and index.ts writes them on place_profiles (MESITA-2891), unless
+ * `families` and enrich-write.ts writes them on places.family_keys (MESITA-2891), unless
  * the operator owns them (MESITA-2893).
  */
 export function mergeSynthesizedProfile(opts: {
@@ -110,7 +110,7 @@ export function branchAnchor(patch: Record<string, unknown>): { zone: string | n
 type FilledProfile = {
   patch: Record<string, unknown>;
   /**
-   * Mesita Families to store on place_profiles (MESITA-2891): up to enrichFamiliesMax (1–7) slugs, null
+   * Mesita Families to store on places.family_keys (MESITA-2891): up to enrichFamiliesMax (1–7) slugs, null
    * for a not-enabled main Google category, undefined to keep the stored list.
    */
   families?: string[] | null;

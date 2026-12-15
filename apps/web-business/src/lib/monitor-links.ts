@@ -30,8 +30,9 @@ export function linkHref(placeId: string, link: MonitorLink): string {
       return `${base(placeId)}/money?id=${id}`;
     case "voucher":
       return `${base(placeId)}/vouchers?id=${id}`;
-    // No credit ledger page: /credits is the Credit page (MESITA-5460), so a
-    // credit movement lands on Vouchers, as the old redirect did.
+    // No credit ledger page: /credits redirects to the Credit card on Payments
+    // (MESITA-6275), so a credit movement lands on Vouchers, as the old
+    // redirect did.
     case "credit":
       return `${base(placeId)}/vouchers`;
   }

@@ -2,8 +2,8 @@
 //
 // The server states it: admin-places-search and the place read (business-place-get)
 // ship `enriched` from `_shared/places/place-state.ts` `isPlaceEnriched`, which reads
-// `places.enriched_at`. This is the console's one reader — Status on the
-// Admin tab and the Multiple Places "Enriched" fact both ask here.
+// `places.enriched_at`. This is the console's one reader: the Multiple
+// Places "Enriched" fact asks here (a place's own pages are the Business app's).
 //
 // NOT the Crenup high-water: "N of 8, stopped at …" is the completeness
 // meter, never the yes/no. And NOT `content_state`: Create saves 'ready'

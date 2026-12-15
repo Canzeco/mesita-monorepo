@@ -7,9 +7,9 @@ import { money, raw, shortId, when } from "@/lib/monitor-format";
 import { rowTicket } from "@/lib/monitor-status";
 import type { MonitorPage, MonitorRow } from "@/lib/monitor-types";
 
-/** One configured line in the reader's language: Spanish for a browser set
- *  to Spanish, else English; null when the server sent none. The console has
- *  no language setting yet, so the browser's is the owner's. */
+/** One configured line in the reader's language: Spanish when the console's
+ *  language is Spanish, else English (a stored line has en and es only);
+ *  null when the server sent none. */
 function noteIn(note: { en: string; es: string } | null | undefined, language: string | null | undefined): string | null {
   if (!note) return null;
   const text = (language ?? "").toLowerCase().startsWith("es") ? note.es : note.en;

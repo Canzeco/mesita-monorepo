@@ -1,13 +1,15 @@
 // Foursquare Places (MESITA-4515).
 //
-// Creation and a deep update of a place with no link search by name and
+// Creation (create-place.ts), every Update Reviews (places/reviews-update.ts:
+// the Deep Update, the Reviews Sync, admin's Update Reviews, the every-N-views
+// trigger and a profile save that changes a social link) and the backfill
+// (foursquare-sync-run.ts) search a place with no link by name and
 // location (several queries, MESITA-4552), then keep a match when the name,
 // the coordinates and the street number agree; when that rule keeps none, a
 // model may pick one plausible candidate or none. Step 2 reads the matched
-// place's details (popularity included) and stores them. A later deep update of a linked place reads
+// place's details (popularity included) and stores them. A later update of a linked place reads
 // popularity for that id and does not search. A failed read leaves the
-// stored score alone. Fast Update, Discovery and the Profile page never
-// call this.
+// stored score alone. Fast Update and Discovery never call this.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { haversineKm } from "../core/geo.ts";

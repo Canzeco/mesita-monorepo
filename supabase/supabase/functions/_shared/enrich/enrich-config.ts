@@ -1,8 +1,9 @@
 // Enricher pipeline: run-time config + shared types.
 //
 // Every knob lives in app_config.enrichment_config (MESITA-1248 fold of the
-// leftover atlas_* scalars) and is read at run time — the DB is the single
-// source of truth; callers never pass overrides.
+// leftover atlas_* scalars), the model in models_config.enricher, and both
+// are read at run time — the DB is the single source of truth; callers never
+// pass overrides.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { loadModelsConfig } from "../core/models-config.ts";
@@ -100,7 +101,7 @@ export type EnrichConfig = {
   // Instagram: DEPTH = newest posts pulled. POSTS (likes-keep) follows vision Y
   // from Crenup (≤ depth). Google photos already come best-first — no likes step.
   gatherInstagramDepth: number;
-  // Per-source Firecrawl Search candidate counts for link discovery (S4).
+  // Per-source Firecrawl Search candidate counts for link discovery (S3).
   // Keyed by ChannelField-ish source name; 0 disables a source.
   discoverCandidates: {
     website_url: number;
@@ -111,7 +112,7 @@ export type EnrichConfig = {
   };
   // SAVE cap — final count persisted, SOURCE-INDEPENDENT, after analyze + sort.
   saveTotalImages: number;
-  // S9 gate — mirror the selected gallery into Supabase Storage. When false the
+  // S6 gate — mirror the selected gallery into Supabase Storage. When false the
   // pipeline skips the upload and photos render from their source URLs only.
   saveImagesToStorage: boolean;
   visionEnabled: boolean;

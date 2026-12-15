@@ -1,5 +1,5 @@
 // Blob-normalizer primitives. They live here because a "use server"
-// actions.ts may export only async functions, and supabase-ef.ts is generated.
+// actions.ts may export only async functions.
 // Mirrors num and asRecord in
 // supabase/supabase/functions/_shared/core/config-coerce.ts; change both.
 

@@ -6,10 +6,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // email against public.super_admins.
 //
 // Error handling is Result-style (never throws): callers branch on `.ok`.
-// The consumer/business apps use a typed-throwing `EFError`
+// The guest web (web-landing) uses a typed-throwing `EFError`
 // ({ code, status, fn, body }); admin keeps a deliberate Result-style
 // equivalent because every call site here already branches on `.ok`
-// (throwing would force a try/catch around ~15 sites). The failure
+// (throwing would force a try/catch around ~75 sites). The failure
 // object carries the SAME machine-readable fields as EFError so call
 // sites can branch on a `code` (e.g. "place_already_exists") without
 // re-parsing `.data` — see EFFailure below.
@@ -17,7 +17,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 /** Machine-readable failure, mirroring EFError's { code, status, fn, body }. */
 type EFFailure = {
   ok: false;
-  /** HTTP status from the EF response, or 0 for transport/init errors. */
+  /** HTTP status from the EF response; 0 with no response or no ok body;
+   *  500 when the Supabase client could not be made. */
   status: number;
   /** EF's machine-readable error code (body.code), or null if absent. */
   code: string | null;

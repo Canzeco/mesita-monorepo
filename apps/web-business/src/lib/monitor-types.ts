@@ -2,8 +2,8 @@
 // analytics the server sends, as it sends them.
 import type { MonitorPeriod } from "@/lib/monitor-period";
 
-// No credit ledger kind (MESITA-6038): no route ever rendered one, and the
-// Credit page (MESITA-5460) is its own thing.
+// No credit ledger kind (MESITA-6038): no route ever rendered one, and
+// Credit (a card on Payments since MESITA-6275) is its own thing.
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
 

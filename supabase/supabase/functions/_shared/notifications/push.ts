@@ -33,9 +33,9 @@
 // guest about their own row: sendToMembers below. They are keyed by their own
 // claim (SQL wallet_bid_team_push_claim, one per bid, place and stage), not by
 // a Me › Notifications row, so they never show in the member's notification
-// list and have no catch-up. The devices and saved languages of every member
-// are read in one query each (membersDevices, membersLanguages), before the
-// claim, so a team with no device takes no try.
+// list and have no catch-up. The devices of every member are read in one
+// query (membersDevices) before the claim, so a team with no device takes no
+// try; their saved languages in one more (membersLanguages) once it is taken.
 //
 // The payload is what the domain's message says. Its `data` never includes
 // an amount, a token or a link; an amount a sentence names is moneyLabel's
