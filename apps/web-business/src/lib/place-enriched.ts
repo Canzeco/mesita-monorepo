@@ -1,9 +1,10 @@
 // Enriched — an Enrich run completed on this place (MESITA-2154).
 //
-// The server states it: admin-places-search and admin-web-get-overview
-// ship `enriched` from `_shared/places/place-state.ts` `isPlaceEnriched`, which reads
-// `places.enriched_at`. This is the console's one reader — Status on the
-// Admin tab and the Multiple Places "Enriched" fact both ask here.
+// The server states it: business-place-get (the place overview,
+// `_shared/places/place-overview.ts`) ships `enriched` from
+// `_shared/places/place-state.ts` `isPlaceEnriched`, which reads
+// `places.enriched_at`. This is the console's one reader: the Admin tab's
+// State card and its Enrich button both ask here.
 //
 // NOT the Crenup high-water: "N of 8, stopped at …" is the completeness
 // meter, never the yes/no. And NOT `content_state`. Since MESITA-6926 Create

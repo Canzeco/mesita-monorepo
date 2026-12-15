@@ -7,7 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // super admin) and refuses any non-Google session (`google_only`).
 //
 // Error handling is Result-style (never throws): callers branch on `.ok`.
-// The consumer app throws a typed `EFError` ({ code, status, fn, body });
+// The guest web (web-landing) throws a typed `EFError` ({ code, status, fn, body });
 // this app returns the same machine-readable fields on its failure object,
 // so call sites can branch on a `code` (e.g. "place_already_exists")
 // without re-parsing `.data` — see EFFailure below.
@@ -26,7 +26,8 @@ function logFailure(fnName: string, status: number, detail: unknown) {
 /** Machine-readable failure, mirroring EFError's { code, status, fn, body }. */
 type EFFailure = {
   ok: false;
-  /** HTTP status from the EF response, or 0 for transport/init errors. */
+  /** HTTP status from the EF response; 0 with no response or no ok body;
+   *  500 when the Supabase client could not be made. */
   status: number;
   /** EF's machine-readable error code (body.code), or null if absent. */
   code: string | null;

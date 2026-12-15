@@ -1,6 +1,7 @@
-// Country list for the phone dial-code + flag picker. Ported from the
-// consumer app's `consumer-data.ts` (keep the two lists in sync when adding
-// markets). Ordered roughly by hospitality relevance: Mexico first (the home
+// Country list for the phone dial-code + flag picker. The phone's sign-in
+// picker keeps the same list in the same order (apps/mobile
+// features/auth/countries.ts; keep the two in sync when adding markets).
+// Ordered roughly by hospitality relevance: Mexico first (the home
 // market), Latam + Iberian world next, then a short tail of common origin
 // countries. `dial` is the E.164 country calling code (no leading "+"); the
 // picker re-adds the plus visually.

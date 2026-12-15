@@ -17,10 +17,12 @@ import { type Ledger, readLedger } from "@/lib/payments-ledger";
 
 /** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
  *  never renamed, renaming resets live config). Cash and Credits left with
- *  MESITA-3408. Mirrors PAYMENT_KEYS in supabase/_shared/payments.ts. */
+ *  MESITA-3408. Mirrors PAYMENT_KEYS in
+ *  supabase/supabase/functions/_shared/business/payments-settings.ts. */
 /** The owner's on/off switches (docs/atlas/place-states.md, MESITA-3589): Loyalty Cards, Pay
  *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
- *  (`prepayments`, MESITA-3597) and its six vouchers. */
+ *  (`prepayments`, MESITA-3597) and its three vouchers; `stripe_payments` and
+ *  `bids` are below. */
 export type PaymentKey =
   /** MESITA-3946: Accept Stripe Payments, over App Payments and App Prepayments. */
   | "stripe_payments"
@@ -192,7 +194,8 @@ function readCatalog(v: unknown): PlacePayments["catalog"] {
 
 /** MESITA-5409: the limit is the sum of the place's live credit lines
  *  (tier credit_lines); fee_bps is Mesita's fee today and fee_line_id the
- *  line it comes from (null: the Admin fee, or 5% with carried-over lines). */
+ *  line it comes from (null: no line, so the Admin fee; a carried-over line
+ *  holds it at 5%). */
 export type CreditLimit = {
   limit_cents: number | null;
   outstanding_cents: number;

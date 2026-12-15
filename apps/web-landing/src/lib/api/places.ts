@@ -71,7 +71,7 @@ export type Place = {
   //
   // Beyond the places row (name, category, price_level, closes_at),
   // the catalog cards mirror the place-detail overview grid. Every field below is
-  // optional because the list-catalog / list-places EFs don't return
+  // optional because consumer-catalog-list / consumer-places-list don't return
   // them yet — the card hides cells when the field is null/undefined,
   // so the contract degrades cleanly until the EF starts populating
   // them (sourced from Google Places + cached on the row).
@@ -96,7 +96,7 @@ export type Place = {
   area?: AreaDiagnostics;
   /** True when the place sits in an ad slot (the Inorganic lane,
    *  MESITA-4454): the only places that wear "Ad". A Premier place in an
-   *  organic slot has no `ad`. list-places and a Catalog fill send it; Home
+   *  organic slot has no `ad`. consumer-places-list and a Catalog fill send it; Home
    *  reads the rank's `adIds` instead (`isAdPlace`). */
   ad?: true;
   /** The Catalog lane that scored this card (MESITA-4517), a recipe row
@@ -111,17 +111,18 @@ export type Place = {
   /** The Home tile's voucher line (MESITA-3312) and the Search card's promo
    *  strip (MESITA-3327): the best bonus among the vouchers the place sells
    *  now, a whole percent from the server; null or absent = no line.
-   *  list-catalog and list-places send it. */
+   *  consumer-catalog-list and consumer-places-list send it. */
   vouchers_up_to_pct?: number | null;
   /** The green Mesita Payments mark after the name (MESITA-3321): the place's
-   *  account can charge, from the server; absent = no mark. list-catalog and
-   *  list-places send it. */
+   *  account can charge, from the server; absent = no mark.
+   *  consumer-catalog-list and consumer-places-list send it. */
   mesita_pay?: boolean;
   /** MESITA-5134: the server's one Prepay flag for this row (offers on,
    *  Stripe charging, not paused); false = no "Prepay N%". */
   vouchers_on_sale?: boolean;
   /** The offer button's slides (MESITA-3467): the vouchers the place sells
-   *  now; absent = no button. list-catalog and list-places send it. */
+   *  now; absent = no button. consumer-catalog-list and consumer-places-list
+   *  send it. */
   offers?: {
     sell: string[];
   } | null;
@@ -165,9 +166,9 @@ export type AreaDiagnostics = {
   /** Where the card came from; diagnostics and events only. `selected`
    *  died with the operator's mark (MESITA-2925). */
   source: "mesita" | "google";
-  /** The factor `final` carries: Premier's tier number (2 · 5 · 10) for an
-   *  Premier place, else 1 (MESITA-2925; the wire keeps the Selected-era
-   *  name). Absent from an older EF. */
+  /** The factor `final` carries: Premier's multiplier (premierFactorOf, the
+   *  operator's, default 2) for a Premier place, else 1 (MESITA-2925; the
+   *  wire keeps the Selected-era name). Absent from an older EF. */
   selectedFactor?: number;
   /** The sources that found the place (MESITA-2703); diagnostics only,
    *  no card draws it. */

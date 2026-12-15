@@ -8,6 +8,7 @@
 //   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
+//   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
