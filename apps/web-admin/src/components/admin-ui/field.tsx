@@ -12,7 +12,7 @@ import { Textarea } from "./ui/textarea";
 // FieldWell: label row, control, hint. `well` draws the bordered box config
 // pages stack their knobs in.
 
-export function FieldWell({
+function FieldWell({
   label,
   icon,
   hint,

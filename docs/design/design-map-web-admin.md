@@ -62,7 +62,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **chip:** `Chip` with tones `neutral`, `success` (done, live, on), `warning` (attention, pending, fallback), `danger` (failed, blocked). Categories are neutral and told apart by text; the dot marks only something live or running. `StatusChip` draws a ticket status in its catalog colour, at `xs`, in the catalog word's own case; Unknown is the grey box in title case.
 - **notice:** `Notice` with tones `error` (`role="alert"`), `warning`, `info` (muted) and `success`. Not dismissible. A note is info, a stop is warning, a done line is success.
 - **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
-- **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `Soon`, `PageErrorState`.
+- **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `PageErrorState`.
 - **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
 - **faq:** `FaqCard`. **save:** `SaveBar` (sticky, card surface, ink Save; states blocked, dirty, saved, clean).
 - **controls:** `Switch` (checked is ink), `SwitchRow`, `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).

@@ -1,9 +1,7 @@
-import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 import { CARD_CLASS } from "./classes";
 import { PAGE_BAND_CLASS, PageContainer } from "./layout";
 import { Skeleton as Bone } from "./ui/skeleton";
-import { Chip } from "./chip";
 
 /** Content loading: bones, never a spinner (MESITA-4378). A status region
  *  whose hidden text names what is loading; the bones are decoration. */
@@ -90,35 +88,6 @@ export function EmptyState({
     <div className={cn("text-muted-foreground flex flex-col items-start gap-3 py-6 text-sm", className)}>
       <p>{children}</p>
       {action}
-    </div>
-  );
-}
-
-// The empty state for a config page whose engine does not exist yet. The
-// controls are DELETED from the markup, not hidden (Pato, 2026-08-21).
-export function Soon({
-  Icon,
-  title,
-  body,
-  doc,
-  footer,
-}: {
-  Icon: LucideIcon;
-  title: string;
-  body: string;
-  doc: string;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <div className="border-border bg-card flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-16 text-center">
-      <span className="bg-muted/60 text-muted-foreground flex h-11 w-11 items-center justify-center rounded-full">
-        <Icon className="h-5 w-5" />
-      </span>
-      <p className="font-display text-foreground text-base font-semibold">{title}</p>
-      <p className="text-muted-foreground max-w-md text-sm leading-relaxed">{body}</p>
-      {footer}
-      <Chip className="mt-1">Soon</Chip>
-      <p className="text-muted-foreground/80 mt-1 type-label">{doc}</p>
     </div>
   );
 }

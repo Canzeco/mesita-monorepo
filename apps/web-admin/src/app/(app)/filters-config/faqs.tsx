@@ -42,7 +42,7 @@ const USES: readonly [string, string][] = [
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
  *  ranking works and write them as FAQs"). The card's text, one question per
  *  part; Google and Foursquare already had their own. */
-export const RANKING_FAQS: readonly Faq[] = [
+const RANKING_FAQS: readonly Faq[] = [
   {
     q: "How is a place's score worked out?",
     a: (

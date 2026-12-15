@@ -58,8 +58,8 @@ const LINK_CHANNELS = [
   "opentable",
   "ubereats",
 ] as const;
-export type LinkChannel = (typeof LINK_CHANNELS)[number];
-export type LinkCounts = Record<LinkChannel, number>;
+type LinkChannel = (typeof LINK_CHANNELS)[number];
+type LinkCounts = Record<LinkChannel, number>;
 
 // Rough wall-clock seconds per step. The gather steps overlap (the enricher
 // fires them with Promise.all), so the per-place total uses the stage model
@@ -138,7 +138,7 @@ type CostParams = {
 };
 
 /** Reviews Enrich and Deep Update pull, always: no setting changes it. */
-export const REVIEWS_FIXED = 100;
+const REVIEWS_FIXED = 100;
 
 export type CostEstimate = {
   lines: CostLine[];

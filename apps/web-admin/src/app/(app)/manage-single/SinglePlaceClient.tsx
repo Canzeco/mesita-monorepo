@@ -55,7 +55,7 @@ import { DEFAULT_NAME_ADMIN, type NameAdminConfig } from "../filters-config/cata
 import { FindResults, type RowNote } from "./FindResults";
 import { classifyLookup, googleMapsPlaceHref } from "./single-place-lookup";
 
-export type View =
+type View =
   | { kind: "matches"; query: string; result: FindResult; variant: "search" | "catalogue" }
   // A Google Place ID Mesita does not hold yet. `google` is what Google says
   // about it (one Place-ID lookup, which consumes the Discovery › Map gate
@@ -492,7 +492,7 @@ async function peekGoogle(
   }
 }
 
-export function AbsentCard({
+function AbsentCard({
   view,
   busy = false,
   disabled = false,

@@ -10,7 +10,7 @@
 // because the profile can be shown; a Created place is not enriched.
 // The fallback for a payload without the boolean is `enriched_at` alone.
 
-export function isEnrichedPlace(place: {
+function isEnrichedPlace(place: {
   enriched?: unknown;
   enriched_at?: unknown;
 }): boolean {

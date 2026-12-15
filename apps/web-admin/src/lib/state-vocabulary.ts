@@ -77,14 +77,14 @@ export const GENERAL_STATE_FACTS = [
 /** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
  *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 reads
  *  Off · Pro · Max (never a multiplier, MESITA-6389). */
-export const BOOST_TIER_LABELS = ["Off", "Pro", "Max"] as const;
+const BOOST_TIER_LABELS = ["Off", "Pro", "Max"] as const;
 
 export function premierTierChip(tier: number | null | undefined): string {
   if (tier == null) return "?";
   return BOOST_TIER_LABELS[tier] ?? "?";
 }
 
-export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
+type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 
 /** Reviews states: whether each source resolved. Yes or no. Stars, snippets
  *  and follower counts are display, never a state. Google stays in the list

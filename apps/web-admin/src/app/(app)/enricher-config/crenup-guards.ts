@@ -56,8 +56,8 @@ const clampN = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, Math.round(v)));
 
 // Paid Add bounds (MESITA-5180) — the same ranges the enricher section checks.
-export const CREATE_PRICE_CENTS_MIN = 50;
-export const CREATE_PRICE_CENTS_MAX = 10000;
+const CREATE_PRICE_CENTS_MIN = 50;
+const CREATE_PRICE_CENTS_MAX = 10000;
 export const CREATE_STARTS_PER_IP_HOUR_MIN = 1;
 export const CREATE_STARTS_PER_IP_HOUR_MAX = 100;
 

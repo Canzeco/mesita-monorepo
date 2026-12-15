@@ -652,7 +652,7 @@ type Slot = "places" | "nearby" | "popular" | "map" | "ad";
  *  ad after every `adEvery` organic places, at most Premier's round — the
  *  shape `weaveLanes` gives the first weave. Which places fill them is the
  *  reload's shuffle; the shape is fixed. */
-export function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
+function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
   const f = FEEDS[key];
   const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? 0;
   const counts = f.organic.map((row) => splitBatch(batch(row), f.organic.length));
@@ -928,7 +928,7 @@ const FEED_HINTS: Record<SocialFeedKey, string> = {
 };
 
 /** What the feed's numbers do, from the card as edited. */
-export function socialFeedEffect(social: SocialConfig): string {
+function socialFeedEffect(social: SocialConfig): string {
   const h = social.feedHalfKm;
   const far = 3 * h;
   const day = Math.pow(0.5, 24 / social.feedHalfLifeHours);

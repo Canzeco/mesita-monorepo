@@ -29,7 +29,7 @@ export type AdminLimit = {
 export type LimitHit = { key: string; at: string; subject: string };
 
 /** The saved row admin-limit-set answers. */
-export type SavedLimit = { key: string; max: number; window_seconds: number; enabled: boolean; updated_at: string };
+type SavedLimit = { key: string; max: number; window_seconds: number; enabled: boolean; updated_at: string };
 
 /** A list's cap as the server says it; null from a server that does not
  *  (MESITA-6015), so the page never prints a number of its own. */

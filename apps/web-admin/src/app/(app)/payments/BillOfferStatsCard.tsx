@@ -12,7 +12,7 @@ import type { BillOfferStats } from "./actions";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The leftover share has a full window (`windowDays`) behind it. */
-export function leftoverShareReady(oldest: string | null, windowDays: number, now: Date = new Date()): boolean {
+function leftoverShareReady(oldest: string | null, windowDays: number, now: Date = new Date()): boolean {
   if (!oldest) return false;
   const t = new Date(oldest).getTime();
   return Number.isFinite(t) && now.getTime() - t >= windowDays * DAY_MS;

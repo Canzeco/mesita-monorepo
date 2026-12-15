@@ -29,7 +29,7 @@ export type CheckoutCopyChanges = { [K in CopyLine]?: Partial<Line> };
 
 /** One text box: a line in a language. */
 export type CopyField = `${CopyLine}.${CopyLang}`;
-export const COPY_FIELDS: readonly CopyField[] = COPY_LINES.flatMap((line) => COPY_LANGS.map((lang) => `${line}.${lang}` as const));
+const COPY_FIELDS: readonly CopyField[] = COPY_LINES.flatMap((line) => COPY_LANGS.map((lang) => `${line}.${lang}` as const));
 
 /** The section as the server answered it, or null when a line is missing or
  *  not text: the card then says it could not load, and saves nothing. */

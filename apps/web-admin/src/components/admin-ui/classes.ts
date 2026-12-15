@@ -18,7 +18,7 @@ export const TOUCH_TARGET_CLASS =
   "relative after:absolute after:top-1/2 after:left-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']";
 
 /** The card surface: white, hairline, rounded-2xl, no shadow (one skin). */
-export const CARD_SURFACE_CLASS = "border-border bg-card rounded-2xl border";
+const CARD_SURFACE_CLASS = "border-border bg-card rounded-2xl border";
 
 /** A card's box: the surface, 16px in (24px from sm). */
 export const CARD_CLASS = `${CARD_SURFACE_CLASS} p-4 sm:p-6`;

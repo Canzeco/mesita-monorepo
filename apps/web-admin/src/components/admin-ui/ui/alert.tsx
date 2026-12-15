@@ -26,4 +26,4 @@ function Alert({
   return <div data-slot="alert" className={cn(alertVariants({ tone }), className)} {...props} />;
 }
 
-export { Alert, alertVariants };
+export { Alert };

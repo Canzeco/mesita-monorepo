@@ -39,19 +39,19 @@ import {
   type StatementGuest,
 } from "./actions";
 
-export type OfferSwitch = "vouchers" | "pay";
+type OfferSwitch = "vouchers" | "pay";
 
 const NAME: Record<OfferSwitch, string> = { vouchers: "Vouchers", pay: "Pay Bill" };
 
 /** What switching one off stops, as the confirm says it. */
-export function offStops(which: OfferSwitch, placeName: string): string {
+function offStops(which: OfferSwitch, placeName: string): string {
   return which === "vouchers"
     ? `New voucher purchases at ${placeName} are refused. Credit already sold stays honoured.`
     : `New bills at ${placeName} are refused: guests can't start paying there. A bill already open can still be paid.`;
 }
 
 /** What switching one back on reopens. */
-export function onReopens(which: OfferSwitch, placeName: string): string {
+function onReopens(which: OfferSwitch, placeName: string): string {
   return which === "vouchers"
     ? `${placeName} sells vouchers again, as its owner set them in Offers.`
     : `Guests can pay their bill at ${placeName} again, as its owner set it in Offers.`;
@@ -82,17 +82,17 @@ export function offerNote(which: OfferSwitch, off: boolean, written: string, off
  * "Off. Last changed by pato@mesita.app, Dec 4, 2026, 3:10 PM". The place keeps one
  * stamp for both switches, so it names the last change to either, not who turned this one off.
  */
-export function offStampText(offers: PlaceOffers): string {
+function offStampText(offers: PlaceOffers): string {
   const by = offers.by_email ? ` by ${offers.by_email}` : "";
   const at = offers.at ? `, ${formatDateTime(offers.at)}` : "";
   return by || at ? `Off. Last changed${by}${at}` : "Off";
 }
 
 /** What closing does, as the confirm says it (the issue's words). */
-export const CLOSE_DOES = "Voucher sales and Pay Bill stop at once. Guests keep their credits. Nothing is charged.";
+const CLOSE_DOES = "Voucher sales and Pay Bill stop at once. Guests keep their credits. Nothing is charged.";
 
 /** The close confirm's first line: the place and what it owes today. */
-export function closeOwesText(placeName: string, outstandingCents: number, currency: string): string {
+function closeOwesText(placeName: string, outstandingCents: number, currency: string): string {
   return `${placeName} owes Mesita ${money(outstandingCents, currency)} today: the credit its guests hold there, at face value.`;
 }
 
@@ -103,22 +103,22 @@ export function closeNoteRefusal(note: string): string | null {
 }
 
 /** What reopening does, as the confirm says it (MESITA-5906). */
-export const REOPEN_DOES = "The place is no longer closed. Voucher sales and Pay Bill stay off: switch each back on afterwards.";
+const REOPEN_DOES = "The place is no longer closed. Voucher sales and Pay Bill stay off: switch each back on afterwards.";
 
 /** Why the reopen cannot be sent yet, or null: the server refuses one
  *  without a note (note_required). */
-export function reopenNoteRefusal(note: string): string | null {
+function reopenNoteRefusal(note: string): string | null {
   return note.trim() ? null : "Write a note saying why the place reopens.";
 }
 
 /** Why a switch cannot be turned on, or null: a closed place's switches stay
  *  off until it is reopened (the server refuses place_closed). */
-export function switchBlock(closed: boolean, off: boolean): string | null {
+function switchBlock(closed: boolean, off: boolean): string | null {
   return closed && off ? "Reopen the place to switch this back on." : null;
 }
 
 /** "Closed Dec 4, 2026 by pato@mesita.app": the closer only where stored. */
-export function closedStampText(closed: PlaceClosed): string {
+function closedStampText(closed: PlaceClosed): string {
   return `Closed ${formatShortDate(closed.at)}${closed.by_email ? ` by ${closed.by_email}` : ""}`;
 }
 
@@ -281,11 +281,11 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
 }
 
 /** What the closure Refund does, as its confirm says it (MESITA-6355). */
-export const CLOSURE_REFUND_DOES =
+const CLOSURE_REFUND_DOES =
   "The money this guest paid and has not spent goes back to their card. The bonus is cancelled, not paid. Their credit from their own purchases here ends at zero.";
 
 /** The line after a closure refund: what went to the card and what was cancelled. */
-export function closureRefundDoneText(name: string, refundedCents: number, cancelledCents: number, currency: string): string {
+function closureRefundDoneText(name: string, refundedCents: number, cancelledCents: number, currency: string): string {
   return `${name}: ${money(refundedCents, currency)} back to the card, ${money(cancelledCents, currency)} of bonus cancelled.`;
 }
 

@@ -4,7 +4,7 @@ import { Button } from "./button";
 import { Notice } from "./notice";
 
 /** Save is allowed only when something changed, nothing is in flight and every config loaded. */
-export function canSave({
+function canSave({
   dirty,
   pending,
   loadError,

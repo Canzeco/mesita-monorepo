@@ -1,7 +1,7 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Alert } from "./ui/alert";
 
-export type NoticeTone = "error" | "warning" | "info" | "success";
+type NoticeTone = "error" | "warning" | "info" | "success";
 
 const ICON = { error: AlertCircle, warning: AlertTriangle, info: Info, success: CheckCircle2 } as const;
 

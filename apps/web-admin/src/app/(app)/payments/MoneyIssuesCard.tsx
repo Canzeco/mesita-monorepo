@@ -66,7 +66,7 @@ function detailLines(f: Finding): string[] {
 /** The server's retryDecision (_shared/admin/money-issues.ts): opening/open
  *  as they are, and needs_review only when never paid and nothing uncovered.
  *  Every other row is refused, so the button is not shown. */
-export function canRetrySettle(r: Pick<IssueRow, "status" | "paid_at" | "uncovered_cents">): boolean {
+function canRetrySettle(r: Pick<IssueRow, "status" | "paid_at" | "uncovered_cents">): boolean {
   if (r.status === "opening" || r.status === "open") return true;
   return r.status === "needs_review" && !r.paid_at && (r.uncovered_cents ?? 0) === 0;
 }

@@ -196,7 +196,7 @@ export type VoucherPurchaseRow = {
   currency: string;
   paid_at: string;
 };
-export type VoucherSales = { /** The read hit its ceiling: every count is a floor. */ capped: boolean; window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
+type VoucherSales = { /** The read hit its ceiling: every count is a floor. */ capped: boolean; window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
 
 /** A voucher purchase's ticket as Mesita staff see it (MESITA-5603): the
  *  owner's Monitor breakdown, built by the same server code, plus Stripe's

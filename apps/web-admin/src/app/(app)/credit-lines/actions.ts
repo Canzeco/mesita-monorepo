@@ -132,7 +132,7 @@ export async function listCreditLines(): Promise<Result<CreditLinesData>> {
   };
 }
 
-export type LimitMove = { limit_before_cents: number; limit_after_cents: number };
+type LimitMove = { limit_before_cents: number; limit_after_cents: number };
 
 export async function decideCreditLine(
   lineId: string,
@@ -213,7 +213,7 @@ export async function readClosureStatement(placeId: string): Promise<Result<{ st
   };
 }
 
-export type ClosureRefund = { refunded_cents: number; cancelled_cents: number; currency: string };
+type ClosureRefund = { refunded_cents: number; cancelled_cents: number; currency: string };
 
 /**
  * Step 5 of the closure checklist (MESITA-6355) through

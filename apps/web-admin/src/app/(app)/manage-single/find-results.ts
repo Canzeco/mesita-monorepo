@@ -25,7 +25,7 @@ export const WORD_RANK_COLUMNS: readonly {
 }[] = [{ key: "text", label: "Text Search", short: "Text", long: "Google Text Search" }];
 
 /** The sources a name merges. The table draws WORD_RANK_COLUMNS. */
-export const FIND_SOURCES: readonly {
+const FIND_SOURCES: readonly {
   key: FindSource;
   label: string;
   short: string;
@@ -260,7 +260,7 @@ function toRow(
 
 /** D3: most sources first, then Text Search rank, then Autocomplete. A
  *  missing rank sorts after any present one. */
-export function compareRows(a: FindRow, b: FindRow): number {
+function compareRows(a: FindRow, b: FindRow): number {
   const agreement = sourceCount(b) - sourceCount(a);
   if (agreement !== 0) return agreement;
   for (const s of TIE_ORDER) {
@@ -271,7 +271,7 @@ export function compareRows(a: FindRow, b: FindRow): number {
   return 0;
 }
 
-export function sourceCount(row: FindRow): number {
+function sourceCount(row: FindRow): number {
   return FIND_SOURCES.reduce((n, s) => n + (row.ranks[s.key] != null ? 1 : 0), 0);
 }
 

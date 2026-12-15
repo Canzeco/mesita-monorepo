@@ -16,7 +16,7 @@ export async function getPricing(): Promise<ActionResult<{ pricing: Pricing }>> 
   return { ok: true, pricing: r.data };
 }
 
-export type VoucherSave = {
+type VoucherSave = {
   prices: Record<string, Partial<Record<PricedVoucher, number>>>;
   bonus_bps: Partial<Record<PricedVoucher, number>>;
 };

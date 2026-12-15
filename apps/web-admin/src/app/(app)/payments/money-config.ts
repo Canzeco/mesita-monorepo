@@ -42,7 +42,7 @@ type MoneyFailure = { ok: false; error: string; code: string | null; status: num
 export type MoneyRead =
   | { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null; fx: MoneyFxRow[] | null }
   | MoneyFailure;
-export type MoneySave = { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null } | MoneyFailure;
+type MoneySave = { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null } | MoneyFailure;
 
 /** Shown when the save was refused: one of its keys changed since the page loaded. */
 const CONFLICT = "Someone changed these settings since this page loaded. Reload, then save again.";

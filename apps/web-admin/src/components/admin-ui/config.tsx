@@ -3,12 +3,10 @@
 import { CheckCircle2 } from "lucide-react";
 import { Button as Button } from "./button";
 import { Chip } from "./chip";
-import { cn } from "./cn";
-import { INPUT_FRAME_CLASS } from "./ui/input";
 
 // Config logic — `@/components/admin-ui/config`. The chrome lives in the kit
 // (`@/components/admin-ui`); this file keeps only what is config-specific:
-// KnobState, SaveRow, QueryConcatCaps.
+// KnobState, SaveRow.
 
 // Per-knob enforcement state (MESITA-738). The console is the operator's model
 // of the product, so a control that persists but changes nothing has to SAY so
@@ -40,92 +38,6 @@ export function KnobState({ kind, reason }: { kind: KnobEnforcement; reason: str
       </Chip>
       <span className="text-muted-foreground type-label font-normal">{reason}</span>
     </span>
-  );
-}
-
-export type QueryCapRung = {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-  value: number;
-  onChange: (value: number) => void;
-  /** Per-rung ceiling. Falls back to the control `max`. */
-  max?: number;
-};
-
-function QueryCapRow({
-  rung,
-  min,
-  max,
-  disabled,
-}: {
-  rung: QueryCapRung;
-  min: number;
-  max: number;
-  disabled: boolean;
-}) {
-  const cap = rung.max ?? max;
-  return (
-    <label className="border-border bg-background flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 py-2">
-      <span className="flex min-w-0 items-center gap-2 text-sm font-medium leading-snug">
-        {rung.icon}
-        {rung.label}
-      </span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={cap}
-        step={1}
-        value={rung.value}
-        disabled={disabled}
-        aria-label={rung.label}
-        onChange={(e) => {
-          const raw = Number(e.target.value);
-          if (Number.isNaN(raw)) return;
-          rung.onChange(Math.max(min, Math.min(cap, Math.round(raw))));
-        }}
-        className={cn(INPUT_FRAME_CLASS, "w-16 shrink-0 px-2 text-right tabular-nums sm:w-20")}
-      />
-    </label>
-  );
-}
-
-/**
- * Independent query caps, listed in concat order. Overlaps drop; the earlier
- * query keeps the slot. Not a nested filter — each number is its own fetch.
- */
-export function QueryConcatCaps({
-  rule,
-  queries,
-  min,
-  max,
-  disabled,
-}: {
-  rule: string;
-  queries: QueryCapRung[];
-  min: number;
-  max: number;
-  disabled: boolean;
-}) {
-  return (
-    <div className="mt-5">
-      <p className="type-label text-muted-foreground mb-1 font-semibold tracking-wide">
-        Queries
-      </p>
-      <p className="text-muted-foreground mb-3 type-meta">{rule}</p>
-      <div className="flex flex-col gap-1.5">
-        {queries.map((rung) => (
-          <QueryCapRow
-            key={rung.key}
-            rung={rung}
-            min={min}
-            max={max}
-            disabled={disabled}
-          />
-        ))}
-      </div>
-    </div>
   );
 }
 
