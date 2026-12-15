@@ -15,7 +15,7 @@ A code the client's catalog lacks reads the server's English sentence. So a new 
 
 Two columns hold a language, each limited to `en`, `es-MX`, `pt-BR` or `null` by a CHECK:
 
-- **`consumers.locale`**: the guest's own choice. `consumer-profile-update` writes it; any other value is a 400 that writes nothing, and `null` means "follow the device". `consumer-profile-get` returns it with `flags.guest_language`. The valid codes are `GUEST_LOCALES` in `_shared/consumers/consumer-doc.ts`.
+- **`consumers.locale`**: the guest's own choice. `consumer-profile-update` writes it; any other value is a 400 that writes nothing, and `null` means "follow the device". `consumer-profile-get` returns it with `flags.guest_language`. The valid codes are `GUEST_LOCALES` in `_shared/consumers/consumer-doc-patch.ts`.
 - **`consumer_push_tokens.locale`**: the language a phone registered with. `consumer-push-register` takes `{ install_id, token, locale? }` and stores the locale through `pushLocaleOf` (`_shared/notifications/push-text.ts`): `es-*` is `es-MX`, `pt-*` is `pt-BR`, `en-*` is `en`, and anything else is `null`. A build that sends no locale stores `null`.
 
 The phone sends its locale from `registerPush` (`apps/mobile/src/lib/push.ts`), using the same `deviceLanguage` pick as its catalogs. It registers again when the phone's languages change. When and how a phone registers is [Notifications](../notifications/notifications-and-push.md).

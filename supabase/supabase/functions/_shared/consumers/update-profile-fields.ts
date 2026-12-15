@@ -9,7 +9,7 @@ import {
   isEmulatedFollowers,
   isGuestLocale,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
-} from "./consumer-doc.ts";
+} from "./consumer-doc-patch.ts";
 
 /** Keys a guest can never change from the app (MESITA-2553): Plan is set
  *  by an operator only, and so is the reservation cap override

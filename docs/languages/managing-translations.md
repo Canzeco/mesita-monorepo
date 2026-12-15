@@ -49,7 +49,7 @@ A fourth language touches every place that lists the three codes. None of it is 
 
 - **Catalogs**: a new file beside each `en.json` in the phone, the guest web, the waiter page and each console namespace; a new map in `PLACE_PROFILE_CATALOGS` and its `PlaceProfileLocale` type; a new block in `PUSH_TEXT`.
 - **The picks**: the language lists and base-language mapping in `apps/mobile/src/lib/i18n/language.ts`, `apps/web-landing/src/i18n/language.ts`, `apps/web-business/src/i18n/languages.ts` and `apps/web-service/src/i18n/languages.ts`; each Language row's options.
-- **The server**: `GUEST_LOCALES` (`_shared/consumers/consumer-doc.ts`), `pushLocaleOf` (`push-text.ts`), `QUESTIONNAIRE_LANGUAGES` (`_shared/business/credit-questionnaire.ts`) and the credit-line emails (`_shared/admin/credit-line-notify.ts`).
+- **The server**: `GUEST_LOCALES` (`_shared/consumers/consumer-doc-patch.ts`), `pushLocaleOf` (`push-text.ts`), `QUESTIONNAIRE_LANGUAGES` (`_shared/business/credit-questionnaire.ts`) and the credit-line emails (`_shared/admin/credit-line-notify.ts`).
 - **The database**: a migration widening the CHECK constraints `consumers_locale_known` and `consumer_push_tokens_locale_known`.
 - **iOS**: a file in `apps/mobile/locales/` and a line in `app.config.ts`'s `locales`, for the permission prompts.
 - **Config-held legal lines**: `CHECKOUT_COPY_LANGS` holds only `en` and `es`; any other language falls back to the package's built-in defaults.

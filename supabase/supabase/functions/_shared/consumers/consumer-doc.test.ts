@@ -14,13 +14,8 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import {
-  type ConsumerPatch,
-  disconnectInstagram,
-  REMOVED_FIELD_APPEAR_ANONYMOUS,
-  validateConsumerPatch,
-  writeConsumer,
-} from "./consumer-doc.ts";
+import { disconnectInstagram, writeConsumer } from "./consumer-doc.ts";
+import { type ConsumerPatch, REMOVED_FIELD_APPEAR_ANONYMOUS, validateConsumerPatch } from "./consumer-doc-patch.ts";
 import { tombstoneDeletedConsumer } from "./delete-history-free.ts";
 import { followerRead } from "./consumer-instagram.ts";
 

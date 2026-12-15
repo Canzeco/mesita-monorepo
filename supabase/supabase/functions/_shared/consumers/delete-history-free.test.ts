@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { validateConsumerPatch } from "./consumer-doc.ts";
+import { validateConsumerPatch } from "./consumer-doc-patch.ts";
 import {
   accountDeletedResponse,
   consumerHasTransactionHistory,
