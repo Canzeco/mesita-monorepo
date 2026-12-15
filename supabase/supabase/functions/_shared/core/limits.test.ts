@@ -5,6 +5,7 @@
 import { assert, assertEquals, assertNotEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
+  callerAddress,
   callerLimitSubject,
   isLimitKey,
   LIMIT_KEYS,
@@ -95,6 +96,23 @@ Deno.test("MESITA-5905: a caller hashed by address is keyed on PHONE_HASH_KEY, n
   assertEquals(subject, await limitSubjectHash("phone-hash-key", "address:203.0.113.7"));
   assertNotEquals(subject, await limitSubjectHash("service-role-key", "address:203.0.113.7"));
   await withHashKey(undefined, () => assertRejects(() => callerLimitSubject(req(), env, null), MissingHashKeyError));
+});
+
+// MESITA-3306, MESITA-3535 (auth/abuse): x-forwarded-for arrives as the client
+// wrote it, so a forged one never changes whose count a take is, or a limit
+// could be dodged. Moved here from bills/charge.test.ts (MESITA-7089).
+Deno.test("a forged x-forwarded-for never changes the caller's address or the hashed subject", async () => {
+  const env = { url: "http://127.0.0.1:1", anonKey: "anon", serviceKey: "service-role-key" } as EFEnv;
+  const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
+  const plain = { "cf-connecting-ip": "203.0.113.7" };
+  const forged = { "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "6.6.6.6" };
+  assertEquals(callerAddress(req(forged)), "203.0.113.7");
+  assertEquals(callerAddress(req({ "x-real-ip": "198.51.100.9", "x-forwarded-for": "1.1.1.1" })), "198.51.100.9");
+  assertEquals(callerAddress(req({ "x-forwarded-for": "1.1.1.1" })), null);
+  await withHashKey("phone-hash-key", async () => {
+    assertEquals(await callerLimitSubject(req(forged), env, null), await callerLimitSubject(req(plain), env, null));
+    assertEquals(await callerLimitSubject(req({ "x-forwarded-for": "1.1.1.1" }), env, null), null);
+  });
 });
 
 Deno.test("only an explicit answer allows or refuses", () => {

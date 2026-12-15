@@ -1053,7 +1053,7 @@ export function paymentRequired(config: { paid: boolean; priceCents: number }): 
 
 // ── The caller's address ─────────────────────────────────────────────────
 
-/** The client address as the platform's edge saw it (charge.ts probed this
+/** The client address as the platform's edge saw it (probed
  *  live, MESITA-3535: cf-connecting-ip, then x-real-ip; x-forwarded-for is
  *  whatever the client wrote, so it is never read). */
 export function clientIp(headers: Headers): string {
