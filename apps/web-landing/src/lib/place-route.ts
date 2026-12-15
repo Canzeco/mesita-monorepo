@@ -8,7 +8,7 @@ export function placeHref(idOrSlug: string): string {
 }
 
 /** A Mesita place's id, a UUID. A Google-only card's is "g:…": it has no
- *  Mesita row, so no activity, no menu of its own and no Upgrade. */
+ *  Mesita row, so no Social activity, no counted view and no dots menu. */
 export function isMesitaPlaceId(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     id,
