@@ -36,7 +36,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { parseBidSend, sendBid } from "../_shared/wallet/bids.ts";
+import { parseBidSend, sendBid } from "../_shared/wallet/bid-guest.ts";
 
 serveJson("consumer-bid-send", async (req) => {
   const ctx = await requireConsumerRequest(req);

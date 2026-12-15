@@ -4,7 +4,7 @@ A place accepts a bid by hand, and only its owner or an editor can: an Accept ta
 
 ## Who accepts
 
-The place's owner, its editors, and Mesita staff (`canEdit` in `_shared/business/place-access.ts`, staff first even on a seat of their own). A viewer reads the whole list but `business-bid-accept` answers them 403 `viewer_only`, "Viewers can't accept a bid." (`OWNER_ONLY_LINE` in `_shared/wallet/bids.ts`), before anything else is read. `business-bid-list` answers `can_accept` for the caller by the same rule, so the apps never offer a press the server refuses: a viewer sees Accept greyed with "Viewers can't accept." and the clock still running, so they can call the owner ([Bids on the Business side](business-app.md)). Only the members who can accept are pushed about a bid ([The team's bid pushes](team-pushes.md)).
+The place's owner, its editors, and Mesita staff (`canEdit` in `_shared/business/place-access.ts`, staff first even on a seat of their own). A viewer reads the whole list but `business-bid-accept` answers them 403 `viewer_only`, "Viewers can't accept a bid." (`OWNER_ONLY_LINE` in `_shared/wallet/bid-accept.ts`), before anything else is read. `business-bid-list` answers `can_accept` for the caller by the same rule, so the apps never offer a press the server refuses: a viewer sees Accept greyed with "Viewers can't accept." and the clock still running, so they can call the owner ([Bids on the Business side](business-app.md)). Only the members who can accept are pushed about a bid ([The team's bid pushes](team-pushes.md)).
 
 ## The Accept
 
@@ -12,7 +12,7 @@ The Accept locks the bid, opens a purchase row, charges the guest's saved card o
 
 ## The steps
 
-`acceptBid` in `_shared/wallet/bids.ts` runs, in order:
+`acceptBid` in `_shared/wallet/bid-accept.ts` runs, in order:
 
 1. **Gates.** The `bids` flag (404 `not_available`), the money kill switch `money_config.buying_paused` (409 `paused`), Stripe configured (503), the bid exists in this mode (404 `not_found`), and the place's Stripe account is charging (409 `needs_stripe`, "Finish connecting Stripe before accepting bids.").
 2. **Open** (`wallet_bid_accept_open`, under the bid's row lock). The bid must be live, before its time, and sent to this place. The place must not be closed, its vouchers not switched off by Mesita and its card payments on; that read happens under the place's purchase lock, so a closure in flight lands first. Otherwise it answers `place_off`, "This place can't accept bids right now.", and nothing opens. A bid accepted before a closure goes through the closure refund like any voucher. Then:
@@ -70,4 +70,4 @@ All are English sentences from the server that Business on the web and the phone
 
 ## Code
 
-`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`, `OWNER_ONLY_LINE`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270201050000_mesita_fee_at_the_charge.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `business-owner-only.test.ts` (a viewer is refused before any work, in these words), `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.
+`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bid-accept.ts` (`acceptBid`, `acceptRefusal`, `OWNER_ONLY_LINE`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270201050000_mesita_fee_at_the_charge.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `business-owner-only.test.ts` (a viewer is refused before any work, in these words), `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.
