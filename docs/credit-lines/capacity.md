@@ -1,11 +1,11 @@
 # Capacity
 
-Capacity is how much more credit a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions.
+Capacity is how much more credit a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there, plus gifts sent and not yet claimed, plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions.
 
 ## The two numbers
 
 - `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: approved, accepted by the owner, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved line the owner has not accepted adds nothing and is not in the chain.
-- `wallet_place_outstanding(place, livemode)` is the outstanding: what the place owes its guests on the ledger plus purchases still being paid that are on hold.
+- `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
 - Available = limit − outstanding.
 
 The buy door, the offer read (`readCreditRoom`), the Business Credit page and the closure statement all read these, so they never disagree.

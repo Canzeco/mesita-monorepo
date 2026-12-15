@@ -10,7 +10,7 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 ## Me › Phone
 
-`apps/mobile/src/features/settings/screens/phone-screen.tsx` (MESITA-6959): a centred hero, the phone in a grey circle, the number or "No phone yet", a pill (green Verified, amber Not verified) and "Optional. Only you and Mesita see it." No number: Add phone. A number: one card of rows, Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
+`apps/mobile/src/features/settings/screens/phone-screen.tsx`: a centred hero, the phone in a grey circle, the number or "No phone yet", a pill (green Verified, amber Not verified) and "Optional. Only you and Mesita see it." No number: Add phone. A number: one card of rows, Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
 
 **Verifying** is Auth's phone change: `auth.updateUser({ phone })` asks Auth to text a code, and `verifyOtp` with type `phone_change` checks it (`sendPhoneChange` and `verifyPhoneChange` in `features/auth/session.ts`). The code goes through the same hook and limits as a sign-in code, counted against the new number ([The sign-in text message](text-message.md), [Where a code may go, and how many](code-limits.md)). Once typed, the number is the account's own, so it signs in too. A number another account already signs in with cannot be verified: "This number belongs to another Mesita account."
 

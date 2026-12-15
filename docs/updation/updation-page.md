@@ -1,6 +1,6 @@
 # The Updation page
 
-Admin › Configurations › **Updation** (`/enricher-config/uprich`; `/enricher-config/enrichment` and `/enricher-config/updating` redirect here) is where an operator sets when each refresh level runs The build's own settings (links, reviews, images, models and prompts) are on [the Creation page](../creation/creation-page.md), since Create runs the build and Rebuild repeats it. It configures; it never runs anything. The page is `apps/web-admin/src/app/(app)/enricher-config/UpdationView.tsx`, rendered by the same client as [the Creation page](../creation/creation-page.md) (`CrenupClient.tsx`).
+Admin › Configurations › **Updation** (`/enricher-config/uprich`; `/enricher-config/enrichment` and `/enricher-config/updating` redirect here) is where an operator sets when each refresh level runs. The build's own settings (links, reviews, images, models and prompts) are on [the Creation page](../creation/creation-page.md), since Create runs the build and Rebuild repeats it. It configures; it never runs anything. The page is `apps/web-admin/src/app/(app)/enricher-config/UpdationView.tsx`, rendered by the same client as [the Creation page](../creation/creation-page.md) (`CrenupClient.tsx`).
 
 ## Three cards, one anatomy
 

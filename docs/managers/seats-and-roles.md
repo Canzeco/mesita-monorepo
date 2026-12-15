@@ -51,7 +51,7 @@ Every `business-*` door that touches one place calls `requirePlaceAccess` (`_sha
 
 The two reads (staff and seat) start together; a failed seat read is an error only for a caller who is not staff. A failed read answers 500, never a guess.
 
-Hiding a button in an app is never the gate. The web console and the phone draw the owner's controls only when the server says `owner`, and an editor's only when it says `editor`; both apps read any other role as a viewer. A viewer sees the profile with a grey line, "You are a viewer. You can see the profile; an owner or editor changes it.", and no control answers. The server refuses anyway.
+Hiding a button in an app is never the gate. The web console and the phone draw the owner's controls only when the server says `owner`, and an editor's only when it says `editor`; both apps read any other role as a viewer. A viewer sees the profile with a grey line, "You're a viewer here: you see the profile. The owner or an editor changes it.", and no control answers. The server refuses anyway.
 
 ## Each member's own notifications
 
@@ -63,6 +63,6 @@ A member chooses which events reach their phone for this place: a new bid, a vou
 - **Closing the guest account.** `consumer-account-delete` refuses a person with any live seat: 409 `runs_a_place`, "This account also runs a place on Mesita Business. Close the place there first." The same Google account signs in to the guest app and Business, so closing it would strand the place.
 - **What Business lists.** `business-identity-get` returns every place the caller runs or asked to run, with `state` (`owner`, `pending`, `rejected`) and `role` (`_shared/business/identity.ts`). Account › Your places shows each one as Owner, Editor or Viewer, owners first.
 
-## Admin › Managers
+## Admin › People › Managers
 
 The admin console's Managers page (`apps/web-admin/src/app/(app)/managers/`) lists everyone with a live seat, grouped by person: name, member number, email and phone, then each place they run with its role, how it was proved and since when. It reads `admin-members-list` (`listManagers` in `_shared/admin/people-list.ts`), super-admin only and read-only. Changes are made on the place's Team card in Business ([The Team card](the-team-card.md)). The console itself is [Admins](../admins/README.md).

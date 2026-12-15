@@ -15,7 +15,7 @@ Both need a Business session (Google). The code, the hash, the call and the voic
 
 1. **The place.** It must exist and be `active` or `paused`, else 404 `not_found`.
 2. **The phone.** The listing phone must start with `+` and hold 10 to 15 digits (`toE164`), else 400 `no_phone`, "This place has no phone to call".
-3. **Already in.** A caller who already holds a live seat on the place, owner or editor, gets `{ ok: true, outcome: "already_owner" }` and no call.
+3. **Already in.** A caller who already holds a live seat on the place, of any role, gets `{ ok: true, outcome: "already_owner" }` and no call.
 4. **Someone else owns it.** Another person's live owner seat → 409 `claimed`, "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita." No code, no call.
 5. **The flag.** `callsLive` reads `claim_calls_live` now; a failed read counts as off.
 6. **The daily limit** (flag on only). `place_take_verification_send` counts calls in `place_verification_sends` over a rolling 24 hours: at most 3 per place and 5 per person. It locks the person first, then the place, so two calls by one person to two places count one after the other. Over either limit → 429 `too_many_calls`, "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand." With the flag off nothing dials, so no slot is spent.

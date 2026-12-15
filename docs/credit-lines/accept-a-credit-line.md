@@ -1,6 +1,6 @@
 # Accept a credit line
 
-After Mesita approves a request ([Staff decide a request](staff-decision.md)), the owner accepts the amount with one recorded click on Business › Payments, on the web or the phone. Only then are the rate, the local amount and the terms fixed and the line live. The Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); accepting a line is not a second signature but a recorded acceptance of its amount under it. Whether that click is legally enough is the lawyer's question (MESITA-6703); the click ships meanwhile.
+After Mesita approves a request ([Staff decide a request](staff-decision.md)), the owner accepts the amount with one recorded click on Business › Payments, on the web or the phone. Only then are the rate, the local amount and the terms fixed and the line live. The Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); accepting a line is not a second signature but a recorded acceptance of its amount under it. Whether that click is legally enough is the lawyer's question; the click ships meanwhile.
 
 ## What the owner sees
 
@@ -27,4 +27,4 @@ From that moment the line is in `place_credit_lines_live`, so it counts in the l
 
 ## Lines that need no click
 
-A line inserted already approved, a grant or a carried-over line, is accepted when it is written. Lines approved before acceptance existed (MESITA-6751) kept their stored numbers and count as accepted at their approval.
+A line inserted already approved, a grant or a carried-over line, is accepted when it is written. Lines approved before acceptance existed kept their stored numbers and count as accepted at their approval.

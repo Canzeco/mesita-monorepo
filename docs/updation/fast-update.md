@@ -13,11 +13,11 @@ Both admin EFs share one body, `_shared/places/google-update-handler.ts`: super-
 
 ## Refusals
 
-404 when the place does not exist; 400 `no_google_id` when it has no Google Place ID; 409 `enriching` while a Rebuild run holds it (`content_state = generating`); 503 `no_key` when the Google key is unset; Google's own error otherwise.
+404 when the place does not exist; 400 `no_google_id` when it has no Google Place ID; 409 `enriching` while a Rebuild run holds it (`places.content_status` is `generating`); 503 `no_key` when the Google key is unset; Google's own error otherwise.
 
 ## What it writes
 
-From the Details response (`googleBasicsToUpdatePatch`): `google_name`, `price_level`, `lat`/`lng`, `address`, `city`, `timezone`, `closes_at`, `hours`, `phone`, Google's summary (`pitch`, `story`), the links Google lists (`website_url`, `instagram_url`, `facebook_url`, `whatsapp_url`, `opentable_url`, `uber_eats_url`, `google_maps_url`), `google_stars_overall`, `google_review_count`, `google_tags` and `google_source_types`. A known Google status (`OPERATIONAL`, `CLOSED_TEMPORARILY`, `CLOSED_PERMANENTLY`) is stored in `business_state` with its time. From `google_source_types` the taxonomy trigger derives the Google categories and the shown category; `places.name` follows `google_name` by trigger. Each run stamps `source_sync.lastGoogleUpdateAt` and `lastGoogleUpdateVia` (the caller's name).
+From the Details response (`googleBasicsToUpdatePatch`): `google_name`, `price_level`, `lat`/`lng`, `address`, `city`, `timezone`, `closes_at`, `hours`, `phone`, Google's summary (`pitch`, `story`), the links Google lists (`website_url`, `instagram_url`, `facebook_url`, `whatsapp_url`, `opentable_url`, `uber_eats_url`, `google_maps_url`), `google_stars_overall`, `google_review_count`, `google_tags` and `google_source_types`. A known Google status (`OPERATIONAL`, `CLOSED_TEMPORARILY`, `CLOSED_PERMANENTLY`) is stored in `places.business_status` with its time (`business_state` and `business_state_at` in the patch). From `google_source_types` the taxonomy trigger derives the Google categories and the shown category; `places.name` follows `google_name` by trigger. Each run stamps `source_sync.lastGoogleUpdateAt` and `lastGoogleUpdateVia` (the caller's name).
 
 **The write rule, `keepFilledAndPinned`.** An empty value (null, blank, an empty list) never blanks a filled column: a Google listing with no Instagram leaves the one Enrich found. A field with a live pin is kept ([triggers and pins](../enrichment/triggers-and-pins.md)): an admin's pin lasts 90 days, a place team's own edit never expires.
 

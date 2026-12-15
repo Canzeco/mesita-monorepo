@@ -4,7 +4,7 @@ Every credit line request is decided by a person at Mesita, by hand, on Admin �
 
 ## The page
 
-Admin › Manage › Credit lines (`/credit-lines`, read by `admin-credit-lines-list`) lists Pending first, then Live, then History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge counting pending requests; when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
+Admin › Places › Credit Lines (`/credit-lines`, read by `admin-credit-lines-list`) has two tabs. Its Credit Lines tab lists Pending first, then Live, then History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge with the pending count and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
 
 A row's **Details** opens the place's earlier lines: each line's size ("—" for a granted or carried-over line, which has no US-dollar size), its amount in the place's currency, and what it holds now (`place_credit_line_chain`). When the place owes credit that no live line holds (an ended line's balance), one more row reads "Held by no live line" with `unlined_cents`. Used plus that row equals the place's outstanding.
 
@@ -43,8 +43,8 @@ While unread, the menu shows a dot on Payments, and the page opens with "Mesita 
 
 After an approve or a reject commits, `admin-credit-line-decide` emails the address that signed the request (`signed_by_email`) once, through `_shared/admin/credit-line-notify.ts`:
 
-- Approved: "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Payments at that day's rate ("about MX$18,000 today" for a place outside US dollars), with a link to the place's Payments.
-- Rejected: "Mesita didn't approve your request…", the reason, and a link to Payments to ask again.
+- Approved: subject "Mesita approved your credit line"; the body says "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Payments at that day's exchange rate ("about MX$18,000 today" for a place outside US dollars), and links the place's Payments.
+- Rejected: subject "Mesita didn't approve your credit line request"; the body gives the amount, "Mesita's reason: (note)", and a link to Payments to ask again.
 
 The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
 
