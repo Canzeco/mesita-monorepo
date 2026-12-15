@@ -7,7 +7,7 @@ Payments (`/places/<id>/payments`, the menu's Payments row) is where a place set
 The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two views on every read:
 
 - **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
-- **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When Mesita approves the first line, the steps view swaps to the management view without a reload.
+- **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When the owner accepts the first line Mesita approved, the steps view swaps to the management view without a reload.
 
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
 
