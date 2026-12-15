@@ -126,7 +126,7 @@ function RowBadge({ kind, row }: { kind: MonitorKind; row: MonitorRow }) {
 /** One row's modal (MESITA-5379). It lists the row's own table columns and
  *  its big figure is rowAmount, the figure of the table's Amount, Total or
  *  Paid column (MESITA-6038), so the modal and the table never disagree. */
-export function MonitorRowModal({
+function MonitorRowModal({
   placeId,
   kind,
   row,
@@ -193,7 +193,7 @@ export function GuestCell({ row, sub }: { row: MonitorRow; sub?: string | null }
 
 /** A gift on a phone row (MESITA-6550): both faces and "Ana to Luis Mora";
  *  an open link reads "Not taken yet" on its grey line. */
-export function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
+function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
   const t = useT();
   const from = row.guest ?? "Deleted guest";
   const open = !row.other && row.payload.status === "open";

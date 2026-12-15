@@ -306,7 +306,7 @@ function raw(v: unknown): string {
 const TICKET_TYPE: Partial<Record<MonitorKind, TicketType>> = { visits: "visit", vouchers: "voucher", gifts: "gift" };
 
 /** A ticket's status as the catalog says it: the word and its colour. */
-export type RowTicket = { label: string; color: StatusColor };
+type RowTicket = { label: string; color: StatusColor };
 
 /** The catalog status of a Visits, Vouchers or Gifts row; null on a kind that
  *  is not a ticket. A key the catalog does not hold (a server older or newer
@@ -415,8 +415,8 @@ export function rowAmount(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_
 export type SplitTone = "place" | "mesita" | "now" | "bonus";
 export type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
 export type SplitBar = { title: string; total: string; parts: SplitPart[]; caption?: string };
-export type TicketField = { label: string; value: string; status?: StatusColor };
-export type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };
+type TicketField = { label: string; value: string; status?: StatusColor };
+type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };
 
 /** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's.
  *  The default wording in both languages, for a page that carries no

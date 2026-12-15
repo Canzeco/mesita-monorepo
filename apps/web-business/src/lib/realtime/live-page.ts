@@ -19,10 +19,10 @@ import { mergeLivePage, type Paged } from "./live-merge";
 /** How long a burst of events is gathered into one re-read. */
 const REFRESH_AFTER_MS = 600;
 /** How long a new row stays marked. */
-export const FRESH_MS = 4000;
+const FRESH_MS = 4000;
 
 /** Re-read the open page on the place's events. */
-export function useLiveRefresh(): void {
+function useLiveRefresh(): void {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const missed = useRef(false);

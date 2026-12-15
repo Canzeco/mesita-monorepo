@@ -9,7 +9,7 @@
 // Both values are PUBLIC: the publishable key ships in every browser bundle
 // and RLS + the Edge Functions guard the data. Never put a secret key here.
 
-export type SupabaseEnv = { url: string; publishableKey: string };
+type SupabaseEnv = { url: string; publishableKey: string };
 
 const PUBLIC_SUPABASE: SupabaseEnv = {
   url: "https://yjalywfzdelacdzccpgb.supabase.co",
@@ -36,6 +36,3 @@ export function readSupabaseEnv(): SupabaseEnv {
       PUBLIC_SUPABASE.publishableKey,
   };
 }
-
-/** Same as readSupabaseEnv; kept for the clients that import it. */
-export const requireSupabaseEnv = readSupabaseEnv;

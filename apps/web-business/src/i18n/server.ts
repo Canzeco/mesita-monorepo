@@ -5,8 +5,6 @@ import { flagOn } from "@/lib/identity";
 import { createConsoleI18n } from "./config";
 import { acceptLanguageTags, browserLanguage, type ConsoleLanguageAnswer, LANGUAGE_COOKIE, readChoice } from "./languages";
 
-export type { ConsoleLanguageAnswer };
-
 // Read only under the (console) layout and its pages (MESITA-5898): it reads
 // cookies and asks business-identity-get for the flag, so a public route
 // that called it would render on every request. The landing and /auth/*

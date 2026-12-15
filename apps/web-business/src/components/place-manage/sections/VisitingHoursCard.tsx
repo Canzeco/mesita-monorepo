@@ -27,7 +27,7 @@ const METHODS = [
 type Table = { source: string; at: string; share: Record<string, number[]> };
 
 /** The stored table, or null when the place has none (or a malformed one). */
-export function readVisitingHours(raw: unknown): Table | null {
+function readVisitingHours(raw: unknown): Table | null {
   if (!raw || typeof raw !== "object") return null;
   const t = raw as { source?: unknown; at?: unknown; share?: unknown };
   if (typeof t.source !== "string" || typeof t.at !== "string") return null;

@@ -1,10 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { requireSupabaseEnv } from "./env";
+import { readSupabaseEnv } from "./env";
 
 // Browser Supabase client. Picks up session from cookies set by the
 // server-side flow. Reads env at call time.
 export function createBrowserSupabase() {
-  const { url, publishableKey } = requireSupabaseEnv();
+  const { url, publishableKey } = readSupabaseEnv();
   return createBrowserClient(url, publishableKey);
 }
 

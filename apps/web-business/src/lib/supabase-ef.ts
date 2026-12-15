@@ -17,7 +17,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // server log only.
 
 /** What the owner reads when the EF gave no sentence of its own. */
-export const UNREACHABLE = "Couldn't reach Mesita. Try again.";
+const UNREACHABLE = "Couldn't reach Mesita. Try again.";
 
 function logFailure(fnName: string, status: number, detail: unknown) {
   console.error(`[efInvoke] ${fnName} failed`, { status, detail });

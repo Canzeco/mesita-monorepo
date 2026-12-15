@@ -63,7 +63,7 @@ const NAMESPACES = {
 } as const;
 
 /** One language's catalog: every namespace's sentences under its name. */
-export type ConsoleCatalog = Record<string, unknown>;
+type ConsoleCatalog = Record<string, unknown>;
 
 function catalogFor(lang: ConsoleLanguage): ConsoleCatalog {
   return Object.fromEntries(Object.entries(NAMESPACES).map(([name, languages]) => [name, languages[lang]]));

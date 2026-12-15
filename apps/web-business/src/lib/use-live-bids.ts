@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLiveBids, type PlaceBidsLive } from "@/lib/business-api";
 
-export type LiveBids = {
+type LiveBids = {
   data: PlaceBidsLive | null;
   /** When `data` was read (the browser's clock), for the countdowns. */
   readAt: number;

@@ -78,7 +78,7 @@ const BIDS_KEY = "bids" as const;
 type SwitchKey = OfferKey | typeof CARDS_KEY | typeof BIDS_KEY;
 
 /** The voucher rows, priced from the server's catalog. Shared with the steps view. */
-export function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
+function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
   const currency = initial.currency ?? "MXN";
   const pkg: OffersPackage = initial.package ?? PACKAGE_SEED;
   return OFFER_ROWS.flatMap((r) => {

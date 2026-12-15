@@ -72,7 +72,7 @@ function slugsOf(value: unknown): string[] {
 // One chip look for every list row in Basics, Families included (Pato,
 // MESITA-2810): the same chip the Families and Tags pickers draw. Google's
 // primary category is simply the first chip.
-export function ChipList({ items }: { items: string[] }) {
+function ChipList({ items }: { items: string[] }) {
   if (items.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <span className="flex min-w-0 flex-wrap gap-1.5">

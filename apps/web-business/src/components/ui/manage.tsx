@@ -22,13 +22,13 @@ import {
 /** SectionCard's surface: the white card, its hairline and shadow, with no
  *  padding (the Admin tab's disclosures pad their summary and body, and
  *  their skeletons stand on this). */
-export const CARD_SURFACE_CLASS =
+const CARD_SURFACE_CLASS =
   "border-border bg-card shadow-card rounded-2xl border";
 /** SectionCard's box: the surface, 20px in (24px from sm). Read by the
  *  place tabs' loading.tsx, whose cards stand where these will (Pato,
  *  MESITA-2701: "the placeholders must be similar to the page you are
  *  loading, like the sizes"). */
-export const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-5 sm:p-6`;
+const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-5 sm:p-6`;
 /** A block that has not loaded yet: the admin's one skeleton bone (grey,
  *  pulsing, rounded-lg), for every loading state the console draws. */
 export const BONE_CLASS = "bg-muted animate-pulse rounded-lg";
@@ -81,69 +81,6 @@ export const INPUT_BASE =
   "w-full rounded-xl border border-border/60 bg-muted/60 text-sm outline-none transition " +
   "placeholder:text-muted-foreground/50 focus:border-ring/60 focus:bg-card focus:ring-4 " +
   "focus:ring-ring/10 disabled:opacity-50";
-
-export function TextField({
-  label,
-  icon,
-  leading,
-  labelRight,
-  trailing,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-  disabled,
-  maxLength,
-}: {
-  label: string;
-  /** Optional leading mark next to the label (brand SVG or lucide). */
-  icon?: React.ReactNode;
-  /** Optional adornment rendered inside the input's left edge. */
-  leading?: React.ReactNode;
-  /** Optional trailing accessory in the label row (e.g. an "Open ↗" link). */
-  labelRight?: React.ReactNode;
-  /** Optional read-out to the right of the input, same row (a link's
-   *  followers or stars, MESITA-3401). */
-  trailing?: React.ReactNode;
-  value: string;
-  onChange?: (v: string) => void;
-  placeholder?: string;
-  type?: React.HTMLInputTypeAttribute;
-  disabled?: boolean;
-  maxLength?: number;
-}) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex min-h-4 items-center justify-between gap-2">
-        <span className="text-foreground/90 flex items-center gap-1.5 type-body font-medium">
-          {icon}
-          {label}
-        </span>
-        {labelRight}
-      </span>
-      <span className="flex min-w-0 items-center gap-3">
-      <span className="relative block min-w-0 flex-1">
-        {leading ? (
-          <span className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center">
-            {leading}
-          </span>
-        ) : null}
-        <input
-          type={type}
-          value={value}
-          placeholder={placeholder}
-          disabled={disabled}
-          maxLength={maxLength}
-          readOnly={!onChange}
-          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-          className={INPUT_BASE + " h-10 " + (leading ? "pr-3.5 pl-9" : "px-3.5")}
-        />
-      </span>
-      {trailing}
-      </span>
-    </label>
-  );
-}
 
 // Phone input with a dial-code + flag picker, ported from the consumer app's
 // PhoneInputWithCountry and restyled to the admin filled-input language. The
@@ -352,22 +289,6 @@ export function ConfirmDialog({
         </div>
       </div>
     </dialog>
-  );
-}
-
-export function SkeletonRows({ label, rows = 3 }: { label?: string; rows?: number }) {
-  return (
-    <div className="flex flex-col gap-3 py-2" aria-busy="true" aria-label={label ?? "Loading"}>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <div className="bg-muted size-9 shrink-0 animate-pulse rounded-xl" />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <div className="bg-muted h-3.5 w-2/3 animate-pulse rounded" />
-            <div className="bg-muted h-3 w-1/3 animate-pulse rounded" />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 

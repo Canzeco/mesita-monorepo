@@ -30,16 +30,16 @@ const CURRENCY_NAME: Record<string, string> = {
   BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
 };
 
-export function signedOn(c: LoyaltyCardsContract, t: TFunction, lng: string): string {
+function signedOn(c: LoyaltyCardsContract, t: TFunction, lng: string): string {
   if (!c.signed_at) return "Signed";
   // One fixed zone: the server and the browser print the same day.
   return t("credit.signed.on", { date: day(c.signed_at, undefined, lng) });
 }
 
 /** Signed at the current terms version, or an older signature to renew. */
-export const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
+const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
 
-export type UseAgreement = {
+type UseAgreement = {
   /** The Sign dialog is open. */
   agreeing: boolean;
   signing: boolean;
@@ -85,7 +85,7 @@ export function useAgreement({
 }
 
 /** MESITA-5604: there is a stored signature to open (current or older). */
-export const hasSignature = (c: LoyaltyCardsContract) => !!c.signed_at && !!c.terms_version;
+const hasSignature = (c: LoyaltyCardsContract) => !!c.signed_at && !!c.terms_version;
 
 export function AgreementRow({
   contract,

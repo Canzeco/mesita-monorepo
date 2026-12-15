@@ -1,14 +1,14 @@
 /** Review-source found booleans on place_profiles (MESITA-2189). */
 
 /** Yes when that source resolved. Display metrics stay on separate fields. */
-export type ReviewFoundFlags = {
+type ReviewFoundFlags = {
   google_found: boolean;
   instagram_found: boolean;
   facebook_found: boolean;
 };
 
 /** Strict read: only `true` counts as found (matches admin EFs). */
-export function reviewFoundFlags(raw: {
+function reviewFoundFlags(raw: {
   google_found?: unknown;
   instagram_found?: unknown;
   facebook_found?: unknown;

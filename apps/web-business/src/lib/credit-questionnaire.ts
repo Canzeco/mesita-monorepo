@@ -93,7 +93,7 @@ export function digitsOnly(text: string, allowNegative = false): string {
   return allowNegative && text.trim().startsWith("-") ? `-${digits}` : digits;
 }
 
-export type AnswersResult =
+type AnswersResult =
   | { ok: true; answers: Record<string, AnswerValue> }
   /** The first question left blank, in the list's order. */
   | { ok: false; field: string; error: string };
@@ -101,7 +101,7 @@ export type AnswersResult =
 /** The two sentences the dialog says itself, about one question's label:
  *  English here, the console's catalog (credit.answerBlank,
  *  credit.answerWhole) from the dialog (MESITA-5955). */
-export type DraftSentences = { blank: (label: string) => string; whole: (label: string) => string };
+type DraftSentences = { blank: (label: string) => string; whole: (label: string) => string };
 
 const ENGLISH_SENTENCES: DraftSentences = {
   blank: (label) => `Answer "${label}"`,

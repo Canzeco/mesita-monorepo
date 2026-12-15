@@ -4,7 +4,7 @@
 // mounted under Offers, so leaving Offers must not clear the profile's mark.
 const unsaved = new Set<string>();
 
-export function setUnsavedEdits(key: string, dirty: boolean): void {
+function setUnsavedEdits(key: string, dirty: boolean): void {
   if (dirty) unsaved.add(key);
   else unsaved.delete(key);
 }

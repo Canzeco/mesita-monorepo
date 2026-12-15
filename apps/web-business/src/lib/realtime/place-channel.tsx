@@ -19,7 +19,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "@/lib/supabase/browser";
 
 /** What the place's channel hears. */
-export type PlaceEvent = { kind: string; id?: string };
+type PlaceEvent = { kind: string; id?: string };
 
 type Listener = (event: PlaceEvent) => void;
 
@@ -29,12 +29,12 @@ const EVENT = "change";
 const PlaceEvents = createContext<Set<Listener> | null>(null);
 
 /** The topic a place's channel joins, as the server names it. */
-export function placeTopic(placeId: string): string {
+function placeTopic(placeId: string): string {
   return `place:${placeId.toLowerCase()}`;
 }
 
 /** The event as the server sends it, or null when it is not one. Pure. */
-export function placeEventOf(payload: unknown): PlaceEvent | null {
+function placeEventOf(payload: unknown): PlaceEvent | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   const { kind, id } = payload as Record<string, unknown>;
   if (typeof kind !== "string" || !kind) return null;

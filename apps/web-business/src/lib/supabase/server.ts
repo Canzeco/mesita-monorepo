@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
-import { requireSupabaseEnv } from "./env";
+import { readSupabaseEnv } from "./env";
 import { cookies } from "next/headers";
 
 // Server-side Supabase client. Reads env at call time so the build's
 // page-data pass doesn't crash when vars aren't injected.
 export async function createServerSupabase() {
-  const { url, publishableKey } = requireSupabaseEnv();
+  const { url, publishableKey } = readSupabaseEnv();
 
   const cookieStore = await cookies();
 
