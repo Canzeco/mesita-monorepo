@@ -15,34 +15,25 @@
 // Reviews stay a separate reload.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Building, ExternalLink, Play, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   createPlaceFromGooglePlaceId,
-  enrichPlace,
   searchPlacesByGoogleIds,
   type PlaceHit,
   type SuggestHit,
 } from "@/app/(app)/manage-multiple/actions";
-import { StatePill } from "@/app/(app)/manage-multiple/PlaceFacts";
-import { confirmFor } from "@/app/(app)/manage-multiple/WriteBox";
-import { StateIcon, type BatchRowState } from "@/app/(app)/manage-multiple/StateIcon";
 import {
   Button,
-  CopyIdButton,
   Notice,
-  ReadField,
   SectionCard,
   Skeleton,
   TextField,
 } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
-import { readBulkSearch } from "@/lib/bulk-search-response";
-import type { PlaceLite, SearchErrorResponse, SearchResponse } from "@/lib/places-types";
 
 import {
   catalogueList,
   mergeFindResults,
-  type FindResult,
   type FindRow,
   type SourceResult,
 } from "./find-results";
@@ -52,17 +43,13 @@ import {
   searchTextSource,
 } from "./find-sources";
 import { DEFAULT_NAME_ADMIN, type NameAdminConfig } from "../filters-config/catalog";
-import { FindResults, type RowNote } from "./FindResults";
-import { classifyLookup, googleMapsPlaceHref } from "./single-place-lookup";
-
-type View =
-  | { kind: "matches"; query: string; result: FindResult; variant: "search" | "catalogue" }
-  // A Google Place ID Mesita does not hold yet. `google` is what Google says
-  // about it (one Place-ID lookup, which consumes the Discovery › Map gate
-  // like any other), so Create is informed; null when that lookup failed.
-  | { kind: "absent"; googleId: string; google: PlaceLite | null; note: string | null };
-
-type Note = { state: BatchRowState; text: string };
+import { FindResults } from "./FindResults";
+import { AbsentCard } from "./AbsentCard";
+import { peekGoogle } from "./peek-google";
+import { classifyLookup } from "./single-place-lookup";
+import type { Note, View } from "./single-place-view";
+import { useEnrichRows } from "./use-enrich-rows";
+import { useRowCreates } from "./use-row-creates";
 
 export function SinglePlaceClient({
   createOnOpen = true,
@@ -90,12 +77,17 @@ export function SinglePlaceClient({
   // `rowNotes` are this page's Adds.
   const findSeq = useRef(0);
   const [tableKey, setTableKey] = useState(0);
-  const [added, setAdded] = useState<ReadonlyMap<string, string>>(new Map());
-  const [rowNotes, setRowNotes] = useState<Record<string, RowNote>>({});
-  const [startingIds, setStartingIds] = useState<ReadonlySet<string>>(new Set());
-  const [enrichingIds, setEnrichingIds] = useState<ReadonlySet<string>>(new Set());
-  const [enrichErrors, setEnrichErrors] = useState<Readonly<Record<string, string>>>({});
-  const enrichFlight = useRef(new Set<string>());
+  const isBusy = busy !== null;
+  const { added, rowNotes, setRowNotes, addRow, openGoogleRow } = useRowCreates({
+    isBusy,
+    open,
+    placeCreated,
+  });
+  const { startingIds, enrichingIds, setEnrichingIds, enrichErrors, enrichRow } = useEnrichRows({
+    added,
+    setCatalog,
+    setCatalogTotal,
+  });
 
   const lookup = useMemo(() => classifyLookup(text), [text]);
 
@@ -106,7 +98,6 @@ export function SinglePlaceClient({
     setCatalogTotal(total);
     setEnrichingIds((s) => (s.size === 0 ? s : new Set()));
   }
-  const isBusy = busy !== null;
 
   // A place opens in the Business app (MESITA-3104), where its whole page
   // lives now.
@@ -264,107 +255,6 @@ export function SinglePlaceClient({
     setCatalogTotal(null);
   }
 
-  /** A row's Create mints the place in place and leaves the table up, so one
-   *  search can create several; the row then opens the place. Create builds
-   *  the basic profile only: it never enriches. */
-  async function addRow(row: FindRow) {
-    const googleId = row.googleId;
-    if (!googleId || rowNotes[googleId]?.state === "running") return;
-    setRowNotes((n) => ({ ...n, [googleId]: { state: "running", text: "Creating…" } }));
-    let rowNote: RowNote;
-    try {
-      const r = await createPlaceFromGooglePlaceId(googleId);
-      if (r.ok) {
-        setAdded((m) => new Map(m).set(googleId, r.placeId));
-        if (!r.alreadyExisted) placeCreated();
-        rowNote = {
-          state: r.alreadyExisted ? "existed" : "ok",
-          text: r.alreadyExisted ? "Already on Mesita" : "Created · building",
-        };
-      } else {
-        rowNote = { state: "error", text: r.error };
-      }
-    } catch (err) {
-      rowNote = { state: "error", text: err instanceof Error ? err.message : "Unexpected error" };
-    }
-    setRowNotes((n) => ({ ...n, [googleId]: rowNote }));
-  }
-
-  /** With Create-on-open on (Configurations › Creation), a Google-only row's
-   *  name creates the place and opens it, the way a guest's tap does
-   *  (MESITA-2298). The EF re-checks the switch. */
-  async function openGoogleRow(row: FindRow) {
-    const googleId = row.googleId;
-    if (!googleId || isBusy || rowNotes[googleId]?.state === "running") return;
-    setRowNotes((n) => ({ ...n, [googleId]: { state: "running", text: "Opening…" } }));
-    let rowNote: RowNote;
-    let openId: string | null = null;
-    try {
-      const r = await createPlaceFromGooglePlaceId(googleId, { onOpen: true });
-      if (r.ok) {
-        setAdded((m) => new Map(m).set(googleId, r.placeId));
-        if (!r.alreadyExisted) placeCreated();
-        openId = r.placeId;
-        rowNote = {
-          state: r.alreadyExisted ? "existed" : "ok",
-          text: r.alreadyExisted ? "Already on Mesita" : "Created · building",
-        };
-      } else {
-        rowNote = { state: "error", text: r.error };
-      }
-    } catch (err) {
-      rowNote = { state: "error", text: err instanceof Error ? err.message : "Unexpected error" };
-    }
-    setRowNotes((n) => ({ ...n, [googleId]: rowNote }));
-    if (openId) open(openId);
-  }
-
-  /** Same Enrich as the Admin card, a paid run, so it asks first, the
-   *  confirm Multiple Places asks for one place. Starting… while the call is
-   *  in flight, then Enriching until a fresh catalogue read says otherwise.
-   *  A second click does nothing. Failure puts the verbs back. */
-  async function enrichRow(row: FindRow) {
-    const id = row.mesitaId ?? (row.googleId ? added.get(row.googleId) : undefined);
-    if (!id || enrichFlight.current.has(id)) return;
-    if (row.placeHit?.enriching === true || enrichingIds.has(id)) return;
-    const ask = confirmFor("enrich", 1);
-    if (ask) {
-      const text = row.placeHit?.enriched ? `This place is already enriched. ${ask}` : ask;
-      if (!window.confirm(text)) return;
-    }
-    enrichFlight.current.add(id);
-    setStartingIds((s) => new Set(s).add(id));
-    setEnrichErrors((e) => {
-      if (!(id in e)) return e;
-      const next = { ...e };
-      delete next[id];
-      return next;
-    });
-    let failed: string | null = null;
-    try {
-      const r = await enrichPlace(id);
-      if (!r.ok) failed = r.error;
-    } catch (err) {
-      failed = err instanceof Error ? err.message : "Unexpected error";
-    } finally {
-      enrichFlight.current.delete(id);
-      setStartingIds((s) => {
-        const next = new Set(s);
-        next.delete(id);
-        return next;
-      });
-    }
-    if (failed) {
-      const message = failed;
-      setEnrichErrors((e) => ({ ...e, [id]: message }));
-      return;
-    }
-    setEnrichingIds((s) => new Set(s).add(id));
-    // Its states moved: the next Find reads the catalogue again.
-    setCatalog(null);
-    setCatalogTotal(null);
-  }
-
   async function create() {
     if (isBusy || view?.kind !== "absent") return;
     setBusy("create");
@@ -465,118 +355,5 @@ export function SinglePlaceClient({
         />
       ) : null}
     </div>
-  );
-}
-
-
-/** One Place-ID lookup on Google, through the same route Google Search
- *  uses, so an ID Mesita does not hold still gets a name before Create. */
-async function peekGoogle(
-  googleId: string,
-): Promise<{ place: PlaceLite | null; note: string | null }> {
-  try {
-    const res = await fetch("/api/bulk-search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ queries: [], placeIds: [googleId], maxResultsPerQuery: 1 }),
-    });
-    const data: SearchResponse | SearchErrorResponse = await readBulkSearch(res);
-    if (!data.ok) return { place: null, note: data.error || `Google lookup failed (HTTP ${res.status})` };
-    const place = data.uniquePlaces.find((p) => p.id === googleId) ?? data.uniquePlaces[0] ?? null;
-    return {
-      place,
-      note: place ? null : "Google returned nothing for this ID — or Discovery's place rules (Mesita's place types, a stored Google floor) removed it.",
-    };
-  } catch (err) {
-    return { place: null, note: err instanceof Error ? err.message : String(err) };
-  }
-}
-
-function AbsentCard({
-  view,
-  busy = false,
-  disabled = false,
-  note = null,
-  onCreate,
-}: {
-  view: Extract<View, { kind: "absent" }>;
-  busy?: boolean;
-  disabled?: boolean;
-  note?: Note | null;
-  onCreate?: () => void;
-}) {
-  const g = view.google;
-  return (
-    <SectionCard
-      title={g?.displayName ?? "Not on Mesita"}
-      subtitle={g?.formattedAddress ?? "Mesita holds no place with this Google Place ID."}
-      icon={<Building />}
-      right={
-        <Button
-          onClick={onCreate}
-          disabled={disabled}
-          pending={busy}
-          icon={<Play className="h-3.5 w-3.5" />}
-        >
-          Create
-        </Button>
-      }
-    >
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <ReadField label="On Mesita">
-          <StatePill on={false} />
-        </ReadField>
-        <ReadField label="Google rating">
-          {g && g.rating != null
-            ? g.userRatingCount != null
-              ? `${g.rating.toFixed(1)} · ${g.userRatingCount.toLocaleString()} reviews`
-              : g.rating.toFixed(1)
-            : "—"}
-        </ReadField>
-        <ReadField
-          label="Google Place ID"
-          labelRight={
-            <span className="text-muted-foreground flex items-center gap-3 type-label">
-              <a
-                href={googleMapsPlaceHref(view.googleId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground inline-flex items-center gap-0.5 font-medium transition"
-              >
-                Maps
-                <ExternalLink className="h-3 w-3" />
-              </a>
-              <CopyIdButton id={view.googleId} />
-            </span>
-          }
-        >
-          {/* Breaks instead of an ellipsis, so the ID you copy is the ID you see. */}
-          <span className="font-mono text-xs break-all">{view.googleId}</span>
-        </ReadField>
-      </div>
-      <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
-        Create mints the place from its Google Place ID, starts its build and opens it. Rebuild and
-        the rest live on the place.
-      </p>
-      {/* Why Google said nothing (a failed lookup, or Discovery's rules). */}
-      {view.note ? (
-        <Notice tone="warning" className="mt-4">
-          <span className="break-words">{view.note}</span>
-        </Notice>
-      ) : null}
-      {note ? (
-        <p aria-live="polite" className="mt-4 flex items-start gap-2 text-sm">
-          <StateIcon state={note.state} />
-          <span
-            className={
-              "min-w-0 break-words " +
-              (note.state === "error" ? "text-destructive" : "text-muted-foreground")
-            }
-          >
-            {note.text}
-          </span>
-        </p>
-      ) : null}
-    </SectionCard>
   );
 }
