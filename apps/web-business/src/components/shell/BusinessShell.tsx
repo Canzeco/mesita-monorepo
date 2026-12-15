@@ -90,8 +90,8 @@ type ShellPlace = {
   name: string | null;
   photo: string | null;
   role: SeatRole | null;
-  /** MESITA-5865: the place's Manage gate as business-identity-get answered
-   *  it (placeOnboarded), so the menu is right from the first frame. */
+  /** MESITA-5865: whether the place is onboarded as business-identity-get
+   *  answered it (placeOnboarded), so the menu is right from the first frame. */
   onboarded?: boolean;
 };
 

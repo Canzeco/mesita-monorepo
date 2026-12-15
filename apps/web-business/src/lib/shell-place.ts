@@ -24,17 +24,15 @@ let connectStripeFor: string | null = null;
 /** MESITA-5661: the place whose Stripe account the server said charges, asked
  *  AFTER the layout's read. The layout reads the stored Stripe snapshot before
  *  business-payments-get refreshes it, so on the load that follows Stripe's
- *  setup it can still say "connect Stripe"; Offers and Onboard ask again after
- *  the refresh and say so here. It wins over the layout's older answer until
+ *  setup it can still say "connect Stripe"; Payments asks again after the
+ *  refresh and says so here. It wins over the layout's older answer until
  *  the layout itself says the account charges. */
 let stripeReadyFor: string | null = null;
 /** MESITA-5683: each place's Manage gate as the server last answered it in
  *  this visit (placeOnboarded): false keeps Payments on its onboarding steps.
- *  Answered by the place layout, by
- *  Offers, Credit and Onboard after the Stripe refresh, and by the menu's own
- *  re-read on a navigation while the answer is "not yet" (MESITA-5865: a
- *  layout is not read again on a navigation, so an approval would otherwise
- *  show only on the next load). The last answer wins over the one the console
+ *  Answered by the place layout and by Payments after the Stripe refresh
+ *  (MESITA-5865: a layout is not read again on a navigation, so Payments'
+ *  own read shows an approval on this load). The last answer wins over the one the console
  *  layout served with the place list (`needsOnboarding`'s `served`). Never
  *  remembered across reloads. */
 const onboardedAnswer = new Map<string, boolean>();
@@ -192,12 +190,12 @@ export function markCreditDecisionShown(lineId: string) {
   for (const fn of listeners) fn();
 }
 
-/** Whether the menu lists Onboard in place of Offers and Credit for this
- *  place (MESITA-5683). `served` is the console layout's answer from the
- *  place list (MESITA-5865), right from the first frame; an answer read in
- *  this visit since wins. Only a "not onboarded" hides them: a place nobody
- *  answered for (Mesita staff on a place they do not run, until its layout
- *  answers) keeps Offers and Credit. */
+/** Whether this place is not onboarded yet, so the menu's Payments row wears
+ *  its Complete box (MESITA-5683, MESITA-6729). `served` is the console
+ *  layout's answer from the place list (MESITA-5865), right from the first
+ *  frame; an answer read in this visit since wins. Only a "not onboarded"
+ *  counts: a place nobody answered for (Mesita staff on a place they do not
+ *  run, until its layout answers) reads onboarded. */
 export function needsOnboarding(placeId: string | null, served?: boolean): boolean {
   if (!placeId) return false;
   return (onboardedAnswer.get(placeId) ?? served) === false;
@@ -262,15 +260,15 @@ export function nameShellPlace(
   confirm(place.id);
 }
 
-/** Rendered by Offers and Onboard when their read after the Stripe refresh
- *  says the account charges. */
+/** Rendered by Payments when its read after the Stripe refresh says the
+ *  account charges. */
 export function ShellStripeReady({ id }: { id: string }) {
   useEffect(() => markStripeReady(id), [id]);
   return null;
 }
 
-/** Rendered by Offers, Credit and Onboard with what they read after the
- *  Stripe refresh (MESITA-5683): the menu's Manage rows follow on this load. */
+/** Rendered by Payments with what it read after the Stripe refresh
+ *  (MESITA-5683): the menu's Payments row follows on this load. */
 export function ShellOnboarded({ id, onboarded }: { id: string; onboarded: boolean }) {
   useEffect(() => markOnboarded(id, onboarded), [id, onboarded]);
   return null;

@@ -18,12 +18,12 @@ A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `
 
 1. Google returns to `/auth/callback` (`src/app/auth/callback/route.ts`), which exchanges the code for a session; a failed exchange goes to `/?error=oauth_failed`.
 2. `/auth/post-signin` (`src/app/auth/post-signin/page.tsx`) draws nothing: it calls `business-identity-get` and answers with a plain redirect. It has no loading screen on purpose (MESITA-6867): one made Next paint a "Signing you in…" page with the onboarding steps before every hop, on each return visit too.
-3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands as an editor), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
+3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands in the invite's role, editor or viewer), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
 4. Then it routes, first match wins:
    - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`;
    - a parked deep link → there;
    - the identity read failed → `/places`;
-   - exactly one place they run → that place's Profile;
+   - exactly one place they run (any seat) → that place's first page, Bids while the `bids` flag is on, else Customers (`placeHomeHref`);
    - anything else (none, several, only requests, staff) → `/places`.
 
 ## Deep links
@@ -36,7 +36,7 @@ A signed-out visit to any console address goes to `/?next=<path>`, and the path 
 
 ## Account
 
-`/account` (the menu's Account tile) shows the Google email and Sign out, and, while the `business_language` flag is on, the Language row: Browser language, English, Español or Português (Brasil). A pick switches the console at once and is kept in a cookie on this browser. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
+`/account` (the menu's Account row) shows the Google email and Sign out, and, while the `business_language` flag is on, the Language row: Browser language, English, Español or Português (Brasil). A pick switches the console at once and is kept in a cookie on this browser. Under it, the places this account runs, each with its role, and **Open Mesita**, the switch to the guest web. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
 
 ## Languages
 
