@@ -2,8 +2,8 @@
 // Google Autocomplete · Google Text Search — GOOGLE'S NAME IS CANONICAL
 // (Pato, MESITA-2896: "Kill Mesita Name from everywhere. Now we are only using
 // Google Name which is canonic. If the Text Search API nor the Autocomplete
-// API does shit, then the place is not visible"). The Mesita Places lane
-// (name embeddings, MESITA-2327) and its `mesita` mode are gone. A Google hit
+// API does shit, then the place is not visible"): there is no name-embedding
+// lane and no `mesita` mode. A Google hit
 // Mesita holds (same google_place_id) is stamped as the Mesita place and
 // carries its Mesita card; a place neither Google API returns is not found.
 //
@@ -90,7 +90,8 @@ export type LaneItem = {
   /** Server's answer: did we write a profile for this place? */
   enriched?: boolean;
   /** Premier (MESITA-2925): the row's paid tier, `places.boost_tier`
-   *  (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); 1 or more is Premier. Absent
+   *  (0 · 1 · 2 = none · Premier · Max, old Max days only; premierFactorOf
+   *  gives the factor); 1 or more is Premier. Absent
    *  on a Google-only row (0 on the wire). */
   premierTier?: number;
   /**
@@ -118,9 +119,8 @@ export type LaneItem = {
   /** Mesita rows: the place's own catalog card (MESITA-2678), the one the
    *  wire sends for a Mesita row instead of any Google card. */
   mesitaCard?: Record<string, unknown>;
-  // `underFloor` (MESITA-2849) retired in MESITA-3086: the Area no longer
-  // hides a place under the floor, so a pick of one is card ONE like any
-  // other.
+  // No `underFloor` mark (MESITA-3086): the Area never hides a place under
+  // the floor, so a pick of one is card ONE like any other.
 };
 
 export function laneDedupeKeys(item: {
@@ -624,7 +624,7 @@ function takeLane(items: LaneItem[], cap: number): LaneItem[] {
 }
 
 /** Which Deep modules fire: a cap of 0 skips that Google module. The family
- *  switches that once gated both (`supers`) retired in MESITA-2767. */
+ *  switches play no part (MESITA-2767). */
 export function deepModuleFlags(args: {
   autoCount: number;
   googleCount: number;

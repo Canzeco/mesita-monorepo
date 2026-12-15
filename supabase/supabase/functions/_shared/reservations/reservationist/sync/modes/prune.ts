@@ -1,8 +1,8 @@
 // internal-reservationist-sync · mode "prune".
 //
 // Delete the agents that LEFT the fleet (MESITA-3986, MESITA-3988): a key that
-// app_config.agents_config.agents still names but FLEET no longer has, or a
-// workspace agent named "eleven-a<N> (…" whose key FLEET no longer has (a4,
+// app_config.agents_config.agents still names but FLEET does not have, or a
+// workspace agent named "eleven-a<N> (…" whose key FLEET does not have (a4,
 // merged into a3 by MESITA-3974). It is deleted in ElevenLabs and any stored
 // key dropped from agents_config. Every other agent in the workspace is left
 // alone, and fleet tools are never deleted here. Run by hand.
@@ -13,7 +13,7 @@ import { json } from "../../../../core/http.ts";
 import { FLEET } from "../../index.ts";
 
 /** Workspace agents named like a fleet agent ("eleven-a4 (es-mx) · …") whose
- *  key the fleet no longer has. `fleet` rewrites agents_config to the current
+ *  key the fleet does not have. `fleet` rewrites agents_config to the current
  *  keys, so a retired agent's id is often only findable by its name. */
 export function retiredByName(
   listed: Array<{ agent_id?: string; name?: string }>,
@@ -28,7 +28,7 @@ export function retiredByName(
   return out;
 }
 
-/** Keys agents_config still names that the fleet no longer has. */
+/** Keys agents_config still names that the fleet does not have. */
 export function retiredKeys(configured: Record<string, unknown>, fleetKeys: string[]): string[] {
   return Object.keys(configured).filter((k) => !fleetKeys.includes(k));
 }

@@ -292,7 +292,7 @@ type PackQuote = {
  *  upgrade's quote for the difference) and the end date after it. `checks`
  *  are premier_refill_check for tiers 1 and 2; `mayBuy` is whether this
  *  reader may press Buy at all (the code "owner_only" when not: only
- *  business-premier-get's editors since MESITA-6931); `busy`
+ *  business-premier-get's editors, MESITA-6931); `busy`
  *  that another guest's Checkout is open (the code "in_progress"). The same
  *  quote consumer-premier-refill-get and business-premier-get answer. */
 export async function quotePacks(

@@ -152,8 +152,8 @@ export function placeStripeFee(row: Pick<PurchaseLedgerRaw, "stripe_fee_cents" |
 /** Mesita's fee on a row: what it took at the charge (MESITA-6768), the
  *  stored fee (a bid's 10%, a voucher's or a card bill's 5%) less what a
  *  refund returned, only when the charge carried it (feeAtCharge). A charge
- *  that carried none owes nothing later: 0. The kind no longer changes the
- *  rule; it is kept so callers need not change. Pure. */
+ *  that carried none owes nothing later: 0. The kind does not change the
+ *  rule; the parameter stays so callers need not change. Pure. */
 export function mesitaFee(
   _kind: LedgerKind,
   row: { application_fee_cents: number | null; fee_refunded_cents: number | null; fee_collected: string | null; created_at?: string | null },

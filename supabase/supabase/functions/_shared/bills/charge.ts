@@ -1,7 +1,6 @@
 // The waiter's sign-in try key (MESITA-3306, MESITA-3535): a wrong code is
 // keyed by an HMAC of the client address, never the address in clear.
-// MESITA-5239: the waiter's charge and its try locks are gone;
-// service-sign-in uses what is left.
+// service-sign-in is the one user (MESITA-5239).
 
 function hex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");

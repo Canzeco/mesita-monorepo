@@ -48,9 +48,9 @@
 // place.
 //
 // Premier as a subscription at add (MESITA-6466, pricing plan step 3; behind
-// the `premier_subscriptions` flag, off): Standard / Pro / Max is shown at
-// every add, Standard first. Pro or Max is ONE Checkout in mode
-// `subscription`: the one-time Standard line plus the yearly Pro or Max
+// the `premier_subscriptions` flag, off): Standard / Premier is shown at
+// every add, Standard first. Premier is ONE Checkout in mode
+// `subscription`: the one-time Standard line plus the yearly Premier
 // line, charged together now (no trial). The row is `plan_mode
 // subscription`; Stripe's subscription id lands on it when it is paid. The
 // machine above is the same; only the plan's track differs once the place is
@@ -67,8 +67,8 @@
 //
 // A partner code works on every add (MESITA-6577, Pato 2026-12-11: "Referral
 // only works when buying the place, adding the place, not when upgrading
-// subscription of a place that has already being added"): Standard, Pro and
-// Max at add take it; an upgrade or renewal of a place already added refuses
+// subscription of a place that has already being added"): Standard and
+// Premier at add take it; an upgrade or renewal of a place already added refuses
 // it (premier/subscription-checkout.ts, `partner_codes_off`). On a
 // subscription add the 20% comes off the FIRST invoice only: the lines stay at
 // their list prices (the yearly line is the plan's own recurring price) and a
@@ -155,7 +155,7 @@ export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
  *  rows bought before MESITA-6696; never offered or accepted again. */
 export type PlanTier = 0 | 1 | 2;
 export const PLAN_TIERS: readonly PlanTier[] = [0, 1];
-/** The option the checkout picks first (Genesis H1: Pro is the recommended one). */
+/** The option the checkout picks first (Genesis H1: Premier is the recommended one). */
 const RECOMMENDED_PLAN: PlanTier = 1;
 
 export type PlaceCreateOption = {
@@ -165,7 +165,7 @@ export type PlaceCreateOption = {
   total_cents: number;
   currency: "usd";
   recommended: boolean;
-  /** MESITA-6466, `premier_subscriptions` on: Pro and Max renew every year
+  /** MESITA-6466, `premier_subscriptions` on: Premier renews every year
    *  at `renewal_cents` from `renews_on` (YYYY-MM-DD, UTC) until renewal is
    *  turned off. Absent: a one-time year (or the place only). */
   renews?: true;
@@ -195,9 +195,9 @@ export function placeCreateParts(
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
 
-/** The three products the add-a-place checkout sells, cheapest first. With
- *  `subscription` (MESITA-6466) Standard is the one picked first and Pro and
- *  Max say when and at what they renew. */
+/** The two products the add-a-place checkout sells (PLAN_TIERS), cheapest
+ *  first. With `subscription` (MESITA-6466) Standard is the one picked first
+ *  and Premier says when and at what it renews. */
 export function placeCreateOptions(
   placeCents: number,
   pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
@@ -681,7 +681,7 @@ export function placeCreateCheckoutParams(args: {
    *  tests from before the catalog). */
   standard?: CatalogPrice;
   /** MESITA-6466: a subscription row's yearly line (subscriptionLine: the
-   *  stored yearly Pro or Max Price, or recurring price_data). Absent on a
+   *  stored yearly Premier Price, or recurring price_data). Absent on a
    *  subscription row: recurring price_data at the row's plan amount. */
   planLine?: Record<string, unknown>;
   /** MESITA-6577: a subscription row with a partner code. `list` is the two
@@ -1750,13 +1750,13 @@ export type StartDeps = {
     /** The seed's price to add a place, when `prices` is absent. */
     priceCents: number;
     startsPerIpHour: number;
-    /** The `genesis_premier_plans` flag. Since MESITA-6697 the add sells the
-     *  place with or without Premier whatever it says. */
+    /** The `genesis_premier_plans` flag. The add sells the place with or
+     *  without Premier whatever it says (MESITA-6697). */
     plansOn: boolean;
-    /** MESITA-6466, the `premier_subscriptions` flag: on, Pro and Max are a
-     *  yearly subscription (one Checkout in mode subscription), the tiers are
-     *  on sale whatever `plansOn` says; a partner code takes its 20% off the
-     *  first invoice (MESITA-6577). Absent or off: exactly as before. */
+    /** MESITA-6466, the `premier_subscriptions` flag: on, Premier is a
+     *  yearly subscription (one Checkout in mode subscription); a partner
+     *  code takes its 20% off the first invoice (MESITA-6577). Absent or
+     *  off: a one-time payment. */
     subscriptionsOn?: boolean;
   };
   /** The keyed hash of the caller's address (the door refuses a call with none). */
@@ -1784,7 +1784,7 @@ export type StartDeps = {
   /** MESITA-6460: the env var that fixes a missing Stripe key (named in the
    *  503 not_configured). Absent: 503 stripe_unavailable. */
   stripeKeyVar?: string;
-  /** MESITA-6466: the stored yearly Pro or Max Price for the saved amount
+  /** MESITA-6466: the stored yearly Premier Price for the saved amount
    *  (subscription starts only). A miss or a failed read still opens the
    *  Checkout: recurring price_data, with a `catalog_price_missing` line. */
   planCatalog?: (tier: 1 | 2, cents: number) => Promise<CatalogRead>;
@@ -1943,7 +1943,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     }
     input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
   }
-  // MESITA-6466: the yearly line charges the stored Pro or Max Price, as the
+  // MESITA-6466: the yearly line charges the stored Premier Price, as the
   // Premier door does; a miss falls back to recurring price_data.
   if (planMode === "subscription" && (plan === 1 || plan === 2)) {
     const planCents = premierPackCentsFor(prices)[plan];

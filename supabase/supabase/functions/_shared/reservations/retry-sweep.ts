@@ -109,9 +109,9 @@ export async function sweepReservations(
   const staleClaim = new Date(Date.now() - STALE_CLAIM_MS).toISOString();
   const failed: Array<{ id: string; intent: string; error: string }> = [];
 
-  // The minute cron used to run ~17 statements on the reservation table every
-  // minute whether or not anything was live: 1.2M scans of a 30-row table
-  // (MESITA-5451). Every step below acts only on live work, so ask once. (An
+  // Every step below acts only on live work, so ask once: ~17 statements a
+  // minute on an idle reservation table made 1.2M scans of a 30-row table
+  // (MESITA-5451). (An
   // idle reminder on a past table waits for the next live minute to be marked
   // skipped; nothing reads it meanwhile.)
   if (!(await hasLiveWork(admin))) return json({ ok: true, idle: true });
@@ -243,9 +243,9 @@ export async function sweepReservations(
   if (unconfirmedErr) failed.push({ id: "*", intent: "expire_unconfirmed", error: unconfirmedErr });
   // A ticket parked on a try that falls past that line ends now, not when
   // the line comes: no call can still be made in time, and the guest should
-  // not read Pending until then (MESITA-5640). The outcome path no longer
-  // parks such a try; this catches the ones parked before it learned to, and
-  // a lead raised on Admin › Reservations after the try was parked.
+  // not read Pending until then (MESITA-5640). The outcome path does not park
+  // such a try; this catches a try parked before a lead was raised on
+  // Admin › Reservations.
   const { data: outOfTimeRows, error: outOfTimeErr } = await expireParkedOutOfTime(
     admin,
     validated(deadEndPatch("expired", outOfTimeReason)),

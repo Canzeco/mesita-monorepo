@@ -52,7 +52,7 @@
 //
 // This decouples internal auth from the *exact* SUPABASE_SERVICE_ROLE_KEY
 // string: any correctly-signed token bearing role=service_role passes, so
-// key rotation no longer requires a lockstep redeploy of every EF.
+// key rotation needs no lockstep redeploy of every EF.
 //
 // ⚠️ SAFETY INVARIANT — READ BEFORE REUSING requireInternalCaller ⚠️
 // This role-claim check is safe ONLY because every EF that calls it is

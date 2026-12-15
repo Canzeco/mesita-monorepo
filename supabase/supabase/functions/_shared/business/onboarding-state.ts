@@ -14,9 +14,9 @@
 //                          this mode, the place's currency
 //   ever_approved_line     place_credit_lines has a row approved and accepted
 //                          (MESITA-6751) in this mode,
-//                          ended or not, in the place's currency (MESITA-5865;
-//                          the currency since MESITA-5895, as has_approved_line
-//                          reads it): the place has held a
+//                          ended or not, in the place's currency (MESITA-5865,
+//                          MESITA-5895; as has_approved_line reads it): the
+//                          place has held a
 //                          line, so it has finished onboarding for good. The
 //                          Business menu's gate is one-way and reads this;
 //                          a line ended since shows on Credit, not as Onboard.

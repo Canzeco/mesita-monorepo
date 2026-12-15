@@ -8,8 +8,8 @@
 // §8.4 v3 (2026-08-29): the WORDS belong to the Description function; the
 // Embedding function only embeds what Description wrote.
 //   · computeAndPersistPlaceEmbedding mode "stored" — embed-only: embeds the
-//     STORED summary text; never synthesizes. (MESITA-2900: the name vector
-//     is gone — Google's name is canonical.)
+//     STORED summary text; never synthesizes. (MESITA-2900: no name vector
+//     — Google's name is canonical.)
 //   · mode "synth" — the on-update path (profile edits): Description's
 //     synthesis helper then the embed, composed in one call.
 // Called by Create (create-place.ts, mode "stored") and by

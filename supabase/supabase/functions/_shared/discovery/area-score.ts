@@ -1,6 +1,6 @@
 // The gates and the score of the Map and Catalog pipelines (Area,
-// MESITA-2327, split in two by MESITA-2909; one pool since MESITA-2379;
-// points only since Territory was retired, MESITA-2500, MESITA-2603).
+// MESITA-2327, MESITA-2909; one pool, MESITA-2379; points only, MESITA-2500,
+// MESITA-2603).
 //
 // DISCOVERY RANKING v2 (MESITA-4454): one formula on every screen, the
 // numbers from a recipe row (`params.recipes`, discovery-config.ts):
@@ -30,8 +30,8 @@ import { haversineKm } from "../core/geo.ts";
 import { premierFactorOf } from "../premier/boost.ts";
 
 /** Where a candidate's card comes from: `mesita` = a ready Mesita row,
- *  `google` = a Google-only stub (never Premier). Selected is gone
- *  (MESITA-2925). */
+ *  `google` = a Google-only stub (never Premier). There is no Selected
+ *  source (MESITA-2925). */
 type AreaSource = "mesita" | "google";
 
 export type LatLng = { lat: number; lng: number };
@@ -82,8 +82,9 @@ export type AreaCandidate = {
    *  no Google hit). Carried into the diagnostics, never re-judged here. */
   ready?: 1 | null;
   reviews?: 1 | null;
-  /** Premier (MESITA-2925, was Boost MESITA-2789): the paid tier,
-   *  `places.boost_tier` (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); absent = 0. */
+  /** Premier (MESITA-2925): the paid level, `places.boost_tier` (0 · 1 · 2 =
+   *  none · Premier · Max, old Max days only; the factor is premierFactor's);
+   *  absent = 0. */
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
@@ -139,8 +140,8 @@ function factor(x: number): number {
   return Number.isFinite(x) ? Math.max(0, x) : 0;
 }
 
-/** The Premier factor a candidate's score is multiplied by (MESITA-2925,
- *  was Boost MESITA-2789): a Premier place's tier at the operator's Premier
+/** The Premier factor a candidate's score is multiplied by (MESITA-2925):
+ *  a Premier place's tier at the operator's Premier
  *  multiplier (MESITA-6694, `premierFactorOf`; default 2, old Max days
  *  max(3, it)); 1 for every other place and for a Google stub. */
 export function premierFactor(
@@ -185,7 +186,7 @@ export type AreaDiagnostics = {
     active: 1;
     ready: 1 | null;
     reviews: 1 | null;
-    // `popularity` (the Area floor gate, MESITA-2714) retired in MESITA-3086.
+    // No `popularity` gate (MESITA-3086).
   };
   signals: { proximity: number | null; popularity: number | null };
   /** Popularity's two halves (MESITA-4517, the dev score tag): Google

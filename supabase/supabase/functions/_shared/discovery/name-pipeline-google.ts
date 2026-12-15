@@ -118,7 +118,7 @@ export type ListedRow = {
   lng: number | null;
   content_state: string | null;
   enriched_at: string | null;
-  /** Premier's paid tier, 0..2: none · Pro · Max (MESITA-2925). */
+  /** Premier's paid tier, 0..2: none · Premier · Max, old Max days only (MESITA-2925). */
   boost_tier?: number | null;
   business_state: string | null;
   google_review_count: number | null;
@@ -372,12 +372,12 @@ export async function fetchTextSearch(
 
 /**
  * Which Google-only rows pay a Place Details call (MESITA-2881). Details
- * bills ~$20/1k on this mask, and a search used to fire one per row, in
- * parallel, for every row Autocomplete returned. Now a row whose listing the
- * same request already bought (Deep's Text Search) reuses it, and Details
+ * bills ~$20/1k on this mask, so a search never fires one per row
+ * Autocomplete returned: a row whose listing the same request already
+ * bought (Deep's Text Search) reuses it, and Details
  * runs only for the first `cap` rows left: the lane shows at most `cap`, so a
  * row past it was paid for and cut. A row past the cap carries no listing and
- * drops, as a failed Details call always did.
+ * drops, like a row whose Details call failed.
  */
 export function detailsTargets(
   ids: string[],
@@ -441,7 +441,7 @@ export async function stampGoogleAgainstCatalog(
   // On-Mesita rows never needed a Details call — their own columns answer
   // the gate. Google-only rows still do, and that same answer is their card
   // (MESITA-2678): Autocomplete alone gives a name and an address, so a
-  // typed pick used to land as a bare first card.
+  // typed pick would land as a bare first card.
   if (googleOnly.length === 0) {
     return stamped.filter((p) => clearsGeneralGate(general, p));
   }

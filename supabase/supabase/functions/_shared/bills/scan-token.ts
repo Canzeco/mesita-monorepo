@@ -8,7 +8,8 @@
 // The MAC key is SCAN_TOKEN_SECRET (the service-role key until
 // that secret is set), and the token carries the place's scan epoch
 // (place_scan_epochs): Mesita staff bumping it (in SQL; no app or Edge
-// Function does) makes every token minted before stop working. A token of the old shape `s1.` carried no epoch and is refused.
+// Function does) makes every token minted before stop working. A token with no epoch
+// (shape `s1.`) is refused.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";

@@ -1,10 +1,10 @@
-// THE MAP AND CATALOG PIPELINES (Area, MESITA-2302; one pool since
-// MESITA-2379; Mesita's places only since MESITA-2872; split in two by
-// MESITA-2909). Neither calls Google: Mesita's places are the one source.
+// THE MAP AND CATALOG PIPELINES (Area, MESITA-2302; one pool, MESITA-2379;
+// Mesita's places only, MESITA-2872; two pipelines, MESITA-2909). Neither
+// calls Google: Mesita's places are the one source.
 //
 //   Map (the Search tab)   (point, screen radius)
 //     `map_rank_lanes` ranks every ready Mesita place in the circle's box in
-//     SQL (MESITA-6206; it walked 10,000 rows by id before) → gates → the
+//     SQL (MESITA-6206) → gates → the
 //     Map feed's Popular and Premier lanes with no
 //     Proximity (every place in both, MESITA-5150; distance is the screen,
 //     never the score, MESITA-5162), woven by their batches like Home's
@@ -14,8 +14,8 @@
 //     back as bare dots (MESITA-3980)
 //   Catalog (Home)         (point or nothing, NO radius)
 //     `catalog_rank_lanes` ranks each organic lane with Premier in SQL for
-//     the guest's feed (Home Nearby · Home Popular; Home Family is gone,
-//     MESITA-5181); `weaveLanes` weaves them, every weave
+//     the guest's feed (Home Nearby · Home Popular, MESITA-5181);
+//     `weaveLanes` weaves them, every weave
 //     is shuffled by the mode's Temperature with ad slots fixed, places the
 //     guest has not been shown first (`shuffleWeaves`, MESITA-5170), and only
 //     the first weave's cards are read; the client pages the rest by id. The
@@ -41,7 +41,7 @@
 //
 // Chat (MESITA-2339) does not use the pool: `areaMesitaPlaces` reads every
 // ready Mesita place inside `NO_SCREEN_RADIUS_KM`, ranked with the Catalog score
-// (Selected only until MESITA-2925).
+// (MESITA-2925).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { applyBboxPredicate, type BboxQuery, haversineKm, nearbyBbox } from "../core/geo.ts";
@@ -130,7 +130,7 @@ function latLngOrNull(raw: unknown): LatLng | null {
 
 /** The Map's visible `bounds`, or null when absent or inverted. Any size is
  *  read (Pato, MESITA-2918: "should work doesn't matter how big is the
- *  radius"); the 100 km ceiling that fell back to the operator's radius is gone. */
+ *  radius"), with no ceiling. */
 export function parseAreaBounds(raw: unknown): AreaBounds | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -228,10 +228,10 @@ type AreaPoolDiagnostics = AreaDiagnostics & {
   halfKm: number | null;
 };
 
-/** `ad: true` when a Pro or Max place sits in an ad slot (the Inorganic
- *  lane, MESITA-4454): the only places that wear the blue seal (every Pro or Max place reads
- *  "Promoted", MESITA-6389). A place with no plan
- *  can fill an ad slot too (MESITA-5150) and shows as a plain card. */
+/** `ad: true` when a Premier place (tier 1, or 2 for old Max days) sits in
+ *  an ad slot (the Inorganic lane, MESITA-4454): the only places that wear
+ *  the blue seal (every Premier place reads "Promoted", MESITA-6389). A place with no plan can fill an ad slot
+ *  too (MESITA-5150) and shows as a plain card. */
 type AreaPoolPlace = Record<string, unknown> & {
   id: string;
   area: AreaPoolDiagnostics;
@@ -298,7 +298,8 @@ function mapDots(
 /** `map.catalogPageSize` when a caller's cfg predates it. */
 const CATALOG_PAGE_SIZE_FALLBACK = 20;
 
-/** A Pro or Max place: the only kind that wears the blue seal in an ad slot (MESITA-5150). */
+/** A Premier place (tier 1, or 2 for old Max days): the only kind that wears
+ *  the blue seal in an ad slot (MESITA-5150). */
 const isPaid = (c: AreaCandidate) => c.premierTier === 1 || c.premierTier === 2;
 
 type Lane<T> = {
@@ -528,15 +529,13 @@ export function mesitaPoolQuery<Q extends MesitaPoolQuery<Q>>(
 
 // ── The Map's rank (MESITA-6206) and the Catalog's (MESITA-3059) ────────
 //
-// Neither walks rows any more. Both rank every gated place in one SQL
+// Neither walks rows. Both rank every gated place in one SQL
 // statement and read cards only for the ids they keep:
 //   - the Map: `map_rank_lanes`, catalog_rank_lanes' bbox variant (the box
 //     and the Radius gate, no Proximity, ties by id), answers each lane's
-//     first ids, the Pro and Max ids and where each kept place sits; the
-//     lanes are woven here (`weaveMap`), the top `map.placesShown` get cards,
-//     the next ones up to `map.dotsShown` come back as dots. Until MESITA-6206
-//     the Map walked up to 10,000 rows of scoring columns through PostgREST
-//     and ranked them here.
+//     first ids, the Premier ids and where each kept place sits; the lanes
+//     are woven here (`weaveMap`), the top `map.placesShown` get cards, the
+//     next ones up to `map.dotsShown` come back as dots (MESITA-6206).
 //   - the Catalog: `catalog_rank_lanes` ranks every gated place in the whole
 //     catalog and answers the ordered ids as one jsonb value (no `max_rows`,
 //     no row cap); only the first page's cards are read.
@@ -704,10 +703,10 @@ type CatalogRankSummary = AreaPoolSummary & {
 type CatalogLaneStats = {
   /** Places in the Organic lane. */
   organic: number;
-  /** Pro and Max places past the gates (MESITA-5150: the Inorganic lane
-   *  ranks every place; these are the ones that read "Promoted"). */
+  /** Premier places past the gates (MESITA-5150: the Inorganic lane ranks
+   *  every place; these are the ones that read "Promoted"). */
   premier: number;
-  /** Places in the Inorganic lane: every gated place since MESITA-5150. */
+  /** Places in the Inorganic lane: every gated place (MESITA-5150). */
   inorganicTotal: number;
   /** Ad-slot places on the first page, after the shuffle. */
   adsFirstPage: number;
@@ -724,8 +723,8 @@ type CatalogPool = {
    *  on a weave boundary.
    *  Home fills cards by id. */
   order: string[];
-  /** The Pro and Max ids in ad slots, across the whole `order` (M-6): the
-   *  ones that wear the blue seal. An ad slot holding a place with no plan
+  /** The Premier ids in ad slots, across the whole `order` (M-6): the ones
+   *  that wear the blue seal. An ad slot holding a place with no plan
    *  (MESITA-5150) is only in `laneOf`, under its Inorganic row. */
   adIds: string[];
   /** id → its 1-based rank in the merged order before the shuffle, for the
@@ -757,9 +756,9 @@ const homeFeed = (mode: RankMode) => {
 /** A feed's lanes, ranked and woven (MESITA-5162): Home's rank. One SQL
  *  call per organic lane, each ranking Premier too (every place,
  *  MESITA-5150); Premier's order is the same in every answer, so the first
- *  one's is woven. `premier` is the Pro and Max ids, the ones that read
+ *  one's is woven. `premier` is the Premier ids, the ones that read
  *  "Promoted". An organic lane gives its batch split by the feed's organic lane
- *  count (`splitBatch`; every Home feed has one since MESITA-5181).
+ *  count (`splitBatch`; every Home feed has one, MESITA-5181).
  *  `answer` is the first SQL answer. */
 async function weaveCatalog(
   rankLanes: CatalogRankRpc,
@@ -786,8 +785,9 @@ async function weaveCatalog(
     ids: ids(answers[i].ids),
     batch: splitBatch(batchOf(key), feed.organic.length),
   }));
-  // `inorganic` is every place in Premier's order; `premier` its Pro and Max
-  // ids. A SQL answer from before MESITA-5150 has only `premier`.
+  // `inorganic` is every place in Premier's order; `premier` its Premier ids
+  // (tier 1, or 2 for old Max days). An answer with no `inorganic` (an older
+  // SQL, MESITA-5150) falls back to `premier`.
   const first = answers[0] ?? {};
   const inorganicLanes = [{ key: feed.inorganic, ids: ids(first.inorganic ?? first.premier), batch: batchOf(feed.inorganic) }];
   const premier = [...new Set(answers.flatMap((a) => ids(a.premier)))];
@@ -1116,7 +1116,7 @@ export function mapRankLanesArgs(
 }
 
 /**
- * The Map pool (MESITA-2950, ranked in SQL since MESITA-6206): one
+ * The Map pool (MESITA-2950, ranked in SQL by MESITA-6206): one
  * `map_rank_lanes` call ranks every gated place in the screen's box (the
  * Radius gate drops the box's corners) in the Map's two lanes; `weaveMap`
  * weaves them; the top `map.placesShown` (ad pins count) get their cards,
@@ -1188,7 +1188,7 @@ export async function selectMapPool<T extends PoolRow>(
     places.push({
       ...(withVisiting ? rest : card),
       distance_km: roundedKm(location, card.lat, card.lng),
-      // Only a Pro or Max place in an ad slot wears the blue seal (MESITA-5150).
+      // Only a Premier place in an ad slot wears the blue seal (MESITA-5150).
       ...(inSlot && isPaid(candidate) ? { ad: true } : {}),
       area: { ...diagnostics, distanceKm: km === null ? null : Math.round(km * 100) / 100, halfKm: recipe.halfKm },
     } as AreaPoolPlace);
@@ -1267,7 +1267,7 @@ const AREA_MESITA_PAGES_MAX = CATALOG_SCAN_PAGES_MAX;
  * (MESITA-2339). The same pool query (gates pushed down), boxed to
  * `NO_SCREEN_RADIUS_KM` around the guest's location when there is one, and the
  * Catalog's score (MESITA-2909), Premier factor included. Every ready place
- * since MESITA-2925 (Selected only before it). No Google call. Null on error.
+ * (MESITA-2925). No Google call. Null on error.
  */
 export async function areaMesitaPlaces(
   admin: SupabaseClient,

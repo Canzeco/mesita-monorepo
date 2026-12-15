@@ -1,8 +1,6 @@
 // place_enrichment_runs: open and close a run (MESITA-1185).
 //
-// The stage path that used to drive these (place_research, the poller and the
-// three enricher-cron-enrich-place-* EFs) was retired in MESITA-2424. The
-// wrong-number refetch (google-refetch.ts) is the caller left; the janitor
+// The one caller is the wrong-number refetch (google-refetch.ts); the janitor
 // (place_enrichment_runs_close_stale) closes any run it leaves open.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";

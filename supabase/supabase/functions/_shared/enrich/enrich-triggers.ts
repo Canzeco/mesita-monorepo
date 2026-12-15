@@ -80,10 +80,9 @@ export const TRIGGER_KEYS: TriggerKey[] = [
  * against the DB CHECK by a test, the same way crenup-ladder.test.ts pins the
  * `step ~ '^S([0-9]{1,2}|X)$'` constraint from TypeScript.
  *
- * `on_schedule` left both lists in MESITA-2144: the per-place schedule had no
- * writer since MESITA-2090, so the 15-minute cron queued nothing. The CHECK
- * keeps the literal until the drop migration rebuilds it, which is safe — this
- * list only has to be a subset of what Postgres accepts.
+ * `on_schedule` is in neither list (MESITA-2144): no per-place schedule has a
+ * writer (MESITA-2090). The CHECK still accepts the literal, which is safe —
+ * this list only has to be a subset of what Postgres accepts.
  */
 export const RUN_TRIGGERS = [...TRIGGER_KEYS, "manual"] as const;
 
@@ -97,16 +96,15 @@ type CostTier = "free" | "low" | "high";
  *
  * `functions` names which of the EIGHT ladder functions a purchase unit buys —
  * it is a
- * pointer INTO §A's numbering, never a numbering of its own. This field used to
- * hold stage S-numbers (S1, S2, S5–S6…), which made a second ladder: an
- * operator reading "Serp · S2" beside a doc that calls Serp function 2 has two
- * answers to one question. The mapping is deliberately one-way and not
+ * pointer INTO §A's numbering, never a numbering of its own: stage S-numbers
+ * here would make a second ladder, and an operator reading "Serp · S2" beside
+ * a doc that calls Serp function 2 would have two answers to one question.
+ * The mapping is deliberately one-way and not
  * one-to-one — `photos` buys no function (it is the storage mirror, performed
- * INSIDE function 6 since MESITA-2027) and `synthesis` buys Description (7).
+ * INSIDE function 6, MESITA-2027) and `synthesis` buys Description (7).
  *
- * `google` bought "1–2" until MESITA-2027, when Pulse stopped being a rung:
- * liveness was never a separate purchase — both functions came off one
- * `fetchGoogleBasics` call — so the unit buys exactly function 1 now.
+ * `google` buys exactly function 1: liveness is not a rung (MESITA-2027) and
+ * never a separate purchase — it comes off the same `fetchGoogleBasics` call.
  */
 const SUBPROCESS_META: Record<
   SubprocessKey,
@@ -159,8 +157,8 @@ const SUBPROCESS_META: Record<
     blurb:
       "The Presentation, then category and tags grounded on it. Rewrites the profile.",
   },
-  // Still its own purchase unit even though the mirroring runs INSIDE
-  // function 6 since MESITA-2027: the grid is persisted config an operator
+  // Its own purchase unit even though the mirroring runs INSIDE function 6
+  // (MESITA-2027): the grid is persisted config an operator
   // edits, so dropping a column would silently rewrite every stored row.
   photos: {
     label: "Photos",
@@ -292,7 +290,7 @@ function row(
 // Defaults encode two rules. High-frequency triggers may never spend money, so
 // visit/order/reservation buy nothing beyond the Google refetch they already
 // pass through. A failed reservation does NOT also buy `links` (MESITA-1189):
-// the reservation endpoint is phone-only since MESITA-842, and
+// the reservation endpoint is phone-only (MESITA-842), and
 // link discovery never finds a phone number — it discovers website/Instagram/
 // Facebook URLs, never phone or email (enrich-channel-discovery.ts). A wrong
 // number has no causal path to a links re-run; only `google` can fix it,

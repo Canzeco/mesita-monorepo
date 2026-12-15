@@ -5,9 +5,9 @@
 // WHY the platform/target split exists: a call reads status=failed both when
 // the PLACE doesn't pick up (a real protocol event — burn an attempt) and when
 // ELEVENLABS ITSELF kills it (quota error 1002, 5xx — our outage, not their
-// silence). The engine used to charge both against the ticket, so one credit
-// dip marked live reservations "unreachable" while blaming the place. Now a
-// platform failure parks on ITS OWN backoff (outage_retries) and the protocol
+// silence). Charging both against the ticket would let one credit dip mark
+// live reservations "unreachable" while blaming the place, so a platform
+// failure parks on ITS OWN backoff (outage_retries) and the protocol
 // ladder resumes untouched once the platform recovers.
 
 import { nextAttemptAt } from "./reservation-retry.ts";

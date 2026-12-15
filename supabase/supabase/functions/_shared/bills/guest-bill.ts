@@ -190,8 +190,8 @@ export async function readGuestPayCode(
     })
     : false;
   // `typing` stays null for the apps that still read it: the waiter's digits
-  // travel only as the bill topic's `typing` event (MESITA-5812); the typed
-  // draft the read once carried is gone (MESITA-5828).
+  // travel only as the bill topic's `typing` event (MESITA-5812), never in
+  // this read (MESITA-5828).
   return json({ ok: true, code, bill, typing: null, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
 }
 

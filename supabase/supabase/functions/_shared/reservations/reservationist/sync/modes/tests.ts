@@ -82,7 +82,7 @@ export async function tests(ctx: WorkspaceCtx): Promise<Response> {
     const newId = id ?? (res.body as { id?: string } | null)?.id ?? null;
     rows.push({ name, agent: t.agent, id: newId, action: id ? "updated" : "created", ok: !!newId });
   }
-  // A test the repo no longer has is reported, never deleted here.
+  // A test the repo does not have is reported, never deleted here.
   const wanted = new Set(FLEET_TESTS.map(testName));
   const extra = [...listed.byName.keys()].filter((n) => !wanted.has(n));
   const failed = rows.filter((r) => r.ok !== true).length;

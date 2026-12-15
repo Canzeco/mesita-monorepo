@@ -4,7 +4,7 @@
 // tab is the pay_bills row itself (billAsTab), its parts the wallet_payments
 // rows with its bill_id. MESITA-5810: a read answers the bill's state as the
 // catalog's `ticket_status` (with `cancel_reason`) and the handshake step
-// `state`; the older tab vocabulary is gone.
+// `state`, no other tab vocabulary.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
@@ -233,8 +233,9 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
     expires_at: t.expires_at,
     updated_at: t.updated_at,
     test_mode: !t.livemode,
-    // MESITA-5456: split bills and waiter tabs are gone; the app still reads
-    // these three keys, so they keep their shape: no table, no share, guest.
+    // MESITA-5456: there are no split bills or waiter tabs; the app still
+    // reads these three keys, so they keep their shape: no table, no share,
+    // guest.
     table: null,
     my_share_tab_id: null,
     origin: "guest" as const,

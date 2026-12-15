@@ -1,7 +1,6 @@
 // Shared — Google Places "basics" fetch.
 //
-// Extracted from the old atlas-seed-place so the create pipeline
-// can build the identity spine in-memory without a
+// Lets the create pipeline build the identity spine in memory without a
 // DB seed. Fetches Google Places BASICS ONLY (name, address, geo, category,
 // phone, hours, first photos, Google ratings/reviews, identity links) and
 // returns them as a flat `place_profiles`-shaped object. NO Firecrawl/Perplexity/
@@ -9,7 +8,7 @@
 //
 // Returns { ok:true, basics } or { ok:false, code, error, status } so callers
 // can pass Google outages / spine-incomplete rejections straight through with
-// the same status codes the old seed used (409/422/502/503).
+// their status codes (409/422/502/503).
 
 import { classifyLinks } from "../places/channels.ts";
 import { mexicoZone } from "../core/local-time.ts";

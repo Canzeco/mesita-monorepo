@@ -1,6 +1,6 @@
 // Place family and Google category vocabulary — live reads of
 // public.place_families and catalog_membership. Nothing reads
-// public.place_categories any more (MESITA-6529).
+// public.place_categories (MESITA-6529).
 //
 // Google categories Mesita allows are catalog_membership, the allow-list
 // (MESITA-2891; MESITA-4576 deleted every row that was not allowed);
@@ -19,9 +19,9 @@ export type PlaceFamily = {
 };
 
 // Reads the family vocabulary ordered by sort_order. Returns [] on error so
-// callers degrade gracefully rather than failing the whole read. (The
-// place_categories reader is gone, MESITA-6529: the table holds only
-// `undefined`, and no caller needs its labels.)
+// callers degrade gracefully rather than failing the whole read. Nothing
+// reads place_categories (MESITA-6529): the table holds only `undefined`,
+// and no caller needs its labels.
 export async function fetchPlaceFamilies(
   admin: SupabaseClient,
 ): Promise<PlaceFamily[]> {
@@ -36,8 +36,8 @@ export async function fetchPlaceFamilies(
 /** One Google category and whether Mesita serves it (MESITA-2891). */
 export type GoogleCategory = { slug: string; label: string; enabled: boolean };
 
-// The Google categories Mesita allows (catalog_membership, the allow-list
-// since MESITA-4576). [] on error, like the reads above.
+// The Google categories Mesita allows (catalog_membership, the allow-list,
+// MESITA-4576). [] on error, like the reads above.
 export async function fetchGoogleCategories(
   admin: SupabaseClient,
 ): Promise<GoogleCategory[]> {

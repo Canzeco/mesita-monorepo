@@ -2,9 +2,9 @@
 //
 // How a reservation call ENDS is a message from ElevenLabs to
 // webhook-elevenlabs-post-call. That registration (which URL, which events)
-// used to be set by hand in the ElevenLabs console; a renamed function or a
-// switched-off event then loses every call's result without a sound. It is
-// spec now: sync mode "webhook" makes the workspace match it and fails on any
+// is spec, never set by hand in the ElevenLabs console, where a renamed
+// function or a switched-off event would lose every call's result without a
+// sound: sync mode "webhook" makes the workspace match it and fails on any
 // drift it cannot fix, and Admin › API health reads the same drift.
 //
 // ElevenLabs names the events one way in its settings and another on the

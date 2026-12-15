@@ -24,7 +24,7 @@
 // granted_by, the paying guest's id; the owner is today's live owner seat.
 //
 // Every read carries `catalog` (MESITA-6246, Pato: "show, no buy button"):
-// Pro and Max at the list price and period a guest pays in the Mesita app
+// Premier (the one sold tier) at the list price and period a guest pays in the Mesita app
 // (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
 // Business shows them read-only; a place is never billed (MESITA-5423).
 

@@ -32,9 +32,7 @@ export const TTS_VOICE_NAME = "Jess";
 
 export const TTS = {
   model_id: "eleven_flash_v2_5",
-  // Jess, the female voice these agents used before MESITA-4620. Back on
-  // Pato's word (2026-11-26, MESITA-5017). The male voice it replaced was
-  // 9gm2jXcKEKzgaypKoOlk ("Alejandro Garcia").
+  // Jess, the female voice, on Pato's word (2026-11-26, MESITA-5017).
   voice_id: "x5O3bgPT2grYhry6qmWR",
   speed: 1,
   stability: 0.5,

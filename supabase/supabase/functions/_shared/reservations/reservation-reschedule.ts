@@ -218,8 +218,8 @@ export function reschedulePatch(
     // log is data loss: it is the record of what the place was already asked.
     attempts: keepForNewRound(asLog(row.attempts), now),
     // Queued like a new reservation (MESITA-3962): `scheduled` and due now,
-    // so the minute cron places the call if the kick is lost. It used to
-    // reset to `idle`, which the cron never wakes: a lost kick left the guest
+    // so the minute cron places the call if the kick is lost. `idle` would
+    // not do: the cron never wakes it, and a lost kick would leave the guest
     // on "Booking" until the table's time had passed.
     attempts_state: "scheduled",
     next_attempt_at: now.toISOString(),

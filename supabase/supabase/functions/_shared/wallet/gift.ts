@@ -20,7 +20,7 @@ import { readOutcome } from "../core/rpc-outcome.ts";
 /** At most this many open links per (sender, place). */
 export const GIFT_MAX_OPEN = 10;
 
-/** A link's key since MESITA-4390 (Pato: "random 6 chars alphanumeric …
+/** A link's key (MESITA-4390, Pato: "random 6 chars alphanumeric …
  *  the link must only be mesita.ai/g/abcdef"): 6 characters [A-Za-z0-9],
  *  unbiased from the CSPRNG. 62^6 ≈ 57 billion keys; wallet_send_credit
  *  refuses one any gift ever had (code_taken) and the EF draws again, and
@@ -52,10 +52,9 @@ export const GIFT_CODE_DRAWS = 5;
  *  claim), and for the public preview as a whole. */
 export const GIFT_MISS_CAP = { guest: 10, preview: 300 } as const;
 
-// A gift is a link only (MESITA-4223): MESITA-3737's 12-digit code is no
-// longer minted or accepted. wallet_gifts.code_hash stays in the database
-// for the audit of past codes, never written again; wallet_claim_gift_code
-// was dropped (MESITA-5347).
+// A gift is a link only (MESITA-4223): no 12-digit code (MESITA-3737) is
+// minted or accepted. wallet_gifts.code_hash stays in the database for the
+// audit of past codes, never written (MESITA-5347).
 
 /** The unsalted SHA-256 every key was stored under before MESITA-6198. A
  *  row still under it is found by it once and moved to the HMAC

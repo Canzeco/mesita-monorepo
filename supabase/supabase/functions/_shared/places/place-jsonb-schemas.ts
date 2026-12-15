@@ -13,7 +13,7 @@ const GoogleReviewSchema = object({
 export const GoogleReviewsSchema = array(GoogleReviewSchema);
 
 // The column's shape, one { day, range } per day (the guest card's Busiest
-// line). Nothing writes it since MESITA-2420 retired the synthesis guess; a
+// line). Nothing writes it (MESITA-2420: synthesis does not guess it); a
 // write that ever comes back is validated here.
 const PopularTimesEntrySchema = object({
   day: str(),

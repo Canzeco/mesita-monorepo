@@ -53,10 +53,10 @@ export async function readReservationsSection(
   //                              ticket and tells the guest
   //   · callback_state=failed    guest leg could not be placed at all
   // Newest failure first (updated_at), not table time. A failed read is
-  // named; a list longer than 30 says so (MESITA-4142). Failures are never
-  // cleared, so the cap used to hide the old ones with no hint.
+  // named; a list longer than 30 says so (MESITA-4142): failures are never
+  // cleared, so the cap would otherwise hide the oldest with no hint.
   // The failures live on reservation_calls (MESITA-5451); the list is their
-  // tickets, flat as before. Each shows the note of the call it is listed
+  // tickets, flat. Each shows the note of the call it is listed
   // for, not the booking note (MESITA-5851).
   let attention: unknown[] = [];
   let attentionErr: { message: string } | null = null;

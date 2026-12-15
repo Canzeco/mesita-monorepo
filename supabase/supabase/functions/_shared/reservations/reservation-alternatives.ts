@@ -1,13 +1,12 @@
 // The alternatives a place offers when it can't take the requested slot.
 //
-// WHY THIS EXISTS: they used to be stored as `string[]` of speakable prose
-// ("afuera a las 10"). That reads fine to a human and is useless to code —
-// nothing could tell whether the guest's answer was one of the place's OWN
-// offers or a brand-new idea. So both were treated the same: re-call the
-// place, then call the guest back. A guest who simply accepted 21:30 —
-// a slot the place had itself just volunteered — got TWO calls and the place
-// got a second call asking for something it had already offered. Four calls
-// for one booking.
+// WHY THIS EXISTS: a `string[]` of speakable prose ("afuera a las 10") reads
+// fine to a human and is useless to code — nothing can tell whether the
+// guest's answer is one of the place's OWN offers or a brand-new idea, so
+// both get the same treatment: re-call the place, then call the guest back.
+// A guest who simply accepts 21:30 — a slot the place itself just
+// volunteered — would get TWO calls and the place a second call asking for
+// something it already offered. Four calls for one booking.
 //
 // Structured entries make the distinction decidable, which is what lets
 // agent-confirmer-reservation-confirm confirm on the spot (see matchesOffer).

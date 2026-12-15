@@ -414,8 +414,8 @@ export async function writeConsumer(
   if (args.mode === "update" && args.match) {
     const { consumer: matchConsumer, instagram: matchInstagram } = splitPatch(args.match);
     match = matchConsumer;
-    // The Instagram half of a match is read first: a row that no longer
-    // holds those values is not written (count 0).
+    // The Instagram half of a match is read first: a row that does not
+    // hold those values any more is not written (count 0).
     if (Object.keys(matchInstagram).length > 0) {
       const { data, error } = await admin.from("consumer_instagram")
         .select(Object.keys(matchInstagram).join(", "))

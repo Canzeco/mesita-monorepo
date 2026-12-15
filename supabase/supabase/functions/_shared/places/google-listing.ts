@@ -1,8 +1,8 @@
 // Google's listing of a place (MESITA-2313, MESITA-2325, MESITA-2678): the
 // one field mask, its parser and the one-place Details read. The search
 // bar's Text Search and its Details gate call share them, so a Google-only
-// card carries the same facts whichever call found it. Google Nearby Search
-// is gone (MESITA-2872): the Area pipeline reads Mesita's places only.
+// card carries the same facts whichever call found it. Nothing calls Google
+// Nearby Search (MESITA-2872): the Area pipeline reads Mesita's places only.
 
 import {
   GOOGLE_PLACES_DETAILS_BASE,

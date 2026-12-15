@@ -9,24 +9,12 @@
 // public.reservation_tickets — read/written by the LIVE Reservationist agent
 // fleet (a1-a4, ElevenLabs-backed) mid-call, not just by form submits.
 //
-// WRITE-SURFACE RESEARCH (grep `.from("reservations")` for
-// insert/update/upsert/delete across supabase/supabase/functions/, 2026-08-23):
-// no `.delete(`/`.upsert(` anywhere — every write is insert or update. 28
-// write call sites across 10 files:
-//   _shared/reservations/agent-tools.ts (cancelTicket, 1 site — 4 callers share it),
-//   agent-booker-outcome-report (1), agent-confirmer-reservation-confirm (4),
-//   consumer-reservation-create (1 insert), consumer-mcp/index.ts
-//   (1 insert; retired in MESITA-2090), consumer-reservation-update (1),
-//   consumer-reservation-confirm (2) — 11 sites routed through
-//   writeReservation below; business-web-confirm-reservation (1; retired in
-//   MESITA-2090), cron-reservations-retry
-//   (3, all bulk/filtered `.in()`/`.lt()` sweeps) — 4 more sites gated
-//   through validateReservationPatch directly (see below for why they don't
-//   use writeReservation); and internal-reservation-call-place (13 — the
-//   live call engine: guardedRecord plus 12 direct writes, routed in a
-//   follow-up PR, MESITA-1280, once this file's write-surface research
-//   confirmed every literal value it writes was already covered by the
-//   closed sets below). All 28 of 28 routed.
+// THE WRITE SURFACE: every write of reservations is an insert or an update
+// (no `.delete(`/`.upsert(`), made in this file (MESITA-5448) through
+// writeReservation below or validateReservationPatch directly (see below for
+// why some writes don't use writeReservation), plus a closed account's name
+// and phone coming off its bookings (delete-history-free.ts, MESITA-6169).
+// `_shared/guards/write-surface.test.ts` pins the list.
 //
 // THE TWO-BELT PATTERN (StampableCrenupStep, crenup-report.ts; consumer-doc.ts
 // is the first aggregate to apply it — same shape here):
@@ -82,8 +70,7 @@
 // agent-booker-outcome-report WITHOUT flipping state (state transitions are
 // owned by internal-reservation-call-place) — but OTHER legitimate patches
 // (agent-confirmer-reservation-confirm, consumer-reservation-update's
-// reschedule reset, and business-web-confirm-reservation until MESITA-2090
-// retired it) DO set state and
+// reschedule reset) DO set state and
 // reported_verdict together in the same write. There is no single rule that
 // covers both truths, so this validator type-checks each field independently
 // and leaves the "which fields travel together" decision where it already

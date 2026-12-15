@@ -1,5 +1,5 @@
 // Does this place take reservations, and which number does Mesita dial?
-// (MESITA-2156; one number, one switch since MESITA-3622)
+// (MESITA-2156; one number, one switch, MESITA-3622)
 //
 // Reservations are received by phone (Pato). Two facts decide Reserve:
 //   · the switch — `place_profiles.reservations_enabled`, Business ›

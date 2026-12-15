@@ -27,12 +27,11 @@ type ReservationsConfig = {
 
 // RETIRED KEYS (MESITA-2144): `priority` and `disabled` (they ranked and parked
 // a one-channel list nothing reads), `attempts` (the tries are
-// `retry.maxAttempts` since MESITA-5563) and `testCall.consumerNumber` (the
-// retired Playground's guest line). MESITA-2424 retired `respectAdminOverride`
-// with the enrichment stage that read it. MESITA-6329 retired
-// `unlimitedReservations` (the monthly cap always applies). A deployed admin build may still post
-// any of them with a whole-blob save, so they are ACCEPTED and dropped — never
-// validated, never written back.
+// `retry.maxAttempts`, MESITA-5563) and `testCall.consumerNumber` (the
+// retired Playground's guest line); `respectAdminOverride` (MESITA-2424) and
+// `unlimitedReservations` (MESITA-6329: the monthly cap always applies). An
+// older admin build may still post any of them with a whole-blob save, so
+// they are ACCEPTED and dropped — never validated, never written back.
 
 // A leading + and 8–15 digits. Mirrors looksLikePhone in the admin catalog. The
 // real validity check is placing the call — this only stops an obvious typo.
@@ -54,8 +53,8 @@ export function normalizeConfig(
   // testCall — optional. An ABSENT testCall falls back to TEST_CALL_SEED (test
   // mode ON, the test line), matching coerceReservationsCallConfig's read-path
   // rule that a missing value must never resolve into ringing a real place
-  // (MESITA-739). This used to default `enabled:false`, so a payload that simply
-  // omitted the field silently disarmed test mode and pointed the agent at real
+  // (MESITA-739). A default of `enabled:false` would let a payload that simply
+  // omits the field silently disarm test mode and point the agent at real
   // restaurant phone numbers — the write path undoing the read path's invariant.
   // The admin client always sends testCall, so this is defence for partial or
   // external writers, not a change to the console's behavior.

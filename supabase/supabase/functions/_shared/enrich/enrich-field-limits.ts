@@ -30,7 +30,7 @@ export const ENRICH_FIELD_LIMITS = {
   // at most 10 URLs per call — the two are not the same knob.
   photos: { max: 10 },
   // Hard Apify scrape ceiling (EF wall-clock + cost). Live gather count is
-  // fixed at 100 (MESITA-3939; the gatherReviews knob is gone); this is the profile-spec max the
-  // pipeline may never exceed.
+  // fixed at 100 (MESITA-3939; no knob sets it); this is the profile-spec
+  // max the pipeline may never exceed.
   googleReviews: { max: 100 },
 } as const;

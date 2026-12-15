@@ -15,7 +15,7 @@ export type CreditRoom = { outstandingCents: number; limitCents: number | null }
 
 /** Why the room stops Prepay, or null when it does not: `no_line` (no
  *  approved, live credit line: a limit of 0, or null for a place the read
- *  did not find), `limit` (the cheapest voucher on sale no longer fits: Sold
+ *  did not find), `limit` (the cheapest voucher on sale does not fit: Sold
  *  out). An unknown room (null or absent) never stops it. Pure. */
 export function roomPause(room: CreditRoom | undefined, cheapestCreditCents: number): "no_line" | "limit" | null {
   if (!room) return null;

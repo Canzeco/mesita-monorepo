@@ -85,9 +85,8 @@ export function decideNearby(body: Record<string, unknown>): NearbyDecision {
   return { mode: "ok", lat, lng, radiusKm };
 }
 
-/** Web Search's tell (it once meant "can render a Google-only stub"; no
- *  Area stub comes back since MESITA-2872). list-places answers nothing
- *  without it (MESITA-2337). */
+/** Web Search's tell; no Area stub comes back with it (MESITA-2872).
+ *  list-places answers nothing without it (MESITA-2337). */
 export function wantsGoogleFill(body: Record<string, unknown>): boolean {
   return body.google === true || body.google === "true" ||
     body.nearby === true || body.nearby === "true";

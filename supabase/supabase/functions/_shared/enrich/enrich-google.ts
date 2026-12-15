@@ -32,7 +32,7 @@ export async function gatherGoogleMaps(opts: {
     Math.max(0, opts.maxReviews ?? GOOGLE_REVIEWS_MAX),
   );
   // Up to GOOGLE_REVIEWS_MAX reviews + images is a MINUTES-scale crawl — 120 s
-  // cap, not the 45 s default (the old 60 s cap starved healthy runs).
+  // cap, not the 45 s default (a 60 s cap starves healthy runs).
   const run = await runApifyActor<Record<string, unknown>>(
     APIFY_ACTORS.googleMaps,
     {

@@ -166,7 +166,7 @@ export function noticeGate(
 ): { ring: true } | { ring: false; why: string; moot?: boolean } {
   // The two notices about a LIVE table: the guest kept the original
   // (change_declined, MESITA-4073) or took one of the place's offered times
-  // (offer_taken, MESITA-5918). Moot once the table is no longer confirmed;
+  // (offer_taken, MESITA-5918). Moot once the table is not confirmed;
   // on a cancelled one the engine first turns it into the cancel notice the
   // cancel owed (cancelNoticeInstead, MESITA-5927).
   if (noticeKind === "change_declined" || noticeKind === "offer_taken") {
@@ -551,7 +551,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     legVars,
   } = ctx;
   // Claim the booking run compare-and-swap style: only ONE engine may flip a
-  // non-running pending ticket to running (the old read-then-write let two
+  // non-running pending ticket to running (a read-then-write would let two
   // concurrent invokes both pass the gate and double-dial the place). The
   // claim rotates run_id — every background write is guarded by it.
   // Routed through validateReservationPatch directly (not the writeReservation
@@ -737,8 +737,8 @@ export async function launchReservationCall(
     }
   }
 
-  // A booking with no calling key ends here (MESITA-4144). Returning 503
-  // used to leave the ticket pending until four hours after the table.
+  // A booking with no calling key ends here (MESITA-4144): a 503 would
+  // leave the ticket pending until four hours after the table.
   if (!keyOk || !elevenKey) {
     if (intent === "book") {
       await endAtDeadEnd(

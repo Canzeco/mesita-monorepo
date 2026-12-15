@@ -17,18 +17,11 @@
 // RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 
 /** Reservations a month, by stored plan value. */
-// Free 3, Pro 10 (Pato, 2026-11-15, MESITA-4030: "Increase reservation per month
-// from 2 to 3", reservation TICKETS; was 2 under MESITA-3870: "2 Reservations per month is
-// Free. 10 Reservations per month if Pro."). Pro is paid (US$1/month, PRO_PRICE_CENTS,
+// Reservation TICKETS a month: Free 10, the same as Pro (MESITA-6959, Pato,
+// 2026-12-14: Mesita One is off at launch, so no guest meets a paywall on
+// reservations). Pro is the paid guest plan (PRO_PRICE_CENTS,
 // _shared/consumers/guest-plan.ts); the caller passes the plan that applies NOW
 // (effectivePlan), not the stored column.
-// Free 10, Pro 30 since MESITA-5007 (Pato, 2026-11-26: "fix the plan"; 🦚
-// Core § 2 and § 5: "Free guests get 10 reservation requests a month, and Pro
-// guests get 30").
-// Free 3, Pro 10 since MESITA-5135 (Pato, 2026-11-28: "from 3 reservations to
-// 10 reservations per month, that's it").
-// Free 10, the same as Pro, since MESITA-6959 (Pato, 2026-12-14: Mesita One
-// is off at launch, so no guest meets a paywall on reservations).
 export const RESERVATION_CAP_BY_PLAN = {
   free: 10,
   premium: 10,

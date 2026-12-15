@@ -8,14 +8,13 @@
 //
 // The server decides. A client never reads the column or guesses: the
 // Business app gets the answers from business-identity-get. The admin console
-// no longer flips them (its Flags page left, MESITA-6253): a flag changes by a
-// migration on app_config.feature_flags. Nothing is cached, so a changed flag
+// does not flip them (MESITA-6253): a flag changes by a migration on app_config.feature_flags. Nothing is cached, so a changed flag
 // reads on at the next request.
 //
 // Adding a flag: one entry in FLAGS, `reader: null` until a server path
 // calls flagOn for it. Removing a flag: delete the entry and its flagOn calls
 // in the named follow-up issue once the feature is on for good; a stored key
-// that is no longer a flag is ignored.
+// that is not a flag is ignored.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -34,8 +33,9 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
-  // Spec H and I: add-a-place sells the place only, + Pro or + Max; Premier
-  // quotes upgrades and renewals; the owner buys from the Business app.
+  // Spec H and I: add-a-place sells the place only or + Premier (always,
+  // MESITA-6697); Premier quotes renewals; the owner buys from the Business
+  // app.
   genesis_premier_plans: {
     about: "Premier plans: renewals and the owner's purchase in the Business app (the add-a-place bundle is always on since MESITA-6697).",
     reader:
@@ -84,11 +84,11 @@ export const FLAGS = {
       "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); the place_activity trigger place_activity_announce_feed announces a new post on feed:all only when on (MESITA-5798); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on; internal.realtime_flag_on() in the database: the balance and purchase triggers (MESITA-5803) and the consumer_notifications badge trigger (MESITA-5794) publish to the guest's topic only when on",
   },
   // Spec E5 point 16, L1 (MESITA-5740): each bill's public topic
-  // bill:<channel_key>. On in production since MESITA-5824 (its migration
-  // 20270126094100_bill_realtime_on): the screens no longer poll fast, so
-  // this switch is the kill switch. Off, the database sends nothing and no
-  // door answers a topic: both Pay Bill screens run on their 5 s read alone
-  // and the waiter's digits no longer reach the guest as typed.
+  // bill:<channel_key>. On in production (MESITA-5824, migration
+  // 20270126094100_bill_realtime_on): the screens do not poll fast, so this
+  // switch is the kill switch. Off, the database sends nothing and no door
+  // answers a topic: both Pay Bill screens run on their 5 s read alone and
+  // the waiter's digits do not reach the guest as typed.
   bill_realtime: {
     about: "Pay Bill: the database tells each bill's topic when the bill changes, and the guest's and the waiter's reads answer that topic. Off, both screens wait up to 5 s for each change and the guest no longer sees the amount as it is typed.",
     reader:

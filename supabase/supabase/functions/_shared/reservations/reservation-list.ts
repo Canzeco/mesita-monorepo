@@ -143,8 +143,8 @@ export async function listGuestReservations(
   if (id) q = q.eq("id", id);
 
   // Scope is DATE-AWARE, not state-only: a confirmed table whose slot came
-  // and went is "passed" and belongs in History — it used to sit in Upcoming
-  // forever. The grace keeps tonight's booking in Upcoming while you're at it.
+  // and went is "passed" and belongs in History, never in Upcoming forever.
+  // The grace keeps tonight's booking in Upcoming while you're at it.
   const passedCutoff = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
   if (scope === "upcoming") {
     q = q.in("status", ["pending", "confirmed"]).gte("reserved_at", passedCutoff);

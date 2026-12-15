@@ -105,12 +105,9 @@ const FIELD_LIMIT_KEYS = [
   ["enrichTagsMax", 0, ENRICH_FIELD_LIMITS.tagsPerPlace.max],
 ] as const;
 
-// Two tiers since MESITA-2126. "high" is still ACCEPTED on write and stored as
-// "standard" (same gpt-4o), so an admin build from before the change never 400s
-// during the deploy window.
+// One tier (MESITA-3966). Every quality name an older console may send is
+// still ACCEPTED on write and stored as "efficient", so the save never 400s.
 const QUALITY_VALUES = new Set(["efficient", "economy", "standard", "high"]);
-// MESITA-3966: one tier. An older console may still send a retired tier; the
-// save lands as efficient rather than failing.
 const storedQuality = (_q: string): string => "efficient";
 const PERPLEXITY_PRESETS = new Set([
   "fast-search",

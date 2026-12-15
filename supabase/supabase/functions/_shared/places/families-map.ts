@@ -8,7 +8,7 @@
 // MESITA-4576), every Google category it does not (MESITA-4680: Google's
 // Table A list kept in code, minus the allowed ones and Google's generic
 // Table B markers; the database stores none of them), and the tag catalog.
-// No category ↔ family join is returned or stored any more.
+// No category ↔ family join is returned or stored.
 import type { GoogleCategory, PlaceFamily } from "./categories.ts";
 import { type PlaceTag, TAG_FACETS } from "./tags.ts";
 import { FAMILY_MEANINGS } from "./families-infer.ts";

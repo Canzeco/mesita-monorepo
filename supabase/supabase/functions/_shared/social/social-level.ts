@@ -4,7 +4,7 @@
 // private"); a Public one sees everyone but their Instagram.
 // Private: nothing. Public: first name, age and sex, no photo.
 // Public with a shared Instagram: name, photo and @handle, verified or not
-// (MESITA-4858); one Public choice since MESITA-6264, no opt-in.
+// (MESITA-4858); one Public choice (MESITA-6264), no opt-in.
 //
 // MINORS ARE ALWAYS PRIVATE (Pato, 2026-11-24: "minors have their accounts in
 // private automatically and cannot change that configuration. only ask for
@@ -48,8 +48,8 @@ export function socialBlocked(c: SocialFacts | null, now: Date = new Date()): "p
 
 /** The column a chosen level writes. TWO CHOICES (Pato, 2026-12-06,
  *  MESITA-6264: "its either private or public … if its in public, everyone
- *  can see your instagram"): Private or Public; "instagram", the old third
- *  choice, is read as Public. The handle's own flag is the server's (on by
+ *  can see your instagram"): Private or Public; a stored "instagram" is
+ *  read as Public. The handle's own flag is the server's (on by
  *  default, off for a handle another guest proved), never the guest's. */
 export function levelPatch(level: SocialLevel): { social_private: boolean } {
   return { social_private: level === "private" };

@@ -93,8 +93,8 @@ export function applyProfileToUpdate(
     // Cut at a sentence, never mid-word (MESITA-2641).
     update.description = capPresentation(formatDescriptionParagraphs(description), presentationMax);
   }
-  // products.menu is no longer synthesised — the website (its only source) is no
-  // longer scraped. Existing menus on the place are left untouched.
+  // products.menu is not synthesised — the website (its only source) is not
+  // scraped. Existing menus on the place are left untouched.
   // popular_times is not synthesised either (MESITA-2420): the model could only
   // guess busy hours from review text, under a card that says "From Google".
 }

@@ -48,9 +48,8 @@ const COLUMNS: readonly string[] = [
   "closes_at",
   "hours",
   "phone",
-  // Legacy text fields. Description superseded them on the redesigned
-  // Place page, but other callers and the old consumer Info view still read
-  // pitch / story so we keep them in the projection.
+  // Older text fields: the Place page shows Description, but other callers
+  // still read pitch / story, so they stay in the projection.
   "pitch",
   "story",
   "description",
@@ -98,11 +97,12 @@ const COLUMNS: readonly string[] = [
   // THE Enriched fact (MESITA-2154): set by the contents stage when an
   // Enrich run completes, never by Create. `isPlaceEnriched` reads it.
   "enriched_at",
-  // Premier (MESITA-2925, was Boost MESITA-2789): the paid tier its
-  // backers' live subscriptions buy together, 0 · 1 · 2 (none · 2X · 5X;
-  // 10X retired, MESITA-3041), derived by trigger. A place is Premier at 1 or
-  // more; the Area score multiplies it by 2 · 3 (MESITA-5150), and cards and pins say
-  // Premier 2X · 5X. `places.selected` is read by no one since MESITA-2925.
+  // Premier (MESITA-2925): the paid level, 0 · 1 · 2 (Off · Premier · Max,
+  // old Max days only), written only by place_premier_recompute. A place is
+  // Premier at 1 or more; the Inorganic lane multiplies it by the Premier
+  // multiplier (premierFactorOf, _shared/premier/boost.ts), and cards and
+  // pins say Promoted, never the level. `places.selected` is read by no one
+  // (MESITA-2925).
   "boost_tier",
   // Profile lifecycle (places.content_state: generating | ready | failed).
   // Create saves 'ready' (the profile can be shown — NOT enriched); an

@@ -1,13 +1,13 @@
-// The shared place reader (MESITA-5450 4c). A place is five tables since
-// MESITA-5494 — places plus place_google, place_foursquare, place_enrichment
-// and place_settings, every column under its old name. Readers ask for
-// columns by name, as they asked the old `profiles` / `place_profiles` views;
-// this builds the PostgREST select with the 1:1 tables embedded, maps every
-// filter and order onto the table that holds its column, and hands back flat
-// rows. The two columns the `profiles` view computed are computed here:
+// The shared place reader (MESITA-5450 4c). A place is five tables
+// (MESITA-5494) — places plus place_google, place_foursquare, place_enrichment
+// and place_settings. Readers ask for columns by their code names
+// (PLACE_DB_COLUMN maps the renamed ones); this builds the PostgREST select
+// with the 1:1 tables embedded, maps every filter and order onto the table
+// that holds its column, and hands back flat rows. Two columns are computed
+// here:
 //   family_keys    the stored Mesita Families, else ["undefined"] (place_family_keys)
 //   profile_photo  the owner's picture, else the cover (photos[0])
-// `{ raw: true }` returns them as stored, as `place_profiles` did.
+// `{ raw: true }` returns them as stored.
 //
 // Guest reads (MESITA-6247): place_google, place_foursquare and
 // place_enrichment are Edge-Function-only, so a guest-facing reader passes the

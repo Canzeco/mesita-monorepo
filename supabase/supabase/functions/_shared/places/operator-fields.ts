@@ -2,8 +2,8 @@
 // `enrichment_sources`, beside the 90-day pins of enrich-corrections.ts.
 //
 // Basics has three fields the Description step infers on Create and every
-// Enrich AND the operator may edit: the Presentation, the Mesita tags and,
-// since MESITA-2893, the Mesita families. The name is Google's (MESITA-6669):
+// Enrich AND the operator may edit: the Presentation, the Mesita tags and the
+// Mesita families (MESITA-2893). The name is Google's (MESITA-6669):
 // nobody edits it, so it is no operator field. An operator edit
 // must stick: the next Enrich would otherwise overwrite it with a fresh
 // inference, silently. So an accepted edit of one of these records the field
@@ -16,8 +16,8 @@
 // it on purpose, so the next Enrich must not bring it back. A cleared tag or
 // family list records nothing, so Enrich may refill it.
 //
-// The bag is rebuilt wholesale by the paused stage path (S8), so like the
-// pins the marks must be carried forward explicitly (`withOperatorFields`).
+// A writer that rebuilds the bag wholesale must carry the marks forward
+// explicitly, like the pins (`withOperatorFields`).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writePlaceOperatorFields } from "./place-doc.ts";
@@ -28,7 +28,7 @@ const OPERATOR_FIELDS: readonly OperatorField[] = [
   "description",
   "tags",
   "family_keys",
-  // The gallery, since MESITA-3504/3513 (Pato: "make them stick"): a place
+  // The gallery (MESITA-3504/3513, Pato: "make them stick"): a place
   // that saved its Photos keeps them through every Enrich and Google Update.
   "photos",
 ];

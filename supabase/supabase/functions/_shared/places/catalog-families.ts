@@ -100,8 +100,8 @@
 // A Google type sits on a family only when that rail is a different trip.
 // A pizzeria is Pizza and Italian; a taqueria is Tacos, Mexican and Quick.
 // Dinner is the wide table, worn by every sit-down cuisine. Arabic is what
-// Monterrey calls the Levant ("comida árabe"), and since MESITA-2888 the
-// whole Mediterranean shore east of Italy sits there too.
+// Monterrey calls the Levant ("comida árabe"), and the whole Mediterranean
+// shore east of Italy sits there too (MESITA-2888).
 //
 // Many Google categories sit in NO family, and that is the right answer, not
 // a gap: a mechanic, a church, a hotel, a gym, a supermarket. They are stored
@@ -216,7 +216,7 @@ export const NO_FAMILY_TYPES = [
   "off_roading_area",
   "dog_park",
   "art_studio",
-  // Off Mesita since MESITA-2962 (Pato 2026-10-28: "a beaty salon must not be
+  // Off Mesita (MESITA-2962, Pato 2026-10-28: "a beaty salon must not be
   // allowed in mesita", then the audit's reds): a service used alone, a
   // fitness place, a shop, or a public place nobody runs.
   "massage",
@@ -253,8 +253,8 @@ export const NO_FAMILY_TYPES = [
 ] as const;
 
 /**
- * Off Mesita since MESITA-4571 (Fun's types and casinos came back with
- * MESITA-4588) (Pato 2026-11-21: "think what makes sense for
+ * Off Mesita (MESITA-4571; Fun's types and casinos are back, MESITA-4588)
+ * (Pato 2026-11-21: "think what makes sense for
  * mesita … reduce the size or list of allowed google categories"). A Mesita
  * place is one where a guest sits at a table, orders and pays a bill — what
  * Reservations and Prepayments need. These Google types are not: the rails

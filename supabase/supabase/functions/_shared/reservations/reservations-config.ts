@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 // `number` is the BUSINESS-side test line (what the agent dials instead of a
 // place while test mode is on). The retired Playground's guest-side
-// `consumerNumber` is no longer read (MESITA-2144); a stored one is ignored.
+// `consumerNumber` is not read (MESITA-2144); a stored one is ignored.
 /**
  * Who a1 rings for the place while testing (MESITA-4149, Pato: consultants
  * test on their own phones, "no quiero poner su número en la consola"):
