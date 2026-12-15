@@ -12,7 +12,7 @@
 // Resolver which business this is: never the source of a URL.
 
 import { charge, firecrawlCredits, FIRECRAWL_USD_PER_CREDIT } from "./cost.ts";
-import { channelFromUrl, type GoogleChannel } from "./channels.ts";
+import { channelFromUrl } from "./channels.ts";
 import { callAgent } from "./perplexity.ts";
 import { errorMessage } from "./run-log.ts";
 import { completed, failed, type StepReport } from "./steps.ts";
@@ -67,7 +67,7 @@ export function linkCounts(counts?: LinkCounts): Record<LinkField, number> {
  *  profile rather than a post), canonical and without trackers; else null. */
 export function validateLink(field: LinkField, raw: string): string | null {
   const channel = channelFromUrl(raw);
-  if (!channel || channel.key !== (field as GoogleChannel)) return null;
+  if (!channel || channel.key !== field) return null;
   if (field === "opentable_url") {
     try {
       const path = new URL(channel.url).pathname;
