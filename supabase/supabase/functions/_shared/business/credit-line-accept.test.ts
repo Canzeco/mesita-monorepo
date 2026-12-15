@@ -4,7 +4,8 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { type AcceptDeps, acceptCreditLine } from "./credit-line-accept.ts";
-import { CREDIT_TERMS_VERSION, type CreditLineRow, parseCreditLineAccept } from "./credit-lines.ts";
+import { CREDIT_TERMS_VERSION, type CreditLineRow } from "./credit-lines.ts";
+import { parseCreditLineAccept } from "./credit-lines-parse.ts";
 
 const LINE = "22222222-2222-4222-8222-222222222222";
 

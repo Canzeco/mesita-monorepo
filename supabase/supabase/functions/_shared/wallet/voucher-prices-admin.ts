@@ -21,7 +21,7 @@ import {
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "./money-state.ts";
 import { feeStamp, packageStamp, readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, readVoucherPrices, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
-import { readFeeTerms } from "../business/credit-lines.ts";
+import { readFeeTerms } from "../business/credit-lines-catalog.ts";
 
 /** The save's ranges and Stripe's cap (MESITA-5586), so the screen names a
  *  broken price rule from the server's numbers, never a copy of them.

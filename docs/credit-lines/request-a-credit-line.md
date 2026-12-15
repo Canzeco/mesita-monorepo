@@ -6,7 +6,7 @@ A place asks Mesita for a credit line from Business › Payments: it picks a siz
 
 A credit line is the most credit, at face value, a place may owe its guests through that line. Lines live in `place_credit_lines`. A line's state is one of `pending`, `to_accept` (approved, waiting for the owner), `live` (approved, accepted and not ended), `rejected`, `withdrawn` or `ended`; in the table a line waiting for the owner is `approved` with `accepted_at` null, and an ended line is `approved` with `ended_at` set. How much of a line is used is read from the ledger, never stored ([Capacity](capacity.md)).
 
-The shared code is `_shared/business/credit-lines.ts` (shapes, catalog, size rule, error table), `credit-line-request.ts` (the decision) and `credit-line-send.ts` (the wiring). The door is `business-credit-line-request`; the console reads the catalog and questions from `business-payments-get`.
+The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, error table, the writes), `credit-lines-catalog.ts` (catalog preview, fee, terms, size rule), `credit-lines-parse.ts` (the request and accept bodies), `credit-lines-views.ts` (each line as the screens read it), `credit-line-request.ts` (the decision) and `credit-line-send.ts` (the wiring). The door is `business-credit-line-request`; the console reads the catalog and questions from `business-payments-get`.
 
 ## Who and when
 

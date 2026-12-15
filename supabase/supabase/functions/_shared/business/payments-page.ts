@@ -20,16 +20,9 @@ import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { readCameBack } from "./came-back.ts";
-import {
-  type CreditLineRow,
-  type CreditLineView,
-  creditQuestions,
-  lineViews,
-  markCatalogOptions,
-  readCatalog,
-  readLineUse,
-  readPlaceLines,
-} from "./credit-lines.ts";
+import type { CreditLineRow } from "./credit-lines.ts";
+import { type CreditLineView, lineViews, readLineUse, readPlaceLines } from "./credit-lines-views.ts";
+import { creditQuestions, markCatalogOptions, readCatalog } from "./credit-lines-catalog.ts";
 import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";

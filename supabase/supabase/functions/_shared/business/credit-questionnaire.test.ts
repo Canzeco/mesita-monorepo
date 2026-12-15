@@ -15,7 +15,7 @@ import {
   sameAnswers,
   storedQuestionnaire,
 } from "./credit-questionnaire.ts";
-import { creditQuestions } from "./credit-lines.ts";
+import { creditQuestions } from "./credit-lines-catalog.ts";
 import { creditQuestionnaireView } from "./payments-page.ts";
 
 export const ANSWERS = {

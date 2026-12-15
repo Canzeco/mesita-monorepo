@@ -58,17 +58,9 @@
 // an error never costs the place one of its requests. The refusal names the
 // day a slot frees: the window is rolling, so "next month" was wrong.
 
-import {
-  type CreditLineErrorCode,
-  type CreditLineRequest,
-  type CreditLineRow,
-  creditQuestions,
-  inCatalog,
-  NOT_IN_CATALOG_SENTENCE,
-  sizeClosedSentence,
-  type SizeHistoryLine,
-  sizeOpening,
-} from "./credit-lines.ts";
+import { type CreditLineErrorCode, type CreditLineRow, NOT_IN_CATALOG_SENTENCE } from "./credit-lines.ts";
+import type { CreditLineRequest } from "./credit-lines-parse.ts";
+import { creditQuestions, inCatalog, sizeClosedSentence, type SizeHistoryLine, sizeOpening } from "./credit-lines-catalog.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
 import { checkQuestionnaire, sameAnswers, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
