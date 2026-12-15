@@ -1,16 +1,6 @@
 // Input normalisation helpers shared by Edge Functions that accept
 // user-typed strings (profile names, phones, free-form notes, etc.).
 
-// Trim, length-cap, and reject empty/null. Used everywhere we'd
-// otherwise repeat `String(...).trim()` plus a "did the user actually
-// type anything" check.
-export function clean(v: unknown, max = 256): string | null {
-  if (v == null) return null;
-  const s = String(v).trim();
-  if (!s) return null;
-  return s.slice(0, max);
-}
-
 /** A string trimmed, or null when it is not a string or trims to nothing. */
 export function nonBlank(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -24,7 +14,7 @@ export function trimmedText(v: unknown): string {
 }
 
 /** A string trimmed and capped at maxLen, or null when it is not a string or
- *  trims to nothing. Unlike clean(), a non-string is null, never String()-ed. */
+ *  trims to nothing. A non-string is null, never String()-ed. */
 export function optString(v: unknown, maxLen: number): string | null {
   const s = nonBlank(v);
   return s === null ? null : s.slice(0, maxLen);

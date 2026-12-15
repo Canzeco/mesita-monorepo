@@ -39,7 +39,7 @@ export function sanitizeChatHistory(raw: unknown): ChatTurn[] {
 /** Mesita's own place data for the turn: place names, addresses and About
  *  text come from the database and Google, so they ride as delimited data in a
  *  user message after the thread, never inside the system prompt. */
-export function placeContextMessage(context: string): { role: "user"; content: string } {
+function placeContextMessage(context: string): { role: "user"; content: string } {
   return {
     role: "user",
     content:

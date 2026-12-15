@@ -70,7 +70,7 @@ export const TIMING_EXP_MAX = 10;
 export const TIMING_EXP_DEFAULT = 0;
 /** R when a place has no hours: closed (Pato, 2026-12-01, MESITA-5318: "if no
  *  google hours, just leave it as always closed"). */
-export const TIMING_UNKNOWN_X = 0;
+const TIMING_UNKNOWN_X = 0;
 /** The least R Timing reads, so a place with no hours ranks last by its other
  *  signals instead of scoring 0. Every place with a Rush table reads above it. */
 export const TIMING_FLOOR = 0.01;

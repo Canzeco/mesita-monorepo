@@ -246,7 +246,7 @@ export function recipeFor(
 }
 
 /** A recipe with Proximity left out (the Map, MESITA-5162). */
-export function withoutDistance(r: Recipe): Recipe {
+function withoutDistance(r: Recipe): Recipe {
   return { ...r, halfKm: null, distanceExp: null };
 }
 

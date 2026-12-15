@@ -53,7 +53,7 @@ export function isBusinessGoogleAccount(user: Pick<AuthedUser, "emailLower" | "r
  *  session signed in, so an account that also holds an email/password or
  *  phone identity could reach the same user.id without Google; it is
  *  refused. Pure. */
-export function isGoogleOnlyAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+function isGoogleOnlyAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
   if (!user.emailLower) return false;
   const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
   const providers = Array.isArray(meta.providers) ? meta.providers : [];

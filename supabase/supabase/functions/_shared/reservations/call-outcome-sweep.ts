@@ -19,7 +19,7 @@ import {
 export const STALE_CLAIM_MS = 10 * 60_000;
 /** A placed call still without a final result this long after its claim is
  *  given up (giveUp): a booking call then counts as an unanswered attempt. */
-export const GIVE_UP_AFTER_MS = 30 * 60_000;
+const GIVE_UP_AFTER_MS = 30 * 60_000;
 
 /** Whether the reaper may take an unplaced claim: it is older than
  *  STALE_CLAIM_MS, or the ticket carries no claim time at all — a leg in

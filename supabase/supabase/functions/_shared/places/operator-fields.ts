@@ -16,8 +16,9 @@
 // it on purpose, so the next Enrich must not bring it back. A cleared tag or
 // family list records nothing, so Enrich may refill it.
 //
-// A writer that rebuilds the bag wholesale must carry the marks forward
-// explicitly, like the pins (`withOperatorFields`).
+// The marks are written in SQL (writePlaceOperatorFields), never by
+// rebuilding the bag: a writer that rebuilt it wholesale would have to carry
+// them forward explicitly, like the pins.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writePlaceOperatorFields } from "./place-doc.ts";
@@ -46,16 +47,6 @@ export function readOperatorFields(enrichmentSources: unknown): OperatorField[] 
   const raw = (enrichmentSources as Record<string, unknown>)[OPERATOR_FIELDS_KEY];
   if (!Array.isArray(raw)) return [];
   return OPERATOR_FIELDS.filter((f) => raw.includes(f));
-}
-
-/** Fold the marks into a (rebuilt) `enrichment_sources` blob; none ⇒ no key. */
-export function withOperatorFields(
-  sources: Record<string, unknown>,
-  fields: readonly OperatorField[],
-): Record<string, unknown> {
-  const { [OPERATOR_FIELDS_KEY]: _drop, ...rest } = sources;
-  const kept = OPERATOR_FIELDS.filter((f) => fields.includes(f));
-  return kept.length > 0 ? { ...rest, [OPERATOR_FIELDS_KEY]: kept } : rest;
 }
 
 /**

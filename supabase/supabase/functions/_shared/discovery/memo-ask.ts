@@ -42,7 +42,7 @@ function anchorOf(lat: unknown, lng: unknown): { lat: number; lng: number } | nu
 const CONFIG_CACHE_MS = 30_000;
 /** The longest question one Ask turn takes (MESITA-6161): every character is
  *  model input. */
-export const ASK_QUERY_MAX = 1000;
+const ASK_QUERY_MAX = 1000;
 
 /** Whether the body is a turn that reaches a model: a question of 2 or more
  *  characters (an empty query is only the greeting). Pure. */

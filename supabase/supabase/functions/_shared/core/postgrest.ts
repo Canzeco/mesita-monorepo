@@ -1,18 +1,7 @@
-// _shared/core/postgrest.ts — the two places PostgREST's shape leaks into a caller.
+// _shared/core/postgrest.ts — where PostgREST's URL limit leaks into a caller.
 //
-// Neither is domain logic. Both are the transport showing through, which is
-// why they kept getting rewritten wherever a query got big enough to hit them.
-
-/**
- * supabase-js types a to-one embed as `T | T[] | null` — which of the two you
- * get depends on the relationship metadata PostgREST reports, not on the row,
- * so a `select("…, place:places(*)")` is `T` in one endpoint and `T[]` in
- * another against the same table. Normalise to the first object either way.
- */
-export function one<T>(rel: T | T[] | null | undefined): T | null {
-  if (Array.isArray(rel)) return rel[0] ?? null;
-  return rel ?? null;
-}
+// Not domain logic: the transport showing through, which is why it kept
+// getting rewritten wherever a query got big enough to hit it.
 
 /**
  * How many ids to put in one `.in()` filter.

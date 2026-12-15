@@ -6,7 +6,6 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
-  MONTHLY_RESERVATION_CAP,
   monthlyReservationCap,
   readCapOverride,
   RESERVATION_CAP_BY_PLAN,
@@ -20,8 +19,7 @@ Deno.test("the cap is the plan's: Free 10, Pro (stored 'premium') 10, anything e
   assertEquals(monthlyReservationCap({ plan: "premium" }), 10);
   assertEquals(monthlyReservationCap({ plan: "pro" }), 10);
   assertEquals(monthlyReservationCap({}), 10);
-  assertEquals(monthlyReservationCap(null), MONTHLY_RESERVATION_CAP);
-  assertEquals(RESERVATION_CAP_BY_PLAN.free, MONTHLY_RESERVATION_CAP);
+  assertEquals(monthlyReservationCap(null), RESERVATION_CAP_BY_PLAN.free);
   assert(RESERVATION_CAP_BY_PLAN.premium >= RESERVATION_CAP_BY_PLAN.free, "Pro never allows fewer than Free");
 });
 

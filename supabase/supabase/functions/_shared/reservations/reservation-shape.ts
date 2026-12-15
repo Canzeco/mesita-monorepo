@@ -89,7 +89,7 @@ type ReminderState =
   | "failed"
   | "skipped";
 
-export type CancelledBy = "consumer" | "business" | "agent";
+type CancelledBy = "consumer" | "business" | "agent";
 
 type ConsumerNotify = "call" | "app";
 
@@ -213,7 +213,7 @@ export type TimeWindowMinutes = typeof TIME_WINDOW_VALUES[number];
 /** decision: 30 minutes either side (MESITA-3957, Pato's call). */
 export const DEFAULT_TIME_WINDOW: TimeWindowMinutes = 30;
 export const SEATING_VALUES = ["any", "inside", "outside", "bar"] as const;
-export type Seating = typeof SEATING_VALUES[number];
+type Seating = typeof SEATING_VALUES[number];
 
 // Every field a patch may touch — everything except `id` (server-generated,
 // gen_random_uuid() default) and `created_at` (server-stamped, never

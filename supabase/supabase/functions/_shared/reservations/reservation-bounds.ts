@@ -9,7 +9,7 @@
 
 import { zoneDay } from "../core/local-time.ts";
 
-export const BOOKING_HORIZON_MONTHS = 1;
+const BOOKING_HORIZON_MONTHS = 1;
 
 export function slotHasPassed(reservedAtIso: string, nowMs: number): boolean {
   const t = new Date(reservedAtIso).getTime();

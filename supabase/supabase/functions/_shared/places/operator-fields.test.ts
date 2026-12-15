@@ -7,7 +7,6 @@ import {
   operatorFieldsInPatch,
   readOperatorFields,
   stripOperatorFields,
-  withOperatorFields,
 } from "./operator-fields.ts";
 
 Deno.test("readOperatorFields: only the Basics fields, and junk reads as none", () => {
@@ -46,15 +45,6 @@ Deno.test("stripOperatorFields: an Enrich write skips the owned columns and repo
   assertEquals(skipped, ["description", "tags"]);
   // A column the run does not carry is not skipped.
   assertEquals(stripOperatorFields({ address: "X" }, ["tags"]).skipped, []);
-});
-
-Deno.test("withOperatorFields: carried through a rebuilt bag; none ⇒ no key", () => {
-  const rebuilt = { synthesis: { ok: true }, operator_fields: ["tags"] };
-  assertEquals(withOperatorFields(rebuilt, ["tags", "description"]), {
-    synthesis: { ok: true },
-    operator_fields: ["description", "tags"],
-  });
-  assertEquals(withOperatorFields(rebuilt, []), { synthesis: { ok: true } });
 });
 
 Deno.test("stripOperatorFields: an owned gallery is never written by Enrich (MESITA-3513)", () => {

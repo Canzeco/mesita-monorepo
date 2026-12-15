@@ -87,7 +87,7 @@ function otherLegsIdle(own: keyof typeof IN_FLIGHT): FlatGuard[] {
     .map((field) => ({ field, op: "neq" as const, v: IN_FLIGHT[field] }));
 }
 /** Everything the handler resolved before an intent claims its ticket. */
-export type LaunchCtx = {
+type LaunchCtx = {
   admin: SupabaseClient;
   reservationId: string;
   r: TicketRow;

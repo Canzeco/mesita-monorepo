@@ -42,9 +42,9 @@ import { readPlaces } from "./place-read.ts";
 const REQUEST_THRESHOLD_MIN = 0;
 
 /** A view never retries a failed first Enrich sooner than this after the last failure. */
-export const VIEW_RETRY_COOLDOWN_HOURS = 6;
+const VIEW_RETRY_COOLDOWN_HOURS = 6;
 /** Failed runs, since the latest success, after which views stop retrying. */
-export const VIEW_RETRY_MAX_FAILED = 3;
+const VIEW_RETRY_MAX_FAILED = 3;
 /** Outcomes that count as a failed run: a reaped run spent its money too. */
 const FAILED_RUN_OUTCOMES = new Set(["failed", "abandoned"]);
 /** How many of a place's latest runs the guard reads. */
@@ -220,7 +220,7 @@ export function placeRequestState(input: {
 /** Create runs the first build (MESITA-6926), so the first-after is always 0:
  *  a view only retries a first build that failed, and Rebuild repeats at
  *  views M, 2M… There is no setting for it. */
-export const FIRST_BUILD_AT_CREATE = 0;
+const FIRST_BUILD_AT_CREATE = 0;
 
 /** The views threshold the place readers report: always FIRST_BUILD_AT_CREATE. */
 export function loadRequestThreshold(_admin: SupabaseClient): Promise<number> {

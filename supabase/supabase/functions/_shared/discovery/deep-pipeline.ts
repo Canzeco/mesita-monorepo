@@ -28,7 +28,7 @@ import { embedSingle } from "../integrations/openai/embeddings-http.ts";
 import { resolveEmbeddingModel } from "../integrations/openai/embeddings.ts";
 
 /** A query shorter than this is not a description of anything. */
-export const DEEP_MIN_QUERY = 3;
+const DEEP_MIN_QUERY = 3;
 
 export type DeepRow = {
   id: string;
@@ -71,10 +71,10 @@ type DeepDeps = {
 const ABOUT_MAX = 280;
 /** A query longer than this is cut before it is embedded (one embedding's
  *  input is bounded; the Chat's own intent read cuts at the same length). */
-export const DEEP_QUERY_MAX = 2000;
+const DEEP_QUERY_MAX = 2000;
 /** When the guest asked for kinds of place, the kNN returns this many times
  *  Deep's limit so the Family gate still leaves `limit` places. */
-export const DEEP_FAMILY_OVERFETCH = 4;
+const DEEP_FAMILY_OVERFETCH = 4;
 
 export async function runDeepPipeline(
   deps: DeepDeps,

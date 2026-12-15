@@ -25,7 +25,6 @@
 // uses a vector signal ever asks for one (lazy evaluation).
 
 import { cosineSim, parseVector } from "../integrations/openai/embeddings-vector.ts";
-import { haversineKm } from "../core/geo.ts";
 
 const clamp01 = (n: number) => (n <= 0 ? 0 : n >= 1 ? 1 : n);
 
@@ -85,23 +84,6 @@ export function proximityFromDistance(
   if (!(Number.isFinite(halfKm) && halfKm > 0)) return 0;
   const e = Number.isFinite(exponent) && exponent >= 0 ? exponent : PROXIMITY_EXPONENT_DEFAULT;
   return clamp01(1 / (1 + Math.pow(distanceKm / halfKm, e)));
-}
-
-/**
- * Missing data: no anchor (a guest who shared no location) → 1 for every
- * place, the signal abstains instead of inventing a centre. A place with no
- * coordinates → 0: it cannot be placed relative to the anchor at all.
- */
-export function proximity(
-  candidate: { lat?: number | null; lng?: number | null },
-  anchor: { lat: number; lng: number } | null,
-  halfKm: number,
-  exponent: number = PROXIMITY_EXPONENT_DEFAULT,
-): number {
-  if (!anchor) return 1;
-  if (typeof candidate.lat !== "number" || typeof candidate.lng !== "number") return 0;
-  const km = haversineKm(anchor.lat, anchor.lng, candidate.lat, candidate.lng);
-  return Number.isFinite(km) ? proximityFromDistance(km, halfKm, exponent) : 0;
 }
 
 // ── Popularity ────────────────────────────────────────────────────────────
