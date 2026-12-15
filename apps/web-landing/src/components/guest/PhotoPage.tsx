@@ -11,7 +11,7 @@ import { PhoneMesitaHeader } from "./BrandHeader";
 
 // ONE PHOTO, ONE TITLE, ONE LINE (MESITA-6804, Pato 2026-12-12: "not
 // scrollable, super simple … one big image as background for consumers and
-// for referrals"): the Consumers (/app) and Referrals pages, and since
+// for referrals"): the photo under a link's hand-off or a code, and since
 // MESITA-6831 the head of Businesses (Pato: "this must also be full
 // background"). The photo fills
 // the page; its foot falls to black, and the words and the QR sit there in

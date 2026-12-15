@@ -81,8 +81,6 @@ const nextConfig: NextConfig = {
       { source: "/about", destination: "/business", permanent: true },
       // Create became Add (MESITA-6890): /create?code=… keeps its code.
       { source: "/create", destination: "/add", permanent: true },
-      // Referrals is a modal on Add, not a page (MESITA-6900).
-      { source: "/referrals", destination: "/add?referrals", permanent: true },
     ];
   },
   async headers() {

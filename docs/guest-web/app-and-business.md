@@ -1,4 +1,4 @@
-# The Consumers and Business pages, the Referrals modal and the legal pages
+# The Consumers, Referrals and Business pages and the legal pages
 
 Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also covers the older marketing landing that sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
@@ -19,9 +19,9 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 `/sign` answers 307 to `/app`: the web never signs anyone in.
 
-## Referrals is a modal, not a page
+## Referrals
 
-There is no `/referrals` page (Pato: "don't make a referral page, just make a modal"), and the sitemap does not list one. Add's Referrals pill opens the Referrals modal ([The frame](frame.md)), on a phone and from `md` alike. `/referrals` answers 308 to `/add?referrals` (`next.config.ts`), and Add opens the modal when the address carries `referrals`. The web makes no codes; `/add` takes one ([Referrals](../referrals/README.md)).
+`/referrals` (`components/guest/referrals/ReferralsPage.tsx`) is a page with its own menu item, between Add and Consumers (Pato, 2026-12-15, MESITA-7099). It looks like Add: one photo that fills the window (a restaurant at dusk, its owner at the door, `public/guest/referrals.webp`), "Earn 50%.", three numbered steps that say the whole deal (share your code with a restaurant; they add their place for 20% less; you get 50% of what they pay), and one wine button, **Get your code in the app**, which opens `/app`. A referrer gets their code and link only in the phone app; the web signs no one in and makes no codes, though `/add` takes one ([Referrals](../referrals/README.md)). Add's Referrals pill links here. `/add?referrals`, where `/referrals` once redirected, goes on to this page.
 
 ## `/business`
 

@@ -12,7 +12,7 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// /business, /add, /app and /search are listed in both switch states: an
+// /business, /add, /referrals, /app and /search are listed in both switch states: an
 // entry that 404s while the switch is off is harmless, and one list keeps
 // the test honest. With the switch on, /search is a 308 to `/`.
 
@@ -42,6 +42,7 @@ export function staticSitemap({
     entry("/", guestWeb ? "daily" : "monthly", 1),
     entry("/business", "monthly", 0.8),
     entry("/add", "monthly", 0.6),
+    entry("/referrals", "monthly", 0.6),
     entry("/search", "daily", 0.6),
     entry("/app", "monthly", 0.5),
     entry("/pricing", "monthly", 0.5),

@@ -139,18 +139,14 @@
       "referrals": "Referrals",
       "bids": "Bid Credits"
     },
-    "referralsDialog": {
-      "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de lo que pagan.",
-      "where": "Tu código está en la app de Mesita, en Referrals.",
-      "whereSoon": "Tu código está en la app de Mesita.",
+    "referralsPage": {
+      "title": "Gana 50%.",
       "steps": {
-        "share": "Comparte tu código",
-        "shareLine": "Mándalo a un restaurante, café o bar que no esté en Mesita.",
-        "add": "Agregan su lugar",
-        "addLine": "Con tu código pagan 20% menos.",
-        "earn": "Tú ganas 50%",
-        "earnLine": "La mitad de lo que pagan es para ti."
-      }
+        "share": "Manda tu código a un restaurante.",
+        "add": "Agrega su lugar por 20% menos.",
+        "earn": "Tú recibes 50% de lo que paga."
+      },
+      "get": "Obtén tu código en la app"
     },
     "apps": {
       "title": "Las apps de Mesita",
@@ -556,7 +552,6 @@
     "banner": {
       "placeEyebrow": "¿Tienes un restaurante o bar?",
       "placeTitle": "Agrega tu lugar",
-      "refEyebrow": "Referrals",
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes fuera de Mesita?"
     },
