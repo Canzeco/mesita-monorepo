@@ -10,7 +10,7 @@ It has two tabs.
 
 ### The Credit lines tab
 
-Three lists, each row showing Place · US$ size and local amount · Rate (date) · Signed · Stripe · Current limit · Outstanding / limit:
+Three lists, each row showing Place · US$ size and local amount · Rate (date) · Signed · Stripe · Current limit · Used (outstanding as a percent of the limit), then its actions (History: its status):
 
 - **Pending**: requests to decide. **Approve** or **Reject** (a note is required; the place reads it) through `admin-credit-line-decide`. Approve is disabled, with the reason on hover, when the place's Stripe account cannot charge in the server's mode or the place's currency has changed since the request.
 - **Live**: lines in force. **End** needs a note.

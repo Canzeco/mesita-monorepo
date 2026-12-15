@@ -43,6 +43,8 @@ function byPerson(rows: Manager[]): Person[] {
   return [...people.values()];
 }
 
+/** A live seat's `expires_at` is 'infinity' (NaN here), so it reads Active;
+ *  Expired is left for an old row whose finite end date has passed. */
 function status(m: Manager) {
   if (m.expiresAt && new Date(m.expiresAt).getTime() <= Date.now()) return <Chip tone="neutral">Expired</Chip>;
   return <Chip tone="success">Active</Chip>;
