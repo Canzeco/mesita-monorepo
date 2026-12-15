@@ -6,7 +6,7 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 |---|---|---|---|---|---|
 | Guest Search bar (phone) | `consumer-places-suggest` | deep | `name.deep` (Autocomplete rows, Text Search rows) | yes | Minimum Google |
 | Add a place pickers (phone, mesita.ai) | `consumer-places-suggest` | fast | `name.fast` | dropped by the client | Google's |
-| Admin Single Place › Find, Manage Multiple | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
+| Admin Single Place › Find, Multiple Places | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
 | Business › Places, Claim your place | `business-place-find` | deep | `name.admin` (Autocomplete rows, Text Search rows) | no | Google's |
 | Chat Agent | in `consumer-memo-ask` | one Text Search | Chat's place limit | no | Google's |
 
@@ -28,7 +28,7 @@ Find (`apps/web-admin/src/app/(app)/manage-single/`) asks two sources for a name
 - **Autocomplete**: `admin-places-suggest` in fast mode with `name.admin`'s Autocomplete row cap (`runAdminNamePipeline`). Places only, Google's order. 0 rows means not called.
 - **Text Search**: Find's own call, `/api/bulk-search` → `admin-places-discover` (super-admins only) → `internal-places-discover`, at most 20 rows. It applies Mesita's place types and the stored Google floors.
 
-Find merges the columns by Google Place ID and orders rows found by more sources first, then by Text Search rank, then Autocomplete rank, then name. With **Show results on an empty query** on (`name.admin.emptyQuery`), Find opens on the whole catalogue. Manage Multiple's search uses the same `admin-places-suggest` call.
+Find merges the columns by Google Place ID and orders rows found by more sources first, then by Text Search rank, then Autocomplete rank, then name. With **Show results on an empty query** on (`name.admin.emptyQuery`), Find opens on the whole catalogue. Multiple Places' search uses the same `admin-places-suggest` call.
 
 ## Business › Places
 

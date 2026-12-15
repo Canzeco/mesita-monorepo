@@ -33,7 +33,7 @@
 | `query` over 1,000 characters (`ASK_QUERY_MAX`) | 400 `query_too_long`, "That's too long. Ask in a few words." |
 | over the daily limit | 429 `limit` with `retry_at`, "You've asked a lot today. Try again later." |
 
-- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › Limits) before OpenAI or Google is asked, counted by the member's id. If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
+- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › System › Limits) before OpenAI or Google is asked, counted by the member's id. If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
 - **Nothing else fails the turn.** A failed intent read, pipeline, config read or model call degrades the answer; a model failure returns the "line dropped" sentence with `ok: true`.
 
 ## The model
