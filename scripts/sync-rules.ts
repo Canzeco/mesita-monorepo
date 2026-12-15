@@ -275,13 +275,24 @@ export function overDocBudgetMessage(path: string, words: number): string {
   return `${path}: ${words}/${docBudgetFor(path)} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
 }
 
+// ── Diagrams: one lifecycle per file, in diagrams/ (MESITA-7098) ────────────
+// Pato's list (2026-12-15), beside docs/ and never inside it. A new lifecycle is
+// a visible row here; each file owes the Docs' ceiling.
+export const DIAGRAMS = ["README", "bid", "place", "referral", "refund", "reservation", "visit", "voucher"];
+
+/** `diagrams/<name>.md` for a listed name, nothing deeper. */
+export function isDiagramFile(path: string): boolean {
+  const m = path.match(/^diagrams\/([A-Za-z-]+)\.md$/);
+  return m !== null && DIAGRAMS.includes(m[1]);
+}
+
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
 // Markdown in the repo is allowlisted (rules/markdowns.md): knowledge lives in
 // docs/ (isDocsFile above), task/commit context lives in Linear, code
 // explanation lives in code comments. The ONLY tracked files allowed are the
 // CLAUDE.md cards, the law in rules/ (RULES_BUDGETS), the two cards beside it
 // (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), the
-// Docs tree, and agent tooling config. Anything else fails CI.
+// Docs tree, the diagrams (isDiagramFile), and agent tooling config. Anything else fails CI.
 //
 // KEEP IN SYNC with the `paths:` filters in .github/workflows/rules.yml — YAML
 // cannot import from TS, so the extension set is stated in both places. An
@@ -396,7 +407,7 @@ export function buildAllowedFiles(targets: Target[], root: string): Set<string> 
 
 export function findStrayMarkdown(tracked: string[], allowed: Set<string>): string[] {
   return tracked.filter((f) =>
-    !allowed.has(f) && !isDocsFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
+    !allowed.has(f) && !isDocsFile(f) && !isDiagramFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
   );
 }
 
@@ -705,7 +716,7 @@ async function main(): Promise<void> {
         console.error(problem);
         failed++;
       }
-      for (const path of tracked.filter(isDocsFile)) {
+      for (const path of tracked.filter((f) => isDocsFile(f) || isDiagramFile(f))) {
         const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
         if (words > docBudgetFor(path)) {
           console.error(overDocBudgetMessage(path, words));
