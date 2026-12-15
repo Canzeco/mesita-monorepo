@@ -19,7 +19,7 @@
 // `filters`. Nothing read them once those lanes went; dropped on the next
 // Save, like the deck's keys.
 
-import { num } from "@/lib/config-coerce";
+import { asRecord, num } from "@/lib/config-coerce";
 
 /** Home's two modes (MESITA-5176): Nearby and Popular; Family is gone
  *  (MESITA-5181). Mirrors RankMode in _shared/pipeline-signals.ts. */
@@ -515,11 +515,6 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
 function bounded(raw: unknown, fallback: number, min: number, max: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(num(raw, fallback, min, max) * factor) / factor;
-}
-
-/** A plain object, else `{}`. Mirrors asRecord in _shared/config-coerce.ts. */
-function asRecord(raw: unknown): Record<string, unknown> {
-  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
 
 /** One recipe or mix value. Mirrors `reportedParam`: absent, null, blank or
