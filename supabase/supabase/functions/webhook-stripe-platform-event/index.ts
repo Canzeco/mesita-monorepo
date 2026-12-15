@@ -16,7 +16,8 @@
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).
 //
-// Answers by failure class (_shared/premier/platform-events.ts decides):
+// Answers by failure class (_shared/premier/platform-events.ts decides, with
+// platform-charge-events.ts and platform-fee-events.ts for their events):
 //   405 · 413 body_too_large · 503 not_configured (no secret, or no Stripe
 //   key) · 400 bad_signature · 400 stale_event · 400 (not an event) ·
 //   200 {ok:true, ignored: livemode | unhandled | replay | not_mesita |

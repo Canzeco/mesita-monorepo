@@ -55,7 +55,7 @@
 //                     On a lost dispute the fee is read last, after the hold
 //                     ended (MESITA-5839). A fee returned by hand in Stripe's
 //                     dashboard is Mesita's own webhook's to record
-//                     (premier/platform-events.ts, application_fee.refunded)
+//                     (premier/platform-fee-events.ts, application_fee.refunded)
 //   a partner         (MESITA-5722) an account in partners, not in
 //                     place_payment_accounts: account.updated re-reads it
 //                     from Stripe and sets payouts_ready (partnerEvent);

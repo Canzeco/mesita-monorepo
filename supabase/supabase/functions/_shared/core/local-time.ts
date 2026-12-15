@@ -260,7 +260,7 @@ export function isOpenAt(
 // minute), so the ranking and the card never disagree; when open it reads the
 // Rush of this hour, the same reading as p1 (MESITA-6217; a flat 2 before).
 // The lane's Timing
-// exponent is applied afterwards (pipeline-signals.ts timingMultiplier),
+// exponent is applied afterwards (pipeline-signals-score.ts timingMultiplier),
 // never per hour.
 //
 // Null when the place has no open hour. The SQL twin is
