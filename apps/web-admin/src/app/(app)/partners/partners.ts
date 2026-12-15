@@ -1,4 +1,4 @@
-// Manage › Partners (MESITA-5755): the words the page reads for each server
+// People › Referrals (MESITA-5755): the words the page reads for each server
 // state, and the one local change a deactivate makes. Pure.
 
 import type { ChipTone } from "@/components/admin-ui";

@@ -1,6 +1,6 @@
 "use client";
 
-// Manage › Consumers (MESITA-5386). One card: every guest (email, phone,
+// People › Consumers (MESITA-5386). One card: every guest (email, phone,
 // plan, places managed), searchable here because the list is whole.
 // Design pass (MESITA-5689): below md each guest is one stacked row with its
 // contact lines under the name, so nothing scrolls sideways at 375 px; from
@@ -21,11 +21,10 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { formatShortDate } from "@/lib/format";
+import { formatCount, formatCountOf, formatShortDate } from "@/lib/format";
 import type { Consumer } from "./actions";
 
 const date = (iso: string | null) => (iso ? formatShortDate(iso) : "—");
-const count = (n: number) => n.toLocaleString("en-US");
 
 /** Lower-cased haystack a search matches against. */
 const haystack = (c: Consumer) =>
@@ -40,7 +39,7 @@ function contacts(c: Consumer): { label: string; value: string }[] {
   return rows;
 }
 
-const managesLabel = (n: number) => `Manages ${count(n)} ${n === 1 ? "place" : "places"}`;
+const managesLabel = (n: number) => `Manages ${formatCountOf(n, "place", "places")}`;
 
 /** Name, then the Test and Mesita One chips; the name breaks rather than widen the row. */
 function GuestName({ c }: { c: Consumer }) {
@@ -126,7 +125,7 @@ function GuestTable({ rows }: { rows: Consumer[] }) {
                 </Td>
                 <Td className="align-top">{c.plan === "premium" ? "Mesita One" : "Free"}</Td>
                 <Td numeric className="align-top">
-                  {c.managesPlaces > 0 ? count(c.managesPlaces) : "—"}
+                  {c.managesPlaces > 0 ? formatCount(c.managesPlaces) : "—"}
                 </Td>
                 <Td className="text-muted-foreground align-top whitespace-nowrap">{date(c.createdAt)}</Td>
               </Tr>
@@ -164,7 +163,7 @@ export function ConsumersClient({
     <SectionCard
       icon={<UsersIcon aria-hidden />}
       title="Consumers"
-      subtitle={consumers ? `${count(consumers.length)} ${consumers.length === 1 ? "guest" : "guests"}, closed accounts left out.` : undefined}
+      subtitle={consumers ? `${formatCountOf(consumers.length, "guest", "guests")}, closed accounts left out.` : undefined}
     >
       <div className="mt-4 flex flex-col gap-4">
         <SearchField
@@ -179,7 +178,7 @@ export function ConsumersClient({
           <>
             {filtered ? (
               <p className="type-label text-muted-foreground" aria-live="polite">
-                {count(shown.length)} of {count(consumers?.length ?? 0)} shown
+                {formatCount(shown.length)} of {formatCount(consumers?.length ?? 0)} shown
               </p>
             ) : null}
             <GuestList rows={shown} />

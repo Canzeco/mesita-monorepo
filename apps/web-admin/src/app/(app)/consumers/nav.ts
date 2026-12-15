@@ -1,5 +1,5 @@
 import { UsersIcon } from "@phosphor-icons/react/dist/ssr";
 
-// Manage › Consumers (MESITA-5386): every guest account. A record of real
+// People › Consumers (MESITA-5386): every guest account. A record of real
 // people.
 export const CONSUMERS_PARENT = { href: "/consumers", label: "Consumers", Icon: UsersIcon } as const;

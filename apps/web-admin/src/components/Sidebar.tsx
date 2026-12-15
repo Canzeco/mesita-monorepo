@@ -89,11 +89,11 @@ export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_
 
 // Configurations. Models, then Atlas (the Mesita Families,
 // Google's categories enabled and not enabled on Mesita, and every tag),
-// then Creation, Enrichment, Discovery, Reservations.
+// then Creation, Updation, Edition, Discovery, Reservations, Payments.
 // The row left Manage for this rail (Pato, 2026-10-13) and took the name
 // Atlas (Pato, 2026-10-14). The rest stays the MESITA-2083 order: which
 // model each subsystem thinks with, then a place's life (Creation, then
-// Enrichment), then a guest's night (how they find a place, how they book it).
+// Updation, then Edition), then a guest's night (how they find a place, how they book it).
 //
 // Visits (with Ojo and Visits Rewards), Orders and Payments were off-rail
 // pages until MESITA-2088 deleted them: the MVP has no Second Stage.
@@ -116,11 +116,12 @@ export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_
  * NAME it points here instead of enumerating.
  */
 export const CONFIGURATIONS_NAV: NavItem[] = [
-  // Models — four platform picks. /general-config redirects here (MESITA-1788).
+  // Models — every AI job and its model; two are picked here. /general-config
+  // redirects here (MESITA-1788).
   MODELS_PARENT,
   // Taxonomy. The switches write discovery_config. The lists do not.
   FAMILIES_PARENT,
-  // Creation, then Updation: Fast Update, Deep Update and Deep Enrich on one page (MESITA-3934).
+  // Creation, then Updation: Fast Update, Deep Update and Rebuild on one page (MESITA-3934).
   CREATION_PARENT,
   UPRICH_PARENT,
   // Edition: the rules for what a person changes by hand (MESITA-6908).

@@ -21,6 +21,7 @@
 // that dropped it.
 
 import type { ActionResult } from "@/lib/action-result";
+import { isRecord } from "@/lib/config-coerce";
 import { efInvoke } from "@/lib/supabase-ef";
 import {
   coerceConfig,
@@ -62,15 +63,12 @@ const OLDER_SERVER = "Saved by an older server, retry";
  *  fields were stored. */
 const OLDER_SERVER_LANES = "The three lanes need the new server; retry in a few minutes";
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === "object" && !Array.isArray(v);
-
 /** Every slice the save wrote is in the server's answer (H-2). Only the
  *  MESITA-4454 slices can be missing: an older build dropped them. */
 function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): boolean {
-  const params = isObject(raw) && isObject(raw.params) ? raw.params : {};
-  if ((keys.has("lanes") || keys.has("feeds")) && !isObject(params.recipes)) return false;
-  if (keys.has("feeds") && !isObject(params.mix)) return false;
+  const params = isRecord(raw) && isRecord(raw.params) ? raw.params : {};
+  if ((keys.has("lanes") || keys.has("feeds")) && !isRecord(params.recipes)) return false;
+  if (keys.has("feeds") && !isRecord(params.mix)) return false;
   return true;
 }
 
@@ -79,11 +77,11 @@ function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): 
  *  and Premier; the build before MESITA-5176 knew one Premier row. Read on the raw answer, before `coerceConfig` fills a
  *  missing row with its default. */
 function keepsEveryLane(raw: unknown): boolean {
-  const params = isObject(raw) && isObject(raw.params) ? raw.params : {};
-  const recipes = isObject(params.recipes) ? params.recipes : {};
+  const params = isRecord(raw) && isRecord(raw.params) ? raw.params : {};
+  const recipes = isRecord(params.recipes) ? params.recipes : {};
   return RECIPE_ROWS.every((row) => {
     const r = recipes[row];
-    return isObject(r) && typeof r.batch === "number" && Number.isFinite(r.batch);
+    return isRecord(r) && typeof r.batch === "number" && Number.isFinite(r.batch);
   });
 }
 

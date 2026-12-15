@@ -1,6 +1,6 @@
 "use server";
 
-// Manage › Partners (MESITA-5755): thin wrappers over admin-partners-list and
+// People › Referrals (MESITA-5755): thin wrappers over admin-partners-list and
 // admin-partner-code-deactivate (MESITA-5726). Types mirror
 // supabase/functions/_shared/partners/admin.ts.
 

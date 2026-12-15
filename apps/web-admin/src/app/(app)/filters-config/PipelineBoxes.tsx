@@ -91,6 +91,7 @@ import {
   type RecipeRow,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
+import { Formula } from "./Formula";
 import { FEED_KEYS, FEEDS, type FeedKey, isIdleLane, LIVE_FEED_KEYS, perWeave, splitBatch } from "./discovery-feeds";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -970,9 +971,9 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
             The feed holds the newest events (Latest events shown) and orders them. A point: no radius,
             Score = Recency × Proximity. A city: the city&apos;s circle, newest first. No location: newest first.
           </Meta>
-          <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+          <Formula>
             Social: Score = (1/2)^(age hours / half-life) × 1 ÷ (1 + (distance ÷ half distance)^exponent)
-          </code>
+          </Formula>
           <div className="grid gap-3 sm:grid-cols-3">
             {SOCIAL_FEED_KEYS.map((k) => (
               <NumberField
@@ -997,9 +998,9 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
             The Home preview names a place&apos;s top three likes. A newer like ranks higher, and so does a
             like from someone with more followers, up to the cap:
           </Meta>
-          <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+          <Formula>
             score = (1/2)^(age hours / H) × log10(1 + min(followers, F max))
-          </code>
+          </Formula>
           <div className="grid gap-3 sm:grid-cols-2">
             {LIKES_FIELDS.map((k) => (
               <NumberField

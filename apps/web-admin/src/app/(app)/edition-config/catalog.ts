@@ -2,6 +2,8 @@
 // the server's (_shared/edition/edition-config.ts): the page prints what the
 // read answers and holds no copy of the ranges or the category list.
 
+import { isRecord } from "@/lib/config-coerce";
+
 /** The number settings, in the page's order. MESITA-6925 added the last
  *  five: they were code constants on the profile edit paths. */
 export const NUMBER_KEYS = [
@@ -49,8 +51,6 @@ export const DEFAULT_LIMITS: EditionLimits = {
   max_guest_name_chars: { min: 10, max: 60 },
   instagram_photo_gap_minutes: { min: 10, max: 1440 },
 };
-
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 export function coerceConfig(raw: unknown): EditionConfig {
   const o = isRecord(raw) ? raw : {};

@@ -42,3 +42,19 @@ export function formatDateTime(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("en-US", { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" });
 }
+
+/** A whole count with thousands separators: "1,234". */
+export function formatCount(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+/** A stored code as a label: first letter upper, underscores as spaces
+ *  ("super_admin" → "Super admin"). */
+export function humanizeCode(code: string): string {
+  return code.charAt(0).toUpperCase() + code.slice(1).replace(/_/g, " ");
+}
+
+/** A count and its noun: "1 place", "1,234 places". */
+export function formatCountOf(n: number, one: string, many: string): string {
+  return `${formatCount(n)} ${n === 1 ? one : many}`;
+}

@@ -1,3 +1,8 @@
+// The Google Search answer (`admin-places-discover`, through the app's
+// /api/bulk-search route): Multiple Places' Google Search box and Single
+// Place's find read it. The internal caller builds it in
+// _shared/discovery/discover-places.ts.
+
 export type PlaceLite = {
   id: string;
   displayName: string;
@@ -8,7 +13,7 @@ export type PlaceLite = {
   // the place without them — e.g. a brand-new listing with no rating yet.
   rating: number | null;
   userRatingCount: number | null;
-  // Mesita-side enrichment. When the bulk-search edge function looks the
+  // Mesita-side enrichment. When the discover Edge Function looks the
   // Place ID up against public.places.google_place_id, these fields say
   // whether we already onboarded the place and when. ISO timestamps come
   // straight from Postgres timestamptz columns; null when the place

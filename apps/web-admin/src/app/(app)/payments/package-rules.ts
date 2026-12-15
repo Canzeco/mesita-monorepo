@@ -5,6 +5,7 @@
 // Save is not a guess. A plain module: actions.ts is "use server" and may
 // export only async functions.
 
+import { isRecord } from "@/lib/config-coerce";
 import { money } from "@/lib/format";
 
 /** The four numbers, in basis points. Stored as `returning_bps` for the
@@ -116,8 +117,8 @@ export function readPriceConfig(v: unknown): VoucherPriceConfig | null {
   if (!v || typeof v !== "object") return null;
   const r = v as Record<string, unknown>;
   const bases = r.voucher_base_cents;
-  if (!bases || typeof bases !== "object" || Array.isArray(bases)) return null;
-  const entries = Object.entries(bases as Record<string, unknown>);
+  if (!isRecord(bases)) return null;
+  const entries = Object.entries(bases);
   if (entries.length === 0 || !entries.every(([, c]) => whole(c))) return null;
   if (!PRICE_MULT_FIELDS.every((f) => whole(r[f]))) return null;
   return {
@@ -134,13 +135,13 @@ export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
   const r = v as Record<string, unknown>;
   const keys = ["base_min_cents", "base_max_cents", "mult_max", "price_max_cents"] as const;
   if (!keys.every((k) => whole(r[k]) && (r[k] as number) > 0)) return null;
-  const floor = r.base_floor_cents && typeof r.base_floor_cents === "object" && !Array.isArray(r.base_floor_cents) ? Object.entries(r.base_floor_cents as Record<string, unknown>) : [];
+  const floor = isRecord(r.base_floor_cents) ? Object.entries(r.base_floor_cents) : [];
   return {
     base_min_cents: r.base_min_cents as number,
     base_max_cents: r.base_max_cents as number,
     mult_max: r.mult_max as number,
     price_max_cents: r.price_max_cents as number,
-    base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && (v as number) > 0)) as Record<string, number>,
+    base_floor_cents: Object.fromEntries(floor.filter(([, v]) => whole(v) && v > 0)) as Record<string, number>,
   };
 }
 

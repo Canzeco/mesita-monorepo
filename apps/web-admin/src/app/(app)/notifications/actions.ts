@@ -1,6 +1,6 @@
 "use server";
 
-// Server actions for Manage › Notifications (MESITA-5728). Thin wrappers over
+// Server actions for System › Notifications (MESITA-5728). Thin wrappers over
 // the `notifications` section of admin-config-get / admin-config-update, which
 // read and write app_config.notifications_config (MESITA-5697). The server
 // owns the event types, their order and their defaults; no client touches the

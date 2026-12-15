@@ -19,6 +19,8 @@
 // code (MESITA-2144). The testCall knob and the retry numbers are read by the
 // calling orchestration; they persist through the same whole-blob save.
 
+import { asRecord, isRecord } from "@/lib/config-coerce";
+
 export type ReservationsConfig = {
   /**
    * Testing override. While enabled, EVERY reservation call dials the test
@@ -192,14 +194,9 @@ function looksLikePhone(v: string): boolean {
  * testCall.consumerNumber, unlimitedReservations) are not read.
  */
 export function coerceConfig(raw: unknown): ReservationsConfig {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw))
-    return DEFAULT_CONFIG;
-  const c = raw as Record<string, unknown>;
-
-  const testRaw =
-    c.testCall && typeof c.testCall === "object" && !Array.isArray(c.testCall)
-      ? (c.testCall as Record<string, unknown>)
-      : {};
+  if (!isRecord(raw)) return DEFAULT_CONFIG;
+  const c = raw;
+  const testRaw = asRecord(c.testCall);
 
   return {
     testCall: {
@@ -222,10 +219,7 @@ export function coerceConfig(raw: unknown): ReservationsConfig {
 /** A stored `retry`; a number missing, fractional or outside its bounds reads
  *  as the seed, as the calling EF reads it. */
 function coerceRetry(raw: unknown): ReservationsConfig["retry"] {
-  const r =
-    raw && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
+  const r = asRecord(raw);
   const within = (v: unknown, b: { min: number; max: number }, seed: number) =>
     typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max
       ? v
@@ -245,18 +239,12 @@ function coerceRetry(raw: unknown): ReservationsConfig["retry"] {
 }
 
 function coerceReminder(raw: unknown): ReservationsConfig["reminder"] {
-  const r =
-    raw && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
+  const r = asRecord(raw);
   return { enabled: r.enabled === true };
 }
 
 function coerceLimits(raw: unknown): ReservationsConfig["limits"] {
-  const l =
-    raw && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
+  const l = asRecord(raw);
   const posInt = (v: unknown, seed: number) =>
     typeof v === "number" && Number.isFinite(v) && v >= 1
       ? Math.trunc(v)

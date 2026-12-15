@@ -1,6 +1,6 @@
 "use client";
 
-// Manage › Partners (MESITA-5755; Pato, 2026-12-04, Genesis I5 and point 20):
+// People › Referrals (MESITA-5755; Pato, 2026-12-04, Genesis I5 and point 20):
 // "the list of partners, each code and its status, commissions paid, and the
 // switch to deactivate a code." One card row per partner, newest first; its
 // codes with status and expiry; its totals per currency; Show commissions
@@ -24,7 +24,7 @@ import {
   THead,
   Tr,
 } from "@/components/admin-ui";
-import { formatShortDate, money } from "@/lib/format";
+import { formatCountOf, formatShortDate, money } from "@/lib/format";
 import {
   deactivatePartnerCode,
   listPartners,
@@ -34,8 +34,6 @@ import {
   type PartnersData,
 } from "./actions";
 import { CODE_LABEL, commissionStatus, PURCHASE_LABEL, STRIPE_LABEL, withCodeDeactivated } from "./partners";
-
-const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 function Totals({ totals }: { totals: CurrencyTotals[] }) {
   if (totals.length === 0) return <span className="text-muted-foreground">No purchases yet</span>;
@@ -70,7 +68,7 @@ function CodeRow({ c, onDeactivate }: { c: AdminPartnerCode; onDeactivate: (c: A
         <Chip tone={s.tone}>{s.label}</Chip>
       </span>
       <span className="text-muted-foreground type-label">
-        {codeWhen(c)} · {count(c.purchases, "purchase", "purchases")}
+        {codeWhen(c)} · {formatCountOf(c.purchases, "purchase", "purchases")}
       </span>
       {c.status === "active" ? (
         <Button tone="danger-ghost" size="sm" className="w-fit sm:ml-auto" onClick={() => onDeactivate(c)}>
@@ -173,7 +171,7 @@ function PartnerRow({ p, onDeactivate }: { p: AdminPartner; onDeactivate: (c: Ad
         </ul>
       )}
       <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-start sm:gap-3">
-        <span className="text-muted-foreground shrink-0">{count(p.purchases, "purchase", "purchases")}</span>
+        <span className="text-muted-foreground shrink-0">{formatCountOf(p.purchases, "purchase", "purchases")}</span>
         <Totals totals={p.totals} />
       </div>
       <Button tone="secondary" size="sm" className="w-fit" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
@@ -228,7 +226,7 @@ export function PartnersClient({ initial, loadError }: { initial: PartnersData |
   return (
     <>
       {data.test_mode ? <Notice tone="info">Commissions shown are from Stripe test mode.</Notice> : null}
-      <SectionCard icon={<HandshakeIcon aria-hidden />} title="Codes and commissions" subtitle={count(n, "partner", "partners")}>
+      <SectionCard icon={<HandshakeIcon aria-hidden />} title="Codes and commissions" subtitle={formatCountOf(n, "partner", "partners")}>
         <div className="mt-4">
           {n === 0 ? (
             <EmptyState>There are no partners yet.</EmptyState>

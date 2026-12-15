@@ -1,6 +1,6 @@
 import { PageContainer, PageHeader } from "@/components/admin-ui";
 
-// Manage › Multiple Places — one flat page: Google Search · Mesita Search ·
+// Places › Multiple Places — one flat page: Google Search · Mesita Search ·
 // Create · Edit · Delete, over a list of Google Place IDs (MESITA-3942). Edit
 // holds Enrich, Update and the visibility writes. The one-place sibling is
 // Single Place (/manage-single), which runs the same actions on one place.
