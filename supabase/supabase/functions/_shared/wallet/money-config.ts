@@ -50,7 +50,8 @@ export function guestPayWindowFrom(raw: unknown): number {
 // ── The Pay Bill grace seconds (MESITA-5715) ────────────────────────────────
 // How long a side of a live ticket may be silent before the ticket ends as
 // that side leaving. Two keys of money_config, saved on Admin › Offers
-// (config-section-money.ts) and OBEYED by _shared/bills/pay-bill.ts: the
+// (config-section-money.ts) and OBEYED by _shared/bills/pay-bill-quiet.ts,
+// pay-bill-end.ts and pay-bill-sweep.ts: the
 // polls (pay_bill_seen's p_gone_seconds), the "Closes in about m:ss" line on
 // both screens and the settle cron's silent sweep all read payBillGraceFrom.
 
