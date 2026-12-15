@@ -13,7 +13,7 @@ import { mapRankLimit, resolveAreaLocation, selectMapPool } from "./area-pipelin
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";
-import { shuffleWeaves } from "./pipeline-signals.ts";
+import { shuffleWeaves } from "./pipeline-signals-weave.ts";
 
 const CENTER = { lat: 25.67, lng: -100.3 };
 const CARDS = "id,name,lat,lng";

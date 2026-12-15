@@ -15,7 +15,7 @@ import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";
 import { laneBatch, mixFor, recipeRow } from "../discovery/discovery-recipes.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { paymentLaneScore, paymentPoints } from "../discovery/pipeline-signals.ts";
+import { paymentLaneScore, paymentPoints } from "../discovery/pipeline-signals-score.ts";
 import { premierFactorOf, premierRankOf } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";

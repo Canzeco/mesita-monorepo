@@ -2,18 +2,7 @@
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import { growthWeight } from "./review-growth.ts";
 import {
-  googleStarsFactor,
   clearsPopularityFloor,
-  cutAndShuffle,
-  foursquareBoost,
-  googlePopularity,
-  offersMultiplier,
-  paymentLaneScore,
-  paymentPoints,
-  premierBoost,
-  rankModeForChip,
-  recipeScore,
-  timingMultiplier,
   descriptionSimilarity,
   popularity,
   POPULARITY_HALF_REVIEWS_DEFAULT,
@@ -24,6 +13,18 @@ import {
   proximityFromDistance,
   rootPopularity,
 } from "./pipeline-signals.ts";
+import {
+  googleStarsFactor,
+  foursquareBoost,
+  googlePopularity,
+  offersMultiplier,
+  paymentLaneScore,
+  paymentPoints,
+  premierBoost,
+  recipeScore,
+  timingMultiplier,
+} from "./pipeline-signals-score.ts";
+import { cutAndShuffle, rankModeForChip } from "./pipeline-signals-weave.ts";
 
 const K = POPULARITY_HALF_REVIEWS_DEFAULT;
 const D = 10;

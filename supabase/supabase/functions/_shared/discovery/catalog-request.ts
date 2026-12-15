@@ -4,7 +4,7 @@
 // EF validates before any read and the tests pin the 400s.
 
 import { decideNearby } from "../core/geo.ts";
-import { isRankMode, type RankMode } from "./pipeline-signals.ts";
+import { isRankMode, type RankMode } from "./pipeline-signals-weave.ts";
 
 export type LatLngPoint = { lat: number; lng: number };
 

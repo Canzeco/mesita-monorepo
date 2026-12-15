@@ -18,11 +18,7 @@ import {
   RECIPE_BOUNDS,
   RECIPE_ROWS,
 } from "./discovery-recipes.ts";
-import {
-  POPULARITY_ROOT_DEFAULT,
-  PROXIMITY_EXPONENT_DEFAULT,
-  PROXIMITY_HALF_KM_DEFAULT,
-} from "./pipeline-signals.ts";
+import { POPULARITY_ROOT_DEFAULT, PROXIMITY_EXPONENT_DEFAULT, PROXIMITY_HALF_KM_DEFAULT } from "./pipeline-signals.ts";
 
 const admin = await Deno.readTextFile(
   new URL("../../../../../apps/web-admin/src/app/(app)/filters-config/catalog.ts", import.meta.url),

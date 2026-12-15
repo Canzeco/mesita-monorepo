@@ -51,7 +51,7 @@ Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonu
 
 ## A new feed on every reload
 
-**The server stores no feed.** Every rank is computed fresh from the point and the live config, then shuffled with the request's seed (`shuffleWeaves`, `cutAtWeave` in `pipeline-signals.ts`):
+**The server stores no feed.** Every rank is computed fresh from the point and the live config, then shuffled with the request's seed (`shuffleWeaves`, `cutAtWeave` in `pipeline-signals-weave.ts`):
 
 1. Cut the order at 1,000 ids on a weave boundary (the first weave is always kept).
 2. **The first-screen pool** (`POOL_WEAVES`: 1 weave for `nearby`, which the phone asks, 3 for `popular`) puts places this guest has not been shown first, then the seen ones, each group shuffled by the feed's Temperature. The Pro and Max places rotate evenly among the pool's ad slots.

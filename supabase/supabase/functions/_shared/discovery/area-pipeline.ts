@@ -60,7 +60,7 @@ import {
   type LatLng,
   rankArea,
 } from "./area-score.ts";
-import { type RankMode, weaveLanes } from "./pipeline-signals.ts";
+import { type RankMode, weaveLanes } from "./pipeline-signals-weave.ts";
 import { FEEDS } from "./discovery-feeds.ts";
 import type { DiscoveryConfig } from "./discovery-config.ts";
 import {

@@ -16,13 +16,13 @@ Home and the Map order places by one product of six multipliers, the same formul
 - The score is a plain product, never clamped or normalized.
 - The Map's lanes have no Proximity: it counts as 1. A place with no coordinates, measured from a point, has Proximity 0.
 - **Buy Credits and Pay Bill** score **Premier × Payments × Proximity** and nothing else ([Lanes and feeds](lanes-and-feeds.md#the-two-payment-lanes)).
-- **SQL does the ranking**: `catalog_rank_lanes` for Home and `map_rank_lanes` for the Map, both STABLE and service-role only. TypeScript (`recipeScore` in `_shared/discovery/pipeline-signals.ts`) scores only the cards it returns, for their breakdown (`area`), and the Chat Agent's area read. `availability.fixtures.ts` and `timing-weights.test.ts` pin the TypeScript and SQL arithmetic together.
+- **SQL does the ranking**: `catalog_rank_lanes` for Home and `map_rank_lanes` for the Map, both STABLE and service-role only. TypeScript (`recipeScore` in `_shared/discovery/pipeline-signals-score.ts`) scores only the cards it returns, for their breakdown (`area`), and the Chat Agent's area read. `availability.fixtures.ts` and `timing-weights.test.ts` pin the TypeScript and SQL arithmetic together.
 
 ## Payments
 
 **Payments = (1 + payment points)^Payments exponent**, and 1 whenever the exponent is 0. Code, SQL and the stored config still say offers (`offersExp`, `offer_points`).
 
-- **Payment points** are 0 to 3, one for each thing the place sells: the Small voucher, the Big voucher, Bids. Nothing else counts (`paymentPoints` in `_shared/discovery/pipeline-signals.ts`; SQL `place_payment_points`).
+- **Payment points** are 0 to 3, one for each thing the place sells: the Small voucher, the Big voucher, Bids. Nothing else counts (`paymentPoints` in `_shared/discovery/pipeline-signals-score.ts`; SQL `place_payment_points`).
 - **A voucher counts** while it is on sale: its own switch on, and Mesita has not switched the place's vouchers off. **Bids count** while the launch flag `bids` is on, the place's Bids switch is on and its Stripe account can charge. While the flag is off no place earns the Bids point.
 - A place that sells nothing reads (1 + 0) = 1, so it keeps its score; selling one, two or three things multiplies it by 2, 3 or 4 to the exponent. At exponent 10 that is ×1,024, ×59,049 and ×1,048,576.
 - **Who reads it.** The Buy Credits and Pay Bill lists, where the operator sets the exponent (0 to 10). Home and Map lanes lock it at 0, so what a place sells never moves them; the SQL ranks skip the count when the exponent is 0.
