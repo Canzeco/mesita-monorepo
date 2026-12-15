@@ -59,7 +59,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 ## Other guest tables
 
 - `consumer_stripe_customers`: one Stripe customer per guest and Stripe mode, shared by saved cards, the Plan and Premier payments.
-- `consumer_bill_closures` and `consumer_suspensions`: when a guest's bill is closed at a place, `consumer_bill_closed()` records it; five closures at one place within 30 days (counted since the last reinstatement) suspend the whole account. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Security lists suspensions and `admin-consumer-reinstate` ends one.
+- `consumer_bill_closures` and `consumer_suspensions`: when a guest's bill is closed at a place, `consumer_bill_closed()` records it; five closures at one place within 30 days (counted since the last reinstatement) suspend the whole account. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Limits (`/security`) lists suspensions and `admin-consumer-reinstate` ends one.
 - `guest_suspensions` is a read-only view over `consumer_suspensions`, readable by `service_role` only, kept for old `consumer-web-*` functions that old phone builds still call; it goes when they are retired.
 
 ## Operators
