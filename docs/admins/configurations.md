@@ -27,14 +27,14 @@ The Configurations group holds the live settings the server reads, one page per 
 One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards, then the FAQs.
 
 - **Score overlay**: show each place's score numbers over its photo on the phone's Home. Off by default.
-- **Lanes**: one row per lane (the organic and Premier version of Nearby, Popular and Map, plus Pay and Credits), each with its batch size, half distance and score exponents. An organic lane's Premier exponent is locked at 0; Pay and Credits only have a batch size.
+- **Lanes**: one row per lane: Places and Map and City, each Organic and Inorganic, then Buy Credits and Pay Bill. Each row holds its batch size, half distance and score exponents. An Organic lane's Premier exponent is fixed at 0, the Map's lanes take no distance numbers, and only Buy Credits and Pay Bill have a Payments exponent; those two edit just Batch size, Half distance, Distance exponent, Premier exponent and Payments exponent. Nearby's and Popular's lanes are hidden while Home is one list; their stored numbers are kept.
 - **Timing periods**: read-only.
-- **Feeds**: how each feed weaves its two lanes, the gap between ads, Home's Temperature, and the Map's most pins and marks.
+- **Feeds**: how each feed weaves its two lanes, the gap between ads, the Premier multiplier, Home's Temperature, and the Map's most pins and marks.
 - **Map**: when the Search map reloads.
 - **Search bars**: the guest Search bar (Autocomplete and Text Search, locations, minimum Google and the popularity root) and the Admin & Business search, one Save for both.
 - **Social**: Home › Social's length and how a place's likes are ranked for the Home preview.
 
-Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `PipelineBoxes.tsx`, pinned by `actions.test.ts`), so two cards never overwrite each other. When the stamp moved only because another card saved, and this card's own settings still read as it loaded them, the card saves on the fresh stamp; a save also hands the stored values to the other cards. A stamp that is not an ISO timestamp answers 400. What each number means is in [Discovery](../discovery/README.md).
+Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `PipelineBoxes.tsx`, pinned by `actions.test.ts`; each card is its own file beside it, such as `LanesBox.tsx`), so two cards never overwrite each other. When the stamp moved only because another card saved, and this card's own settings still read as it loaded them, the card saves on the fresh stamp; a save also hands the stored values to the other cards. A stamp that is not an ISO timestamp answers 400. What each number means is in [Discovery](../discovery/README.md).
 
 ## Payments
 
