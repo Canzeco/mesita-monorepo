@@ -3,7 +3,7 @@
 // place's available credit. A place with no approved, live credit line has
 // sold nothing: it cannot issue credit yet, and the guest reads "No offers".
 // One pure rule for the place's offer read (vouchersOnSale, vouchers.ts) and
-// the list rows (vouchersFitRoom, business/payments.ts). A leaf: it imports
+// the list rows (vouchersFitRoom, business/payments-list-row.ts). A leaf: it imports
 // nothing, so both can read it without a cycle.
 
 /** Room under the place's Credits Limit: what guests hold now (money in

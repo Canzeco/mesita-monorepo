@@ -306,7 +306,7 @@ export async function readWallet(
   if (!placesRes.ok) return json({ ok: false, error: placesRes.error }, 500);
   const places = placesRes.places;
   if (settingsRes.error) console.error(`[consumer-wallet-get] settings read: ${settingsRes.error.message}`);
-  // via unknown: a template-string select widens `data` (as in payments.ts).
+  // via unknown: a template-string select widens `data` (as in payments-list-row.ts).
   const settingRows = ((settingsRes.error ? [] : settingsRes.data) ?? []) as unknown as Array<
     { place_id: string } & Partial<Record<PaymentKey, unknown>>
   >;

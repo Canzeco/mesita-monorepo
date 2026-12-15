@@ -1,9 +1,10 @@
 // Supabase Edge Function — business-payment-onboarding-start
 //
 // MESITA-3296: Business › Payments, "Connect Stripe". Creates the place's
-// Stripe Connect account if it has none (the posture is _shared/business/payments.ts:
-// the place is the merchant of record and pays Stripe, Stripe bears losses,
-// Mesita never holds the money) and answers a Stripe-hosted onboarding link.
+// Stripe Connect account if it has none (the posture is _shared/business/payments.ts's
+// header: the place is the merchant of record and pays Stripe, Stripe bears
+// losses, Mesita never holds the money; the create params are
+// _shared/business/payments-connect.ts) and answers a Stripe-hosted onboarding link.
 // Calling it again on an account still onboarding answers a fresh link. The
 // owner and Mesita staff only: the account is the place's own Stripe
 // relationship. Test mode until Pato flips PAYMENTS_STRIPE_MODE; agents never do.

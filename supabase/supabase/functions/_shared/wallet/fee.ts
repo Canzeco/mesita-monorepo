@@ -77,7 +77,7 @@ type FeePayer = "application" | "account";
 
 /** Who pays Stripe's processing fee on the accounts created today: the
  *  place. Pato, 2026-12-13 (MESITA-6768): Mesita pays it. That moves only
- *  with the account's controller (payments.ts CONNECT_CONTROLLER,
+ *  with the account's controller (payments-connect.ts CONNECT_CONTROLLER,
  *  fees.payer = application), which waits for the test-mode probe
  *  (scripts/stripe-fee-payer-probe.ts) to pass for a Mexican account; the
  *  payer can never change on an account once created. */

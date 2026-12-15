@@ -4,7 +4,7 @@ Every guest payment at a place is a direct charge on that place's own Stripe acc
 
 ## The charge
 
-A voucher purchase is a PaymentIntent created on the place's account with the `Stripe-Account` header (`_shared/wallet/voucher-card.ts`). A bill paid by card works the same way ([Pay bill](../pay-bill/README.md)). What the guest buys is described in [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+A voucher purchase is a PaymentIntent created on the place's account with the `Stripe-Account` header (`_shared/wallet/voucher-card.ts` for a saved card, `_shared/wallet/voucher-card-steps.ts` for Apple Pay and Google Pay). A bill paid by card works the same way ([Pay bill](../pay-bill/README.md)). What the guest buys is described in [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
 
 **The card.** A guest's saved card lives on Mesita's platform customer and is cloned onto the place's account for the charge. `consumer-cards-list` lists the saved cards and also answers `publishable_key`, Stripe's key for this mode (or null), so the phone can ask its wallet sheet whether Apple Pay or Google Pay works on the device (`isPlatformPaySupported`) before offering it.
 
