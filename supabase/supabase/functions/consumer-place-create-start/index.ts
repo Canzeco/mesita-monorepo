@@ -61,7 +61,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
 import { startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
-import { parsePlan } from "../_shared/places/place-create-payment.ts";
+import { parsePlan } from "../_shared/places/place-create-row.ts";
 
 serveJson("consumer-place-create-start", async (req) => {
   const ctx = await requireConsumerRequest(req);

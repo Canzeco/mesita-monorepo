@@ -11,7 +11,7 @@ import { signPayload } from "../wallet/connect-events.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CreatePlaceOutcome } from "../places/create-place.ts";
-import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-payment.ts";
+import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-row.ts";
 import type { RefillPurchase } from "./premier-purchase.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow } from "./premier-subscriptions.ts";
 import { handlePlatformEvent, type PlatformDeps, type PlatformEvent, receivePlatformEvent } from "./platform-events.ts";
