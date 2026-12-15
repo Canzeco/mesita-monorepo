@@ -1,9 +1,10 @@
 // MESITA-6064 (Genesis A6.5): refunds are Mesita staff's alone. The shared
-// refund flow behind admin-payment-refund is tested here, the partial and
-// concurrent cases included; the place-facing door is gone (refund-door.test.ts).
+// refund flow behind admin-payment-refund is tested here, with the options
+// that function passes, the concurrent and retried cases included; the
+// place-facing door is gone (refund-door.test.ts).
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { handleRefund, refuseSpentCredit } from "./refund-handler.ts";
+import { adminRefundReply, handleRefund, refuseSpentCredit } from "./refund-handler.ts";
 import type { PurchaseRow } from "./money-admin.ts";
 
 type Call = { fn: string; args?: unknown };
@@ -17,7 +18,9 @@ const PURCHASE: PurchaseRow = {
 };
 
 /** app_config and the wallet tables, every touch recorded. `refunded` is the
- *  purchase's stored refunded_cents: wallet_refund_purchase moves it up. */
+ *  purchase's stored refunded_cents: wallet_refund_purchase moves it up. The
+ *  guest still holds all the credit the purchase gave (22000), so
+ *  refuseSpentCredit lets the refund through. */
 function fakeAdmin(calls: Call[], moneyConfig: unknown = null, rowOver: Partial<PurchaseRow> = {}) {
   const state = { refunded: 0 };
   let attempts = 0;
@@ -30,12 +33,18 @@ function fakeAdmin(calls: Call[], moneyConfig: unknown = null, rowOver: Partial<
         select() {
           calls.push({ fn: `select:${table}` });
           const row = table === "app_config" ? { money_config: moneyConfig } : { ...PURCHASE, ...rowOver, refunded_cents: state.refunded };
+          // The basket read: this purchase alone on its PaymentIntent.
+          const rows = table === "wallet_entries"
+            ? [{ kind: "voucher", amount_cents: PURCHASE.amount_cents + PURCHASE.bonus_cents }]
+            : table === "wallet_payments"
+            ? []
+            : [row];
           const chain = {
             eq: () => chain,
+            in: () => chain,
             order: () => chain,
             maybeSingle: () => Promise.resolve({ data: row, error: null }),
-            // The basket read: this purchase alone on its PaymentIntent.
-            then: (ok: (v: { data: unknown; error: null }) => unknown) => Promise.resolve({ data: [row], error: null }).then(ok),
+            then: (ok: (v: { data: unknown; error: null }) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok),
           };
           return chain;
         },
@@ -58,6 +67,9 @@ function fakeAdmin(calls: Call[], moneyConfig: unknown = null, rowOver: Partial<
     },
     rpc(fn: string, args: Record<string, unknown>) {
       calls.push({ fn, args });
+      if (fn === "wallet_balance") {
+        return Promise.resolve({ data: [{ available_cents: PURCHASE.amount_cents + PURCHASE.bonus_cents, pending_cents: 0 }], error: null });
+      }
       if (fn === "wallet_refund_purchase") state.refunded = Math.max(state.refunded, Number(args.p_amount_refunded));
       if (fn === "wallet_refund_begin") {
         const key = `${args.p_purchase_id ?? args.p_payment_id}:${args.p_target_cents}`;
@@ -96,36 +108,37 @@ async function withStripe(fn: (stripeCalls: Array<{ url: string; key: string | n
   }
 }
 
-// ── MESITA-6199: a repeated partial refund cannot refund twice ──────────────
+// ── MESITA-6199: a repeated refund cannot refund twice ──────────────────────
 
-const staffPartial = (admin: SupabaseClient, amountCents: number) =>
-  handleRefund({ admin, actor: "staff-1" }, { kind: "purchase", id: PURCHASE.id }, {
-    placeId: PLACE,
-    amountCents,
-    stripeUpFront: false,
-    otherModeError: "That row belongs to the other Stripe mode",
-    refuse: () => Promise.resolve(null),
-    reply: (r) => Response.json(r, { status: r.ok ? 200 : r.code === "refund_failed" ? 502 : 409 }),
+/** admin-payment-refund's own call: the options its index.ts passes. */
+const adminRefund = (admin: SupabaseClient) =>
+  handleRefund({ admin, actor: "admin-1" }, { kind: "purchase", id: PURCHASE.id }, {
+    refuse: refuseSpentCredit(admin, "purchase"),
+    catchUnknownAs: "[admin-payment-refund]",
+    reply: adminRefundReply("purchase", PURCHASE.id, "admin-1"),
   });
 
-Deno.test("a double tap on one partial refund is one Stripe refund; the second is refund_in_progress", async () => {
+Deno.test("a double tap on one refund is one Stripe refund; the second is refund_in_progress", async () => {
   await withStripe(async (stripeCalls) => {
     const calls: Call[] = [];
     const { admin, state } = fakeAdmin(calls);
-    const answers = await Promise.all([staffPartial(admin, 5000), staffPartial(admin, 5000)]);
+    const answers = await Promise.all([adminRefund(admin), adminRefund(admin)]);
     const bodies = await Promise.all(answers.map((r) => r.json()));
     assertEquals(answers.map((r) => r.status).sort(), [200, 409]);
     assertEquals(bodies.map((b) => b.code ?? "ok").sort(), ["ok", "refund_in_progress"]);
     assertEquals(stripeCalls.length, 1);
-    assertEquals(stripeCalls[0].key, `refund:${PURCHASE.id}:5000:0`);
+    assertEquals(stripeCalls[0].key, `refund:${PURCHASE.id}:20000:0`);
     assertEquals(calls.filter((c) => c.fn === "wallet_refund_purchase").length, 1);
-    assertEquals(state.refunded, 5000);
+    assertEquals(state.refunded, 20000);
+    // The claim re-checks the spent credit under the guest's wallet lock (MESITA-6199).
+    assertEquals(calls.filter((c) => c.fn === "wallet_refund_begin").map((c) => (c.args as { p_check_spent: boolean }).p_check_spent), [true, true]);
 
-    // The same amount asked after it landed is a new target (10000): a new key.
-    const next = await staffPartial(admin, 5000);
-    assertEquals(next.status, 200);
-    assertEquals(stripeCalls.map((c) => c.key), [`refund:${PURCHASE.id}:5000:0`, `refund:${PURCHASE.id}:10000:0`]);
-    assertEquals(state.refunded, 10000);
+    // Asked again after it landed: nothing is left, and Stripe is not asked.
+    const next = await adminRefund(admin);
+    assertEquals(next.status, 409);
+    assertEquals((await next.json()).code, "nothing_to_refund");
+    assertEquals(stripeCalls.length, 1);
+    assertEquals(state.refunded, 20000);
   });
 });
 
@@ -145,12 +158,12 @@ Deno.test("a refund Stripe refused frees its target; the retry has a new key and
   }) as typeof fetch;
   try {
     const { admin } = fakeAdmin([]);
-    const failed = await staffPartial(admin, 5000);
+    const failed = await adminRefund(admin);
     assertEquals(failed.status, 502);
     assertEquals((await failed.json()).code, "refund_failed");
-    const retried = await staffPartial(admin, 5000);
+    const retried = await adminRefund(admin);
     assertEquals(retried.status, 200);
-    assertEquals(keys, [`refund:${PURCHASE.id}:5000:0`, `refund:${PURCHASE.id}:5000:1`]);
+    assertEquals(keys, [`refund:${PURCHASE.id}:20000:0`, `refund:${PURCHASE.id}:20000:1`]);
   } finally {
     globalThis.fetch = realFetch;
     for (const [k, v] of env) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
@@ -210,13 +223,7 @@ Deno.test("admin refund: the claim under the wallet lock refuses credit_spent to
       fn === "wallet_refund_begin"
         ? Promise.resolve({ data: { ok: false, code: "credit_spent", spent_cents: 700, currency: "mxn" }, error: null })
         : rpc(fn, args);
-    const res = await handleRefund({ admin, actor: "admin-1" }, { kind: "purchase", id: PURCHASE.id }, {
-      stripeUpFront: true,
-      otherModeError: "That row belongs to the other Stripe mode",
-      refuse: () => Promise.resolve(null),
-      holdSpentCredit: true,
-      reply: (r) => Response.json(r, { status: r.ok ? 200 : 409 }),
-    });
+    const res = await adminRefund(admin);
     assertEquals(res.status, 409);
     const body = await res.json();
     assertEquals([body.code, body.spent_cents, body.currency], ["credit_spent", 700, "mxn"]);
@@ -228,12 +235,7 @@ Deno.test("admin refund: a row of the other Stripe mode answers 409 not_configur
   await withStripe(async (stripeCalls) => {
     const calls: Call[] = [];
     const { admin } = fakeAdmin(calls, null, { livemode: true });
-    const res = await handleRefund({ admin, actor: "admin-1" }, { kind: "purchase", id: PURCHASE.id }, {
-      stripeUpFront: true,
-      otherModeError: "That row belongs to the other Stripe mode",
-      refuse: () => Promise.resolve(null),
-      reply: (r) => Response.json(r),
-    });
+    const res = await adminRefund(admin);
     assertEquals(res.status, 409);
     const body = await res.json();
     assertEquals([body.code, body.error], ["not_configured", "That row belongs to the other Stripe mode"]);
