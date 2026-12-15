@@ -9,8 +9,8 @@
 // The border stays as `border-transparent` so keyboard focus can darken it
 // without the control shifting a pixel.
 //
-//   [ ⌖ │ ⚲ Search places…      │ ✦ AI ]   ← SEARCH_BAR (BAR_LOCATE + SearchBar + BAR_ACTION)
-//   (▦ Menu) (All) (○ Coffee) …            ← CHIP + CHIP_ON / CHIP_OFF
+//   [ ⌖ │ ⚲ Search places…      │ ✦ AI ]   ← SEARCH_BAR (locate + SearchBar + Ask AI)
+//   (▦ Menu) (All) (○ Coffee) …            ← the chips
 //
 // 1.5 TO 1 (Pato, 2026-11-23, MESITA-4811: "1.5 and 1 is the best"): the
 // bar 48px, the chips 32px. LOCATE IS THE BAR'S LEFT END (Pato, MESITA-4814:
@@ -33,26 +33,9 @@ export const HEADER_ICON_STROKE = 2;
 /** The floating surface every header control shares: white, and
  *  `shadow-float`, Google Maps' lift (MESITA-2998: the one-off soft shadow
  *  before it barely read over a pale map). */
-export const FLOAT = "bg-card text-foreground shadow-float";
+const FLOAT = "bg-card text-foreground shadow-float";
 
 /** Search's bar on the map: a white floating pill holding locate, the
  *  query field and Ask AI (MESITA-4814). `overflow-hidden` clips both ends
  *  to the pill's round corners. */
 export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-[10px] md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;
-
-/** Locate, the bar's left end: the full 48px tall, a hairline after it. */
-export const BAR_LOCATE =
-  "border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center border-r pr-3 pl-4 outline-none transition-colors md:border-transparent";
-
-/** Ask AI, the bar's right end: the full 48px tall, a hairline before it. */
-export const BAR_ACTION = `border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center gap-1.5 border-l pr-5 pl-4 ${HEADER_TEXT} whitespace-nowrap outline-none transition-colors md:border-transparent`;
-
-/** EVERY CHIP ON THE MAP IS A PILL, Menu too (Pato, 2026-11-24, MESITA-4829:
- *  "make the menu rounded, not squared"; a rounded square since MESITA-4466). */
-export const CHIP = `flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 ${HEADER_TEXT} whitespace-nowrap transition outline-none focus-visible:border-foreground active:scale-[0.97] md:h-[34px] md:gap-1.5 md:text-[13px] md:shadow-none`;
-/** A dark border is invisible on the ink chip, and the nav's overflow clips
- *  an outer ring: the selected chip focuses with an inset ring. */
-export const CHIP_ON =
-  "border-primary bg-primary text-primary-foreground shadow-float focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground";
-/** An unpicked chip on the map: the floating white pill. */
-export const CHIP_OFF = `${FLOAT} border-transparent hover:bg-muted md:border-control-border md:bg-card`;

@@ -63,28 +63,3 @@ export function say(key: string, vars?: Vars, lng?: string): string {
   const text = fromFiles(key, vars, lng ?? "en");
   return text === undefined ? key : fill(text, vars);
 }
-
-/** A code-to-sentence map whose sentences live in the catalog under `ns`:
- *  `map.card_declined` reads `${ns}.card_declined` in the language of the
- *  moment it is read. A code the catalog lacks reads undefined, as a plain
- *  map's missing key does, so `MAP[code] ?? fallback` keeps working. For a
- *  line shown while a screen renders, read `sayCode(ns, code, lng)`. */
-export function sayMap(ns: string, codes: readonly string[]): Record<string, string> {
-  const map: Record<string, string> = {};
-  for (const code of codes) {
-    Object.defineProperty(map, code, { enumerable: true, get: () => say(`${ns}.${code}`) });
-  }
-  return map;
-}
-
-/** One code of a sayMap namespace in `lng`; undefined when the catalog has
- *  no sentence for it, as the map's missing key reads. */
-export function sayCode(ns: string, code: string | null | undefined, lng?: string): string | undefined {
-  if (!code || !canSay(`${ns}.${code}`)) return undefined;
-  return say(`${ns}.${code}`, undefined, lng);
-}
-
-/** Is there a sentence at `key`? */
-export function canSay(key: string): boolean {
-  return lookup(en, key) !== undefined;
-}

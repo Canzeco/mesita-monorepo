@@ -15,7 +15,7 @@ import { useInSlideOver } from "../overlay/SlideOverShell";
 // instead (overlay/SlideOverShell.tsx), so the rail and the dimmed feed stay
 // beside it. A place screen outside a slide-over (a pasted Contact address)
 // stays a full screen on a tablet too.
-export const PLACE_LAYER_CLASS =
+const PLACE_LAYER_CLASS =
   "guest-web bg-background fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:h-full lg:flex-1";
 
 const IN_SLIDE_OVER_CLASS = "md:static md:inset-auto md:z-auto md:h-full md:flex-1";

@@ -61,7 +61,7 @@ export function pinStrokeWeight(held: boolean): number {
   return held ? MAP_SELECTED_PIN_STROKE_WEIGHT : MAP_PIN_STROKE_WEIGHT;
 }
 
-export type PinGesture = "select" | "fly" | "open";
+type PinGesture = "select" | "fly" | "open";
 
 /**
  * THREE TAPS ON A PIN (Pato, MESITA-2488): the first selects (the pin turns

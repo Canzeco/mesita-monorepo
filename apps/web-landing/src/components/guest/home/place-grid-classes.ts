@@ -6,17 +6,6 @@
 // places land where the silhouettes stood. A plain module: a server loading
 // frame reads these strings too.
 
-/** HOME'S WIDE COLUMN (MESITA-6611): from md every block of Home (the
- *  header's two rows, the cards, the Your place · Referrals pair) sits in one
- *  column, at most 1360px, centred, 24px in at the sides (40px from lg), so
- *  they all share one left and one right edge. */
-export const WIDE_COLUMN = "mx-auto w-full max-w-[1360px] px-6 lg:px-10";
-
-/** The grid card's buttons (MESITA-6611's canvas): 44px round pills. Reserve
- *  · Discounts and Like · Share read it, and so do their silhouettes. The
- *  phone row and Search keep CARD_BUTTON_BOX. */
-export const GRID_BUTTON_BOX = "h-11 rounded-[10px]";
-
 /** The photo (never 4:3 here, MESITA-3675): 16px corners on the outer side
  *  only, stretched to the info box's height (a square, or taller when the
  *  facts need it, MESITA-3665). */
@@ -38,10 +27,6 @@ export const ROW_PHOTO =
 // hairline on the three outer sides, none where it meets the photo.
 export const ROW_INFO =
   "bg-card border-border relative flex min-w-0 flex-col gap-2 rounded-r-[12px] border border-l-0 p-2";
-
-/** Save · Share side by side, 8px apart. CardActions and the cards'
- *  loading silhouettes read this one string (MESITA-2701). */
-export const CARD_ACTIONS_ROW = "grid grid-cols-2 gap-2";
 
 /** A card button's box: 32px tall to the eye (MESITA-2652, MESITA-2661),
  *  the phone's corner 14 (radius lg). The buttons and their loading blocks read this one string

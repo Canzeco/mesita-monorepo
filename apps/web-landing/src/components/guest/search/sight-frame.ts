@@ -12,7 +12,7 @@
 // so a fixed share (0.38, MESITA-2672) drifted on every phone
 // height but one.
 
-export type SightFrame = {
+type SightFrame = {
   /** Share of the map's height above the window (the header and chips). */
   top: number;
   /** Share of the map's height at the window's foot (the rail's top). */
@@ -26,7 +26,7 @@ export type SightFrame = {
 
 /** Before the first measure: the old fixed sight, 0.38 = the middle of 0 →
  *  0.76, so a server render and the pure helpers' tests read as before. */
-export const DEFAULT_SIGHT_FRAME: SightFrame = {
+const DEFAULT_SIGHT_FRAME: SightFrame = {
   top: 0,
   bottom: 0.76,
   left: 0,

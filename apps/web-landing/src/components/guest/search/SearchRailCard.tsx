@@ -39,7 +39,7 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 /** Every map card's height, in px (MESITA-6319; 164 again with the four
  *  buttons, MESITA-6609). */
-export const MAP_CARD_MIN_H = "min-h-[164px]";
+const MAP_CARD_MIN_H = "min-h-[164px]";
 
 /** Photo 5, info 8. */
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";

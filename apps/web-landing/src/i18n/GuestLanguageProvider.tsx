@@ -25,7 +25,7 @@ import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import i18n from "./config";
 import { deviceLanguage, type AppLanguage } from "./language";
 
-export type GuestLanguage = {
+type GuestLanguage = {
   /** The language the guest web reads in now. */
   active: AppLanguage;
 };

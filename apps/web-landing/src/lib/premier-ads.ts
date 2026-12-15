@@ -12,7 +12,7 @@ const KEY = "mesita.premier-ad.v1";
 const reported = new Set<string>();
 
 /** True the first time this tab reports this place and kind (MESITA-4460). */
-export function rememberAd(
+function rememberAd(
   seen: string[],
   placeId: string,
   kind: "impression" | "tap",

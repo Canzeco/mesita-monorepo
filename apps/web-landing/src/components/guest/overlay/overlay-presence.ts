@@ -39,7 +39,7 @@ let openShells = 0;
 // Under prefers-reduced-motion the shells disable their CSS transitions, so
 // waiting the full exit duration would just be a dead-input window with a
 // delayed URL restore — exit immediately instead.
-export function overlayExitMs(): number {
+function overlayExitMs(): number {
   if (
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -57,7 +57,7 @@ export function overlayExitMs(): number {
 // stack while it is active, so the one opened last is the one on top.
 const escapeStack: object[] = [];
 
-export function useEscapeLayer(active: boolean, onClose: () => void) {
+function useEscapeLayer(active: boolean, onClose: () => void) {
   const latest = useRef(onClose);
   useEffect(() => {
     latest.current = onClose;

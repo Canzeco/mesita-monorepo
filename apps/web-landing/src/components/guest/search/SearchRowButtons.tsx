@@ -33,7 +33,7 @@ const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
 
 /** What a card may offer, on Home's rules. */
-export function searchRowOffers(place: Place): {
+function searchRowOffers(place: Place): {
   reservable: boolean;
   creditsPct: number | null;
 } {

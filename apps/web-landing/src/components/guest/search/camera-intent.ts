@@ -50,7 +50,7 @@ export type CameraIntent =
       bounds: { south: number; west: number; north: number; east: number };
     };
 
-export type CameraStep =
+type CameraStep =
   | { kind: "none" }
   | { kind: "pan"; lat: number; lng: number; zoom: number | null }
   | {
@@ -110,7 +110,7 @@ export function sameCamera(
  * it), so the bottom keeps the same margin as the top (0.38 under the
  * floating cards, 0.12 under the floating pills).
  */
-export const VIEW_INSETS = {
+const VIEW_INSETS = {
   top: 0.06,
   bottom: 0.06,
   left: 0.08,
@@ -120,7 +120,7 @@ export const VIEW_INSETS = {
 type Insets = { top: number; bottom: number; left: number; right: number };
 
 /** Is the target inside the part of the viewport the guest can see? */
-export function isTargetVisible(
+function isTargetVisible(
   view: ViewportBox,
   target: LatLng,
   insets: Insets = VIEW_INSETS,
@@ -294,7 +294,7 @@ function viewWidthDeg(box: ViewportBox): number {
  * How much of `from` (the last reload's screen) the camera has left: the
  * larger of a pan as a share of that view and a zoom that scales it.
  */
-export function cameraMovedShare(from: ViewportBox, to: ViewportBox): number {
+function cameraMovedShare(from: ViewportBox, to: ViewportBox): number {
   const fromH = from.north - from.south;
   const fromW = viewWidthDeg(from);
   if (!(fromH > 0) || !(fromW > 0)) return 1;

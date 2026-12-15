@@ -88,16 +88,6 @@ function patchMapFilters(partial: Partial<MapFilters>) {
   emit();
 }
 
-/** The Menu's pick (MESITA-4469): one family, or none for All.
- *  Unknown keys are dropped. An old session may still hold several; the
- *  next pick replaces them. */
-export function setMapFamilies(keys: readonly FamilyKey[]) {
-  patchMapFilters({
-    familyKeys: [...new Set(keys)].filter((k) => KNOWN_FAMILY_KEYS.has(k)),
-    special: null,
-  });
-}
-
 /** All Families: no family cut at all, the default (MESITA-2298). */
 export function clearMapFamilies() {
   patchMapFilters({ familyKeys: [], special: null });

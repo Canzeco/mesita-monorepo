@@ -14,14 +14,14 @@ import { getSightFrame } from "./sight-frame";
  *  middle of the measured clear window (sight-frame.ts), 0.38 before the
  *  first measure. The crosshair draws here, every viewport load is centred
  *  here, and a camera centre puts its target here. */
-export function sightY(): number {
+function sightY(): number {
   const f = getSightFrame();
   return (f.top + f.bottom) / 2;
 }
 
 /** The sight's share of the map's width from its left: the middle of what
  *  the floating panels leave (MESITA-6504); 0.5 with none. */
-export function sightX(): number {
+function sightX(): number {
   const f = getSightFrame();
   return (f.left + f.right) / 2;
 }
@@ -70,7 +70,7 @@ type Box = { south: number; west: number; north: number; east: number };
 
 /** The clear window's box (MESITA-3020): `box` less the strips the header
  *  and the card rail cover, Mercator-exact. */
-export function clearBox(box: Box): Box {
+function clearBox(box: Box): Box {
   const f = getSightFrame();
   const north = mercatorY(box.north);
   const span = north - mercatorY(box.south);
@@ -132,7 +132,7 @@ export function boxAtSight(
 /**
  * Camera center of a map viewport. west > east is the dateline wrap.
  */
-export function viewportCenter(box: {
+function viewportCenter(box: {
   south: number;
   west: number;
   north: number;

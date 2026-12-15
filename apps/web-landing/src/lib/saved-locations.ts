@@ -7,7 +7,7 @@
 export const DISTRITO_TEC_ID = "distrito-tec";
 export const DISTRITO_TEC_POINT = { lat: 25.6514, lng: -100.2895 } as const;
 
-export type SavedLocation = {
+type SavedLocation = {
   id: string;
   /** The display name. */
   name: string;
@@ -18,7 +18,7 @@ export type SavedLocation = {
   formattedAddress: string | null;
 };
 
-export function displayName(l: Pick<SavedLocation, "customName" | "suggestedName">): string {
+function displayName(l: Pick<SavedLocation, "customName" | "suggestedName">): string {
   return l.customName ?? l.suggestedName ?? "Saved location";
 }
 

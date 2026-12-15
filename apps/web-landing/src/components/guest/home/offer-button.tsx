@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
-
 import { PremierRosette, type OfferInput } from "@mesita/place-profile";
 import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
-import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { openAppDialog } from "../app/open-app-dialogs";
-import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
+import { CARD_BUTTON_BOX } from "./place-grid-classes";
 
 // THE CARD'S OFFER AND RESERVE ROW, imported from the old guest web's
 // consumer/offer-button.tsx for Home on mesita.ai (MESITA-6436) and brought
@@ -23,7 +19,7 @@ import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 
 /** The card's word is `home.card.discounts` (MESITA-6563 made it
  *  "Discounts", Pato 2026-12-10; MESITA-6579 gave it the visitor's language:
- *  "Descuentos", "Descontos"). PlaceBannerRow reads it with `t()`. The key
+ *  "Descuentos", "Descontos"). The search row (SearchRowButtons) reads it with `t()`. The key
  *  stays `prepay`. */
 type CardOfferBox = { key: "prepay"; pct: number; tone: string; voucher: string };
 
@@ -45,134 +41,6 @@ export function listCardReservable(place: {
   phone?: string | null;
 }): boolean {
   return place.reservations_enabled === true && (place.phone ?? "").trim() !== "";
-}
-
-/** Reserve and Discounts are black with white words on the guest web
- *  (MESITA-6918, Pato: "make the buttons for reserve and discount black"). */
-const INK_CELL = "bg-[#141414] text-white";
-
-/** One still cell: a mark and a word, centred, never wrapped; 3px inside. */
-const BANNER_CELL =
-  "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 transition hover:opacity-90 active:scale-[0.99]";
-
-/** The grid card's cell (MESITA-6611's canvas): 14px bold in a 44px pill. */
-const GRID_CELL =
-  "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-sm font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
-
-/** RESERVE | DISCOUNTS ON ONE ROW (MESITA-5348): two equal halves 8px
- *  apart. Red Reserve, green Discounts. BOTH cells always, in the same spot
- *  on every card, always live since MESITA-6738 (once: one the place did not offer was grey; never
- *  hidden (Pato: "if no reserve nor credits, put that button disabled";
- *  MESITA-6611 on the wide card, MESITA-6629 on the phone row).
- *  `size="grid"`: Home's wide card (MESITA-6611's canvas): 44px round pills,
- *  14px bold words, no marks; the gap comes from `className`. The default
- *  `card` is the phone row's: two cells share the row, so no icon marks
- *  (MESITA-5539); a live cell wears the small phone mark. */
-export function PlaceBannerRow({
-  name,
-  offers,
-  reservable,
-  className,
-  size = "card",
-}: {
-  name: string;
-  /** The place's offers, for the Discounts cell; absent = none. */
-  offers?: OfferInput | null;
-  reservable: boolean;
-  className?: string;
-  size?: "card" | "grid";
-}) {
-  const t = useT();
-  const box = cardOfferBoxes(offers)[0] ?? null;
-  const word = t("home.card.discounts");
-  if (size === "grid") return <GridOfferPair name={name} reservable={reservable} box={box} className={className} />;
-  const cell = cn(CARD_BUTTON_BOX, BANNER_CELL);
-  const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
-  return (
-    <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
-      {(
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.reserveInApp", { place: name })}
-          className={cn(cell, INK_CELL)}
-          data-tile-reserve
-          onClick={(event) => {
-            event.preventDefault();
-            openAppDialog("reserve", name);
-          }}
-        >
-          Reserve
-        </Link>
-      )}
-      {(
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
-          className={cn(cell, INK_CELL)}
-          data-tile-bonus
-          onClick={(event) => {
-            event.preventDefault();
-            openAppDialog("discounts", name);
-          }}
-          data-card-offer={box?.key}
-        >
-          <span className="truncate">{word}</span>
-        </Link>
-      )}
-    </div>
-  );
-}
-
-/** Home's wide card's Reserve | Discounts: both cells always (MESITA-6611),
- *  always in colour and live (MESITA-6738): the app says the rest. */
-function GridOfferPair({
-  name,
-  reservable,
-  box,
-  className,
-}: {
-  name: string;
-  reservable: boolean;
-  box: CardOfferBox | null;
-  className?: string;
-}) {
-  const t = useT();
-  const word = t("home.card.discounts");
-  const cell = cn(GRID_BUTTON_BOX, GRID_CELL);
-  const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
-  return (
-    <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
-      {(
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.reserveInApp", { place: name })}
-          className={cn(cell, INK_CELL)}
-          data-tile-reserve
-          onClick={(event) => {
-            event.preventDefault();
-            openAppDialog("reserve", name);
-          }}
-        >
-          Reserve
-        </Link>
-      )}
-      {(
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
-          className={cn(cell, INK_CELL)}
-          data-tile-bonus
-          onClick={(event) => {
-            event.preventDefault();
-            openAppDialog("discounts", name);
-          }}
-          data-card-offer={box?.key}
-        >
-          <span className="truncate">{word}</span>
-        </Link>
-      )}
-    </div>
-  );
 }
 
 /** A Premier place on a card: the gold pill at the photo's top-left, Like's

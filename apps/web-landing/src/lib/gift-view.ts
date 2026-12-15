@@ -18,7 +18,7 @@ export type GiftView =
 
 /** The download page, the only place Take leads (no deferred deep link,
  *  Pato 2026-12-08: the friend opens the link again after installing). */
-export const GIFT_TAKE_HREF = "/app";
+const GIFT_TAKE_HREF = "/app";
 
 export function giftView(preview: GiftPreviewResult | null | undefined): GiftView {
   const kind = preview?.kind;

@@ -9,7 +9,7 @@ import { routeHref, type GuestTab } from "./routes";
 // (shell/TopBar). App opens /app, the Consumers page with Get the app's QR;
 // the web never signs anyone in.
 
-export type NavItem = {
+type NavItem = {
   href: string;
   /** Lucide-shaped. */
   Icon: ComponentType<{ className?: string; strokeWidth?: number }>;

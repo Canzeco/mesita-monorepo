@@ -8,9 +8,9 @@
 // `process.env.NEXT_PUBLIC_*` must be read literally so Next inlines it into
 // the client bundle.
 
-export type StoreId = "appStore" | "playStore";
+type StoreId = "appStore" | "playStore";
 
-export type LiveStore = { id: StoreId; href: string };
+type LiveStore = { id: StoreId; href: string };
 
 const HOSTS: Record<StoreId, string> = {
   appStore: "apps.apple.com",
@@ -18,7 +18,7 @@ const HOSTS: Record<StoreId, string> = {
 };
 
 /** The value as a store address, or null: https and exactly that store's host. */
-export function storeUrl(id: StoreId, raw: string | undefined): string | null {
+function storeUrl(id: StoreId, raw: string | undefined): string | null {
   const value = raw?.trim();
   if (!value) return null;
   try {

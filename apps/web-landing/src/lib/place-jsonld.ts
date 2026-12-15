@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/site";
 // review: Google's stars are Google's data, not ours to restate.
 
 /** The raw consumer-place-get row's fields PlaceDetail does not carry. */
-export type PlaceJsonLdRow = {
+type PlaceJsonLdRow = {
   slug?: unknown;
   google_types?: unknown;
   hours?: unknown;
@@ -57,7 +57,7 @@ const KINDS: Array<[(t: string) => boolean, string]> = [
 ];
 
 /** The schema.org @type for Google's types; LocalBusiness when none fits. */
-export function placeSchemaType(googleTypes: unknown): string {
+function placeSchemaType(googleTypes: unknown): string {
   const types = Array.isArray(googleTypes)
     ? googleTypes.filter((t): t is string => typeof t === "string")
     : [];
@@ -92,7 +92,7 @@ function hhmm(v: unknown): string | null {
  *  OpeningHoursSpecification rows. A closed day has no row; a range that
  *  does not parse is dropped. An overnight range keeps closes < opens, which
  *  schema.org reads as closing the next day. */
-export function openingHours(hours: unknown): Array<Record<string, string>> {
+function openingHours(hours: unknown): Array<Record<string, string>> {
   if (!hours || typeof hours !== "object" || Array.isArray(hours)) return [];
   const h = hours as Record<string, unknown>;
   const out: Array<Record<string, string>> = [];

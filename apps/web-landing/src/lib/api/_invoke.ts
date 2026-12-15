@@ -13,7 +13,7 @@ import { anonymousGate, openApp } from "@/lib/anonymous";
 // EVERY FUNCTION RUNS NEXT TO THE DATABASE (MESITA-3021): the project lives in
 // us-west-2 (Oregon). The query parameter, not the `x-region` header, because
 // the functions' CORS allow-list does not name that header.
-export const FUNCTION_REGION = "us-west-2";
+const FUNCTION_REGION = "us-west-2";
 
 type EFResult<T> =
   ({ ok: true } & T) | { ok: false; error: string; code?: string | null };

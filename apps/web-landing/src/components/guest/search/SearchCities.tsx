@@ -20,7 +20,7 @@ import { useT } from "@/i18n/useT";
  *  icon … with the flag as background"): a circle the flag fills, a thin
  *  ring so a white flag still has an edge. The flag is the system's flag
  *  emoji, drawn larger than the circle and clipped. */
-export function CityFlag({
+function CityFlag({
   countryId,
   size = 36,
   className,
@@ -122,7 +122,7 @@ export function SearchCities({
 /** THE CITY MODAL (MESITA-6681, Pato: "make the countries box bigger, it
  *  must be a pop up modal"): the list, 720px wide with three columns of
  *  cities, centred over a dimmed window; a click outside or Escape closes. */
-export function CitiesModal({
+function CitiesModal({
   cityId,
   onPick,
   onClose,
@@ -148,7 +148,7 @@ export function CitiesModal({
  *  Home's city box (MESITA-6564): a tab per continent, each country a small
  *  heading in its colour over its cities (MESITA-6705: one grid, each city
  *  wearing its country's flag). */
-export function CitiesPanel({
+function CitiesPanel({
   cityId,
   onPick,
   className,
@@ -263,7 +263,7 @@ export function CitiesPanel({
 
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
  *  a rounded square in its country's colour holding the country's flag. */
-export function CityIcon({ country, size = 40 }: { country: Country; size?: number }) {
+function CityIcon({ country, size = 40 }: { country: Country; size?: number }) {
   // A round flag (MESITA-6739): the flag emoji blown up and clipped to a
   // circle, the country colour behind it where a system has no flag emoji.
   // No mark on top (MESITA-6744, Pato: "remove the stupid building icons").

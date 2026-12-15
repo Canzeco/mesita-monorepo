@@ -12,7 +12,7 @@
 
 import { VOUCHER_FEE_BPS } from "@/lib/platform-prices";
 
-export type VoucherSize = "small" | "big";
+type VoucherSize = "small" | "big";
 
 /** What the guest pays and the bonus on top, per size. */
 export const VOUCHERS: Record<

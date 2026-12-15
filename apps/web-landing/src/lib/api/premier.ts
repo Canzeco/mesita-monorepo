@@ -113,7 +113,7 @@ export async function checkPremierCode(client: SupabaseClient, placeId: string, 
   }
 }
 
-export type PremierStart =
+type PremierStart =
   | { kind: "checkout"; url: string }
   /** The referral code was refused: its sentence goes under the field. */
   | { kind: "code"; message: Sentence }

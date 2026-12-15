@@ -17,13 +17,13 @@ export const GIFT_PREVIEW_PAGE_TIMEOUT_MS = 5000;
  *  proxy's guest roots. ?v= is the design's version: chat apps keep an image by its address.
  *  A claimed gift's card has its own address (MESITA-4367), so no cache
  *  that kept the open card answers it. */
-export function giftCardImagePath(token: string, claimed = false): string {
+function giftCardImagePath(token: string, claimed = false): string {
   return `/og/gift/${encodeURIComponent(token)}.jpg?v=1${claimed ? "&claimed=1" : ""}`;
 }
 
 /** "From Patricio on Mesita. Get the app to take it." A claimed gift (MESITA-4367):
  *  "From Patricio on Mesita. Someone already took it." */
-export function giftDescription(senderName: string | null, claimed = false): string {
+function giftDescription(senderName: string | null, claimed = false): string {
   return `From ${senderName ?? "a friend"} on Mesita. ${claimed ? "Someone already took it." : "Get the app to take it."}`;
 }
 

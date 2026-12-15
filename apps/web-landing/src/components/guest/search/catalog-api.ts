@@ -23,7 +23,7 @@ export type MapBounds = {
   high: { lat: number; lng: number };
 };
 
-export type ViewportPlaces = {
+type ViewportPlaces = {
   places: Place[];
   /** Places n+1…m of this view (MESITA-3980): small dots, no card. */
   dots: MapDot[];
@@ -36,7 +36,7 @@ export type ViewportPlaces = {
 
 /** The EF's `dots`, kept only where id, lat and lng are real: a bad row
  *  draws no dot rather than one at 0,0. */
-export function readMapDots(raw: unknown): MapDot[] {
+function readMapDots(raw: unknown): MapDot[] {
   if (!Array.isArray(raw)) return [];
   const out: MapDot[] = [];
   for (const d of raw) {

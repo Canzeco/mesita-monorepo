@@ -23,7 +23,7 @@
 export type GuestTab = "create" | "home" | "search" | "app" | "business";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
-export type RouteKind = "tab" | "page" | "panel";
+type RouteKind = "tab" | "page" | "panel";
 
 type RouteRow<P extends string = string> = {
   /** Segments; `:name` takes any one segment. */
@@ -44,7 +44,7 @@ const row = <P extends string>(
   bar = true,
 ): RouteRow<P> => ({ pattern, tab, kind, parent, bar });
 
-export const ROUTE_MAP = {
+const ROUTE_MAP = {
   home: row("/", "home", "tab", null),
   search: row("/search", "search", "tab", null),
   // A place owns the whole phone screen (Back is the way out); on a desktop
@@ -67,7 +67,7 @@ export const ROUTE_MAP = {
   create: row("/add", "create", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
-export type RouteId = keyof typeof ROUTE_MAP;
+type RouteId = keyof typeof ROUTE_MAP;
 
 /** The address of a row with no params (a tab). */
 export function routeHref(id: RouteId): string {
@@ -81,7 +81,7 @@ const COMPILED = (Object.keys(ROUTE_MAP) as RouteId[]).map((id) => {
 
 /** The screen a pathname shows, or null (an unknown address). A fixed
  *  segment beats a `:param`. */
-export function routeFor(pathname: string): RouteId | null {
+function routeFor(pathname: string): RouteId | null {
   const parts = pathname.split(/[?#]/)[0]!.split("/").filter(Boolean);
   let best: { id: RouteId; fixed: number } | null = null;
   for (const c of COMPILED) {
@@ -116,35 +116,4 @@ export function barShowsOn(pathname: string): boolean {
 export function isAtRoute(pathname: string, root: string): boolean {
   const r = root.endsWith("/") ? root.slice(0, -1) : root;
   return pathname === r || pathname.startsWith(`${r}/`);
-}
-
-/** A Mesita row id (a place): the place routes take nothing else in their
- *  id segment. */
-export function isRouteId(id: string | null | undefined): id is string {
-  return (
-    typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-  );
-}
-
-// ─── WHO MAY OPEN A SCREEN ──────────────────────────────────────────────────
-// The web is anonymous only (MESITA-6431): every row above is open, and this
-// list is the one that says so. A row added later that needs the app stays
-// out of it.
-const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
-  "home",
-  "search",
-  "place",
-  "placeContact",
-  "placeMenu",
-  "app",
-  "business",
-  "create",
-]);
-
-/** Can a visitor without an account open this pathname? */
-export function isOpenToAnonymous(pathname: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const id = routeFor(path);
-  return id !== null && OPEN_ROUTES.has(id);
 }
