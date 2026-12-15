@@ -5,18 +5,11 @@
 // (MESITA-3057), the lanes merged and every weave shuffled (MESITA-5170). A fake
 // PostgREST builder and a fake rank stand in for the database.
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
-import {
-  CATALOG_ORDER_CAP,
-  catalogRankLanesArgs,
-  type CatalogRankRpc,
-  CatalogReadError,
-  mapRankLimit,
-  type PoolBuilder,
-  type PoolRow,
-  resolveAreaLocation,
-  selectCatalogPool,
-  selectMapPool,
-} from "./area-pipeline.ts";
+import { CATALOG_ORDER_CAP, selectCatalogPool } from "./catalog-pool.ts";
+import { catalogRankLanesArgs } from "./rank-lanes-sql.ts";
+import { type CatalogRankRpc, CatalogReadError, type PoolBuilder } from "./area-read.ts";
+import type { PoolRow } from "./area-pool-shape.ts";
+import { mapRankLimit, resolveAreaLocation, selectMapPool } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";

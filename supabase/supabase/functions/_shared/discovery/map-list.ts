@@ -12,13 +12,9 @@ import type { FamilyKey } from "../places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { loadDiscoveryConfig } from "./discovery-config.ts";
 import { DISCOVERY_READ_FAILED, NO_SCREEN_RADIUS_KM } from "./discovery-config.ts";
-import {
-  CatalogReadError,
-  type PoolBuilder,
-  type PoolRow,
-  screenRadiusKm,
-  selectMapPool,
-} from "./area-pipeline.ts";
+import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
+import type { PoolRow } from "./area-pool-shape.ts";
+import { screenRadiusKm, selectMapPool } from "./area-pipeline.ts";
 import {
   stripInternal,
   type PlaceProfileRow,

@@ -13,10 +13,8 @@ import {
   sourceProvides,
   sourcesFeedingSignal,
 } from "./discovery-surface.ts";
-import {
-  CATALOG_SCAN_PAGE,
-  SCREEN_RADIUS_KM_MIN,
-} from "./area-pipeline.ts";
+import { CATALOG_SCAN_PAGE } from "./area-read.ts";
+import { SCREEN_RADIUS_KM_MIN } from "./area-pipeline.ts";
 
 const root = new URL("../../../", import.meta.url);
 const text = (rel: string) => Deno.readTextFile(new URL(rel, root));
@@ -79,7 +77,12 @@ Deno.test("every gate pushdown names a source that provides the gate's field", (
 Deno.test("the call sites match the model", async () => {
   const name = await text("functions/_shared/discovery/name-pipeline.ts") +
     await text("functions/_shared/discovery/name-pipeline-google.ts");
-  const area = await text("functions/_shared/discovery/area-pipeline.ts");
+  const area = await text("functions/_shared/discovery/area-pipeline.ts") +
+    await text("functions/_shared/discovery/area-pool-shape.ts") +
+    await text("functions/_shared/discovery/area-read.ts") +
+    await text("functions/_shared/discovery/rank-lanes-sql.ts") +
+    await text("functions/_shared/discovery/catalog-pool.ts") +
+    await text("functions/_shared/discovery/area-chat.ts");
   const deep = await text("functions/_shared/discovery/deep-pipeline.ts");
   const map = await text("functions/consumer-places-list/index.ts") +
     await text("functions/_shared/discovery/map-list.ts");

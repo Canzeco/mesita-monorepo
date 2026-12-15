@@ -3,15 +3,14 @@ import {
   type AreaPoolDeps,
   catalogPageSize,
   parseAreaBounds,
-  type PoolRow,
   resolveAreaLocation,
   SCREEN_RADIUS_KM_MIN,
   screenRadiusKm,
-  mesitaPoolQuery,
-  availabilityOf,
-  rankMesitaPlaces,
   selectAreaPool,
 } from "./area-pipeline.ts";
+import { availabilityOf, type PoolRow } from "./area-pool-shape.ts";
+import { mesitaPoolQuery } from "./area-read.ts";
+import { rankMesitaPlaces } from "./area-chat.ts";
 import { DISCOVERY_DEFAULTS, type DiscoveryConfig } from "./discovery-config.ts";
 import { nearbyBbox } from "../core/geo.ts";
 
@@ -219,6 +218,11 @@ Deno.test("chat: the radius cut reads the exact distance, not the rounded one", 
 Deno.test("Area never embeds: no Area file calls an embedding or a vector signal", async () => {
   for (const file of [
     "./area-pipeline.ts",
+    "./area-pool-shape.ts",
+    "./area-read.ts",
+    "./rank-lanes-sql.ts",
+    "./catalog-pool.ts",
+    "./area-chat.ts",
     "./area-score.ts",
     "../../consumer-places-list/index.ts",
     "../../consumer-catalog-list/index.ts",
