@@ -1484,7 +1484,14 @@
     },
     "now": "Agora",
     "todayAt": "Hoje {{time}}",
-    "answer": "Responda"
+    "answer": "Responda",
+    "refund": {
+      "title": "Reembolso de {{amount}}",
+      "body": "{{place}} fechou. O Mesita devolve por transferência bancária o crédito que você tinha lá. Vamos entrar em contato para combinar.",
+      "paid": "{{place}} fechou. O Mesita devolveu por transferência bancária o crédito que você tinha lá.",
+      "ok": "OK",
+      "line": "O lugar fechou"
+    }
   },
   "place": {
     "photos": {
@@ -1518,7 +1525,13 @@
       "instagramSub": "Envie uma mensagem direta"
     },
     "report": {
-      "thanks": "Obrigado por avisar"
+      "thanks": "Obrigado por avisar",
+      "title": "Informar que fechou",
+      "sub": "Avise se este lugar fechou de vez",
+      "ask": "{{place}} fechou de vez?",
+      "askSub": "Verificamos cada aviso antes de mudar algo.",
+      "send": "Sim, fechou",
+      "failed": "Não foi possível enviar. Tente novamente."
     },
     "spoken": {
       "reserve": "Reservar uma mesa",

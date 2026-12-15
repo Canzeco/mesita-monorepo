@@ -30,6 +30,7 @@ const LABEL_KEY: Record<string, string> = {
   cashback: "tickets.entry.bonus",
   story: "tickets.entry.story",
   refund: "tickets.entry.refund",
+  closure: "tickets.entry.refund",
   gift_out: "tickets.entry.giftOut",
   gift_in: "tickets.entry.giftIn",
 };
@@ -242,7 +243,7 @@ function line(wallet: WalletRead, balance: WalletBalance, entry: WalletEntry, no
   const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
   const amount = moneyLabel(Math.abs(entry.amount_cents), cur);
   const gift = entry.gift_id ? wallet.gifts.find((row) => row.gift_id === entry.gift_id) : undefined;
-  const out = entry.kind === "gift_out" || entry.kind === "reversal";
+  const out = entry.kind === "gift_out" || entry.kind === "reversal" || (entry.kind === "closure" && entry.amount_cents < 0);
   const name =
     entry.kind === "reversal"
       ? i18n.t(entry.payment_id ? "tickets.credit.takenBack" : "tickets.entry.refund")

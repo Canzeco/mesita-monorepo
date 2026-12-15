@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { HEADER_BAND_HEIGHT } from "./chrome";
 
-/** THE PHONE'S MESITA HEADER (MESITA-6847, MESITA-6921): below md only, a
+/** THE PHONE'S MESITA HEADER (MESITA-6847, MESITA-6921): below lg only, a
  *  wine 56px band with white words: the white M on a faint white tile and
  *  the word Mesita (a link to Discover), centred, or at the left when the
  *  page puts its own control at the right (Discover: the city button).
@@ -20,7 +20,7 @@ export function PhoneMesitaHeader({
   return (
     <header
       className={cn(
-        "guest-web sticky top-0 z-40 flex shrink-0 items-center gap-3 bg-[#940543] pr-3 pl-4 text-white md:hidden",
+        "guest-web sticky top-0 z-40 flex shrink-0 items-center gap-3 bg-[#940543] pr-3 pl-4 text-white lg:hidden",
         // Centred (MESITA-6927); with a control at the right (Discover's
         // city), the mark stays left.
         children ? "justify-between" : "justify-center",

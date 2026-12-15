@@ -19,6 +19,9 @@
 // (MESITA-5724, PlaceActions.tsx), Close place and the Statement of what
 // it owes, guest by guest, with a CSV (MESITA-5735).
 //
+// Closures (MESITA-7097, ClosuresTab.tsx): reported places, closed places and
+// their refund tickets.
+//
 // The design pass (MESITA-5696): stacked rows below md, tables from md; each
 // line's state as a chip; the confirmation of a decision reads as success;
 // the page loads in bones (loading.tsx) and a failed read offers Reload.
@@ -46,6 +49,7 @@ import {
 import { formatDateTime, money } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
 import { AllPlacesTab } from "./AllPlacesTab";
+import { ClosuresTab } from "./ClosuresTab";
 import { detailsBody as lineDetails, meta } from "./CreditLineDetails";
 import { approveBlock, awaitingOwner, decisionLog, logText, noteRefusal, pct, source } from "./credit-lines-model";
 
@@ -60,7 +64,7 @@ export function CreditLinesClient({
 }: {
   initial: CreditLinesData | null;
   loadError: string | null;
-  initialTab: "lines" | "all";
+  initialTab: "lines" | "all" | "closures";
 }) {
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState(initialTab);
@@ -344,6 +348,7 @@ export function CreditLinesClient({
       <div className="flex flex-wrap items-center gap-2">
         <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit Lines</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
+        <ChoicePill active={tab === "closures"} onClick={() => setTab("closures")}>Closures</ChoicePill>
         {data.test_mode ? <Chip tone="warning">Test mode</Chip> : null}
       </div>
 
@@ -384,6 +389,8 @@ export function CreditLinesClient({
             </div>
           </SectionCard>
         </>
+      ) : tab === "closures" ? (
+        <ClosuresTab />
       ) : (
         <AllPlacesTab data={data} statementOf={statementOf} setStatementOf={setStatementOf} changed={changed} />
       )}

@@ -13,7 +13,8 @@ import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
 // Referrals · Consumers · Businesses (nav-items.ts). The web is browse-only and counts no
-// tap. Below md only: a tablet has the side bar (shell/SideBar).
+// tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
+// screen is narrow, bottom menu"); from lg it is the side bar (shell/SideBar).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();
@@ -30,14 +31,15 @@ export function BottomBar() {
   return (
     <nav
       aria-label={t("guest.nav.label")}
-      // A place owns the whole phone screen: the route map says where the
-      // bar shows.
-      hidden={!barShowsOn(pathname) || typing}
+      hidden={typing}
       className={cn(
         // Wine on the web (MESITA-6891, Pato 2026-12-14; the phone app's bar
         // stays white): white words, the lit item a white circle with a wine
         // icon.
-        "guest-web fixed border-t-[#940543] bg-[#940543] text-white inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
+        "guest-web fixed border-t-[#940543] bg-[#940543] text-white inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden",
+        // A place owns the whole phone screen (routes.ts says where the bar
+        // shows); from md it is a modal, so the bar stays under its dim.
+        !barShowsOn(pathname) && "max-md:hidden",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar

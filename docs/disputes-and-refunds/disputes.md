@@ -23,4 +23,4 @@ Only a lost dispute moves credit.
 
 ## What else blocks on a dispute
 
-A closed place's closure refund refuses a guest with an open dispute there (`dispute_open`): staff wait for Stripe ([The closure refund](../closure/closure-refund.md)).
+A closed place's refund ticket does not open while a dispute there holds credit (`dispute_open`): staff wait for the bank ([The refund ticket](../closure/refund-ticket.md)).

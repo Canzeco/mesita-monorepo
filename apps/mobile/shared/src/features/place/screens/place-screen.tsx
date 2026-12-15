@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -24,7 +24,7 @@ import { profileChannelStats, type ChannelStat } from "@/generated/shared/compon
 import { isPremierPlace } from "@/generated/shared/premier";
 import { toast } from "@/lib/toast";
 
-import { getPlaceDetail, isMesitaPlaceId } from "../api";
+import { getPlaceDetail, isMesitaPlaceId, reportPlaceClosed } from "../api";
 import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
 import { usePlaceMoney, useRecordView } from "../queries";
@@ -247,6 +247,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
       <MoreSheet
         open={moreOpen}
         placeId={place.id}
+        placeName={place.name}
         onClose={() => setMoreOpen(false)}
         onUpgrade={upgrade}
       />
@@ -412,9 +413,23 @@ function BoneLines({ widths }: { widths: `${number}%`[] }) {
 /** The dots' menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
  *  Upgrade opens Premier's Upgrade page (MESITA-6568, only with
  *  `onUpgrade`), Claim this business opens Mesita Business's claim page,
- *  Cancel closes. */
-function MoreSheet({ open, placeId, onClose, onUpgrade }: { open: boolean; placeId: string; onClose: () => void; onUpgrade?: () => void }) {
+ *  Report as closed asks once and tells Mesita (MESITA-7097), Cancel
+ *  closes. */
+function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boolean; placeId: string; placeName: string; onClose: () => void; onUpgrade?: () => void }) {
   const t = useT();
+  // Asked over the open sheet: an alert raised while the sheet closes is lost on iOS.
+  const report = () => {
+    Alert.alert(t("place.report.ask", { place: placeName }), t("place.report.askSub"), [
+      { text: t("place.claim.cancel"), style: "cancel" },
+      {
+        text: t("place.report.send"),
+        onPress: () => {
+          onClose();
+          void reportPlaceClosed(placeId).then(() => toast(t("place.report.thanks")), () => toast(t("place.report.failed")));
+        },
+      },
+    ]);
+  };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
@@ -458,6 +473,20 @@ function MoreSheet({ open, placeId, onClose, onUpgrade }: { open: boolean; place
               <Text role="small" tone="muted">{t("place.claim.sub")}</Text>
             </View>
             <Icon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={report}
+            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
+            testID="place-report-closed"
+          >
+            <View style={styles.sheetIcon}>
+              <Icon name="alert-circle" size={20} strokeWidth={2} />
+            </View>
+            <View style={styles.sheetWords}>
+              <Text role="strong">{t("place.report.title")}</Text>
+              <Text role="small" tone="muted">{t("place.report.sub")}</Text>
+            </View>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
             <Text role="strong" tone="onInk">{t("place.claim.cancel")}</Text>

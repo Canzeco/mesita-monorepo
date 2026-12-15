@@ -56,12 +56,12 @@ export function CreatePage() {
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState("");
   const token = useRef("");
-  // THE FIELD FOCUSES ITSELF FROM md ONLY (MESITA-6865, Pato: "sometimes the
-  // menu break"): on a phone a focused field reads as an open keyboard
+  // THE FIELD FOCUSES ITSELF FROM lg ONLY (MESITA-6865, Pato: "sometimes the
+  // menu break"): below lg a focused field reads as an open keyboard
   // (use-keyboard-open.ts), which hid the bottom bar on arrival.
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(min-width: 48rem)").matches) field.current?.focus();
+    if (window.matchMedia("(min-width: 64rem)").matches) field.current?.focus();
   }, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -150,7 +150,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] md:min-h-dvh md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-dvh md:justify-center"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -178,7 +178,7 @@ export function CreatePage() {
       {/* White lives here, not on <main>: .guest-web sets ink on its own
           element and wins there (MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-8 md:p-10 md:text-center lg:p-14">
+      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
         {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
             centred above the title from md. */}
         <div className="flex w-full justify-center">

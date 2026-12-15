@@ -1,6 +1,6 @@
 # Refunds
 
-Only Mesita staff refund, by hand, in full, and only credit the guest has not spent. There is no place-facing refund door and no guest request button. A refund always comes off the place's Stripe balance. The same ledger rule runs for a refund made in Admin, one the owner makes on their Stripe dashboard, and a lost dispute.
+Only Mesita staff refund, by hand, in full, and only credit the guest has not spent. There is no place-facing refund door and no guest request button. A card refund always comes off the place's Stripe balance. The same ledger rule runs for a refund made in Admin, one the owner makes on their Stripe dashboard, and a lost dispute.
 
 ## When staff return money
 
@@ -8,7 +8,7 @@ Four cases only, each decided by a person:
 
 1. Mesita's own error: a double charge, or a charge that gave no credit.
 2. Fraud or an unauthorised card.
-3. A place that closed for good: the closure refund, from its statement ([Closure](../closure/README.md)).
+3. A place that closed for good: its refund ticket, paid by bank transfer, never through Stripe ([The refund ticket](../closure/refund-ticket.md)).
 4. Where the law requires it.
 
 Nothing refunds automatically.
@@ -16,7 +16,7 @@ Nothing refunds automatically.
 ## Where staff refund
 
 - **Money issues.** A purchase or bill payment listed on Admin › Configurations › Payments › Money issues has **Refund** there ([Money issues](money-issues.md)). It calls `admin-payment-refund`, the only refund door, with `{ kind: "purchase" | "payment", id }`, and refunds in full.
-- **A closed place's statement.** Each guest row has Refund, which also covers a partly spent purchase ([The closure refund](../closure/closure-refund.md)).
+- **A closed place's refund ticket** pays whoever holds the credit, on Credit Lines › Closures. The rest of this page is about card refunds.
 
 An ordinary, healthy purchase appears on no Admin screen with a Refund button. The server would accept its id, but no screen sends one.
 
