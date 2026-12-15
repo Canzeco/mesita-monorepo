@@ -91,7 +91,7 @@ begin
   raise exception 'no second session can reach this database: %', v_err;
 end $$;
 
-select plan(8);
+select plan(9);
 
 -- ── The fixtures, committed ──
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -223,16 +223,20 @@ update s set r = pg_temp.race(pg_temp.pay(1, id), pg_temp.take(id)) where n = 1;
 select is((select pg_temp.said(r) from s where n = 1), 'accepted > paid waited', 'Pay in flight: Receive waits for it, then pays the bill');
 select is((select pg_temp.told(id) from s where n = 1), 'paid|1|12845|12345', 'the guest is told once: MX$128.45, MX$123.45 of it credits');
 
--- ── Receive in flight, Pay waits: one row ──
+-- ── Receive in flight before the guest paid: refused (MESITA-7096) ──
 update s set r = pg_temp.race(pg_temp.take(id), pg_temp.pay(2, id)) where n = 2;
-select is((select pg_temp.said(r) || ' ' || (r->'second'->>'status') from s where n = 2), 'ready > accepted waited closed',
-  'Receive in flight: Pay waits for it, then pays the bill');
-select is((select pg_temp.told(id) from s where n = 2), 'paid|1|12845|12345', 'the guest is told once');
+select is((select pg_temp.said(r) || ' ' || (r->'second'->>'status') from s where n = 2), 'not_accepted > accepted waited due',
+  'Receive in flight is refused: Pay waits for it, then holds the bill');
+select is((select pg_temp.told(id) from s where n = 2), 'accepted|0|-|-', 'nobody is told yet');
+update s set r = pg_temp.race(pg_temp.take(id), pg_temp.take(id)) where n = 2;
+select is((select pg_temp.told(id) from s where n = 2), 'paid|1|12845|12345', 'two Receives pay it once, and the guest is told once');
 
 -- ── Pay and Receive at the same moment, six bills ──
 create temp table f (n integer primary key, id uuid, r jsonb);
 insert into f (n, id) select g, pg_temp.sent(g) from generate_series(3, 8) g;
 update f set r = pg_temp.at_once(pg_temp.pay(n, id), pg_temp.take(id), n % 2 = 0);
+-- A Receive that got there first was refused: the waiter taps it now.
+select pg_temp.race(pg_temp.take(id), pg_temp.take(id)) from f;
 select is((select string_agg(distinct r->>'error', ' · ') from f), null, 'Pay and Receive at the same moment, six bills: no call fails');
 select is((select array_agg(distinct pg_temp.told(id)) from f), array['paid|1|12845|12345'],
   'every bill is paid once and its guest told once, to the cent');

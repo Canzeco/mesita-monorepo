@@ -75,9 +75,9 @@ create function pg_temp.receive(p_bill uuid, p_place uuid default '00000000-0000
 create temp table s (k text primary key, id uuid);
 grant all on s to public;
 
--- 1. Credits-only: accepted and live, not paid; the credit is held, not spent.
-insert into s select 'a', pg_temp.sent(1, 5000, 0);
-select is((select pg_temp.accept(id)->>'outcome' from s where k = 'a'), 'accepted', 'credits-only: the guest accepts');
+-- 1. Credit for the bill, a tip for the table: accepted and live, not paid; the credit is held, not spent.
+insert into s select 'a', pg_temp.sent(1, 5000, 500);
+select is((select pg_temp.accept(id)->>'outcome' from s where k = 'a'), 'accepted', 'credit and a tip: the guest accepts');
 select is((select pg_temp.state(id) from s where k = 'a'), 'accepted', 'live, waiting for the waiter');
 select is(pg_temp.spendable(), 17000, 'its credit is held while live');
 select is(pg_temp.paid_count(), 0, 'no visit while live');
@@ -97,8 +97,8 @@ select is(pg_temp.spendable(), 22000, 'ending frees the held credit, spending no
 select is((select public.pay_bill_end(id, 'waiter', '00000000-0000-4000-8000-000000024524', null)->>'outcome' from s where k = 'b'),
   'ended', 'the waiter at the other place ends theirs');
 
--- 4. Credits-only received: the credit is spent once, one visit.
-insert into s select 'c', pg_temp.sent(3, 4000, 0);
+-- 4. Received: the credit is spent once, one visit.
+insert into s select 'c', pg_temp.sent(3, 4000, 500);
 select is((select pg_temp.accept(id)->>'outcome' from s where k = 'c'), 'accepted', 'the guest accepts');
 select is((select pg_temp.receive(id, '00000000-0000-4000-8000-000000024524')->>'code' from s where k = 'c'), 'forbidden', 'another place cannot receive it');
 select is((select pg_temp.receive(id)->>'outcome' from s where k = 'c'), 'paid', 'the waiter''s Receive pays it');

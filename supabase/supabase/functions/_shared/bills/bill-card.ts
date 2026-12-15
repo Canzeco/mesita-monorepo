@@ -116,7 +116,7 @@ const ACCEPT_REFUSALS: Record<string, [number, string]> = {
 /** The rows and RPCs, behind one seam so the money tests use fakes. */
 export type BillCardStore = {
   /** pay_bill_accept_card's answer. */
-  accept(args: { billId: string; consumerId: string; version: number; tokenHash: string; account: string }): Promise<Record<string, unknown>>;
+  accept(args: { billId: string; consumerId: string; version: number; tokenHash: string; account: string; useCredits: boolean }): Promise<Record<string, unknown>>;
   /** Names `pi` on the open row (guarded: only while it names none, or
    *  already this one); true when the row names `pi` afterwards. */
   attachPi(paymentId: string, pi: string): Promise<boolean>;
@@ -150,6 +150,7 @@ export function billCardStore(admin: SupabaseClient): BillCardStore {
         p_version: a.version,
         p_token_hash: a.tokenHash,
         p_stripe_account: a.account,
+        p_use_credits: a.useCredits,
       }),
     async attachPi(paymentId, pi) {
       const { error } = await attachBillCardIntent(admin, paymentId, pi);
@@ -201,13 +202,15 @@ export type BillCardArgs = {
   /** money_config.collect_fee as the caller read it (fee.ts): on, the charge
    *  carries Mesita's stored fee to Mesita. Off today (MESITA-6768). */
   collectFee?: boolean;
+  /** The guest's credits switch (MESITA-7096): false charges the whole bill. */
+  useCredits?: boolean;
 };
 
 /** The guest's Pay by card, from the accept to Stripe's first answer. A
  *  thrown error is the door's 5xx: a row that names no PaymentIntent is
  *  released by the cron after 15 minutes; one that names it, by its PI. */
 export async function runBillCard(store: BillCardStore, stripe: StripeCall, args: BillCardArgs): Promise<BillCardOk | BillCardRefusal> {
-  const a = await store.accept({ billId: args.billId, consumerId: args.consumerId, version: args.version, tokenHash: args.tokenHash, account: args.account });
+  const a = await store.accept({ billId: args.billId, consumerId: args.consumerId, version: args.version, tokenHash: args.tokenHash, account: args.account, useCredits: args.useCredits !== false });
   if (a.ok !== true) {
     const code = typeof a.code === "string" ? a.code : "refused";
     const [status, error] = ACCEPT_REFUSALS[code] ?? [409, "That did not go through. Try again."];

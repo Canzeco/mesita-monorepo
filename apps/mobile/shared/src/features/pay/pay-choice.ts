@@ -89,8 +89,6 @@ export type CardOption =
 export type PayChoice = {
   /** "credits": nothing is left to pay, so there is no question. */
   ask: "credits" | "table" | "both";
-  /** The question is only about the tip: credits pay the whole bill. */
-  tipOnly: boolean;
   card: CardOption | null;
   chosen: PayPick | null;
   cents: number;
@@ -121,7 +119,7 @@ export function payChoice(input: {
 
   if (cents <= 0) {
     return {
-      ask: "credits", tipOnly: false, card: null, chosen: null, cents: 0, locked,
+      ask: "credits", card: null, chosen: null, cents: 0, locked,
       send: closed ? null : { tender: "credits" },
       button: i18n.t(input.prepayProcessing ? "pay.offer.processing" : "pay.choice.credits"),
       message: lost,
@@ -130,7 +128,7 @@ export function payChoice(input: {
 
   // Why no card can pay this bill, when the place takes cards at all.
   const tooSmall = bill.cardPay && cents < billCardMinCents(bill.currency);
-  const cardOpen = billCardCharge(bill) !== null && memory.cardOff === null && !bill.waiterReady;
+  const cardOpen = billCardCharge(bill) !== null && memory.cardOff === null;
   const card: CardOption | null = !cardOpen
     ? null
     : cards.state !== "read" ? { state: cards.state }
@@ -153,15 +151,13 @@ export function payChoice(input: {
   const key = refused ? (refused.code === "card_not_found" ? "pay.choice.cardGone" : billCardRefusalKey(refused.code)) : null;
   const refusedText = refused ? (key ? i18n.t(key) : (refused.line ?? i18n.t("pay.billCard.failed"))) : null;
   const message: PayChoice["message"] = lost
-    ?? (bill.waiterReady ? { at: "table", text: i18n.t("pay.choice.waiterTook") }
-      : refusedText ? { at: card?.state === "ready" ? "card" : "table", text: memory.cardOff && billCardGone(memory.cardOff) ? i18n.t("pay.choice.placeStopped") : refusedText }
+    ?? (refusedText ? { at: card?.state === "ready" ? "card" : "table", text: memory.cardOff && billCardGone(memory.cardOff) ? i18n.t("pay.choice.placeStopped") : refusedText }
       : tooSmall ? { at: "table", text: i18n.t("pay.billCard.minimum") }
       : null);
 
   const open = !closed && chosen !== null;
   return {
     ask: card ? "both" : "table",
-    tipOnly: bill.tipCents > 0 && quote.creditCents >= (bill.billCents ?? 0) && (bill.billCents ?? 0) > 0,
     card,
     chosen,
     cents,

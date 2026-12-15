@@ -24,7 +24,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **The fee invoice through Stripe Billing**: off 2026-12-01.
 - **The Credits Limit tiers** and Admin › Credits Limit: replaced by credit lines.
 - **A code, a name or an account per waiter**: gone 2026-12-02. The scan of the guest's QR is the waiter's key ([Pay bill](../pay-bill/README.md)).
-- **A per-place switch to skip "Is this your guest?"**: gone 2026-12-04. Every checkout asks.
+- **"Is this your guest?"**, the waiter's photo check, and its per-place switch: gone. The page shows the guest's first name and opens on the keypad.
 - **A Stripe Mexico platform** of Mesita's Mexican company: cancelled 2026-12-08. It reopens only if Pato reverses the US-platform model.
 
 ## Out of the MVP, may come back: the MX$10,000 +50% voucher

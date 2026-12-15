@@ -13,23 +13,17 @@
     "noBill": "No bill here",
     "scanAgain": "Scan the guest's QR again."
   },
-  "guest": {
-    "title": "Is this your guest?",
-    "anon": "A Mesita guest",
-    "noPhoto": "No photo, ask their name"
+  "bill": {
+    "title": "{{name}}'s bill"
   },
   "ended": {
-    "title": "Bill ended",
-    "notGuest": "You said this is not your guest. Nothing was sent.",
-    "plain": "Nothing was sent.",
-    "scanQr": "Scan your guest's QR.",
-    "nothingCharged": "Nothing was charged. The guest's credits are untouched.",
-    "nothingChargedTook": "Nothing was charged in Mesita. Give back what you took, or send the bill again.",
-    "took": "You took {{amount}}, give it back to the guest",
+    "title": "Checkout ended",
+    "nothingCharged": "Mesita charged nothing.",
+    "already": "Did {{name}} already pay you? Send the bill again and finish it.",
     "why": {
       "youCancelled": "You cancelled",
       "guestCancelled": "The guest cancelled",
-      "timeRanOut": "Time ran out",
+      "timeRanOut": "The 10 minutes ran out.",
       "guestLeft": "The guest left",
       "youLeft": "You left this screen",
       "notMine": "The guest said this isn't their bill",
@@ -61,7 +55,6 @@
   },
   "clock": {
     "left": "{{time}} left",
-    "lastMinute": "{{time}} left · finish before it ends",
     "ending": "Ending…",
     "endingCheck": "Ending… check your connection"
   },
@@ -72,29 +65,37 @@
     "quietNow": "{{name}}'s phone isn't answering · closing now"
   },
   "entry": {
-    "billAsk": "How much is the bill?",
-    "tipAsk": "Tip? Ask the guest",
-    "beforeTip": "Before tip",
-    "billTotal": "Bill {{bill}} · Total {{total}}",
     "tipHigh": "Tip is more than half the bill. Check it.",
-    "declined": "The guest declined {{amount}}. Fix it and send again.",
-    "declinedTook": "You took {{amount}}: give it back or collect the difference."
+    "wrong": "{{name}} says the amount is wrong",
+    "plusTip": "+ {{tip}} tip",
+    "noTip": "No tip",
+    "onBill": "Tip on {{bill}} · tap to change the bill"
+  },
+  "wait": {
+    "choosing": "{{name}} is choosing how to pay",
+    "choosingLine": "Nothing to collect yet.",
+    "notPaid": "Waiting for {{name}} to pay you",
+    "notPaidLine": "Once they pay you, they tap I paid.",
+    "card": "{{name}} is paying by card",
+    "cardLine": "Nothing to collect.",
+    "checking": "Checking the payment",
+    "checkingLine": "Don't collect it yet.",
+    "says": "{{name}} says they paid you",
+    "how": "Cash or card terminal"
   },
   "ticket": {
     "bill": "Bill",
     "tip": "Tip",
-    "credits": "Paid with credits",
-    "you": "You",
-    "waitingFor": "Waiting for {{name}}",
-    "collect": "Collect this, cash or card",
-    "nothing": "Nothing to collect",
-    "changed": "The bill changed. You took {{took}}; now it is {{due}}.",
-    "notDone": "Not done yet. Don't let {{name}} leave until they tap I paid.",
-    "checking": "Mesita is checking this payment. Don't take another one from the guest.",
-    "collectedAtTable": "Collected at the table",
-    "inProgress": "Payment in progress. This can take a few seconds.",
-    "paidByCard": "Paid by card",
-    "cardSay": "Paid by card · {{amount}}. Nothing to collect."
+    "credits": "Credits",
+    "card": "Card",
+    "atTable": "At the table"
+  },
+  "paid": {
+    "credits": "Paid with credits · collect nothing",
+    "card": "Paid by card · collect nothing",
+    "creditsCard": "Credits and card · collect nothing",
+    "table": "{{amount}} received",
+    "creditsTable": "{{credits}} credits · {{amount}} received"
   },
   "done": {
     "title": "All done",
@@ -130,7 +131,8 @@
     "refused": "That did not go through. Try again.",
     "pair_needed": "This phone isn't paired with this place. Ask the owner to pair it in Mesita Business › General › Waiter phones.",
     "pair_gone": "This pairing QR expired. Ask the owner for a new one.",
-    "already_used": "This pairing QR was already used. Ask the owner for a new one."
+    "already_used": "This pairing QR was already used. Ask the owner for a new one.",
+    "not_accepted": "The guest hasn't tapped I paid yet"
   },
   "home": {
     "line": "Scan a guest's Mesita QR to send their bill. You type the bill and the tip."

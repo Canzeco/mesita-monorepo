@@ -1,14 +1,13 @@
 // Supabase Edge Function — service-bill-get
 //
-// MESITA-4823 (waiter-led pay): the waiter's poll. The guest's photo and first
-// name (MESITA-4878: the waiter checks it is their guest), and what to collect
-// from the moment the bill is sent (MESITA-4889).
+// MESITA-4823 (waiter-led pay): the waiter's poll. The guest's first name, and
+// what to collect from the moment the bill is sent (MESITA-4889).
 //
 // Body: { bill_id, place_id, staff_token }
 // Response: { ok: true, bill: { id, state, version, currency, bill_cents, tip_cents,
 //             credit_cents, outside_bill_cents, outside_cents,
-//             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
-//             place: { id, name }, guest_photo, guest_name, server_time }
+//             expires_at, deadline_at, test_mode, tender, not_received, left_by, ended_by },
+//             place: { id, name }, guest_name, server_time }
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
 //   bill.topic (MESITA-5740): the bill's public Realtime topic
 //   bill:<channel_key> while the bill runs and the flag bill_realtime is on,
@@ -17,10 +16,10 @@
 //   the ticket catalog (in_progress | completed | cancelled) and, on a
 //   cancelled one, why (the catalog's VISIT_CANCEL_REASONS key); else null.
 //   `state` stays the handshake's step.
-//   guest_photo, guest_name (MESITA-5727): every checkout asks the waiter "Is
-//   this your guest?" with the guest's photo and first name before the bill;
-//   no place switch decides it (the switch is dropped, MESITA-5828). The age
-//   and sex are not sent.
+//   guest_name: the first name alone (MESITA-7096): the QR the guest shows is
+//   the check, so no photo, age or sex is sent.
+//   bill.not_received (MESITA-7096): the waiter tapped "Not yet" and the guest
+//   is paying again.
 //   away (MESITA-5940): { away: true } with the key is the waiter's screen
 //   leaving (a locked phone) with the bill live: the waiter is stamped seen and
 //   their silence excused for the lock allowance (pay_bill_away). Answers
@@ -60,19 +59,17 @@ serveJson("service-bill-get", async (req) => {
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter", grace);
     const [placeRes, guest, topic] = await Promise.all([
       readVoucherPlace(admin, bill.place_id),
-      admin.from("consumers").select("avatar_url, first_name").eq("id", bill.consumer_id).maybeSingle(),
+      admin.from("consumers").select("first_name").eq("id", bill.consumer_id).maybeSingle(),
       // MESITA-5740: the bill's Realtime topic while it runs and the flag is on.
       liveBillTopic(admin, bill, Date.now()),
     ]);
     if (!placeRes.ok) throw new Error(placeRes.error);
-    const g = guest.data as { avatar_url: string | null; first_name: string | null } | null;
-    const photo = g?.avatar_url ?? null;
+    const g = guest.data as { first_name: string | null } | null;
     return json({
       ok: true,
       server_time: new Date().toISOString(),
       bill: staffBillView(bill, Date.now(), grace, topic),
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
-      guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,
       guest_name: g?.first_name?.trim() || null,
     });
   } catch (err) {

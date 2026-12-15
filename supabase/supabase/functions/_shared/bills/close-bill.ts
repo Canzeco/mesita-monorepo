@@ -1,4 +1,4 @@
-// The waiter's side of the handshake: receive, unreceive, cancel
+// The waiter's side of a bill: receive, not_yet, cancel
 // (service-bill-close, MESITA-5448). The caller has checked the staff token
 // and that the bill is this place's.
 
@@ -54,7 +54,7 @@ export async function closeBillAction(
   const log = (outcome: unknown) =>
     console.log("[service-bill-close]", JSON.stringify({ bill_id: bill.id, place_id: staff.placeId, action: body.action, outcome }));
 
-  if (body.action === "receive" || body.action === "unreceive") {
+  if (body.action === "receive" || body.action === "not_yet") {
     const r = body.action === "receive"
       ? await callTabRpc(admin, "pay_bill_receive", {
         p_bill_id: bill.id,
@@ -62,7 +62,7 @@ export async function closeBillAction(
         p_version: body.version,
         p_key_hash: staff.keyHash,
       })
-      : await callTabRpc(admin, "pay_bill_unreceive", { p_bill_id: bill.id, p_place_id: staff.placeId });
+      : await callTabRpc(admin, "pay_bill_not_received", { p_bill_id: bill.id, p_place_id: staff.placeId, p_version: body.version });
     log(r.ok === true ? r.outcome : r.code);
     if (r.ok !== true) {
       const refusal = billRefusal(r);

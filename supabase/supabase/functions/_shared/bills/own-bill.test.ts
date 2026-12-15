@@ -41,7 +41,7 @@ const billRow = () => ({
   id: BILL, consumer_id: GUEST, place_id: PLACE, livemode: false, currency: "mxn", status: "sent", version: 1,
   bill_cents: 100000, tip_cents: 0, expires_at: new Date(Date.now() + 600_000).toISOString(),
   created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  received_version: null, took_cents: null, left_by: null, deadline_at: new Date(Date.now() + 600_000).toISOString(),
+  left_by: null, deadline_at: new Date(Date.now() + 600_000).toISOString(),
   ended_by: null, not_mine: false, quote: null, tender: null, credit_cents: null, cash_cents: null, card_cents: null,
   held_at: null, charging_at: null, paid_at: null, needs_review_at: null, ending_at: null, end_reason: null, ticket: null,
 });

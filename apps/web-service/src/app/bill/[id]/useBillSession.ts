@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { awayBill, type CancelWhy, closeBill, getBill, isRefused, keepBillDraft, keepBillStaff, readBillStaff, SCAN_NEEDED, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
-import { CANCEL_WAIT_MS, type Clock, clockOf, useEscape, useModalFocus, withinMs } from "@/components/TicketClock";
+import { CANCEL_WAIT_MS, type Clock, clockOf, withinMs } from "@/components/TicketClock";
 import { useT } from "@/i18n/I18nProvider";
 import { refusalText } from "@/i18n/words";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
@@ -26,16 +26,6 @@ export function useBillSession(billId: string) {
   // A bill that just changed is not received by a tap already on its way.
   const [armedAt, setArmedAt] = useState(0);
   const [now, setNow] = useState(0);
-  // The itemized bill stays behind Why until the waiter asks; Why is a modal
-  // over the whole page.
-  const [why, setWhy] = useState(false);
-  const whyClose = useRef<HTMLButtonElement>(null);
-  useModalFocus(why);
-  useEffect(() => {
-    if (why) whyClose.current?.focus();
-  }, [why]);
-  const closeWhy = useCallback(() => setWhy(false), []);
-  useEscape(closeWhy, why);
   const stamp = useRef("");
 
   // Another phone, a closed tab or a 403 scan_needed: a new key by the bill's
@@ -84,7 +74,7 @@ export function useBillSession(billId: string) {
       return setMisses((x) => x + 1);
     }
     setMisses(0);
-    const next = `${r.bill.state}:${r.bill.version}:${r.bill.waiter_ready === true}`;
+    const next = `${r.bill.state}:${r.bill.version}`;
     if (next !== stamp.current) {
       stamp.current = next;
       setArmedAt(Date.now() + 1000);
@@ -105,9 +95,9 @@ export function useBillSession(billId: string) {
   // THE GUEST WATCHES IT BEING TYPED: each change as a `typing` event on the
   // topic, and the digits kept as a draft.
   const liveTyping = live.typing;
-  const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
+  const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip", pct: number | null) => {
     liveTyping({ bill_cents, tip_cents, step });
-    if (bill_cents > 0) keepBillDraft(billId, { bill: bill_cents, tip: tip_cents });
+    if (bill_cents > 0) keepBillDraft(billId, { bill: bill_cents, tip: tip_cents, pct });
   }, [billId, liveTyping]);
   useEffect(() => {
     if (stopped) return;
@@ -197,7 +187,7 @@ export function useBillSession(billId: string) {
 
   return {
     read, gone, misses, editing, setEditing, busy, error, setError, cancelling, setCancelling,
-    clock, readAt, finished, setFinished, armedAt, now, why, setWhy, whyClose, live, onTyping,
+    clock, readAt, finished, setFinished, armedAt, now, live, onTyping,
     run, cancelTicket, keepTicket,
   };
 }

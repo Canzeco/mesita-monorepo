@@ -16,7 +16,7 @@ const before = "2026-12-04T11:50:00Z";
 const bill: BillRow = {
   id: "b", consumer_id: "c", place_id: "p", livemode: false, currency: "mxn", status: "sent", version: 1,
   bill_cents: 50000, tip_cents: 5000, expires_at: later, created_at: before, updated_at: before,
-  received_version: null, took_cents: null, left_by: null,
+  left_by: null,
   deadline_at: later, ended_by: null, not_mine: false, quote: null,
   tender: null, credit_cents: null, cash_cents: null, card_cents: null, held_at: null, charging_at: null,
   paid_at: null, needs_review_at: null, ending_at: null, end_reason: null, ticket: null,
@@ -201,4 +201,10 @@ Deno.test("MESITA-6165: receive passes the version on the waiter's screen, not t
   const { calls, admin } = fakeDb({ status: "accepted" });
   await quietly(() => closeBillAction(admin, { ...bill, status: "accepted", version: 3 }, staff, { action: "receive", version: 2 }));
   assertEquals(calls.map((c) => [c.fn, c.args.p_version, c.args.p_key_hash]), [["pay_bill_receive", 2, "k"]]);
+});
+
+Deno.test("MESITA-7096: Not yet calls pay_bill_not_received with the version on screen, and never receives (money)", async () => {
+  const { calls, admin } = fakeDb({ status: "accepted" });
+  await quietly(() => closeBillAction(admin, { ...bill, status: "accepted", version: 3 }, staff, { action: "not_yet", version: 2 }));
+  assertEquals(calls.map((c) => [c.fn, c.args.p_place_id, c.args.p_version]), [["pay_bill_not_received", "p", 2]]);
 });
