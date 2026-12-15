@@ -13,9 +13,9 @@
 //   max_guest_name_chars   the longest first or last name a guest saves
 //   instagram_photo_gap_minutes  the wait between two "Use my Instagram photo"
 //
-// The last five (MESITA-6925) were code constants on the profile edit paths;
+// The last five (MESITA-6925) are the profile edit paths' limits;
 // docs/edition/hand-edits.md lists every hand-edit rule and why the rest stay
-// in code. Each range's ceiling is the old constant: a setting only tightens.
+// in code. Each range below bounds what a save may set.
 //
 // A missing or bad key reads its default, so an empty blob means both checks
 // on. A settings read that fails reads the defaults too: the checks stay on.
@@ -51,7 +51,7 @@ export const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as con
 export const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max } as const;
 /** What the sign-up screen allows for a first name. */
 export const GUEST_NAME_CHARS = { min: 10, max: 60 } as const;
-/** Each copy is a paid read; once an hour was the rule (MESITA-5342). */
+/** Each copy is a paid read; the default is once an hour (MESITA-5342). */
 const INSTAGRAM_PHOTO_GAP_MINUTES = { min: 10, max: 1440 } as const;
 
 /** The ranges a save is refused by, sent with every answer of the section. */

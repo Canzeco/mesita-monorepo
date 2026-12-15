@@ -7,10 +7,8 @@
 //   CREATE runs 0, 1, 7, 8 — awaited inline, the front door.
 //   ENRICH runs 1–8 — sequential ticks, none awaits a nested run.
 //
-// ONE LADDER IS THE POINT. Create used to number itself 1–5 while Enrich
-// numbered itself 1–10, so `details` was function 3 to one caller and function
-// 2 to the other — two answers to "which function is this". The numbers are
-// the ladder's now, not the caller's, and a caller simply runs a subset.
+// ONE LADDER IS THE POINT. The numbers are the ladder's, not the caller's, so
+// "which function is this" has one answer, and a caller simply runs a subset.
 //
 // SEED IS 0 AND IS NEVER STAMPED. The row existing IS the seed, so 0 is the
 // persistence floor: a place reads 0 because it was seeded, not because it is
@@ -19,21 +17,20 @@
 // (`^S([0-9]{1,2}|X)$`) and always was — see the widening migration.
 //
 // PULSE IS NOT A STEP (MESITA-2027). Liveness is a SUBPROCESS OF
-// DETAILS, not a rung. Functions 1 and 2 never bought separate data — they
-// shared one `fetchGoogleBasics` call — so the old split bought a rung and no
-// information. Details now reads `businessStatus` off its own fetch, writes
+// DETAILS, not a rung: liveness and details share one `fetchGoogleBasics`
+// call, so a rung of its own would buy no information. Details reads
+// `businessStatus` off its own fetch, writes
 // `business_state`, and aborts before the cost ledger when the listing is
 // dead. Nothing is lost: the fact stays queryable as a COLUMN (which the
 // high-water never was), and Details' failure REASON distinguishes
-// "permanently closed" from "spine incomplete". MESITA-2028 renamed the
-// meter's machinery to Crenup, so `pulse` now names only that liveness
-// subprocess — and, in the event log, a retired key the walk ignores.
+// "permanently closed" from "spine incomplete". The meter is Crenup
+// (MESITA-2028); `pulse` names only that liveness subprocess — and, in the
+// event log, a retired key the walk ignores.
 //
-// MENU IS GONE (MESITA-2027). It had been a stub since the website content
-// crawl was retired — it always passed with "no menu source yet", which is a
-// rung reporting nothing. The menu is OPERATOR INPUT (`menu_pdf_url`,
-// `menus`, the console's MenusSection), so the Enricher no longer claims to
-// derive it. The menu DATA is untouched; only the claim went away.
+// MENU IS NOT A RUNG (MESITA-2027). The website is not crawled, so a menu
+// rung would report nothing. The menu is OPERATOR INPUT (`menu_pdf_url`,
+// `menus`, the console's MenusSection), and the Enricher does not claim to
+// derive it.
 //
 // REVIEWS SITS BESIDE SOCIAL (4, 5). Both are Apify gathers of third-party
 // content and they already run concurrently — the GMaps scrape depends only
@@ -151,13 +148,11 @@ const CRENUP_LABELS: Record<CrenupStep, string> = {
 /**
  * THE INDEX IS DERIVED, never written down (MESITA-1222).
  *
- * It used to be nine hand-typed literals sitting beside the array that already
- * defines the order, with nothing tying the two together. `crenupHighWater`
- * iterates the ARRAY and returns the META index, so a reorder that updated only
- * one of them would yield a high-water that skips or repeats a number — and the
- * S-number written to `place_enrichment_events` would drift from the function's
- * real position. PR #1072 reordered the array and renumbered by hand and got it
- * right; nothing would have caught it if it hadn't.
+ * Hand-typed literals beside the array that defines the order would tie
+ * nothing together: `crenupHighWater` iterates the ARRAY and returns the META
+ * index, so a reorder that updated only one of them would yield a high-water
+ * that skips or repeats a number — and the S-number written to
+ * `place_enrichment_events` would drift from the function's real position.
  *
  * The index is `i + 1`: the ladder counts 1-8 and 0 is SEED, the floor,
  * which is never stamped and so is not a member of the array.

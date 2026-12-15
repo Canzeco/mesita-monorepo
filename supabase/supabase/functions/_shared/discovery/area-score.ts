@@ -1,6 +1,6 @@
 // The gates and the score of the Map and Catalog pipelines (Area,
-// MESITA-2327, split in two by MESITA-2909; one pool since MESITA-2379;
-// points only since Territory was retired, MESITA-2500, MESITA-2603).
+// MESITA-2327, MESITA-2909; one pool, MESITA-2379; points only, MESITA-2500,
+// MESITA-2603).
 //
 // DISCOVERY RANKING v2 (MESITA-4454): one formula on every screen, the
 // numbers from a recipe row (`params.recipes`, discovery-config.ts):

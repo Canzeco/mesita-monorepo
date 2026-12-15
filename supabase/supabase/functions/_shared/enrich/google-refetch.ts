@@ -4,7 +4,7 @@
 // A wrong_number verdict is the one terminal sign that the number a1 dialed is
 // not this place's, and the trigger matrix buys only step 1 (`google`) for it:
 // link discovery never finds a phone, so nothing else could fix it. This runs
-// that step here, inline, where it used to seed the paused stage path:
+// that step here, inline:
 //
 //   1. the matrix row is on, the place has a Google Place ID, and no Enrich is
 //      in flight (that run reads Google itself, and a write now would void it);

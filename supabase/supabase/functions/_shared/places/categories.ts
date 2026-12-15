@@ -36,8 +36,8 @@ export async function fetchPlaceFamilies(
 /** One Google category and whether Mesita serves it (MESITA-2891). */
 export type GoogleCategory = { slug: string; label: string; enabled: boolean };
 
-// The Google categories Mesita allows (catalog_membership, the allow-list
-// since MESITA-4576). [] on error, like the reads above.
+// The Google categories Mesita allows (catalog_membership, the allow-list,
+// MESITA-4576). [] on error, like the reads above.
 export async function fetchGoogleCategories(
   admin: SupabaseClient,
 ): Promise<GoogleCategory[]> {

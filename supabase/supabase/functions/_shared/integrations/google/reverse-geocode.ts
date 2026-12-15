@@ -96,7 +96,7 @@ export function geocodeStatus(payload: unknown): string {
 }
 
 /** The Geocoding reverse URL for a snapped point: only the area levels
- *  (unchanged since MESITA-2466). */
+ *  (MESITA-2466). */
 export function reverseGeocodeUrl(p: { lat: number; lng: number }, key: string): string {
   const q = new URLSearchParams({ latlng: pointKey(p) });
   q.set("result_type", LEVELS.join("|"));

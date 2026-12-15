@@ -69,15 +69,15 @@ function isGoogleMapsUrl(url: string): boolean {
 // already claim: search engines, encyclopaedias, link-in-bio pages, and the
 // delivery aggregators Mesita has no column for. Anything matchChannel DOES
 // claim is excluded by derivation inside classifyLinks, never by being re-typed
-// here — the hand-typed list used to be the only guard and it had drifted: it
-// named opentable.com but not ubereats.com, so an Uber Eats store page
-// resolved as a place's official website and landed in `website_url` beside
-// the SAME store's `uber_eats_url` (MESITA-2030, observed in production).
+// here: a hand-typed list drifts (one named opentable.com but not
+// ubereats.com, so an Uber Eats store page resolved as a place's official
+// website and landed in `website_url` beside the SAME store's
+// `uber_eats_url`; MESITA-2030, observed in production).
 //
 // Matched on the BRAND LABEL anywhere in the host — the same shape
 // isRetiredSocialHost uses — so country TLDs and locale subdomains both land.
-// A plain suffix list does not: the first cut of this fix listed `rappi.com`
-// and sailed straight past `rappi.com.mx`, which is the host Mexico actually
+// A plain suffix list does not: `rappi.com` sails straight past
+// `rappi.com.mx`, which is the host Mexico actually
 // serves. Aggregators matchChannel already owns (ubereats, didi) are repeated
 // here deliberately: their country TLDs are exactly where that table's exact
 // `.com` rules run out.

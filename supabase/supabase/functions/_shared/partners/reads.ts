@@ -101,7 +101,7 @@ type PartnerCodeRow = {
 };
 
 /** What the partner reads about their code. ended_at is when a code that
- *  no longer works stopped working (its deactivation or its expiry). */
+ *  does not work stopped working (its deactivation or its expiry). */
 export type PartnerCodeView = {
   code: string;
   status: PartnerCodeStatus;
@@ -180,8 +180,8 @@ export async function readPartnerCodeView(
 // ── The purchases ──────────────────────────────────────────────────────────
 
 /** What a purchase was, in the console's words: creating a place (with a
- *  plan's year or not), a new Pro or Max year, an upgrade to Max, or a
- *  renewal. */
+ *  plan's year or not), a new Premier year (`pro`; `max` only on an old Max
+ *  year), an upgrade to Max (old rows only: Max is not sold), or a renewal. */
 type PartnerBought =
   | "place_create"
   | "pro"
@@ -197,7 +197,7 @@ export type PartnerPurchase = {
   bought: PartnerBought;
   /** The plan bought with it: the bundle with a place creation, the plan of
    *  a new year, an upgrade (always max) or a renewal; null for a place
-   *  bought alone or a purchase that can no longer be read. */
+   *  bought alone or a purchase that cannot be read. */
   plan: PartnerPlan | null;
   /** The place's public name; null when it cannot be read. */
   place_name: string | null;

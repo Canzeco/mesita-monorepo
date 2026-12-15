@@ -37,19 +37,19 @@ export type CatalogBody = {
   /** A picked city's circle, km (MESITA-6912): read only with
    *  `rankMode: "city"`. Home's two modes have no radius (MESITA-2909). */
   radiusKm?: unknown;
-  /** Sent by builds from before MESITA-2500; ignored, only logged. */
+  /** Sent by old builds (MESITA-2500); ignored, only logged. */
   bounds?: unknown;
-  /** Ignored since MESITA-2872: no Google stub comes back. */
+  /** Ignored (MESITA-2872): no Google stub comes back. */
   google?: boolean;
-  /** Ignored since MESITA-2417; no reviews minimum since MESITA-2721. */
+  /** Ignored (MESITA-2417); there is no reviews minimum (MESITA-2721). */
   minReviews?: unknown;
-  /** Ignored since MESITA-2398; every build sends unified. */
+  /** Ignored (MESITA-2398); every build sends unified. */
   unified?: unknown;
-  /** Ignored since MESITA-2516; `rankMode` is the guest's question. */
+  /** Ignored (MESITA-2516); `rankMode` is the guest's question. */
   prefer?: unknown;
   /** The family row's families (MESITA-2438); absent or empty = every family. */
   familyKeys?: unknown;
-  /** Ignored since MESITA-3058: every non-fill request is a rank. */
+  /** Ignored (MESITA-3058): every non-fill request is a rank. */
   ids?: unknown;
   /** Ids from an `order` whose cards Home wants (MESITA-3057). */
   fill?: unknown;

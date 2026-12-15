@@ -129,11 +129,11 @@ export function stepFailed(
 export async function reportCrenupSteps(
   admin: SupabaseClient,
   placeId: string,
-  //   7. THE KEY IS `StampableCrenupStep`, NOT `string`. A misspelled key used to
-  //      compile, write nothing, and cap the ladder at the rung before it — with
-  //      the run reporting success. `socail` for `social` pinned every place at
-  //      3 and nothing in the type system, the tests or CI said a word
-  //      (MESITA-1219). The unknown-key check below stays as the belt.
+  //   7. THE KEY IS `StampableCrenupStep`, NOT `string`: with `string` a
+  //      misspelled key compiles, writes nothing, and caps the ladder at the
+  //      rung before it — with the run reporting success (MESITA-1219:
+  //      `socail` for `social` pinned every place at 3). The unknown-key check
+  //      below stays as the belt.
   //   8. EMBEDDING IS FUNCTION 8. It stamps `S8` like every other function.
   //      Create also stamps it; the high-water stays at 1 until 2–7 land,
   //      because 8 cannot skip a gap.

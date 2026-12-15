@@ -118,9 +118,8 @@ export type LaneItem = {
   /** Mesita rows: the place's own catalog card (MESITA-2678), the one the
    *  wire sends for a Mesita row instead of any Google card. */
   mesitaCard?: Record<string, unknown>;
-  // `underFloor` (MESITA-2849) retired in MESITA-3086: the Area no longer
-  // hides a place under the floor, so a pick of one is card ONE like any
-  // other.
+  // No `underFloor` mark (MESITA-3086): the Area never hides a place under
+  // the floor, so a pick of one is card ONE like any other.
 };
 
 export function laneDedupeKeys(item: {

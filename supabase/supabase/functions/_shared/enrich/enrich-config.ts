@@ -86,7 +86,7 @@ export const ENRICH_DESCRIPTION_TARGET_WORDS = 250;
 export type EnrichConfig = {
   /** models_config.enricher.model: the one model every Enricher step runs. */
   enricherModel: string;
-  // The stored tier knobs (one tier, efficient, since MESITA-3966). They pick
+  // The stored tier knobs (one tier, efficient, MESITA-3966). They pick
   // no model; the Models page's enricher model does (MESITA-6529).
   synthesisQuality: string;
   visionQuality: string;

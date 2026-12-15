@@ -12,8 +12,8 @@
 //   expired    "This code has expired": past expires_at, unless it is less
 //              than the grace (25h) past and renews at the next daily roll
 //              (MESITA-5784, MESITA-5934)
-//   own_code   no longer answered: since MESITA-6698 (Pato, 2026-12-11) a
-//              partner may use their own code, for any place
+//   own_code   never answered: a partner may use their own code, for any
+//              place (MESITA-6698, Pato, 2026-12-11)
 //
 // Input loses its spaces and dashes (a code shows as XXXX-XXXX), its
 // characters are checked (ASCII letters and digits only), then it is
@@ -59,8 +59,8 @@ export const PARTNER_DISCOUNT_PERCENT = 20;
 export const PARTNER_COMMISSION_PERCENT = 50;
 
 /** The stored shape: 3 to 15 capital letters and digits (partner_codes.code's
- *  check; 3 since MESITA-6740). Codes made since MESITA-6740 are 3 to 6
- *  letters (CHOSEN_CODE_RE); older ones keep working. */
+ *  check, MESITA-6740). A new code is 3 to 6 letters (CHOSEN_CODE_RE);
+ *  longer ones made before keep working. */
 export const PARTNER_CODE_RE = /^[A-Z0-9]{3,15}$/;
 
 /** What a typed code may hold before it is upper-cased: ASCII letters and
@@ -178,7 +178,7 @@ export async function checkPartnerCode(
   if (expires <= now && !(inRenewalGrace(row, now) && await partnerCodeRenews(admin, row.code))) return { status: "expired" };
 
   // MESITA-6698 (Pato, 2026-12-11): an owner may use their own code. The
-  // check no longer refuses the code's partner paying, or paying for a place
+  // check never refuses the code's partner paying, or paying for a place
   // they own; `own_code` stays a word old clients know.
   return { status: "ok", code: row.code, discountPercent: PARTNER_DISCOUNT_PERCENT };
 }

@@ -1,10 +1,9 @@
 // Shared create-place core — THE CREATE RUN (docs/enrichment/ladder.md, MESITA-2027): one
 // run, synchronous, the front door.
 //
-// ONE LADDER, AND CREATE RUNS A SUBSET OF IT: 0, 1, 7, 8. Create used to
-// number itself 1–5 while Enrich numbered itself 1–10, so `details` was step 3
-// here and step 2 there — two answers to "which step is this". The numbers
-// belong to the ladder now (crenup-ladder.ts); a caller simply runs fewer.
+// ONE LADDER, AND CREATE RUNS A SUBSET OF IT: 0, 1, 7, 8. The numbers belong
+// to the ladder (crenup-ladder.ts), so "which step is this" has one answer; a
+// caller simply runs fewer.
 //
 //   0 seed        → dedupe on google_place_id, mint the paired rows
 //                   (content_state ready, enriched_at null).

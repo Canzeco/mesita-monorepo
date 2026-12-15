@@ -1,8 +1,8 @@
 // A failed run is not a profile write. Render sends this before the task
 // exits so a place does not stay enriching. The row changes only while it
 // is still generating: a finished write that already landed ready is left
-// alone. It goes back to ready, enriched or not: since MESITA-6926 Create
-// writes a door profile before the first build, so a never-built place still
+// alone. It goes back to ready, enriched or not: Create writes a door
+// profile (MESITA-6926) before the first build, so a never-built place still
 // has a profile to show, and a place still building is published.
 //
 // `closed: true` is the liveness halt (MESITA-2420): Google called the
@@ -34,7 +34,7 @@ export function closedListingPatch(now: string): {
   return { business_state: "CLOSED_PERMANENTLY", business_state_at: now };
 }
 
-/** null means the row is no longer enriching, so the stop writes nothing. */
+/** null means the row is not enriching, so the stop writes nothing. */
 export function contentStateAfterStop(row: {
   content_state: string | null;
   enriched_at: string | null;
