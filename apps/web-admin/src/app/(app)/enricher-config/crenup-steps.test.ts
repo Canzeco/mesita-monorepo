@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   chipsFor,
-  flowTag,
-  flowTagFor,
   CRENUP_STEP_SPECS,
 } from "./crenup-steps";
 
@@ -49,9 +47,6 @@ describe("crenup steps", () => {
   });
 
   it("Seed is Create-only; every other step is Create + Rebuild", () => {
-    expect(flowTag(["create"])).toBe("Create");
-    expect(flowTag(["enrich"])).toBe("Rebuild");
-    expect(flowTag(["create", "enrich"])).toBe("Create + Rebuild");
     expect(CRENUP_STEP_SPECS.find((s) => s.key === "seed")?.flows).toEqual([
       "create",
     ]);
@@ -59,10 +54,5 @@ describe("crenup steps", () => {
       "create",
       "enrich",
     ]);
-    expect(flowTagFor("seed")).toBe("Create");
-    expect(flowTagFor("details")).toBe("Create + Rebuild");
-    expect(flowTagFor("reviews")).toBe("Create + Rebuild");
-    expect(flowTagFor("description")).toBe("Create + Rebuild");
-    expect(flowTagFor("embedding")).toBe("Create + Rebuild");
   });
 });

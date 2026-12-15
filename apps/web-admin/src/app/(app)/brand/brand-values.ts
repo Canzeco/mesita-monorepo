@@ -16,7 +16,7 @@ import glossary from "../../../../../../assets/i18n/glossary.json";
 // glossary.json's actionNames, keyed by the action's brand.json key, as the
 // product nouns below are its productNouns (MESITA-5902): one file, which a
 // glossary-only commit rebuilds Admin for (apps/web-admin/vercel.json).
-export const ACTION_NAMES: Record<string, string> = glossary.actionNames;
+const ACTION_NAMES: Record<string, string> = glossary.actionNames;
 export const actionName = (token: string) => ACTION_NAMES[token.replace(/^--action-/, "")] ?? token;
 
 /** Every catalog status drawn in one colour, once per label, with the ticket type that holds it. */
@@ -38,7 +38,7 @@ export const SMALL_STEP = BRAND_TYPE_SCALE.find((s) => s.step === "sm") ?? BRAND
 export const BOLD = BRAND_TYPE_WEIGHTS.find((w) => w.name === "bold") ?? BRAND_TYPE_WEIGHTS[0];
 
 /** The ramp step a role points at ("pink.600" → the 600 row), from brand-data. */
-export function rampStepOf(token: string) {
+function rampStepOf(token: string) {
   const ref = BRAND_ROLES.find((r) => r.token === token)?.ref ?? "";
   const step = Number(ref.replace(/^pink\./, ""));
   return BRAND_PINK_RAMP.find((s) => s.step === step) ?? null;

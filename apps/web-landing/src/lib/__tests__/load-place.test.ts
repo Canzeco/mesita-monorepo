@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { EFError } = await import("@/lib/api/_invoke");
-const { loadPlaceOrLeave, readPlaceOnce } = await import("@/lib/load-place");
+const { loadPlaceOrLeave, readPlaceRecordOnce } = await import("@/lib/load-place");
 
 /** Where loadPlaceOrLeave sent the visitor, or the error it threw. */
 async function leaves(id: string): Promise<string> {
@@ -41,23 +41,23 @@ beforeEach(() => {
 describe("a place address that names no place", () => {
   it.each(["", "   ", "search", "Place", "google"])("%j goes Home without a read", async (id) => {
     expect(await leaves(id)).toBe("/");
-    expect(await readPlaceOnce(id)).toBeNull();
+    expect(await readPlaceRecordOnce(id)).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
   });
 
   it('"%zz" (a stray percent) is read as text and goes Home with the notice', async () => {
     expect(await leaves("%zz")).toBe("/?gone=%25zz");
-    expect(await readPlaceOnce("%zz")).toBeNull();
+    expect(await readPlaceRecordOnce("%zz")).toBeNull();
   });
 
   it("an unknown id (the function's 404) goes Home with the notice", async () => {
     expect(await leaves("no-such-place")).toBe("/?gone=no-such-place");
-    expect(await readPlaceOnce("no-such-place")).toBeNull();
+    expect(await readPlaceRecordOnce("no-such-place")).toBeNull();
     expect(invoke).toHaveBeenCalledWith({}, "consumer-place-get", { id: "no-such-place" }, "Place not found");
   });
 
   it("any other failure is not a gone place: it reaches the error screen", async () => {
     invoke.mockRejectedValue(new EFError("boom", { fn: "consumer-place-get", status: 500 }));
-    await expect(readPlaceOnce("a-500-place")).rejects.toThrow("boom");
+    await expect(readPlaceRecordOnce("a-500-place")).rejects.toThrow("boom");
   });
 });

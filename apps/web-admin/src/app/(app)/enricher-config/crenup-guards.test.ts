@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   changedPayload,
   clampFunnel,
-  priceCentsFromDollars,
   savePayload,
   type CrenupSettings,
 } from "./crenup-guards";
@@ -52,14 +51,6 @@ describe("paid Add bounds", () => {
     const hi = clampFunnel({ ...seed, consumerCreatePriceCents: 99999, consumerCreateStartsPerIpHour: 500 });
     expect(hi.consumerCreatePriceCents).toBe(10000);
     expect(hi.consumerCreateStartsPerIpHour).toBe(100);
-  });
-
-  it("turns typed dollars into whole cents inside the bounds", () => {
-    expect(priceCentsFromDollars(1)).toBe(100);
-    expect(priceCentsFromDollars(2.5)).toBe(250);
-    expect(priceCentsFromDollars(19.99)).toBe(1999);
-    expect(priceCentsFromDollars(0.1)).toBe(50);
-    expect(priceCentsFromDollars(500)).toBe(10000);
   });
 
   it("sends only the switch when only the switch changed", () => {

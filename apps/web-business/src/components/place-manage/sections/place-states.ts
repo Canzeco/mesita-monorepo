@@ -10,7 +10,6 @@ export {
   moneyPlaceStates,
   ownedChip,
   ownedState,
-  stripeState,
   PLACE_STATE_ROWS,
   type PlaceStateKey,
   type StripeState,

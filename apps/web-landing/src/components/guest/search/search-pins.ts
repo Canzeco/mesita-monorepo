@@ -2,7 +2,7 @@
 // web's search-pins.ts, f89818baa^; MESITA-6438). THE LAW (Pato, MESITA-2158,
 // MESITA-2925):
 //
-//   premier  amber  Mesita Premier — a paid tier, `boost_tier` 1..3
+//   premier  amber  Mesita Premier — a paid tier, `boost_tier` 1 or 2
 //   mesita   black  our own place that is not Premier
 //
 // FOUR COLOURS ON THE MAP AND NO MORE: amber is Premier, blue is the

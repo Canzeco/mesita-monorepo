@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PaymentAccount, PaymentSettings } from "@/lib/api/payments";
-import { moneyPlaceStates, ownedChip, ownedState, stripeState } from "./place-states";
+import { stripeState } from "@mesita/place-profile/lib/place-states";
+import { moneyPlaceStates, ownedChip, ownedState } from "./place-states";
 
 // Money gating (MESITA-3588): which Place States say a guest can pay, earn
 // or prepay here. Wrong here means an operator reads "On" where money

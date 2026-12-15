@@ -47,8 +47,6 @@ import {
   STATE_HEAD,
 } from "./find-table-classes";
 
-export type { RowNote };
-
 const rowNameId = (i: number) => `find-row-name-${i}`;
 
 const NO_IDS: ReadonlySet<string> = new Set();

@@ -28,7 +28,7 @@ export const REFUSED = new Set([
   "below_minimum",
 ]);
 
-export type T = ReturnType<typeof useT>;
+type T = ReturnType<typeof useT>;
 
 /** The visibility a level gives, in the guest Upgrade's words (MESITA-3910). */
 export function visibility(t: T, level: 0 | 1 | 2): string {

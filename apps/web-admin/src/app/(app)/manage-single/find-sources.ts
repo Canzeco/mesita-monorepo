@@ -20,11 +20,6 @@ function failed(err: unknown): { status: "error"; error: string } {
 
 /** The whole catalogue: never matched against a name (MESITA-2907), only
  *  how a held row learns its Mesita id and display name. */
-export async function loadCatalogSource(): Promise<SourceResult<PlaceHit[]>> {
-  const r = await loadCatalogueWithTotal();
-  return r.status === "ok" ? { status: "ok", data: r.data.places } : r;
-}
-
 export async function loadCatalogueWithTotal(): Promise<
   SourceResult<{ places: PlaceHit[]; total: number }>
 > {

@@ -11,8 +11,9 @@ import {
 } from "@/components/landing/solutions";
 
 // THE OLDER LANDING'S WORDS IN TWO LANGUAGES (MESITA-6456): English for
-// app/page.tsx, and Spanish (es-MX) for AboutBody, which no page draws now
-// (about-body.tsx). Portuguese reads English: there is no pt-BR text.
+// app/page.tsx, and Spanish (es-MX), which no page draws now (the About body
+// that rendered it went with /about's 308 to /business, MESITA-6614).
+// Portuguese reads English: there is no pt-BR text.
 //
 // The English is 🦚 Core's (MESITA-4994): change Core first, then the English
 // here, then the Spanish beside it. Product and plan names stay English in
