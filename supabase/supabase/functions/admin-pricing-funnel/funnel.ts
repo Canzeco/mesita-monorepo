@@ -15,8 +15,8 @@ const READ_CAP = 50_000;
 /** The most stuck flows and failed events listed (newest first). */
 export const LIST_LIMIT = 100;
 
-export const ADD_STEPS = ["add_started", "tier_shown", "checkout_started", "add_paid", "place_added", "add_abandoned"] as const;
-export const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "checkout_started", "upgrade_paid"] as const;
+const ADD_STEPS = ["add_started", "tier_shown", "checkout_started", "add_paid", "place_added", "add_abandoned"] as const;
+const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "checkout_started", "upgrade_paid"] as const;
 
 type Funnel = "add" | "upgrade";
 const STEPS: Record<Funnel, readonly string[]> = { add: ADD_STEPS, upgrade: UPGRADE_STEPS };
@@ -63,7 +63,7 @@ export type FailedEvent = {
  * (add_started, upgrade_started) is in the rows, which are the window's: a
  * flow started before the window is left out, its later steps too. Pure.
  */
-export function countFunnels(rows: FunnelRow[]): { add: FunnelCounts; upgrade: FunnelCounts; stuck: StuckFlow[] } {
+function countFunnels(rows: FunnelRow[]): { add: FunnelCounts; upgrade: FunnelCounts; stuck: StuckFlow[] } {
   const byFlow = new Map<string, Map<string, FunnelRow>>();
   for (const r of rows) {
     if (r.funnel !== "add" && r.funnel !== "upgrade") continue;
@@ -101,7 +101,7 @@ export function countFunnels(rows: FunnelRow[]): { add: FunnelCounts; upgrade: F
 }
 
 /** error_detail is ids as JSON text; anything else reads as null. Pure. */
-export function readDetail(raw: string | null): { detail: Record<string, unknown> | null; row_id: string | null } {
+function readDetail(raw: string | null): { detail: Record<string, unknown> | null; row_id: string | null } {
   if (!raw) return { detail: null, row_id: null };
   try {
     const v = JSON.parse(raw);

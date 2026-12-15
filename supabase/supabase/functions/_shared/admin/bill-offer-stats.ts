@@ -6,9 +6,9 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const WINDOW_DAYS = 30;
 /** A bill-offer purchase pays the bill it was bought at within this long
  *  (the bill's answer window is 15 minutes; a resent bill gets more). */
-export const BILL_MATCH_MS = 2 * 60 * 60 * 1000;
+const BILL_MATCH_MS = 2 * 60 * 60 * 1000;
 /** The re-tier line: under half the leftovers spent, Pato reviews the box. */
-export const REVIEW_BELOW_BPS = 5000;
+const REVIEW_BELOW_BPS = 5000;
 
 export type OfferEvent = { event: string; created_at: string; payload: Record<string, unknown> | null };
 export type OfferPurchase = {

@@ -39,13 +39,13 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
 ]);
 
 /** MESITA-4384: correlation ids are short; a longer one is cut. */
-export const ID_FIELDS = ["request_id", "purchase_id", "place_id", "bill_id"] as const;
-export const ID_MAX = 64;
+const ID_FIELDS = ["request_id", "purchase_id", "place_id", "bill_id"] as const;
+const ID_MAX = 64;
 
 /** MESITA-5145: the Pay Bill offer's events must name the place, the
  *  voucher and the bill (the stats count distinct bill_id). The field that
  *  is missing, or null. Pure. */
-export const BILL_OFFER_EVENTS: ReadonlySet<string> = new Set(["pay_bill_offer_shown", "pay_bill_offer_dismissed"]);
+const BILL_OFFER_EVENTS: ReadonlySet<string> = new Set(["pay_bill_offer_shown", "pay_bill_offer_dismissed"]);
 export function missingBillOfferField(event: string, payload: Record<string, unknown>): string | null {
   if (!BILL_OFFER_EVENTS.has(event)) return null;
   for (const f of ["place_id", "voucher", "bill_id"]) {
@@ -55,10 +55,10 @@ export function missingBillOfferField(event: string, payload: Record<string, unk
 }
 
 /** MESITA-6161: a stored payload is small; one over this many bytes of JSON is refused. */
-export const PAYLOAD_MAX_BYTES = 2048;
+const PAYLOAD_MAX_BYTES = 2048;
 
 /** A payload's string values are cut to this many characters. */
-export const PAYLOAD_STRING_MAX = 256;
+const PAYLOAD_STRING_MAX = 256;
 
 /** Whether the stored payload is over PAYLOAD_MAX_BYTES as JSON. Pure. */
 export function payloadTooBig(payload: Record<string, unknown>): boolean {

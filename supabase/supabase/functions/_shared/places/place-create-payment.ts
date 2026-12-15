@@ -137,15 +137,15 @@ export const CREATE_ATTEMPTS_MAX = 3;
 /** A `creating` row older than this is re-claimed by the cron (F9). */
 export const STUCK_CREATE_MS = 5 * 60_000;
 /** An open row that never got a session expires after this (F3). */
-export const SESSIONLESS_MS = 10 * 60_000;
+const SESSIONLESS_MS = 10 * 60_000;
 /** How long past its own expires_at a row whose session does not match is
  *  kept open before it is expired (MESITA-6184): Stripe has expired an open
  *  session by then, so nothing can be paid on it. */
-export const MISMATCH_GRACE_MS = 60 * 60_000;
+const MISMATCH_GRACE_MS = 60 * 60_000;
 /** Refund failures are logged as `refund_failed` from this count on. */
-export const REFUND_ALERT_AT = 3;
+const REFUND_ALERT_AT = 3;
 /** Plan grants that errored are logged as `plan_grant_failed` from this count on. */
-export const PLAN_GRANT_ALERT_AT = 3;
+const PLAN_GRANT_ALERT_AT = 3;
 /** A paused place (premier_add_days `unlisted`) may be listed again: the
  *  plan waits this long from the payment before its part is refunded
  *  (MESITA-5893). */
@@ -156,7 +156,7 @@ export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
 export type PlanTier = 0 | 1 | 2;
 export const PLAN_TIERS: readonly PlanTier[] = [0, 1];
 /** The option the checkout picks first (Genesis H1: Pro is the recommended one). */
-export const RECOMMENDED_PLAN: PlanTier = 1;
+const RECOMMENDED_PLAN: PlanTier = 1;
 
 export type PlaceCreateOption = {
   plan: PlanTier;
@@ -240,10 +240,10 @@ export function parsePlan(raw: unknown): PlanTier | null {
   return raw === 0 || raw === 1 ? raw : null;
 }
 
-export const PLAN_STATUSES = ["none", "pending", "granted", "refund_pending", "refunded", "disputed"] as const;
+const PLAN_STATUSES = ["none", "pending", "granted", "refund_pending", "refunded", "disputed"] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
-export const PLACE_CREATE_STATUSES = [
+const PLACE_CREATE_STATUSES = [
   "open",
   "paid",
   "creating",
@@ -257,7 +257,7 @@ export type PlaceCreateStatus = (typeof PLACE_CREATE_STATUSES)[number];
 
 export type RefundReason = "create_failed" | "already_exists" | "verdict_failed" | "not_listed";
 /** A refund nobody here started: made in Stripe's dashboard (MESITA-5672). */
-export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
+const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
 export type PlaceCreateRow = {
   id: string;
@@ -315,7 +315,7 @@ export type PlaceCreateRow = {
 /** A row whose plan is a yearly Stripe subscription (MESITA-6466). */
 export const isSubscriptionRow = (row: Pick<PlaceCreateRow, "plan_mode">): boolean => row.plan_mode === "subscription";
 
-export const ROW_COLUMNS =
+const ROW_COLUMNS =
   "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, plan_mode, stripe_subscription_id, anonymous";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
@@ -636,29 +636,29 @@ export function returnUrls(returnUrl: string, rowId: string): { success: string;
 
 /** Stripe's line, in the guest's words: "Create {name} on Mesita"
  *  (MESITA-6742, Pato: "word add was deprecated, now use Create"). */
-export function checkoutLineName(name: string | null): string {
+function checkoutLineName(name: string | null): string {
   const n = (name ?? "").trim();
   return (n ? `Create ${n} on Mesita` : "Create a place on Mesita").slice(0, 250);
 }
 
 /** The session's own expiry, fixed by the row so a retried create with the
  *  same idempotency key sends the same parameters. */
-export function sessionExpiresSec(row: Pick<PlaceCreateRow, "created_at">): number {
+function sessionExpiresSec(row: Pick<PlaceCreateRow, "created_at">): number {
   return Math.floor(Date.parse(row.created_at) / 1000) + CHECKOUT_TTL_SEC;
 }
 
-export const checkoutKey = (rowId: string) => `place-create-checkout-${rowId}`;
+const checkoutKey = (rowId: string) => `place-create-checkout-${rowId}`;
 export const refundKey = (rowId: string) => `place-create-refund-${rowId}`;
 /** MESITA-6577: the one-use coupon that takes a code's discount off a
  *  subscription add's first invoice. */
-export const couponKey = (rowId: string) => `place-create-coupon-${rowId}`;
+const couponKey = (rowId: string) => `place-create-coupon-${rowId}`;
 /** The plan's part only, after premier_add_days refused (MESITA-5712). */
 export const planRefundKey = (rowId: string) => `place-create-plan-refund-${rowId}`;
 /** premier_add_days's request id: the plan lands once per row. */
 export const planRequestId = (rowId: string) => `place_create:${rowId}`;
 
 /** Stripe's plan line: "Mesita Pro · Shows up higher · one year". */
-export function checkoutPlanLineName(tier: 1 | 2): string {
+function checkoutPlanLineName(tier: 1 | 2): string {
   return `${refillLabel(tier)} · ${refillPerk(tier)} · one year`;
 }
 
@@ -666,7 +666,7 @@ export function checkoutPlanLineName(tier: 1 | 2): string {
  *  a color or image or something"): Mesita's app icon, a PNG mesita.ai
  *  serves. Not the place's Google photo: Google wants its author shown next
  *  to it, and Stripe's line has no room for that. */
-export const PLACE_CREATE_CHECKOUT_IMAGE = "https://mesita.ai/apple-icon";
+const PLACE_CREATE_CHECKOUT_IMAGE = "https://mesita.ai/apple-icon";
 
 export function placeCreateCheckoutParams(args: {
   /** The payer's Stripe Customer; null for an anonymous add (MESITA-6612):
@@ -869,7 +869,7 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
   };
 }
 
-export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreateRow): Promise<SessionRead> {
+async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreateRow): Promise<SessionRead> {
   const id = row.checkout_session_id;
   if (!id) return { kind: "mismatch", why: "no_session" };
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(id)}`, { expand: ["payment_intent"] });
@@ -907,7 +907,7 @@ export async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: stri
 
 const nowIso = () => new Date().toISOString();
 
-export function markPaid(
+function markPaid(
   db: PlaceCreateDb,
   row: PlaceCreateRow,
   paid: { paymentIntent: string | null; charge: string | null; subscription?: string | null },
@@ -921,7 +921,7 @@ export function markPaid(
   });
 }
 
-export function expireOpen(db: PlaceCreateDb, row: PlaceCreateRow) {
+function expireOpen(db: PlaceCreateDb, row: PlaceCreateRow) {
   return db.move(row.id, { status: "open" }, { status: "expired" });
 }
 
@@ -932,7 +932,7 @@ export function claimCreate(db: PlaceCreateDb, row: PlaceCreateRow) {
 
 /** A `creating` row whose runner died: re-claimed once per stale window, the
  *  dead run counted as an attempt (F9). */
-export function reclaimStuck(db: PlaceCreateDb, row: PlaceCreateRow, nowMs: number) {
+function reclaimStuck(db: PlaceCreateDb, row: PlaceCreateRow, nowMs: number) {
   return db.move(
     row.id,
     {
@@ -1043,7 +1043,7 @@ export async function cancelOpen(
 
 /** A create outcome that may pass on a retry (Google 5xx/timeout, a DB
  *  hiccup, a slug race) vs a final one (the verdict, a dead listing). */
-export function isTemporaryCreateFailure(outcome: CreatePlaceOutcome): boolean {
+function isTemporaryCreateFailure(outcome: CreatePlaceOutcome): boolean {
   if (outcome.ok) return false;
   const { status } = outcome;
   if (status >= 500 || status === 429 || status === 408) return true;
@@ -1175,7 +1175,7 @@ async function startPlanAfterCreate(
 
 /** One step of a created row's plan: pending → the grant, refund_pending →
  *  the plan's refund. Any other row answers as it is. */
-export function advancePlan(
+function advancePlan(
   db: PlaceCreateDb,
   stripe: StripeCall,
   places: PlaceDeps,
@@ -1196,7 +1196,7 @@ export function advancePlan(
  *  any other refusal (archived, already a year queued), or `unlisted` past
  *  that wait, refunds the plan's part only. The place is never refunded
  *  here. */
-export async function grantPlan(
+async function grantPlan(
   db: PlaceCreateDb,
   stripe: StripeCall,
   places: PlaceDeps,
@@ -1261,7 +1261,7 @@ export async function grantPlan(
 }
 
 /** Stripe's idempotency keys of a subscription row's steps (MESITA-6466). */
-export const subscriptionPlaceKey = (rowId: string) => `place-create-sub-place-${rowId}`;
+const subscriptionPlaceKey = (rowId: string) => `place-create-sub-place-${rowId}`;
 export const subscriptionCancelKey = (rowId: string) => `place-create-sub-cancel-${rowId}`;
 
 /** A subscription row's plan, once its place exists (MESITA-6466): the
@@ -1333,7 +1333,7 @@ async function startSubscriptionPlan(
  *  already cancelled, gone) counts as done and is logged; any other failure
  *  answers false and the refund waits for the next pass. A row with no
  *  subscription answers true. */
-export async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
+async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
   const subId = row.stripe_subscription_id;
   if (!subId) return true;
   try {
@@ -1365,7 +1365,7 @@ export async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreate
  *  First (MESITA-5893), with `places`: when the plan's days stand after all
  *  (a grant landed after the refusal), refund_pending → granted and nothing
  *  is refunded; a failed look refunds nothing this pass. */
-export async function refundPlan(
+async function refundPlan(
   db: PlaceCreateDb,
   stripe: StripeCall,
   row: PlaceCreateRow,
@@ -1440,7 +1440,7 @@ export async function refundPlan(
 // ── Refunds ──────────────────────────────────────────────────────────────
 
 /** A Stripe failure worth retrying: rate limits, 5xx, the network. */
-export function isTemporaryStripeError(err: unknown): boolean {
+function isTemporaryStripeError(err: unknown): boolean {
   if (!(err instanceof StripeError)) return true;
   return err.httpStatus >= 500 || err.httpStatus === 429 || err.type === "api_error" ||
     err.code === "lock_timeout" || err.code === "rate_limit";
@@ -2207,7 +2207,7 @@ async function firstInvoiceCoupon(
 }
 
 /** The coupon's parameters, fixed by the row so a retry sends the same ones. Pure. */
-export function firstInvoiceCouponParams(row: Pick<PlaceCreateRow, "id" | "partner_code" | "discount_cents">): Record<string, unknown> {
+function firstInvoiceCouponParams(row: Pick<PlaceCreateRow, "id" | "partner_code" | "discount_cents">): Record<string, unknown> {
   return {
     amount_off: toStripeAmount(row.discount_cents ?? 0, PLACE_CREATE_CURRENCY),
     currency: PLACE_CREATE_CURRENCY,

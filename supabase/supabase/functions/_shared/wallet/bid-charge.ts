@@ -115,12 +115,12 @@ async function cancelQuietly(stripe: StripeCall, account: string, piId: string, 
 }
 
 /** The description a place reads on its Stripe dashboard. Pure. */
-export function bidChargeDescription(placeName: string | null): string {
+function bidChargeDescription(placeName: string | null): string {
   return `Bid for credits · ${placeName ?? "Mesita place"}`.slice(0, 250);
 }
 
 /** The PaymentIntent's metadata: the voucher settle paths' keys, plus the bid. Pure. */
-export function bidChargeMetadata(args: {
+function bidChargeMetadata(args: {
   purchaseId: string;
   bidId: string;
   placeId: string;
@@ -334,7 +334,7 @@ export type BidTimeoutOutcome = "settle" | "pending" | "released" | "declined";
 /** The decline code of a PaymentIntent the guest's card refused, or null
  *  when nothing on it says the card refused. A bank check (requires_action)
  *  the absent guest cannot pass is a card refusal, as on the press. Pure. */
-export function cardDeclineCode(pi: Record<string, unknown>): string | null {
+function cardDeclineCode(pi: Record<string, unknown>): string | null {
   const last = pi.last_payment_error as Record<string, unknown> | null | undefined;
   if (last && typeof last === "object" && last.type === "card_error") {
     return String(last.decline_code ?? last.code ?? "declined").slice(0, 48);

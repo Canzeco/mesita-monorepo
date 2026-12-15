@@ -128,7 +128,7 @@ export function enrichmentKnobs(cfg: KnobSource): EnrichmentKnobs {
 }
 
 /** The profile fields the Scout's message is built from. */
-export const SAVED_KEYS = [
+const SAVED_KEYS = [
   "google_name",
   "name",
   "category",
@@ -185,7 +185,7 @@ export type EnrichStart =
   | { ok: false; status: number; error: string; blocked?: "enriching" | "owned" };
 
 /** The answer when every place asked for has an owner (MESITA-3934). */
-export const OWNED_NOT_ENRICHED = "This place has an owner: Enrich runs only on places with no owner.";
+const OWNED_NOT_ENRICHED = "This place has an owner: Enrich runs only on places with no owner.";
 
 /** Places with a live owner (place_members role owner). Enrich never runs on
  *  them (Pato, MESITA-3934: "enrich must only run on not owned places"); the
@@ -204,7 +204,7 @@ export function ownedPlaceIds(
 export const FIRECRAWL_FLOOR = 100;
 
 /** Firecrawl credits Links spends on one place, about. */
-export const FIRECRAWL_PER_PLACE = 15;
+const FIRECRAWL_PER_PLACE = 15;
 
 /** Null when Firecrawl's balance may pay for a run, else why not. The floor
  *  is the larger of FIRECRAWL_FLOOR and what `places` places spend. */
@@ -253,7 +253,7 @@ export async function firecrawlCredits(
 }
 
 /** The answer when every place asked for is already enriching. */
-export const ALREADY_ENRICHING = "Already enriching.";
+const ALREADY_ENRICHING = "Already enriching.";
 
 /**
  * Every start claims each place: it marks a place enriching only when it is
@@ -276,7 +276,7 @@ export function splitClaims(
 
 /** Gives claimed places back after a start that failed: ready, and a place
  *  still building is published. A place no longer generating keeps its state. */
-export async function releaseClaims(admin: SupabaseClient, ids: readonly string[]): Promise<void> {
+async function releaseClaims(admin: SupabaseClient, ids: readonly string[]): Promise<void> {
   await Promise.all(ids.map(async (id) => {
     try {
       // content_state lives on places, enriched_at on place_enrichment: the

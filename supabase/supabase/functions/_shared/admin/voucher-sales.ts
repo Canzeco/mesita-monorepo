@@ -63,7 +63,7 @@ function add(t: SizeTotal, v: SoldVoucher): void {
 
 /** Weeks are Mexico City weeks: the team reads Monday to Sunday as the
  *  restaurants live it, so a Sunday-night sale never reads as next week's. */
-export const SALES_TIME_ZONE = "America/Mexico_City";
+const SALES_TIME_ZONE = "America/Mexico_City";
 
 const partsFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: SALES_TIME_ZONE,

@@ -182,7 +182,7 @@ export function readFieldPins(enrichmentSources: unknown): FieldPins {
  * hours, phone and links an owner saved stay theirs against every Enrich and
  * Google Update. Only the other sources' pins run out.
  */
-export const NEVER_EXPIRES = "9999-12-31T00:00:00.000Z";
+const NEVER_EXPIRES = "9999-12-31T00:00:00.000Z";
 
 /** The fields still pinned at `now` — an expired pin is not a pin, except an owner's. */
 export function activeFieldPins(pins: FieldPins, now = new Date()): FieldPins {

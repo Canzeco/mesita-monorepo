@@ -62,7 +62,7 @@ export async function saveCode(admin: SupabaseClient, placeId: string, code: str
 
 /** Removes the place's saved code; nothing already paid changes. Throws on
  *  a failed write. */
-export async function removeSavedCode(admin: SupabaseClient, placeId: string): Promise<void> {
+async function removeSavedCode(admin: SupabaseClient, placeId: string): Promise<void> {
   const { error } = await admin.from("place_partner_codes").delete().eq("place_id", placeId);
   if (error) throw new Error(`place_partner_codes: ${error.message}`);
 }

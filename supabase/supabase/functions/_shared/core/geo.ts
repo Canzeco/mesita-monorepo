@@ -25,7 +25,7 @@ export function haversineKm(
 // we widen the lng span proportionally. The cos floor (0.1) keeps the math
 // finite at very high latitudes — Mesita doesn't operate there but cheap to
 // be defensive.
-export function radiusBoundingBox(
+function radiusBoundingBox(
   lat: number,
   radiusKm: number,
 ): { latDelta: number; lngDelta: number } {
@@ -36,7 +36,7 @@ export function radiusBoundingBox(
 
 /** Search map default: big enough that a city camera never yields 4 pins. */
 export const NEARBY_DEFAULT_RADIUS_KM = 500;
-export const NEARBY_MAX_RADIUS_KM = 2000;
+const NEARBY_MAX_RADIUS_KM = 2000;
 
 export type GeoBbox = {
   south: number;

@@ -27,7 +27,6 @@ import { moneyLabel } from "../core/money-label.ts";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
 
 export type EmailLanguage = "en" | "es-MX" | "pt-BR";
-export type DecisionAction = "approve" | "reject";
 
 /** The fields of a decided line the email reads. */
 export type DecidedLine = {
@@ -95,7 +94,7 @@ export const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<Ema
 
 /** The email for a decided line, or null when the line is not approved or
  *  rejected. Pure. */
-export function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): { subject: string; text: string } | null {
+function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): { subject: string; text: string } | null {
   if (line.status !== "approved" && line.status !== "rejected") return null;
   const lang = emailLanguage(line.currency);
   const local = moneyLabel(Number(line.local_cents), line.currency);

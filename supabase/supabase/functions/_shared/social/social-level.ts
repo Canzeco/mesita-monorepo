@@ -12,7 +12,7 @@
 // so that is the line; no birth year is no proof. The same rule as SQL's
 // consumer_social_level, which decides who the feed returns.
 
-export const SOCIAL_LEVELS = ["private", "public", "instagram"] as const;
+const SOCIAL_LEVELS = ["private", "public", "instagram"] as const;
 export type SocialLevel = typeof SOCIAL_LEVELS[number];
 export type SocialLock = "minor" | "no_birth_year" | null;
 

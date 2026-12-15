@@ -85,7 +85,7 @@ export function isAllowedReturnUrl(raw: string): boolean {
 }
 
 /** Stripe's form encoding: nested keys as a[b][c], arrays as a[0][b]. */
-export function stripeForm(params: Record<string, unknown>): string {
+function stripeForm(params: Record<string, unknown>): string {
   const out = new URLSearchParams();
   const walk = (prefix: string, v: unknown) => {
     if (v === undefined || v === null) return;

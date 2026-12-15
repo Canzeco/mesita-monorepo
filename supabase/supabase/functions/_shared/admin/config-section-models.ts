@@ -64,7 +64,7 @@ function cleanModel(v: unknown, fallback: string): string {
 }
 
 /** Structural validation → a clean, complete blob (never trusts client shape). */
-export function validateModelsConfig(
+function validateModelsConfig(
   raw: unknown,
 ): { ok: true; config: unknown } | { ok: false; error: string } {
   if (!raw || typeof raw !== "object") {

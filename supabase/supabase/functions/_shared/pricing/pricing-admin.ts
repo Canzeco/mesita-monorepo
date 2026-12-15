@@ -71,17 +71,10 @@ import {
  *  missing and `keyVar` names the env var that fixes it. */
 export type PricingStripe = { stripe: StripeCall | null; livemode: boolean; keyVar: string };
 
-export function envPricingStripe(): PricingStripe {
+function envPricingStripe(): PricingStripe {
   const key = boostStripeKey();
   return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode(), keyVar: missingStripeKeyVar() };
 }
-
-/** Each priced voucher's bonus column. */
-export const BONUS_COLUMN: Record<PricedVoucher, "small_bonus_bps" | "medium_bonus_bps" | "big_bonus_bps"> = {
-  voucher_200: "small_bonus_bps",
-  voucher_1000: "medium_bonus_bps",
-  voucher_5000: "big_bonus_bps",
-};
 
 export type VoucherSection = { prices: TypedVoucherPrices; bonus_bps: Record<PricedVoucher, number> };
 
@@ -131,7 +124,7 @@ async function readVoucherState(admin: SupabaseClient): Promise<VoucherState> {
 }
 
 /** The numbers the page checks a box against, from the server. */
-export const PRICING_LIMITS = {
+const PRICING_LIMITS = {
   bonus_max_bps: PACKAGE_BONUS_MAX_BPS,
   voucher_price_max_cents: VOUCHER_PRICE_MAX_CENTS,
   voucher_price_min_cents: Object.fromEntries(VOUCHER_CURRENCY_LIST.map((r) => [r.code.toLowerCase(), MIN_CHARGE_CENTS[r.code.toLowerCase()] ?? 1])),
@@ -240,7 +233,7 @@ export function mergeVoucherInput(
 }
 
 /** Max's stored price: kept and read for old Max purchases, never saved. */
-export const RETIRED_PRICE_KEY = "premier_max_cents" as const;
+const RETIRED_PRICE_KEY = "premier_max_cents" as const;
 const RETIRED_ERROR = "Premier Max is retired: Premier is one plan, and its price is the only Premier price to save.";
 
 /** The platform part of a save: each sent price replaces the stored one

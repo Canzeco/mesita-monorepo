@@ -9,8 +9,3 @@ export function generateReservationCode(): string {
   crypto.getRandomValues(buf);
   return String(10000000 + (buf[0] % 90000000));
 }
-
-/** Postgres unique_violation — the signal to retry with a fresh code. */
-export function isUniqueViolation(error: { code?: string } | null): boolean {
-  return !!error && error.code === "23505";
-}

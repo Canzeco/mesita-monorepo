@@ -60,7 +60,7 @@ export type ProbeSpec = {
 };
 
 /** Strip paste noise operators often leave in dashboard secrets. */
-export function cleanSecret(raw: string): string {
+function cleanSecret(raw: string): string {
   let s = raw.trim();
   if (
     (s.startsWith('"') && s.endsWith('"')) ||

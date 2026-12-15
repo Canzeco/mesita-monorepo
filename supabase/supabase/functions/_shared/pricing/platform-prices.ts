@@ -58,7 +58,7 @@ export const PRICES_UNREADABLE = { ok: false, code: "prices_unavailable", error:
 
 /** One stored price map, read safely: a bad default reads the seed's, a bad
  *  country entry is dropped. Pure. */
-export function countryPricesFrom(raw: unknown, seed: CountryPrices): CountryPrices {
+function countryPricesFrom(raw: unknown, seed: CountryPrices): CountryPrices {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   const out: CountryPrices = { default: isPrice(src.default) ? src.default : seed.default };
   for (const [k, v] of Object.entries(src)) {

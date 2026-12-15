@@ -64,7 +64,7 @@ export type FunctionStateMap = Partial<Record<CrenupStep, FunctionState>>;
  */
 export const FUNCTION_STATE_KEYS: readonly CrenupStep[] = CRENUP_LADDER;
 
-export const FunctionStateSchema: Schema<FunctionState> = object({
+const FunctionStateSchema: Schema<FunctionState> = object({
   state: enumOf(["pending", "completed", "failed"] as const),
   at: nullable(str()),
   detail: nullable(str()),

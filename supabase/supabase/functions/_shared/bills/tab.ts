@@ -11,8 +11,6 @@ import { mintProofToken, tabUrl } from "./proof.ts";
 import type { BillRow, BillState, BillTicket } from "./pay-bill.ts";
 import { paidWith } from "../wallet/paid-card.ts";
 
-export const WAITER_NAME_MAX = 40;
-
 export type TabRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 
 export function refuse(status: number, code: string, error: string, detail?: Record<string, unknown>): TabRefusal {
@@ -248,7 +246,6 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
     signing: !!t.signing_at,
   };
 }
-
 
 // ── The database ────────────────────────────────────────────────────────────
 

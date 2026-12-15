@@ -13,13 +13,13 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The window that is judged. */
-export const ALARM_WINDOW_DAYS = 14;
+const ALARM_WINDOW_DAYS = 14;
 /** The baseline before it: four weeks. */
-export const BASELINE_DAYS = 28;
+const BASELINE_DAYS = 28;
 /** Adds below this share of the baseline's 14-day rate ring the alarm. */
-export const ALARM_SHARE = 0.5;
+const ALARM_SHARE = 0.5;
 /** A baseline this thin says nothing: no alarm below it (per 14 days). */
-export const MIN_BASELINE_PER_WINDOW = 4;
+const MIN_BASELINE_PER_WINDOW = 4;
 /** The Mesita team in Linear; LINEAR_TEAM_ID overrides it. */
 export const MESITA_LINEAR_TEAM = "1baaf77b-02b4-42f5-a448-920d83ca3ac5";
 

@@ -91,7 +91,7 @@ function namesAgree(left: string, right: string): boolean {
 /** The first street number in an address. A 5-digit number is a postal
  *  code, never a street number (MESITA-4557: "64700 Monterrey" read as
  *  64700 ≠ 221 rejected Taquería Orinoco TEC). */
-export function streetNumber(address: string | null): string | null {
+function streetNumber(address: string | null): string | null {
   for (const m of address?.matchAll(/\b(\d+[a-zA-Z]?)\b/g) ?? []) {
     if (/^\d{5,}$/.test(m[1])) continue;
     return m[1].toLowerCase();
@@ -174,7 +174,7 @@ export type FoursquareModelPick = (
   candidates: Array<{ id: string; name: string; address: string | null; km: number }>,
 ) => Promise<{ id: string | null; error?: string }>;
 
-export function openaiFoursquarePick(key: string, model: string): FoursquareModelPick {
+function openaiFoursquarePick(key: string, model: string): FoursquareModelPick {
   return async (place, candidates) => {
     const res = await openaiChat({
       key,

@@ -98,7 +98,7 @@ type ConsumerFacts = { use_instagram_photo: boolean; avatar_url: string | null; 
 
 /** Copy Meta's picture into the guest's avatar (the shared copier,
  *  MESITA-5342). Never throws; logs a reason. */
-export function copyPhoto(
+function copyPhoto(
   d: HandleDeps,
   consumerId: string,
   photoUrl: string,

@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export const PLACE_OPEN_OUTCOMES = [
+const PLACE_OPEN_OUTCOMES = [
   "existing",
   "created",
   "refused",

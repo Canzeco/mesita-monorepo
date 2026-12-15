@@ -111,7 +111,7 @@ export type PartnerCodeView = {
 };
 
 /** Every code of one partner, newest first. Throws on a failed read. */
-export async function readPartnerCodes(
+async function readPartnerCodes(
   admin: SupabaseClient,
   partnerId: string,
 ): Promise<PartnerCodeRow[]> {
@@ -394,7 +394,7 @@ async function partnerOrRefusal(
   return partner;
 }
 
-export function notPartner(): Response {
+function notPartner(): Response {
   return json({
     ok: false,
     code: "not_partner",
@@ -488,7 +488,7 @@ export function foldTransfers(rows: CommissionRow[]): PartnerTransfer[] {
 /** Can the partner open Stripe's Express dashboard? An account in this
  *  Stripe mode that Stripe says can pay out (a login link is refused to an
  *  account still onboarding), and a payments key. Pure. */
-export function partnerHasDashboard(
+function partnerHasDashboard(
   partner: PartnerRow,
   deps: { stripe: StripeCall | null; livemode: boolean },
 ): boolean {

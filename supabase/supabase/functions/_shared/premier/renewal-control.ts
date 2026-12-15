@@ -72,8 +72,6 @@ export const TAKE_OVER_MIN_MS = 49 * 60 * 60 * 1000;
 /** One Stripe create may take this long before it counts as a timeout. */
 const CREATE_TIMEOUT_MS = 10_000;
 
-export type RenewalAction = "renewal_on" | "renewal_off" | "take_over";
-
 export type RenewalDeps = {
   store: RenewalStore;
   stripe: StripeCall | null;
@@ -149,7 +147,7 @@ export function liveOwnerOf(seats: readonly ManagerRow[], nowMs: number): string
  *  (nobody owns it) the payer. Else the refusal: a payer of a claimed place
  *  turning renewal on, or anyone else on it → place_managed_by_owner; anyone
  *  but the payer on an unclaimed place → payer_only. */
-export function renewalGate(
+function renewalGate(
   row: Pick<SubscriptionRow, "payer_id">,
   seats: readonly ManagerRow[],
   userId: string,
@@ -210,7 +208,7 @@ const FAILING = new Set(["past_due", "unpaid", "incomplete"]);
  *  `amount_paid` is 0 (settled from the customer's credit balance or out of
  *  band). A list that does not fit one page counts as paid, so a paid year
  *  is never deleted. Throws on a Stripe failure. */
-export async function neverPaid(stripe: StripeCall, sub: Record<string, unknown>): Promise<boolean> {
+async function neverPaid(stripe: StripeCall, sub: Record<string, unknown>): Promise<boolean> {
   if (!FAILING.has(String(sub.status)) || typeof sub.id !== "string") return false;
   const list = await stripe("GET", "invoices", { subscription: sub.id, status: "paid", limit: 100 });
   if (list.has_more === true) return false;
@@ -222,7 +220,7 @@ export async function neverPaid(stripe: StripeCall, sub: Record<string, unknown>
  *  unpaid invoice can charge the card (no invoice, no proration), then the
  *  row from Stripe's answer (→ canceled). Nothing was received, so nothing
  *  is refunded. Throws on a Stripe or database failure. */
-export async function cancelUnpaid(
+async function cancelUnpaid(
   deps: Pick<RenewalDeps, "store" | "livemode">,
   stripe: StripeCall,
   row: SubscriptionRow,
@@ -302,7 +300,7 @@ export type TakeOverCancel =
 
 /** Pure. Stripe may still delete this subscription with nothing charged:
  *  it is `trialing` and its trial ends in the future (MESITA-6488). */
-export function stillInTrial(sub: Record<string, unknown>, nowMs: number): boolean {
+function stillInTrial(sub: Record<string, unknown>, nowMs: number): boolean {
   return sub.status === "trialing" && typeof sub.trial_end === "number" && sub.trial_end * 1000 > nowMs;
 }
 
@@ -320,7 +318,7 @@ export function stillInTrial(sub: Record<string, unknown>, nowMs: number): boole
  *  expired at Stripe and the row deleted; a Checkout already paid is the
  *  webhook's a moment from now (`in_progress`, press again). Throws on a
  *  Stripe or database failure. */
-export async function cancelTakeOver(
+async function cancelTakeOver(
   deps: Pick<RenewalDeps, "store" | "livemode" | "now">,
   stripe: StripeCall,
   row: SubscriptionRow,
@@ -466,7 +464,7 @@ export function scheduledTakeOvers(admin: SupabaseClient): SweepDeps["scheduledR
 /** The take-over Checkout: the subscription Checkout with billing deferred
  *  to the payer's period end, and the payer's row named in metadata so the
  *  webhook can make sure its renewal is off. Pure. */
-export function takeOverParams(base: Record<string, unknown>, trialEndSec: number, payerRowId: string): Record<string, unknown> {
+function takeOverParams(base: Record<string, unknown>, trialEndSec: number, payerRowId: string): Record<string, unknown> {
   const metadata = { ...(base.metadata as Record<string, unknown>), take_over_of: payerRowId };
   const subData = base.subscription_data as Record<string, unknown>;
   return {

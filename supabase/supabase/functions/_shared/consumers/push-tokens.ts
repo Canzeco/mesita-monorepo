@@ -53,7 +53,7 @@ export async function savePushToken(
 }
 
 /** Installs kept per guest (MESITA-6159): a phone, a tablet and a few spares. */
-export const MAX_PUSH_INSTALLS = 10;
+const MAX_PUSH_INSTALLS = 10;
 
 /** Keeps only the guest's newest `max` installs (by updated_at), dropping the
  *  rest. Run after a save, so the one just written is always among the newest. */

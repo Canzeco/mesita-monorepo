@@ -13,8 +13,8 @@ export const ENRICHMENT_WORKFLOW = {
   slug: "mesita-monorepo",
 } as const;
 
-export const LOG_LIMIT = 100;
-export const LOG_WINDOW_MS = 24 * 60 * 60 * 1000;
+const LOG_LIMIT = 100;
+const LOG_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type WorkflowRow = {
   id: string;

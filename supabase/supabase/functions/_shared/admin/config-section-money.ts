@@ -84,7 +84,7 @@ export { BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, GRACE_SECONDS, SEEN_STAMP_SECON
 
 /** Why the grace cannot go lower (MESITA-5614, MESITA-5823): said with every
  *  refused grace, so the console names the floor and what it stands on. */
-export const GRACE_FLOOR_SENTENCE =
+const GRACE_FLOOR_SENTENCE =
   `${GRACE_SECONDS.min} seconds is the floor, the ${SEEN_STAMP_SECONDS} s stamp plus two ${BILL_POLL_SECONDS} s heartbeats; ` +
   "a shorter grace would end the checkout of a phone that never left";
 

@@ -51,7 +51,7 @@ import {
 } from "./config-section-base.ts";
 
 /** The key of money_config this section owns. */
-export const CHECKOUT_COPY_KEY = "checkout_copy";
+const CHECKOUT_COPY_KEY = "checkout_copy";
 
 /** money_config -> the copy the console renders, defaults filled in. */
 export function checkoutCopySectionFrom(raw: unknown): CheckoutCopy {

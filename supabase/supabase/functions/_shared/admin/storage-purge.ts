@@ -63,7 +63,7 @@ const BATCH = 200;
 // One pass never runs longer than this. Sized to fit inside the shortest hop
 // in the chain (the admin app's server action), not the EF's own wall clock —
 // the caller resumes, so a small budget costs a round trip, never progress.
-export const DEFAULT_BUDGET_MS = 20_000;
+const DEFAULT_BUDGET_MS = 20_000;
 // A wall, not a budget: hitting it means something is re-creating objects
 // mid-purge. Bounds a single pass even if the clock misbehaves.
 const MAX_BATCHES = 200;

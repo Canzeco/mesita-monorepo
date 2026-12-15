@@ -91,7 +91,7 @@ export type PoolRow = Record<string, unknown> & {
 };
 
 /** A Mesita row as an Area candidate. */
-export function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
+function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
   return {
     id: String(row.id ?? ""),
     lat: finiteOrNull(row.lat),
@@ -577,7 +577,7 @@ const poolOpts = (g: CatalogGates) => ({
 });
 
 /** Pass 2: the cards for these ids, chunked, in parallel, same gates. */
-export async function cardsForIds(
+async function cardsForIds(
   read: CatalogRead,
   cfg: Pick<DiscoveryConfig, "general">,
   gates: CatalogGates,
@@ -761,7 +761,7 @@ const homeFeed = (mode: RankMode) => {
  *  "Promoted". An organic lane gives its batch split by the feed's organic lane
  *  count (`splitBatch`; every Home feed has one since MESITA-5181).
  *  `answer` is the first SQL answer. */
-export async function weaveCatalog(
+async function weaveCatalog(
   rankLanes: CatalogRankRpc,
   cfg: Pick<DiscoveryConfig, "general" | "map" | "params">,
   location: AreaLocation,

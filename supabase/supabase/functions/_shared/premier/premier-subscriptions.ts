@@ -45,8 +45,6 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCustomer } from "./boost.ts";
 
-export const SUBSCRIPTIONS_TABLE = "premier_subscriptions";
-
 export type SubscriptionStatus =
   | "pending_checkout"
   | "pending_scheduled"
@@ -365,7 +363,7 @@ export function subscriptionStore(admin: SupabaseClient): SubscriptionStore {
 
 /** The statuses the renewal control reads for a place: the paid row and an
  *  owner's take-over (pending or scheduled). */
-export const CONTROL_STATUSES: readonly SubscriptionStatus[] = ["active", "past_due", "scheduled", "pending_scheduled"];
+const CONTROL_STATUSES: readonly SubscriptionStatus[] = ["active", "past_due", "scheduled", "pending_scheduled"];
 
 /** What renewal-control.ts reads and writes. */
 export type RenewalStore = Pick<SubscriptionEventStore, "sync" | "expire"> & {

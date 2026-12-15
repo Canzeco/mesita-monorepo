@@ -32,13 +32,13 @@ import { NO_RESERVATIONS_BEFORE_MINUTE } from "./reservation-hours.ts";
 import { localClock } from "../core/local-time.ts";
 
 /** The guest answers until this long before the earlier of the two times. */
-export const ANSWER_BEFORE_SLOT_MS = 2 * 3600_000;
+const ANSWER_BEFORE_SLOT_MS = 2 * 3600_000;
 /** …and for at most this long, so the place is never left hanging for days. */
-export const ANSWER_MAX_MS = 24 * 3600_000;
+const ANSWER_MAX_MS = 24 * 3600_000;
 /** Less time than this to answer and the place hears it is too late to ask. */
-export const ANSWER_MIN_MS = 15 * 60_000;
+const ANSWER_MIN_MS = 15 * 60_000;
 /** A proposed time this close (or in the past) is refused. */
-export const PROPOSED_MIN_LEAD_MS = 30 * 60_000;
+const PROPOSED_MIN_LEAD_MS = 30 * 60_000;
 
 export type ChangeTicket = {
   id: string;

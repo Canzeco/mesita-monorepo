@@ -33,7 +33,7 @@ import { pushAllowed } from "../notifications/policy.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
 
-export const BID_ENDED_KIND = "bid_ended";
+const BID_ENDED_KIND = "bid_ended";
 
 /** At most this many pushes a tick; the rest wait for the next. */
 export const GUEST_DUE_PER_TICK = 200;

@@ -18,7 +18,7 @@ const ANONYMOUS_PERSON = {
 
 /** "Anonymous user · 4F2A91": the first six characters of the visitor's
  *  session id, so the owner can tell one visitor's opens from another's. */
-export function anonymousName(anonymousId: string | null | undefined): string {
+function anonymousName(anonymousId: string | null | undefined): string {
   const code = (anonymousId ?? "").replace(/-/g, "").slice(0, 6).toUpperCase();
   return code ? `${ANONYMOUS_PERSON.name} · ${code}` : ANONYMOUS_PERSON.name;
 }

@@ -28,7 +28,7 @@ import { readOutcome } from "../core/rpc-outcome.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
 import { isUuid } from "../places/place-id.ts";
 
-export const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "checkout_started", "upgrade_paid"] as const;
+const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "checkout_started", "upgrade_paid"] as const;
 export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
 
 /** What an Upgrade press leads to: tier selection, the claim first, or

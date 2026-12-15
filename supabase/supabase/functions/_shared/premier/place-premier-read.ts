@@ -71,7 +71,7 @@ export function currentPlan(
 /** Where one run of Upgrade days came from: `owner` (bought by the place's
  *  live owner), `guest` (bought by anyone else), `mesita` (given: an admin
  *  grant or a code). Pure. */
-export function upgradeOrigin(
+function upgradeOrigin(
   m: Pick<Manual, "source" | "granted_by">,
   seats: readonly ManagerRow[],
   nowMs: number = Date.now(),
@@ -187,7 +187,7 @@ export async function readPlacePremier(
 
 /** Premier as a guest buys it (MESITA-6696: the one sold tier): list
  *  price, period, currency. Pure. */
-export function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
+function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
   return SOLD_TIERS.map((tier) => ({
     tier,
     days: REFILL_PACK_DAYS,

@@ -5,7 +5,7 @@
 // tables and folds a select across them.
 
 /** The nine columns that moved off `consumers`. */
-export const INSTAGRAM_KEYS = [
+const INSTAGRAM_KEYS = [
   "instagram_handle",
   "instagram_handle_shown",
   "instagram_followers_count",
@@ -21,7 +21,7 @@ export type InstagramKey = typeof INSTAGRAM_KEYS[number];
 
 const KEYS: ReadonlySet<string> = new Set(INSTAGRAM_KEYS);
 
-export function isInstagramKey(key: string): key is InstagramKey {
+function isInstagramKey(key: string): key is InstagramKey {
   return KEYS.has(key);
 }
 

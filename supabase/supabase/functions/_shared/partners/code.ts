@@ -71,7 +71,7 @@ const TYPED_CODE_RE = /^[A-Za-z0-9]{3,15}$/;
 /** A code an influencer types for themself (MESITA-6740, Pato 2026-12-11:
  *  "3-6 letters, unique, no spaces, only letters"): ASCII letters only,
  *  stored in capitals, so PATO and pato are one code. */
-export const CHOSEN_CODE_RE = /^[A-Za-z]{3,6}$/;
+const CHOSEN_CODE_RE = /^[A-Za-z]{3,6}$/;
 
 /** The typed choice as it would be stored, or null when it is not 3 to 6
  *  letters. Separators drop first, as for any typed code. Pure. */
@@ -190,7 +190,7 @@ export async function checkPartnerCode(
 // and, if it renews, treats the code as live.
 
 /** How many list amounts one check prices. */
-export const MAX_PRICED_AMOUNTS = 8;
+const MAX_PRICED_AMOUNTS = 8;
 
 /** The body's `list_cents`: the list amounts the screen shows, each a
  *  positive integer of minor units; null when malformed. Missing is none. Pure. */
@@ -267,7 +267,7 @@ function refusal(word: PartnerCodeRefusal): Response {
 }
 
 /** A refused code's answer body, the same one the check functions send. */
-export function partnerCodeRefusalBody(word: PartnerCodeRefusal | PartnerCodesOff): Record<string, unknown> {
+function partnerCodeRefusalBody(word: PartnerCodeRefusal | PartnerCodesOff): Record<string, unknown> {
   const { en, es } = PARTNER_CODE_SENTENCES[word];
   return { ok: false, code: word, error: en, message: { en, es } };
 }
@@ -409,7 +409,7 @@ export const CREATE_TRIES = 5;
 type CreateRefusal = "has_active_code" | "partner_deactivated" | "try_again" | "busy" | "code_taken" | "bad_code";
 
 /** The sentences the server sends with a refusal (the app prints its own). */
-export const PARTNER_CODE_CREATE_SENTENCES: Record<CreateRefusal, { en: string; es: string }> = {
+const PARTNER_CODE_CREATE_SENTENCES: Record<CreateRefusal, { en: string; es: string }> = {
   try_again: {
     en: "Your previous code is still ending. Try again in a minute",
     es: "Tu código anterior aún está terminando. Intenta de nuevo en un minuto",

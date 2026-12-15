@@ -149,7 +149,7 @@ export type RefillOffer = {
 };
 
 /** The pack as today: a year at the full price (the flag-off sale). */
-export function packOffer(tier: RefillTier, check: RefillCheck, pack: Record<RefillTier, number> = REFILL_PACK_CENTS): RefillOffer {
+function packOffer(tier: RefillTier, check: RefillCheck, pack: Record<RefillTier, number> = REFILL_PACK_CENTS): RefillOffer {
   return {
     kind: check.kind === "renew" ? "renew" : "new",
     tier,
@@ -428,7 +428,7 @@ export async function readRefillPurchase(
 }
 
 /** Why a row reads refunded when Stripe, not a refusal at settle, said so. */
-export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
+const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
 /** The statuses a refund or a dispute made in Stripe may stamp over: the
  *  money was charged. An open row is not settled yet (the caller retries);

@@ -25,7 +25,7 @@ export function isSizePath(path: string): boolean {
   return /@\d+\.webp$/.test(path);
 }
 
-export function renderUrl(
+function renderUrl(
   supabaseUrl: string,
   bucket: string,
   path: string,

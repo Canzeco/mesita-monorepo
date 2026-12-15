@@ -64,7 +64,7 @@ export function replaceGoogleReviews(reviews: unknown[]): unknown[] {
   return reviews.slice();
 }
 
-export function syncPatch(sources: readonly SyncSourceResult[], now: string): Record<string, unknown> {
+function syncPatch(sources: readonly SyncSourceResult[], now: string): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
   for (const source of sources) Object.assign(patch, source.patch);
   patch.source_sync = {

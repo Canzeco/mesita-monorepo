@@ -46,7 +46,7 @@ export const ASK_QUERY_MAX = 1000;
 
 /** Whether the body is a turn that reaches a model: a question of 2 or more
  *  characters (an empty query is only the greeting). Pure. */
-export function askQueryIsTurn(body: MemoBody): boolean {
+function askQueryIsTurn(body: MemoBody): boolean {
   return (body.query ?? "").toString().trim().length >= 2;
 }
 

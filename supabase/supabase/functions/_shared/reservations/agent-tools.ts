@@ -365,7 +365,7 @@ export async function ticketsOfPlace(
 // ── Mutations ────────────────────────────────────────────────────────────────
 
 /** The states a cancel can end: a table still being booked or held. */
-export const LIVE_STATES = ["pending", "confirmed"] as const;
+const LIVE_STATES = ["pending", "confirmed"] as const;
 
 /** What a cancel door answers, before or after its write (MESITA-5919). */
 export type CancelOutcome =

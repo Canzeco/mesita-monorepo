@@ -38,7 +38,6 @@ export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
  *  `credit-2026-12` said newest first; it stays stored as signed and lines
  *  signed at it keep it. A new text is a new version in a migration. */
 export const CREDIT_TERMS_VERSION = "credit-2026-12-2";
-export const LEGACY_TERMS_VERSION = "legacy-2026-12";
 
 export type CreditLineErrorCode =
   | "stripe_not_charging"
@@ -103,10 +102,6 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
 
 export function creditLineError(code: CreditLineErrorCode, error: string, extra: Record<string, unknown> = {}): Response {
   return json({ ok: false, code, error, retryable: CREDIT_LINE_ERRORS[code].retryable, ...extra }, CREDIT_LINE_ERRORS[code].status);
-}
-
-export function fxErrorResponse(err: FxError): Response {
-  return creditLineError(err.code, err.error, err.retry_after_s ? { retry_after_s: err.retry_after_s } : {});
 }
 
 export type CreditLineRow = {
@@ -182,7 +177,7 @@ export function lineState(row: Pick<CreditLineRow, "status" | "ended_at" | "acce
   return row.status;
 }
 
-export function lineKind(source: CreditLineRow["fx_source"]): CreditLineKind {
+function lineKind(source: CreditLineRow["fx_source"]): CreditLineKind {
   return source === "legacy" ? "legacy" : source === "manual" ? "manual" : "signed";
 }
 
@@ -296,7 +291,7 @@ type DecisionRow = {
 };
 
 /** The notice for one row, or null when the row raises none. Pure. */
-export function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
+function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
   if (row.status !== "approved" && row.status !== "rejected") return null;
   if (row.decision_seen_at !== null || row.ended_at !== null || row.decided_at === null) return null;
   if (row.fx_source !== "ecb" && row.fx_source !== "identity") return null;
@@ -386,7 +381,7 @@ export type CreditLineCatalog = {
   terms: { version: string; text: string };
 };
 
-export function catalogOptions(rate: string): CatalogOption[] {
+function catalogOptions(rate: string): CatalogOption[] {
   return CREDIT_LINE_CATALOG_USD_CENTS.map((usd) => ({ usd_cents: usd, local_cents: localCents(usd, rate) }));
 }
 

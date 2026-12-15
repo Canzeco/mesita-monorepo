@@ -5,7 +5,7 @@
 // the Details call that minted the row, through the verifier's own patch
 // (MESITA-2306).
 
-export const REVIEWS_TILE_COLUMNS = [
+const REVIEWS_TILE_COLUMNS = [
   "google_stars_overall",
   "google_review_count",
   "instagram_followers_count",

@@ -15,14 +15,14 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 /** USD plus the two-decimal currencies the ECB publishes against USD.
  *  Zero-decimal ones (JPY, HUF, ISK, KRW) and IDR are left out on purpose. */
-export const FX_SUPPORTED: readonly string[] = [
+const FX_SUPPORTED: readonly string[] = [
   "USD", "AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EUR", "GBP", "HKD", "ILS", "INR",
   "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "ZAR",
 ];
 
-export const FX_STALE_DAYS = 5;
-export const FX_MAX_MOVE = 0.2;
-export const FX_RETRY_AFTER_S = 300;
+const FX_STALE_DAYS = 5;
+const FX_MAX_MOVE = 0.2;
+const FX_RETRY_AFTER_S = 300;
 /** The ECB publishes around 16:00 CET; before ~16 h after midnight UTC a
  *  weekday's own rate is not expected yet. */
 const PUBLISH_LAG_MS = 16 * 3_600_000;

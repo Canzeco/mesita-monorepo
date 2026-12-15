@@ -7,7 +7,7 @@
 import { isUuid } from "../places/place-id.ts";
 
 /** How many seen ids a request may send. */
-export const SEEN_CAP = 40;
+const SEEN_CAP = 40;
 
 /** Ids the guest has already been shown, capped, invalid ones dropped. */
 export function readSeen(v: unknown): string[] {

@@ -268,7 +268,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
 }
 
 /** Every gate open: Family, and Radius when the point has one. */
-export function areaGatesOpen(a: AreaDiagnostics): boolean {
+function areaGatesOpen(a: AreaDiagnostics): boolean {
   return a.gates.family === 1 && a.gates.radius !== 0;
 }
 

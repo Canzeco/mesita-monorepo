@@ -26,8 +26,8 @@ import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write
 import { appConfigMissing, type ConfigSection, type SectionWriteContext } from "./config-section-base.ts";
 
 /** How far back the count looks, and how many rows the page lists. */
-export const REFUSALS_DAYS = 30;
-export const REFUSALS_LATEST = 20;
+const REFUSALS_DAYS = 30;
+const REFUSALS_LATEST = 20;
 
 export type EditionRefusalRow = {
   id: string;
@@ -54,7 +54,7 @@ export type EditionRefusals = {
 const CATEGORIES = MODERATION_CATEGORIES.map((key) => ({ key, photos: IMAGE_CATEGORIES.includes(key) }));
 
 /** The trail as the page shows it. Never throws and never fails the read. */
-export async function readEditionRefusals(admin: SupabaseClient, now = new Date()): Promise<EditionRefusals> {
+async function readEditionRefusals(admin: SupabaseClient, now = new Date()): Promise<EditionRefusals> {
   const empty: EditionRefusals = { days: REFUSALS_DAYS, refused: null, unavailable: null, latest: [], error: null };
   try {
     const since = new Date(now.getTime() - REFUSALS_DAYS * 86_400_000).toISOString();

@@ -19,7 +19,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 export type TestCallTarget = "number" | "guest";
 export type TestCall = { enabled: boolean; number: string; target: TestCallTarget };
 
-export function coerceTestCallTarget(v: unknown): TestCallTarget {
+function coerceTestCallTarget(v: unknown): TestCallTarget {
   return v === "guest" ? "guest" : "number";
 }
 

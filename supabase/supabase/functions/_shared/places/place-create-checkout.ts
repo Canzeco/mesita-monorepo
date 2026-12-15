@@ -227,7 +227,7 @@ export async function startAnonymousPlaceCreateCheckout(
 const ANONYMOUS_START = "consumer-place-create-anonymous-start";
 
 /** checkout_started on the flow, then the row tied to it. Never throws. */
-export async function checkoutStarted(
+async function checkoutStarted(
   write: FunnelWrite,
   db: Pick<PlaceCreateDb, "setFlow">,
   input: { rowId: string; userId: string; sentFlowId: unknown; door?: AddDoor },

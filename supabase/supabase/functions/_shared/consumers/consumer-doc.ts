@@ -518,7 +518,7 @@ export async function writeConsumerPayMethod(
   return { ok: true, found: (data ?? []).length > 0 };
 }
 
-export const PLAN_COLUMNS_WRITTEN =
+const PLAN_COLUMNS_WRITTEN =
   "plan, reservation_cap_override, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end";
 
 export type ConsumerPlanPatch = {

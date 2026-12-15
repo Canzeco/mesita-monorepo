@@ -55,7 +55,7 @@ export type ClosurePlan = { rows: ClosurePlanRow[]; refund_cents: number; cancel
 
 /** What of a purchase's bonus still stands: its bonus less the share earlier
  *  refunds already reversed (wallet_refund_purchase's own rounding). */
-export function bonusStanding(p: ClosurePurchase): number {
+function bonusStanding(p: ClosurePurchase): number {
   if (p.amount_cents <= 0) return 0;
   return Math.max(0, p.bonus_cents - Math.floor((p.bonus_cents * p.refunded_cents) / p.amount_cents));
 }

@@ -47,10 +47,10 @@ import { SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscripti
 import { liveOwnerOf } from "./renewal-control.ts";
 import { stateOf } from "./subscription-events.ts";
 
-export const PREMIER_RENEWAL_KIND = "premier_renewal";
+const PREMIER_RENEWAL_KIND = "premier_renewal";
 
 /** How many days before a renewal the reminder goes out. */
-export const REMIND_DAYS = 7;
+const REMIND_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -216,7 +216,7 @@ export function renewalDay(iso: string, locale: PushLocale = "en"): string {
 export type RenewalWords = { tier: 1 | 2; renewsAt: string; amountCents: number; currency: string; role: ReminderRole };
 
 /** The words a row's payload names; null when it lacks any. Pure. */
-export function renewalWords(payload: Record<string, unknown>): RenewalWords | null {
+function renewalWords(payload: Record<string, unknown>): RenewalWords | null {
   const tier = Number(payload.tier);
   const renewsAt = text(payload.renews_at);
   const amount = Number(payload.amount_cents);
@@ -229,7 +229,7 @@ export function renewalWords(payload: Record<string, unknown>): RenewalWords | n
 /** The locked-screen text in one language: the place's name over "Your
  *  Premier Pro renews on Jun 1, 2027 for US$29.". `data` holds short words
  *  only: the kind and the role, never an amount, an id or a link. */
-export function premierRenewalPushMessage(placeName: string | null, words: RenewalWords, locale: PushLocale = "en"): PushMessage {
+function premierRenewalPushMessage(placeName: string | null, words: RenewalWords, locale: PushLocale = "en"): PushMessage {
   const name = (placeName ?? "").trim().slice(0, 80);
   const title = name && name !== "(unnamed)" ? name : "Mesita";
   const body = pushText(locale, "premier.renews", {

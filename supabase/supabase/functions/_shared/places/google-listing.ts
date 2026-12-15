@@ -50,7 +50,7 @@ export const LISTING_FIELD_MASK = [
  *  Opening hours go whole, the Details field the Enricher already asks
  *  (enrich-google-basics.ts); the parser reads `openNow` off it. Same
  *  Enterprise SKU. */
-export const DETAILS_LISTING_FIELD_MASK = [
+const DETAILS_LISTING_FIELD_MASK = [
   ...LISTING_FIELDS,
   "currentOpeningHours",
 ].join(",");

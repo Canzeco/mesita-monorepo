@@ -32,24 +32,9 @@ export function readEFEnv():
   return { ok: true, env: { url, anonKey, serviceKey } };
 }
 
-// Lighter variant for PUBLIC read endpoints that only need the anon key
+// What a PUBLIC read endpoint needs: the URL and the anon key
 // (RLS-restricted reads, no service-role writes, no internal invokes).
-// Avoids 500ing on a missing SERVICE_ROLE_KEY that the handler never uses.
 export type AnonEnv = { url: string; anonKey: string };
-
-export function readAnonEnv():
-  | { ok: true; env: AnonEnv }
-  | { ok: false; response: Response } {
-  const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!url || !anonKey) {
-    return {
-      ok: false,
-      response: json({ ok: false, error: "Server misconfigured" }, 500),
-    };
-  }
-  return { ok: true, env: { url, anonKey } };
-}
 
 // ─── User auth ──────────────────────────────────────────────────────
 
@@ -110,7 +95,7 @@ export function readJwks(raw = Deno.env.get("SUPABASE_JWKS")): { keys: JsonWebKe
 
 /** The User fields the token carries. No created_at or identities: a door
  *  that needs those asks with `fresh`. Pure. */
-export function userFromClaims(c: Record<string, unknown>): User {
+function userFromClaims(c: Record<string, unknown>): User {
   return {
     id: String(c.sub),
     aud: typeof c.aud === "string" ? c.aud : "authenticated",
@@ -260,8 +245,8 @@ export function adminClient(env: EFEnv): SupabaseClient {
 // RLS-scoped anonymous client for PUBLIC read EFs (catalog, place detail,
 // tag/category vocabularies). Row visibility rests entirely on the anon
 // RLS policies — this client can never read past them. Counterpart to
-// `adminClient`; pairs with `readAnonEnv`. (EFEnv is structurally
-// assignable to AnonEnv, so full-env EFs can call this too.)
+// `adminClient`. (EFEnv is structurally assignable to AnonEnv, so
+// full-env EFs can call this too.)
 export function anonClient(env: AnonEnv): SupabaseClient {
   return createClient(env.url, env.anonKey);
 }

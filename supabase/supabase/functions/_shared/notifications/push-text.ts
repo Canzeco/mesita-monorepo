@@ -29,7 +29,7 @@ export const PUSH_LOCALES = ["en", "es-MX", "pt-BR"] as const;
 export type PushLocale = typeof PUSH_LOCALES[number];
 
 /** One of the three codes, exactly as written. */
-export function isPushLocale(value: unknown): value is PushLocale {
+function isPushLocale(value: unknown): value is PushLocale {
   return typeof value === "string" && (PUSH_LOCALES as readonly string[]).includes(value);
 }
 

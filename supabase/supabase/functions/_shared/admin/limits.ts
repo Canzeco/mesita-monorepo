@@ -52,12 +52,12 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
 };
 
 /** How many of the newest hits the list carries. */
-export const RECENT_HITS = 50;
+const RECENT_HITS = 50;
 
 const DAY_MS = 86_400_000;
 
 /** "Voucher purchases per guest": the window is the number's, beside it. */
-export function limitName(key: LimitKey): string {
+function limitName(key: LimitKey): string {
   return `${LIMITS[key].counts} per ${LIMITS[key].per}`;
 }
 
@@ -80,7 +80,7 @@ export type AdminLimitHit = { key: string; at: string; subject: string };
 
 /** Every key in LIMITS, in LIMITS' order, with its row and its hit counts.
  *  A row whose key is not in LIMITS is not a limit and is left out. */
-export function foldLimits(
+function foldLimits(
   rows: LimitRow[],
   counts: Record<string, { day: number; week: number }>,
 ): AdminLimit[] {
@@ -156,7 +156,7 @@ export function readLimitSet(body: Record<string, unknown>): { ok: true; set: Li
 }
 
 /** The admin as the log names them: the Google name, else the email. */
-export function adminName(user: Pick<AuthedUser, "email" | "raw">): string {
+function adminName(user: Pick<AuthedUser, "email" | "raw">): string {
   const meta = (user.raw?.user_metadata ?? {}) as { full_name?: unknown; name?: unknown };
   for (const v of [meta.full_name, meta.name]) if (typeof v === "string" && v.trim()) return v.trim();
   return user.email ?? "An admin";

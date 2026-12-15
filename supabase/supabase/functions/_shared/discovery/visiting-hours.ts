@@ -24,24 +24,14 @@
 import { DAY_KEYS, VISITS_BLOCK_HOURS } from "../core/local-time.ts";
 
 /** Hours per block and blocks per day. */
-export const BLOCK_HOURS = VISITS_BLOCK_HOURS;
-export const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
-/** "00–01" … "23–24", for display (one label per hour). */
-export const BLOCK_LABELS: readonly string[] = Array.from(
-  { length: BLOCKS_PER_DAY },
-  (_, i) => `${String(i * BLOCK_HOURS).padStart(2, "0")}–${String((i + 1) * BLOCK_HOURS).padStart(2, "0")}`,
-);
+const BLOCK_HOURS = VISITS_BLOCK_HOURS;
+const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
 
-export const VISITING_SOURCES = ["google", "model"] as const;
+const VISITING_SOURCES = ["google", "model"] as const;
 export type VisitingSource = (typeof VISITING_SOURCES)[number];
 export type VisitingDay = (typeof DAY_KEYS)[number];
 export type VisitingShare = Record<VisitingDay, number[]>;
 export type VisitingHours = { source: VisitingSource; at: string; share: VisitingShare };
-
-/** Monday first, for display. */
-export const WEEK_MONDAY_FIRST: readonly VisitingDay[] = [
-  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-];
 
 const RANK: Record<VisitingSource, number> = { google: 2, model: 1 };
 
@@ -77,7 +67,7 @@ export const VisitingHoursSchema = {
 /** 7 days of non-negative weights (24 per day by hour, or one per block) →
  *  block shares summing to 100, 2 decimals. Hours add up into their block.
  *  Null when every weight is 0. */
-export function toShares(weights: Record<VisitingDay, number[]>): VisitingShare | null {
+function toShares(weights: Record<VisitingDay, number[]>): VisitingShare | null {
   const blocks = {} as Record<VisitingDay, number[]>;
   let total = 0;
   for (const d of DAY_KEYS) {
@@ -109,7 +99,7 @@ const GOOGLE_DAY: Record<string, VisitingDay> = {
 /** Google's Popular Times day runs from about 05:00 to 04:59 the next
  *  morning, so a day's hours 0–4 are the NEXT calendar day (MESITA-5370,
  *  Pato: "friday late hours means saturday morning, not friday morning"). */
-export const GOOGLE_DAY_STARTS_HOUR = 5;
+const GOOGLE_DAY_STARTS_HOUR = 5;
 const DAY_AFTER: Record<VisitingDay, VisitingDay> = {
   monday: "tuesday", tuesday: "wednesday", wednesday: "thursday", thursday: "friday",
   friday: "saturday", saturday: "sunday", sunday: "monday",

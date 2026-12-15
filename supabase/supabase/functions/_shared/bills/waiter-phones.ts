@@ -21,7 +21,7 @@ export const PAIR_TTL_SEC = 15 * 60;
 export const WAITER_PHONES_MAX = 50;
 /** A sign-in carries at most this many phone keys (one per place the phone is paired with). */
 export const PHONE_KEYS_MAX = 20;
-export const PHONE_LABEL_MAX = 40;
+const PHONE_LABEL_MAX = 40;
 
 const PAIR = /^p1\.(\d{10})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const PHONE_KEY = /^[A-Za-z0-9_-]{43}$/;

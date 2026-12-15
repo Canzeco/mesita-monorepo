@@ -62,10 +62,10 @@ export type RepickRow = {
   after: string[] | null;
 } & RepickOutcome;
 
-export const BATCH_DEFAULT = 5;
+const BATCH_DEFAULT = 5;
 export const BATCH_MAX = 10;
-export const PLACE_IDS_MAX = 50;
-export const CALL_TIMEOUT_MS = 25_000;
+const PLACE_IDS_MAX = 50;
+const CALL_TIMEOUT_MS = 25_000;
 const ERROR_MAX = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,7 +73,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The models a dry run (the eval) may override with: the Models page's code
  *  defaults for the Enricher and Discovery chat. A live run always runs the
  *  saved enricher model. */
-export function allowedModels(): string[] {
+function allowedModels(): string[] {
   return [...new Set([DEFAULT_MODELS_CONFIG.enricher.model, DEFAULT_MODELS_CONFIG.memo.model])];
 }
 
@@ -127,7 +127,7 @@ export function sanitizeError(raw: string): string {
 }
 
 /** Two lists hold the same families, order aside. Pure. */
-export function sameFamilies(a: readonly string[] | null, b: readonly string[] | null): boolean {
+function sameFamilies(a: readonly string[] | null, b: readonly string[] | null): boolean {
   if (!a || !b) return a === b;
   return a.length === b.length && [...a].sort().join() === [...b].sort().join();
 }

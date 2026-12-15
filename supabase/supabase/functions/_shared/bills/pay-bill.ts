@@ -204,7 +204,7 @@ const view = (b: BillRow, nowMs: number) => ({
 });
 
 /** Quiet this long and the other phone gets a line (MESITA-5271). */
-export const QUIET_SHOWN_SECONDS = 20;
+const QUIET_SHOWN_SECONDS = 20;
 
 type QuietBill =
   & Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">

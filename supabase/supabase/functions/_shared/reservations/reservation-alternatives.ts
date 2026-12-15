@@ -40,7 +40,7 @@ function padTime(t: string): string | null {
 /** The "HH:mm" a legacy prose line names, or null. An am/pm suffix after the
  *  time is read ("7:30 PM" is 19:30, "12 am" hour is 00); a bare time with no
  *  suffix is 24 h. */
-export function timeFromProse(item: string): string | null {
+function timeFromProse(item: string): string | null {
   const m = /\b(\d{1,2}):([0-5]\d)\b(\s*([ap])\.?\s?m\b\.?)?/i.exec(item);
   if (!m) return null;
   let h = Number(m[1]);

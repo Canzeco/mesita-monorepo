@@ -26,7 +26,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
 
-export const RENEWAL_FAILED_KIND = "premier_renewal_failed";
+const RENEWAL_FAILED_KIND = "premier_renewal_failed";
 export const PREMIER_ENDED_KIND = "premier_ended";
 export type PremierNoticeKind = typeof RENEWAL_FAILED_KIND | typeof PREMIER_ENDED_KIND;
 
@@ -76,7 +76,7 @@ export function premierNoticeOf(rowId: string, sub: Obj): PremierNotice | null {
 
 /** The locked-screen text in one language: the place's name over the
  *  sentence. `data` holds short words only: the kind and the place's name. */
-export function premierNoticeMessage(kind: PremierNoticeKind, placeName: string | null, locale: PushLocale = "en"): PushMessage {
+function premierNoticeMessage(kind: PremierNoticeKind, placeName: string | null, locale: PushLocale = "en"): PushMessage {
   const name = (placeName ?? "").trim().slice(0, 80);
   const data: Record<string, string> = { kind };
   if (name && name !== "(unnamed)") data.place_name = name;
@@ -85,7 +85,7 @@ export function premierNoticeMessage(kind: PremierNoticeKind, placeName: string 
 }
 
 /** One notice row as a push; null when it does not name what it needs. */
-export function premierNoticePushEvent(kind: PremierNoticeKind, row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
+function premierNoticePushEvent(kind: PremierNoticeKind, row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
   const subjectId = text(row.payload.subscription_id);
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId)) return null;
   const placeName = text(row.payload.place_name) || null;
@@ -150,7 +150,7 @@ export const premierEndedCatchUp: CatchUpSource = noticeCatchUp(PREMIER_ENDED_KI
 // the owner is pushed, behind the same premier_billing switch. The row opens
 // Business › Premier, the normal subscription Checkout.
 
-export const TAKE_OVER_KIND = "premier_take_over";
+const TAKE_OVER_KIND = "premier_take_over";
 
 /** Offers the owner the ended row's place once. Throws only when the offer
  *  could not be written, so the event is delivered again. */
@@ -167,7 +167,7 @@ export function premierTakeOverMessage(placeName: string | null, locale: PushLoc
 
 /** One premier_take_over row as a push; null when it does not name what it
  *  needs. The subject is the ended subscription row. */
-export function premierTakeOverPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
+function premierTakeOverPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
   const subjectId = text(row.payload.subscription_id);
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId) || !UUID.test(text(row.payload.place_id))) return null;
   const placeName = text(row.payload.place_name) || null;

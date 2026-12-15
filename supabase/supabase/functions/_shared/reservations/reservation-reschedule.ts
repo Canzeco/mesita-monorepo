@@ -241,7 +241,7 @@ export function reschedulePatch(
 }
 
 /** The reschedules this ticket already used on `todayStr` (the place-local day). */
-export function reschedulesUsed(row: RescheduleRow, todayStr: string): number {
+function reschedulesUsed(row: RescheduleRow, todayStr: string): number {
   return row.reschedules_day === todayStr && typeof row.reschedules_today === "number"
     ? row.reschedules_today
     : 0;

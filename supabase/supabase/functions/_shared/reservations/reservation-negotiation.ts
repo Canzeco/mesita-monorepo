@@ -108,7 +108,7 @@ export function offerOpen(t: OfferTicket): boolean {
 
 /** The furthest an offer may keep waiting past the requested slot: the
  *  booking horizon (one month). expireStalePending buries anything older. */
-export const OFFER_MAX_AHEAD_MS = 31 * 86_400_000;
+const OFFER_MAX_AHEAD_MS = 31 * 86_400_000;
 
 /**
  * When an open offer stops waiting for the guest: 30 min before the LATEST
@@ -146,7 +146,7 @@ export function pendingUntil(t: OfferTicket, zone: string): Date {
 }
 
 /** What releasing the place adds to the dead end: the a1 place notice. */
-export const RELEASE_PLACE: ReservationPatch = owedNotice("place_cancel");
+const RELEASE_PLACE: ReservationPatch = owedNotice("place_cancel");
 
 /**
  * End an unanswered offer: the place is told to free what it held, the

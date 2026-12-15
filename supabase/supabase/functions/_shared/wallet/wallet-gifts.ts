@@ -62,7 +62,7 @@ export type GiftTicket = {
   entry: { kind: string; at: string; available_at: string | null } | null;
 };
 
-export function giftPerson(
+function giftPerson(
   id: string,
   viewerId: string,
   people: Map<string, PersonRow>,

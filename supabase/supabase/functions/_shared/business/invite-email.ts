@@ -22,7 +22,7 @@ export type InviteRole = "editor" | "viewer";
 type Vars = { place: string; inviter: string; link: string; until: string };
 type Texts = { subject: (v: Vars) => string; role: Record<InviteRole, string>; does: Record<InviteRole, string>; join: string; foot: (v: Vars) => string; invited: (v: Vars & { role: string }) => string };
 
-export const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
+const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
   en: {
     subject: (v) => `${v.inviter} invited you to ${v.place} on Mesita`,
     role: { editor: "Editor", viewer: "Viewer" },
@@ -63,12 +63,12 @@ const LOCALE: Record<EmailLanguage, string> = { en: "en-US", "es-MX": "es-MX", "
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** The link in the email. */
-export function joinLink(inviteId: string): string {
+function joinLink(inviteId: string): string {
   return `${BUSINESS_CONSOLE_ORIGIN}/join/${inviteId}`;
 }
 
 /** Subject, text and HTML of one invite email. Pure. */
-export function inviteEmail(a: {
+function inviteEmail(a: {
   lang: EmailLanguage;
   place: string;
   inviter: string;

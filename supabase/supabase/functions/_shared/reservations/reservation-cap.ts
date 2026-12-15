@@ -34,8 +34,6 @@ export const RESERVATION_CAP_BY_PLAN = {
   premium: 10,
 } as const;
 
-export type CapPlan = keyof typeof RESERVATION_CAP_BY_PLAN;
-
 /** Free's cap: what a guest with no plan, or an unknown one, gets. */
 export const MONTHLY_RESERVATION_CAP = RESERVATION_CAP_BY_PLAN.free;
 
@@ -48,7 +46,7 @@ export const RESERVATION_LIMIT_MESSAGE =
   "You've reached this month's reservation limit.";
 
 /** The plan's cap; anything but 'premium' reads as Free. */
-export function planReservationCap(plan: unknown): number {
+function planReservationCap(plan: unknown): number {
   return plan === "premium" ? RESERVATION_CAP_BY_PLAN.premium : RESERVATION_CAP_BY_PLAN.free;
 }
 

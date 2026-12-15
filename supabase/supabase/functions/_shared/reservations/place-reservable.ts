@@ -30,7 +30,7 @@ export const RESERVATIONS_OFF_MESSAGE =
   "This place isn't taking reservations through Mesita right now.";
 
 /** The place_profiles columns the rule reads. */
-export const RESERVABLE_COLUMNS = "reservations_enabled, reservation_target, phone";
+const RESERVABLE_COLUMNS = "reservations_enabled, reservation_target, phone";
 
 export type ReservableRow = {
   reservations_enabled?: boolean | null;

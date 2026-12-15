@@ -18,7 +18,7 @@ export function readRankMode(
   return isRankMode(raw) ? { ok: true, rankMode: raw } : { ok: false, got: raw };
 }
 
-export const SHUFFLE_SEED_MAX = 2 ** 32 - 1;
+const SHUFFLE_SEED_MAX = 2 ** 32 - 1;
 
 /** `shuffleSeed`: an integer 0…2^32 − 1 (0 is valid); absent draws one. */
 export function readShuffleSeed(
@@ -54,8 +54,8 @@ export function readCatalogMode(
 
 /** A city's circle, in km (MESITA-6912): at least a neighbourhood, at most
  *  a metropolis. The apps' city list carries the radius (default 25 km). */
-export const CITY_RADIUS_KM_MIN = 1;
-export const CITY_RADIUS_KM_MAX = 100;
+const CITY_RADIUS_KM_MIN = 1;
+const CITY_RADIUS_KM_MAX = 100;
 
 /** `radiusKm` for a city rank: a number within the bounds, else refused. */
 export function readCityRadiusKm(raw: unknown): { ok: true; km: number } | { ok: false; got: unknown } {

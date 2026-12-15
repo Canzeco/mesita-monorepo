@@ -115,7 +115,7 @@ export type PushNotice = {
 };
 
 /** The one sender's event for a reservation row. */
-export function reservationPushEvent(n: PushNotice): PushEvent {
+function reservationPushEvent(n: PushNotice): PushEvent {
   return {
     notificationId: n.notificationId,
     consumerId: n.consumerId,

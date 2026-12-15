@@ -36,7 +36,7 @@ function undefinedFamily(families: readonly PlaceFamily[]): string {
   return chip("undefined", families) ?? UNDEFINED_FALLBACK;
 }
 
-export function asFamilyKeys(value: unknown): string[] | null {
+function asFamilyKeys(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   const keys = value.filter((x): x is string => typeof x === "string");
   return keys.length > 0 ? keys : null;

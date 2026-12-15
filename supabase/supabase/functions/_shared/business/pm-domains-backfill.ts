@@ -11,7 +11,7 @@ import type { StripeCall } from "../integrations/stripe/stripe.ts";
 
 /** Accounts read per page, and the time the loop may run before it hands back a cursor. */
 const PAGE = 200;
-export const BACKFILL_BUDGET_MS = 100_000;
+const BACKFILL_BUDGET_MS = 100_000;
 
 export async function backfillPmDomains(
   admin: SupabaseClient,

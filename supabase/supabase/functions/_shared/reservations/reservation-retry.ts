@@ -32,11 +32,11 @@
 import { DAY_KEYS, isOpenAt, localClock, toMinutes, type WeeklyHours } from "../core/local-time.ts";
 
 /** Try 2 rings this long after try 1. */
-export const SECOND_TRY_MINUTES = 5;
+const SECOND_TRY_MINUTES = 5;
 /** A closed place is rung this long after it next opens. */
-export const AFTER_OPENING_MINUTES = 30;
+const AFTER_OPENING_MINUTES = 30;
 /** Tries 3 and later are this far apart while the place is open. */
-export const OPEN_RETRY_MINUTES = 30;
+const OPEN_RETRY_MINUTES = 30;
 
 /**
  * Minutes from `at` until the place's next opening, scanning up to a week
@@ -131,7 +131,7 @@ export function nextAttemptAt(
 }
 
 /** The two tries that ring whatever the clock says: now, and 5 minutes later. */
-export const IMMEDIATE_TRIES = 2;
+const IMMEDIATE_TRIES = 2;
 
 /**
  * Has a waiting ticket reached the line where Mesita stops trying? True when

@@ -28,11 +28,11 @@ export const TEAM_PUSH_EVENTS = {
 
 export type TeamPushEvent = keyof typeof TEAM_PUSH_EVENTS;
 
-export const TEAM_PUSH_EVENT_NAMES = Object.keys(TEAM_PUSH_EVENTS) as TeamPushEvent[];
+const TEAM_PUSH_EVENT_NAMES = Object.keys(TEAM_PUSH_EVENTS) as TeamPushEvent[];
 
 export type TeamPushSwitches = Record<TeamPushEvent, boolean>;
 
-export function isTeamPushEvent(name: string): name is TeamPushEvent {
+function isTeamPushEvent(name: string): name is TeamPushEvent {
   return Object.hasOwn(TEAM_PUSH_EVENTS, name);
 }
 

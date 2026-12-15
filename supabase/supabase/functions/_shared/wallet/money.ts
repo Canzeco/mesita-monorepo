@@ -54,7 +54,7 @@ export const MIN_CHARGE_CENTS: Record<string, number> = {
  *  Stripe's list, MESITA-5889) in whole units, so the amount is converted
  *  only at the Stripe boundary, both ways. The list is the one money
  *  format's, so a label and a conversion never disagree. */
-export function isZeroDecimal(currency: string | null | undefined): boolean {
+function isZeroDecimal(currency: string | null | undefined): boolean {
   return isZeroDecimalCurrency(currency);
 }
 /** A ledger amount as Stripe's `amount` (whole units for yen, rounded). */
@@ -68,7 +68,7 @@ export function fromStripeAmount(amount: number, currency: string | null | undef
 
 /** A country's currency (MESITA-3913, all ten since MESITA-3923),
  *  lowercase as the ledger stores it. TWIN of public.currency_for_country. */
-export const EUROZONE = ["AT", "BE", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"] as const;
+const EUROZONE = ["AT", "BE", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"] as const;
 const COUNTRY_CURRENCY: Record<string, string> = {
   MX: "mxn", US: "usd", CA: "cad", GB: "gbp", BR: "brl", CO: "cop", CL: "clp", PE: "pen", JP: "jpy",
   ...Object.fromEntries(EUROZONE.map((c) => [c, "eur"])),

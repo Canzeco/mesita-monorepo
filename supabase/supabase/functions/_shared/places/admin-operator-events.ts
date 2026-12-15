@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-export const ADMIN_OPERATOR_VERBS = [
+const ADMIN_OPERATOR_VERBS = [
   "create",
   "update",
   "enrich",
@@ -10,7 +10,7 @@ export const ADMIN_OPERATOR_VERBS = [
 ] as const;
 export type AdminOperatorVerb = (typeof ADMIN_OPERATOR_VERBS)[number];
 
-export const ADMIN_OPERATOR_OUTCOMES = ["succeeded", "failed"] as const;
+const ADMIN_OPERATOR_OUTCOMES = ["succeeded", "failed"] as const;
 export type AdminOperatorOutcome = (typeof ADMIN_OPERATOR_OUTCOMES)[number];
 
 export type AdminOperatorEventInsert = {
@@ -65,7 +65,7 @@ export type ActivityFeedItem = {
   line: string;
 };
 
-export function operatorFeedLine(row: AdminOperatorEventRow): string {
+function operatorFeedLine(row: AdminOperatorEventRow): string {
   const detail = row.detail ?? {};
   const count = typeof detail.count === "number" ? detail.count : null;
   const action = typeof detail.action === "string" ? detail.action : null;
@@ -79,7 +79,7 @@ export function operatorFeedLine(row: AdminOperatorEventRow): string {
   return bits.join(" · ");
 }
 
-export function guestOpenFeedLine(row: {
+function guestOpenFeedLine(row: {
   outcome: string;
   google_place_id: string;
   place_id: string | null;

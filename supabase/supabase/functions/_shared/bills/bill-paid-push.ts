@@ -25,7 +25,7 @@ import { DEFAULT_CURRENCY, moneyLabel } from "../core/money-label.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import { type PushLocale, pushText } from "../notifications/push-text.ts";
 
-export const BILL_PAID_KIND = "bill_paid";
+const BILL_PAID_KIND = "bill_paid";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,7 +43,7 @@ function cents(value: unknown): number | null {
 export type BillPaidAmount = { amountCents: number; currency: string };
 
 /** The amount a row's payload names; null when it names none. */
-export function billPaidAmount(payload: Record<string, unknown>): BillPaidAmount | null {
+function billPaidAmount(payload: Record<string, unknown>): BillPaidAmount | null {
   const amountCents = cents(payload.amount_cents);
   if (amountCents === null) return null;
   return { amountCents, currency: text(payload.currency) || DEFAULT_CURRENCY };
@@ -65,7 +65,7 @@ export function billPaidPushMessage(
 }
 
 /** One bill_paid row as a push; null when the row does not name what it needs. */
-export function billPaidPushEvent(row: {
+function billPaidPushEvent(row: {
   notificationId: string;
   consumerId: string;
   payload: Record<string, unknown>;

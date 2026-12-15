@@ -8,8 +8,8 @@
 
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
-export const MODERATION_URL = "https://api.openai.com/v1/moderations";
-export const MODERATION_MODEL = "omni-moderation-latest";
+const MODERATION_URL = "https://api.openai.com/v1/moderations";
+const MODERATION_MODEL = "omni-moderation-latest";
 const TIMEOUT_MS = 12_000;
 
 /** Every category omni-moderation answers, in OpenAI's own names. */
