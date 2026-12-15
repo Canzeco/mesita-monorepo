@@ -24,7 +24,7 @@ One column that copies the phone app. Each page draws its own header. Every gues
 
 ## White bands
 
-Every guest header band and the phone header wear the `.guest-dark` class from `src/app/globals.css`. Despite its name it makes a band white with ink words, grey muted words and a hairline edge. The guest layout sets the browser's `theme-color` to wine (`GUEST_PINK` in `chrome.ts`), so a phone browser's chrome and an installed app's title bar run into the wine header and menus. `.guest-web` sets ink on its own element and wins over a utility there, so each menu item names its white itself. The one coloured header left is `/business`'s phone header, wine `#940543` ([The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)).
+Every guest header band and the phone header wear the `.guest-dark` class from `src/app/globals.css`. Despite its name it makes a band white with ink words, grey muted words and a hairline edge. The guest layout sets the browser's `theme-color` to wine (`GUEST_PINK` in `chrome.ts`), so a phone browser's chrome and an installed app's title bar run into the wine header and menus. `.guest-web` sets ink on its own element and wins over a utility there, so each menu item names its white itself. The one coloured header left is `/business`'s phone header, wine `#940543` ([The Consumers and Business pages](app-and-business.md)).
 
 ## The modals' look
 

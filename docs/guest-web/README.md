@@ -13,7 +13,7 @@ Key words: **Discover** (the map screen), **the frame** (top menu, bottom bar, w
 - [Discover](discover.md)
 - [A place on the web](place.md)
 - [Add a place on the web](add-a-place.md)
-- [The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)
+- [The Consumers and Business pages, the Referrals modal and the legal pages](app-and-business.md)
 - [Shared links on the web](links.md)
 - [Search engines](seo.md)
 
