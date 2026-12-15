@@ -39,7 +39,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 /** Every kind Me › Notifications lists: the reservation kinds and
  *  credit_ready (Pending credit turned Available, written in SQL by
  *  wallet_notify_ready_credit from the settle cron, MESITA-3293). */
-// ticket_ended (MESITA-5230): a pay handshake one side left; _shared/bills/pay-bill.ts writes it.
+// ticket_ended (MESITA-5230): a pay handshake one side left; _shared/bills/pay-bill-end.ts (tellGuest) writes it.
 // credit_arrived (MESITA-5757): a voucher purchase credited, written in SQL by
 // wallet_credit_purchase, once per purchase.
 // bill_paid (MESITA-5809): a bill paid, written in SQL by pay_bill_pay, once per bill.

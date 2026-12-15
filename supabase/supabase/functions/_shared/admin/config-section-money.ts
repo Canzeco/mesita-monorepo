@@ -12,8 +12,9 @@
 // purchase's clock (MESITA-5659: read when a purchase opens, kept on its
 // rows, _shared/wallet/purchase-pi.ts purchasePayWindowMs);
 // the two grace keys are the disconnect tolerance (Genesis E3). The grace
-// keys are ENFORCED (MESITA-5715): _shared/bills/pay-bill.ts takes both from
-// payBillGraceFrom in _shared/wallet/money-config.ts, the same reader this
+// keys are ENFORCED (MESITA-5715): _shared/bills/pay-bill-quiet.ts,
+// pay-bill-end.ts and pay-bill-sweep.ts take both from payBillGraceFrom in
+// _shared/wallet/money-config.ts, the same reader this
 // section shows them through, so the number on the card is the number the
 // next read and the next sweep obey. Until someone saves another value they
 // read the defaults, 30 and 15 (MESITA-5823); a value already saved is kept.
