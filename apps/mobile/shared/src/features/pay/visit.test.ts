@@ -18,9 +18,9 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     topic: null,
     cardPay: false, testMode: false,
     tender: null,
-    waiterReady: false,
+    notReceived: false,
+    paidAt: null,
     checking: false,
-    tookCents: null,
     otherQuietS: null,
     place: { id: "p", name: "Place", photo: null },
     quote: {
@@ -34,15 +34,15 @@ function bill(patch: Partial<GuestBill>): GuestBill {
 }
 
 test("an open bill with typing is the live bill, not a total to pay", () => {
-  expect(codePhase({ bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill", deadlineAt: null }, showQr: false, hideWriting: false })).toBe("writing");
+  expect(codePhase({ bill: bill({ state: "open", quote: null }), typing: { billCents: 500, tipCents: 0, step: "bill", deadlineAt: null }, hideWriting: false })).toBe("writing");
 });
 
 test("a sent bill with no quote is not payable", () => {
-  expect(codePhase({ bill: bill({ quote: null }), typing: null, showQr: false, hideWriting: false })).toBe("over");
+  expect(codePhase({ bill: bill({ quote: null }), typing: null, hideWriting: false })).toBe("over");
 });
 
 test("a sent bill is the payment, and accepted waits for the waiter", () => {
-  const base = { typing: null, showQr: false, hideWriting: false };
+  const base = { typing: null, hideWriting: false };
   expect(codePhase({ ...base, bill: bill({ state: "sent" }) })).toBe("sent");
   expect(codePhase({ ...base, bill: bill({ state: "accepted" }) })).toBe("accepted");
   expect(codePhase({ ...base, bill: bill({ state: "paid" }) })).toBe("paid");
@@ -53,7 +53,8 @@ test("a failed re-read hides the payable total", () => {
   expect(hidePayable(2)).toBe(true);
 });
 
-test("a lost connection while the waiter is ready says not to pay again", () => {
-  expect(connectionLine(bill({ state: "accepted", waiterReady: true }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+test("a lost connection after a payment was given or sent says not to pay again", () => {
+  expect(connectionLine(bill({ state: "sent" }), true)).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+  expect(connectionLine(bill({ state: "accepted" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "sent" }))).toBe("No connection. If it stays, pay normally: nothing was used.");
 });

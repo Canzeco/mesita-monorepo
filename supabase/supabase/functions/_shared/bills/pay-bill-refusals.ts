@@ -45,6 +45,8 @@ const REFUSALS: Record<string, [number, string]> = {
   amount_required: [400, "Type the bill"],
   stale: [409, "The bill changed on another phone. Check it and try again."],
   accepted: [409, "The guest already accepted this bill"],
+  // MESITA-7096: cash goes in order, the guest first.
+  not_accepted: [409, "The guest hasn't tapped I paid yet"],
   expired: [409, "This bill expired"],
   ended: [409, "This ticket ended"],
   paid: [409, "This bill is already paid"],

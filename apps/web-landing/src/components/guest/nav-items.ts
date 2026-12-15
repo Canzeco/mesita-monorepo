@@ -4,7 +4,7 @@ import { PhoneStore, PhoneYum } from "./icons/phone-apps";
 import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S FIVE ITEMS (MESITA-6826, MESITA-7099): Discover · Add ·
-// Referrals · Consumers · Businesses, as the wide top menu has (shell/TopBar).
+// Referrals · Consumers · Businesses, and the wide side bar draws the same list (shell/SideBar).
 // Consumers opens /app, the Consumers page with Get the app's QR; the web
 // never signs anyone in.
 

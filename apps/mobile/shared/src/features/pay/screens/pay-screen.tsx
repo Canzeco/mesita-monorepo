@@ -253,7 +253,6 @@ export function PayScreen({
         open={open}
         at={location.location === undefined ? null : at}
         onClose={() => setOpen(false)}
-        onDoor={setDoor}
         onPick={(id, voucher) => {
           setOpen(false);
           onPlace(id, voucher);

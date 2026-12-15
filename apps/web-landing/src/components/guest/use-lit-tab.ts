@@ -8,7 +8,7 @@ import { isAtRoute, tabFor, type GuestTab } from "./routes";
  *  the address says /place/<id> while the guest layout's page is still
  *  Search's screen (the @place slot intercepted the card). The page the
  *  layout shows wins there; a place opened any other way lights `home`, as
- *  its row says. Both light Discover. The top menu and the bottom bar read
+ *  its row says. Both light Discover. The side bar and the bottom bar read
  *  this one hook. */
 export function useLitTab(): GuestTab | null {
   const pathname = usePathname() ?? "/";

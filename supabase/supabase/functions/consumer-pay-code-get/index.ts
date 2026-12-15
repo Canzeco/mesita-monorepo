@@ -35,7 +35,10 @@
 //   away (MESITA-5940): { away: true, bill_id } is the screen leaving (a
 //   locked phone, another app) with that bill live: the guest is stamped seen
 //   and their silence excused for the lock allowance (pay_bill_away). Answers
-//   { ok: true, away_until } and nothing else.
+//   { ok: true, away_until } and nothing else. With at_table: true
+//   (MESITA-7096) the guest is paying the waiter: excused for the whole ticket.
+//   bill.not_received (MESITA-7096): the waiter tapped "Not yet" on their "I
+//   paid" and the bill is theirs again.
 //   401 sign_in
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -49,10 +52,10 @@ serveJson("consumer-pay-code-get", async (req) => {
   const { admin, user } = ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { mint, bill_id: billId, place_id: placeId, away } = bodyRes.body;
+  const { mint, bill_id: billId, place_id: placeId, away, at_table: atTable } = bodyRes.body;
 
   try {
-    if (away === true) return await guestAway(admin, user, billId);
+    if (away === true) return await guestAway(admin, user, billId, atTable === true);
     return await readGuestPayCode(admin, user, { mint, billId, placeId });
   } catch (err) {
     return failWithRequestId("consumer-pay-code-get", "Couldn't load your QR. Try again.", err);

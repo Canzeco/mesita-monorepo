@@ -28,10 +28,11 @@ export type GuestBill = {
   tipCents: number;
   expiresAt: string;
   attemptId: string | null;
-  waiterReady: boolean;
   /** MESITA-5274: a payment past the review cap; Mesita settles it by hand. */
   checking: boolean;
-  tookCents: number | null;
+  /** MESITA-7096: the guest said they paid at the table and the waiter
+   *  answered "Not yet"; the bill is back in the guest's hands. */
+  notReceived: boolean;
   /** MESITA-5271: seconds until a quiet waiter's phone ends the ticket (about); null while it answers. */
   otherQuietS: number | null;
   /** MESITA-5230: the side that left mid-handshake. */
@@ -51,6 +52,8 @@ export type GuestBill = {
   testMode: boolean;
   /** How the guest paid (MESITA-6653): credits, cash at the table, or card. */
   tender: "credits" | "card" | "cash" | null;
+  /** When it was paid, the receipt's date. */
+  paidAt: string | null;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };
@@ -97,11 +100,23 @@ export function awayCountdown(closesInS: number | null, readAtMs: number, nowMs:
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271), the web's quietLine. */
-export function quietLine(closesInS: number | null): string | null {
-  if (closesInS === null) return null;
-  const s = Math.max(closesInS, 0);
-  return s === 0 ? i18n.t("pay.code.quietNow") : i18n.t("pay.code.quietIn", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
+/** WHAT THIS BILL ASKS, WITH OR WITHOUT THE CREDITS (MESITA-7096): the
+ *  server's quote, or, with "Use my credits" off, the whole bill and tip. */
+export function quoteWith(bill: GuestBill, useCredits: boolean): GuestBill {
+  if (useCredits || !bill.quote || bill.quote.creditCents === 0) return bill;
+  return { ...bill, quote: { ...bill.quote, creditCents: 0, outsideCents: (bill.billCents ?? 0) + bill.tipCents } };
+}
+
+/** The clock ended it: the server's word, or an expired bill nobody ended. */
+export function ranOut(bill: GuestBill): boolean {
+  return bill.endedBy === "timer" || (bill.state === "expired" && !bill.endedBy && !bill.leftBy);
+}
+
+/** THE 10 MINUTES RAN OUT ON A BILL PAID AT THE TABLE, OR MAYBE (MESITA-7096):
+ *  the guest saw the amount and no card was charging, so the ended screen says
+ *  what to do with money already handed over. */
+export function maybePaidAtTable(bill: GuestBill): boolean {
+  return ranOut(bill) && bill.version > 0 && bill.tender !== "card";
 }
 
 /** The server's clock minus this phone's, at a read; null without one. */
@@ -120,21 +135,19 @@ export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, s
   if (leftMs <= 0) return { text: leftMs <= -5000 ? i18n.t("pay.code.clockLate") : i18n.t("pay.code.clockEnding"), time: "0:00", warn: false, ending: true };
   const secs = Math.ceil(leftMs / 1000);
   const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-  const warn = secs < 60 && (state === "sent" || state === "accepted");
+  const warn = secs < 60 && state === "sent";
   return { text: i18n.t(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), time: shown, warn, ending: false };
 }
 
 export function codePhase(input: {
   bill: GuestBill | null;
   typing: BillTyping | null;
-  showQr: boolean;
+  /** "Show my QR", tapped over the waiter's digits. */
   hideWriting: boolean;
 }): CodePhase {
   const { bill, typing } = input;
-  const rescan = input.showQr && bill?.state === "accepted";
-  const writing = !rescan && (!bill || bill.state === "open") && !input.hideWriting && typing !== null;
-  if (writing) return "writing";
-  if (!bill || bill.state === "open" || rescan) return "qr";
+  // From the scan on, the guest watches the amount arrive.
+  if (!bill || bill.state === "open") return (bill || typing) && !input.hideWriting ? "writing" : "qr";
   // Declined is live (MESITA-5236): the guest waits for the waiter's fix.
   if (bill.state === "declined") return "declined";
   if (bill.state === "cancelled" || bill.state === "expired" || !bill.quote) return "over";
@@ -149,8 +162,9 @@ export function hidePayable(misses: number): boolean {
   return misses >= 2;
 }
 
-export function connectionLine(bill: GuestBill | null): string {
-  if (bill?.state === "accepted" || bill?.state === "confirming" || bill?.waiterReady) {
+export function connectionLine(bill: GuestBill | null, unanswered = false): string {
+  // A payment already given, or one sent with no answer: paying again is the harm.
+  if (bill?.state === "accepted" || bill?.state === "confirming" || unanswered) {
     return i18n.t("pay.code.offlineHeld");
   }
   return i18n.t("pay.code.offline");

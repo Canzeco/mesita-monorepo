@@ -5,6 +5,7 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
+import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -12,7 +13,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
-import { checkoutOn, placeWhere, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { checkoutOn, placeFar, placeWhere, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PAY BILL OR BUY CREDITS, ONE LIST EACH (MESITA-5197; the canvas Pato
@@ -27,7 +28,6 @@ export function PlacesSheet({
   open,
   at,
   onClose,
-  onDoor,
   onPick,
   onPay,
 }: {
@@ -35,8 +35,6 @@ export function PlacesSheet({
   /** The guest's place, rounded; null orders by name. */
   at: { lat: number; lng: number } | null;
   onClose: () => void;
-  /** The tip strip: the same sheet, the other list. */
-  onDoor: (door: PayDoor) => void;
   /** A voucher's button: the place's offers with it picked. */
   onPick: (id: string, voucher: string) => void;
   /** Pay Bill: the QR for this place. */
@@ -93,33 +91,25 @@ export function PlacesSheet({
 
   return (
     <Sheet open={open} onClose={onClose} flush>
-      <View style={styles.head}>
-        <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : t("pay.payBill")}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
-          <Icon strokeWidth={2.25} name="x" size={24} />
-        </Pressable>
-      </View>
+      {door === "pay" ? (
+        <TaskHeader inSheet title={t("pay.payBill")} line={at ? t("pay.pick.nearYou") : null} back={onClose} />
+      ) : (
+        <View style={styles.head}>
+          <Text role="title" style={styles.title}>Buy Credits</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+            <Icon strokeWidth={2.25} name="x" size={24} />
+          </Pressable>
+        </View>
+      )}
       <TextInput
         value={query}
         onChangeText={setQuery}
         placeholder={t("pay.pick.searchPlace")}
         accessibilityLabel={t("pay.pick.searchPlace")}
         placeholderTextColor={colors.muted}
-        style={[styles.search, door === "prepay" && styles.searchPrepay]}
+        style={[styles.search, door === "prepay" ? styles.searchPrepay : styles.searchPay]}
         autoCorrect={false}
       />
-      {door === "pay" ? (
-        <Pressable accessibilityRole="button" onPress={() => onDoor("prepay")} style={({ pressed }) => [styles.tip, pressed && pressedStyle]}>
-          <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
-          <Text role="small" tone="onPrepay" style={styles.name}>
-            <Text role="paySmall" tone="onPrepay">{t("pay.pick.tipWord")}</Text> {t("pay.pick.tip")}
-          </Text>
-          <View style={styles.tipGo}>
-            <Text role="paySmall" tone="onPrepay">Buy Credits</Text>
-            <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.onPrepay} />
-          </View>
-        </Pressable>
-      ) : null}
       {failed ? (
         <View style={styles.note}>
           <Text role="label">{t("pay.pick.loadFailed")}</Text>
@@ -135,9 +125,10 @@ export function PlacesSheet({
         onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
         onEndReachedThreshold={0.5}
         keyExtractor={(p) => p.place_id}
-        // White cards on a grey ground, both lists (MESITA-5249, the web's).
-        style={styles.groundGrey}
-        contentContainerStyle={styles.list}
+        // Buy Credits: white cards on a grey ground (MESITA-5249). Pay Bill:
+        // all white, each card with its thin edge (Pato, MESITA-7096).
+        style={door === "prepay" ? styles.groundGrey : null}
+        contentContainerStyle={door === "prepay" ? styles.list : styles.listPay}
         renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         // NOTHING TO SHOW (MESITA-6292, the web's PayPick): a search that
         // matched nothing says so; an empty list without a point asks for
@@ -146,7 +137,7 @@ export function PlacesSheet({
           googleOnly.length > 0 ? (
             <View style={styles.list}>
               {googleOnly.map((hit) => (
-                <GoogleHit key={hit.placeId} hit={hit} />
+                <GoogleHit key={hit.placeId} hit={hit} edged={door === "pay"} />
               ))}
             </View>
           ) : undefined
@@ -165,10 +156,10 @@ export function PlacesSheet({
 
 /** A PLACE NOT ON MESITA (MESITA-6293, the web's SearchHit): its name and
  *  address, and the mark; nothing to buy or pay there. */
-function GoogleHit({ hit }: { hit: Suggestion }) {
+function GoogleHit({ hit, edged }: { hit: Suggestion; edged: boolean }) {
   const t = useT();
   return (
-    <View style={styles.card} accessible accessibilityLabel={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
+    <View style={[styles.card, edged && styles.cardPay]} accessible accessibilityLabel={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
       <View style={styles.who}>
         <PlacePhoto place={{ photo: null }} size={48} />
         <View style={styles.name}>
@@ -205,8 +196,8 @@ function Who({ place, name, note }: { place: PayPlace; name: string; note?: stri
   );
 }
 
-/** A PLACE (MESITA-5249, MESITA-6779): one white card. Pay Bill: who, then
- *  one wide Pay Bill; a place without checkout is who alone, with "No
+/** A PLACE (MESITA-5249, MESITA-6779): one white card. Pay Bill (MESITA-7096):
+ *  the name, how far and the credits here, then one wide Pay Bill; a place without checkout is who alone, with "No
  *  checkout here" (MESITA-5782, the server's `checkout_ok`). Buy Credits:
  *  who, then Small and Big; a place that sells nothing is who alone, with
  *  "No offers". */
@@ -214,16 +205,21 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   const t = useT();
   const name = place.name ?? "A Mesita place";
   if (door === "pay") {
-    const payable = checkoutOn(place);
+    const line = [placeFar(place), t("pay.pick.credits", { amount: moneyLabel(place.available_cents ?? 0, place.currency ?? "mxn") })].filter(Boolean).join(" · ");
     return (
-      <View style={styles.card}>
-        <Who place={place} name={name} note={payable ? null : t("pay.noCheckout")} />
-        {payable ? (
+      <View style={[styles.card, styles.cardPay]}>
+        <View style={styles.who}>
+          <PlacePhoto place={place} size={48} />
+          <View style={styles.name}>
+            <Text role="strong" numberOfLines={2}>{name}</Text>
+            <Text role="small" tone="muted" numberOfLines={1}>{line}</Text>
+          </View>
+        </View>
+        {checkoutOn(place) ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
-            <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
             <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
           </Pressable>
-        ) : null}
+        ) : <Text role="small" tone="muted">{t("pay.noCheckout")}</Text>}
       </View>
     );
   }
@@ -273,13 +269,14 @@ const styles = StyleSheet.create({
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
   searchPrepay: { borderRadius: radius.sm },
-  tip: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.prepay },
-  tipGo: { flexDirection: "row", alignItems: "center", gap: 2 },
+  searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginTop: space.lg, marginBottom: 0 },
   // 12px off the sides, between cards and inside a card (MESITA-5249).
   list: { padding: space.md, gap: space.md },
+  listPay: { padding: space.lg, gap: space.md },
   groundGrey: { backgroundColor: colors.fill },
   // No border: the grey ground is the contrast (MESITA-5249).
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.md },
+  cardPay: { borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
   credits: { alignItems: "flex-end" },
@@ -288,7 +285,7 @@ const styles = StyleSheet.create({
   voucher: { flex: 1, minHeight: 56, borderRadius: radius.sm, gap: 2, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center" },
   voucherOn: { backgroundColor: colors.prepay },
   voucherOff: { backgroundColor: colors.fill },
-  pay: { minHeight: 44, borderRadius: radius.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, backgroundColor: colors.payBill },
+  pay: { minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.payBill },
   note: { padding: space.lg },
   empty: { padding: space.sm },
   notOn: { borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.sm, paddingVertical: space.xs },
