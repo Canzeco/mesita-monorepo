@@ -23,7 +23,7 @@ import { usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
-import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
+import { useTenMinuteClock } from "./ten-minute-clock";
 import { offersLabel } from "./offer-slides";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";

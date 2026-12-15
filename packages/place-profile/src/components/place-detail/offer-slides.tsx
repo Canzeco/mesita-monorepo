@@ -4,4 +4,4 @@
 // words wherever it appears. The moving track, the beat and the reduced-motion
 // hook went with the place screen's rotating Offers tile (MESITA-6568).
 
-export { offerSlides, offersLabel, type OfferInput, type OfferSlide } from "../../lib/offers";
+export { offersLabel, type OfferInput, type OfferSlide } from "../../lib/offers";

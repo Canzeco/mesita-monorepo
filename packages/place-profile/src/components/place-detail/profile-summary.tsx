@@ -1,6 +1,5 @@
 "use client";
 
-import type React from "react";
 import { useLiveOpenState } from "./ten-minute-clock";
 import { usePlaceProfileT } from "../../i18n";
 import { Banknote, Clock, MapPin, Navigation, Tag, UserStar, Users } from "lucide-react";
@@ -8,7 +7,6 @@ import { Banknote, Clock, MapPin, Navigation, Tag, UserStar, Users } from "lucid
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
 import { formatPlacePriceChip } from "../../lib/place-price";
-import { cn } from "../../lib/cn";
 import { formatDistanceKm } from "../../lib/format";
 import { toAmPm } from "../../lib/place-time";
 import { isPremierPlace, PROMOTED_LABEL } from "../../premier";
