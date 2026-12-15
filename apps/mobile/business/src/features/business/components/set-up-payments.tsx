@@ -6,11 +6,10 @@ import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 
-// THE MONEY PAGES' LOCK (MESITA-6729, the web's SetUpPaymentsPanel): until
-// payments are on (Stripe charges and the Credit Account is signed), Visits,
-// Vouchers, Bids, Gifts, Card payments and Payouts show none of the page,
-// only this one panel, the same on each, opening Payments. Display only:
-// every money door still asks the server.
+// ACTIVITY'S LOCK (MESITA-7102, the web's SetUpPaymentsPanel): until the
+// place turns payments on for the first time, every Activity page shows none
+// of itself, only this one panel, the same on each, opening Payments. Display
+// only: every money door still asks the server.
 
 export function SetUpPayments({ t, onOpen }: { t: BusinessT; onOpen: () => void }) {
   return (

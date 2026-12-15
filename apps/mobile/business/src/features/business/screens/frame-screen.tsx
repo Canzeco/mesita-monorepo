@@ -11,7 +11,7 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
@@ -88,9 +88,9 @@ function Frame({ children }: { children: ReactNode }) {
   const onBids = tabOf(pathname) === "bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
-  // MESITA-6729: the money pages lock until Stripe charges and the Credit
-  // Account is signed; Payments wears "Complete" until onboarding is done.
-  const locked = read ? !paymentsOn(read.onboarding) : false;
+  // MESITA-7102: payments were never turned on here: Activity is locked and
+  // Payments wears "Complete". An unread place counts as on.
+  const locked = read?.onboarded === false;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
   // of Google's name or of the email.
   const meta = useAuthMetadata();
@@ -106,7 +106,7 @@ function Frame({ children }: { children: ReactNode }) {
     creditDot,
     bidsOn,
     liveBids,
-    complete: locked || read?.onboarded === false,
+    locked,
   });
 
   const [openOn, setOpenOn] = useState<string | null>(null);

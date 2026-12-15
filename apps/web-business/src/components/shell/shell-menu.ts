@@ -20,8 +20,10 @@ export type ShellPlace = {
 /** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
 export type AccountFace = { photo: string | null; initials: string };
 
-/** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: AccountFace };
+/** `href` null: there is no place yet, so the row is drawn greyed, not a link.
+ *  `locked` (MESITA-7102): the page waits for payments, so the row wears a
+ *  padlock; it stays a link, to the page that says how to open it. */
+export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: AccountFace };
 
 /** A titled group of rows; `label` null: rows above every group (live Bids). */
 export type Section = { key: string; label: string | null; rows: Row[] };
