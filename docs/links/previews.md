@@ -52,7 +52,7 @@ The page itself is [Guest web › A gift](../guest-web/links.md#a-gift-gtoken).
 
 ## A referral code
 
-`lib/referral-link-card.ts` writes the tags and `app/og/referral/[file]/route.tsx` draws the picture (MESITA-6906).
+`lib/referral-link-card.ts` writes the tags and `app/og/referral/[file]/route.tsx` draws the picture.
 
 - **The card.** Mesita's wine (`#940543`) edge to edge: the white logo and "Referral code" across the top, the code large on a white ticket, and "20% off adding your restaurant to Mesita" with "mesita.ai" at the bottom. A longer, older code steps down in size. No referrer name or photo.
 - **Title and description.** "Code PATO: 20% off adding your restaurant to Mesita" and "Add your restaurant on mesita.ai or in the Mesita app with code PATO and pay 20% less, on its first year of Premier too."

@@ -1,37 +1,38 @@
 # The theme law
 
-The rules every screen of every app obeys about its look: the brand is generated, there is one brand with two looks, every app is light, and colour only appears where it means something. A look change that breaks one of these needs Pato.
+The rules every screen of every app obeys about its look: the brand is generated, there is one brand with three looks, every app is light, and colour only appears where it means something. A look change that breaks one of these needs Pato.
 
 ## The brand is generated
 
 `assets/brand/brand.json` is the truth for the logo, the colours and the type. `deno task sync-brand` writes every output from it ([the brand system](system.md)). Never hand-edit a generated brand file: the `brand.yml` workflow runs `deno task sync-brand:check` and fails on drift. A brand change is an edit to `brand.json` followed by `deno task sync-brand`, in one PR.
 
-## One brand, two looks
+## One brand, three looks
 
-- **The pink look** belongs to the two consoles and the landing. Admin (web-admin) and Mesita Business (web-business) set `--primary` and `--ring` to `--brand-pink` on a warm near-white ground (`--background` `oklch(0.978 0.005 15)`). The landing on mesita.ai (web-landing outside `.guest-web`) sets `--primary` to `--brand-pink-text` (pink 600) and `--ring` to `--brand-pink`, on a ground with a whisper of the brand hue. In the consoles pink is an accent, never a canvas.
+- **The pink look** belongs to Admin and the landing kit. Admin (web-admin) sets `--primary` and `--ring` to `--brand-pink` on a warm near-white ground (`--background` `oklch(0.978 0.005 15)`). The landing kit on mesita.ai (`/pricing`, `/terms`, `/privacy`) sets `--primary` to `--brand-pink-text` (pink 600) and `--ring` to `--brand-pink`, on a ground with a whisper of the brand hue. In a console pink is an accent, never a canvas.
+- **The wine look** belongs to Mesita Business (web-business): warm paper (`--background` `#f7f3f1`), ink words and one colour, wine (`--wine`, `--brand-pink-800` `#940543`), which `--primary`, `--ring`, the main button, an ON switch and each page's header band wear (Pato, 2026-12-11).
 - **The achromatic look** belongs to the guest. The phone app is ink on white and grey (`apps/mobile/src/theme.ts` and `design-tokens.ts`), and the guest web on mesita.ai copies it inside web-landing's `.guest-web` scope. Colour appears only where it means something: an [action colour](colour.md#action-colours), a status, danger.
 
-Never carry one look into the other without Pato.
+Never carry one look into another without Pato.
 
 ## Every app is light, and only light
 
-No app declares a dark theme. Pages use semantic tokens (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`), never raw palette classes like `bg-zinc-900` or `border-white/10`. White words go only on a dark fill or a photo. Modal scrims stay dark (`bg-black/40` to `/60`).
+No app declares a dark theme. Pages use semantic tokens (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`), never raw palette classes like `bg-zinc-900` or `border-white/10`. White words go only on a dark fill or a photo. Modal scrims stay dark (`bg-black/30` to `/60`).
 
-The menus are the one exception: each app's menu is a dark band, and each is its app icon's colour family. The guest web's side menu from `md` is the one light menu: white, with a `#ebebeb` hairline and the ink mark.
+The menus are the one exception: each app's menu is a dark band with white words.
 
 | App | Menu | Colour |
 | --- | --- | --- |
 | Admin | The rail (`components/Sidebar.tsx`) | `bg-foreground`, the console's near-black ink |
 | Mesita Business | The side menu, `.business-rail` in `globals.css` | ink `#141414` |
-| Guest web | The phone header and the bottom bar below `md`, `.guest-dark` (the side menu from `md` is white) | wine `--brand-pink-800` `#940543` |
+| Guest web | The top menu from `md` (`shell/TopBar.tsx`); the phone header and the bottom bar below it | wine `#940543`, written `bg-[#940543]` |
 | Phone app | Home's header band and the side menu | ink (`colors.ink`) |
 | Phone app, Business side | Every page's header band | wine `#940543` (`businessColors.wine`) |
 
 ## How each app should feel
 
 - **The guest app reads premium:** photo first, one clear lead per screen, real hierarchy. A stack of identical cards is a regression.
-- **The consoles read calm and dense:** many rows on a screen, pink only as accent.
-- **The landing reads as a pitch:** generous, pink-led marketing sections.
+- **The consoles read calm and dense:** many rows on a screen, colour only as accent.
+- **The landing kit reads as a pitch:** generous, pink-led sections (`/pricing` today).
 
 ## Seeing and undoing a change
 
