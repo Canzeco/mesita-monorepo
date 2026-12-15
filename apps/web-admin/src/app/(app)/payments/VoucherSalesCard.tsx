@@ -17,7 +17,7 @@ import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 // THE VOUCHER TICKET (MESITA-5603, Genesis M table "Voucher ticket —
 // Monitor"): under the weeks, the newest purchases; one opens as a ticket
 // (`?ticket=<id>`, read on the server). The ticket's first eight lines are
-// the owner's Monitor breakdown, built by the same server code. The last
+// the owner's Activity breakdown, built by the same server code. The last
 // lines are Mesita's alone: Stripe's processing fee as Stripe reported it,
 // Mesita's fee Stripe gave back with a refund (MESITA-5888, shown once any
 // came back), and Mesita's net, which the server already worked out without

@@ -332,7 +332,7 @@ async function suggestPlacesIn(
 }
 
 /** Google Places Autocomplete Search for a name — the lane's `fast` mode,
- *  Autocomplete alone. Discovery › General cuts it as it cuts every Google
+ *  Autocomplete alone. Discovery's active check cuts it as it cuts every Google
  *  lane. */
 export async function autocompleteGooglePlaces(
   input: string,

@@ -21,7 +21,7 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     a: (
       <p>
         A guest asks for a table. Mesita&apos;s voice agent (on ElevenLabs) phones the place, asks for it, and
-        the ticket shows the answer. Every ticket is on Manage › Reservations.
+        the ticket shows the answer. Every ticket is on Places › Reservations.
       </p>
     ),
   },

@@ -16,7 +16,7 @@ import { formatAbsoluteUtc, formatCount, formatCountOf, humanizeCode } from "@/l
 import { listVerifications, type PendingVerification } from "./actions";
 import { VERIFICATIONS_PARENT } from "./nav";
 
-// MANAGE › VERIFICATIONS (MESITA-5699; Pato, 2026-12-04, Genesis M2): "Places
+// PEOPLE › VERIFICATIONS (MESITA-5699; Pato, 2026-12-04, Genesis M2): "Places
 // that could not be verified automatically, each with a contact number. Pato
 // contacts them on WhatsApp and completes the verification by hand." Every
 // pending "I run this place" request across places, oldest first, from

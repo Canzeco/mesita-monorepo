@@ -2,7 +2,7 @@ import { PageContainer, PageHeader } from "@/components/admin-ui";
 import { listPartners } from "./actions";
 import { PartnersClient } from "./PartnersClient";
 
-// MANAGE › PARTNERS (MESITA-5755; Pato, 2026-12-04, Genesis I5, point 20):
+// PEOPLE › REFERRALS (MESITA-5755; Pato, 2026-12-04, Genesis I5, point 20):
 // every partner, each code with its status and expiry, what was bought with
 // it and what the partner earned, and the switch that turns a code off. Reads
 // admin-partners-list and writes admin-partner-code-deactivate (MESITA-5726).

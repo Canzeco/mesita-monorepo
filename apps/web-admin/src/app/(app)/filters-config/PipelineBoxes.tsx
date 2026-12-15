@@ -600,7 +600,8 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           {RECIPE_BOUNDS.foursquareExponent.min}–{RECIPE_BOUNDS.foursquareExponent.max}: × (1 + Foursquare raw
           score ^ this), so at most 2×; a place with no Foursquare score gets 1×.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
-          Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}:
+          Premier the Premier multiplier in Feeds, default 2, old Max days at least 3) to this power, so at the
+          defaults 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}:
           Payments = (1 + payment points) ^ this. A place earns one point for each thing it sells: the Small
           voucher, the Big voucher, Bids; so 0 to 3, and a place that sells nothing is × 1. Home and Map stay
           at 0; Buy Credits and Pay Bill edit it. Timing exponent{" "}
@@ -888,8 +889,8 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             A feed is what a guest sees, built from the Lanes box. Each round takes each lane&apos;s Batch size
             (set in Lanes). An ad follows every N places (N = places between ads), up to the Premier
             lane&apos;s places for the round. Rounds
-            repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a Pro
-            or Max place in an ad slot. At 0 there are no ads.
+            repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a
+            Premier place in an ad slot. At 0 there are no ads.
           </Meta>
           <Meta>
             Home: every round is reshuffled by the feed&apos;s Temperature on every reload, ads fixed in

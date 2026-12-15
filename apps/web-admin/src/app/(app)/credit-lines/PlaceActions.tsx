@@ -53,8 +53,8 @@ function offStops(which: OfferSwitch, placeName: string): string {
 /** What switching one back on reopens. */
 function onReopens(which: OfferSwitch, placeName: string): string {
   return which === "vouchers"
-    ? `${placeName} sells vouchers again, as its owner set them in Offers.`
-    : `Guests can pay their bill at ${placeName} again, as its owner set it in Offers.`;
+    ? `${placeName} sells vouchers again, as its owner set them in Payments.`
+    : `Guests can pay their bill at ${placeName} again, as its owner set it in Payments.`;
 }
 
 /**
