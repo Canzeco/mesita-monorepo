@@ -557,23 +557,9 @@
       "refTitle": "Earn 50%",
       "refLine": "Know restaurants not on Mesita?"
     },
-    "social": {
-      "row": {
-        "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
-        "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
-      },
-      "profileOf": "{{name}}'s profile",
-      "failedTitle": "Couldn't load Social",
-      "emptyTitle": "No activity yet",
-      "emptyLine": "When members like or view a place, it shows up here."
-    },
     "searchLabel": "Search places, opens Search"
   },
   "social": {
-    "newPosts_one": "{{count}} new post",
-    "newPosts_other": "{{count}} new posts",
-    "checkingEvents": "Checking for new events",
-    "upToDate": "Up to date",
     "tryAgain": "Try again",
     "showMore": "Show more",
     "loading": "Loading…"

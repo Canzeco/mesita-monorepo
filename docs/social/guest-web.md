@@ -4,9 +4,8 @@ The guest web at mesita.ai (`apps/web-landing`) shows Social read-only, exactly 
 
 ## What a visitor sees
 
-- **Home › Social** at `/home/social` (`components/guest/home/SocialHome.tsx`, `SocialFeed.tsx`), behind the `GUEST_WEB` switch like every guest page. It reads `consumer-activity-list` from Home's point (the active location, else the browser's fix, else none). The server answers as it answers any signed-out caller: every person is "Guest" with the age-and-sex face, never a photo or a handle, and every time is cut to the start of its day. The web never draws a photo or handle even if one arrives.
-- **A row** has two doors: the face and the name open `/app` (the person card is the phone's), and the place's name and photo open the place.
-- **No live updates.** No Realtime channel and no timer: the "Up to date" strip reads the newest page again only when tapped, so an idle tab makes no calls. The next page loads as the foot of the list scrolls into view.
+- **No Home › Social.** The web has no Social feed of its own (the old Home feed's code is gone, MESITA-6995); Social shows only inside a place. Every person is "Guest" with the age-and-sex face, never a photo or a handle, and every time is cut to the start of its day, as the server answers any signed-out caller (`consumer-activity-list`). The web never draws a photo or handle even if one arrives.
+- **No live updates.** No Realtime channel and no timer: a place's rows are read when its tab opens, so an idle tab makes no calls.
 - **A place's Social tab** (`SocialPlaceList.tsx`, inside `PlaceView.tsx`) lists that place's rows in one white card: face, who did what, and when; no place photo. It is read when the tab opens, with **Show more** for the next page.
 - **The likes preview** on Home cards (`HomeLikesBar.tsx`) follows the same rule and sentence as the phone ([The likes preview on Home](likes-preview-on-home.md)), unfiltered by blocks because the visitor has no session.
 

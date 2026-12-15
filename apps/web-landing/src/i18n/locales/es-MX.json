@@ -560,24 +560,9 @@
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes fuera de Mesita?"
     },
-    "social": {
-      "row": {
-        "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
-        "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
-      },
-      "profileOf": "Perfil de {{name}}",
-      "failedTitle": "No pudimos cargar Social",
-      "emptyTitle": "Aún no hay actividad",
-      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí."
-    },
     "searchLabel": "Buscar lugares, abre Search"
   },
   "social": {
-    "newPosts_one": "{{count}} publicación nueva",
-    "newPosts_many": "{{count}} publicaciones nuevas",
-    "newPosts_other": "{{count}} publicaciones nuevas",
-    "checkingEvents": "Buscando eventos nuevos",
-    "upToDate": "Al día",
     "tryAgain": "Intentar de nuevo",
     "showMore": "Ver más",
     "loading": "Cargando…"

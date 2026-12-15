@@ -53,7 +53,7 @@ export type ActivityFeedItem = {
 
 /** One page. `next` says another page follows, null at the end. Signed out,
  *  the server pages by `shown` alone (MESITA-5994): `next` is only a flag. */
-export type ActivityFeedPage = {
+type ActivityFeedPage = {
   items: ActivityFeedItem[];
   next: string | null;
 };
