@@ -10,12 +10,11 @@ import { apiListActivityFeed, type ActivityFeedItem } from "@/lib/api/activity";
 import { isMesitaPlaceId } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 
-import { Face, feedWho, shortAgo } from "./SocialFeed";
+import { Face, feedWho, shortAgo } from "./SocialRow";
 
-// THE PLACE'S SOCIAL TAB ON THE WEB (MESITA-6440), ported from the old guest
-// web's PlaceSocialList.tsx (f89818baa^) against the phone's
-// features/place/screens/social.tsx: Home › Social's rows for this one
-// place, newest first, in one white card. The place is the screen, so a row
+// THE PLACE'S SOCIAL TAB ON THE WEB (MESITA-6440), after the phone's
+// features/place/screens/social.tsx: the Social rows for this one place,
+// newest first, in one white card. The place is the screen, so a row
 // is the face, who did what, and when; no place photo. A visitor reads what
 // the server sends anyone without an account: "Guest", age and sex, the
 // day. No Realtime: the list is read when the tab opens, and Show more reads
