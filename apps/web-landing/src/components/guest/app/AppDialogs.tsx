@@ -5,7 +5,6 @@ import {
   BadgePercent,
   CalendarCheck,
   Compass,
-  Gift,
   Heart,
   type LucideIcon,
   Smartphone,
@@ -14,7 +13,7 @@ import {
 import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
 import { LocalDialog } from "../home/LocalDialog";
-import { CloseButton, ModalHead, QrRow, Steps, StorePills } from "../modal/parts";
+import { CloseButton, ModalHead, QrRow, StorePills } from "../modal/parts";
 import { APP_DIALOG_EVENT, type AppDialogDetail, type AppDialogKind } from "./open-app-dialogs";
 
 // THE APP MODALS (MESITA-6664; the Design canvas's Modals row, MESITA-6946).
@@ -22,8 +21,6 @@ import { APP_DIALOG_EVENT, type AppDialogDetail, type AppDialogKind } from "./op
 // - Get the apps: the head, then a card per app (Mesita, Mesita Business,
 //   MESITA-6841), each its name, its line and its two store pills; the QR
 //   row from md.
-// - Referrals: a wine top (Referrals, Earn 50%, the deal), three numbered
-//   steps, where the code lives, the store pills.
 // - Reserve, Discounts and Like (MESITA-6690) ask the guest to use the app
 //   for that place: a wine top with the place's name and an icon, the title,
 //   the line, the app's feature that does it (its listing words), the store
@@ -31,7 +28,7 @@ import { APP_DIALOG_EVENT, type AppDialogDetail, type AppDialogKind } from "./op
 // /app stays a page: the QR's address, the phone's App tab and the hand-offs.
 
 const ASK: Record<
-  Exclude<AppDialogKind, "app" | "referrals">,
+  Exclude<AppDialogKind, "app">,
   { Icon: LucideIcon; feature: "book" | "save" | "find"; FeatureIcon: LucideIcon }
 > = {
   reserve: { Icon: CalendarCheck, feature: "book", FeatureIcon: CalendarCheck },
@@ -51,16 +48,13 @@ export function AppDialogs() {
   }, []);
   const close = () => setOpen(null);
   const title =
-    kind === "referrals"
-      ? t("home.banner.refTitle")
-      : kind === "app" || kind === null
-        ? t("guest.getApp.title")
-        : t(`guest.appAsk.${kind}Title`, { place });
+    kind === "app" || kind === null
+      ? t("guest.getApp.title")
+      : t(`guest.appAsk.${kind}Title`, { place });
   return (
     <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
       <div className="relative flex min-h-0 flex-col overflow-y-auto" data-app-dialog={kind ?? undefined}>
         {kind === "app" ? <GetApps onClose={close} /> : null}
-        {kind === "referrals" ? <Referrals onClose={close} /> : null}
         {kind === "reserve" || kind === "discounts" || kind === "like" ? (
           <AskInApp kind={kind} place={place} title={title} onClose={close} />
         ) : null}
@@ -103,32 +97,6 @@ function GetApps({ onClose }: { onClose: () => void }) {
           </section>
         ))}
         <QrRow />
-      </div>
-    </>
-  );
-}
-
-function Referrals({ onClose }: { onClose: () => void }) {
-  const t = useT();
-  const steps = (["share", "add", "earn"] as const).map((k) => ({
-    title: t(`guest.referralsDialog.steps.${k}`),
-    line: t(`guest.referralsDialog.steps.${k}Line`),
-  }));
-  return (
-    <>
-      <CloseButton onClick={onClose} dark />
-      <div className="flex flex-col gap-2.5 bg-[#171717] px-6 pt-7 pb-6 text-white">
-        <span className="flex size-12 items-center justify-center rounded-[14px] bg-white/15">
-          <Gift aria-hidden className="size-6" strokeWidth={2} />
-        </span>
-        <p className="text-[13px] font-bold tracking-[0.05em] uppercase opacity-80">{t("home.banner.refEyebrow")}</p>
-        <h2 className="text-[44px] leading-[44px] font-extrabold tracking-[-0.04em]">{t("home.banner.refTitle")}</h2>
-        <p className="text-[15px] leading-[22px] opacity-90">{t("guest.referralsDialog.deal")}</p>
-      </div>
-      <div className="flex flex-col gap-[18px] px-6 pt-[22px] pb-6">
-        <Steps rows={steps} />
-        <p className="border-t border-[#ececea] pt-3.5 text-sm text-[#5c5c5c]">{t("guest.referralsDialog.where")}</p>
-        <StorePills />
       </div>
     </>
   );

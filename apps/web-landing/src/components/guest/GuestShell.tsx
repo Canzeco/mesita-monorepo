@@ -14,7 +14,7 @@ import { TopBar } from "./shell/TopBar";
 //               then the page under it; an open place is a white modal
 //               centred over a light dim (overlay/SlideOverShell)
 //   below md    one column: the page (each draws its own header), then the
-//               bottom bar (Discover · Add · Consumers · Businesses)
+//               bottom bar (Discover · Add · Referrals · Consumers · Businesses)
 //
 // It also mounts the modals any page can open: Add a place, the app modals
 // and Bid Credits' Coming soon.
