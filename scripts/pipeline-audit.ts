@@ -51,13 +51,13 @@ import { linearIssue } from "./deploy-watch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
-export const REPO = "Canzeco/mesita-monorepo";
+const REPO = "Canzeco/mesita-monorepo";
 const SUPABASE_PROJECT = "yjalywfzdelacdzccpgb";
 export const FUNCTIONS_PATH = "supabase/supabase/functions";
-export const MAIN = "origin/main";
+const MAIN = "origin/main";
 export const ACCEPTED_FILE = "scripts/pipeline-audit.accepted.json";
 /** The sweep's own workflow: its last run is boot's line, not one of its findings. */
-export const SELF = "pipeline-audit.yml";
+const SELF = "pipeline-audit.yml";
 /** checkMerged walks every merge of the last week: the audit runs weekly, so none goes unread. */
 const MERGED_DAYS = 7;
 /** A merge costs about three GitHub calls and the workflow token allows 1,000 an hour a repo, so the
@@ -71,7 +71,7 @@ const NIGHTLY = ["supabase.yml"];
 /** supabase-deploy deletes a retired function 3 days after its folder leaves main, and runs daily: a day of slack. */
 const RETIRED_EF_DAYS = 4;
 /** Retired slugs kept deployed on purpose; supabase/scripts/cleanup-retired-efs.sh never deletes them. */
-export const KEEP_PATH = "supabase/scripts/retired-efs-keep.txt";
+const KEEP_PATH = "supabase/scripts/retired-efs-keep.txt";
 /** The Supabase integration deploys within minutes of a push to main; younger merges are not judged. */
 const DEPLOY_GRACE_MS = 60 * 60 * 1000;
 
@@ -124,7 +124,7 @@ export type Report = { head: string; rows: Row[]; notes: string[]; checks: Check
 type Run = { conclusion: string | null; event: string; created_at: string; html_url: string; actor?: { type?: string } };
 type Pull = { number: number; title?: string; created_at: string; merge_commit_sha?: string | null; head: { sha: string }; user?: { login?: string; type?: string } };
 type CheckRun = { id: number; name: string; status: string; conclusion: string | null; app?: { slug?: string } };
-export type CloudFunction = { slug: string; version: number; updatedAt: number };
+type CloudFunction = { slug: string; version: number; updatedAt: number };
 
 /** The code prefix each check owns; an accepted code outside it is invalid. */
 const CHECK_OF: Record<string, CheckId> = {
@@ -284,7 +284,7 @@ export async function bundleOf(entry: string, read: (path: string) => Promise<st
 }
 
 /** The functions whose bundle a commit changed, read as of that commit. */
-export async function changedFunctions(io: Io, sha: string, folders: string[]): Promise<{ time: number; slugs: string[] }> {
+async function changedFunctions(io: Io, sha: string, folders: string[]): Promise<{ time: number; slugs: string[] }> {
   const time = Number((await git(io, ["show", "-s", "--format=%ct", sha])).trim()) * 1000;
   const changed = new Set(lines(await git(io, ["diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", FUNCTIONS_PATH])));
   if (changed.size === 0) return { time, slugs: [] };
@@ -686,7 +686,7 @@ async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** Every SECURITY DEFINER function of ours (public and internal, not an
  *  extension's) with the search_path it pins, or null for none. */
-export const SEARCH_PATH_SQL =
+const SEARCH_PATH_SQL =
   "select p.oid::regprocedure::text as fn, (select substr(c, 13) from unnest(p.proconfig) c where c like 'search_path=%') as search_path from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public', 'internal') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') order by 1";
 
 /** Whether a pinned search_path reads pg_catalog first and pg_temp last, the
@@ -882,7 +882,7 @@ function expired(until: string, now: Date): boolean {
   return now.getTime() >= Date.parse(until) + DAY_MS;
 }
 
-export function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], now: Date): Row[] {
+function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], now: Date): Row[] {
   const rows: Row[] = [];
   for (const c of checks) {
     if (c.unknown) rows.push({ status: "unknown", code: `PA-UNKNOWN:${c.check}`, detail: describeUnknown(c.unknown) });
@@ -989,7 +989,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
-export const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
+const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
 
 /** Files the withheld lines as one Low Linear issue; the line the public log prints instead. */
 async function fileWithheld(withheld: string[], head: string, now: Date): Promise<string> {

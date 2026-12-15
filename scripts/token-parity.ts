@@ -37,7 +37,7 @@ type Difference = { id: string; line: string };
 const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
 
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
-export const ALLOWED: Record<string, string> = {
+const ALLOWED: Record<string, string> = {
   "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
@@ -73,7 +73,7 @@ const read = (path: string) => Deno.readTextFileSync(join(root, path));
 
 /** Tailwind v4's palette as hex, the steps the place screen uses. A step the
  *  web starts using and this table lacks is printed as unresolved. */
-export const PALETTE: Record<string, string> = {
+const PALETTE: Record<string, string> = {
   "amber-400": "#ffb900",
   "blue-600": "#155dfc",
   "emerald-600": "#009966",
@@ -194,7 +194,7 @@ function normalizeShadow(value: string): string {
 }
 
 /** Tailwind v4's text steps: size and line height in px. */
-export const TEXT: Record<string, [number, number]> = {
+const TEXT: Record<string, [number, number]> = {
   "xs": [12, 16], "sm": [14, 20], "base": [16, 24], "lg": [18, 28], "xl": [20, 28],
   "2xl": [24, 32], "3xl": [30, 36], "4xl": [36, 40], "5xl": [48, 48],
 };
@@ -209,7 +209,7 @@ function phoneType(theme: string, brand: string): { scale: Record<string, [numbe
 
 // ── The comparison ──────────────────────────────────────────────────────────
 
-export type Inputs = {
+type Inputs = {
   theme: string;
   designTokens: string;
   brand: string;
@@ -284,7 +284,7 @@ function catalogShape(catalog: string): { keys: string[]; locales: string[]; eng
 }
 
 /** A JSON object's leaves as dotted keys. */
-export function leaves(value: unknown, prefix = ""): Map<string, string> {
+function leaves(value: unknown, prefix = ""): Map<string, string> {
   const out = new Map<string, string>();
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value)) for (const [kk, vv] of leaves(v, `${prefix}${k}.`)) out.set(kk, vv);
@@ -325,7 +325,7 @@ function wordDifferences(i: Inputs): Difference[] {
 }
 
 /** Every difference, the ones ALLOWED excuses marked, and ALLOWED entries that excuse nothing. */
-export function compare(i: Inputs, allowed: Record<string, string> = ALLOWED) {
+function compare(i: Inputs, allowed: Record<string, string> = ALLOWED) {
   const all = [...tokenDifferences(i), ...wordDifferences(i)];
   const ids = new Set(all.map((d) => d.id));
   return {
@@ -350,7 +350,7 @@ function sources(dir: string, skip: (path: string) => boolean): string[] {
   return out;
 }
 
-export function readInputs(): Inputs {
+function readInputs(): Inputs {
   const locales: Record<string, unknown> = {};
   for (const e of Deno.readDirSync(join(root, PHONE, "lib/i18n/locales"))) {
     if (e.name.endsWith(".json")) locales[e.name.slice(0, -5)] = JSON.parse(read(`${PHONE}/lib/i18n/locales/${e.name}`));

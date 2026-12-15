@@ -25,15 +25,15 @@ const API = `https://api.supabase.com/v1/projects/${PROJECT}`;
 // the open issue's fingerprint keeps the overlap from filing twice.
 const WINDOW_MIN = 90;
 const LABEL = "deploy-watch";
-export const CODES = ["42703", "42P01", "42883"] as const;
+const CODES = ["42703", "42P01", "42883"] as const;
 
 type PgRow = { code: string; message: string; query: string; usr: string; app: string; n: number; first: string; last: string };
 type FnRow = { function_id: string; message: string; n: number };
-export type Finding = PgRow & { fingerprint: string; functions: string[] };
+type Finding = PgRow & { fingerprint: string; functions: string[] };
 
 /** One outage per code and message. Hex-free, digit-free, quote-free, so the same
  *  missing object always lands in the same issue. Pure. */
-export function fingerprint(code: string, message: string): string {
+function fingerprint(code: string, message: string): string {
   return `${code} ${message.replace(/["']/g, "").replace(/\b[0-9a-f]{6,}\b|\d+/gi, "#").replace(/\s+/g, " ").trim()}`;
 }
 
