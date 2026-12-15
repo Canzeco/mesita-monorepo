@@ -33,7 +33,8 @@ export const NO_RETRY = { maxRetries: 0, waitDurationMs: 1000, backoffScaling: 1
 // under the 6 hours after which the hourly sweep frees a place on its own.
 export const PLACE_TIMEOUT_SECONDS = 30 * 60;
 export const PLACES_TIMEOUT_SECONDS = 5 * 3600;
-// Two places at a time. Each one already calls Google and, when needed, OpenAI.
+// Two places at a time. Each one calls Google, Perplexity, Firecrawl, Apify
+// and OpenAI, and Firecrawl Search allows 10 a minute.
 export const AT_ONCE = 2;
 
 /** The Enrichment page's knobs as the job carries them. A missing one takes

@@ -39,8 +39,9 @@ export async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, u
  *  gates the start: a place costs about 11 credits, 15 for a chain branch. */
 export const FIRECRAWL_FLOOR = 100;
 
-/** Firecrawl's remaining credits, or null when the key is missing or the
- *  answer has none. The same read the start gate makes. */
+/** Firecrawl's remaining credits, or null when the key is missing, the read
+ *  fails or takes over 10 s, or the answer has none. The same read the start
+ *  gate makes. */
 export async function firecrawlRemainingCredits(
   apiKey: string | undefined,
   fetchImpl: FetchImpl = fetch,

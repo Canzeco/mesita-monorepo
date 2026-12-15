@@ -1,7 +1,8 @@
 // Every vendor and write fetch carries a deadline, so one silent socket cannot
 // hold a task until the platform's own timeout (MESITA-6149).
 
-/** A Google, OpenAI or Sync call. */
+/** A Google call, or an OpenAI call without its own deadline. Sync and the
+ *  write have theirs below. */
 const FETCH_TIMEOUT_MS = 60_000;
 /** Sync reads Instagram, Facebook and Google reviews through Apify before it answers. */
 export const SYNC_TIMEOUT_MS = 150_000;
