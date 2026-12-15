@@ -14,7 +14,7 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
 - **The rates.** 5% of a voucher's price, 5% of the part of a bill paid by card through Mesita (never the tip), 10% of an accepted bid. The bonus credit never carries a fee.
 - **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
-- **Status.** The fee switch is built and off: Stripe refused, in live mode, a fee from Mesita's US platform on a Mexican account (MESITA-6645). No real restaurant has sold through Mesita yet, so no invoice has been issued and nothing is owed.
+- **Status.** Today the restaurant still pays Stripe's card fee: its Stripe account is created that way, and accounts where Mesita pays it wait for a Stripe test. The fee switch is built and off: Stripe refused, in live mode, a fee from Mesita's US platform on a Mexican account (MESITA-6645). No real restaurant has sold through Mesita yet, so no invoice has been issued and nothing is owed.
 
 ### Flow 1: a MX$1,000 voucher
 
@@ -60,7 +60,7 @@ A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; 
 These are charged on Mesita's own Stripe account, in US dollars, to a restaurant or to whoever adds it ([Pricing](README.md)):
 
 - **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Promoted" label.
-- **Add a place**, US$1, once: listing a restaurant Mesita does not list yet.
+- **Add a place**, US$20, once: listing a restaurant Mesita does not list yet; included when it is added with Premier.
 
 ### Flow 5: referral commissions
 

@@ -2,9 +2,9 @@
 
 Before any payment, a checkout asks the server whether a typed code works and what it would charge. The check writes nothing to any purchase; the payment start checks the code again on its own ([The discount at payment](discount-at-payment.md)).
 
-## The two functions
+## The four doors
 
-Two Edge Functions give the same answer, one per caller, each behind its own sign-in. Both run `answerPartnerCodeCheck` in `_shared/partners/code.ts`.
+Four Edge Functions give the same answer, one per caller: two behind a sign-in and two with none. Each runs `answerPartnerCodeCheck` in `_shared/partners/code.ts`.
 
 - `consumer-partner-code-check`: the phone app's Add a place card, its Business side's Add and claim, and the Upgrade page.
 - `consumer-place-create-anonymous-get` with `partner_code` and `list_cents`: mesita.ai's Add page (`/add`), with no sign-in. The daily limit counts the sender's hashed address instead of an account.
@@ -17,7 +17,7 @@ The body is `{ code, place_id?, list_cents? }`: the place being paid for when on
 
 | Answer | HTTP | When | Payer sees |
 | --- | --- | --- | --- |
-| `ok` | 200 | the code is live | the stored code, 10 (percent off) and, for each list amount sent, the charge the start will make (`prices`) |
+| `ok` | 200 | the code is live | the stored code, `discount_percent` 20 and, for each list amount sent, the charge the start will make (`prices`) |
 | `not_found` | 200 | unknown, malformed, deactivated, or its referrer left | "This code doesn't exist" |
 | `expired` | 200 | past `expires_at`, and not a code in its 25-hour grace that renews | "This code has expired" |
 | `limit` | 429 | the account used up its checks | "Too many codes tried. Try again later", with `retry_at` |

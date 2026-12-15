@@ -12,7 +12,7 @@ Then the owner switches the vouchers on ([Offers](../offers/README.md)).
 
 **The server enforces the order on every door**, so no screen can skip it:
 
-- A credit line request is refused until Stripe charges and the Credit Account is signed at the current version (`needs_contract`).
+- A credit line request is refused until Stripe charges (`stripe_not_charging`) and the Credit Account is signed at the current version (`needs_contract`).
 - A voucher switch cannot be turned on without a current signature (409 `needs_contract`) and a charging Stripe account (409 `needs_stripe`) (`business-payment-set`).
 - With switches on but no live line, the vouchers stay paused with reason `no_line`, and the guest reads "No offers" (`vouchersOnSale` in `_shared/wallet/vouchers.ts`, `roomPause` in `_shared/wallet/credit-room.ts`).
 - At the buy door the place's room is checked again inside one database call (`wallet_open_purchase`, under the place's advisory lock): a basket that would pass the limit is refused 409 `place_cap`.
