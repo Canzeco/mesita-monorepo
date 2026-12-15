@@ -1,10 +1,10 @@
 # Every hand edit and its limits
 
-Each field a person changes by hand, who may change it, the rules it must pass, and where each rule lives. **Edition** marks a rule set on Admin › Configurations › Edition; **constant** marks a rule in code, with the reason it stays there. Taken from the code in MESITA-6925; no rule was invented.
+Each field a person changes by hand, who may change it, the rules it must pass, and where each rule lives. **Edition** marks a rule set on Admin › Configurations › Edition; **constant** marks a rule in code, with the reason it stays there.
 
 ## Who edits what
 
-- **A place's profile**: owners and editors (live `place_members` row) and super-admins, all through Business, web and phone, by two doors: `business-place-update` (the save) and `business-place-photo-upload`. Admin has no profile editor of its own: a place's name in Admin opens Business. A super-admin passes the same checks as an owner and may also set `prepay_enabled`; anyone else gets 404.
+- **A place's profile**: owners and editors (live `place_members` row) and super-admins, all through Business, web and phone, by two doors: `business-place-update` (the save) and `business-place-photo-upload`. Admin has no profile editor of its own: a place's name in Admin opens Business. An owner or editor may send only the fields a guest reads, plus the Reservations switch and phone (`OWNER_WRITABLE_FIELDS` in `_shared/places/place-update-apply.ts`); any other key refuses the whole save with 400 `not_owner_field`. A super-admin writes as Admin does and may also set `prepay_enabled`. A viewer gets 403 `viewer_only`; anyone else gets 404.
 - **A guest's own profile**: only that guest, in the phone app, through `consumer-profile-update` and `consumer-instagram-claim`. The guest web edits no profile.
 - **Admin by hand**: only switches and notes (listed, closed, offers off, each note at most 500 characters), never profile fields.
 
@@ -16,7 +16,7 @@ Each field a person changes by hand, who may change it, the rules it must pass, 
 | Description | At most **2000** characters after trimming; blank clears; safety check on the text | **Edition**; safety check: Edition |
 | Tags | A list, de-duplicated, at most **20**, each a known tag | **Edition**; known tags: DB trigger |
 | Families | A list, at most **7**, each one of the 25 | **Edition**; the database refuses more than 7 whatever the setting |
-| Gallery photos | At most **10**; each already in the gallery or this place's own upload; https only | Edition (MESITA-6908); origin rule: constant |
+| Gallery photos | At most **10**; each already in the gallery or this place's own upload; https only | **Edition**; origin rule: constant |
 | Photo upload | At most **8 MB**; JPG, PNG or WEBP by its bytes; safety check before it is stored | Edition (size, check); type: constant; bucket 8 MB ceiling |
 | Profile picture | One of the gallery or the place's own uploads; blank follows the cover | constant |
 | Hours | Each day a list of shifts `HH:MM`, at most 6 a day, open ≠ close; overnight allowed | constant: the shape of the data |
@@ -41,7 +41,7 @@ Saves have no rate limit. A changed Instagram or Facebook link starts Update Rev
 | Sex, language | A fixed list | constant |
 | Phone | Starts with `+`, 8–15 digits | constant |
 
-## The settings added by MESITA-6925
+## The limit settings
 
 | Setting | Default | Range | Why the range |
 |---|---|---|---|

@@ -23,7 +23,7 @@ Guests have no bio. Tags and families are picked from Mesita's lists and links a
 ## Refusals
 
 - **Flagged:** a photo answers 422 `photo_refused`, "This photo can't be used. Try another one."; a text answers 422 `text_refused`, "This text can't be used. Change it and try again." Nothing is stored or written.
-- **Could not check** (no `OPENAI_KEY`, a timeout of 12 seconds, a non-200, an answer of another shape, an avatar that cannot be read back): 503 `photo_check_unavailable` or `text_check_unavailable`, "… Try again." The edit is never let through unchecked (`decision:` in MESITA-6908). A guest's avatar that could not be checked stays in the bucket for the retry; nothing points at it.
+- **Could not check** (no `OPENAI_KEY`, a timeout of 12 seconds, a non-200, an answer of another shape, an avatar that cannot be read back): 503 `photo_check_unavailable` or `text_check_unavailable`, "… Try again." The edit is never let through unchecked. A guest's avatar that could not be checked stays in the bucket for the retry; nothing points at it.
 - **Switched off**, or no kind on: no call is made and the edit passes.
 - **Settings unreadable:** the defaults are used, so the checks stay on.
 
@@ -35,7 +35,7 @@ On a photo OpenAI judges sexual content, violence, graphic violence and the thre
 
 ## The trail
 
-Each refused or unchecked edit leaves one row in `edition_refusals` (EF-only): when, the account, the place (none for a guest), the door, the check (photo or text), the outcome (`refused` or `unavailable`) and the kinds. Never the photo or the text. No page shows it: a Configurations page never holds a log (MESITA-6947). The `edition` section's read still returns the counts and the newest 20; the page ignores them.
+Each refused or unchecked edit leaves one row in `edition_refusals` (EF-only): when, the account, the place (none for a guest), the door, the check (photo or text), the outcome (`refused` or `unavailable`) and the kinds. Never the photo or the text. No page shows it: a Configurations page never holds a log. The `edition` section's read still returns the counts of the last 30 days and the newest 20 rows; the page ignores them.
 
 ## Testing
 

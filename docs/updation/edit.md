@@ -1,12 +1,12 @@
 # Edit: enable, disable, delete and the write boxes
 
-Edit is what staff do to a place already on Mesita besides refreshing it: **Enable** and **Disable** switch whether guests can reach it, and **Delete** archives it for good. All three write one column, `places.state`. Bulk writes, refreshes included, run from Admin › Multiple Places, whose boxes confirm paid and destructive runs and never resend a paid write blindly. A hand edit to one place's fields is not Edit: it is the place page's save bar (`business-place-update`, [Atlas](../atlas/README.md)). Premier is not an Edit either: only a payment sets it ([Premier](../premier/README.md)); the operator's Edit › Premier grant was removed in 2026-11.
+Edit is what staff do to a place already on Mesita besides refreshing it: **Enable** and **Disable** switch whether guests can reach it, and **Delete** archives it for good. All three write one column, `places.status`. Bulk writes, refreshes included, run from Admin › Multiple Places, whose boxes confirm paid and destructive runs and never resend a paid write blindly. A hand edit to one place's fields is not Edit: it is the place page's save bar (`business-place-update`, [Atlas](../atlas/README.md)). Premier is not an Edit either: only a payment sets it ([Premier](../premier/README.md)); there is no Premier write in Edit.
 
 ## Enable and Disable
 
 `admin-place-listed-set` (Multiple Places) and `business-place-listed-set` (the place's Special actions card, the phone's Business admin) share one body, `_shared/places/place-listed-handler.ts`. Both are super-admin only. Body `{ placeId, listed: boolean }`; answer `{ ok, listed, state, place }`, the place being the admin place read (reviews without reviewer names or photos).
 
-- **Listed means `state = 'active'`**: the guest RLS policy `places_select_public_visible` reads exactly that, so Disable removes the place from browse, search and shared links at once.
+- **Listed means `status = 'active'`**: the guest RLS policy `places_select_public_visible` reads that (with a profile that is ready, generating or failed), so Disable removes the place from browse, search and shared links at once.
 - **Disable writes `paused`**, the reversible state. Enable writes `active`.
 - A place already where the caller wants it answers success with no write, so a double click is harmless.
 - Enabling a deleted (archived) place is refused 409 `deleted`: Enable cannot bring it back.
@@ -16,7 +16,7 @@ Edit is what staff do to a place already on Mesita besides refreshing it: **Enab
 
 `admin-place-delete` (super-admin, body `{ placeId }`) is a soft delete through `_shared/places/place-archive.ts`:
 
-1. The SQL function `place_archive` takes the place lock that invite acceptance takes, sets `state = 'archived'`, and revokes the place's team and open invites in one transaction, so an invite accepted at the same moment cannot leave a live editor.
+1. The SQL function `place_archive` takes the place lock that invite acceptance takes, sets `status = 'archived'`, and revokes the place's team and open invites in one transaction, so an invite accepted at the same moment cannot leave a live editor.
 2. The place's voucher and pay switches go off ("Place archived"), so nobody sells through a deleted place.
 3. It logs `place_archived` and one `edit` operator event (`archive`), and answers `{ ok, state: 'archived', place }`.
 

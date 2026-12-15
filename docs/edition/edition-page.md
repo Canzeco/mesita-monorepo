@@ -4,7 +4,7 @@ Admin › Configurations › **Edition** (`/edition-config`, `apps/web-admin/src
 
 ## The cards
 
-Three cards, one Save, then the FAQs. Short labels, no hint under a kind or a limit (MESITA-6947: Pato found the first version overbuilt).
+Three cards, one Save, then the FAQs. Short labels, no hint under a kind or a limit.
 
 - **Safety checks:** **Check photos** and **Check text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
 - **Refused kinds:** one switch per moderation category, label only, three to a row. One line says photos are judged only for sexual content, violence and self-harm. Sexual content, Sexual content involving minors, Graphic violence and Self-harm start on. With every kind off the checks refuse nothing and make no call; with both checks off the switches lock.
