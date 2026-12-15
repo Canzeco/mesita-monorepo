@@ -1,4 +1,4 @@
-// This phone's pairings (MESITA-6780). The place's owner pairs each waiter
+// This phone's pairings. The place's owner pairs each waiter
 // phone once from Mesita Business: the phone opens /pair/<token> and keeps
 // the key service-phone-pair answers, one per place, in localStorage (it
 // must survive the tab; nothing else about the phone is kept). Every
