@@ -12,7 +12,7 @@ The place screen (the shared `@mesita/place-profile` package, drawn on the phone
 
 ## The list
 
-A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows (MESITA-6959; a Tickets filter under MESITA-6795, [Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
+A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows, not a Tickets filter ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
 
 A row says the place, the people, the day and time, and the status. It stays under **Now** until the status is final, so a confirmed table stays there through the four hours after its time and then moves to **Earlier** as Completed. A table that waits for the guest (offered times, a change the place asks) leads the list and says **Answer**.
 
@@ -47,7 +47,7 @@ One status from the shared ticket catalog: Pending · Calling · Confirmed · De
 
 ## The screens follow the calls live
 
-Every write that changes what the guest sees (the status, a booking call starting or ending, the time, an offer, a change the place asked) tells the guest's Realtime topic `{ kind: "reservation", id }`. The phone's root layout listens (`features/reservations/live.ts`) and re-reads every reservation query at once, so a call shorter than a minute still shows Calling and then its result. A new booking tells the guest the same way. The event carries only the kind and the id; the status always comes from the server's re-read. The nudge runs in the background (`tellGuestSoon` in `_shared/reservations/reservation-doc.ts`), so no write waits on it. How the channel works: [Realtime](../realtime/README.md).
+Every write that changes what the guest sees (the status, a booking call starting or ending, the time, an offer, a change the place asked) tells the guest's Realtime topic `{ kind: "reservation", id }`. The phone's root layout listens (`features/reservations/live.ts`) and re-reads every reservation query at once, so a call shorter than a minute still shows Calling and then its result. A new booking tells the guest the same way. The event carries only the kind and the id; the status always comes from the server's re-read. The nudge runs in the background (`tellGuestSoon` in `_shared/reservations/reservation-doc.ts`), so no write waits on it. It goes out only while the `realtime` flag is on, and it is off today, so the timed reads below are what moves the screens. How the channel works: [Realtime](../realtime/README.md).
 
 Two moves come from the clock alone, with no write and no event: a pending table whose time passed reads Expired, and a confirmed one reads Completed four hours after its time. An open screen shows them by itself: `useNow` reads the clock on focus, on return to the front and every minute. While no live channel is open, the Reserve page and a reservation's page read again every 10 seconds as long as the place has not answered (`BOOKING_POLL_MS`).
 
