@@ -22,7 +22,7 @@ Home's list of places is the **Catalog pipeline**: every ready Mesita place, ran
 The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, weaves, preShuffle, seed, updatedAt, showScores, places, summary }`.
 
 - `order` is every ranked id (at most 1,000), each weave shuffled with its ad slots fixed; `adIds` are the ids in ad slots.
-- `places` are the first page's cards. Each carries `area`, its score breakdown, in full only while the score overlay is on (otherwise cut to `{ familyKeys, source }`), and `ad: true` on a Pro or Max place in an ad slot.
+- `places` are the first page's cards. Each carries `area`, its score breakdown, in full only while the score overlay is on (otherwise cut to `{ familyKeys, source }`), and `ad: true` on a Premier place in an ad slot.
 - `preShuffle` maps each first-page id to its rank before the shuffle, only while the overlay is on.
 - `updatedAt` is the config row's stamp; when it changes, the apps drop their cached orders.
 

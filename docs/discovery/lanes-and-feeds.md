@@ -52,9 +52,9 @@ With no location, Proximity is left out and the rest of the score still orders t
 ## Organic and Inorganic
 
 - **Organic**: every gated place, scored by its lane with the Premier exponent at 0.
-- **Inorganic**: every gated place too, with no floor. The lane's own score, Premier boost included, puts Pro and Max first, then the nearest and most popular; a far place is lowered, never cut.
-- The SQL rank answers `inorganic` (every place, in the lane's order) and `premier` (the Pro and Max ids). Only a Pro or Max place in an ad slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. A place with no plan can land in an ad slot; it scores with the Inorganic row (`laneOf` says so) and shows as a plain card.
-- Every Pro or Max place reads **Promoted** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
+- **Inorganic**: every gated place too, with no floor. The lane's own score, Premier boost included, puts Premier places first, then the nearest and most popular; a far place is lowered, never cut.
+- The SQL rank answers `inorganic` (every place, in the lane's order) and `premier` (the ids of places at tier 1 or 2: Premier, or old Max days). Only a Premier place in an ad slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. A place with no plan can land in an ad slot; it scores with the Inorganic row (`laneOf` says so) and shows as a plain card.
+- Every Premier place reads **Promoted** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
 
 ## Home is one list
 
@@ -73,7 +73,7 @@ A family chip narrows the chosen feed through the Family gate; it is not a lane 
 ## The weave
 
 - **One weave** takes the next batch of the Organic lane and puts one Inorganic place after every `params.mix.adEvery` organic places ("Places between ads"; 0 means no ads), up to the Inorganic lane's batch (`weaveLanes`).
-- **A place appears once.** A place already woven is skipped. Because every place is in both lanes, a Pro or Max place that also wins organically sits in its organic slot.
+- **A place appears once.** A place already woven is skipped. Because every place is in both lanes, a Premier place that also wins organically sits in its organic slot.
 - When "Places between ads" is larger than the organic batch, that feed gets no ad slots, and the admin warns. A screen with no more places than the organic batch has no ad slots.
 - **Weaves repeat** until the Organic lane runs out, under the 1,000-id cap (`CATALOG_ORDER_CAP`). `summary.capped` says when the tail was cut and `summary.total` keeps the full count. There is no feed size.
 - **One weave is one page.** The first weave is Home's first page (`pageSize` in the answer). The app then fills `order` one entry of `weaves` at a time, so every page is the lanes' batches woven; a banner (Your place beside Referrals) closes each weave.
