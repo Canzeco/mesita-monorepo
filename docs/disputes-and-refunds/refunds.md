@@ -48,4 +48,4 @@ A refund made on the place's Stripe dashboard reaches Mesita as `charge.refunded
 
 ## Who pays
 
-The money comes off the place's Stripe balance, since the charge was made on its account; the Credit Account says refunds and card disputes are carried by the place. Stripe's own fee is not returned. No charge carries a Mesita application fee, so none is returned; the fee readers stay wired in case one ever does ([Mesita's fee](../pricing/mesitas-fee.md)).
+The money comes off the place's Stripe balance, since the charge was made on its account; the Credit Account says refunds and card disputes are carried by the place. Stripe's own fee is not returned. Mesita's fee is taken at the charge only while `money_config.collect_fee` is on, and it is off, so today no charge carries one. A full refund of a row that did carry one returns it (`refund_application_fee`); a refund the owner makes on their dashboard and a lost dispute return none ([Mesita's fee](../pricing/mesitas-fee.md)).

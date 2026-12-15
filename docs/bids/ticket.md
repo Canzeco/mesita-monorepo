@@ -21,13 +21,13 @@ The states and who moves them are [The bid lifecycle](lifecycle.md); this page i
 `wallet_bids.status` stores the bid's step: `live` · `accepting` · `accepted` · `expired` · `cancelled` · `failed`. `bidTicketStatus` in the ticket catalog (`packages/place-profile/src/lib/ticket-catalog.ts`, copied to `_shared/tickets/catalog.ts`) turns it into the status on each read:
 
 - `live` reads Live, or Expired once past `expires_at`;
-- `accepting` reads Live, or Taken for any other place; the guest's read (`bidView`) also says `accepting: true` then, so the phone can say a place is accepting (MESITA-6770);
+- `accepting` reads Live, or Taken for any other place; the guest's read (`bidView`) also says `accepting: true` then, so the phone can say a place is accepting;
 - `accepted` reads its purchase first, by the voucher's rule (`voucherTicketStatus`): Refunded when the purchase is `refunded`, `partly_refunded` or `needs_review` after payment; Disputed while a dispute is open on a purchase that still holds money, or once it is lost on a `paid` one. A whole refund outranks a dispute. Otherwise Paid, bonus pending until the bonus is available, then Completed. Taken for any other place, whatever the purchase says;
 - `expired`, `cancelled` and `failed` read as themselves.
 
 The won bid's money is a `wallet_purchases` row with `voucher = 'bid'` (`wallet_bids.purchase_id`), so the voucher machinery (credit, bonus wait, refunds, disputes, closure refunds) applies to it. Refunded and Disputed are not stored on the bid: `wallet_bids.status` stays `accepted`, and every bid read (`BID_COLUMNS` in `_shared/wallet/bids.ts`, used by the guest's `consumer-bids-list` and the place's `business-bid-list`) embeds the purchase's `status`, `dispute_status` and `paid_at` so `bidView` can pass them to `bidTicketStatus`. The words are the catalog's and stay English in every language.
 
-A full refund Mesita makes returns Mesita's 10% with the money, and a partial one returns Stripe's share of it ([Mesita's 10% fee on bids](mesitas-fee.md)).
+When the charge carried Mesita's 10% (fee collection is off today), a full refund Mesita makes returns it with the money, and a partial one returns Stripe's share of it ([Mesita's 10% fee on bids](mesitas-fee.md)).
 
 ## Where it shows
 
