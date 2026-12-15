@@ -59,7 +59,7 @@ consumer/src/app/
   place/
     add.tsx  add-done.tsx                     Add a place and its Checkout return
     upgrade.tsx                               Find your place
-    [id]/ index menu contact offers upgrade bid-soon
+    [id]/ index menu contact offers upgrade
   reserve/                                    modal task, members only
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its modal and guard apply
     [placeId].tsx                             one screen

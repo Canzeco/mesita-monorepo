@@ -29,13 +29,13 @@ const ORIGINS = new Set(["mesita", "guest", "owner"]);
 /** The refusals the owner reads in words (premier.refused.<code>). */
 const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only", "below_minimum"]);
 
-/** What each plan gives, as checklist rows: [key, included]. Pro and Max
+/** What each plan gives, as checklist rows. Pro and Max
  *  name their perks only (MESITA-6553). */
-const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
+const FEATURES: Record<"free" | "pro" | "max", string[]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
-  free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
-  pro: [1, 2, 3].map((n) => [`premier.feat.pro.${n}`, true]),
-  max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
+  free: [1, 2, 3, 4, 5, 6, 7].map((n) => `premier.feat.free.${n}`),
+  pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
+  max: [1, 2].map((n) => `premier.feat.max.${n}`),
 };
 
 /** A plan's period and end, from the server's kind. */
@@ -48,7 +48,8 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
 
 /** PREMIER (web PremierPanel, MESITA-6782): the running plan's end date as a
  *  pill in the header; Free (white) over Premier (the dark card with its gold
- *  mark), the footnote, then the Upgrades card. The phone never
+ *  mark), who buys Premier while nothing is sold, then the Upgrades card when there
+ *  are any (MESITA-7106). The phone never
  *  sells Premier nor points to where it is sold (docs/mobile-app/
  *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
  *  the web's own "not available here" line, and the Referral code, which
@@ -110,11 +111,11 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
     <>
       {data.subscription ? <SubscriptionCard placeId={placeId} sub={data.subscription} t={t} lng={lng} /> : null}
 
-      <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")} />
+      <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? null : t("premier.aboutGuests")} />
 
-      <PlainCard title="Upgrades">
-        {data.upgrades.length > 0 ? (
-          data.upgrades.map((u) => (
+      {data.upgrades.length > 0 ? (
+        <PlainCard title="Upgrades">
+          {data.upgrades.map((u) => (
             <FreeRow key={`${u.starts_at}-${u.ends_at}-${u.tier}`} style={styles.upgrade}>
               <View style={styles.between}>
                 <Text role="label">{LEVEL_NAME[levelOf(u.tier)]}</Text>
@@ -126,20 +127,14 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
                 {day(u.starts_at, "UTC", lng)} – {day(u.ends_at, "UTC", lng)}
               </Text>
             </FreeRow>
-          ))
-        ) : (
-          <FreeRow>
-            <Text role="small" tone="muted">
-              {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
-            </Text>
-          </FreeRow>
-        )}
-      </PlainCard>
+          ))}
+        </PlainCard>
+      ) : null}
     </>
   );
 }
 
-function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string }) {
+function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string | null }) {
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
   const ownerOnly = Boolean(shop) && (data.role === "editor" || data.role === "viewer" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
@@ -183,10 +178,8 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
     <>
       <Tier
         name={t("premier.free")}
-        blurb={t("premier.visibility0")}
         amount={moneyLabel(0, currency)}
         period={t("premier.always")}
-        note={t("premier.freeNote")}
         features={FEATURES.free}
         cta={level === 0 ? <CurrentMark t={t} /> : null}
         t={t}
@@ -199,7 +192,6 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
             key={tier}
             name={LEVEL_NAME[tier]}
             flag={level === tier ? t("premier.currentPlan") : null}
-            blurb={t(`premier.visibility${tier}`)}
             amount={p ? moneyLabel(p.cents, currency) : "—"}
             period={p?.period ?? ""}
             note={data.subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
@@ -210,9 +202,11 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
           />
         );
       })}
-      <Text role="small" tone="muted">
-        {footnote}
-      </Text>
+      {footnote ? (
+        <Text role="small" tone="muted">
+          {footnote}
+        </Text>
+      ) : null}
       {noRefund ? (
         <Text role="caption" tone="muted">
           {noRefund}
@@ -298,7 +292,6 @@ function CurrentMark({ dark = false, t }: { dark?: boolean; t: BusinessT }) {
 function Tier({
   name,
   flag,
-  blurb,
   amount,
   period,
   note,
@@ -309,11 +302,10 @@ function Tier({
 }: {
   name: string;
   flag?: string | null;
-  blurb: string;
   amount: string;
   period: string;
-  note: string;
-  features: [string, boolean][];
+  note?: string | null;
+  features: string[];
   dark?: boolean;
   cta: ReactNode;
   t: BusinessT;
@@ -329,14 +321,9 @@ function Tier({
           </Text>
         </View>
       ) : null}
-      <View>
-        <Text role="boxTitle" style={{ color: ink }}>
-          {name}
-        </Text>
-        <Text role="small" style={{ color: soft }}>
-          {blurb}
-        </Text>
-      </View>
+      <Text role="boxTitle" style={{ color: ink }}>
+        {name}
+      </Text>
       <View>
         <View style={styles.priceRow}>
           <Text role="planPrice" style={[styles.num, { color: ink }]}>
@@ -346,20 +333,18 @@ function Tier({
             {period}
           </Text>
         </View>
-        <Text role="small" style={{ color: soft }}>
-          {note}
-        </Text>
+        {note ? (
+          <Text role="small" style={{ color: soft }}>
+            {note}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.cta}>{cta}</View>
       <View style={[styles.features, { borderTopColor: dark ? colors.onInkLine : colors.border }]}>
-        {features.map(([key, on]) => (
+        {features.map((key) => (
           <View key={key} style={styles.line}>
-            <View style={[styles.tick, { backgroundColor: !on ? colors.fill : dark ? colors.onInkLine : colors.statusGreen }]}>
-              <Text role="caption" style={[styles.heavy, { color: !on ? colors.muted : dark ? colors.premierGold : colors.statusGreenInk }]}>
-                {on ? "✓" : "–"}
-              </Text>
-            </View>
-            <Text role="small" style={[styles.flex, { color: on ? ink : soft }]}>
+            <Icon name="check" size={16} strokeWidth={3} color={dark ? colors.premierGold : colors.statusGreenInk} />
+            <Text role="small" style={[styles.flex, { color: ink }]}>
               {t(key)}
             </Text>
           </View>
@@ -375,7 +360,6 @@ const styles = StyleSheet.create({
   bone: { height: 360, borderRadius: radius["2xl"] },
   card: { gap: space.sm, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   bold: { fontWeight: "600" },
-  heavy: { fontWeight: "800" },
   num: { fontVariant: ["tabular-nums"] },
   flex: { flex: 1, minWidth: 0 },
   right: { flexShrink: 1, textAlign: "right" },
@@ -394,5 +378,4 @@ const styles = StyleSheet.create({
   currentDark: { backgroundColor: colors.onInkLine },
   line: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   features: { gap: 10, paddingTop: 20, borderTopWidth: 1 },
-  tick: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });

@@ -1,12 +1,12 @@
 "use client";
 
-// The money pages' lock (MESITA-6729, Pato 2026-12-11: "the console grows
-// with the place"). Until payments are on (Stripe takes charges and the
-// Credit Account is signed, `paymentsOn`), Visits, Vouchers, Bids, Gifts,
-// Money and Payouts show none of the page: only this one panel, the same on
-// every locked page, linking Payments. Opened by URL it is the same panel,
-// never an empty table. Customers, Views, Profile, General and Premier open
-// on day one. Display only: every money door still asks the server.
+// Activity's lock (MESITA-7102, Pato 2026-12-15: "if payments not activated,
+// block all activity"). Until the place turns payments on for the first time,
+// every Activity page shows none of itself: only this one panel, the same on
+// each, linking Payments. Opened by URL it is the same panel, never an empty
+// table. One-way: Stripe or the credits going off later hides nothing, since
+// these pages are the place's record of what it owes and was paid. Display
+// only: every money door still asks the server.
 
 import Link from "next/link";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
@@ -41,9 +41,9 @@ function SetUpPaymentsPanel({ placeId }: { placeId: string }) {
   );
 }
 
-export function PaymentsLock({ placeId, children }: { placeId: string; children: React.ReactNode }) {
+export function PaymentsLock({ placeId, onboarded, children }: { placeId: string; onboarded: boolean; children: React.ReactNode }) {
   const tab = usePlaceTab();
-  const locked = usePaymentsLocked(placeId);
+  const locked = usePaymentsLocked(placeId, onboarded);
   if (locked && tab && PAYMENTS_LOCKED_TABS.includes(tab)) return <SetUpPaymentsPanel placeId={placeId} />;
   return <>{children}</>;
 }

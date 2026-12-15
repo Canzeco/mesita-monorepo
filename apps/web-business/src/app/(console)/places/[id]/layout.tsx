@@ -44,10 +44,6 @@ export default async function PlaceLayout({
         // request is read.
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}
-        // MESITA-6729: the money pages lock until Stripe charges and the
-        // Credit Account is signed (paymentsOn).
-        stripeReady={manage.onboarding.stripe_ready}
-        accountSigned={manage.onboarding.credit_account_signed}
       />
       <PlaceTabTitle />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -55,7 +51,7 @@ export default async function PlaceLayout({
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}
         <PlaceLive placeId={id} on={live}>
           <PlaceScroll staff={manage.role === "superadmin"} readOnly={manage.role === "viewer"}>
-            <PaymentsLock placeId={id}>{children}</PaymentsLock>
+            <PaymentsLock placeId={id} onboarded={placeOnboarded(manage.onboarding)}>{children}</PaymentsLock>
           </PlaceScroll>
         </PlaceLive>
       </div>

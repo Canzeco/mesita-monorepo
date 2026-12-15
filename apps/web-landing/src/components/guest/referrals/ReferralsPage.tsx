@@ -17,7 +17,7 @@ export function ReferralsPage() {
   const t = useT();
   return (
     <div
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] md:min-h-dvh md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-dvh md:justify-center"
       data-guest-referrals
     >
       <Image
@@ -36,7 +36,7 @@ export function ReferralsPage() {
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on the root: .guest-web sets ink on its own
           element and wins there. */}
-      <div className="flex flex-1 flex-col justify-center gap-[18px] px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-7 md:p-10 lg:p-14">
+      <div className="flex flex-1 flex-col justify-center gap-[18px] px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-7 md:p-10 md:pt-24 lg:p-14">
         <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-center md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
           {t("guest.referralsPage.title")}
         </h1>

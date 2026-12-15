@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -18,12 +19,12 @@ export function CurrentMark({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** One plan's card: the name, the price large, what it gives. Free is the
- *  white card; Premier is `dark` (#141414) with a gold button. */
+/** One plan's card: the name, the price large, its button, what it gives.
+ *  Free is the white card; Premier is `dark` (#141414) with a gold button. It
+ *  takes four rows of the plans' grid, so two cards side by side line up. */
 export function Tier({
   name,
   flag,
-  blurb,
   amount,
   was,
   period,
@@ -35,12 +36,11 @@ export function Tier({
 }: {
   name: string;
   flag?: string | null;
-  blurb: string;
   amount: string;
   was?: string | null;
   period: string;
-  note: string;
-  features: [string, boolean][];
+  note?: string | null;
+  features: string[];
   /** "20% off with your saved code" (MESITA-6554), while the saved code applies. */
   codeLine?: string | null;
   dark?: boolean;
@@ -51,7 +51,7 @@ export function Tier({
   return (
     <li
       className={cn(
-        "relative flex flex-col gap-4.5 rounded-2xl border p-5 sm:p-7",
+        "relative row-span-4 grid grid-rows-subgrid gap-y-5 rounded-2xl border p-5 sm:p-7",
         dark ? "border-[#141414] bg-[#141414] text-neutral-50" : "border-border bg-card",
       )}
     >
@@ -60,35 +60,28 @@ export function Tier({
           {flag}
         </span>
       ) : null}
-      <div>
-        <p className={CARD_TITLE_CLASS}>{name}</p>
-        <p className={cn("text-sm", muted)}>{blurb}</p>
-      </div>
+      <p className={CARD_TITLE_CLASS}>{name}</p>
       <div>
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-[2.75rem] leading-tight font-semibold tabular-nums">{amount}</span>
           {was ? <span className={cn("text-sm tabular-nums line-through", muted)}>{was}</span> : null}
           <span className={cn("text-sm", muted)}>{period}</span>
         </p>
-        <p className={cn("mt-1 text-sm", muted)}>{note}</p>
+        {note ? <p className={cn("mt-1 text-sm", muted)}>{note}</p> : null}
         {codeLine ? (
           <p className={cn("mt-1 text-sm font-medium", dark ? "[color:#7BD88F]" : "text-status-green-foreground")}>{codeLine}</p>
         ) : null}
       </div>
-      {/* An empty slot keeps the checklists level across the three cards. */}
-      <div className="lg:min-h-12">{cta}</div>
+      <div>{cta}</div>
       <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
-        {features.map(([key, on]) => (
-          <li key={key} className={cn("flex items-start gap-2.5", !on && muted)}>
-            <span
+        {features.map((key) => (
+          <li key={key} className="flex items-start gap-2.5">
+            <CheckIcon
+              size={16}
+              weight="bold"
               aria-hidden
-              className={cn(
-                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold",
-                !on ? "bg-muted text-muted-foreground" : dark ? "bg-white/10 [color:#E9C46A]" : "bg-status-green text-status-green-foreground",
-              )}
-            >
-              {on ? "✓" : "–"}
-            </span>
+              className={cn("mt-0.5 shrink-0", dark ? "[color:#E9C46A]" : "text-status-green-foreground")}
+            />
             <span>{t(key)}</span>
           </li>
         ))}

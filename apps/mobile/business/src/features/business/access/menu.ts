@@ -91,7 +91,7 @@ export function tabOf(pathname: string): PlaceTab | null {
 export type Face = { photo: string | null; initials: string };
 
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: Face };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
 
 /** A titled group of rows; `label` null: rows above every group (live Bids). */
 export type MenuSection = { key: string; label: string | null; rows: MenuRow[] };
@@ -104,17 +104,12 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; section
  *  Activity heading (MESITA-6846); they share the period picker. */
 export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
-/** The pages that need payments on (MESITA-6729, the web's
- *  PAYMENTS_LOCKED_TABS): one "Set up payments" panel in place of the page
- *  until Stripe charges and the Credit Account is signed. Customers and Views
- *  open on day one. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
-
-/** The web's paymentsOn: Stripe charges and the Credit Account is signed; an
- *  unread step counts as on, so a failed read never locks an owner out. */
-export function paymentsOn(o: { stripe_ready: boolean | null; credit_account_signed: boolean | null }): boolean {
-  return o.stripe_ready !== false && o.credit_account_signed !== false;
-}
+/** The pages locked until the place turns payments on for the first time
+ *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): all of Activity, and the
+ *  live bids. Each wears a padlock in the menu and shows one "Set up
+ *  payments" panel in place of the page. One-way: Stripe or the credits going
+ *  off later hides nothing. */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", ...PERFORMANCE_TABS];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
@@ -138,9 +133,9 @@ export function menuOf(input: {
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bidsOn?: boolean;
   liveBids?: number;
-  /** MESITA-6729: the payments onboarding is unfinished: Payments wears a
-   *  blue "Complete" box until it is. */
-  complete?: boolean;
+  /** Payments were never turned on here: Payments wears a blue "Complete"
+   *  box (MESITA-6729) and every Activity row a padlock (MESITA-7102). */
+  locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
 }): Menu {
@@ -160,7 +155,7 @@ export function menuOf(input: {
   const tab = (key: PlaceTab): MenuRow => {
     const { label, icon } = TAB_META[key];
     const href = placeId ? placeHref(placeId, key) : null;
-    return { key, label, icon, href, active: href ? under(href) : false };
+    return { key, label, icon, href, active: href ? under(href) : false, ...(input.locked && PAYMENTS_LOCKED_TABS.includes(key) ? { locked: true } : {}) };
   };
   const lit = (key: PlaceTab, also: readonly PlaceTab[]): MenuRow => ({
     ...tab(key),
@@ -201,7 +196,7 @@ export function menuOf(input: {
           // is unfinished (MESITA-6729), then Connect Stripe's dot.
           {
             ...tab("payments"),
-            ...(input.creditDot ? { dot: input.creditDot } : input.complete ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+            ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
           },
           lit("general", UNDER_GENERAL),
           ...(isStaff ? [tab("admin")] : []),

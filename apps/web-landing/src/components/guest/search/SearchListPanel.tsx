@@ -6,7 +6,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
-import { NUMBERS_H, PHOTO_H, ROW_GRID, SearchListRow, STEP_GAP, STEP_PAD } from "./SearchListRow";
+import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
@@ -51,18 +51,17 @@ export function SearchListPanel({
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className={cn("bg-card flex flex-col rounded-[20px] border border-[#ebebeb]", STEP_PAD, STEP_GAP)}>
-                <span className={ROW_GRID}>
-                  <Skeleton className={cn("rounded-xl", PHOTO_H)} />
-                  <span className="col-span-2 flex flex-col gap-2">
-                    <Skeleton className="h-5 w-3/4 rounded" />
-                    <Skeleton className="h-4 w-1/2 rounded" />
-                    <Skeleton className="h-4 w-2/3 rounded" />
-                    <Skeleton className="h-4 w-1/3 rounded" />
+              <li key={i} className={cn(CARD, "shrink-0")}>
+                <Skeleton className={cn("rounded-none", PHOTO_H)} />
+                <span className={CARD_BODY}>
+                  <span className={CARD_LINES}>
+                    <span className="flex h-6 items-center"><Skeleton className="h-5 w-3/5 rounded" /></span>
+                    <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-1/2 rounded" /></span>
+                    <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-2/5 rounded" /></span>
                   </span>
+                  <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-full rounded" /></span>
                 </span>
-                <Skeleton className={cn("rounded-xl", NUMBERS_H)} />
-                <SearchRowButtonsSkeleton big />
+                <SearchRowButtonsSkeleton big className={CARD_FOOT} />
               </li>
             ))}
           </ul>

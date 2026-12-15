@@ -110,6 +110,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
   const [drop, setDrop] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const claimable = isMesitaPlaceId(place.id);
+  const upgrade = claimable && place.can_upgrade !== false ? onUpgrade : undefined;
   // Open or closed on the phone's clock, read again every ten minutes (the
   // web's useLiveOpenState); Overview's Hours reads the same.
   const live = useLiveOpenState(place);
@@ -149,12 +150,12 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
       </TopBar>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
-            then the four black tiles, Like · Maps · Contact · Share (the
-            web's ProfileActions; Upgrade moved to the dots menu,
-            MESITA-6568). Not pinned — only the Mesita row (Credits,
+            then the five black tiles, Like · Maps · Contact · Share · Upgrade
+            (the web's ProfileActions; Upgrade on every Mesita place, owned or
+            not, MESITA-7101, and in the dots menu too). Not pinned — only the Mesita row (Credits,
             Reserve, Buy Credits, Bid Credits) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
-            MesitaActions + PlaceTabBar, not the four tiles above them). */}
+            MesitaActions + PlaceTabBar, not the tiles above them). */}
         <View style={styles.band}>
           <View style={styles.identity}>
             {place.profilePhoto ? (
@@ -206,6 +207,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label="Contact" icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
+            {upgrade ? <Black label="Upgrade" icon="rocket" onPress={upgrade} /> : null}
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -247,7 +249,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
         placeId={place.id}
         placeName={place.name}
         onClose={() => setMoreOpen(false)}
-        onUpgrade={onUpgrade && place.can_upgrade !== false ? () => { onUpgrade(); } : undefined}
+        onUpgrade={upgrade}
       />
     </View>
   );
@@ -308,7 +310,7 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
             ))}
           </View>
           <View style={styles.actions}>
-            {[0, 1, 2, 3].map((i) => (
+            {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} style={styles.boneTile} />
             ))}
           </View>

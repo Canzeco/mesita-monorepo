@@ -445,26 +445,6 @@
         "remove": "Quitar",
         "failed": "No pudimos revisar el código. Intenta de nuevo."
       }
-    },
-    "bidsSoon": {
-      "soon": "Muy pronto",
-      "title": "Bid Credits llega muy pronto",
-      "lede": "En una subasta holandesa el precio empieza alto y va bajando hasta que alguien dice “sí”. Aquí lo que baja es tu bono: empieza en 50%, baja 1 punto cada 2 minutos y llega a 20% al cumplirse la hora. El lugar que acepta primero gana, y si nadie acepta, no pagas nada.",
-      "yourBonus": "Tu bono",
-      "starts": "Empieza en 50% y baja hasta 20%",
-      "now": "Ahora",
-      "later": "1 hora",
-      "send": "Manda tu oferta",
-      "sendLine": "Elige MX$200, MX$500 o MX$1,000 y de 2 a 10 lugares",
-      "compete": "Los lugares compiten",
-      "competeLine": "Entre más rápido acepta un lugar, más grande tu bono",
-      "credits": "Recibes tus créditos",
-      "creditsLine": "Tu tarjeta se cobra solo cuando un lugar acepta",
-      "bonus": "Llega tu bono",
-      "bonusLine": "1 hora después de que el lugar acepta",
-      "none": "Si ningún lugar acepta",
-      "noneLine": "No pagas nada; la oferta termina en 1 hora",
-      "gotIt": "Entendido"
     }
   },
   "home": {

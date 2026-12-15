@@ -4,25 +4,22 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
-import { useT } from "@/i18n/useT";
+import { isMesitaPlaceId } from "@/lib/place-route";
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
-import { openBidsSoon } from "../bids/BidSoonDialog";
 
 import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
 import { usePlaceCopy } from "./copy";
-import { placeContactPath, placeMenuPath, placePath } from "./place-links";
+import { placeContactPath, placeMenuPath, placePath, placeUpgradePath } from "./place-links";
 import { canShareNatively, shareOrCopy } from "./share";
 import { ShareModal } from "./ShareModal";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact and a menu work on the web; Like, Reserve, Buy
-// Credits and Credits wear the phone mark and open the download page, /app.
-// Bid Credits is coming soon at launch (MESITA-6839): drawn at every place
-// with a Coming soon tag, it opens the How it works modal (BidSoonDialog,
-// MESITA-6887). Upgrade sits in the dots menu (PlaceMoreMenu.tsx, MESITA-6568)
-// and opens /app too. No voucher or reservation read, no Social, no Pay, no
+// Share, Maps, Contact, Upgrade and a menu work on the web; Like, Reserve,
+// Buy Credits and Credits open the Get the app modal. Upgrade is the fifth
+// tile on every Mesita place, owned or not, and a row of the dots menu too
+// (MESITA-7101). Bid Credits is off the profile while bids are off. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
 /** The tiles the web hands to the app. */
@@ -35,7 +32,6 @@ export function useGuestPlaceActions(
 ): { actions: PlaceActions; sheets: ReactNode } {
   const router = useRouter();
   const t = usePlaceCopy();
-  const guestT = useT();
   const contactPath = placeContactPath(placeRef);
 
   useEffect(() => {
@@ -91,10 +87,9 @@ export function useGuestPlaceActions(
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
+    onUpgrade: isMesitaPlaceId(place.id) ? () => router.push(placeUpgradePath(placeRef)) : null,
     onReserve: () => openAppDialog("reserve", place.name ?? undefined),
-    // Coming soon (MESITA-6839): the How it works modal (MESITA-6887), not the app.
-    onBidCredits: openBidsSoon,
-    bidsSoon: guestT("guest.bidsSoon.soon"),
+    onBidCredits: () => openAppDialog("discounts", place.name ?? undefined),
     // Reserve and Buy Credits are black on the guest web (MESITA-6918).
     inkButtons: true,
     onOpenMenu: (item) => {

@@ -7,7 +7,7 @@ import { SearchClient } from "./SearchClient";
  *  draws it, and so does a place opened at its own address, behind the
  *  place's modal (MESITA-6741, Pato: "why do I see that background in the
  *  modal, the old routes"). The phone: the screen less the bar (4.5rem plus
- *  the safe area), the map is the page (MESITA-6485). From md: the screen's
+ *  the safe area), the map is the page (MESITA-6485). From lg: the screen's
  *  full height beside the side menu (MESITA-6673, WIDE_PAGE_H). The Create
  *  bar floats under the search field (MESITA-6882, SearchHeader).
  *

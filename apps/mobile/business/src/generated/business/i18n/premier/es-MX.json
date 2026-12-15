@@ -1,13 +1,7 @@
 {
   "loadError": "Premier no cargó.",
-  "visibility0": "Aparece como siempre",
-  "visibility1": "Aparece más arriba",
-  "visibility2": "Aparece hasta arriba",
   "noPlan": "No hay un plan activo.",
-  "aboutPlans": "Premier muestra este lugar más arriba en Home y Search, marcado como Promocionado.",
   "aboutGuests": "Cualquiera puede comprar Premier para este lugar en la app de Mesita. Mesita nunca te cobra.",
-  "noUpgrade": "No hay Premier activo ahora.",
-  "noUpgradeShop": "No hay Premier activo ahora.",
   "perYear": "por año",
   "forDays_one": "por {{count}} día",
   "forDays_other": "por {{count}} días",
@@ -55,7 +49,6 @@
   "currentPlan": "Plan actual",
   "always": "siempre",
   "oneYear": "Un solo pago. No se renueva.",
-  "freeNote": "Todo lugar lo tiene",
   "feat": {
     "free": {
       "1": "Tu perfil: fotos, menú, horarios y reseñas",

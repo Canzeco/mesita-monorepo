@@ -119,12 +119,12 @@ function ProfileSummarySkeleton() {
           />
         ))}
       </div>
-      {/* ProfileActions: the four grey tiles, Like · Maps · Contact · Share
-          (MESITA-6568). Reserve · Buy Credits · Bid Credits ride in the
+      {/* ProfileActions: the five grey tiles, Like · Maps · Contact · Share ·
+          Upgrade (MESITA-7101). Reserve · Buy Credits ride in the
           sticky block under the band (MESITA-3330). */}
       <div className={PROFILE_ACTIONS_CLASS}>
         <div className={PROFILE_TILES_ROW_CLASS}>
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2, 3, 4].map((i) => (
             <Bone key={i} className={PROFILE_TILE_BOX_CLASS} />
           ))}
         </div>
@@ -228,12 +228,11 @@ export function PlaceDetailBodySkeleton() {
       <span className="sr-only">{t("loadingPlace")}</span>
       <ProfileSummarySkeleton />
       <div aria-hidden className="flex flex-col gap-3 px-4">
-        {/* The sticky block (MESITA-3330): Reserve · Buy Credits · Bid Credits bones (MESITA-6565), halves the tiles' height (MESITA-5163), then the strip
+        {/* The sticky block (MESITA-3330): Reserve · Buy Credits bones (MESITA-7101), the tiles' height (MESITA-5163), then the strip
             itself, not a copy: its labels, its 3px blue underline. */}
         <div inert className={PLACE_STICKY_BLOCK_CLASS}>
           <div className={PLACE_STICKY_ROW_CLASS}>
             <div className={PROFILE_MESITA_ROW_CLASS}>
-              <Bone className={PROFILE_TILE_BOX_CLASS} />
               <Bone className={PROFILE_TILE_BOX_CLASS} />
               <Bone className={PROFILE_TILE_BOX_CLASS} />
             </div>
