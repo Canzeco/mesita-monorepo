@@ -6,7 +6,7 @@ Four surfaces draw ticket statuses: the Business Monitor on the web, the same Mo
 
 The Monitor is the place's log of visits, vouchers and gifts in the Business Console ([Business app](../business-app/monitor.md)).
 
-- **Rows.** Visits, Vouchers and Gifts rows say the catalog's label in the catalog's colour, keyed by the row's `ticket_status`. `rowTicket()` in `apps/web-business/src/lib/monitor.ts` looks the key up, and `StatusBox` and `VisitBadge` in `components/place-manage/VoucherBadge.tsx` draw it. A key the catalog does not hold reads as its raw word in grey.
+- **Rows.** Visits, Vouchers and Gifts rows say the catalog's label in the catalog's colour, keyed by the row's `ticket_status`. `rowTicket()` in `apps/web-business/src/lib/monitor-status.ts` looks the key up, and `StatusBox` and `VisitBadge` in `components/place-manage/VoucherBadge.tsx` draw it. A key the catalog does not hold reads as its raw word in grey.
 - **A Cancelled visit** shows its reason in the catalog's words, from `cancel_reason`. `place_monitor_list` also answers `cancel_note`, the waiter's note, on paid and ended rows alike; the console reads it with `cancelNote()`, only on a Cancelled visit. The row's grey line reads time · reason (`VisitRows.tsx`), and the visit's modal (`VisitBreakdown.tsx`) shows the reason with the note under it as plain text, never markup.
 - **No waiter.** A Visits row names no waiter: a waiter has no name or code.
 - **A part refund** says the part ("Refunded MX$200 of MX$1,000", from `voucherRefundedLabel` on the row's `amount_cents` and `refunded_cents`), so the Status column, the row's line, the voucher ticket and the CSV all say the same words.
