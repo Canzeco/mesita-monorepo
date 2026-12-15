@@ -50,7 +50,7 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 - `chargeFeeParams` marks the rows `application_fee` **before** the PaymentIntent is created (voucher and bid: `markPurchaseFeeAtCharge` in `purchases.ts`; card bill: `markBillCardFeeAtCharge` in `bills/pay.ts`), then answers `application_fee_amount` = the stored fee. A mark that fails throws, so no charge with a fee exists without rows that say so.
 - `chargeFollowsRows` and `intentFollowsRows`: two tries of one tap can read the switch differently. A PaymentIntent with no fee over rows marked for one is cancelled before it is confirmed; one that already took money is never cancelled, and its rows' mark is corrected back to `invoice` (`correctFeeMark`).
-- Where: vouchers `voucher-card.ts`, bids `bid-charge.ts`, card bills `bills/bill-card.ts`.
+- Where: vouchers `voucher-card.ts` and `voucher-card-steps.ts`, bids `bid-charge.ts`, card bills `bills/bill-card.ts`.
 
 ## What a place sees
 

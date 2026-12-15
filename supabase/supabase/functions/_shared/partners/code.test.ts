@@ -373,7 +373,7 @@ Deno.test("the discount reaches only what a place pays Mesita: the three starts 
     "_shared/places/place-create-payment.ts",
     "_shared/premier/refill-checkout.ts",
   ]);
-  for (const f of ["consumer-voucher-buy/index.ts", "_shared/wallet/vouchers.ts"]) {
+  for (const f of ["consumer-voucher-buy/index.ts", "_shared/wallet/vouchers.ts", "_shared/wallet/voucher-open.ts", "_shared/wallet/voucher-basket.ts", "_shared/wallet/voucher-limit.ts"]) {
     const text = await Deno.readTextFile(new URL(f, root));
     assert(!/partner_code|partnerCode/.test(text), `${f} takes no partner code`);
   }

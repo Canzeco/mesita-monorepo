@@ -1,0 +1,64 @@
+// The place's Credits Limit, read from the ledger: its live credit lines'
+// limit and fee, its outstanding credit, and the re-check when a voucher
+// settles (MESITA-3947, MESITA-5134, MESITA-5409). Split from vouchers.ts
+// (MESITA-7043).
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { placeFeeBps } from "./fee.ts";
+
+/** MESITA-5409: the place's limit (Σ its live credit lines) and Mesita's fee
+ *  for it, in one livemode, from place_credit_limit_info. limitCents null =
+ *  no such place (the buy refuses); feeBps falls back to the constant. */
+export async function readPlaceCreditTerms(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+): Promise<{ limitCents: number | null; feeBps: number }> {
+  const { data, error } = await admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode });
+  if (error) throw new Error(`place_credit_limit_info: ${error.message}`);
+  const info = (data ?? null) as { limit_cents?: unknown; fee_bps?: unknown } | null;
+  const limit = info?.limit_cents;
+  return {
+    limitCents: limit === null || limit === undefined ? null : Number(limit),
+    feeBps: placeFeeBps(info?.fee_bps),
+  };
+}
+
+/** The place's outstanding credit, Available plus Pending, every guest. */
+export async function readPlaceOutstanding(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<number> {
+  const { data, error } = await admin.rpc("wallet_place_outstanding", { p_place_id: placeId, p_currency: currency, p_livemode: livemode });
+  if (error) throw new Error(`wallet_place_outstanding: ${error.message}`);
+  return typeof data === "number" ? data : Number(data ?? 0);
+}
+
+/** MESITA-5134: the Credits Limit again when a voucher settles. A payment
+ *  that lands over the limit is KEPT (the guest paid; refusing it after the
+ *  charge would be worse) and logged; the next sale is refused with
+ *  place_cap. Pure. */
+export function settledOverLimit(outstandingCents: number, limitCents: number | null): boolean {
+  return limitCents !== null && outstandingCents > limitCents;
+}
+
+/** The settlement re-check, best-effort: reads the place's outstanding
+ *  credit and limit after the credit landed and logs an over-limit
+ *  settlement; never throws (the credit already stands). */
+export async function recheckLimitAtSettle(admin: SupabaseClient, purchaseId: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin.from("wallet_purchases").select("place_id, currency, livemode").eq("id", purchaseId).maybeSingle();
+    if (error || !data) return false;
+    const row = data as { place_id: string; currency: string; livemode: boolean };
+    const [outstanding, terms] = await Promise.all([
+      readPlaceOutstanding(admin, row.place_id, row.currency, row.livemode),
+      readPlaceCreditTerms(admin, row.place_id, row.livemode),
+    ]);
+    const limit = terms.limitCents;
+    const over = settledOverLimit(outstanding, limit);
+    if (over) {
+      console.error("[vouchers] settled_over_limit", JSON.stringify({ purchase_id: purchaseId, place_id: row.place_id, outstanding_cents: outstanding, limit_cents: limit }));
+    }
+    return over;
+  } catch (err) {
+    console.error("[vouchers] settle_limit_recheck", JSON.stringify({ purchase_id: purchaseId, error: err instanceof Error ? err.message : String(err) }));
+    return false;
+  }
+}

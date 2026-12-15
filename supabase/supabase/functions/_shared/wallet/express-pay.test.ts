@@ -10,7 +10,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type PurchaseCardRow, type PurchaseStore, recordPayWith, settlePurchaseByPaymentIntent, walletOfIntent } from "./purchase-pi.ts";
-import { expressBodyGate, runVoucherCard } from "./voucher-card.ts";
+import { runVoucherCard } from "./voucher-card.ts";
+import { expressBodyGate } from "./voucher-card-gates.ts";
 import { expressLabel, expressWalletsFor } from "./express-pay.ts";
 import { moneyConfigFrom } from "./money-config.ts";
 import { DOMAIN_RECHECK_MS, walletDomainsForSetup } from "../business/pm-domains.ts";

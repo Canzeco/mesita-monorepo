@@ -125,10 +125,11 @@ export type PurchaseStore = {
 
 /** MESITA-5134: the Credits Limit again once a credit lands, on EVERY path
  *  that credits (the webhook, the Wallet's read, a saved-card buy). Over the
- *  limit the payment is kept and logged. vouchers.ts reads this file through
- *  wallet.ts, so it is imported here when needed, not at load. Never throws. */
+ *  limit the payment is kept and logged. The vouchers modules read this file
+ *  through wallet.ts, so voucher-limit.ts is imported here when needed, not
+ *  at load. Never throws. */
 export async function recheckLimitAfterCredit(admin: SupabaseClient, purchaseId: string): Promise<void> {
-  const { recheckLimitAtSettle } = await import("./vouchers.ts");
+  const { recheckLimitAtSettle } = await import("./voucher-limit.ts");
   await recheckLimitAtSettle(admin, purchaseId);
 }
 
@@ -244,8 +245,8 @@ export async function recordPayWith(
 
 /** THE fee check of every settle path: the Wallet read, the cron
  *  (settlePurchaseByPaymentIntent) and the Connect receiver
- *  (connect-events.ts voucherIntent), the same rule the buy's replay applies
- *  (voucher-card.ts replayFeeGate, fee.ts intentFollowsRows). A PaymentIntent
+ *  (connect-event-dispatch.ts voucherIntent), the same rule the buy's replay applies
+ *  (voucher-card-steps.ts replayFeeGate, fee.ts intentFollowsRows). A PaymentIntent
  *  that took money (succeeded) or is taking it (processing) without Mesita's
  *  fee, over rows marked with the fee (FEE_AT_CHARGE) and a stored one, is never
  *  cancelled: the rows' mark is corrected to what the charge took
