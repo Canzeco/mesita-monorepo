@@ -14,6 +14,7 @@
 import { charge, firecrawlCredits, FIRECRAWL_USD_PER_CREDIT } from "./cost.ts";
 import { channelFromUrl, type GoogleChannel } from "./channels.ts";
 import { callAgent } from "./perplexity.ts";
+import { errorMessage } from "./run-log.ts";
 import { completed, failed, type StepReport } from "./steps.ts";
 
 export const LINK_FIELDS = [
@@ -248,7 +249,7 @@ export async function discoverLinks(opts: DiscoverOptions): Promise<{
       report: completed(`${count ? `Found ${count} new link(s).` : "The Resolver kept no candidate."}${dropped}`),
     };
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = errorMessage(err);
     console.error(`[links] ${why.slice(0, 200)}`);
     return { links: {}, report: failed(`Link discovery stopped: ${why.slice(0, 160)}`) };
   }
@@ -402,7 +403,7 @@ async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: str
       const links = payload.data?.links;
       return Array.isArray(links) ? links.filter((link): link is string => typeof link === "string") : [];
     } catch (err) {
-      const why = ctrl.signal.aborted ? "timeout after 30000ms" : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+      const why = ctrl.signal.aborted ? "timeout after 30000ms" : errorMessage(err).slice(0, 200);
       console.error(`[links] firecrawl scrape ${why}`);
       return [];
     } finally {
@@ -486,7 +487,7 @@ async function firecrawlSearch(
     } catch (err) {
       const why = ctrl.signal.aborted
         ? "timeout after 20000ms"
-        : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+        : errorMessage(err).slice(0, 200);
       console.error(`[links] firecrawl ${why}`);
       return { hits: [], ok: false };
     } finally {

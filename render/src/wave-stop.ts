@@ -1,3 +1,5 @@
+import { errorMessage } from "./run-log.ts";
+
 /** Place ids in the list that this run did not finish.
  * A killed child is included: its own stop never ran.
  * A place already in `finished` is left alone. */
@@ -61,7 +63,7 @@ export async function runWaves<J extends { placeId: string }>(
         out.finished.push(result.value);
         return;
       }
-      const why = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      const why = errorMessage(result.reason);
       out.failed.push({ placeId, why });
       stops.push(opts.stop(placeId));
     });

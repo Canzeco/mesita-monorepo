@@ -11,6 +11,7 @@ import { INSTAGRAM_RESERVED } from "./channels.ts";
 import { deadline } from "./timeout.ts";
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
+import { errorMessage, oneLine } from "./run-log.ts";
 
 const GALLERY_CAP = 10;
 const GOOGLE_CAP = 10;
@@ -134,7 +135,7 @@ export async function fetchInstagramPosts(opts: {
       },
     );
     if (!res.ok) {
-      const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 200);
+      const body = oneLine(await res.text().catch(() => "")).slice(0, 200);
       console.error(`[images] apify ${res.status} ${body}`);
       return [];
     }
@@ -145,7 +146,7 @@ export async function fetchInstagramPosts(opts: {
   } catch (err) {
     const why = ctrl.signal.aborted
       ? "timeout after 60000ms"
-      : (err instanceof Error ? err.message : String(err)).slice(0, 200);
+      : errorMessage(err).slice(0, 200);
     console.error(`[images] apify ${why}`);
     return [];
   } finally {
@@ -215,7 +216,7 @@ export async function rankGallery(opts: {
     }
     return { urls, analyses };
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = errorMessage(err);
     console.error(`[images] ${why.slice(0, 200)}`);
     return { urls: kept, analyses: [] };
   }
@@ -282,7 +283,7 @@ async function describeOne(
       signal: ctrl.signal,
     });
     if (!res.ok) {
-      const text = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim();
+      const text = oneLine(await res.text().catch(() => ""));
       failed(`${res.status} ${text.slice(0, 200)}`);
       return "";
     }
@@ -290,7 +291,7 @@ async function describeOne(
     charge("openai", openaiUsd(knobs.visionModel, body.usage), `vision ${knobs.visionModel}`);
     return (body.choices?.[0]?.message?.content ?? "").trim();
   } catch (err) {
-    failed(err instanceof Error ? err.message : String(err));
+    failed(errorMessage(err));
     return "";
   } finally {
     clearTimeout(timer);

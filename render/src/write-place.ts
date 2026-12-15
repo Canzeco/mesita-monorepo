@@ -4,6 +4,7 @@ import type { PhotoAnalysis } from "./images.ts";
 import type { RanSteps } from "./steps.ts";
 import { type CostLedger, PRICES_READ_ON } from "./cost.ts";
 import { deadline, WRITE_TIMEOUT_MS } from "./timeout.ts";
+import { errorMessage } from "./run-log.ts";
 
 /** What the run spent, per step (MESITA-2806). The write stores it as one
  *  place_enrichment_runs row; an estimate, never a cap. */
@@ -129,7 +130,7 @@ export async function stopEnriching(
       console.error(`[enrich] stop enriching failed: ${body?.error || res.status}`);
     }
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = errorMessage(err);
     console.error(`[enrich] stop enriching failed: ${why}`);
   } finally {
     clearTimeout(timer);
