@@ -14,7 +14,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
  *  refuses a new bill at the place (readPayBillOff, _shared/bills/pay-bill-refusals.ts).
  *  The key keeps its old name: renaming resets live config. `prepayments` is Mesita Prepayments
  *  (MESITA-3597): its own On/Off, needing Loyalty Cards (SQL) and a Stripe
- *  Account taking cards (the set EF). The six vouchers are its sub-switches
+ *  Account taking cards (the set EF). The three voucher switches are its sub-switches
  *  (which vouchers it sells) and need Loyalty Cards On (SQL refuses
  *  otherwise). */
 export const PAYMENT_KEYS = [
@@ -37,7 +37,8 @@ export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 
 /** The settings that need the place's Stripe account to take cards before
  *  they turn On (MESITA-3599): Mesita Payments,
- *  Mesita Prepayments (MESITA-3597) and its six vouchers. Loyalty Cards and Cash Payments never do. */
+ *  Mesita Prepayments (MESITA-3597) and its three voucher switches, and
+ *  Cashback (loyalty_cards). Cash Payments never does. */
 const NEEDS_STRIPE_KEYS = [
   // MESITA-5134: Cashback (loyalty_cards) needs Stripe charging too.
   "loyalty_cards",
@@ -53,7 +54,7 @@ export function needsStripe(key: string): boolean {
 
 /** THE OFFER SWITCHES (MESITA-5134, Pato's spec change 2026-11-28: "each
  *  offer is its own per-place switch"): Cashback (`loyalty_cards`) and the
- *  four vouchers, each On/Off by itself; the rates are the package's, the
+ *  three voucher switches, each On/Off by itself; the rates are the package's, the
  *  same everywhere. Turning any of them On needs the credits agreement at the
  *  current version and the Stripe account charging, and sets Accept Stripe
  *  Payments. `prepayments` is derived (On while any voucher is), never a key

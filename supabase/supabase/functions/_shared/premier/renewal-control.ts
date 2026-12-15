@@ -41,8 +41,9 @@
 //       on that date; when it turns active, premier_subscription_sync
 //       retires the payer's row first, in the same transaction. No refund,
 //       no mid-period change: an owner who wants Max picks Max here, from
-//       the period end. A period end under 48 hours away (Stripe's trial
-//       minimum, plus an hour for the Checkout to be paid) is refused 409
+//       the period end. A period end under 49 hours away (Stripe's 48-hour
+//       trial minimum, plus an hour for the Checkout to be paid,
+//       TAKE_OVER_MIN_MS in take-over-start.ts) is refused 409
 //       take_over_too_late: the owner turns renewal off and subscribes once
 //       the payer's year ends.
 

@@ -134,7 +134,7 @@ export function subscriptionMetaOfInvoice(invoice: Obj): Obj {
 }
 
 /** The Premier part of an invoice: its subscription lines (a combined add
- *  invoice also carries the one-time US$10 line, which is not Premier). */
+ *  invoice also carries the one-time add line, which is not Premier). */
 export function premierCentsOf(invoice: Obj): number {
   const lines = ((invoice.lines as { data?: unknown[] } | undefined)?.data ?? []) as Obj[];
   let cents = 0;

@@ -102,8 +102,8 @@ export const FEE_AT_CHARGE = "application_fee";
 export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
 
 /** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
- *  only, never the bonus. MESITA-5409: fee_bps is the place's
- *  (place_credit_limit_info.fee_bps); the constant is only the fallback.
+ *  only, never the bonus. fee_bps is placeFeeBps's: 5% for every place
+ *  (MESITA-6725); the default is that same constant.
  *  The one computation of a charge's fee (MESITA-5610): its result is stored
  *  on the row when the purchase opens and read from there ever after. */
 export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {

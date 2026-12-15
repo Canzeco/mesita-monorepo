@@ -30,11 +30,13 @@
 //                                         listed (everApprovedLineByPlace)
 //   business-loyalty-cards-contract-sign  stripe_ready alone, fresh
 //   business-credit-line-request          stripe_ready fresh, credit_account_signed
+//   business-credit-line-accept           stripe_ready fresh, credit_account_signed
 //   business-payments-get                 blocked_by, over the account and the
 //                                         agreement the page already read
 //
-// Fresh (MESITA-5633): place_payment_accounts is a snapshot that only
-// business-payments-get refreshes. A door that would refuse on it asks Stripe
+// Fresh (MESITA-5633): place_payment_accounts is a snapshot that
+// business-payments-get and the Connect receiver's account.updated refresh.
+// A door that would refuse on it asks Stripe
 // first: a stored row that does not charge yet in this mode is re-read from
 // Stripe and stored (refreshAccount) before the step answers "no". A row that
 // already charges is trusted as stored (the voucher sale's rule), and a place

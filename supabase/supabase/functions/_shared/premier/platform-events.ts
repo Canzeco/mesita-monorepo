@@ -4,7 +4,8 @@
 // door; this module decides what an event means, so platform-events.test.ts
 // runs it with an in-memory ledger and a fake Stripe. The Connect receiver
 // (_shared/wallet/connect-events.ts) is the pattern, and the signature check
-// is its verifyStripeSignature, with this endpoint's own secret.
+// is its verifyStripeSignature (wallet/connect-event-signature.ts), with this
+// endpoint's own secret.
 //
 // Two payments are taken on Mesita's account, each named by
 // metadata.mesita_kind on its Checkout session, PaymentIntent and charge:
@@ -21,7 +22,7 @@
 //       logged. Days a pack wrote and a place a payment made stay. A
 //       purchase paid with a partner code then takes its commission back
 //       (MESITA-5786, partners/commission.ts): all of it for a full refund or
-//       a dispute, 30% of the refunded part for a part refund.
+//       a dispute, 50% of the refunded part for a part refund.
 //   charge.dispute.closed  (MESITA-5786)
 //       a dispute Mesita won is logged for Pato with what was taken back of
 //       its commission; nothing is sent again by itself.
@@ -58,7 +59,8 @@
 //       subscription invoice: its session is place_create (the add's row),
 //       its subscription premier_subscription. A refund or a dispute of that
 //       charge stamps the add's row AND runs the Premier rule above, so a
-//       US$10 refund keeps Premier and a full one (or a dispute) ends it.
+//       refund of the add's own part keeps Premier and a full one (or a
+//       dispute) ends it.
 //   the replay guard  stripe_platform_events: the event id is inserted
 //       before the work and marked processed after it; a duplicate id whose
 //       work finished is a replay (200, ignored). On a 5xx the row stays

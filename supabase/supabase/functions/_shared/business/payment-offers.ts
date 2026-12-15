@@ -48,7 +48,7 @@ export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
  *  card payments on); `prepayments` follows the vouchers, On exactly while
- *  one of the four is, in the same update. Pure. */
+ *  one of SELLING_VOUCHER_KEYS (Small, Big) is, in the same update. Pure. */
 export function offerPatch(current: PaymentSettings, key: OfferSwitchKey, on: boolean): Record<string, boolean> {
   const patch: Record<string, boolean> = { [key]: on };
   if (on) patch.stripe_payments = true;
