@@ -66,20 +66,7 @@
 import { useEffect, useState } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import {
-  checkPartnerCode,
-  getPremier,
-  openPremierPortal,
-  type PlacePremier,
-  type PremierPack,
-  type PremierShop,
-  type PremierSubscription,
-  removeSavedPartnerCode,
-  type SavedPartnerCode,
-  setPremierRenewal,
-  startPremier,
-  upgradePremierToMax,
-} from "@/lib/business-api";
+import { checkPartnerCode, getPremier, openPremierPortal, type PlacePremier, type PremierPack, type PremierShop, type PremierSubscription, removeSavedPartnerCode, type SavedPartnerCode, setPremierRenewal, startPremier, upgradePremierToMax } from "@/lib/api/premier";
 import { Card, CARD_TITLE_CLASS, LoadFailed } from "@/components/shell/Page";
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { PlainCard } from "@/components/place-manage/SettingsRows";

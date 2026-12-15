@@ -27,7 +27,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
-import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
+import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
+import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/api/credit";
 import { acceptQuote, afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";

@@ -5,7 +5,7 @@
 
 import { ticketStatus, type StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import type { BidGuest, BidStatus, PlaceBid } from "@/lib/business-api";
+import type { BidGuest, BidStatus, PlaceBid } from "@/lib/api/bids";
 
 /** business-bid-list answers no timezone, so a bid's time reads in
  *  Mexico City's (the place's own, for every place in pesos; a place in

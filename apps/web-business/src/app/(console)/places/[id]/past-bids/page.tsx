@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getBids } from "@/lib/business-api";
+import { getBids } from "@/lib/api/bids";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { flagOn } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";

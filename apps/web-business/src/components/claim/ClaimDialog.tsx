@@ -12,7 +12,7 @@
 
 import { useEffect, useRef } from "react";
 import { MapPin, X } from "lucide-react";
-import type { ClaimablePlace } from "@/lib/business-api";
+import type { ClaimablePlace } from "@/lib/api/claim";
 import { ClaimForm } from "./ClaimForm";
 import { OnboardingSteps } from "./OnboardingSteps";
 import { useT } from "@/i18n/useT";

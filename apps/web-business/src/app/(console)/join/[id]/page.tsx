@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { PlainCard, ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
-import { getJoinInvite } from "@/lib/business-api";
+import { getJoinInvite } from "@/lib/api/team";
 import { flagOn, getIdentityCached } from "@/lib/identity";
 import { PLACES, placeHomeHref } from "@/lib/routes";
 import { ROLE_LABEL } from "@/lib/roles";

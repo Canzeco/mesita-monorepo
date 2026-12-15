@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { OFFER_KEYS, PAY_BILL_KEY, payBillSwitch } from "@/lib/offers-state";
 import { afterReceive, refused, saveSwitch } from "@/lib/offers-switch";
-import type { PaymentSettings } from "@/lib/business-api";
+import type { PaymentSettings } from "@/lib/api/payments";
 
 const settings = (over: Partial<Record<string, boolean>> = {}) => ({ voucher_200: false, ...over }) as unknown as PaymentSettings;
 const NO_ANSWER = { ok: false as const, error: "No answer.", code: null };

@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BankIcon } from "@phosphor-icons/react/dist/ssr";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { getPayouts } from "@/lib/business-api";
+import { getPayouts } from "@/lib/api/monitor";
 import {
   day,
   money,

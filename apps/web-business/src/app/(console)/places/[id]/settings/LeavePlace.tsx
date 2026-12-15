@@ -10,7 +10,7 @@ import { useState } from "react";
 import { PlainCard, ROW_PAD } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { leavePlace } from "@/lib/business-api";
+import { leavePlace } from "@/lib/api/team";
 import { PLACES } from "@/lib/routes";
 import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";

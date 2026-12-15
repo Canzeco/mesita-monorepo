@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase-ef", () => ({
   },
 }));
 
-import { requestCreditLine } from "./business-api";
+import { requestCreditLine } from "@/lib/api/credit";
 
 describe("requestCreditLine", () => {
   beforeEach(() => {

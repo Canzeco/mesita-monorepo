@@ -20,7 +20,7 @@
 import { useEffect, useId, useRef } from "react";
 import { Trans } from "react-i18next";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
-import type { PlaceBid } from "@/lib/business-api";
+import type { PlaceBid } from "@/lib/api/bids";
 import { bidMoney, guestFirst, pctLabel } from "@/lib/bids";
 import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";

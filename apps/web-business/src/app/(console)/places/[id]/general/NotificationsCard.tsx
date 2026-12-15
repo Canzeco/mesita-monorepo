@@ -12,7 +12,7 @@ import { useState } from "react";
 import { SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Switch } from "@/components/ui/config";
 import { useT } from "@/i18n/useT";
-import { setTeamNotifications } from "@/lib/business-api";
+import { setTeamNotifications } from "@/lib/api/team";
 import { attempt } from "@/lib/attempt";
 import { TEAM_NOTIFICATION_EVENTS, type TeamNotificationEvent, type TeamNotifications } from "@/lib/team-notifications";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";

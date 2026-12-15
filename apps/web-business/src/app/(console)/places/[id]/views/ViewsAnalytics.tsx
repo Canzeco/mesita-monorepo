@@ -1,4 +1,4 @@
-import type { PlaceViews } from "@/lib/business-api";
+import type { PlaceViews } from "@/lib/api/views";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 
 // The four numbers on top of Views (MESITA-4675, MESITA-6549):

@@ -2,7 +2,7 @@ import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { notFound, redirect } from "next/navigation";
 import { placeTabHref } from "@/lib/routes";
 import { getManagePlace } from "@/lib/place-view";
-import { listVerifications } from "@/lib/business-api";
+import { listVerifications } from "@/lib/api/verifications";
 import { SectionCard } from "@/components/ui/manage";
 import { TeamCard } from "@/components/team/TeamCard";
 import { VerificationQueue } from "@/components/admin/VerificationQueue";

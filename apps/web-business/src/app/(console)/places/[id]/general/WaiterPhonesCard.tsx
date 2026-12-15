@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LoadFailed } from "@/components/shell/Page";
 import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
-import { listWaiterPhones, removeWaiterPhone, startWaiterPairing, type WaiterPhones } from "@/lib/business-api";
+import { listWaiterPhones, removeWaiterPhone, startWaiterPairing, type WaiterPhones } from "@/lib/api/waiter-phones";
 import { attempt } from "@/lib/attempt";
 import { day } from "@/lib/format";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";

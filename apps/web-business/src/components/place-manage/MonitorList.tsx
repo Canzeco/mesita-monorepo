@@ -13,7 +13,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { Card, CARD_TITLE_CLASS, LoadFailed, QUIET_PILL_CLASS } from "@/components/shell/Page";
-import { listMonitor } from "@/lib/business-api";
+import { listMonitor } from "@/lib/api/monitor";
 import {
   customerCode,
   customerHref,
