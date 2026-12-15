@@ -49,7 +49,7 @@ export async function saveSwitch(
   return { ok: false, error: "" };
 }
 
-/** After a Received tap (business-guest-cash-receive): drop the row, or say
+/** After a Received tap (business-cash-receive): drop the row, or say
  *  why not. `amount_changed` reads the list again so the new amount shows
  *  (MESITA-6029: "Refresh this list" with no way to). */
 export function afterReceive(r: { ok: true } | Failed): { drop: boolean; refetch: boolean; error: "amount_changed" | string | null } {

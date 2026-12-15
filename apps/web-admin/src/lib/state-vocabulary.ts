@@ -42,7 +42,7 @@
 
 /** The yes/no Profile States (docs/atlas/place-states.md, MESITA-3586), in the order the
  *  tables print them; Premier, a tier, prints after Built
- *  (premierTierChip). The same five web-business's vocabulary lists.
+ *  (premierTierChip). web-business's vocabulary lists the same, less Deleted.
  *  Stripe left this list for Place States (MESITA-3595), where it has
  *  docs/atlas/place-states.md's values (@mesita/place-profile's place-states.ts), so
  *  it is not a yes/no here.

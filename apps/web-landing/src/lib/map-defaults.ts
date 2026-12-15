@@ -189,7 +189,7 @@ export function mapPinIcon(
 // Search pins — same hexes as the results-row dots. THE LAW (Pato,
 // 2026-10-12, MESITA-2158; 2026-10-18, MESITA-2316):
 //
-//   amber   Mesita Premier Places  — a paid tier, `boost_tier` 1..3
+//   amber   Mesita Premier Places  — a paid tier, `boost_tier` 1 or 2
 //   black   everything else         — a Mesita place that is not Premier
 //                                     and a Google row alike
 //
