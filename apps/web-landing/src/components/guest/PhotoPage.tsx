@@ -24,7 +24,7 @@ import { PhoneMesitaHeader } from "./BrandHeader";
 // "looks like shit"): the word "Mesita" sits on the photo in white, the note
 // is a glass chip under the line, then Terms · Privacy, small and quiet,
 // over a hairline. From md those two links live in the side menu
-// (shell/TopBar).
+// (shell/SideBar).
 //
 // Until a store address is set (lib/app-stores.ts, MESITA-6620) the note says
 // the app is coming; once set, a white button per live store takes its place.
@@ -87,7 +87,7 @@ export function PhotoPage({
           embedded
             ? "min-h-[560px]"
             : bar
-              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100dvh-72px)]"
+              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:min-h-dvh"
               : "min-h-dvh",
         )}
       >
