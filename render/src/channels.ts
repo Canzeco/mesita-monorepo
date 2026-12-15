@@ -64,8 +64,10 @@ export function priceLevelFromGoogle(
 
 /** Which channel field a URL belongs to, and its canonical form: an Instagram
  *  profile or Facebook page rebuilt from its handle, anything else without its
- *  hash or trailing slash. A post, a WhatsApp link or a host that is no
- *  channel (NOT_A_WEBSITE) is null. */
+ *  hash or trailing slash. A post whose URL names its account
+ *  (facebook.com/Page/posts/1) gives that account; one that does not
+ *  (instagram.com/p/…), a WhatsApp link or a host that is no channel
+ *  (NOT_A_WEBSITE) is null. */
 export function channelFromUrl(
   raw: string | undefined,
 ): { key: GoogleChannel; url: string } | null {

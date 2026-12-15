@@ -30,7 +30,8 @@ type WavesOutcome = {
  * after the first (the start gate read the balance for the first) Firecrawl's
  * credits are read; under `floor` no new wave starts and every place not yet
  * started is stopped. An unreadable balance does not halt a run already paid
- * for: Links reports an empty plan on its own.
+ * for: a place whose searches Firecrawl refuses (402) fails its Links step
+ * on its own.
  */
 export async function runWaves<J extends { placeId: string }>(
   jobs: readonly J[],

@@ -6,7 +6,7 @@ import { runLog, thrownMessage } from "./run-log.ts";
 import { placesTheWaveDidNotFinish, runWaves } from "./wave-stop.ts";
 import { stopEnriching } from "./write-place.ts";
 
-// A list of places. Render decides the wave size. Each place is still one write.
+// A list of places, in waves of AT_ONCE (enrich.ts). Each place is still one write.
 // One place that fails fails alone (MESITA-5977): its stop turns that place
 // back and the rest of the wave and the next waves go on. Before each later
 // wave Firecrawl's balance is read; under FIRECRAWL_FLOOR no new wave starts
