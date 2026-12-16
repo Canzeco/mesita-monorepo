@@ -13,7 +13,7 @@ Every screen draws the same small set of states: a skeleton while it first loads
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries and says "No connection" if it fails | The screen |
 | Typing | The keyboard never covers the field being typed in nor its button; a tap on a button works with the keyboard up (MESITA-7143) | `Screen`, `FormScroll`, `Sheet` |
 | Refresh | Pull to refresh on every list; a failed refresh keeps the list | The system control |
-| A status the app does not know | A neutral badge with the server's label if it sent one, no actions, "Update Mesita to see this" | `Badge` |
+| A status the app does not know | The status the shared catalog reads from the rest of the row, so a status box is never blank (`statusFrom` in `shared/src/lib/ticket-status.ts`) | `StatusBox` |
 | Gone (a deleted place, a claimed or expired gift, an expired join link, someone else's receipt) | "This is no longer available" and a way Home | The screen |
 | Permission not given | Asked at the moment of use, never at launch. Denied: what it is for, and Open Settings. Approximate location and limited photos both work | The screen |
 | Money result | Paid; cancelled (not an error, back to the screen); failed, with the server's sentence; outcome unknown ("We could not confirm this. Checking."), then the truth or "Check your wallet before trying again"; paid with the bonus still arriving | The money screen |
@@ -43,7 +43,7 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 | `pay/code` | No signal on a sent bill | "Reconnecting…" in place of the total, which may be old, and no Pay button |
 | `pay/code` | Paid | "Paid" until the guest taps Done; Share receipt shares it as text |
 
-The receipt shows date and time in the market zone (America/Mexico_City), because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
+The receipt shows its date and time in the phone's own time zone, because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
 
 ## Small behaviours worth knowing
 
