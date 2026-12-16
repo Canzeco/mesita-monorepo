@@ -28,6 +28,7 @@ export default function Route() {
       onMethod={() => router.push("/pay/methods")}
       onTickets={() => router.push("/tickets")}
       onBid={() => router.push(BID_HREF)}
+      onGift={() => router.push("/wallet/send")}
     />
   );
 }

@@ -35,6 +35,7 @@ export function PayScreen({
   onCard,
   onMethod,
   onBid,
+  onGift,
 }: {
   /** Pay Bill or Buy Credits: that tile's list of places (MESITA-5207). */
   onList: (door: PayDoor) => void;
@@ -46,6 +47,8 @@ export function PayScreen({
   onMethod: () => void;
   /** Bid Credits (MESITA-6543): Send a bid, or the live bid. */
   onBid: () => void;
+  /** Gift Credits: pick the credit to send. */
+  onGift: () => void;
 }) {
   const t = useT();
   const router = useRouter();
@@ -74,6 +77,8 @@ export function PayScreen({
   const bidsOn = BIDS_SOON || !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
+  // Coming soon until the server opens sending (MESITA-7151, Pato).
+  const giftLine = t(credits.data?.canSend ? "pay.tile.gift" : "bids.soon.soon");
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
   const ticking = focused && (!!bill || !!live || landing);
   useEffect(() => {
@@ -109,24 +114,45 @@ export function PayScreen({
             onPress={onBid}
           />
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          testID="pay-bill"
-          accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
-          onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
-          style={({ pressed }) => [styles.tile, styles.tileBill, pressed && pressedStyle]}
-        >
-          <View style={[styles.mark, { backgroundColor: colors.wine }]}>
-            <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
-          </View>
-          <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
-          <Text role="small" style={styles.billLine} numberOfLines={1}>
-            {bill
-              ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
-              : t("pay.tile.pay")}
-          </Text>
-          {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
-        </Pressable>
+        {/* TWO BY TWO (MESITA-7151, Pato): what goes out on top, Pay Bill and
+            Gift Credits; what comes in below, Buy Credits and Bid Credits.
+            Gift Credits steps aside for an open bill, whose lines need the
+            whole row. */}
+        <View style={styles.pair}>
+          <Pressable
+            accessibilityRole="button"
+            testID="pay-bill"
+            accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
+            onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
+            style={({ pressed }) => [styles.tile, styles.half, styles.tileBill, pressed && pressedStyle]}
+          >
+            <View style={[styles.mark, { backgroundColor: colors.wine }]}>
+              <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
+            </View>
+            <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
+            <Text role="small" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
+              {bill
+                ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
+                : t("pay.tile.pay")}
+            </Text>
+            {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
+          </Pressable>
+          {!bill ? (
+            <Pressable
+              accessibilityRole="button"
+              testID="gift-credits"
+              accessibilityLabel={`Gift Credits. ${giftLine}`}
+              onPress={onGift}
+              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.giftWash }, pressed && pressedStyle]}
+            >
+              <View style={[styles.mark, { backgroundColor: colors.giftInk }]}>
+                <Icon strokeWidth={2.25} name="gift" size={26} color={colors.paper} />
+              </View>
+              <Text role="payTitle" tone="giftInk" numberOfLines={1}>Gift Credits</Text>
+              <Text role="small" tone="giftInkSoft" numberOfLines={2} style={styles.centered}>{giftLine}</Text>
+            </Pressable>
+          ) : null}
+        </View>
         <View style={styles.pair}>
           <Pressable
             accessibilityRole="button"

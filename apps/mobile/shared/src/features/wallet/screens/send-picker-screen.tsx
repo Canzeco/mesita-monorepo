@@ -33,7 +33,7 @@ export function SendPickerScreen() {
   } else if (!wallet.data) {
     body = [0, 1, 2].map((i) => <Skeleton key={i} style={styles.bone} />);
   } else if (!wallet.data.canSend) {
-    body = <EmptyState icon="gift" title={t("pay.wallet.sendingClosed")} />;
+    body = <EmptyState icon="gift" title={t("pay.wallet.sendingClosed")} message={t("pay.wallet.sendingClosedLine")} />;
   } else if (wallet.data.cards.length === 0) {
     body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay?tab=prepay") }} />;
   } else {
@@ -59,12 +59,15 @@ export function SendPickerScreen() {
 
   return (
     <Screen>
-      <View style={styles.banner} accessibilityRole="text">
-        <View style={styles.bannerMark}>
-          <Icon name="gift" size={16} strokeWidth={2.5} />
+      {/* Nothing to choose while sending is closed (MESITA-7151). */}
+      {wallet.data && !wallet.data.canSend ? null : (
+        <View style={styles.banner} accessibilityRole="text">
+          <View style={styles.bannerMark}>
+            <Icon name="gift" size={16} strokeWidth={2.5} />
+          </View>
+          <Text role="strong" tone="onInk">{t("pay.send.chooseCard")}</Text>
         </View>
-        <Text role="strong" tone="onInk">{t("pay.send.chooseCard")}</Text>
-      </View>
+      )}
       {body}
     </Screen>
   );

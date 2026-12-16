@@ -4,7 +4,7 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The Pay tab
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`), white (E2, MESITA-6985), holds the light grey Method and Tickets half tiles, the live bid while there is one, the rose **Pay Bill** tile (Pay Bill buttons elsewhere stay `payBill` black), mint **Buy Credits** beside sky **Bid Credits** (with the `bids` flag; K7, MESITA-6983), and the light grey Credits box (one row per place, with its Send Gift button; the rows scroll inside it, MESITA-6986). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
+The Pay tab (`features/pay/screens/pay-screen.tsx`), white (E2, MESITA-6985), holds the light grey Method and Tickets half tiles, the live bid while there is one, the rose **Pay Bill** tile (Pay Bill buttons elsewhere stay `payBill` black) beside the lilac **Gift Credits** (Coming soon until sending opens, MESITA-7151), mint **Buy Credits** beside sky **Bid Credits** (with the `bids` flag; K7, MESITA-6983), and the light grey Credits box (one row per place, with its Send Gift button; the rows scroll inside it, MESITA-6986). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
 
 ## The place lists
 
@@ -31,7 +31,7 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 - `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to five round buttons, Buy Credits · Bid Credits · Pay Bill · Send Gift · View Place, each only where it works; the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows on the card with a lock and one line saying Mesita pays when the restaurant pays, and See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The bids come from the route, because the wallet feature cannot read `features/pay`.
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
-- `/wallet/send` picks the card to send from.
+- `/wallet/send` picks the card to send from; while sending is closed it says only "Gift Credits is coming soon".
 
 Pay's gift box, the place's Credits row, Notifications, Tickets › Gifts and a gift's or credit's ticket all open these.
 
