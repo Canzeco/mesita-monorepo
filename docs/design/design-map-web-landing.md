@@ -42,4 +42,4 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
 
 ## Where the code lives
 
-`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/TopBar`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).
+`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/SideBar`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).
