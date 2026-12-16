@@ -45,7 +45,7 @@ Which events send a push to a guest's phone, one on/off switch per event type. T
 
 ### The event types
 
-The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase/functions/_shared/notifications/policy.ts`. All are on by default except the last.
+The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase/functions/_shared/notifications/policy.ts`. All are on by default.
 
 - Voucher bought: principal credited (`voucher_principal_credited`)
 - Bonus credited (`bonus_credited`)
@@ -59,11 +59,10 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Bids: the guest hears how their bid ended, accepted, card declined or expired (`bid_guest`; see [The bid pushes](../bids/team-pushes.md))
 - A place's Commerce account ended: the guests whose credit there is locked, the place's team, and its guarantor when something is owed (`commerce_ended`; see [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md))
 - A guest Mesita pays: their Refund moved, or their bank account changed (`guest_payouts`; see [The Refund ticket](../tickets/refund.md))
-- Likes, feed activity and everything else (`other`, off)
 
 ### How the switches are read
 
-The switches live in one column, `app_config.notifications_config` (event type → true or false). A missing key, a value that is not true or false, or a failed read all fall back to the default. The one reader is `pushAllowed(admin, eventType)`, called by the push sender before every push with no cache, so a saved switch decides the next push. An event with no switch of its own counts as `other`. A switch that is off sends nothing, but the Me › Notifications row is still written.
+The switches live in one column, `app_config.notifications_config` (event type → true or false). A missing key, a value that is not true or false, or a failed read all fall back to the default. The one reader is `pushAllowed(admin, eventType)`, called by the push sender before every push with no cache, so a saved switch decides the next push. A switch that is off sends nothing, but the Me › Notifications row is still written.
 
 A push to a place's team needs two switches: the event's switch here and the member's own switch in Mesita Business (`place_members.notify`, read by `teamPushAllowed`).
 

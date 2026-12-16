@@ -56,7 +56,7 @@ type AddVerdict = {
 type Gates = Pick<
   EnrichmentConfig,
   "enrichAllowAnyGoogleCategory"
-> & Partial<Pick<EnrichmentConfig, "enrichConsumerCreatePaid" | "enrichConsumerCreatePriceCents">>;
+> & Partial<Pick<EnrichmentConfig, "enrichConsumerCreatePaid">>;
 
 /** Pure: the verdict from facts already read. Order: who, then the place. */
 export function addVerdict(input: {
@@ -65,6 +65,8 @@ export function addVerdict(input: {
   /** Discovery's floors refused the place (Create's Map gate). */
   placeRulesRefusal?: PlaceRulesRefusal | null;
   config: Gates;
+  /** Payments' price to add a place, in US cents. */
+  priceCents?: number;
 }): AddVerdict {
   const { config } = input;
   const refuse = (
@@ -89,7 +91,7 @@ export function addVerdict(input: {
   }
   // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
   if (config.enrichConsumerCreatePaid === true) {
-    const price = moneyLabel(config.enrichConsumerCreatePriceCents ?? 1000, "USD");
+    const price = moneyLabel(input.priceCents ?? 1000, "USD");
     return {
       canAdd: true,
       code: null,
@@ -122,9 +124,9 @@ export async function previewAddVerdict(
 ): Promise<AddVerdict> {
   // MESITA-6354/6388: the price is Admin › Pricing's, one in every country.
   const { prices } = await readPlatformPrices(admin);
-  config = { ...config, enrichConsumerCreatePriceCents: prices.place_create_cents.default };
+  const priceCents = prices.place_create_cents.default;
   if (!consumerId && opts.payingVisitor !== true) {
-    return addVerdict({ signedIn: false, categoryAllowed: false, config });
+    return addVerdict({ signedIn: false, categoryAllowed: false, config, priceCents });
   }
   const anyType = config.enrichAllowAnyGoogleCategory;
   const [map, main] = await Promise.all([
@@ -147,5 +149,6 @@ export async function previewAddVerdict(
       ? null
       : { code: rules.code, reason: rules.reason, ...floorOf(map, rules.code) },
     config,
+    priceCents,
   });
 }

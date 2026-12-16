@@ -42,7 +42,6 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
       // Chat ranks with Nearby, the row Family read (MESITA-5181).
       recipe: recipeFor("nearby", "organic", { params: opts.params }),
       growth: opts.growth,
-      growthWeightCap: mixFor({ params: opts.params }).growthWeightCap,
       premierMultiplier: mixFor({ params: opts.params }).premierMultiplier,
     },
   );

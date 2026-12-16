@@ -53,7 +53,6 @@ const PUSH_DEFAULTS = {
   bid_guest: true,
   commerce_ended: true,
   guest_payouts: true,
-  other: false,
 };
 
 function seedRow(): Row {
@@ -148,35 +147,30 @@ type SectionCase = {
 
 const CASES: Record<string, SectionCase> = {
   discovery: {
-    // The Catalog box's Save (MESITA-2909, MESITA-3083): the half distance,
-    // the exponent, the Popularity root and the page size. The stamp the
+    // A Save of the Popularity root and the Map's pins. The stamp the
     // page loaded rides along: discovery refuses a save without it
     // (MESITA-5631).
     valid: {
       config: {
-        params: { proximity: { halfKm: 3, exponent: 2 }, popularity: { root: 0.5 } },
-        map: { catalogPageSize: 30 },
+        params: { popularity: { root: 0.5 } },
+        map: { placesShown: 30 },
       },
       expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved) => {
       const c = saved.config as Row;
-      assertEquals(((c.params as Row).proximity as Row).halfKm, 3);
-      assertEquals(((c.params as Row).proximity as Row).exponent, 2);
       assertEquals(((c.params as Row).popularity as Row).root, 0.5);
-      assertEquals((c.map as Row).catalogPageSize, 30);
+      assertEquals((c.map as Row).placesShown, 30);
       assert(c.map && typeof c.map === "object", "map missing");
     },
     // Coerced, not stored as sent: a root of 0 lands clamped at 0.1, a
-    // half distance of 999 at 100, a typed bag's retired field (the reach,
-    // MESITA-2703) and a top-level retired key (the linear `balance`) are
+    // typed bag's retired field (`halfReviews`) and a top-level retired key (the linear `balance`) are
     // dropped. An untyped key under `params` (the weights table
     // `params.modes`, MESITA-2687) waits for its migration (H-2, MESITA-4454).
     invalid: {
       config: {
         params: {
           popularity: { halfReviews: 0, root: 0 },
-          proximity: { reachKm: 99, halfKm: 999 },
           modes: { nearby: { proximity: 2 } },
         },
         balance: { proximity: 2 },
@@ -186,8 +180,7 @@ const CASES: Record<string, SectionCase> = {
     refuse: {
       clamped: (saved) => {
         const c = saved.config as Row;
-        assertEquals((c.params as Row).popularity, { root: 0.1, starsPower: 6 });
-        assertEquals((c.params as Row).proximity, { halfKm: 100, exponent: 1 });
+        assertEquals((c.params as Row).popularity, { root: 0.1 });
         assertEquals("modes" in (c.params as Row), true);
         assertEquals("balance" in c, false);
       },
@@ -469,7 +462,7 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
     params: {
       recipes: { nearby: { halfKm: 0.3, distanceExp: 4, googleExp: 0.33, premierExp: 0 } },
       mix: { adEvery: 3 },
-      popularity: { root: 0.2, starsPower: 6 },
+      popularity: { root: 0.2 },
     },
     map: { popularityRoot: 0.4, placesShown: 40 },
   };
@@ -504,7 +497,7 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
 Deno.test("discovery: saving one card never drops another's keys, in either order", async () => {
   const row = seedRow();
   const admin = fakeAdmin(row);
-  const mixing = { config: { params: { mix: { adEvery: 2, temperature: { nearby: 0.1, popular: 0.4 } } }, map: { catalogPageSize: 25 } } };
+  const mixing = { config: { params: { mix: { adEvery: 2, temperature: { nearby: 0.1, popular: 0.4 } } }, map: { minRating: 4 } } };
   const mapCard = { config: { map: { placesShown: 33, dotsShown: 120, reloadIdleSec: 2 } } };
   for (const order of [[mixing, mapCard], [mapCard, mixing]]) {
     row.discovery_config = null;
@@ -518,7 +511,7 @@ Deno.test("discovery: saving one card never drops another's keys, in either orde
     }
     const c = row.discovery_config as Row;
     assertEquals(((c.params as Row).mix as Row).adEvery, 2);
-    assertEquals((c.map as Row).catalogPageSize, 25);
+    assertEquals((c.map as Row).minRating, 4);
     assertEquals((c.map as Row).placesShown, 33);
     assertEquals((c.map as Row).dotsShown, 120);
   }
@@ -579,7 +572,7 @@ Deno.test("notifications: with nothing stored the read answers the defaults and 
 
 Deno.test("notifications: one switch saved off is read back off and leaves the others; a later save keeps it", async () => {
   const row = seedRow();
-  row.notifications_config = { other: true, retired_event: true };
+  row.notifications_config = { bid_team: true, retired_event: true };
   const admin = fakeAdmin(row);
   const first = await writeConfigSection(
     { admin, userId: USER, body: { config: { reservation_made: false }, expectedUpdatedAt: STAMP } },
@@ -587,29 +580,29 @@ Deno.test("notifications: one switch saved off is read back off and leaves the o
   );
   assertEquals(first.status, 200);
   const firstBody = await body(first);
-  assertEquals(firstBody.config, { ...PUSH_DEFAULTS, reservation_made: false, other: true });
-  assertEquals(row.notifications_config, { reservation_made: false, other: true });
+  assertEquals(firstBody.config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: true });
+  assertEquals(row.notifications_config, { reservation_made: false, bid_team: true });
   assertEquals(row.updated_by, USER);
   const read = await body(await readConfigSection(admin, "notifications"));
-  assertEquals(read.config, { ...PUSH_DEFAULTS, reservation_made: false, other: true });
+  assertEquals(read.config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: true });
   // A second save of another switch does not turn the first back on.
   const second = await writeConfigSection(
-    { admin, userId: USER, body: { config: { other: false }, expectedUpdatedAt: firstBody.updatedAt } },
+    { admin, userId: USER, body: { config: { bid_team: false }, expectedUpdatedAt: firstBody.updatedAt } },
     "notifications",
   );
   assertEquals(second.status, 200);
-  assertEquals((await body(second)).config, { ...PUSH_DEFAULTS, reservation_made: false });
-  assertEquals(row.notifications_config, { reservation_made: false, other: false });
+  assertEquals((await body(second)).config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: false });
+  assertEquals(row.notifications_config, { reservation_made: false, bid_team: false });
 });
 
 Deno.test("notifications: a save with no stamp or a stale stamp gets 409 config_conflict and writes nothing", async () => {
   const row = seedRow();
-  row.notifications_config = { other: true };
+  row.notifications_config = { bid_team: true };
   const admin = fakeAdmin(row);
   const before = structuredClone(row);
   for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }, { expectedUpdatedAt: "2026-09-08T00:00:00.000Z" }]) {
     const res = await writeConfigSection(
-      { admin, userId: USER, body: { config: { other: false }, ...stamp } },
+      { admin, userId: USER, body: { config: { bid_team: false }, ...stamp } },
       "notifications",
     );
     assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
@@ -619,7 +612,7 @@ Deno.test("notifications: a save with no stamp or a stale stamp gets 409 config_
   }
   // Two pages load the same stamp: the first save lands, the second is refused.
   const first = await writeConfigSection(
-    { admin, userId: USER, body: { config: { other: false }, expectedUpdatedAt: STAMP } },
+    { admin, userId: USER, body: { config: { bid_team: false }, expectedUpdatedAt: STAMP } },
     "notifications",
   );
   assertEquals(first.status, 200);
@@ -639,11 +632,11 @@ Deno.test("notifications: an unknown event type, a non-boolean and a non-object 
   const bad: Array<[unknown, string]> = [
     [{ place_liked: true }, 'unknown event type "place_liked"'],
     // One good switch beside an unknown one: nothing lands.
-    [{ other: true, likes: false }, 'unknown event type "likes"'],
+    [{ bid_team: true, likes: false }, 'unknown event type "likes"'],
     [{ toString: true }, 'unknown event type "toString"'],
-    [{ other: "yes" }, "other must be true or false"],
+    [{ bid_team: "yes" }, "bid_team must be true or false"],
     [{ bonus_credited: null }, "bonus_credited must be true or false"],
-    [["other"], "config must be an object"],
+    [["bid_team"], "config must be an object"],
     [null, "config must be an object"],
   ];
   for (const [config, message] of bad) {
@@ -687,7 +680,7 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
 /** A save each section takes when its stamp is the row's: every section, since
  *  none writes without one (MESITA-5979). The enricher's knobs are flat. */
 const STAMPED_SAVES: Record<string, Row> = {
-  notifications: { config: { other: true } },
+  notifications: { config: { bid_team: true } },
   discovery: { config: { params: { mix: { adEvery: 9 } } } },
   money: { config: { buying_paused: true } },
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },

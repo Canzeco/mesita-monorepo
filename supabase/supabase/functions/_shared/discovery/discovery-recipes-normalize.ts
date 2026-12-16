@@ -157,13 +157,6 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
     // is not read; the next admin save drops it.
     temperature: { nearby: temp("nearby"), popular: temp("popular") },
     adEvery: reportedParam(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery, "params.mix.adEvery", onClamp),
-    growthWeightCap: reportedParam(
-      r.growthWeightCap,
-      DEFAULT_MIX.growthWeightCap,
-      MIX_BOUNDS.growthWeightCap,
-      "params.mix.growthWeightCap",
-      onClamp,
-    ),
     premierMultiplier: reportedParam(
       r.premierMultiplier,
       DEFAULT_MIX.premierMultiplier,
@@ -176,40 +169,14 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
 
 export function normalizeSignalParams(raw: unknown, onClamp?: OnClamp): SignalParams {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const prox = (r.proximity ?? {}) as Record<string, unknown>;
   const pop = (r.popularity ?? {}) as Record<string, unknown>;
-  const shuffle = (r.shuffle ?? {}) as Record<string, unknown>;
   const d = DEFAULT_SIGNAL_PARAMS;
   return {
-    proximity: {
-      halfKm: boundedParam(
-        prox.halfKm,
-        d.proximity.halfKm,
-        SIGNAL_PARAM_BOUNDS.halfKm,
-      ),
-      exponent: boundedParam(
-        prox.exponent,
-        d.proximity.exponent,
-        SIGNAL_PARAM_BOUNDS.exponent,
-      ),
-    },
     popularity: {
       root: boundedParam(
         pop.root,
         d.popularity.root,
         SIGNAL_PARAM_BOUNDS.root,
-      ),
-      starsPower: boundedParam(
-        pop.starsPower,
-        d.popularity.starsPower,
-        SIGNAL_PARAM_BOUNDS.starsPower,
-      ),
-    },
-    shuffle: {
-      temperature: boundedParam(
-        shuffle.temperature,
-        d.shuffle.temperature,
-        SIGNAL_PARAM_BOUNDS.temperature,
       ),
     },
     recipes: normalizeRecipes(asRecord(raw).recipes, onClamp),

@@ -1,4 +1,3 @@
-import type { SynthesisQuality } from "@/lib/synthesis-quality";
 import type { PerplexityPreset } from "./actions";
 
 // Image-funnel ceilings the EF already CHECKs. The page clamps so a Save
@@ -17,8 +16,6 @@ export type CrenupSettings = {
   analyzeInstagramImages: number;
   imageAnalysisPrompt: string;
   imageSortingPrompt: string;
-  synthesisQuality: SynthesisQuality;
-  visionQuality: SynthesisQuality;
   perplexityPreset: PerplexityPreset;
   discoverWebsiteN: number;
   discoverInstagramN: number;
@@ -33,8 +30,6 @@ export type CrenupSettings = {
   /** Paid Add (MESITA-5180): guests pay to add a NEW place; opening one
    *  already on Mesita stays free. Code default true; live seeds false. */
   consumerCreatePaid: boolean;
-  /** What one Add costs, US cents (50–10000; currency fixed usd). */
-  consumerCreatePriceCents: number;
   /** Checkout starts one IP may open per hour (1–100). */
   consumerCreateStartsPerIpHour: number;
   /** Every app: Create may add a place outside Atlas's Google categories. */
@@ -56,8 +51,6 @@ const clampN = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, Math.round(v)));
 
 // Paid Add bounds (MESITA-5180) — the same ranges the enricher section checks.
-const CREATE_PRICE_CENTS_MIN = 50;
-const CREATE_PRICE_CENTS_MAX = 10000;
 export const CREATE_STARTS_PER_IP_HOUR_MIN = 1;
 export const CREATE_STARTS_PER_IP_HOUR_MAX = 100;
 
@@ -89,11 +82,6 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
       1,
       Math.min(MAX_SAVE_IMAGES, analyzeGoogleImages + analyzeInstagramImages),
     ),
-    consumerCreatePriceCents: clampN(
-      s.consumerCreatePriceCents,
-      CREATE_PRICE_CENTS_MIN,
-      CREATE_PRICE_CENTS_MAX,
-    ),
     consumerCreateStartsPerIpHour: clampN(
       s.consumerCreateStartsPerIpHour,
       CREATE_STARTS_PER_IP_HOUR_MIN,
@@ -104,15 +92,13 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
 
 /**
  * What one Save sends (MESITA-3939). Pure, so its exact keys are pinned by a
- * test: a live enrichment_config write. Model tiers (synthesisQuality,
- * visionQuality, perplexityPreset) are Models' and never sent from here.
- * `gatherInstagramPosts` mirrors the analyzed-Instagram count, as before.
+ * test: a live enrichment_config write. `perplexityPreset` is Models'
+ * and never sent from here.
  */
 export function savePayload(s: CrenupSettings) {
   return {
     gatherGoogleImages: s.gatherGoogleImages,
     gatherInstagramDepth: s.gatherInstagramDepth,
-    gatherInstagramPosts: s.analyzeInstagramImages,
     imageVisionEnabled: s.imageVisionEnabled,
     saveImagesToStorage: s.saveImagesToStorage,
     saveTotalImages: s.saveTotalImages,
@@ -145,7 +131,6 @@ export function savePayload(s: CrenupSettings) {
 const FUNNEL_KEYS = [
   "gatherGoogleImages",
   "gatherInstagramDepth",
-  "gatherInstagramPosts",
   "analyzeGoogleImages",
   "analyzeInstagramImages",
   "saveTotalImages",

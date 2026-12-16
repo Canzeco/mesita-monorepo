@@ -805,8 +805,8 @@ Deno.test("M2: paid adds never write the preview meter's ledger; a paid verdict 
     config: {
       enrichAllowAnyGoogleCategory: true,
       enrichConsumerCreatePaid: true,
-      enrichConsumerCreatePriceCents: 100,
     },
+    priceCents: 100,
   });
   assertEquals(paid.canAdd, true);
   assertEquals(paid.message, "Adding a place to Mesita costs US$1.");

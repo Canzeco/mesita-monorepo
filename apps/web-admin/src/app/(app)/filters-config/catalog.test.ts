@@ -50,8 +50,8 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
 
   it("params keeps every typed key at its value, and an unknown key rides along untouched until a migration deletes it (H-2, MESITA-4454)", () => {
     const typed = (cfg: ReturnType<typeof coerceConfig>) => {
-      const { proximity, popularity, shuffle, recipes, mix } = cfg.params;
-      return { proximity, popularity, shuffle, recipes, mix };
+      const { popularity, recipes, mix } = cfg.params;
+      return { popularity, recipes, mix };
     };
     expect(typed(coerceConfig(LIVE_BLOB))).toEqual(DEFAULT_CONFIG.params);
     const params = coerceConfig({
@@ -63,29 +63,21 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
       },
     }).params as unknown as Record<string, unknown>;
     // Typed keys are rebuilt field by field: their stale sub-keys go.
-    expect(params.proximity).toEqual({ halfKm: 1, exponent: 1 });
-    expect(params.popularity).toEqual({ root: 0.33, starsPower: 6 });
+    expect(params.popularity).toEqual({ root: 0.33 });
     // Unknown keys under params are kept as stored (the server keeps them too).
     expect(params.balance).toEqual({ proximity: 8 });
     expect(params.modes).toEqual({ popular: { proximity: 0.5 } });
   });
 
-  it("the half distance clamps to 0.1–100 km at one decimal, the exponent to 0–10 (MESITA-5331), the root to 0.1–1 at two (MESITA-2909, MESITA-3083)", () => {
+  it("the root clamps to 0.1–1 at two decimals (MESITA-3083)", () => {
     const params = coerceConfig({
       params: {
-        proximity: { reachKm: 12.34, halfKm: 2.34, exponent: 1.26 },
         popularity: { halfReviews: 0, root: 0.3333 },
       },
     }).params;
-    expect(params.proximity).toEqual({ halfKm: 2.3, exponent: 1.3 });
-    expect(params.popularity).toEqual({ root: 0.33, starsPower: 6 });
-    expect(coerceConfig({ params: { proximity: { halfKm: 0 } } }).params.proximity).toEqual({ halfKm: 0.1, exponent: 1 });
-    expect(coerceConfig({ params: { proximity: { halfKm: 999, exponent: 99 } } }).params.proximity).toEqual({ halfKm: 100, exponent: 10 });
-    expect(coerceConfig({ params: { popularity: { root: 0 } } }).params.popularity).toEqual({ root: 0.1, starsPower: 6 });
-    expect(coerceConfig({ params: { popularity: { root: 5 } } }).params.popularity).toEqual({ root: 1, starsPower: 6 });
-    // MESITA-4153: the stars weight and the temperature clamp.
-    expect(coerceConfig({ params: { popularity: { starsPower: 99 } } }).params.popularity.starsPower).toBe(12);
-    expect(coerceConfig({ params: { shuffle: { temperature: -1 } } }).params.shuffle).toEqual({ temperature: 0 });
+    expect(params.popularity).toEqual({ root: 0.33 });
+    expect(coerceConfig({ params: { popularity: { root: 0 } } }).params.popularity).toEqual({ root: 0.1 });
+    expect(coerceConfig({ params: { popularity: { root: 5 } } }).params.popularity).toEqual({ root: 1 });
   });
 
   it("map keeps its typed keys clamped and every other stored key as is (H-2, MESITA-4454)", () => {
@@ -96,10 +88,6 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
       expect(kept in m).toBe(true);
     }
     expect(m.placesShown).toBe(33);
-    // Catalog page size (MESITA-2909): whole, 5..100, default 20.
-    expect(DEFAULT_MAP.catalogPageSize).toBe(20);
-    expect(coerceConfig({ map: { catalogPageSize: 1 } }).map.catalogPageSize).toBe(5);
-    expect(coerceConfig({ map: { catalogPageSize: 500 } }).map.catalogPageSize).toBe(100);
     // Most pins shown (MESITA-2713, MESITA-2909): whole, 1..200, default 50.
     expect(DEFAULT_MAP.placesShown).toBe(50);
     expect(coerceConfig({ map: { placesShown: 0 } }).map.placesShown).toBe(1);
@@ -186,16 +174,6 @@ describe("coerceConfig", () => {
     expect(name.deep).not.toHaveProperty("supers");
   });
 
-
-  it("the Map's root is still normalized while it waits for its migration (MESITA-3086, MESITA-4454)", () => {
-    // Unread since MESITA-4454 (the Map rows replace it); kept, clamped.
-    expect(DEFAULT_MAP.popularityRoot).toBe(0.33);
-    const root = (raw: unknown) => coerceConfig({ map: { popularityRoot: raw } }).map.popularityRoot;
-    expect(root(0.01)).toBe(0.1);
-    expect(root(9)).toBe(1);
-    expect(root(0.456)).toBe(0.46);
-    expect(root("x")).toBe(0.33);
-  });
 
   it("coerceConfig defaults name Fast 5 and Deep 3+3; a stored mesitaCount is dropped (MESITA-2896)", () => {
     expect(coerceConfig({ weights: {}, slotting: {} }).name).toEqual(DEFAULT_NAME);
@@ -292,7 +270,6 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceMix({ temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 })).toEqual({
       temperature: { nearby: 5, popular: 0.33 },
       adEvery: 4,
-      growthWeightCap: 0.5,
       premierMultiplier: 2,
     });
     // MESITA-5150: a saved Pro / Max knob is dropped; Premier's multiplier is
@@ -300,8 +277,6 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceMix({ premierMultiplier: 99 }).premierMultiplier).toBe(10);
     expect(coerceMix({ premierMultiplier: 0 }).premierMultiplier).toBe(1);
     expect(coerceMix({ proFactor: 7, maxFactor: 9 })).not.toHaveProperty("proFactor");
-    expect(coerceMix({ growthWeightCap: 0.8 }).growthWeightCap).toBe(0.8);
-    expect(coerceMix({ growthWeightCap: 2 }).growthWeightCap).toBe(0.8);
     expect(coerceMix({ adEvery: 0 }).adEvery).toBe(0);
     expect(coerceMix({ adEvery: 99 }).adEvery).toBe(10);
   });

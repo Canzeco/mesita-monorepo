@@ -8,18 +8,10 @@ import {
   POPULARITY_ROOT_DEFAULT,
   POPULARITY_ROOT_MAX,
   POPULARITY_ROOT_MIN,
-  PROXIMITY_EXPONENT_DEFAULT,
   PROXIMITY_EXPONENT_MAX,
   PROXIMITY_EXPONENT_MIN,
-  PROXIMITY_HALF_KM_DEFAULT,
   PROXIMITY_HALF_KM_MAX,
   PROXIMITY_HALF_KM_MIN,
-  SHUFFLE_TEMPERATURE_DEFAULT,
-  SHUFFLE_TEMPERATURE_MAX,
-  SHUFFLE_TEMPERATURE_MIN,
-  STARS_POWER_DEFAULT,
-  STARS_POWER_MAX,
-  STARS_POWER_MIN,
 } from "./pipeline-signals.ts";
 import {
   AD_EVERY_MAX,
@@ -30,11 +22,9 @@ import {
   GOOGLE_EXP_MIN,
   STARS_EXP_MAX,
   STARS_EXP_MIN,
-  GROWTH_WEIGHT_CAP_MAX,
   PREMIER_MULTIPLIER_DEFAULT,
   PREMIER_MULTIPLIER_MAX,
   PREMIER_MULTIPLIER_MIN,
-  GROWTH_WEIGHT_CAP_MIN,
   MIX_TEMPERATURE_MAX,
   MIX_TEMPERATURE_MIN,
   OFFERS_EXP_MAX,
@@ -49,27 +39,16 @@ import { type RankMode } from "./pipeline-signals-weave.ts";
 import { FEEDS, homeFeedKey } from "./discovery-feeds.ts";
 
 /**
- * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
- * and exponent, and Popularity's root and stars weight. Since MESITA-4454
- * the recipe rows and the mix are what the Map, the Catalog and Chat read;
- * of the rest only `popularity.root` is read, by the Name floor
- * (discovery-config.ts). The two Area weights
- * (`map.proximityWeight`, `map.popularityWeight`) stay retired
- * (MESITA-2722); Popularity's reviews for half credit (`halfReviews`) was
- * stored and mirrored but read by nothing, so it retired with MESITA-3083.
+ * The stored signal numbers: the recipe rows and the mix, which the Map,
+ * Home and Chat rank with (MESITA-4454), and Popularity's root, which the
+ * Name floor reads (discovery-config.ts). Proximity's own pair, the stars
+ * weight and Home's old shuffle were stored and read by nothing, so they
+ * left with MESITA-7153.
  */
 export type SignalParams = {
-  /** `halfKm`: Proximity is ½ at this many km (MESITA-2909); `exponent`:
-   *  the curve's shape, 1 = the plain reciprocal (MESITA-3083). UNREAD since
-   *  MESITA-4454 (each recipe row has its own `halfKm` and `distanceExp`). */
-  proximity: { halfKm: number; exponent: number };
   /** `root`: Popularity is (1 + reviews × stars)^root, 0.33 = the cube
-   *  root, read by the Name floor; `starsPower`: × (stars ÷ 5)^k (MESITA-4153),
-   *  UNREAD since MESITA-4454. */
-  popularity: { root: number; starsPower: number };
-  /** `temperature`: Home's shuffle after the sort; 0 = none (MESITA-4153).
-   *  UNREAD since MESITA-4454 (`mix.temperature` per mode replaces it). */
-  shuffle: { temperature: number };
+   *  root, read by the Name floor. */
+  popularity: { root: number };
   /** The recipe rows (MESITA-4454, MESITA-4517, MESITA-4548). */
   recipes: Recipes;
   /** Home's mix (MESITA-4454): per-mode Temperature, ad floor, ad cadence. */
@@ -99,13 +78,11 @@ export type Recipes = Record<RecipeRow, Recipe>;
 
 /** `params.mix` (MESITA-4454). `temperature` per mode (every weave's
  *  shuffle, MESITA-5170; 0 = the merged order exactly); `adEvery`: one ad slot after every N organic
- *  places, 0 = no ads (Catalog and Map). `growthWeightCap` is still loaded so
- *  an old save round-trips. Ranking ignores it: recent weight is fixed at
- *  0.20 + 0.60 × min(observedDays / 30, 1), capped at 80%. */
+ *  places, 0 = no ads (Catalog and Map). Growth's weight is no knob: review-growth.ts
+ *  fixes it. */
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
-  growthWeightCap: number;
   /** Premier's rank multiplier (MESITA-6694): the factor a Premier place
    *  (tier 1) scores, raised to each lane's Premier exponent. The operator
    *  sets it on Admin › Discovery › Feeds. A saved `proFactor` / `maxFactor`
@@ -164,7 +141,6 @@ export const LANE_BATCH_MAX = 50;
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.5, popular: 0.5 },
   adEvery: 1,
-  growthWeightCap: 0.5,
   premierMultiplier: PREMIER_MULTIPLIER_DEFAULT,
 };
 
@@ -184,44 +160,21 @@ export const RECIPE_BOUNDS = {
 export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
-  growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
   premierMultiplier: { min: PREMIER_MULTIPLIER_MIN, max: PREMIER_MULTIPLIER_MAX, decimals: 2 },
 } as const;
 
 /** The signal numbers. A blob with no `params` reads these. */
 export const DEFAULT_SIGNAL_PARAMS: SignalParams = {
-  proximity: { halfKm: PROXIMITY_HALF_KM_DEFAULT, exponent: PROXIMITY_EXPONENT_DEFAULT },
-  popularity: { root: POPULARITY_ROOT_DEFAULT, starsPower: STARS_POWER_DEFAULT },
-  shuffle: { temperature: SHUFFLE_TEMPERATURE_DEFAULT },
+  popularity: { root: POPULARITY_ROOT_DEFAULT },
   recipes: DEFAULT_RECIPES,
   mix: DEFAULT_MIX,
 };
 
 /** Legal ranges for the signal numbers. */
 export const SIGNAL_PARAM_BOUNDS = {
-  halfKm: {
-    min: PROXIMITY_HALF_KM_MIN,
-    max: PROXIMITY_HALF_KM_MAX,
-    decimals: 1,
-  },
-  exponent: {
-    min: PROXIMITY_EXPONENT_MIN,
-    max: PROXIMITY_EXPONENT_MAX,
-    decimals: 1,
-  },
   root: {
     min: POPULARITY_ROOT_MIN,
     max: POPULARITY_ROOT_MAX,
-    decimals: 2,
-  },
-  starsPower: {
-    min: STARS_POWER_MIN,
-    max: STARS_POWER_MAX,
-    decimals: 1,
-  },
-  temperature: {
-    min: SHUFFLE_TEMPERATURE_MIN,
-    max: SHUFFLE_TEMPERATURE_MAX,
     decimals: 2,
   },
 } as const;

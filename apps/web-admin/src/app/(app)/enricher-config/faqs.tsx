@@ -74,7 +74,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     q: "Does a guest pay to add a place?",
     a: (
       <p>
-        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set per country on Payments. Opening a
+        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set on Payments. Opening a
         place already on Mesita is always free.
       </p>
     ),

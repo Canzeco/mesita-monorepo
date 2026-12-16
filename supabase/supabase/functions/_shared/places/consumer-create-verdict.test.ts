@@ -36,6 +36,6 @@ Deno.test("every verdict carries its line as a code and numbers, for the guest's
     ["below_min_rating", { min: 4.2 }],
   );
   assertEquals(pick(addVerdict(ok)), ["free", {}]);
-  const paid = normalizeEnrichmentConfig({ enrichConsumerCreatePaid: true, enrichConsumerCreatePriceCents: 100 });
-  assertEquals(pick(addVerdict({ ...ok, config: paid })), ["paid", { price: "US$1" }]);
+  const paid = normalizeEnrichmentConfig({ enrichConsumerCreatePaid: true });
+  assertEquals(pick(addVerdict({ ...ok, config: paid, priceCents: 100 })), ["paid", { price: "US$1" }]);
 });

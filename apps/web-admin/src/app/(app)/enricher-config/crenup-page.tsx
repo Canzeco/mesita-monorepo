@@ -1,6 +1,5 @@
 import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
 import { CREATION_FAQS, UPDATION_FAQS } from "./faqs";
-import { normalizeTier } from "@/lib/synthesis-quality";
 import { getAtlasSettings } from "./actions";
 import { CrenupClient } from "./CrenupClient";
 import type { CrenupView } from "./SectionStrip";
@@ -24,8 +23,6 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   analyzeInstagramImages: 10,
   imageAnalysisPrompt: "",
   imageSortingPrompt: "",
-  synthesisQuality: "efficient",
-  visionQuality: "efficient",
   perplexityPreset: "pro-search",
   discoverWebsiteN: 5,
   discoverInstagramN: 5,
@@ -36,7 +33,6 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
   consumerCreatePaid: true,
-  consumerCreatePriceCents: 1000,
   consumerCreateStartsPerIpHour: 10,
   allowAnyGoogleCategory: false,
   updateFirstAfterViews: 10,
@@ -79,8 +75,6 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
                 settings.data.enrichAnalyzeInstagramImages,
               imageAnalysisPrompt: settings.data.enrichImageAnalysisPrompt,
               imageSortingPrompt: settings.data.enrichImageSortingPrompt,
-              synthesisQuality: normalizeTier(settings.data.enrichSynthesisQuality),
-              visionQuality: normalizeTier(settings.data.enrichVisionQuality),
               perplexityPreset:
                 settings.data.enrichPerplexityPreset ?? "pro-search",
               discoverWebsiteN: settings.data.enrichDiscoverWebsiteN,
@@ -93,7 +87,6 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
               consumerCreatesPerDay: settings.data.enrichConsumerCreatesPerDay ?? 1000,
               // Code default true (MESITA-5180); the live row is seeded false.
               consumerCreatePaid: settings.data.enrichConsumerCreatePaid !== false,
-              consumerCreatePriceCents: settings.data.enrichConsumerCreatePriceCents ?? 1000,
               consumerCreateStartsPerIpHour:
                 settings.data.enrichConsumerCreateStartsPerIpHour ?? 10,
               allowAnyGoogleCategory: settings.data.enrichAllowAnyGoogleCategory === true,

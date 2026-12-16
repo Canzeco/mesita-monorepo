@@ -49,7 +49,7 @@ Growth puts recent momentum inside the Google mix (`_shared/discovery/review-gro
 
 - **Snapshots.** A Google review count is recorded only by a successful fresh Fast Update ([Updation](../updation/README.md)). At score time Discovery takes the earliest and the latest snapshot of the place's current Google listing within the last 90 days: reviews per day = (latest − earliest) ÷ days elapsed.
 - **Missing history.** It needs two snapshots at least 7 days apart. One snapshot, a shorter span, a changed listing, or nothing inside 90 days: w is 0 and the place scores on its base alone.
-- **The weight.** **w = 0.20 + 0.60 × min(observed days ÷ 30, 1)**: 34% at 7 days, 80% from 30 days on, never more. A stored `params.mix.growthWeightCap` loads and is ignored.
+- **The weight.** **w = 0.20 + 0.60 × min(observed days ÷ 30, 1)**: 34% at 7 days, 80% from 30 days on, never more. No setting changes it.
 - **Flat places.** A watched place that gained no reviews, or lost some, has growth 0, so its Google is ((1 − w) × stars^S × reviews)^Google exponent: a flat place keeps only 20% of its base once watched for 30 days.
 - **Units.** A rising place's velocity becomes a percentile among peers in the same city and first known family that also have rising reviews, then the matching quantile of stars × reviews in that cohort, so growth is in the same units as the base. With fewer than 8 rising peers in the family, the whole city is the cohort if it has 8; otherwise growth is not applied. The cohort is computed once per rank. Neither the final score nor Foursquare is turned into a percentile.
 

@@ -25,7 +25,7 @@
 // Ties break on distance then id (Catalog, Chat) or on id alone (the Map).
 
 import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals-score.ts";
-import { GROWTH_CAP_DEFAULT, type GrowthTerm } from "./review-growth.ts";
+import type { GrowthTerm } from "./review-growth.ts";
 import { haversineKm } from "../core/geo.ts";
 import { premierFactorOf } from "../premier/boost.ts";
 
@@ -61,8 +61,6 @@ export type AreaContext = {
   /** Review-growth terms from `discovery_growth_bases`, keyed by place id.
    *  Absent: every place scores on its established base. */
   growth?: ReadonlyMap<string, GrowthTerm>;
-  /** Shared cap from `params.mix.growthWeightCap`. */
-  growthWeightCap?: number;
   /** Premier's rank multiplier, `params.mix.premierMultiplier` (MESITA-6694);
    *  absent = the default 2. */
   premierMultiplier?: number;
@@ -170,7 +168,6 @@ function googleOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
     c,
     ctx.recipe.googleExp,
     ctx.growth?.get(c.id),
-    ctx.growthWeightCap ?? GROWTH_CAP_DEFAULT,
     ctx.recipe.starsExp,
   );
 }
@@ -236,7 +233,6 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
   // coordinates) has Proximity 0.
   const score = recipeScore(c, km, loc.kind === "point", sel, ctx.recipe, {
     term: ctx.growth?.get(c.id),
-    cap: ctx.growthWeightCap ?? GROWTH_CAP_DEFAULT,
   });
   const final = factor(score.proximity ?? 1) * factor(score.popularity) * score.premierBoost * score.timing;
   const open = family === 1 && radius !== 0;

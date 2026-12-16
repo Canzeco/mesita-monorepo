@@ -201,16 +201,8 @@ Deno.test("the admin twin mirrors the signal params' bounds", () => {
     assert(m, `catalog.ts has no ${name}`);
     return Number(m[1].replaceAll("_", ""));
   };
-  assertEquals(constant("HALF_KM_MIN"), SIGNAL_PARAM_BOUNDS.halfKm.min);
-  assertEquals(constant("HALF_KM_MAX"), SIGNAL_PARAM_BOUNDS.halfKm.max);
-  assertEquals(constant("EXPONENT_MIN"), SIGNAL_PARAM_BOUNDS.exponent.min);
-  assertEquals(constant("EXPONENT_MAX"), SIGNAL_PARAM_BOUNDS.exponent.max);
   assertEquals(constant("POPULARITY_ROOT_MIN"), SIGNAL_PARAM_BOUNDS.root.min);
   assertEquals(constant("POPULARITY_ROOT_MAX"), SIGNAL_PARAM_BOUNDS.root.max);
-  assertEquals(constant("STARS_POWER_MIN"), SIGNAL_PARAM_BOUNDS.starsPower.min);
-  assertEquals(constant("STARS_POWER_MAX"), SIGNAL_PARAM_BOUNDS.starsPower.max);
-  assertEquals(constant("SHUFFLE_TEMPERATURE_MIN"), SIGNAL_PARAM_BOUNDS.temperature.min);
-  assertEquals(constant("SHUFFLE_TEMPERATURE_MAX"), SIGNAL_PARAM_BOUNDS.temperature.max);
 });
 
 // ── The normalizer, key by key ───────────────────────────────────────────────
@@ -272,10 +264,10 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
   // The retired calibration (halfDistanceKm, referenceRating/Reviews,
   // MESITA-2347) goes with the deck's bags; the linear `balance`
   // (MESITA-2428), the weights table (MESITA-2687), the reach and Selected
-  // (MESITA-2703) too. Popularity's half credit (`halfReviews`, read by
-  // nothing) went with MESITA-3083; the half distance, the exponent and the
-  // root arrive at their defaults.
-  assertEquals(cfg, { proximity: { halfKm: 1, exponent: 1 }, popularity: { root: 0.33, starsPower: 6 }, shuffle: { temperature: 0.3 }, recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
+  // (MESITA-2703) too. Popularity's half credit (`halfReviews`) went with
+  // MESITA-3083, Proximity's pair, the stars weight and the shuffle with
+  // MESITA-7153; the root arrives at its default.
+  assertEquals(cfg, { popularity: { root: 0.33 }, recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
 });
 
 // The tentative Social engine's box had no reader (MESITA-2144): its knobs
@@ -358,16 +350,6 @@ Deno.test("map.radiusKm retired (MESITA-3086): a stored one is dropped; the no-s
   assertEquals("radiusKm" in map, false);
   assertEquals(map.placesShown, 33);
   assertEquals(NO_SCREEN_RADIUS_KM, 15);
-});
-
-Deno.test("map.popularityRoot is the Map's own root: default 0.33, 0.1..1, two decimals (MESITA-3086)", () => {
-  const root = (raw: unknown) => normalizeMapConfig({ popularityRoot: raw }).popularityRoot;
-  assertEquals(DISCOVERY_DEFAULTS.map.popularityRoot, 0.33);
-  assertEquals(root(undefined), 0.33);
-  assertEquals(root(0.5), 0.5);
-  assertEquals(root(0.3333), 0.33);
-  assertEquals(root(0), 0.1);
-  assertEquals(root(9), 1);
 });
 
 Deno.test("Minimum Popularity lives on name (MESITA-3086): default 2.7, 0..20, one decimal; a stored map.popularityFloor drops", () => {
@@ -547,11 +529,8 @@ Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 wh
   assertEquals(m, {
     temperature: { nearby: 5, popular: 0.33 },
     adEvery: 4,
-    growthWeightCap: 0.5,
     premierMultiplier: 2,
   });
-  assertEquals(normalizeMix({ growthWeightCap: 0.8 }).growthWeightCap, 0.8);
-  assertEquals(normalizeMix({ growthWeightCap: 2 }).growthWeightCap, 0.8);
   assertEquals(seen.sort(), ["params.mix.temperature.nearby"]);
   // MESITA-5029: a saved adFloor is dropped, never read.
   assertEquals("adFloor" in m, false);
@@ -580,8 +559,8 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
     assertEquals(params.future, { knob: 1 });
     assertEquals(map.futureMap, true);
     // Retired-but-stored keys stay put (deleted only by a migration, F8).
-    assertEquals(cfg.params.shuffle.temperature, 1.5);
-    assertEquals(cfg.map.popularityRoot, 0.4);
+    assertEquals(params.shuffle, { temperature: 1.5 });
+    assertEquals(map.popularityRoot, 0.4);
     assertEquals(cfg.params.recipes.nearby.halfKm, 0.3);
     // Top-level keys are still rebuilt.
     assertEquals("future" in cfg, false);

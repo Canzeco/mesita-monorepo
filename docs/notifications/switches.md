@@ -20,9 +20,8 @@ Admin › System › Notifications (`apps/web-admin/src/app/(app)/notifications/
 | `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
 | `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team and its guarantor are told |
 | `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |
-| `other` | Likes, feed activity and everything else |
 
-Every type is on by default except `other`. The stored value is `app_config.notifications_config`, `{ "<event type>": true | false }`; a key that is missing or not a boolean reads its default, and a failed read reads every default, so the important pushes keep going. A sender asks `pushAllowed` before each push, with no cache, so a saved switch decides the very next push. An event type with no switch of its own counts as `other`.
+Every type is on by default. The stored value is `app_config.notifications_config`, `{ "<event type>": true | false }`; a key that is missing or not a boolean reads its default, and a failed read reads every default, so the important pushes keep going. A sender asks `pushAllowed` before each push, with no cache, so a saved switch decides the very next push.
 
 The page reads and writes through the `notifications` section of `admin-config-get` and `admin-config-update`. A save flips one switch and keeps the others as stored. It must carry the `updatedAt` the page last saw: a stale or missing stamp is refused with 409 and nothing is written, and the page asks to reload ([Admins](../admins/README.md)).
 
