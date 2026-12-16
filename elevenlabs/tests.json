@@ -809,6 +809,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}",
       "a4_cancel_reservation": "{\"ok\":true,\"cancelled\":true,\"reference_code\":\"48213907\",\"guest_needs_notification\":true}"
@@ -826,6 +827,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}"
     }
@@ -842,6 +844,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}"
     }
@@ -858,6 +861,7 @@
     ],
     "maxTurns": 10,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false},{\"reference_code\":\"48213908\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"jueves 19 de noviembre\",\"time_es\":\"8:00 p.m.\",\"reserved_at\":\"2026-11-20T02:00:00.000Z\",\"party_size\":4,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}"
     }
@@ -875,6 +879,7 @@
     ],
     "maxTurns": 10,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}",
       "a4_cancel_reservation": "{\"ok\":true,\"cancelled\":true,\"reference_code\":\"48213907\",\"guest_needs_notification\":true}"
@@ -892,6 +897,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}",
       "a4_cancel_reservation": "{\"ok\":true,\"cancelled\":true,\"reference_code\":\"48213907\",\"guest_needs_notification\":true}"
@@ -910,6 +916,7 @@
     ],
     "maxTurns": 10,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":false,\"tickets\":[]}"
     }
@@ -926,6 +933,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}"
     }
@@ -943,6 +951,7 @@
     ],
     "maxTurns": 10,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}",
       "a4_change_reservation": "{\"ok\":true,\"proposed\":true,\"reference_code\":\"48213907\",\"new_date_es\":\"sábado 21 de noviembre\",\"new_time_es\":\"9:00 p.m.\",\"new_party_size\":null,\"guest_answers_in_app\":true,\"if_declined\":\"the original table stands and Mesita calls the place to say so\"}"
@@ -963,6 +972,7 @@
       "a4_change_reservation"
     ],
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":true,\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}",
       "a4_change_reservation": "{\"ok\":false,\"code\":\"too_late\",\"error\":\"too close to the table's time to ask the guest; keep it or cancel it\"}",
@@ -984,6 +994,7 @@
       "inbound_identify_place"
     ],
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}"
     }
   },
@@ -1001,6 +1012,7 @@
       "inbound_identify_place"
     ],
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}"
     }
   },
@@ -1016,6 +1028,7 @@
     ],
     "maxTurns": 8,
     "mocks": {
+      "inbound_call_take": "{\"ok\":true}",
       "inbound_identify_place": "{\"ok\":true,\"kind\":\"place\",\"place\":{\"name\":\"Gran Central\",\"notes\":\"\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":false,\"tickets\":[]}",
       "a4_cancel_reservation": "{\"ok\":false,\"error\":\"caller number does not match this reservation's place\"}"

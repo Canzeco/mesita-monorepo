@@ -32,7 +32,7 @@ export type FleetTest = {
   variables?: Record<string, string | number>;
   maxTurns?: number;
   /** What each tool answers in this test, as the real Edge Function would
-   *  (JSON text). A tool not listed gets ElevenLabs' generic mock. */
+   *  (JSON text). A tool not listed answers an error. */
   mocks?: Partial<Record<ToolName, string>>;
   /** Tools whose mock answers as a failure (the real function's 4xx). */
   failing?: ToolName[];
@@ -136,7 +136,7 @@ const MACHINE_RECORDED = mock({
   recorded: { reference_code: "48213907", verdict: "machine", alternatives: [] },
 });
 
-export const FLEET_TESTS: FleetTest[] = [
+const TESTS: FleetTest[] = [
   {
     agent: "a1",
     label: "takes a time inside the window alone",
@@ -834,3 +834,12 @@ export const FLEET_TESTS: FleetTest[] = [
     },
   },
 ];
+
+/** Every call to a3 first takes the caller's daily slot (MESITA-6305). With no
+ *  answer for that step ElevenLabs raises an error, and a3 says the cap line
+ *  and hangs up before the test begins (MESITA-7165). */
+const CALL_TAKEN = mock({ ok: true });
+
+export const FLEET_TESTS: FleetTest[] = TESTS.map((t) =>
+  t.agent === "a3" ? { ...t, mocks: { inbound_call_take: CALL_TAKEN, ...t.mocks } } : t
+);
