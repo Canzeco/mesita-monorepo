@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { ErrorState } from "@/components/error-state";
 import { Screen } from "@/components/screen";
-import { Skeleton } from "@/components/skeleton";
 import { TaskFoot } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
@@ -15,7 +15,7 @@ import { slotClock } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 
 import { rescheduleChanges, updateReservation } from "../api";
 import { Box } from "../components/box";
@@ -84,7 +84,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   };
 
   const title = t("bookings.reschedule.title");
-  if (query.isPending || (row?.placeId && detail.isPending)) return <TicketPage title={title} onBack={onDone} whole><Skeleton style={styles.fill} /></TicketPage>;
+  if (query.isPending || (row?.placeId && detail.isPending)) return <TicketPage title={title} onBack={onDone} whole><PageLoading /></TicketPage>;
   if (query.isError && !query.data) return <TicketPage title={title} onBack={onDone} whole><ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /></TicketPage>;
   if (!row || !canRescheduleNow(row, now)) {
     return (
@@ -122,6 +122,5 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.lg },
 });

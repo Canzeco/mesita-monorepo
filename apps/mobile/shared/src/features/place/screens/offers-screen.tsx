@@ -7,8 +7,8 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { PageLoading } from "@/components/page-loading";
 import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
@@ -138,7 +138,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     return (
       <View style={styles.screen}>
         <Header onBack={back} />
-        <Skeleton style={styles.fill} />
+        <PageLoading />
       </View>
     );
   }

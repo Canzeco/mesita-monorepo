@@ -3,10 +3,10 @@ import { useT } from "@/lib/i18n/useT";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { InstagramChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
@@ -87,7 +87,7 @@ export function PlaceContact({ id }: { id: string }) {
   const openLink = usePlaceLink();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const place = query.data;
   if (!place) return <Text role="body">{t("place.gone")}</Text>;
