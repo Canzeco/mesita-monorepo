@@ -19,8 +19,8 @@ type Props = {
   onPress: () => void;
 };
 
-/** The white band (Pato, MESITA-6967: "make header white"; ink since
- *  MESITA-6503): paper from the top of the screen (the safe area too) to the
+/** The white band (Pato, MESITA-6967: "make header white"; it was ink
+ *  from MESITA-6503): paper from the top of the screen (the safe area too) to the
  *  row's foot, the word Mesita and its Beta tag in ink, where Home looks from
  *  in its light grey box, a light hairline under it. Home's index says
  *  `statusBarStyle: "dark"` ((home)/_layout.tsx). */
