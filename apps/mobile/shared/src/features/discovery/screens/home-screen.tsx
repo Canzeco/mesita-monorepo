@@ -53,7 +53,7 @@ import {
 } from "../families";
 import { useActiveLocation } from "../location-context";
 import { useSharePlace } from "../share-place";
-import { PAGE, roundAt, type CatalogPlace, type Point } from "../model";
+import { PAGE, roundAt, type ActiveLocation, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import {
   useCatalog,
@@ -146,7 +146,7 @@ export function HomeScreen(nav: Nav) {
       <HomeView
         {...nav}
         state={state()}
-        location={location === undefined ? null : (location?.name ?? null)}
+        location={location ?? null}
         chips={homeChips()}
         chip={chip}
         onChip={(key) => {
@@ -207,7 +207,7 @@ export function HomeScreen(nav: Nav) {
 type ViewProps = Nav & {
   state: HomeState;
   /** Null while the device's storage answers. */
-  location: string | null;
+  location: ActiveLocation | null;
   chips: readonly Chip[];
   chip: ChipKey;
   onChip: (key: ChipKey) => void;

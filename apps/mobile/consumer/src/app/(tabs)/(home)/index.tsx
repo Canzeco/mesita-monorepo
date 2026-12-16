@@ -3,7 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useActiveLocation } from "@/features/discovery";
 import { HomeScreen } from "@/features/discovery/screens/home-screen";
-import { useLiveTables, whenLine } from "@/features/reservations";
+import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 import { FeedScreen } from "@/features/social/screens/feed-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -33,7 +33,7 @@ export default function Route() {
   return (
     <HomeScreen
       onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
-      onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onReserve={(placeId) => router.push(reserveHref(live, placeId))}
       onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
       onChooseLocation={() => router.push("/location")}
       onMenu={() => {
