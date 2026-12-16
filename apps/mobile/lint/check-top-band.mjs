@@ -31,7 +31,8 @@ export const OWN_TOP_BAND = {
   "tickets/visit.tsx": "components/task-header.tsx",
   "tickets/gift.tsx": "components/task-header.tsx",
   "tickets/bid.tsx": "components/task-header.tsx",
-  // Me keeps the stack header for a member; before that it is Sign.
+  // Me: no title bar, its card under the clock.
+  "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",

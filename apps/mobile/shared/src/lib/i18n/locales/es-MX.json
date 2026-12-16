@@ -532,8 +532,6 @@
     },
     "social": {
       "unavailable": "Social no está disponible.",
-      "blockTitle": "¿Bloquear a esta persona?",
-      "blockLine": "Desaparece de tu feed.",
       "moreFailed": "No pudimos cargar más; inténtalo de nuevo",
       "reportNeedNote": "Cuéntanos qué pasa",
       "reportNote": "¿Algo que agregar? (opcional)",
@@ -561,8 +559,7 @@
       "row": {
         "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
-      },
-      "blockFailed": "No se pudo bloquear a esta persona"
+      }
     },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",

@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
@@ -10,15 +10,17 @@ import { ErrorState } from "@/components/error-state";
 import { HeaderButton } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
+import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
-import { ago } from "@/lib/when";
-import { errorCopy, useErrorCopy } from "@/lib/error-copy";
+import { PlaceCard, useSaved, useSharePlace, useToggleSaved, type CardTable, type CatalogPlace } from "@/features/discovery";
+import { openAddPlace } from "@/features/place";
+import { useErrorCopy } from "@/lib/error-copy";
 import { openExternal } from "@/lib/open-external";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { blockPerson, getPerson, getPersonCards, HISTORY_BATCH } from "../api";
+import { getPerson, getPersonCards, HISTORY_BATCH } from "../api";
 import { historyEntries, historyPage, type FilledCards } from "../history";
 import { useT } from "@/lib/i18n/useT";
 
@@ -27,17 +29,21 @@ const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.fa
 export function PersonScreen({
   event,
   onReport,
-  onBlocked,
-  onOpenPlace,
+  tables,
+  nav,
 }: {
   event: { placeId: string; kind: string; at: string };
   onReport: () => void;
-  onBlocked: () => void;
-  onOpenPlace: (placeId: string) => void;
+  /** The guest's live tables, as on Home. */
+  tables?: ReadonlyMap<string, CardTable>;
+  nav: { onOpenPlace: (id: string) => void; onReserve: (id: string) => void; onOffers: (id: string) => void };
 }) {
   const t = useT();
   const member = useGate().member;
-  const queryClient = useQueryClient();
+  const saved = useSaved();
+  const toggle = useToggleSaved();
+  const share = useSharePlace();
+  const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const query = useQuery({
     queryKey: ["person", event.placeId, event.kind, event.at],
     queryFn: ({ signal }) => getPerson(event, HISTORY_BATCH, signal),
@@ -53,9 +59,7 @@ export function PersonScreen({
   const [fillState, setFillState] = useState(() => emptyFill);
   const fill = fillState.key === eventKey ? fillState : emptyFill;
   if (fillState.key !== eventKey) setFillState(emptyFill);
-  const width = useWindowDimensions().width;
-  const tile = Math.floor((width - space.lg * 2 - GAP) / 2);
-  if (query.isPending) return <PersonWait tile={tile} />;
+  if (query.isPending) return <PersonWait />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   if (!query.data) {
     return (
@@ -65,38 +69,17 @@ export function PersonScreen({
     );
   }
   const person = query.data;
-  const block = () => {
-    Alert.alert(t("home.social.blockTitle"), t("home.social.blockLine"), [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Block",
-        style: "destructive",
-        onPress: () => {
-          // A failed block says so and leaves Block on the screen to try again.
-          blockPerson(event).then(
-            async () => {
-              await queryClient.invalidateQueries({ queryKey: ["social"] });
-              onBlocked();
-            },
-            (err: unknown) => {
-              const failed = errorCopy(err, false);
-              Alert.alert(t("home.social.blockFailed"), failed.offline ? t("app.error.offline") : failed.message);
-            },
-          );
-        },
-      },
-    ]);
-  };
-  // Report and Block live behind the dots, never on the page (Pato, MESITA-7140).
-  const menu = () =>
-    Alert.alert(person.name, undefined, [
-      { text: "Report", onPress: onReport },
-      { text: "Block", style: "destructive", onPress: block },
-      { text: "Cancel", style: "cancel" },
-    ]);
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ headerRight: member ? () => <HeaderButton icon="more-horizontal" label={`Report or block ${person.name}`} onPress={menu} /> : undefined }} />
+      <Stack.Screen options={{ headerRight: member ? () => <HeaderButton icon="flag" label="Report" onPress={onReport} /> : undefined }} />
+      <RemoveSaved
+        name={drop?.name ?? null}
+        onCancel={() => setDrop(null)}
+        onConfirm={() => {
+          if (drop) toggle.mutate({ place: drop, on: false });
+          setDrop(null);
+        }}
+      />
       <View style={styles.who}>
         {person.avatarUrl ? (
           <Image source={person.avatarUrl} style={styles.face} contentFit="cover" accessible={false} />
@@ -126,16 +109,18 @@ export function PersonScreen({
       <View style={styles.tabs} accessibilityRole="tablist">
         {(["viewed", "saved"] as const).map((id) => {
           const on = tab === id;
+          const n = historyEntries(person.history, id).length;
+          const word = id === "viewed" ? "View" : "Like";
           return (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
               <Icon name={id === "viewed" ? "eye" : "heart"} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.ink} />
-              <Text role="strong" tone={on ? "onInk" : "ink"}>{`${historyEntries(person.history, id).length} ${id === "viewed" ? "Views" : "Likes"}`}</Text>
+              <Text role="strong" tone={on ? "onInk" : "ink"}>{`${n} ${n === 1 ? word : `${word}s`}`}</Text>
             </Pressable>
           );
         })}
       </View>
       {(() => {
-        const { tiles, nextIds } = historyPage(historyEntries(person.history, tab), fill.filled, HISTORY_BATCH);
+        const { places, nextIds } = historyPage(historyEntries(person.history, tab), fill.filled, HISTORY_BATCH);
         const more = nextIds.length > 0;
         const loadMore = () => {
           setFillState((cur) => ({ ...cur, filling: true, failed: false }));
@@ -151,29 +136,32 @@ export function PersonScreen({
         };
         return (
           <>
-            <View style={styles.grid}>
-              {tiles.length === 0 && !more ? (
-                <EmptyState icon={tab === "viewed" ? "eye" : "heart"} title={tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")} />
-              ) : (
-                // The newest place leads, the page wide; the rest two by two.
-                tiles.map((item, i) => (
-                  <Pressable
-                    key={item.placeId}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.placeName}
-                    onPress={() => onOpenPlace(item.placeId)}
-                    style={({ pressed }) => [styles.photo, i === 0 ? styles.lead : { width: tile, height: tile * 1.15 }, pressed && pressedStyle]}
-                  >
-                    {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : <Icon name="store" size={32} strokeWidth={1.75} color={colors.muted} />}
-                    {item.photo ? <View style={styles.shade} /> : null}
-                    <View style={styles.caption}>
-                      <Text role={i === 0 ? "title" : "strong"} tone={item.photo ? "onInk" : "ink"} numberOfLines={i === 0 ? 1 : 2}>{item.placeName}</Text>
-                      <Text role="caption" tone={item.photo ? "onInk" : "muted"}>{ago(item.at)}</Text>
-                    </View>
-                  </Pressable>
-                ))
-              )}
-            </View>
+            {places.length === 0 && !more ? (
+              <EmptyState icon={tab === "viewed" ? "eye" : "heart"} title={tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")} />
+            ) : (
+              // Home's own card, its buttons and all, and never when they went
+              // (Pato, MESITA-7140: "like the Liked list we have in Me").
+              <View style={styles.list}>
+                {places.map((place) => {
+                  const isSaved = saved.data?.ids.includes(place.id) ?? false;
+                  const gid = place.googleOnly ? place.googleId : null;
+                  return (
+                    <PlaceCard
+                      key={place.id}
+                      place={place}
+                      saved={isSaved}
+                      table={tables?.get(place.id) ?? null}
+                      onOpen={() => nav.onOpenPlace(place.id)}
+                      onReserve={() => nav.onReserve(place.id)}
+                      onPrepay={() => nav.onOffers(place.id)}
+                      onSave={() => (isSaved ? setDrop(place) : toggle.mutate({ place, on: true }))}
+                      onShare={() => void share(place)}
+                      onGenerate={gid ? () => openAddPlace({ gid, name: place.name, address: null }) : undefined}
+                    />
+                  );
+                })}
+              </View>
+            )}
             {more ? (
               <Button label={fill.failed ? t("home.social.moreFailed") : "Show more"} kind="grey" pill busy={fill.filling} onPress={loadMore} />
             ) : null}
@@ -185,7 +173,7 @@ export function PersonScreen({
 }
 
 /** The page while it reads: its own shape, grey. */
-function PersonWait({ tile }: { tile: number }) {
+function PersonWait() {
   return (
     <View style={[styles.fill, styles.page]}>
       <View style={styles.who}>
@@ -193,10 +181,9 @@ function PersonWait({ tile }: { tile: number }) {
         <Skeleton style={styles.nameWait} />
       </View>
       <Skeleton style={styles.tabsWait} />
-      <View style={styles.grid}>
-        <Skeleton style={styles.lead} />
-        {[0, 1].map((i) => (
-          <Skeleton key={i} style={{ width: tile, height: tile * 1.15, borderRadius: radius.panel }} />
+      <View style={styles.list}>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} style={styles.bone} />
         ))}
       </View>
     </View>
@@ -204,7 +191,6 @@ function PersonWait({ tile }: { tile: number }) {
 }
 
 const FACE = 84;
-const GAP = 10;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
@@ -216,13 +202,10 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   handle: { flexDirection: "row", alignItems: "center", gap: 6 },
   nameWait: { flex: 1, height: 36 },
-  tabs: { flexDirection: "row", gap: GAP },
+  tabs: { flexDirection: "row", gap: space.sm },
   tab: { flex: 1, flexDirection: "row", height: 48, alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full, backgroundColor: colors.fill },
   tabOn: { backgroundColor: colors.ink },
   tabsWait: { height: 48, borderRadius: radius.full },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP, marginTop: -space.xs },
-  photo: { borderRadius: radius.panel, overflow: "hidden", backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  lead: { width: "100%", aspectRatio: 1.45, borderRadius: radius.panel },
-  shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", experimental_backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.76))" },
-  caption: { position: "absolute", left: 14, right: 14, bottom: 12, gap: 2 },
+  list: { gap: space.sm },
+  bone: { height: 120, borderRadius: radius.xl },
 });

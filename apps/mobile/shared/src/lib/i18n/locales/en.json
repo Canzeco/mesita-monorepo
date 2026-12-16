@@ -530,8 +530,6 @@
     },
     "social": {
       "unavailable": "Social is not available.",
-      "blockTitle": "Block this person?",
-      "blockLine": "They disappear from your feed.",
       "moreFailed": "Couldn't load more — try again",
       "reportNeedNote": "Tell us what's wrong",
       "reportNote": "Anything to add? (optional)",
@@ -559,8 +557,7 @@
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
-      },
-      "blockFailed": "Couldn't block this person"
+      }
     },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
