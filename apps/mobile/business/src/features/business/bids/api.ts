@@ -86,7 +86,7 @@ export type PlaceBids = z.infer<typeof fullRead> & { readAt: number };
 
 /** The light read (scope "live"): the menu badge and the 5 s poll. null:
  *  Bids are off (404 not_available). */
-export async function readLiveBids(placeId: string, signal?: AbortSignal): Promise<PlaceBidsLive | null> {
+async function readLiveBids(placeId: string, signal?: AbortSignal): Promise<PlaceBidsLive | null> {
   try {
     const r = await callBusiness("business-bid-list", { place_id: placeId, scope: "live" }, liveRead, { signal });
     return { ...r, readAt: Date.now() };

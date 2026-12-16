@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
@@ -64,17 +63,6 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
   );
 }
 
-/** A Free guest's action: Upgrade to Mesita One, with the true terms under it. */
-export function UpgradeAction({ busy, onUpgrade }: { busy: boolean; onUpgrade: () => void }) {
-  const t = useT();
-  return (
-    <View style={styles.action}>
-      <Button label={t("me.plan.upgrade")} busy={busy} onPress={onUpgrade} testID="plan-upgrade" />
-      <Text role="caption" tone="muted" style={styles.center}>{t("me.plan.billed")}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden", backgroundColor: colors.paper },
   band: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, backgroundColor: colors.mesitaOne },
@@ -88,6 +76,4 @@ const styles = StyleSheet.create({
   currentPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.onPhotoTint },
   // The web's quiet Soon pill: paper on the perks' grey.
   soon: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
-  action: { gap: space.sm },
-  center: { textAlign: "center" },
 });

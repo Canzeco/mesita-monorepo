@@ -126,7 +126,7 @@ export function placeToForm(v: ProfilePlace): Form {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Which of the page's boxes hold unsaved edits. */
-export function dirtyBoxes(form: Form, saved: Form): { basics: boolean; time: boolean; channels: boolean; photos: boolean; picture: boolean } {
+function dirtyBoxes(form: Form, saved: Form): { basics: boolean; time: boolean; channels: boolean; photos: boolean; picture: boolean } {
   return {
     basics: !same([form.description, form.tags, form.family_keys], [saved.description, saved.tags, saved.family_keys]),
     time: !same(form.hours, saved.hours),

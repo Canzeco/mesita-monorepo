@@ -16,7 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 // reads it from its own address.
 
 /** The host of the page a hosted https flow (Stripe) returns to. */
-export const WEB_RETURN_HOST = "landing.mesita.ai";
+const WEB_RETURN_HOST = "landing.mesita.ai";
 
 /** This build's link scheme ("mesita", "mesita-dev"): app.config.ts's. */
 function linkScheme(): string {

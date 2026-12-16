@@ -102,7 +102,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
@@ -569,14 +569,6 @@ function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }
   );
 }
 
-export function Row({ label, onPress }: { label: string; onPress?: () => void }) {
-  return (
-    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.row, pressed && onPress && pressedStyle]}>
-      <Text role="body">{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   // The grey page, a white band and white cards sit on it (MESITA-5111).
   screen: { flex: 1, backgroundColor: colors.page },
@@ -650,7 +642,6 @@ const styles = StyleSheet.create({
   hero: { height: 240, backgroundColor: colors.fill },
   count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   block: { paddingHorizontal: space.lg, gap: space.xs },
-  row: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border },
   sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
   sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },

@@ -195,7 +195,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *  id (MESITA-7131) opens that Refund; every other push
  *  opens Notifications. A route by its text only: this
  *  layer does not import the Business screens. */
-export function tappedPushPath(data: unknown): string {
+function tappedPushPath(data: unknown): string {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   if (d.kind === "bid_team" && typeof d.place_id === "string" && UUID.test(d.place_id)
     && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
@@ -212,7 +212,7 @@ export function tappedPushPath(data: unknown): string {
 /** Whether a tapped push's page is this app's, or the other app's with the
  *  web page to show when that app is not installed (MESITA-6840). The guest
  *  web has no Me pages, so a guest's push falls back to the site's home. */
-export function tapOpens(path: string, app: "consumer" | "business"): { here: true } | { here: false; web: string } {
+function tapOpens(path: string, app: "consumer" | "business"): { here: true } | { here: false; web: string } {
   const businessPage = path.startsWith("/business/");
   if (businessPage === (app === "business")) return { here: true };
   return { here: false, web: businessPage ? businessWebUrl(path) : "https://mesita.ai" };

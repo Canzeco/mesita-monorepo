@@ -6,7 +6,7 @@ import { getMyProfile } from "./api";
 import type { Profile } from "./model";
 import { useSession } from "./store";
 
-export const profileKeys = {
+const profileKeys = {
   all: ["profile"] as const,
   mine: (guestId: string | null) => ["profile", "mine", guestId] as const,
 };

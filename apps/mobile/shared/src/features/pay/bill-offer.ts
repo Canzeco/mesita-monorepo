@@ -88,8 +88,8 @@ export function buyAnswerLost(status: number | null, code: string | null): boole
 
 /** How often a lost bill Prepay buy is sent again, under the same request id,
  *  before the box gives up and says it could not confirm. */
-export const BUY_REPLAYS = 3;
-export const BUY_REPLAY_WAIT_MS = 2_000;
+const BUY_REPLAYS = 3;
+const BUY_REPLAY_WAIT_MS = 2_000;
 
 /** The bill Prepay's buy, sent again with the same request id while its
  *  answer is lost (MESITA-5993): `answer` when the server answered with a

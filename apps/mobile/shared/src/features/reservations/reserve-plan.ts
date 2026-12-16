@@ -30,7 +30,7 @@ export type GuestPlanView = {
 };
 
 /** Both flags arrived (the EF that sends them is deployed). */
-export function flagsPresent(view: GuestPlanView | null): boolean {
+function flagsPresent(view: GuestPlanView | null): boolean {
   return (
     !!view &&
     typeof view.cap_lifted === "boolean" &&

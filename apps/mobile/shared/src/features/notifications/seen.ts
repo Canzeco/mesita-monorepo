@@ -23,7 +23,7 @@ function useGuestId(): string | null {
 }
 
 /** Is `at` later than what was seen? Nothing seen yet: yes. */
-export function isUnseen(at: string, seenAt: string | null): boolean {
+function isUnseen(at: string, seenAt: string | null): boolean {
   const n = Date.parse(at);
   if (!Number.isFinite(n)) return false;
   const s = seenAt ? Date.parse(seenAt) : Number.NaN;

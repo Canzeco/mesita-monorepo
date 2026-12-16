@@ -43,7 +43,7 @@ export function HeaderButton({
 
 /** One header: back (or a spacer), the title, the right slot. A page that
  *  says its own name (a person's) has an empty title, and no hairline. */
-export function Header({
+function Header({
   title,
   onBack,
   right,

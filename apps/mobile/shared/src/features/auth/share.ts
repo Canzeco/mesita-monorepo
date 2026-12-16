@@ -27,12 +27,12 @@ export type ShareClaim = { code: string; place: string | null; opened_at: string
 
 const claimSchema = z.object({ code: z.string(), place: z.string().nullable(), opened_at: z.string() });
 
-export function isShareCode(v: unknown): v is string {
+function isShareCode(v: unknown): v is string {
   return typeof v === "string" && /^[a-z0-9]{8}$/.test(v);
 }
 
 /** The place a link names, from a /place/<id or slug> path. Pure. */
-export function placeRefOf(pathname: string): string | null {
+function placeRefOf(pathname: string): string | null {
   const m = /^\/place\/([^/?#]+)/.exec(pathname);
   if (!m) return null;
   let ref = m[1];

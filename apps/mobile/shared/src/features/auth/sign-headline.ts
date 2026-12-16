@@ -17,7 +17,7 @@ import { peekTarget } from "./target";
 // headline: sign-in never waits on it.
 
 /** What the link kept for after sign-in asks about. Pure. */
-export function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay"; placeId: string } | null {
+function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay"; placeId: string } | null {
   if (!path) return null;
   const gift = /^\/pay\/gift\/([^/?#]+)/.exec(path);
   if (gift) {

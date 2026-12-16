@@ -30,7 +30,7 @@ import { LiveFeedContext, LiveListenersContext, type LiveFeed } from "./context"
 import { FEED_TOPIC, LiveChannel, LiveListeners, userTopic, type RealtimeClientLike } from "./live-channel";
 
 /** While the guest's channel is joined, every listener re-reads this often. */
-export const SAFETY_MS = 5 * 60_000;
+const SAFETY_MS = 5 * 60_000;
 
 // supabase-js's channel types carry overloads this folder does not use;
 // live-channel.ts names the slice it needs. The app's one client, so its

@@ -18,7 +18,7 @@ import { businessColors as colors, radius, space, type as roles, weight } from "
 // Account row (MESITA-6720) wearing the account's photo or initials, where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
 
-export const MENU_WIDTH = 288;
+const MENU_WIDTH = 288;
 const SLIDE_MS = 200;
 
 /** `onPress` null: no place is chosen, so the row is greyed and inert.

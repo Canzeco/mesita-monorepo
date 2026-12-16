@@ -18,7 +18,7 @@ const REFUSED: Record<string, string> = {
 };
 
 /** A refusal's catalog key, or `fallback` for anything else. */
-export function planRefusalKey(err: unknown, fallback: string): string {
+function planRefusalKey(err: unknown, fallback: string): string {
   if (err instanceof EdgeError && err.code && REFUSED[err.code]) return REFUSED[err.code];
   return fallback;
 }

@@ -23,7 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { BillChannel, billTopicOrNull, type BillClientLike, type BillTypingPreview } from "./bill-channel";
 
 /** A presence gap shorter than this draws nothing (a rejoin, a blip). */
-export const AWAY_AFTER_MS = 1000;
+const AWAY_AFTER_MS = 1000;
 
 export type LiveBill = { joined: boolean; typing: BillTypingPreview | null; waiterAway: boolean };
 

@@ -166,9 +166,3 @@ export function connectionLine(bill: GuestBill | null, unanswered = false): stri
   }
   return i18n.t("pay.code.offline");
 }
-
-export function clock(expiresAt: string, now: number): string {
-  const secs = Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000));
-  if (!Number.isFinite(secs)) return "0:00";
-  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-}

@@ -130,7 +130,7 @@ export function listPayPlacesPage(
 /** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the web's PlaceActionRow
  *  giftHref): a black box beside a credit row, Send Gift's door, live only
  *  while the wallet can send and that card has something to send. */
-export function creditsFrom(answer: WalletRead): Credit[] {
+function creditsFrom(answer: WalletRead): Credit[] {
   return answer.balances.map((row) => {
     const gone = row.place === null;
     return {

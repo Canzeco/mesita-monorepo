@@ -46,7 +46,7 @@ const shortDay = (iso: string) => {
 };
 
 /** StateCard.tsx StateRow: the name, its line, and the chip on the right. */
-export function StateRow({ name, on, chip, detail }: { name: string; on: boolean; chip: string; detail: string }) {
+function StateRow({ name, on, chip, detail }: { name: string; on: boolean; chip: string; detail: string }) {
   return (
     <View style={styles.stateRow}>
       <View style={styles.stateWords}>

@@ -48,7 +48,7 @@ export type Ticket = {
  *  MESITA-3997): Completed, and signed when the guest paid it themselves;
  *  a waiter's bill still open too. A cancelled or expired bill, and the
  *  guest's own bill waiting for the signature, are not tickets. */
-export function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
+function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
   const key = visitStatus(v).key;
   if (key === "completed") return v.origin !== "guest" || !!v.verified_at;
   return key === "in_progress" && v.origin !== "guest";
@@ -65,7 +65,7 @@ export function visitStatus(v: { ticket_status?: string | null; state?: string |
  *  (ticket-rows.ts): the server's `ticket_status`, else the catalog's mapper
  *  on what the wallet lines say: refunded, its card still going through, its
  *  bonus still on hold. */
-export function voucherStatus(
+function voucherStatus(
   v: { ticket_status?: string | null; refunded: boolean; pending: boolean; bonusPending: boolean },
   nowMs: number = Date.now(),
 ): TicketStatus {
@@ -269,7 +269,7 @@ export type SavedCard = { id: string; brand: string; last4: string; exp: string;
  *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
 export type PayMethod = "card" | "apple_pay" | "google_pay";
 
-export function payMethodOf(value: unknown): PayMethod | null {
+function payMethodOf(value: unknown): PayMethod | null {
   return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
 }
 
@@ -450,7 +450,7 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
  *  failed) has no ledger line, so the read lists it apart: one row each, the
  *  amount and its bonus, Processing or Failed as the server's catalog status
  *  says. Its purchase id opens its ticket (MESITA-6794). */
-export function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
+function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
   return purchases.map((p) => ({
     id: p.purchase_id,
     place: p.place?.name ?? i18n.t("pay.code.aPlace"),
@@ -484,7 +484,7 @@ type GiftRow = WalletRead["gifts"][number];
 
 /** Who the gift is with, from where the guest stands (the web's whoLine):
  *  "From Ana", "Waiting for a friend", "To Ana", or "Sent" with nobody. */
-export function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
+function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
   const sender = g.sender ?? { name: i18n.t("tickets.gift.someone"), you: false };
   if (!sender.you) return i18n.t("tickets.gift.fromName", { name: sender.name || i18n.t("tickets.gift.someone") });
   if (g.status === "open") return i18n.t("pay.send.waitingFriend");

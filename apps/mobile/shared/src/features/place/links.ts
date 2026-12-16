@@ -11,7 +11,7 @@ const GOOGLE_HOST = /^(?:maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]
 
 /** A Google Maps address: google.<suffix>/maps, maps.google.<suffix>, the
  *  goo.gl links, over http(s). */
-export function isGoogleMapsUrl(url: string): boolean {
+function isGoogleMapsUrl(url: string): boolean {
   let u: URL;
   try {
     u = new URL(url);

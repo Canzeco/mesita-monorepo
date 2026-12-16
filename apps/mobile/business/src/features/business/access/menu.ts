@@ -50,8 +50,8 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
 export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };
 
 export const PLACES = "/business/places";
-export const ADD_PLACE = "/business/add";
-export const ACCOUNT = "/business/account";
+const ADD_PLACE = "/business/add";
+const ACCOUNT = "/business/account";
 export const GOOGLE = "/business/google";
 
 export function placeHref(placeId: string, tab: PlaceTab): string {
@@ -111,7 +111,7 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages locked until the place turns payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): all of Activity, and the

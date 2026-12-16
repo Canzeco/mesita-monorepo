@@ -63,7 +63,7 @@ export const VOUCHERS = ["voucher_200", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
  *  (the shared offers rule). */
-export function bonusPct(offers: PayOffers | null | undefined, key: string): number {
+function bonusPct(offers: PayOffers | null | undefined, key: string): number {
   return offers ? voucherPct(offers, key) : 0;
 }
 

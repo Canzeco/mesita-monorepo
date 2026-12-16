@@ -290,7 +290,7 @@ export async function confirmReservation(id: string, args: { newDate?: string; n
 /** consumer-reservation-confirm's answer to a repeat pick of the time
  *  already confirmed (supabase/.../reservations/reservation-answer.ts
  *  ALREADY_CONFIRMED_CODE; change them together). */
-export const ALREADY_CONFIRMED_CODE = "already_confirmed";
+const ALREADY_CONFIRMED_CODE = "already_confirmed";
 
 /** Accept or decline the change the place asked for (MESITA-4073, the
  *  web's apiAnswerReservationChange). A decline keeps the original table

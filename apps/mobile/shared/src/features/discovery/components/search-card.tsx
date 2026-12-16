@@ -18,7 +18,7 @@ const NAME_LINE = text.base.fontSize * leading.snug;
  *  the Reserve | Discounts row — padding, the name and two fact lines, then two
  *  button rows, inside a 1 pt border — whether or not the place has them, so
  *  a place with neither never shrinks the rail. */
-export const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
+const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
 
 type Props = {
   place: CatalogPlace;

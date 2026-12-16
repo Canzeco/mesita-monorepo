@@ -56,7 +56,7 @@ const optionSchema = z.object({
 /** The read's options, or null: "Add place" and "Add place with Premier"
  *  once each (MESITA-6697), every total its parts. Anything else is not
  *  trusted. Pure. */
-export function readOptions(raw: unknown): PlaceCreateOption[] | null {
+function readOptions(raw: unknown): PlaceCreateOption[] | null {
   const parsed = z.array(optionSchema).safeParse(raw);
   if (!parsed.success || parsed.data.length !== 2) return null;
   const sorted = [...parsed.data].sort((a, b) => a.plan - b.plan);
@@ -226,7 +226,7 @@ export const RETURN_POLL_FOR_MS = 30_000;
 /** A made place builds for about two minutes (MESITA-6926): ask every 3 s,
  *  for up to 5 minutes, then say it will be on Mesita shortly. */
 export const BUILD_POLL_MS = 3_000;
-export const BUILD_WAIT_MS = 5 * 60_000;
+const BUILD_WAIT_MS = 5 * 60_000;
 
 /** What the done screen shows. Its words are catalog keys with values. */
 export type ReturnView =

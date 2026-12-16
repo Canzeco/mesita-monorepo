@@ -106,7 +106,7 @@ export function TabBar(props: Props) {
 
 /** The web's one badge (CountBubble.tsx): a 20pt red pill, "9+" past nine,
  *  ringed in the bar's white. */
-export function CountBubble({ count }: { count: number }) {
+function CountBubble({ count }: { count: number }) {
   return (
     <View style={styles.bubble} accessible={false}>
       <Text role="meta" tone="onInk" maxFontSizeMultiplier={1} style={styles.bubbleText}>

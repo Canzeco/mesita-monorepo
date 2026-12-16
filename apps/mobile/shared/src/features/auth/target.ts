@@ -30,7 +30,7 @@ export function noteMember(isMember: boolean): void {
 }
 
 /** A Business page: it needs an account, not a finished guest profile (docs/mobile-app/business-side.md). */
-export function isBusinessPath(path: string | null): boolean {
+function isBusinessPath(path: string | null): boolean {
   return path !== null && /^\/business(\/|\?|$)/.test(path);
 }
 

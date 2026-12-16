@@ -17,9 +17,9 @@ export const PIN_NAME_MIN_ZOOM = 14;
 /** The web's first camera: 14 with a known point. */
 export const START_ZOOM = 14;
 /** A reload waits this long after the last one when the server names none. */
-export const RELOAD_IDLE_SEC_DEFAULT = 1.5;
+const RELOAD_IDLE_SEC_DEFAULT = 1.5;
 /** A pan reloads once it has left this share of the last-reload screen. */
-export const RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;
+const RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -149,7 +149,7 @@ export function screenOf(p: Point, b: Box, width: number, height: number): { x: 
 
 /** A pin name's box beside its pin (the web's estimateLabelRect). */
 export const LABEL_LEFT = 9;
-export const LABEL_MAX = 168;
+const LABEL_MAX = 168;
 export function labelWidth(title: string): number {
   return Math.min(LABEL_MAX, Math.max(24, title.length * 6.2 + 4));
 }

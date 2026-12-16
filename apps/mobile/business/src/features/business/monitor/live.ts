@@ -16,13 +16,13 @@ import { useLivePlace } from "@/lib/realtime";
 import { useBusinessIdentity } from "../access/queries";
 
 /** How long a burst of events is gathered into one re-read. */
-export const REFRESH_AFTER_MS = 600;
+const REFRESH_AFTER_MS = 600;
 /** How long a new row stays tinted. */
-export const FRESH_MS = 4000;
+const FRESH_MS = 4000;
 
 /** The keys of the rows a re-read added: in `after`, not in `before`. None
  *  when nothing was shown before (the first read marks nothing). */
-export function addedKeys(before: readonly string[], after: readonly string[]): string[] {
+function addedKeys(before: readonly string[], after: readonly string[]): string[] {
   if (before.length === 0) return [];
   const had = new Set(before);
   return after.filter((k) => !had.has(k));

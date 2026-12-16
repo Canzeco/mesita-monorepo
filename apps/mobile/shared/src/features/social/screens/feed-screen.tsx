@@ -276,7 +276,7 @@ export function FeedScreen({
   );
 }
 
-export function Switch({ onPlaces, social }: { onPlaces: () => void; social: boolean }) {
+function Switch({ onPlaces, social }: { onPlaces: () => void; social: boolean }) {
   return (
     <View style={styles.switch}>
       <Pressable onPress={onPlaces} accessibilityRole="button" accessibilityLabel="Places">

@@ -25,7 +25,7 @@ export type City = {
 // A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): it is its centre
 // and a circle that covers it, ranked with the Map and City lanes over that
 // circle on Home and Search. The web's lib/cities.ts holds the same numbers.
-export const CITY_RADIUS_KM = 25;
+const CITY_RADIUS_KM = 25;
 
 /** A city's circle radius, km. */
 export function cityRadiusKm(city: Pick<City, "radiusKm">): number {
@@ -146,7 +146,7 @@ export const COUNTRIES: Country[] = [
 const RENAMED: Record<string, string> = { "Ciudad de México": "Mexico City" };
 
 /** A city by its id; null for an unknown id. */
-export function cityById(id: string): City | null {
+function cityById(id: string): City | null {
   return COUNTRIES.flatMap((k) => k.cities).find((c) => c.id === id) ?? null;
 }
 
@@ -164,7 +164,7 @@ export function countryOfCity(loc: { name: string } | null | undefined): Country
 export const MONTERREY: City = cityById("monterrey")!;
 
 /** Monterrey's centre as a stored choice. */
-export const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTERREY.lng, name: MONTERREY.name };
+const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTERREY.lng, name: MONTERREY.name };
 
 /** THE STORED CHOICE ON LAUNCH (MESITA-6569, decided with the issue): the
  *  Location page offers Current location, the guest's saved addresses

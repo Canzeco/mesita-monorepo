@@ -17,7 +17,7 @@ export const RESERVATIONS_PAGE = 100;
 
 /** While the place has not answered, how often a screen reads again when no
  *  live channel is open (MESITA-3619). */
-export const BOOKING_POLL_MS = 10_000;
+const BOOKING_POLL_MS = 10_000;
 
 export const reservationKeys = {
   all: ["reservations"] as const,

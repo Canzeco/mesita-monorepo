@@ -34,11 +34,6 @@ export function getIdentity(signal?: AbortSignal): Promise<BusinessIdentity> {
   return callBusiness("business-identity-get", {}, identitySchema, { signal });
 }
 
-/** The web's placeOnboarded: only a "never" hides Payments. */
-export function onboarded(place: Pick<IdentityPlace, "onboarding">): boolean {
-  return place.onboarding?.ever_approved_line !== false;
-}
-
 const placeSchema = z.object({
   place: z.object({
     id: z.string(),

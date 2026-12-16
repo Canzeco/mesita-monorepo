@@ -26,14 +26,6 @@ export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): b
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
 }
 
-/** The guest may still cancel it (MESITA-5917, the web's canCancel): live
- *  and ahead of us, or pending on an open counter-offer before its deadline,
- *  while the place still holds the times it offered. */
-export function canCancel(r: Pick<StatusFacts, "state" | "when" | "pendingUntil">, nowMs: number): boolean {
-  const until = r.state === "pending" && r.pendingUntil ? Date.parse(r.pendingUntil) : NaN;
-  return isLive(r, nowMs) || (Number.isFinite(until) && until >= nowMs);
-}
-
 /** Nothing more happens to it: the catalog's final flag (the web's isOver).
  *  Tickets files a table under Earlier by this, never by its colour: Completed is green and Declined red, and both are over. */
 export function isOver(key: ReservationStatusKey): boolean {

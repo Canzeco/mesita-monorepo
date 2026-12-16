@@ -76,7 +76,7 @@ function horizonIso(tz?: string | null, at: number = Date.now()): string {
   return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(day, lastDay))}`;
 }
 
-export function bookingWindowDays(tz?: string | null, at: number = Date.now()): number {
+function bookingWindowDays(tz?: string | null, at: number = Date.now()): number {
   const start = Date.parse(`${placeDateIso(0, tz, at)}T00:00:00Z`);
   const end = Date.parse(`${horizonIso(tz, at)}T00:00:00Z`);
   return Math.round((end - start) / DAY_MS) + 1;
@@ -120,7 +120,7 @@ function windowsForDate(dateIso: string, hours: WeeklyHours): { from: number; to
   return out;
 }
 
-export function buildSlots(dateIso: string, hours: WeeklyHours | null | undefined): ReservationSlot[] {
+function buildSlots(dateIso: string, hours: WeeklyHours | null | undefined): ReservationSlot[] {
   const minutes = new Set<number>();
   if (hours && dateIso) {
     for (const window of windowsForDate(dateIso, hours)) {
@@ -139,7 +139,7 @@ function futureSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?
   return buildSlots(dateIso, hours).filter((slot) => !isSlotPast(dateIso, slot.time, tz));
 }
 
-export function isDateSpent(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): boolean {
+function isDateSpent(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): boolean {
   return futureSlots(dateIso, hours, tz).length === 0;
 }
 

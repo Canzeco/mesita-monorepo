@@ -6,7 +6,7 @@ import { useLocale } from "./useT";
  *  screen reads (packages/place-profile, copied here by sync-shared), so the
  *  phone and the web say one sentence in each language. `{name}` holes are
  *  filled from `values`; a language it lacks reads English. */
-export function placeWords(locale: string, key: PlaceProfileCatalogKey, values: Record<string, string | number> = {}): string {
+function placeWords(locale: string, key: PlaceProfileCatalogKey, values: Record<string, string | number> = {}): string {
   const catalog = PLACE_PROFILE_CATALOGS[locale as PlaceProfileLocale] ?? PLACE_PROFILE_CATALOGS.en;
   return catalog[key].replace(/\{(\w+)\}/g, (hole, name: string) => (name in values ? String(values[name]) : hole));
 }

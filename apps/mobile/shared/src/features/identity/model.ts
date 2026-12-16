@@ -84,7 +84,7 @@ export function googleFirstNameOf(meta: Record<string, unknown> | null | undefin
 }
 
 /** The year of birth as saved, or the error in the guest's language. */
-export function checkBirthYear(typed: string, now: Date = new Date()): { year: number } | { error: string } {
+function checkBirthYear(typed: string, now: Date = new Date()): { year: number } | { error: string } {
   const value = typed.trim();
   if (!value) return { error: i18n.t("me.onboarding.yearEmpty") };
   const year = /^\d{4}$/.test(value) ? Number(value) : null;

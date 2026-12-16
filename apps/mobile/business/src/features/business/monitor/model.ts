@@ -185,7 +185,7 @@ function base(placeId: string): string {
 }
 
 /** Where a related row lives: its page, filtered to that one row. */
-export function linkHref(placeId: string, link: MonitorLink): string {
+function linkHref(placeId: string, link: MonitorLink): string {
   const id = encodeURIComponent(link.id);
   if (link.kind === "visit") return `${base(placeId)}/visits?id=${id}`;
   if (link.kind === "payment") return `${base(placeId)}/card-payments?id=${id}`;
@@ -219,7 +219,7 @@ export function uuidParam(v: string | string[] | undefined): string | null {
 }
 
 /** What each kind's rows are called, for "All their …". */
-export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
+const NOUN: Record<MonitorKind, { one: string; many: string }> = {
   visits: { one: "visit", many: "visits" },
   vouchers: { one: "voucher", many: "vouchers" },
   payments: { one: "payment", many: "payments" },
@@ -246,7 +246,7 @@ export function cents(row: MonitorRow, key: string): number {
 /** Each kind's page, for "All their …". */
 const KIND_PAGE: Record<MonitorKind, GuestPage> = { visits: "visits", vouchers: "vouchers", gifts: "gifts", payments: "card-payments" };
 const LINK_PAGE: Partial<Record<LinkKind, GuestPage>> = { visit: "visits", payment: "card-payments", voucher: "vouchers" };
-export const LINK_ICON = { customer: "circle-user", visit: "receipt", payment: "card", voucher: "ticket", credit: "coins" } as const;
+const LINK_ICON = { customer: "circle-user", visit: "receipt", payment: "card", voucher: "ticket", credit: "coins" } as const;
 
 export type RowAction = { label: string; icon?: (typeof LINK_ICON)[keyof typeof LINK_ICON]; href: string };
 

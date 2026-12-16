@@ -72,7 +72,7 @@ function segment(raw: string): string {
  *  supabase/functions/_shared/partners/code.ts normalizePartnerCode: spaces,
  *  dashes and zero-width characters dropped, ASCII letters and digits only,
  *  3 to 15, upper-cased). The checkout checks it again with the server. */
-export function referralCodeOf(raw: string): string | null {
+function referralCodeOf(raw: string): string | null {
   const typed = raw.replace(/[\s ‐-―​-‍﻿-]/g, "");
   return /^[A-Za-z0-9]{3,15}$/.test(typed) ? typed.toUpperCase() : null;
 }

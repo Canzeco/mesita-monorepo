@@ -11,7 +11,7 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 // picker end with it (MESITA-6292, the web's WalletPickers).
 
 /** The explainer: buy at a place, or a friend's gift; Find a place opens Search. */
-export function AddCardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddCardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
   return (

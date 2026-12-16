@@ -49,7 +49,7 @@ type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: Icon
  *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
  *  left with Mesita One (MESITA_ONE_ON); Phone is a row inside Profile.
  *  Referrals is the one box under the grid. */
-export const ME_TILES: readonly Tile[] = [
+const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onSaved", label: "Liked", icon: "heart" },

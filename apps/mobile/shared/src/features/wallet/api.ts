@@ -160,7 +160,7 @@ export type WalletRead = z.infer<typeof walletSchema>;
 
 export const WALLET_KEY = ["wallet"] as const;
 
-export function readWallet(signal?: AbortSignal): Promise<WalletRead> {
+function readWallet(signal?: AbortSignal): Promise<WalletRead> {
   return callEdge("consumer-wallet-get", {}, walletSchema, { signal });
 }
 

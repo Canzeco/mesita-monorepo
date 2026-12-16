@@ -31,7 +31,7 @@ const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, curr
 const at = <R extends { at: string }>(label: string): CsvColumn<R> => ({ label, cell: (r, tz) => isoLocal(r.at, tz) });
 
 /** The web's MONITOR_COLUMNS, as the CSV writes them. */
-export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
+const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
   visits: [
     at("When"),
     { label: "Status", cell: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)) },
@@ -76,7 +76,7 @@ export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
 };
 
 /** The web's CUSTOMER_COLUMNS, as the CSV writes them. */
-export const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
+const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
   { label: "Liked", cell: (c) => (c.saved ? "Yes" : "—") },
   { label: "Visits", cell: (c) => String(c.visits) },
   { label: "Spent", cell: (c) => money(c.spent_cents, c.currency) },
@@ -87,7 +87,7 @@ export const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete
  *  number keeps a leading minus unquoted. */
-export function safeCell(v: string): string {
+function safeCell(v: string): string {
   return /^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v;
 }
 

@@ -15,7 +15,7 @@ export const feed = z.object({
   last_read_at: z.string().nullish().catch(null),
 });
 
-export const answer = z.object({
+const answer = z.object({
   calendars: z.object({ google: feed, apple: feed, outlook: feed }),
 });
 
@@ -32,7 +32,7 @@ export function loadCalendars(body: Record<string, unknown>, signal?: AbortSigna
   return callEdge("consumer-calendar-link-get", body, answer, { signal, mutation: Object.keys(body).length > 0 });
 }
 
-export function webcal(https: string): string {
+function webcal(https: string): string {
   return https.replace(/^https?:\/\//, "webcal://");
 }
 

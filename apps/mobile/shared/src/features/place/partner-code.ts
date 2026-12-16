@@ -38,12 +38,12 @@ const REFUSALS: ReadonlySet<string> = new Set(["not_found", "expired", "own_code
 const CODE_SHAPE = /^[A-Za-z0-9]{3,15}$/;
 
 /** Could the typed text be a code at all (3 to 15 letters and digits)? */
-export function couldBeCode(raw: string): boolean {
+function couldBeCode(raw: string): boolean {
   return CODE_SHAPE.test(raw.trim());
 }
 
 /** The typed code as stored: trimmed, ASCII capitals. */
-export function normalizeTypedCode(raw: string): string {
+function normalizeTypedCode(raw: string): string {
   return raw.trim().replace(/[a-z]/g, (c) => c.toUpperCase());
 }
 

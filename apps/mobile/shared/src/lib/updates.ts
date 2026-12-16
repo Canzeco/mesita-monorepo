@@ -8,7 +8,7 @@ import { report } from "@/lib/report";
 // cold start, or on a return after half an hour away with no task open: never
 // in the middle of one. A crashed update is never applied again from here.
 
-export const AWAY_MS = 30 * 60 * 1000;
+const AWAY_MS = 30 * 60 * 1000;
 
 export function shouldApply(awayMs: number, pending: boolean, taskOpen: boolean): boolean {
   return pending && !taskOpen && awayMs >= AWAY_MS;

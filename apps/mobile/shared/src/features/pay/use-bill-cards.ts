@@ -7,7 +7,7 @@ import { useSavedCards } from "./use-bids";
 
 /** Cards still loading after this long count as not loaded: the table is
  *  there at once, and the card can be tried again. */
-export const CARDS_LATE_MS = 3_000;
+const CARDS_LATE_MS = 3_000;
 
 /** THE SAVED CARDS ON PAY BILL (MESITA-6785): the one list Pay, a bid and
  *  Method read, with this phone's default. `waiting`: the guest is choosing,
