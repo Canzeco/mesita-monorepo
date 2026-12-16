@@ -1,0 +1,13 @@
+{
+  "about": "One person who answers with your company for the credit guests hold. They sign with their own link.",
+  "locked": "One person who answers with your company. Opens after you sign the Credit Account.",
+  "invited": "Waiting for their signature. You made the link on {{date}}.",
+  "signed": "{{name}} signed on {{date}}.",
+  "dialogTitle": "Send this link to your guarantor",
+  "dialogBody": "They read the agreement and sign in the Mesita app, with their own phone. You send the link: Mesita sends nothing.",
+  "once": "Copy it now. You can't see it again, but you can make a new one.",
+  "replaceTitle": "Make a new link?",
+  "replaceBody": "The last one stops working.",
+  "noCopy": "Couldn't copy. Select the link and copy it.",
+  "paused": "Vouchers and bids are paused until your guarantor signs the Credit Account."
+}

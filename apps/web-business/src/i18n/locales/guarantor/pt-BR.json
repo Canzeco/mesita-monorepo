@@ -1,0 +1,13 @@
+{
+  "about": "Uma pessoa que responde com a sua empresa pelo crédito dos clientes. Ela assina com o próprio link.",
+  "locked": "Uma pessoa que responde com a sua empresa. Abre depois que você assinar a Credit Account.",
+  "invited": "Falta a assinatura. Você criou o link em {{date}}.",
+  "signed": "{{name}} assinou em {{date}}.",
+  "dialogTitle": "Envie este link ao seu fiador",
+  "dialogBody": "A pessoa lê o acordo e assina no app da Mesita, com o próprio telefone. Você envia o link: a Mesita não envia nada.",
+  "once": "Copie agora. Você não poderá vê-lo de novo, mas pode criar outro.",
+  "replaceTitle": "Criar um link novo?",
+  "replaceBody": "O anterior deixa de funcionar.",
+  "noCopy": "Não foi possível copiar. Selecione o link e copie.",
+  "paused": "Vouchers e bids estão pausados até o seu fiador assinar a Credit Account."
+}

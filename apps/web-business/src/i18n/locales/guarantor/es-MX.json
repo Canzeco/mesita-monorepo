@@ -1,0 +1,13 @@
+{
+  "about": "Una persona que responde con tu empresa por el crédito que tienen tus clientes. Firma con su propio enlace.",
+  "locked": "Una persona que responde con tu empresa. Se abre después de que firmes la Credit Account.",
+  "invited": "Falta su firma. Creaste el enlace el {{date}}.",
+  "signed": "{{name}} firmó el {{date}}.",
+  "dialogTitle": "Envía este enlace a tu obligado solidario",
+  "dialogBody": "Lee el acuerdo y firma en la app de Mesita, con su propio teléfono. Tú envías el enlace: Mesita no envía nada.",
+  "once": "Cópialo ahora. No podrás verlo de nuevo, pero puedes crear otro.",
+  "replaceTitle": "¿Crear un enlace nuevo?",
+  "replaceBody": "El anterior deja de funcionar.",
+  "noCopy": "No se pudo copiar. Selecciona el enlace y cópialo.",
+  "paused": "Los vouchers y los bids están en pausa hasta que tu obligado solidario firme la Credit Account."
+}
