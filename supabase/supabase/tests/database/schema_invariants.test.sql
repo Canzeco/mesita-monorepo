@@ -850,7 +850,7 @@ select throws_ok(
       values (v_place, 'mesita-5454-story', 'active', 'generating', 'MXN', 'Story Probe');
       insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, livemode)
       values (null, v_place, 'story', 100, 'mxn', false);
-    end $x$$$,
+    end $x$ $$,
   '23514', null,
   'a story entry is refused by the kind check (MESITA-4766, MESITA-5454)'
 );

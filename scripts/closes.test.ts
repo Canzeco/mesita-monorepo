@@ -193,6 +193,7 @@ const diagrams = (body: string, files: string[]) =>
 const F = "supabase/supabase/functions/";
 const MOVES: Record<string, string[]> = {
   place: [`${F}_shared/business/credit-line-accept.ts`, "sql:+alter table public.place_credit_lines add column x int;"],
+  "commerce-account": [`${F}admin-commerce-account-open/index.ts`, "sql:+alter table public.commerce_accounts add column x int;"],
   reservation: [`${F}_shared/reservations/reservation-confirm.ts`, "sql:+update public.reservations set status = 'x';"],
   visit: [`${F}_shared/bills/pay-bill.ts`, `${F}service-sign-in/index.ts`, "sql:+create or replace function public.pay_bill_pay("],
   voucher: [`${F}consumer-voucher-buy/index.ts`, "sql:+alter table public.wallet_purchases"],
