@@ -6,7 +6,7 @@ The place is the big box. Inside it sits a second box, its **Commerce account**:
 
 ## The whole life
 
-**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account.
+**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good.
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
@@ -19,7 +19,7 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 | Profile | Building · Pulsing (Fast Update) · Rebuilding (Deep Update) · Built · Failed |
 | Plan | Free · Premier |
 | Owner | Unclaimed · Claim pending · Owned |
-| Commerce account | None · Open · Terminated, the last designed and not built yet |
+| Commerce account | None · Open · Terminated (built, and off until the contract text is published) |
 | Stripe account, in the Commerce account | None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted · New owner |
 | Credit Account, in the Commerce account | Not signed · Signed · New owner |
 | Credit line, in the Commerce account | Asked for (`pending`) · Approved · Live (`accepted`) · Ended |
@@ -29,10 +29,10 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 
 ## How it closes
 
-**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only when no guest holds credit there.
+**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only if it never signed a Credit Account.
 
 - Neither Google nor a guest closes a place. Only a person at Mesita does.
-- A place whose guests still hold credit, in any of its Commerce accounts, stays closed and cannot be deleted. Mesita refunds nobody.
-- Closing the place and ending its Commerce account are two things: a close can be undone and leaves the account open.
+- A place that ever signed a Credit Account is never deleted, even after its debt is paid: it stays closed and hidden. Closing refunds nobody.
+- Closing the place and ending its Commerce account are two things: a close can be undone and leaves the account open; an end cannot be undone and locks its guests' credit ([Commerce account](commerce-account.md)).
 
 Docs: [Place states](../docs/atlas/place-states.md) · [Creation](../docs/creation/README.md) · [Verifications](../docs/verifications/README.md) · [Stripe Connect](../docs/stripe-connect/README.md) · [Credit lines](../docs/credit-lines/README.md) · [Closure](../docs/closure/README.md)

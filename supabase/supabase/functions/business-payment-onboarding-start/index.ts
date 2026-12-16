@@ -23,6 +23,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isConnectCountry } from "../_shared/business/payments-connect.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
@@ -40,6 +41,7 @@ serveJson("business-payment-onboarding-start", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
+  if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
   const resolved = await connectCountryFor(admin, placeId, bodyRes.body.country);
   if (resolved instanceof Response) return resolved;
   const { country } = resolved;

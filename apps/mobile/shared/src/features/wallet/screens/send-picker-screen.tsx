@@ -25,7 +25,7 @@ export function SendPickerScreen() {
   const t = useT();
   const router = useRouter();
   // The cards Pay shows, in its order (MESITA-6292, the web's `credits`).
-  const wallet = useQuery(walletQuery((read) => toWallet({ ...read, balances: shownBalances(read.balances) })));
+  const wallet = useQuery(walletQuery((read) => toWallet({ ...read, balances: shownBalances(read.balances.filter((b) => !b.locked || b.spendable_cents > 0)) })));
 
   let body;
   if (wallet.isError && !wallet.data) {

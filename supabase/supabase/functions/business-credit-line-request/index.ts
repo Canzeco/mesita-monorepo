@@ -56,9 +56,10 @@
 //   when a slot frees: the place used this month's requests)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJson, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { creditLineError } from "../_shared/business/credit-lines.ts";
 import { parseCreditLineRequest } from "../_shared/business/credit-lines-parse.ts";
@@ -79,5 +80,6 @@ serveJson("business-credit-line-request", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
+  if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
   return await sendCreditLineRequest(admin, { placeId, user, isOwner: canManage(access.role) }, parsed);
 });

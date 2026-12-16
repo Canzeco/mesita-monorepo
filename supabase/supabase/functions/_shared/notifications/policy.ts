@@ -82,6 +82,12 @@ export const PUSH_EVENTS = {
     label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
     default: true,
   },
+  // MESITA-7124: a place's Commerce account ended: the guests whose credit
+  // there is locked, and the place's owner and editors.
+  commerce_ended: {
+    label: "Commerce account ended: the guests with credit there and the place's team",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,

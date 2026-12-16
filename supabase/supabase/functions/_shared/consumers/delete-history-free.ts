@@ -61,6 +61,8 @@ export const HISTORY = [
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.
   ["payees", "consumer_id"],
+  // MESITA-7124: what a restaurant whose Commerce account ended owes them.
+  ["commerce_refunds", "consumer_id"],
 ] as const;
 
 /**

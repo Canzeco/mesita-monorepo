@@ -1,6 +1,6 @@
 # Closing a place
 
-Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. The credit its guests still hold there stays the place's debt to them, at face value.
+Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The credit its guests still hold there stays the place's debt to them, at face value.
 
 ## Disabled is not closed
 
@@ -41,10 +41,15 @@ What the agreement says: the Credit Account makes guests' credit the place's deb
 
 ## Deleting a closed place
 
-Delete archives a place for good ([Place states](../atlas/place-states.md)), so it is refused while guests hold credit: `place_archive` answers 409 `credit_owed` for a place whose guests still hold live credit in any of its Commerce accounts, or whose terminated account is not settled, and that place stays closed. Test-mode credit never blocks a delete.
+Delete archives a place for good ([Place states](../atlas/place-states.md)). `place_archive` refuses it twice over:
+
+- 409 `credit_owed` while guests hold live credit in any of its Commerce accounts, or a terminated account is not settled. Test-mode credit never blocks a delete.
+- 409 `credit_account_signed` for a place that ever signed a Credit Account, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Credit Account, so it is never deleted. Close it instead: it is hidden and sells nothing."
+
+Such a place stays closed and hidden.
 
 ## The checklist
 
 1. **Check** that it closed for good ([Finding out](finding-out.md)).
 2. **Close** it, with a note.
-3. **Delete** it, if no guest holds credit there and it should leave the records staff search. Otherwise it stays on Closures › Closed places.
+3. **Delete** it, only if it never signed a Credit Account and should leave the records staff search. Otherwise it stays on Closures › Closed places.

@@ -43,6 +43,7 @@ export type NoticeView =
   | { plan: true }
   | { premierPlaceId: string }
   | { subscribePlaceId: string }
+  | { commercePlaceId: string }
   | { bidId: string };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
@@ -57,7 +58,13 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   // ticket.
   const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
   if (bidId) return { bidId };
-  if (kind === "credit_ready" || kind === "credit_arrived") {
+  // MESITA-7124: locked credit opens the place's card; an ended account, the
+  // place's Commerce page in Business.
+  if (kind === "commerce_ended") {
+    const commercePlaceId = routeId(payload, "place_id");
+    return commercePlaceId ? { commercePlaceId } : null;
+  }
+  if (kind === "credit_ready" || kind === "credit_arrived" || kind === "credit_locked") {
     const placeId = routeId(payload, "place_id");
     return placeId ? { placeId } : null;
   }
@@ -140,6 +147,13 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind === "premier_renewal_failed" || kind === "premier_ended") {
     // MESITA-6472, the push's own sentence: "{place} · Premier ended: …".
     return `${place} · ${i18n.t(kind === "premier_ended" ? "notifications.premierEnded" : "notifications.premierRenewalFailed")}`;
+  }
+  if (kind === "credit_locked" || kind === "commerce_ended") {
+    // MESITA-7124, the push's own sentence, with the amount the row holds.
+    const amount = cents(payload);
+    const currency = text(payload, "currency");
+    const held = kind === "credit_locked" && amount !== null && amount > 0 && currency ? `${i18n.t("pay.row.locked", { amount: moneyLabel(amount, currency) })} · ` : "";
+    return `${place} · ${held}${i18n.t(kind === "credit_locked" ? "notifications.creditLocked" : "notifications.commerceEnded")}`;
   }
   if (kind === "premier_take_over") {
     // MESITA-6479, the push's own sentence: "{place} · The Premier a guest …".

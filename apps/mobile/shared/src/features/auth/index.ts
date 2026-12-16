@@ -1,4 +1,4 @@
-export { consumerSchema } from "./api";
+export { consumerSchema, deleteMyAccount, unpaidRefund } from "./api";
 export { CountryChip } from "./components/country-chip";
 export { ActionButton } from "./components/cover-controls";
 export { RouteError } from "./components/route-error";

@@ -62,6 +62,8 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 3. a `live` bid whose guest closed their account (the consumer id was set null) becomes `cancelled`;
 4. an `accepting` bid whose purchase was paid becomes `accepted`; one whose purchase failed or expired becomes `failed`.
 
+Outside the cron, ending a place's Commerce account takes the place out of every live bid at once; a bid sent only there becomes `expired` ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)).
+
 ## The doors and tables
 
 | Door | Who | What |

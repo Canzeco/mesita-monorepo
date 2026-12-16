@@ -29,7 +29,7 @@ The database holds these rules, whoever writes:
 - The place, the number, the opening and the facts of a termination are written once.
 - A terminated account is never deleted, and neither is an account that any contract, line or credit names.
 
-**Designed, not built yet:** no function ends an account (MESITA-7124), so every account is open.
+An account ends by [Terminate](terminate-a-commerce-account.md), built and off behind the flag `commerce_terminate`; until it is on, every account is open. What each guest is owed from an ended account is a row of `commerce_refunds`, and their sum is the account's `owed_cents`.
 
 ## Everything names its account
 
@@ -45,8 +45,8 @@ A row that names another place's account, or one that disagrees with its source,
 
 A guest's balance, the place's outstanding, its limit, its live lines, its live signature and what it may sell are all read from the open account. A place with no open account owes nothing new, has a limit of zero and sells nothing.
 
-- **A guest's credit belongs to one account.** Credit from account 1 is not shown and cannot be spent at account 2. A guest who buys again after a new account opens starts a new balance.
-- **A gift link from a terminated account** can no longer be taken: the link reads as gone.
+- **A guest's credit belongs to one account.** Credit from account 1 cannot be spent at account 2: once account 1 ends it is locked, shown apart as what the guest is owed. A guest who buys again after a new account opens starts a new balance.
+- **A gift link from a terminated account** went back to its sender when the account ended; a link that could not reads as gone.
 - **The nightly check** looks for negative balances account by account, so one account can never hide a hole in another.
 - **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
 - **Welcome is once per guest per place,** not per account: a new Commerce account is not a new restaurant.
@@ -67,7 +67,7 @@ Staff open it, never the owner. On Admin › Places › Credit Lines › All pla
 | `not_operating` | Google does not say the place is operating (`business_status` must be `OPERATIONAL`) |
 | `not_found`, `bad_request` | No such place, or a bad call |
 
-The new account starts empty:
+Opening it turns Mesita's two switches (Vouchers and Pay Bill) back on, which the end had locked off. The new account starts empty:
 
 - **No signature.** The owner signs the Credit Account again ([Sign the Credit Account](sign-the-credit-account.md)).
 - **No credit line.** The first request is US$1,000 again, whatever the last account reached ([Request a credit line](request-a-credit-line.md)).
@@ -80,5 +80,5 @@ The opening is kept in the operator log with the note.
 
 - **A new owner.** The same Commerce account goes on: the new owner confirms Stripe and signs it, and the place's debt to its guests stays the place's.
 - **Another Stripe account.** Changing the bank side never changes the Commerce account.
-- **A closed place.** Closing is about the place and can be undone; its Commerce account stays open with its debt ([Closing a place](../closure/closure.md)).
+- **A closed place.** Closing is about the place and can be undone; its Commerce account stays open with its debt ([Closing a place](../closure/closure.md)). Terminating is about the account and cannot.
 - **Switching vouchers off.** The switches stop sales; the account goes on.

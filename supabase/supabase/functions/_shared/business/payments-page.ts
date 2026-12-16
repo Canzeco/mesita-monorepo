@@ -27,6 +27,9 @@ import { creditQuestions, markCatalogOptions, readCatalog } from "./credit-lines
 import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
+import { commerceEnded } from "./commerce-accounts.ts";
+import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
+import { ownsPlace } from "./place-access.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 import { type LedgerView, readLedger } from "./payments-ledger.ts";
 
@@ -138,6 +141,17 @@ function signerName(meta: unknown): string | null {
   return n.trim() || null;
 }
 
+/** The place's Commerce account (MESITA-7124): null until there is something
+ *  to show, the flag on at an open account or an account that ended.
+ *  `can_terminate` is the owner's alone: Mesita staff end it in Admin. */
+async function readCommerce(admin: SupabaseClient, placeId: string, userId: string) {
+  const [on, ended] = await Promise.all([terminateOn(admin), commerceEnded(admin, placeId)]);
+  if (!on && !ended) return null;
+  const [state, owner] = await Promise.all([readCommerceState(admin, placeId), ownsPlace(admin, userId, placeId)]);
+  if ("code" in state) return null;
+  return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end };
+}
+
 /** The Payments page for one place the caller may read. `canEdit` is
  *  canManage(access.role), decided by the door; `lang` is the console's
  *  language, the questionnaire's (MESITA-5955). */
@@ -244,6 +258,7 @@ export async function readPaymentsPage(
     waveB,
     prices,
     ledger,
+    commerce,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -300,6 +315,11 @@ export async function readPaymentsPage(
       return null;
     }),
     ledgerP,
+    // MESITA-7124: a failed read leaves the card out rather than no page.
+    readCommerce(admin, placeId, user.id).catch((err) => {
+      console.error(`[business-payments-get] commerce: ${errorMessage(err)}`);
+      return null;
+    }),
   ]);
   timer.mark("waveA");
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
@@ -401,6 +421,7 @@ export async function readPaymentsPage(
     credits_balance,
     came_back,
     ledger,
+    commerce,
     cash_due: (dueRows ?? []).map((row) => ({
       attempt_id: row.id,
       cash_cents: row.cash_cents,

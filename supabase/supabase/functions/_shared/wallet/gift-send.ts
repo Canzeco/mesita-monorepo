@@ -9,6 +9,7 @@ import { MONEY_CURRENCY } from "./money.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { COMMERCE_ENDED_GUEST, commerceEnded } from "../business/commerce-accounts.ts";
 import { tellPlace } from "../business/place-live.ts";
 
 /** `userId` sends `input`; `env.serviceKey` seals the link's key. */
@@ -66,6 +67,7 @@ export async function sendCredit(
   // of the same request (already_sent) is not.
   if (res.ok && res.outcome === "sent" && typeof res.gift_id === "string") await tellPlace(admin, "gift", res.gift_id, input.placeId);
   if (!res.ok) {
+    if (res.code === "insufficient" && await commerceEnded(admin, input.placeId)) return json(COMMERCE_ENDED_GUEST, 409);
     return json({
       ok: false,
       code: res.code,

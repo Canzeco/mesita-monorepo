@@ -66,6 +66,11 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
     const path = `/business/place/${encodeURIComponent(view.premierPlaceId)}/premier`;
     void openOtherApp(path, businessWebUrl(path));
   }
+  // A place's Commerce account ended (MESITA-7124): its Commerce page.
+  else if ("commercePlaceId" in view) {
+    const path = `/business/place/${encodeURIComponent(view.commercePlaceId)}/payments`;
+    void openOtherApp(path, businessWebUrl(path));
+  }
   // A guest's Premier ended with no take-over (MESITA-6479): Business ›
   // Premier on the web, the normal subscription Checkout, in the sheet.
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.
