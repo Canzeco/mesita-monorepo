@@ -22,6 +22,29 @@ export type ReportedVerdict =
   | "wrong_number"
   | "machine";
 
+/** Why a ticket ended with no table, as the guest reads it (MESITA-7176).
+ *  Stored with the end itself; the apps hold one sentence per reason. Null on
+ *  every other ticket, and on one that ended before the reasons existed.
+ *  Also a check on reservations.end_reason. */
+export const END_REASONS = [
+  // No call was made.
+  "no_number", // the place has no number to call
+  "test_no_phone", // test mode rings the guest, and the account has no phone
+  "closed", // Reservations is off for the place
+  // Mesita's side failed: the line, ElevenLabs, the key, a crash.
+  "our_side",
+  // Time ran out before the place said yes.
+  "out_of_time",
+  // A call was made.
+  "no_answer", // nobody picked up
+  "nobody_books", // a machine, a menu, or nobody who takes reservations
+  "wrong_number", // the line is not the place's
+  "unread", // someone answered and Mesita could not tell what they said
+  "offer_unanswered", // the guest picked none of the place's times
+  "offer_gone", // the time the guest picked was taken by then
+] as const;
+export type EndReason = typeof END_REASONS[number];
+
 type AttemptsState =
   | "idle"
   | "running"
@@ -154,6 +177,8 @@ export type ReservationDoc = {
   reported_verdict: ReportedVerdict | null;
   alternatives: ReservationAlternative[];
   outcome_note: string | null;
+  /** Why it ended with no table (MESITA-7176); null on any other ticket. */
+  end_reason: EndReason | null;
   consumer_confirmed_at: string | null;
   cancelled_by: CancelledBy | null;
   negotiation_rounds: number;
@@ -251,6 +276,7 @@ export const RESERVATION_PATCH_KEYS = [
   "reported_verdict",
   "alternatives",
   "outcome_note",
+  "end_reason",
   "consumer_confirmed_at",
   "cancelled_by",
   "negotiation_rounds",

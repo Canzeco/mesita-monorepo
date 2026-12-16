@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(8);
+select plan(10);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5451');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5451');
@@ -98,6 +98,21 @@ select is(
     where t.reference_code = '54510001'),
   'replaced:4,proposed:3',
   'every proposal is kept; the newest is open'
+);
+
+select is(
+  public.reservation_write(
+    (select id from public.reservations where reference_code = '54510001'),
+    '{"status": "unresolved", "end_reason": "test_no_phone"}'::jsonb, null, null, null
+  ),
+  true,
+  'an end with its reason lands (MESITA-7176)'
+);
+
+select is(
+  (select end_reason from public.reservations where reference_code = '54510001'),
+  'test_no_phone',
+  'the reason is stored with the end'
 );
 
 select * from finish();

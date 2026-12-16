@@ -8,7 +8,7 @@ The one promise of reservations: **no ticket is left hanging and nobody cancels 
 
 | Ends at once | Retries first, ends when the tries run out |
 | --- | --- |
-| no number to dial | a call that rang out |
+| no number to dial; in test mode, a guest with no phone | a call that rang out |
 | Reservations switched off for the place | a call the phone provider refused to place |
 | the calling key is missing | a call answered by nobody who books (a machine, a menu, a silent line, a hold nobody came back from) |
 | the run crashed | a call Mesita could not read (no verdict) |
@@ -16,7 +16,7 @@ The one promise of reservations: **no ticket is left hanging and nobody cancels 
 | the table's time reached while still booking | |
 | the guest never picked one of the place's offered times | |
 
-The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; the first reads **Cancelled**, because the place did not answer, and the second **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A booking whose older build asked for a call (`consumer_notify = call`) is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
+The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; the first reads **Cancelled**, because the place did not answer, and the second **Expired**. Each end also stores why (`end_reason`, the closed list `END_REASONS` in `reservation-shape.ts`), and the guest reads that reason, never a guess: no call is ever claimed that was not made ([The guest's side](guest-side.md)). Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A booking whose older build asked for a call (`consumer_notify = call`) is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
 
 ## The give-up line
 

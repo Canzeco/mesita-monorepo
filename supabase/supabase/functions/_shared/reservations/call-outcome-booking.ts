@@ -142,6 +142,7 @@ export function decideBooking(
           attempts_state: "exhausted",
           next_attempt_at: null,
           state: "unresolved",
+          end_reason: "our_side",
           callback_state: "skipped",
           ...releaseOldHold,
           last_call_state: cut(
@@ -197,6 +198,7 @@ export function decideBooking(
         attempts_state: "exhausted",
         next_attempt_at: null,
         state: "unreachable",
+        end_reason: machine ? "nobody_books" : "no_answer",
         callback_state: "skipped",
         ...releaseOldHold,
         // The calls made, not the configured maximum (MESITA-5640).
@@ -243,6 +245,7 @@ export function decideBooking(
         attempts_state: "exhausted",
         next_attempt_at: null,
         state: "unresolved",
+        end_reason: "unread",
         callback_state: "skipped",
         ...releaseOldHold,
         last_call_state: cut(`intent ${n}: ${why} — ${spent}`),
@@ -264,6 +267,7 @@ export function decideBooking(
         attempts_state: "exhausted",
         next_attempt_at: null,
         state: "unresolved",
+        end_reason: "wrong_number",
         callback_state: "skipped",
         // A move that reached a wrong line still owes the old table's release
         // (MESITA-5924), like every other failed end of a change.
@@ -299,6 +303,7 @@ export function decideBooking(
         attempts_state: "exhausted",
         next_attempt_at: null,
         state: "unreachable",
+        end_reason: "nobody_books",
         callback_state: "skipped",
         ...releaseOldHold,
         last_call_state: cut(
@@ -422,6 +427,7 @@ export function decideBooking(
       attempts_state: "exhausted",
       next_attempt_at: null,
       state: "unresolved",
+      end_reason: "unread",
       callback_state: "skipped",
       // The change was not made and the place still holds the old table.
       ...releaseOldHold,

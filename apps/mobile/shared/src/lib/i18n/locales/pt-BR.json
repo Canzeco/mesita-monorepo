@@ -796,7 +796,20 @@
       "placeCancelled": "O restaurante cancelou esta mesa.",
       "declined": "O restaurante disse não.\nVocê não tem mesa.",
       "unreachable": "Ligamos, mas ninguém atendeu.\nVocê não tem mesa.",
-      "unresolved": "A ligação terminou sem mesa.",
+      "unresolved": "Nenhuma mesa foi reservada.",
+      "end": {
+        "no_number": "Este lugar não tem telefone, então não pudemos ligar.\nVocê não tem mesa.",
+        "test_no_phone": "As reservas estão em modo de teste e sua conta não tem telefone, então não ligamos para ninguém.\nVocê não tem mesa.",
+        "closed": "Este lugar não está aceitando reservas na Mesita agora.\nVocê não tem mesa.",
+        "our_side": "Algo falhou do nosso lado, não do restaurante.\nVocê não tem mesa. Tente de novo.",
+        "out_of_time": "O tempo acabou antes de dizerem sim.\nVocê não tem mesa.",
+        "no_answer": "Ligamos, mas ninguém atendeu.\nVocê não tem mesa.",
+        "nobody_books": "Ligamos, mas não atendeu ninguém que faz reservas.\nVocê não tem mesa.",
+        "wrong_number": "O telefone que temos não é deste restaurante.\nVocê não tem mesa.",
+        "unread": "Ligamos, mas não tivemos uma resposta clara.\nNão conte com esta mesa.",
+        "offer_unanswered": "Ofereceram outros horários e nenhum foi escolhido a tempo.\nVocê não tem mesa.",
+        "offer_gone": "O horário que você escolheu já estava ocupado.\nVocê não tem mesa."
+      },
       "timeCame": "O horário chegou antes de dizerem sim.\nVocê não tem mesa.",
       "offered": "Não há mesa. Ofereceram outros horários.",
       "booked": "Sua mesa está reservada.",
@@ -847,6 +860,8 @@
       "cancelled": "Foi cancelada",
       "noAnswer": "Ninguém atendeu",
       "noTable": "Nenhuma mesa foi reservada",
+      "noCall": "Nenhuma ligação foi feita",
+      "nobodyBooks": "Ninguém que faz reservas atendeu",
       "timeCame": "O horário chegou",
       "called_many": "Ligamos {{count}} vezes",
       "inAMinute": "Em um minuto"
@@ -1197,7 +1212,7 @@
         "counter_offer": "<place>{{place}}</place> ofereceu outro horário.",
         "change_proposed": "<place>{{place}}</place> pediu para mudar sua mesa.",
         "unreachable": "<place>{{place}}</place> não atendeu quando a Mesita ligou.",
-        "unresolved": "<place>{{place}}</place> ainda não confirmou sua mesa.",
+        "unresolved": "Sem mesa em <place>{{place}}</place>. Abra para ver o motivo.",
         "place_cancelled": "<place>{{place}}</place> cancelou sua mesa.",
         "other": "<place>{{place}}</place> atualizou sua reserva."
       },
@@ -1208,7 +1223,7 @@
         "counter_offer": "O lugar ofereceu outro horário.",
         "change_proposed": "O lugar pediu para mudar sua mesa.",
         "unreachable": "O lugar não atendeu quando a Mesita ligou.",
-        "unresolved": "O lugar ainda não confirmou sua mesa.",
+        "unresolved": "Nenhuma mesa foi reservada. Abra para ver o motivo.",
         "place_cancelled": "O lugar cancelou sua mesa.",
         "other": "O lugar atualizou sua reserva."
       },

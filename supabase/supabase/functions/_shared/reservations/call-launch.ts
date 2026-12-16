@@ -284,7 +284,7 @@ export async function launchReservationCall(
               placePhotos: place?.photos ?? null,
             }),
         },
-        "no_number",
+        guestPlaysPlace ? "test_no_phone" : "no_number",
         `no number to dial (${via})`,
         {},
         // An App + call guest hears it from a2 (MESITA-5920).

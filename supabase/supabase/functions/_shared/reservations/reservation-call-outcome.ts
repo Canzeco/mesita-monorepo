@@ -360,6 +360,7 @@ function decideLeg(
           notice_next_at: null,
           outage_retries: 0,
           state: "unresolved",
+          end_reason: "offer_gone",
           callback_state: "skipped",
           callback_next_attempt_at: null,
           ...REMINDER_CLEAR,
