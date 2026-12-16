@@ -4,11 +4,14 @@ import Link from "next/link";
 import { PhoneOff } from "lucide-react";
 import { SectionCard, SwitchRow } from "@/components/admin-ui";
 import type { ReservationsConfig } from "./catalog";
+import { RetryField } from "./RetriesCard";
 
 // MESITA-6303: the kill switch, back on the page (it had no control since
 // MESITA-2122). call-launch.ts parks every outbound call while it is on and
 // the minute cron dials them once it is off; the inbound line still answers.
-// Every call also ends at 6 minutes or after 30 s of silence (settings.ts).
+// Every call also ends after 30 s of silence (settings.ts) and at the
+// longest-call number (MESITA-7159), which each call Mesita places carries; a
+// call a place makes to Mesita ends at the agents' own 5 minutes.
 //
 // MESITA-6305: the inbound line is capped per caller number per day. The
 // number is a limit (app_limits `inbound_calls_per_caller_day`, read from
@@ -45,7 +48,7 @@ export function StopCard({
     <SectionCard
       icon={<PhoneOff />}
       title="Calls"
-      subtitle="Every call ends at 6 minutes, or after 30 seconds of silence."
+      subtitle="Every call ends after 30 seconds of silence, or at its longest."
     >
       <div className="mt-5">
         <SwitchRow
@@ -65,6 +68,19 @@ export function StopCard({
           onCheckedChange={(killSwitch) =>
             patch({ limits: { ...cfg.limits, killSwitch } })
           }
+        />
+      </div>
+      <div className="mt-3">
+        <RetryField
+          name="maxCallMinutes"
+          label="Longest call"
+          value={cfg.retry.maxCallMinutes}
+          disabled={pending}
+          onChange={(maxCallMinutes) =>
+            patch({ retry: { ...cfg.retry, maxCallMinutes } })
+          }
+          unit="min"
+          reason="A call Mesita makes ends here. A call from a place always ends at 5 minutes."
         />
       </div>
       <div

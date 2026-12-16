@@ -147,7 +147,6 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
-  "_shared/reservations/reservation-lookup.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {
@@ -219,7 +218,6 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/profile-read.ts", // consumer-profile-get
   "consumer-phone-signin/index.ts",
   "_shared/consumers/profile-update.ts", // consumer-profile-update
-  "_shared/reservations/inbound-caller.ts", // agent-caller-identify (MESITA-5448)
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
   // and requesters for the super-admin review queue. Read-only, error checked.

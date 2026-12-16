@@ -1,7 +1,7 @@
 // _shared/reservations/reservation-cancel.test.ts
 //
 // MESITA-5919: a cancel ends only a live table, once. Every door (the app,
-// a2, a3 for the guest; a3's place lane) runs against one in-memory ticket
+// a2 for the guest; a3 for the place) runs against one in-memory ticket
 // whose reservation_write judges the guards as the SQL does, under one
 // "lock"; fetch is stubbed so a notice call (the internal engine hop) and a
 // push are counted, never sent.

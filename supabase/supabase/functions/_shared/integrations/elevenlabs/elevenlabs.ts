@@ -20,11 +20,13 @@ const EL_TIMEOUT_MS = 30_000;
 const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";
 
 // ONE NUMBER (MESITA-3974). a1 (places) and a2 (guests) both dial out from
-// +16282960710, and a3 answers it: one inbound agent recognises the caller by
-// number. The old guest-facing line (ELEVENLABS_CONSUMER_FROM_NUMBER) is legacy
-// inbound only: nothing dials from it, it stays bound to the inbound agent so a
-// guest who saved it can still call (see legacyGuestLine).
-const DEFAULT_FROM_NUMBER = "+16282960710";
+// +16282960710, and a3 answers it: a place calling from its saved phone. a1
+// says it out loud to the place (reservationist/settings.ts
+// MESITA_LINE_SPOKEN, MESITA-7159). The old guest-facing line
+// (ELEVENLABS_CONSUMER_FROM_NUMBER) is legacy inbound only: nothing dials
+// from it, it stays bound to a3 so whoever saved it hears where to go (see
+// legacyGuestLine).
+export const MESITA_LINE = "+16282960710";
 
 function elevenLabsKey(): string | null {
   // Canonical name ELEVENLABS_KEY; ELEVEN_KEY accepted (the name the secret was
@@ -84,7 +86,7 @@ export function reservationAgentId(): string {
  *  dials guests from it, and the inbound agent (a3) answers it, so whoever
  *  Mesita called can call back and be recognised by their number. */
 export function reservationFromNumber(): string {
-  return Deno.env.get("ELEVENLABS_FROM_NUMBER")?.trim() || DEFAULT_FROM_NUMBER;
+  return Deno.env.get("ELEVENLABS_FROM_NUMBER")?.trim() || MESITA_LINE;
 }
 
 /** The number Mesita dials guests from: the same one number (MESITA-3974). */
@@ -93,7 +95,7 @@ export function consumerFromNumber(): string {
 }
 
 /** The old guest-facing line, if it was ever set. Nothing dials from it; it
- *  stays bound to the inbound agent so a guest who saved it can still call. */
+ *  stays bound to the inbound agent so whoever saved it is answered. */
 export function legacyGuestLine(): string | null {
   const v = Deno.env.get("ELEVENLABS_CONSUMER_FROM_NUMBER")?.trim() ?? "";
   return v && v !== reservationFromNumber() ? v : null;
@@ -185,10 +187,12 @@ type OutboundCallResult =
  * POST /v1/convai/twilio/outbound-call. Returns quickly with the conversation_id
  * (the join key for the post-call webhook); it does NOT wait for the call to end.
  *
- * Only dynamic variables ride along. What the agent says is synced from
- * _shared/reservations/reservationist/; no per-call prompt override is ever sent (a
- * non-whitelisted override is accepted at placement and then killed at
- * initiation — the callee hears an immediate hang-up; MESITA-757).
+ * Dynamic variables ride along, and at most one override: how long the call may
+ * last (maxDurationSecs, whitelisted by reservationist/settings.ts
+ * CLIENT_OVERRIDES). What the agent says is synced from
+ * _shared/reservations/reservationist/ and never overridden: an override the
+ * agent does not allow is accepted at placement and then killed at
+ * initiation, so the callee hears an immediate hang-up (MESITA-757).
  */
 /**
  * The number as the dialler takes it: "+" and digits only. A place's Google
@@ -214,6 +218,9 @@ export async function placeOutboundCall(
     agentPhoneNumberId: string;
     toNumber: string;
     dynamicVariables: Record<string, string | number | boolean>;
+    /** Ends this call at so many seconds instead of at the agent's own limit.
+     *  The agent must allow it (settings.ts CLIENT_OVERRIDES). */
+    maxDurationSecs?: number;
   },
 ): Promise<OutboundCallResult> {
   let r: Response;
@@ -226,7 +233,12 @@ export async function placeOutboundCall(
         agent_id: input.agentId,
         agent_phone_number_id: input.agentPhoneNumberId,
         to_number: dialable(input.toNumber),
-        conversation_initiation_client_data: { dynamic_variables: input.dynamicVariables },
+        conversation_initiation_client_data: {
+          dynamic_variables: input.dynamicVariables,
+          ...(input.maxDurationSecs === undefined ? {} : {
+            conversation_config_override: { conversation: { max_duration_seconds: input.maxDurationSecs } },
+          }),
+        },
       }),
     });
   } catch (e) {

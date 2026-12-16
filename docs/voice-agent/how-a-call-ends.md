@@ -16,13 +16,17 @@ The write is a compare-and-swap on the run token, the leg's status and the conve
 A call is **answered** when someone or something picked up. The platform flags a voicemail by its own `voicemail_detection` tool call on a transcript turn, or by an end reason naming voicemail; words in the transcript never count, even the word "voicemail".
 
 - **Nobody spoke.** A pickup is a machine (`machine` in `readConversation`, `call-result.ts`) only when the transcript has no turn from the callee with text: nobody could have said yes.
-- **a1 reported `machine`.** A phone menu, a recording or a voicemail answered and no person came on (a1 waits at a menu; it has no keypad). This counts as a machine pickup whatever the transcript holds.
+- **a1 reported `machine`.** A phone menu, a recording, a voicemail or hold music answered and no person came on, or the line was picked up and nobody spoke (a1 waits, for a bounded time; it has no keypad). This counts as a machine pickup whatever the transcript holds.
 - **The callee said something and a1 reported nothing.** A greeting and a person who said yes look the same, so this is answered with no verdict, voicemail flag or not.
 - **A verdict a1 reported from a person** outranks all of the above. A conversation with no transcript, a voicemail end reason included, reads as answered with no verdict.
 
 On the **booking call**, a machine pickup with no verdict is logged `no_answer` with a note (`no answer (voicemail)`, `no answer (nobody spoke)` or `no answer (phone menu or recording)`), uses one try like a call that rang out, clears any stored verdict for the retry, and the next call opens plainly. On the last try the ticket ends `unreachable`, and a move request releases the original table. So a real voicemail whose greeting the transcript holds as the callee's turn, and that a1 did not report as `machine`, ends the ticket `unresolved` rather than `unreachable` on the last try: guarding against a double booking is worth that.
 
 **Notices** (a cancellation to the place, or the place's cancellation to the guest) treat a voicemail differently: it earns one more call, and on the last call the left message counts as delivered (`delivered — voicemail only`). A pickup where nobody spoke, or a menu or recording a1 reported as `machine` (`machineReported`, read from its own `a1_report_outcome` call), told no one: it is retried like no answer, its log row closes `no_answer`, and on the last call the notice ends failed and shows on Needs attention. The guest call and the reminder keep their own voicemail rules.
+
+## Please hold, and nobody comes
+
+A person who says "please hold" and never returns must not keep the line open. a1 waits in silence once, up to a minute (`HOLD_WAIT_SECONDS`, the `skip_turn` system tool), asks «¿Bueno? ¿Sigue ahí?» once, then reports `unreachable` and hangs up. It counts as no answer and uses one call. Under that sits ElevenLabs' own limit on the length of a call.
 
 ## A call Mesita could not read
 

@@ -22,11 +22,13 @@ const TITLE: Record<string, string> = {
   share: "Share Mesita",
   settings: "Settings",
   contact: "Contact",
+  feedback: "Feedback",
   integrations: "Integrations",
   calendar: "Calendar",
   instagram: "Instagram",
   delete: "Delete account",
   saved: "Liked",
+  guarantor: "Guarantor",
 };
 
 /** Me and its pages; the root layout lets only a member this far. */

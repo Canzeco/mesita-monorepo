@@ -208,7 +208,7 @@ function memoryStore(row: OutcomeTicket) {
       table.row = { ...table.row, ...structuredClone(patch) };
       return Promise.resolve(true);
     },
-    expireBeforeMinutes: () => Promise.resolve(120),
+    retry: () => Promise.resolve(RETRY_SEED),
     notify: (_t, _p, outcome) => (notified.push(outcome), Promise.resolve()),
     kickCallback: () => Promise.resolve(),
   };

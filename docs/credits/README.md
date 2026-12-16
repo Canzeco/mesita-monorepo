@@ -14,4 +14,5 @@ The key words: **face value** (price plus bonus), **outstanding** (what counts a
 - [The fee breakdown](fee-breakdown.md)
 - [For the lawyer](for-the-lawyer.md)
 - [For the lawyer: termination](for-the-lawyer-termination.md)
+- [Draft: the new Credit Account](draft-credit-account.md)
 - [Not built, and gone](not-built-and-gone.md)

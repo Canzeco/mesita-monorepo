@@ -29,7 +29,7 @@ Deno.test("ticket_status: the seven statuses from the stored state, the call and
   assertEquals(status("confirmed", "idle", at(-PASSED_GRACE_MS - 1000)), "completed");
   assertEquals(status("declined", "idle", at(24 * HOUR)), "declined");
   assertEquals(status("cancelled", "idle", at(24 * HOUR)), "cancelled");
-  assertEquals(status("unreachable", "idle", at(24 * HOUR)), "expired");
+  assertEquals(status("unreachable", "idle", at(24 * HOUR)), "cancelled");
   assertEquals(status("unresolved", "idle", at(-HOUR)), "expired");
   // Pending past its time is over, even with a call still marked running.
   assertEquals(status("pending", "idle", at(-1000)), "expired");

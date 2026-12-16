@@ -17,5 +17,4 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 ## Where the number is used
 
 - **A reservation asks for its callback number**: "Call me back at", filled from the profile and editable, sent as `consumer_phone` and written to `reservations.consumer_phone` before the call starts ([Reservations](../reservations/README.md)).
-- **The phone help line** (`agent-caller-identify`) matches a caller's number against places and guests by its last 10 digits ([Voice agent](../voice-agent/README.md)).
 - Settings' Account row shows the number, or how the guest signs in when there is none.

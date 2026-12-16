@@ -72,7 +72,7 @@ describe("coerceConfig", () => {
     expect(
       coerceConfig({ retry: { maxAttempts: 4, expireBeforeMinutes: 90 } })
         .retry,
-    ).toEqual({ maxAttempts: 4, expireBeforeMinutes: 90 });
+    ).toEqual({ ...RETRY_SEED, maxAttempts: 4, expireBeforeMinutes: 90 });
     expect(coerceConfig({}).retry).toEqual(DEFAULT_CONFIG.retry);
     expect(
       coerceConfig({ retry: { maxAttempts: 0, expireBeforeMinutes: 5000 } })
@@ -167,14 +167,11 @@ describe("the retry numbers' copy of the Edge Functions' constants", () => {
   });
 
   it("shows every number the server accepts as stored, the bounds included", () => {
-    for (const maxAttempts of [RETRY_BOUNDS.maxAttempts.min, RETRY_BOUNDS.maxAttempts.max]) {
-      for (const expireBeforeMinutes of [
-        RETRY_BOUNDS.expireBeforeMinutes.min,
-        RETRY_BOUNDS.expireBeforeMinutes.max,
-      ]) {
-        const stored = { maxAttempts, expireBeforeMinutes };
-        expect(coerceConfig({ retry: stored }).retry).toEqual(stored);
-      }
+    for (const end of ["min", "max"] as const) {
+      const stored = Object.fromEntries(
+        Object.entries(RETRY_BOUNDS).map(([k, b]) => [k, b[end]]),
+      );
+      expect(coerceConfig({ retry: stored }).retry).toEqual(stored);
     }
   });
 });
@@ -182,23 +179,25 @@ describe("the retry numbers' copy of the Edge Functions' constants", () => {
 // MESITA-5641: a retry number the save EF refuses never leaves the page. The
 // client holds Save (and the save itself) on retryInvalid.
 describe("a retry number outside its range", () => {
-  it("blocks the save for either number, and only then", () => {
-    expect(retryInvalid({ maxAttempts: 6, expireBeforeMinutes: 120 })).toBe(false);
-    expect(retryInvalid({ maxAttempts: 1, expireBeforeMinutes: 0 })).toBe(false);
-    expect(retryInvalid({ maxAttempts: 20, expireBeforeMinutes: 1440 })).toBe(false);
-    expect(retryInvalid({ maxAttempts: 0, expireBeforeMinutes: 120 })).toBe(true);
-    expect(retryInvalid({ maxAttempts: 21, expireBeforeMinutes: 120 })).toBe(true);
-    expect(retryInvalid({ maxAttempts: 6, expireBeforeMinutes: 1441 })).toBe(true);
-    expect(retryInvalid({ maxAttempts: 6.5, expireBeforeMinutes: 120 })).toBe(true);
-    expect(retryInvalid({ maxAttempts: Number.NaN, expireBeforeMinutes: 120 })).toBe(true);
+  it("blocks the save for any number, and only then", () => {
+    const valid = (over: Partial<typeof RETRY_SEED>) =>
+      !retryInvalid({ ...RETRY_SEED, ...over });
+    expect(valid({})).toBe(true);
+    for (const [key, b] of Object.entries(RETRY_BOUNDS)) {
+      expect(valid({ [key]: b.min }), key).toBe(true);
+      expect(valid({ [key]: b.max }), key).toBe(true);
+      for (const bad of [b.min - 1, b.max + 1, b.min + 0.5, Number.NaN]) {
+        expect(valid({ [key]: bad }), `${key} ${bad}`).toBe(false);
+      }
+    }
   });
 
   it("names the range on the field", () => {
-    expect(retryError("maxAttempts", 21)).toBe("Enter a whole number from 1 to 20.");
+    expect(retryError("maxAttempts", 11)).toBe("Enter a whole number from 1 to 10.");
     expect(retryError("expireBeforeMinutes", 5000)).toBe(
       "Enter a whole number from 0 to 1440.",
     );
-    expect(retryError("maxAttempts", 20)).toBeNull();
+    expect(retryError("maxAttempts", 10)).toBeNull();
   });
 
   it("keeps a typed number as typed, never clamped into the range", () => {

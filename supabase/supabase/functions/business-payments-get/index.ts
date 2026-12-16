@@ -21,6 +21,10 @@
 //                          signed_text (MESITA-5604): the live signature's
 //                          signer and the exact text it signed (by its stored
 //                          sha256), null when unknown, never a newer text
+//             guarantor (MESITA-7125): { required, state: not_required|
+//                          needs_contract|none|invited|signed, invited_at,
+//                          signed_at, legal_name, blocks_sales } | null
+//                          null on a failed read; not_required today
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (docs/atlas/place-states.md's Place Stripe)
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
@@ -28,7 +32,8 @@
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
 //                          available_after_sec } }  the read-only table, in the
 //                          place's currency (MESITA-5134)
-//             vouchers_on_sale, vouchers_paused: off|stripe|paused|no_line|limit|null
+//             vouchers_on_sale, vouchers_paused: off|stripe|paused|no_line|limit|
+//                          new_owner|guarantor|null
 //                          the one Prepay flag and why not (the banner)
 //             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,

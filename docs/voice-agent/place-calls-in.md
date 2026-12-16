@@ -1,6 +1,6 @@
 # Place calls in
 
-When the caller id is a place's number, a3 serves the place lane ([Who is calling](who-is-calling.md)): it finds a table from whatever the place remembers, cancels it, or asks the guest to accept a change of time or party size. Every write waits for the place's answer to a read-back, and the workflow, not the model, enforces that wait.
+When a place calls from its saved number, a3 serves it ([Who is calling](who-is-calling.md)): it finds a table from whatever the place remembers, cancels it, or asks the guest to accept a change of time or party size. Every write waits for the place's answer to a read-back, and the workflow, not the model, enforces that wait.
 
 ## Finding a reservation
 
@@ -11,8 +11,6 @@ When the caller id is a place's number, a3 serves the place lane ([Who is callin
 - **Names** compare without accents, by Spanish sound (b/v, s/z/c, ll/y, silent h, qu/k) and by edit distance, after dropping forms of address (señor, señora, señorita, sr, sra, srta, don, doña, familia, joven, "a nombre de", and an article before them; "de" stays, as in "de la Cruz").
 - **Scoring.** Day, hour and party only raise or lower a score, so a misheard name or a wrong hour still finds the table. **The name is the one hard gate** (`NAME_GATE`): when a name is given and no word of it fits a reservation's name well enough, that reservation is never offered, however well the rest agrees, so "Roberto Méndez, jueves 20:00, 4" cannot find Ana López's table. An exact name ranks above a look-alike (Ana before Juana); a cancelled twin ranks just below its live one. At most 3 matches, best first; below the floor (`MATCH_FLOOR`), none.
 - **A dictated code** is matched exactly, and only within the caller's place.
-
-Searching by restaurant name from an unknown number is not built: that lane is code-only.
 
 **What a3 says.** When a place names a table by any clue, a3's only words before searching are «Déjeme buscarla.» It never asks for the name first, never offers the code, and never reads, confirms or denies a table from the caller lookup. It reads the best match back once, as a question, and moves to the next match on a no.
 

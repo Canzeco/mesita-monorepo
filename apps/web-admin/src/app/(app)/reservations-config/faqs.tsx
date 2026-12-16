@@ -1,17 +1,17 @@
 import type { Faq } from "@/components/admin-ui";
 import { hoursAndMinutes } from "./catalog";
 
-/** When a reservation still not confirmed ends: the Give up number as it is
+/** When a reservation still not confirmed after two calls ends: the Give up number as it is
  *  saved, never a literal (MESITA-5641). `null` = the config did not load, so
  *  the sentence names the knob and states no number. */
 export function giveUpSentence(expireBeforeMinutes: number | null): string {
   if (expireBeforeMinutes === null) {
-    return "A reservation still not confirmed the Give up number of minutes before its time ends as Expired and the guest is told.";
+    return "After two calls, a reservation still not confirmed the Give up number of minutes before its time ends and the guest is told.";
   }
   if (expireBeforeMinutes === 0) {
-    return "A reservation still not confirmed at its time (the Give up number is 0) ends as Expired and the guest is told.";
+    return "After two calls, a reservation still not confirmed at its time (the Give up number is 0) ends and the guest is told.";
   }
-  return `A reservation still not confirmed ${hoursAndMinutes(expireBeforeMinutes)} before its time (the Give up number) ends as Expired and the guest is told.`;
+  return `After two calls, a reservation still not confirmed ${hoursAndMinutes(expireBeforeMinutes)} before its time (the Give up number) ends and the guest is told.`;
 }
 
 // Reservations' FAQs (MESITA-5232).
@@ -39,8 +39,10 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     q: "What happens when the place does not answer?",
     a: (
       <p>
-        The agent calls again 5 minutes later. After that it waits until 30 minutes after the place opens, then
-        calls every 30 minutes while the place is open, up to Calls per reservation.{" "}
+        If the place is open, the agent calls once more after Minutes between calls. If it is closed, it calls
+        again at Minutes after opening, and once more after Minutes between calls. An answering machine, a phone
+        menu, a silent line or a hold where nobody comes back counts as no answer. If nobody ever answers, the
+        guest reads Cancelled and that the place did not answer.{" "}
         {giveUpSentence(expireBeforeMinutes)}
       </p>
     ),

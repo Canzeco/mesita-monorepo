@@ -190,6 +190,14 @@ export function thisRound(log: ReservationAttempt[]): ReservationAttempt[] {
   return log.filter((e) => e.earlier_round !== true);
 }
 
+/** When this round's first counted call rang, or null before it: a call the
+ *  platform killed uses no try, so the round starts at the next one. */
+export function firstCallOfRound(log: ReservationAttempt[]): Date | null {
+  const first = thisRound(log).find((e) => e.result !== "platform_killed");
+  const at = Date.parse(first?.started_at ?? "");
+  return Number.isFinite(at) ? new Date(at) : null;
+}
+
 /**
  * Closes the row of this conversation with how the call ended. A call with
  * no row (placed before this log existed) gets one. `result` is left as it
