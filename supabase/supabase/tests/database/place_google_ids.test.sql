@@ -7,9 +7,9 @@ create extension if not exists pgtap with schema public;
 
 select plan(20);
 
-insert into public.places (id, slug, name) values
-  ('00000000-0000-4000-8000-000000007101', 'gid-one', 'One'),
-  ('00000000-0000-4000-8000-000000007102', 'gid-two', 'Two');
+insert into public.places (id, slug, name, status, content_status) values
+  ('00000000-0000-4000-8000-000000007101', 'gid-one', 'One', 'active', 'ready'),
+  ('00000000-0000-4000-8000-000000007102', 'gid-two', 'Two', 'active', 'ready');
 update public.place_google set google_place_id = 'gid_one_a' where place_id = '00000000-0000-4000-8000-000000007101';
 update public.place_google set google_place_id = 'gid_two_a' where place_id = '00000000-0000-4000-8000-000000007102';
 
