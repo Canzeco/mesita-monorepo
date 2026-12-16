@@ -3,6 +3,7 @@ import { z } from "zod";
 import { callBusiness } from "@/lib/edge";
 
 import { readCatalog as readCreditCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
+import { commerceSchema, type CommerceAccount } from "./commerce";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
 import { readLedger, type Ledger } from "./ledger";
 
@@ -106,6 +107,7 @@ const read = z.object({
   credit_questionnaire: z.unknown().optional(),
   timezone: z.string().min(1).catch("America/Mexico_City"),
   ledger: z.unknown().optional(),
+  commerce: commerceSchema.nullish().catch(null),
 });
 
 export type PlacePayments = {
@@ -134,6 +136,9 @@ export type PlacePayments = {
   timezone: string;
   /** MESITA-6649: the fee breakdown; null when the read failed. */
   ledger: Ledger | null;
+  /** MESITA-7124: the Commerce account, when it ended or its owner may end
+   *  it; else null. */
+  commerce: CommerceAccount | null;
 };
 
 /** The catalog's lines; a split that does not add up to the price is no
@@ -183,6 +188,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     creditCatalog: readCreditCatalog(d.credit_line_catalog, d.credit_questionnaire),
     timezone: d.timezone,
     ledger: readLedger(d.ledger),
+    commerce: d.commerce ?? null,
   };
 }
 

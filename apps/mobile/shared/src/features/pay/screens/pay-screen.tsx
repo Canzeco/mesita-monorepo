@@ -9,7 +9,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { CardMark } from "@/components/card-mark";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { landsIn, nextLanding, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
+import { landsIn, nextLanding, onlyLocked, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { BIDS_SOON } from "@/lib/bids-soon";
 import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
@@ -288,7 +288,9 @@ function LiveBidRow({ time, pct, onPress }: { time: string; pct: string; onPress
  *  Mesita says to ask support and opens nothing. */
 function CreditRow({ row, now, onOpen, onGift }: { row: Credit; now: number; onOpen: () => void; onGift: () => void }) {
   const t = useT();
-  const amount = moneyLabel(row.availableCents, row.currency);
+  // MESITA-7124: a place whose Commerce account ended shows what is locked.
+  const locked = onlyLocked(row);
+  const amount = locked ? t("pay.row.locked", { amount: moneyLabel(row.lockedCents, row.currency) }) : moneyLabel(row.availableCents, row.currency);
   const next = nextLanding(row.pending, now);
   const pill = next
     ? t("pay.landing", { amount: `+${moneyLabel(next.cents, row.currency)}`, time: landsIn(next.at, now) })
@@ -299,7 +301,7 @@ function CreditRow({ row, now, onOpen, onGift }: { row: Credit; now: number; onO
     <View style={[styles.row, row.gone && styles.gone]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={row.gone ? `${row.name}. ${t("pay.row.askSupport")}` : `${row.name}, ${t("pay.code.inCredits", { amount })}${pill ? `, ${pill}` : ""}`}
+        accessibilityLabel={row.gone ? `${row.name}. ${t("pay.row.askSupport")}` : `${row.name}, ${locked ? amount : t("pay.code.inCredits", { amount })}${pill ? `, ${pill}` : ""}`}
         disabled={row.gone}
         onPress={onOpen}
         style={({ pressed }) => [styles.rowOpen, pressed && pressedStyle]}

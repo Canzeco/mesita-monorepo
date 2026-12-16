@@ -75,6 +75,8 @@ export type Credit = {
   availableCents: number;
   pendingCents: number;
   spendableCents: number;
+  /** Locked since the place's Commerce account ended (MESITA-7124). */
+  lockedCents: number;
   gone: boolean;
   canGift: boolean;
   /** The lines still landing, for the row's bonus pill (MESITA-6779). */
@@ -131,6 +133,7 @@ export function creditsFrom(answer: WalletRead): Credit[] {
       availableCents: Math.max(row.available_cents, 0),
       pendingCents: gone ? 0 : Math.max(row.pending_cents, 0),
       spendableCents: row.spendable_cents,
+      lockedCents: row.locked?.amount_cents ?? 0,
       gone,
       canGift: !gone && answer.can_send && row.spendable_cents > 0,
       pending: gone ? [] : row.entries.filter((e) => e.pending),

@@ -22,6 +22,7 @@ import {
   landsIn,
   listVisits,
   nextLanding,
+  onlyLocked,
   toWallet,
   walletQuery,
   giftAction,
@@ -190,8 +191,10 @@ function HowItWorks() {
 
 function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; go: (path: string) => void }) {
   const t = useT();
-  const amount = moneyLabel(Math.max(0, card.availableCents), card.currency);
-  const next = nextLanding(card.entries, now);
+  // MESITA-7124: the place's Commerce account ended and its credit locked.
+  const locked = onlyLocked(card);
+  const amount = moneyLabel(locked ? card.lockedCents : Math.max(0, card.availableCents), card.currency);
+  const next = locked ? null : nextLanding(card.entries, now);
   const coming = next
     ? t("pay.landing", { amount: `+${moneyLabel(next.cents, card.currency)}`, time: landsIn(next.at, now) })
     : card.pendingCents > 0
@@ -204,7 +207,7 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`${t("pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
+        accessibilityLabel={`${t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
         style={styles.card}
       >
         <View style={styles.cardTop}>
@@ -223,6 +226,11 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
                 <Icon name="clock" size={13} strokeWidth={2.25} color={colors.onInk} />
                 <Text role="button" tone="onInk" numberOfLines={1} style={styles.digits}>{coming}</Text>
               </View>
+            ) : locked ? (
+              <View style={styles.coming}>
+                <Icon name="lock" size={13} strokeWidth={2.25} color={colors.onInk} />
+                <Text role="button" tone="onInk" numberOfLines={1}>{t("pay.card.locked")}</Text>
+              </View>
             ) : null}
           </View>
         </View>
@@ -233,7 +241,7 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
         <View style={styles.actions}>
           {card.sells ? <Round icon="percent" label="Buy Credits" onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
           {takesBids ? <Round icon="gavel" label="Bid Credits" onPress={() => go("/pay/bid")} /> : null}
-          <Round icon="qr" label="Pay Bill" onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />
+          {locked ? null : <Round icon="qr" label="Pay Bill" onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />}
           {gift === "open" ? (
             <Round icon="gift" label="Send Gift" onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
           ) : gift ? (
@@ -242,6 +250,13 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
           <Round icon="store" label="View Place" onPress={() => go(`/place/${card.placeId}`)} />
         </View>
       )}
+      {card.lockedCents > 0 ? (
+        <>
+          {locked ? null : <Text role="label" tone="onInk" style={styles.digits}>{t("pay.row.locked", { amount: moneyLabel(card.lockedCents, card.currency) })}</Text>}
+          <Text role="small" tone="onInkSoft">{t("pay.card.lockedLine")}</Text>
+          {/* MESITA-7131: the link to the Refund ticket goes here. */}
+        </>
+      ) : null}
       {held ? (
         <Text role="small" tone="onInkSoft">
           {t("pay.card.held")}

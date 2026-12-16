@@ -1,8 +1,8 @@
 "use client";
 
-// The console's pill row and pill select (MESITA-6781). Activity's own pill
-// strip is gone (MESITA-6846: each Activity page is its own menu row); Profile's
-// sections and the period picker still draw with these.
+// The console's pill row and pill select (MESITA-6781): Profile's sections,
+// Activity's sub-pages (ActivityTabs, MESITA-7147) and the period picker draw
+// with these.
 
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";

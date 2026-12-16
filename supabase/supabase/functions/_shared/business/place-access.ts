@@ -90,6 +90,14 @@ export async function placeAccess(
   return isLiveManager(row) && row ? { role: seatRole(row.role), manager: row } : null;
 }
 
+/** Whether this person holds the place's live owner seat. Mesita staff
+ *  without the seat do not own it (business-commerce-terminate, MESITA-7124).
+ *  Throws on a failed read. */
+export async function ownsPlace(admin: SupabaseClient, userId: string, placeId: string): Promise<boolean> {
+  const row = await managerRow(admin, placeId, userId);
+  return isLiveManager(row) && row?.role === "owner";
+}
+
 /** A seat's stored role; anything unknown reads as the least, viewer. Pure. */
 export function seatRole(role: unknown): SeatRole {
   return role === "owner" || role === "editor" ? role : "viewer";

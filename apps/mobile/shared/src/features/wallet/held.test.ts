@@ -1,4 +1,4 @@
-import { heldByCurrency } from "./api";
+import { canRemoveCard, heldByCurrency, shownBalances, toWallet, type WalletRead } from "./api";
 
 // Delete account shows this before an irreversible close (MESITA-5989):
 // every place's Available and Pending, one total per currency, never a
@@ -26,4 +26,15 @@ test("credit held is summed per currency across every place, pending included", 
 
 test("no balances holds nothing", () => {
   expect(heldByCurrency({ balances: [] })).toEqual([]);
+});
+
+// MESITA-7124: credit locked when the place's Commerce account ended is in no
+// balance, so a card that holds only that must still show and never be removed.
+test("a card with only locked credit shows its amount and cannot be removed", () => {
+  const locked = { ...balance("mxn", 0, 0), pinned: true, locked: { amount_cents: 19000, since: "2026-12-16T00:00:00Z" } };
+  expect(shownBalances([locked])).toHaveLength(1);
+  const [card] = toWallet({ balances: [locked], sent_links: [], gifts: [], purchases: [], can_send: true, test_mode: false, checkout_copy: null } as WalletRead).cards;
+  expect(card.lockedCents).toBe(19000);
+  expect(canRemoveCard(card)).toBe(false);
+  expect(heldByCurrency({ balances: [locked] })).toEqual([{ currency: "mxn", cents: 0 }]);
 });

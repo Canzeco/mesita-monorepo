@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// render-brand-raster.mjs — regenerate the PNG, PDF and favicon logo exports
-// from the generated SVGs in assets/brand/svg/.
+// render-brand-raster.mjs — regenerate the PNG, PDF and favicon logo exports,
+// and the phone apps' icons and splash, from the generated SVGs in assets/brand/svg/.
 //
 // This is a LOCAL tool, deliberately NOT part of `deno task sync-brand` and NOT
 // run in CI: it shells out to a headless Chrome that only exists on a designer's
@@ -106,6 +106,14 @@ for (const t of TARGETS) {
 // transparency well, so they take the pink badge with the white mark.
 render("mark-color.svg", "../favicon/browser", 512, { pdf: false });
 render("mark-badge.svg", "../favicon/iphone", 1024, { opaque: true, pdf: false });
+
+// The phone apps' icons and splash, where their Expo config reads them
+// (apps/mobile/shared/app-config.js). iOS refuses an icon with transparency.
+const phone = "../../../apps/mobile";
+render("phone-icon-consumer.svg", `${phone}/consumer/assets/icon`, 1024, { opaque: true, pdf: false });
+render("phone-icon-business.svg", `${phone}/business/assets/icon`, 1024, { opaque: true, pdf: false });
+render("phone-android-foreground.svg", `${phone}/shared/assets/android-foreground`, 1024, { pdf: false });
+render("mark-color.svg", `${phone}/shared/assets/splash`, 1024, { pdf: false });
 
 rmSync(tmp, { recursive: true, force: true });
 console.log(`\nrender-brand-raster: ${n} files written.`);

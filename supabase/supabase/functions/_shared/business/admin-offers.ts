@@ -20,6 +20,7 @@ import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { writePlaceSwitches } from "../places/place-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { isCommerceEndedError } from "./commerce-accounts.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
 const ADMIN_OFFERS_NOTE_MAX = 500;
@@ -37,6 +38,10 @@ const PLACE_CLOSED_ERROR = "This place is closed. Reopen it before changing its 
 export function isPlaceClosedError(message: string | null | undefined): boolean {
   return typeof message === "string" && message.startsWith("place_closed");
 }
+
+/** MESITA-7124: what the same guard's other refusal says: the place's last
+ *  Commerce account ended. */
+const COMMERCE_ENDED_ERROR = "This place's Commerce account ended. Open a new one before turning its sales on.";
 
 /** The two switches and their stamp, as the admin console reads them. */
 type AdminOffersView = {
@@ -129,6 +134,7 @@ export async function setAdminOffers(
 
   const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso, current.data as Record<string, unknown> | null));
   if (error && isPlaceClosedError(error.message)) return json({ ok: false, code: "place_closed", error: PLACE_CLOSED_ERROR }, 409);
+  if (error && isCommerceEndedError(error.message)) return json({ ok: false, code: "commerce_account_terminated", error: COMMERCE_ENDED_ERROR }, 409);
   if (error) return json({ ok: false, error: `place_settings: ${error.message}` }, 500);
 
   const read = await admin.from("place_settings").select(ADMIN_OFFERS_COLUMNS).eq("place_id", w.placeId).maybeSingle();

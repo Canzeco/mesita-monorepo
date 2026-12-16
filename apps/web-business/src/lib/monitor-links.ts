@@ -1,6 +1,7 @@
 // Monitor's links (monitor.ts): where a related row, a guest or a page lives,
 // and the search params that filter to one.
 import { shortId } from "@/lib/monitor-format";
+import { placeTabHref, type PlaceTab } from "@/lib/routes";
 import type { LinkKind, MonitorKind, MonitorLink } from "@/lib/monitor-types";
 
 // ── Links ───────────────────────────────────────────────────────────────
@@ -16,25 +17,21 @@ export function linkLabel(link: MonitorLink): string {
   return `${LINK_LABEL[link.kind]} ${shortId(link.id)}`;
 }
 
-function base(placeId: string): string {
-  return `/places/${encodeURIComponent(placeId)}`;
-}
-
 /** Where a related row lives: its page, filtered to that one row. */
 export function linkHref(placeId: string, link: MonitorLink): string {
   const id = encodeURIComponent(link.id);
   switch (link.kind) {
     case "visit":
-      return `${base(placeId)}/visits?id=${id}`;
+      return `${placeTabHref(placeId, "visits")}?id=${id}`;
     case "payment":
-      return `${base(placeId)}/money?id=${id}`;
+      return `${placeTabHref(placeId, "money")}?id=${id}`;
     case "voucher":
-      return `${base(placeId)}/vouchers?id=${id}`;
+      return `${placeTabHref(placeId, "vouchers")}?id=${id}`;
     // No credit ledger page: /credits redirects to the Credit card on Payments
     // (MESITA-6275), so a credit movement lands on Vouchers, as the old
     // redirect did.
     case "credit":
-      return `${base(placeId)}/vouchers`;
+      return placeTabHref(placeId, "vouchers");
   }
 }
 
@@ -50,21 +47,21 @@ export function customerCode(customer: string): string {
 
 /** One guest on Customers. */
 export function customerHref(placeId: string, customer: string): string {
-  return `${base(placeId)}/customers?id=${encodeURIComponent(customer)}`;
+  return `${placeTabHref(placeId, "customers")}?id=${encodeURIComponent(customer)}`;
 }
 
 /** The page of one kind filtered to one guest. */
 export function customerListHref(placeId: string, page: "views" | "visits" | "vouchers" | "gifts" | "money", customer: string): string {
-  return `${base(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
+  return `${placeTabHref(placeId, page)}?customer=${encodeURIComponent(customer)}`;
 }
 
 /** A Monitor page with the filters it was read with: its Try again after a
  *  failed read is the same read again (MESITA-5943). */
-export function monitorPageHref(placeId: string, page: string, query: Record<string, string | null | undefined> = {}): string {
+export function monitorPageHref(placeId: string, page: PlaceTab, query: Record<string, string | null | undefined> = {}): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(query)) if (v) q.set(k, v);
   const s = q.toString();
-  return `${base(placeId)}/${page}${s ? `?${s}` : ""}`;
+  return `${placeTabHref(placeId, page)}${s ? `?${s}` : ""}`;
 }
 
 /** A link kind's page, for "+N" overflow: the parent's guest filter there. */

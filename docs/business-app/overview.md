@@ -8,16 +8,16 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `PlaceCard.tsx` and `RailRow.tsx`, the phone's top bar is `PhoneTop.tsx`, the drawer's open, focus and Escape behaviour is `use-menu-drawer.ts`, and the shapes they share are in `shell-menu.ts`) is the only navigation; Profile adds a row of pills under its header, and the Activity pages the period picker. Top to bottom:
+The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `PlaceCard.tsx` and `RailRow.tsx`, the phone's top bar is `PhoneTop.tsx`, the drawer's open, focus and Escape behaviour is `use-menu-drawer.ts`, and the shapes they share are in `shell-menu.ts`) is the only navigation between pages; Profile and Activity each add a row of pills under their header for their own sub-pages, and Activity the period picker at the end of its row. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: one line, the current place's round photo, its name, your role (Owner, Editor or Mesita staff) and an up-down caret. The whole card is the switch and opens `/places`.
-- **Two titled groups**, one row per page:
-  - **Activity**: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones, `/past-bids`) after Vouchers while the `bids` flag is on.
-  - **Manage**: Profile · Premier · Commerce · General, and **Admin** for Mesita super-admins only.
-  - Above both, **Bids** (the live ones) while the `bids` flag is on.
+- **The rows**:
+  - **Bids** (the live ones) while the `bids` flag is on.
+  - **Activity**, one row for the place's records (Pato, 2026-12-16, MESITA-7147: six rows overwhelmed). It opens one page whose sub-pages are pills under the header, as Profile's are: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones) after Vouchers while the `bids` flag is on ([Activity](monitor.md)). The row lights on every one of them.
+  - **Manage**, a titled group: Profile · Premier · Commerce · General, and **Admin** for Mesita super-admins only.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
-  - **The Activity pages** each wear a padlock in the menu until the place turns payments on ([below](#the-console-grows-with-the-place)), and their own name in the header, with the period picker under it ([Activity](monitor.md)). Card payments (`/money`) has no row; links reach it, and Payouts lights.
+  - **Activity** wears a padlock in the menu until the place turns payments on ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
   - **Commerce** wears a blue **Complete** box while the payments onboarding is unfinished (the place has never held a credit line its owner accepted; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
 - **At the foot**, under a hairline, one row: **Account** (`/account`), wearing the Google account's photo, else its initials (the Google name's, else the email's first letter; MESITA-6846). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
 
@@ -26,7 +26,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
 No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Commerce once: Stripe, the Credit Account, and a credit line its owner accepted (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Complete box, the steps view on Commerce and the padlocks all read it.
 
 - **Day one:** Profile, Premier, General (team, reservations) and Commerce open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
-- **Locked until payments are turned on:** all of Activity (Customers, Views, Visits, Vouchers, past Bids, Gifts, Card payments, Payouts) and live Bids (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; Pato, 2026-12-15, MESITA-7102). Each row wears a padlock and still opens; the page shows none of itself, only one **Set up Commerce** panel, the same on each, with a **Start selling** button to Commerce (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
+- **Locked until payments are turned on:** all of Activity (Customers, Views, Visits, Vouchers, past Bids, Gifts, Card payments, Payouts) and live Bids (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; Pato, 2026-12-15, MESITA-7102). The Activity row (and the live Bids row) wears a padlock and still opens; the page shows none of itself, no pills and no period, only one **Set up Commerce** panel, the same on every sub-page, with a **Start selling** button to Commerce (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
 - **One-way:** once on, Activity never locks again. These pages are the place's record of its guests, what it owes them and what it was paid, so it needs them most when something goes off.
 - **Display only:** every money door still asks the server; the lock only decides what the console draws. The phone does the same ([The business side](../mobile-app/business-side.md)).
 
@@ -66,7 +66,7 @@ The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for ev
 
 ## Routes
 
-The pages are `/`, `/auth/post-signin`, `/places`, `/add`, `/account`, `/claim/<id>`, `/join/<id>` (a team invite's link, [Invites](../managers/invites.md)) and, under `/places/<id>/`: bids, past-bids, customers, views, visits, vouchers, gifts, payouts, money, profile, premier, payments, general, all and admin. Every link, router call and Stripe return URL builds its path in `src/lib/routes.ts`.
+The pages are `/`, `/auth/post-signin`, `/places`, `/add`, `/account`, `/claim/<id>`, `/join/<id>` (a team invite's link, [Invites](../managers/invites.md)) and, under `/places/<id>/`: bids, profile, premier, payments, general, all and admin, and Activity's sub-pages under `/places/<id>/activity/`: customers, views, visits, vouchers, past-bids, gifts, payouts and money. Every link, router call and Stripe return URL builds its path in `src/lib/routes.ts`.
 
 Old addresses redirect in one hop, query kept, from the `REDIRECTS` table in `next.config.ts`: `/more`, `/products`, `/settings`, `/payments`, `/prepayments`, `/rewards`, `/claim`, `/internal` and `/admin` go to `/places`; `/places/<id>` and …/preview go to Profile; …/billing to Premier; …/future, …/products and …/soon to All; …/rewards, …/discounts and …/stories to Commerce; …/transactions to Card payments; …/internal to Admin. A few page files redirect themselves: …/inbox to the page a place opens on (Bids, or Customers while the `bids` flag is off), …/credits to Commerce's Credit card, …/onboard to Commerce, …/reviews to Profile's reviews, …/reservations and …/settings to General's sections.
 

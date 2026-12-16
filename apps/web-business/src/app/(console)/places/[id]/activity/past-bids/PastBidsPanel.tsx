@@ -20,8 +20,8 @@ import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { BidTicket } from "../bids/BidTicket";
-import { BidGuest } from "../bids/parts";
+import { BidTicket } from "../../bids/BidTicket";
+import { BidGuest } from "../../bids/parts";
 
 const EXPORT_MAX = 5000;
 

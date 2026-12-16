@@ -13,6 +13,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { COMMERCE_ENDED_GUEST, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readSettings } from "../_shared/business/payments-settings.ts";
@@ -32,6 +33,7 @@ serveJson("consumer-loyalty-card-add", async (req) => {
   if (!placeRes.place) return json({ ok: false, error: "Place not found" }, 404);
   const settings = await readSettings(admin, placeId);
   if (!settings.loyalty_cards) {
+    if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED_GUEST, 409);
     return json({ ok: false, code: "loyalty_cards_off", error: "This place doesn't use Loyalty Cards." }, 409);
   }
 

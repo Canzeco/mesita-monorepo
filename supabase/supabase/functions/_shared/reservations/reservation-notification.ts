@@ -48,6 +48,8 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // renewal failed, or Stripe's retries ran out; premier_subscription_notice.
 // premier_take_over (MESITA-6479): to the owner, a guest's Premier ended with
 // no take-over; premier_take_over_notice.
+// credit_locked · commerce_ended (MESITA-7124): a place's Commerce account
+// ended, to each guest with credit there and to its team; commerce_account_terminate.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -58,6 +60,8 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "premier_renewal_failed",
   "premier_ended",
   "premier_take_over",
+  "credit_locked",
+  "commerce_ended",
 ] as const;
 
 export type ReservationOutcome =
