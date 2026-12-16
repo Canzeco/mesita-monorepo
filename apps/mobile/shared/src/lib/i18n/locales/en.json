@@ -311,7 +311,6 @@
       "otherWay": "Pay another way",
       "otherWayFailed": "Couldn't stop the card payment. Try again."
     },
-    "seeAll": "See all",
     "myCredits": "Credits",
     "emptyTitle": "No credits yet",
     "emptyLine": "Buy Credits at a place and they show here",
@@ -321,8 +320,7 @@
     "addPlaceSay": "To add a place here, buy credits there or receive them as a gift from a friend.",
     "landing": "{{amount}} in {{time}}",
     "method": {
-      "title": "Method",
-      "add": "Add method"
+      "title": "Method"
     },
     "bill": {
       "creditsHere": "Your credits here: {{amount}}",
