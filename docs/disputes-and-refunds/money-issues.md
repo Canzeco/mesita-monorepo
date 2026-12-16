@@ -29,7 +29,7 @@ The checks:
 | `refund_over_charge` | Refunded more than was charged |
 | `stripe_event_unfinished` | A Stripe event received but never finished |
 | `credit_on_unpaid_purchase` | Credit on the ledger for a purchase that was never paid |
-| `partner_debt_other_currency`, `partner_commission_held`, `partner_take_back_stuck` | Referral partner money that needs a person ([Referrals](../referrals/README.md)) |
+| `partner_debt_other_currency`, `partner_commission_held` | Referral money that needs a person ([Taking a commission back](../referrals/taking-a-commission-back.md)) |
 
 ## Failed cron calls
 

@@ -3,15 +3,17 @@ title: "Referral: the whole path"
 ---
 flowchart TD
   accTitle: Referral: the whole path
-  accDescr: A guest shares a code, a place pays with 20% off, and the referrer earns 50% of what was paid once their Stripe account is ready.
+  accDescr: A guest shares a code, a place pays with 20% off, the referrer earns 50% of what was paid, and Mesita's staff pay it to the referrer's bank account once bank payouts are open.
 
-  A["A guest with a consumer account"] --> C["Makes a code on Me › Referrals"]
-  A --> S["Connects Stripe, to receive money only"]
+  A["A guest with a consumer account"] --> C["Makes a code on Me › Referrals: no bank account needed"]
   C -->|"shares the code or its link"| P["Someone adds a place, or buys its first Premier"]
   P -->|"types the code: 20% off"| PAY["Pays Mesita by card"]
   PAY -->|"the purchase settles"| COM["Commission recorded: 50% of what was paid"]
-  COM --> READY{"Is the referrer's Stripe ready?"}
-  S --> READY
-  READY -->|"yes"| T["Mesita transfers it, Stripe pays their bank"]
-  READY -->|"not yet"| W["It waits"]
-  W -->|"Stripe is ready"| T
+  COM --> OPEN{"Are bank payouts open?"}
+  OPEN -->|"not yet"| KEPT["Kept for the referrer, no date promised"]
+  KEPT -->|"bank payouts open"| BANK
+  OPEN -->|"yes"| BANK{"Has the referrer added a bank account?"}
+  BANK -->|"no"| W["It waits: the code keeps earning"]
+  W -->|"adds a bank account on Stripe's form"| READY
+  BANK -->|"yes"| READY["Ready to pay"]
+  READY -->|"staff press Pay: one payout for everything ready"| T["Stripe sends pesos to their bank"]
