@@ -6,7 +6,7 @@ What is live in Memo, where a guest finds it, and what it cannot answer, so nobo
 
 - **Phone**: a black **Memo** button beside Search's bar opens the chat (`/ask`, `features/ask/screens/ask-screen.tsx`). It hides while the bar is open. Old `/search/chat` and `/discover/chat` links open it too.
 - The thread lives on that screen only: leaving it ends the conversation. The app resends the last 24 turns.
-- **mesita.ai**: a black **Memo** button beside Discover's search field, at every width ([Discover › Memo](../guest-web/discover.md#memo)). Every web visitor is signed out, so it finds places and checks hours, and never books.
+- **mesita.ai**: a black **Memo** button beside Discover's search field, at every width ([Memo on the web](../guest-web/memo.md)). Every web visitor is signed out, so it finds places and checks hours, and never books.
 - **By phone call**: not built. The voice agents only handle a reservation already made ([Voice agent](../voice-agent/README.md)).
 - Discovery's model still marks the Deep pipeline `live: false` (`discovery-surface.ts`), which only means Admin › Discovery draws no controls for it: `deep.limit`, `deep.minSimilarity` and `chat.prompt` have no editor.
 

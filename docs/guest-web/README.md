@@ -11,6 +11,7 @@ Key words: **Discover** (the map screen), **the frame** (side bar, bottom bar, w
 - [What the guest web is and how it is wired](overview.md)
 - [The frame: menus, bands and modals](frame.md)
 - [Discover](discover.md)
+- [Memo on the web](memo.md)
 - [A place on the web](place.md)
 - [Add a place on the web](add-a-place.md)
 - [The Consumers, Referrals and Business pages and the legal pages](app-and-business.md)
