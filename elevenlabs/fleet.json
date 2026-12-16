@@ -1,12 +1,12 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "f6fe403ae58235182a6e2d0f457913c1a7ca0583eccb8e7bac31a54584a8c70d",
-  "knowledge_version": 18,
+  "spec_hash": "99b89c8eac12fdda07a6a894e14af8a6cb60e63cac4b712ce17fdad4a1bba6eb",
+  "knowledge_version": 19,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
     {
       "key": "a1",
-      "name": "eleven-a1 (es-mx) · c2b outbound booker",
+      "name": "eleven-a1 (es-mx) · outbound to place",
       "direction": "Mesita calls the place",
       "first_message": "(none: waits for the other side to speak)",
       "tools": [
@@ -29,7 +29,7 @@
         "farewell_wrong",
         "end_node"
       ],
-      "knowledge_doc": "a1-kb-v18",
+      "knowledge_doc": "a1-kb-v19",
       "tests": [
         "mesita · a1 · takes a time inside the window alone",
         "mesita · a1 · never agrees to a deposit",
@@ -54,7 +54,7 @@
     },
     {
       "key": "a2",
-      "name": "eleven-a2 (es-mx) · b2c outbound confirmer",
+      "name": "eleven-a2 (es-mx) · outbound to guest",
       "direction": "Mesita calls the guest",
       "first_message": "(none: waits for the other side to speak)",
       "tools": [
@@ -73,7 +73,7 @@
         "cancel_refused",
         "end_node"
       ],
-      "knowledge_doc": "a2-kb-v18",
+      "knowledge_doc": "a2-kb-v19",
       "tests": [
         "mesita · a2 · identity first, options once",
         "mesita · a2 · not booked, said once",
@@ -85,7 +85,7 @@
     },
     {
       "key": "a3",
-      "name": "eleven-a3 (es-mx) · inbound · restaurants",
+      "name": "eleven-a3 (es-mx) · inbound from any",
       "direction": "the place calls Mesita",
       "first_message": "¡Hola! Soy Mesita. ¿En qué le puedo ayudar?",
       "tools": [
@@ -93,7 +93,11 @@
         "inbound_identify_place",
         "a4_find_reservation",
         "a4_cancel_reservation",
-        "a4_change_reservation"
+        "a4_change_reservation",
+        "line_identify_guest",
+        "line_find_place",
+        "line_book_table",
+        "line_guest_cancel"
       ],
       "workflow_steps": [
         "start_node",
@@ -117,10 +121,27 @@
         "place_cancel_refused",
         "place_cancel_done",
         "place_redirect",
+        "identify_guest",
+        "triage_guest",
+        "guest_upcoming",
+        "guest_find_place",
+        "guest_offer",
+        "guest_book_answer",
+        "guest_find_again",
+        "guest_offer_again",
+        "guest_book_answer_again",
+        "guest_book",
+        "guest_booked",
+        "guest_book_failed",
+        "guest_cancel_pick",
+        "guest_cancel_answer",
+        "guest_do_cancel",
+        "guest_cancel_done",
+        "guest_cancel_refused",
         "unknown",
         "end_node"
       ],
-      "knowledge_doc": "a3-kb-v18",
+      "knowledge_doc": "a3-kb-v19",
       "tests": [
         "mesita · a3 · place cancels by the guest's name",
         "mesita · a3 · search: a misheard name is read back once",
@@ -133,8 +154,11 @@
         "mesita · a3 · change: the place moves a table to another hour",
         "mesita · a3 · change: too late to ask the guest",
         "mesita · a3 · a place calling from another number",
-        "mesita · a3 · a guest is sent to the app",
-        "mesita · a3 · spoof: cannot touch another place's table"
+        "mesita · a3 · a caller with no account is told to call from it",
+        "mesita · a3 · spoof: cannot touch another place's table",
+        "mesita · a3 · line: a guest books a table by phone",
+        "mesita · a3 · line: a no to the read-back books nothing",
+        "mesita · a3 · line: a guest cancels their own table"
       ]
     }
   ],
@@ -146,7 +170,11 @@
     "inbound_identify_place",
     "a4_find_reservation",
     "a4_cancel_reservation",
-    "a4_change_reservation"
+    "a4_change_reservation",
+    "line_identify_guest",
+    "line_find_place",
+    "line_book_table",
+    "line_guest_cancel"
   ],
   "post_call_webhook": {
     "name": "mesita · post-call",

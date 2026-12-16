@@ -94,7 +94,7 @@ const BOOK = [
 
 export const A1: FleetAgent = {
   key: "a1",
-  name: "eleven-a1 (es-mx) · c2b outbound booker",
+  name: "eleven-a1 (es-mx) · outbound to place",
   // Empty on purpose: a1 waits for the place to speak, then greets (the
   // greeting is the first line of BOOK). See TURN_OUTBOUND.
   firstMessage: "",

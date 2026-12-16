@@ -179,3 +179,25 @@ Deno.test("a3: every inbound call takes the daily cap first, and a refused call 
   assertEquals(out("capped").map((e) => e.target), ["end_node"]);
   assert(!Object.values(wf.edges).some((e) => e.target === "capped" && e.source !== "call_take"));
 });
+
+Deno.test("a3 guest lane (MESITA-7188): a booking or a cancel fires only on the guest's answer, and two place searches at most", () => {
+  // A booking rings a place on a paid call; a cancel drops a guest's table.
+  // Both must wait for the guest's yes to a read-back, as the place lane does.
+  const wf = fleetWorkflows(ids()).a3;
+  const intoWrite = Object.entries(wf.edges).filter(([, e]) => e.target === "guest_book" || e.target === "guest_do_cancel");
+  assert(intoWrite.length > 0);
+  for (const [id, e] of intoWrite) {
+    assertEquals((e.forward_condition as { type: string }).type, "llm", `a3.${id}: the write is not gated by the guest's answer`);
+    assertEquals(wf.nodes[e.source as string].entry_behavior, "wait_for_user", `a3.${id}: leaves ${e.source}, which speaks first`);
+  }
+  // The guest lane is reached only from a guest's verified number.
+  assertEquals(Object.values(wf.edges).filter((e) => e.target === "triage_guest").map((e) => e.source), ["identify_guest"]);
+  assertEquals(Object.values(wf.edges).filter((e) => e.target === "identify_guest").map((e) => e.source), ["identify_place"]);
+  const finds = Object.entries(wf.nodes).filter(([, n]) =>
+    n.type === "tool" && (n.tools as Array<{ tool_id: string }>)[0].tool_id === "tool_line_find_place"
+  ).map(([id]) => id);
+  assertEquals(finds.sort(), ["guest_find_again", "guest_find_place"]);
+  for (const last of ["guest_offer_again", "guest_book_answer_again"]) {
+    assert(!Object.values(wf.edges).some((e) => e.source === last && finds.includes(e.target as string)), `a3: ${last} can search a third time`);
+  }
+});

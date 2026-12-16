@@ -1,6 +1,6 @@
-// The eight webhook tools the three agents call, on seven Edge Functions
-// (agent-booker-*, agent-confirmer-*, agent-caller-identify for two tools,
-// agent-place-*). Every tool is a plain HTTPS webhook: the anon
+// The twelve webhook tools the three agents call, on ten Edge Functions
+// (agent-booker-*, agent-confirmer-*, agent-caller-identify for three tools,
+// agent-place-*, agent-guest-* for Mesita Line's guest lane, MESITA-7188). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
 // Identity and keys are BOUND to dynamic variables so the LLM never types
@@ -18,6 +18,10 @@ export const TOOL_NAMES = [
   "a4_find_reservation",
   "a4_cancel_reservation",
   "a4_change_reservation",
+  "line_identify_guest",
+  "line_find_place",
+  "line_book_table",
+  "line_guest_cancel",
 ] as const;
 export type ToolName = typeof TOOL_NAMES[number];
 
@@ -50,6 +54,9 @@ const REFERENCE_CODE_FROM_RESULTS: Prop = {
   description:
     "El código de 8 dígitos de esa reservación, tomado de las reservaciones que regresó la verificación o la búsqueda. No se lo pidas a quien llama.",
 };
+// One booking per call (MESITA-7188): the booking's request id is derived
+// from it, so a retried tool call replays its ticket.
+const CONVERSATION_ID: Prop = { type: "string", dynamic_variable: "system__conversation_id" };
 const REASON: Prop = { type: "string", description: "Motivo breve, en sus palabras." };
 
 type ToolSpec = { name: ToolName; description: string; ef: string; schema: Record<string, unknown> };
@@ -207,6 +214,71 @@ const SPECS: ToolSpec[] = [
         description: "El nuevo número de personas (1 a 10), solo si cambia. Omítelo si no cambia.",
       },
       reason: { type: "string", description: "Motivo breve del lugar, en sus palabras." },
+    }),
+  },
+  // ── Mesita Line: the guest lane of Inbound from Any (MESITA-7188) ──
+  // Same Edge Function as the place lookup, expect "guest": only the verified
+  // number of exactly one account is a guest; the result picks the lane.
+  {
+    name: "line_identify_guest",
+    ef: "agent-caller-identify",
+    description:
+      "Reconoce si el número desde el que llaman es el teléfono verificado de una cuenta de Mesita. Regresa su nombre y sus reservaciones próximas. Con cualquier otro número, falla. No pidas ningún dato antes.",
+    schema: body("Reconocer a un comensal por el número que llama.", ["caller_phone", "expect"], {
+      caller_phone: CALLER_PHONE,
+      expect: { type: "string", constant_value: "guest" },
+    }),
+  },
+  {
+    name: "line_find_place",
+    ef: "agent-guest-place-find",
+    description:
+      "Busca en Mesita el lugar donde el comensal quiere mesa, por su nombre, y lee ahí el día y la hora que pidió. Regresa hasta 3 lugares (el primero que recibe reservaciones es best), y slot (la fecha y hora ya resueltas, para leerlas y para reservar) o slot_problem con say: la pregunta que haces tal cual.",
+    schema: body("Buscar el lugar y resolver el día y la hora.", ["caller_phone", "place_name"], {
+      caller_phone: CALLER_PHONE,
+      place_name: { type: "string", description: "El nombre del lugar tal como lo dijo el comensal." },
+      date: {
+        type: "string",
+        description: "El día tal como lo dijo: «hoy», «mañana», «el viernes», «el 21», «21 de diciembre» o AAAA-MM-DD.",
+      },
+      time: {
+        type: "string",
+        description: "La hora tal como la dijo: «a las ocho de la noche», «8:30 pm» o 20:30.",
+      },
+      party_size: { type: "integer", description: "Cuántas personas, si ya lo dijo." },
+    }),
+  },
+  {
+    name: "line_book_table",
+    ef: "agent-guest-reservation-create",
+    description:
+      "Pide la mesa que el comensal acaba de aceptar en tu lectura. Mesita llama al lugar y le llama de vuelta al comensal con la respuesta. Usa place_id, date y time tal como los regresó line_find_place (slot). Si falla, regresa say: la frase que dices tal cual.",
+    schema: body("Pedir la mesa para el comensal que llama.", ["caller_phone", "conversation_id", "place_id", "date", "time", "party_size"], {
+      caller_phone: CALLER_PHONE,
+      conversation_id: CONVERSATION_ID,
+      place_id: { type: "string", description: "El place_id del lugar elegido, de line_find_place." },
+      date: { type: "string", description: "slot.date de line_find_place (AAAA-MM-DD)." },
+      time: { type: "string", description: "slot.time de line_find_place (HH:mm, 24 horas)." },
+      party_size: { type: "integer", description: "Cuántas personas (1 a 10)." },
+      first_name: { type: "string", description: "Solo si la mesa va a otro nombre: el nombre." },
+      last_name: { type: "string", description: "Solo si la mesa va a otro nombre: el apellido." },
+      notes: { type: "string", description: "Lo que pidió para la mesa (alergias, ocasión), corto. Vacío si nada." },
+      seating: {
+        type: "string",
+        description: "any (sin preferencia) · inside (adentro) · outside (afuera) · bar (en la barra).",
+        enum: ["any", "inside", "outside", "bar"],
+      },
+    }),
+  },
+  {
+    name: "line_guest_cancel",
+    ef: "agent-guest-reservation-cancel",
+    description:
+      "Cancela una reservación del comensal que llama, la que acaba de confirmar en tu lectura. Toma su código de las reservaciones que regresó line_identify_guest; el comensal no tiene que decir ningún código. Si no se puede, falla con say: la frase que dices tal cual.",
+    schema: body("Cancelación pedida por el comensal que llama.", ["caller_phone", "reference_code"], {
+      caller_phone: CALLER_PHONE,
+      reference_code: REFERENCE_CODE_FROM_RESULTS,
+      reason: REASON,
     }),
   },
 ];

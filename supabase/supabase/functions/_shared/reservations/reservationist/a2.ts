@@ -33,7 +33,7 @@ const TALK = [
 
 export const A2: FleetAgent = {
   key: "a2",
-  name: "eleven-a2 (es-mx) · b2c outbound confirmer",
+  name: "eleven-a2 (es-mx) · outbound to guest",
   // Empty on purpose: a2 waits for the guest to speak, then greets (the
   // greeting is the first line of TALK). See TURN_OUTBOUND. The old first
   // message also named the place before the guest was identified.

@@ -396,5 +396,211 @@
         }
       }
     }
+  },
+  {
+    "name": "line_identify_guest",
+    "config": {
+      "type": "webhook",
+      "name": "line_identify_guest",
+      "description": "Reconoce si el número desde el que llaman es el teléfono verificado de una cuenta de Mesita. Regresa su nombre y sus reservaciones próximas. Con cualquier otro número, falla. No pidas ningún dato antes.",
+      "response_timeout_secs": 15,
+      "interruption_mode": "allow",
+      "api_schema": {
+        "url": "SUPABASE_URL/functions/v1/agent-caller-identify",
+        "method": "POST",
+        "request_headers": {
+          "Authorization": "Bearer ANON_KEY",
+          "x-agent-secret": "TOOL_SECRET",
+          "Content-Type": "application/json"
+        },
+        "request_body_schema": {
+          "type": "object",
+          "description": "Reconocer a un comensal por el número que llama.",
+          "required": [
+            "caller_phone",
+            "expect"
+          ],
+          "properties": {
+            "caller_phone": {
+              "type": "string",
+              "dynamic_variable": "system__caller_id"
+            },
+            "expect": {
+              "type": "string",
+              "constant_value": "guest"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "line_find_place",
+    "config": {
+      "type": "webhook",
+      "name": "line_find_place",
+      "description": "Busca en Mesita el lugar donde el comensal quiere mesa, por su nombre, y lee ahí el día y la hora que pidió. Regresa hasta 3 lugares (el primero que recibe reservaciones es best), y slot (la fecha y hora ya resueltas, para leerlas y para reservar) o slot_problem con say: la pregunta que haces tal cual.",
+      "response_timeout_secs": 15,
+      "interruption_mode": "allow",
+      "api_schema": {
+        "url": "SUPABASE_URL/functions/v1/agent-guest-place-find",
+        "method": "POST",
+        "request_headers": {
+          "Authorization": "Bearer ANON_KEY",
+          "x-agent-secret": "TOOL_SECRET",
+          "Content-Type": "application/json"
+        },
+        "request_body_schema": {
+          "type": "object",
+          "description": "Buscar el lugar y resolver el día y la hora.",
+          "required": [
+            "caller_phone",
+            "place_name"
+          ],
+          "properties": {
+            "caller_phone": {
+              "type": "string",
+              "dynamic_variable": "system__caller_id"
+            },
+            "place_name": {
+              "type": "string",
+              "description": "El nombre del lugar tal como lo dijo el comensal."
+            },
+            "date": {
+              "type": "string",
+              "description": "El día tal como lo dijo: «hoy», «mañana», «el viernes», «el 21», «21 de diciembre» o AAAA-MM-DD."
+            },
+            "time": {
+              "type": "string",
+              "description": "La hora tal como la dijo: «a las ocho de la noche», «8:30 pm» o 20:30."
+            },
+            "party_size": {
+              "type": "integer",
+              "description": "Cuántas personas, si ya lo dijo."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "line_book_table",
+    "config": {
+      "type": "webhook",
+      "name": "line_book_table",
+      "description": "Pide la mesa que el comensal acaba de aceptar en tu lectura. Mesita llama al lugar y le llama de vuelta al comensal con la respuesta. Usa place_id, date y time tal como los regresó line_find_place (slot). Si falla, regresa say: la frase que dices tal cual.",
+      "response_timeout_secs": 15,
+      "interruption_mode": "allow",
+      "api_schema": {
+        "url": "SUPABASE_URL/functions/v1/agent-guest-reservation-create",
+        "method": "POST",
+        "request_headers": {
+          "Authorization": "Bearer ANON_KEY",
+          "x-agent-secret": "TOOL_SECRET",
+          "Content-Type": "application/json"
+        },
+        "request_body_schema": {
+          "type": "object",
+          "description": "Pedir la mesa para el comensal que llama.",
+          "required": [
+            "caller_phone",
+            "conversation_id",
+            "place_id",
+            "date",
+            "time",
+            "party_size"
+          ],
+          "properties": {
+            "caller_phone": {
+              "type": "string",
+              "dynamic_variable": "system__caller_id"
+            },
+            "conversation_id": {
+              "type": "string",
+              "dynamic_variable": "system__conversation_id"
+            },
+            "place_id": {
+              "type": "string",
+              "description": "El place_id del lugar elegido, de line_find_place."
+            },
+            "date": {
+              "type": "string",
+              "description": "slot.date de line_find_place (AAAA-MM-DD)."
+            },
+            "time": {
+              "type": "string",
+              "description": "slot.time de line_find_place (HH:mm, 24 horas)."
+            },
+            "party_size": {
+              "type": "integer",
+              "description": "Cuántas personas (1 a 10)."
+            },
+            "first_name": {
+              "type": "string",
+              "description": "Solo si la mesa va a otro nombre: el nombre."
+            },
+            "last_name": {
+              "type": "string",
+              "description": "Solo si la mesa va a otro nombre: el apellido."
+            },
+            "notes": {
+              "type": "string",
+              "description": "Lo que pidió para la mesa (alergias, ocasión), corto. Vacío si nada."
+            },
+            "seating": {
+              "type": "string",
+              "description": "any (sin preferencia) · inside (adentro) · outside (afuera) · bar (en la barra).",
+              "enum": [
+                "any",
+                "inside",
+                "outside",
+                "bar"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "line_guest_cancel",
+    "config": {
+      "type": "webhook",
+      "name": "line_guest_cancel",
+      "description": "Cancela una reservación del comensal que llama, la que acaba de confirmar en tu lectura. Toma su código de las reservaciones que regresó line_identify_guest; el comensal no tiene que decir ningún código. Si no se puede, falla con say: la frase que dices tal cual.",
+      "response_timeout_secs": 15,
+      "interruption_mode": "allow",
+      "api_schema": {
+        "url": "SUPABASE_URL/functions/v1/agent-guest-reservation-cancel",
+        "method": "POST",
+        "request_headers": {
+          "Authorization": "Bearer ANON_KEY",
+          "x-agent-secret": "TOOL_SECRET",
+          "Content-Type": "application/json"
+        },
+        "request_body_schema": {
+          "type": "object",
+          "description": "Cancelación pedida por el comensal que llama.",
+          "required": [
+            "caller_phone",
+            "reference_code"
+          ],
+          "properties": {
+            "caller_phone": {
+              "type": "string",
+              "dynamic_variable": "system__caller_id"
+            },
+            "reference_code": {
+              "type": "string",
+              "description": "El código de 8 dígitos de esa reservación, tomado de las reservaciones que regresó la verificación o la búsqueda. No se lo pidas a quien llama."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Motivo breve, en sus palabras."
+            }
+          }
+        }
+      }
+    }
   }
 ]
