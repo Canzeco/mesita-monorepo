@@ -10,8 +10,8 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **Discover** (a compass), a link to `/`;
 - **Add** (a plus in a circle), a link to `/add`;
 - **Referrals** (a gift), a link to `/referrals` ([the page](app-and-business.md#referrals));
-- **Consumers** (a phone with the smile inside, `icons/phone-apps.tsx`), a link to `/app`;
-- **Businesses** (a phone with a shop inside), a link to `/business`, its own tab in `routes.ts`.
+- **Consumers** (a phone with a C inside, `icons/phone-apps.tsx`), a link to `/app`;
+- **Businesses** (a phone with a B inside), a link to `/business`, its own tab in `routes.ts`.
 
 It is 232px wide, each icon beside its word. There is no narrower side bar.
 

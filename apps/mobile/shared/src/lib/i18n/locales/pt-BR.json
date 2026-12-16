@@ -1037,9 +1037,8 @@
         "payments_unavailable": "Os cartões não estão disponíveis agora.",
         "update_app": "Atualize o Mesita para adicionar um cartão."
       },
-      "bankDeclined": "Seu banco não confirmou este cartão.",
+      "saveCard": "Salvar cartão",
       "saveFailed": "Não foi possível salvar o cartão. Tente de novo.",
-      "keptByStripe": "O Stripe guarda seu cartão. O Mesita nunca vê o número.",
       "testMode": "Modo de teste. Nenhum dinheiro real se move.",
       "noCard": "Nenhum cartão salvo",
       "savedOn": "Salvo na sua conta do Mesita. O Stripe guarda o número do cartão; o Mesita só vê os últimos quatro dígitos.",

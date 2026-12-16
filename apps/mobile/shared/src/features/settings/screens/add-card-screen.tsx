@@ -1,139 +1,151 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { CardField, confirmSetupIntent, type CardFieldInput } from "@stripe/stripe-react-native";
+import { Platform, StyleSheet, View } from "react-native";
+import {
+  initPaymentSheet,
+  PaymentSheet,
+  PaymentSheetError,
+  presentPaymentSheet,
+  retrieveSetupIntent,
+} from "@stripe/stripe-react-native";
 
 import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
+import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
+import { Window } from "@/components/window";
 import { EdgeError } from "@/lib/edge";
-import { startStripe } from "@/lib/stripe";
-import { colors, radius, space, type } from "@/theme";
+import { startStripe, stripeReturnUrl } from "@/lib/stripe";
+import { colors, radius, space } from "@/theme";
 
 import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
-// ADD A CARD, NATIVELY (MESITA-5399, the web's AddCardSheet/useAddCard):
-// one SetupIntent on the guest's platform customer (consumer-card-add),
-// Stripe's native CardField takes the number (Mesita never sees it), and
-// confirmSetupIntent runs the bank check inline. Nothing is charged. On
-// success the caller gets the new card's id and the cards list is reread.
+// ADD A CARD IS STRIPE'S SHEET (Pato, MESITA-7181: one field on an empty page
+// looked unfinished): one SetupIntent on the guest's platform customer
+// (consumer-card-add), then Stripe's own card sheet slides up over the page
+// that asked, in Mesita's font and colours. Stripe's sheet takes the number
+// (Mesita never sees it), says what is wrong with it and runs the bank check.
+// Nothing is charged. The route is a transparent modal, so there is no page
+// behind the sheet: closing it returns to where the guest was.
 
-type Phase = { kind: "loading" } | { kind: "failed"; line: string } | { kind: "ready" } | { kind: "saving" };
+type Phase = { kind: "loading" } | { kind: "open" } | { kind: "failed"; line: string };
 
 function refusalLine(err: unknown): string {
   const code = err instanceof EdgeError ? err.code : null;
   return (code && CARD_REFUSAL[code]) || CARD_REFUSAL.setup_failed;
 }
 
-export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) => void }) {
+const LOOK: PaymentSheet.AppearanceParams = {
+  // Android reads a font file by its resource name; it keeps the system font.
+  ...(Platform.OS === "ios" ? { font: { family: "Inter-Regular" } } : {}),
+  colors: {
+    primary: colors.ink,
+    background: colors.paper,
+    componentBackground: colors.paper,
+    componentBorder: colors.border,
+    componentDivider: colors.border,
+    primaryText: colors.ink,
+    secondaryText: colors.muted,
+    componentText: colors.ink,
+    placeholderText: colors.muted,
+    icon: colors.ink,
+    error: colors.danger,
+  },
+  shapes: { borderRadius: radius.xl, borderWidth: 1 },
+  primaryButton: {
+    colors: { background: colors.ink, text: colors.onInk, border: colors.ink },
+    shapes: { borderRadius: 26, borderWidth: 0, height: 52 },
+  },
+};
+
+type Props = { onSaved: (paymentMethodId: string) => void; onClose: () => void };
+
+export function AddCardScreen({ onSaved, onClose }: Props) {
   const t = useT();
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
-  const [complete, setComplete] = useState(false);
-  const [inlineError, setInlineError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const clientSecret = useRef<string | null>(null);
+  // The sheet outlives renders: the effect reads the latest of these.
+  const latest = useRef({ t, onSaved, onClose });
+  useEffect(() => {
+    latest.current = { t, onSaved, onClose };
+  });
 
   useEffect(() => {
     let cancelled = false;
+    const fail = (line: string) => {
+      if (!cancelled) setPhase({ kind: "failed", line });
+    };
     void (async () => {
+      let secret: string;
       try {
         const setup = await startCardSetup();
         if (cancelled) return;
+        secret = setup.clientSecret;
         await startStripe({ publishableKey: setup.publishableKey });
+        const { error } = await initPaymentSheet({
+          setupIntentClientSecret: secret,
+          merchantDisplayName: "Mesita",
+          returnURL: stripeReturnUrl(),
+          primaryButtonLabel: latest.current.t("me.methods.saveCard"),
+          // A card only: no postal code, no Link, no wallet (they save no card).
+          billingDetailsCollectionConfiguration: { address: PaymentSheet.AddressCollectionMode.NEVER },
+          link: { display: PaymentSheet.LinkDisplay.NEVER },
+          style: "alwaysLight",
+          appearance: LOOK,
+        });
+        if (error) return fail(CARD_REFUSAL.setup_failed);
         if (cancelled) return;
-        clientSecret.current = setup.clientSecret;
-        setPhase({ kind: "ready" });
       } catch (err) {
-        if (!cancelled) setPhase({ kind: "failed", line: refusalLine(err) });
+        return fail(refusalLine(err));
+      }
+      setPhase({ kind: "open" });
+      try {
+        const { error } = await presentPaymentSheet();
+        if (cancelled) return;
+        if (error?.code === PaymentSheetError.Canceled) return latest.current.onClose();
+        if (error) return fail("me.methods.saveFailed");
+        // Me's list, and Pay's (Pay Bill, a bid, Method) with it (MESITA-6785).
+        await Promise.all([["cards"], ["pay-method"], ["pay-card"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+        const { setupIntent } = await retrieveSetupIntent(secret);
+        const id = setupIntent?.paymentMethod?.id ?? setupIntent?.paymentMethodId ?? null;
+        if (cancelled) return;
+        // Saved all the same without its id: the list already shows it.
+        if (id) latest.current.onSaved(id);
+        else latest.current.onClose();
+      } catch {
+        fail("me.methods.saveFailed");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
-
-  const save = async () => {
-    const secret = clientSecret.current;
-    if (!secret || phase.kind !== "ready" || !complete) return;
-    setPhase({ kind: "saving" });
-    setInlineError(null);
-    try {
-      const { setupIntent, error } = await confirmSetupIntent(secret, { paymentMethodType: "Card" });
-      if (error) {
-        setInlineError(error.message ?? t("me.methods.bankDeclined"));
-        setPhase({ kind: "ready" });
-        return;
-      }
-      const id = setupIntent?.paymentMethod?.id ?? setupIntent?.paymentMethodId ?? null;
-      if (!id) throw new Error("no_payment_method");
-      // Me's list, and Pay's (Pay Bill, a bid, Method) with it (MESITA-6785).
-      await Promise.all([["cards"], ["pay-method"], ["pay-card"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      onSaved(id);
-    } catch {
-      setInlineError(t("me.methods.saveFailed"));
-      setPhase({ kind: "ready" });
-    }
-  };
+  }, [attempt, queryClient]);
 
   if (phase.kind === "failed") {
     return (
-      <View style={[styles.fill, styles.failed]} accessibilityLiveRegion="polite">
-        <View style={styles.disc}>
-          <Icon name="card" size={28} strokeWidth={2} color={colors.muted} />
-        </View>
-        <Text role="strong" style={styles.center}>{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
-        <Button
-          label="Retry"
-          pill
-          onPress={() => {
-            setPhase({ kind: "loading" });
-            setInlineError(null);
-            setAttempt((n) => n + 1);
-          }}
-        />
-      </View>
-    );
-  }
-  return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      {phase.kind === "loading" ? (
-        <Skeleton style={styles.field} />
-      ) : (
-        // The frame is ours: Stripe's field draws no border of its own.
-        <View style={[styles.field, styles.frame]}>
-          <CardField
-            autofocus
-            postalCodeEnabled={false}
-            cardStyle={{ backgroundColor: colors.paper, textColor: colors.ink, placeholderColor: colors.muted, textErrorColor: colors.danger, fontSize: type.body.fontSize }}
-            style={styles.cardField}
-            onCardChange={(card: CardFieldInput.Details) => setComplete(card.complete)}
-            disabled={phase.kind === "saving"}
+      <Window title="Add card" label="Add card" onClose={onClose}>
+        <View style={styles.failed} accessibilityLiveRegion="polite">
+          <Text style={styles.center}>{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
+          <Button
+            label="Retry"
+            pill
+            onPress={() => {
+              setPhase({ kind: "loading" });
+              setAttempt((n) => n + 1);
+            }}
           />
         </View>
-      )}
-      {inlineError ? <Text role="small" tone="danger" accessibilityLiveRegion="polite">{inlineError}</Text> : null}
-      <Button
-        label="Save card"
-        pill
-        onPress={() => void save()}
-        busy={phase.kind === "saving"}
-        disabled={phase.kind !== "ready" || !complete}
-      />
-      <Text role="small" tone="muted" style={styles.center}>{t("me.methods.keptByStripe")}</Text>
-    </ScrollView>
-  );
+      </Window>
+    );
+  }
+  // Stripe's sheet dims the page itself once it is up.
+  return <View style={[styles.wait, phase.kind === "loading" && styles.dim]}>{phase.kind === "loading" ? <Spinner size="lg" onInk /> : null}</View>;
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.paper },
-  page: { padding: space.lg, gap: space.lg },
-  field: { height: 56, borderRadius: radius.xl },
-  frame: { borderWidth: 1, borderColor: colors.border, justifyContent: "center", paddingHorizontal: space.xs, overflow: "hidden" },
-  cardField: { height: 50 },
-  failed: { alignItems: "center", justifyContent: "center", gap: space.lg, padding: space.xl },
-  disc: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  wait: { flex: 1, alignItems: "center", justifyContent: "center" },
+  dim: { backgroundColor: colors.dim },
+  failed: { gap: space.lg, padding: space.xl },
   center: { textAlign: "center" },
 });

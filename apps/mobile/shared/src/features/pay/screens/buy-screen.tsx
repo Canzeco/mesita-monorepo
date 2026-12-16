@@ -339,7 +339,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         ) : (
           <>
             {walletButton}
-            <Button label="Add a card" onPress={() => router.push("/pay/add-card")} />
+            <Button label="Add a card" onPress={() => router.push("/add-card")} />
           </>
         )
       }
