@@ -181,3 +181,19 @@ Deno.test("a missing enrichment_config row reads as the defaults", async () => {
   const out = await readEnrichmentConfig(configClient({ data: null, error: null }));
   assertEquals(out, { ok: true, config: DEFAULT_ENRICHMENT_CONFIG });
 });
+
+// The database refuses a whole save when its CHECK demands a key the code no
+// longer stores (MESITA-7153: every Creation save was refused that way).
+Deno.test("the enrichment_config CHECK demands only keys a save writes", async () => {
+  const dir = new URL("../../../migrations/", import.meta.url);
+  const files: string[] = [];
+  for await (const f of Deno.readDir(dir)) if (f.name.endsWith(".sql")) files.push(f.name);
+  let check = "";
+  for (const name of files.sort()) {
+    const sql = await Deno.readTextFile(new URL(name, dir));
+    check = sql.match(/add constraint app_config_enrichment_config_check check \(([\s\S]*?)\n {2}\);/)?.[1] ?? check;
+  }
+  const demanded = [...new Set([...check.matchAll(/enrichment_config->>?'(\w+)'/g)].map((m) => m[1]))];
+  assertEquals(demanded.length > 10, true, "the CHECK was not found");
+  assertEquals(demanded.filter((k) => !(k in DEFAULT_ENRICHMENT_CONFIG)), []);
+});
