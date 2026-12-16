@@ -56,12 +56,13 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
       return terms ? note("terms", { terms }) : note("booked");
     }
     case "cancelled":
+      // Every call went unanswered: nobody cancelled it (MESITA-7159).
+      if (r.state === "unreachable") return note("unreachable");
       // A table the place agreed to is owed the news; a request is not.
       return r.cancelledBy === "business" ? note("placeCancelled") : r.cancelledBy === "consumer" ? note(r.confirmedAt ? "youCancelledTold" : "youCancelled") : null;
     case "declined":
       return note("declined");
     case "expired":
-      if (r.state === "unreachable") return note("unreachable");
       if (r.state === "unresolved") return note("unresolved");
       return note("timeCame");
     case "completed":
@@ -96,11 +97,12 @@ export function reservationEvents(r: Reservation, nowMs: number): ReservationEve
     case "completed":
       return [...yes, table("done")];
     case "cancelled":
+      if (r.state === "unreachable") return [asked, ...called, ev("noAnswer")];
       return [asked, ...yes, ev(r.cancelledBy === "business" ? "placeCancelled" : r.cancelledBy === "consumer" ? "youCancelled" : "cancelled", { when: at(r.cancelledAt) })];
     case "declined":
       return [asked, ev("saidNo", { state: "bad" })];
     case "expired":
-      return [asked, ...called, r.state === "unreachable" ? ev("noAnswer") : r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
+      return [asked, ...called, r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
   }
 }
 
