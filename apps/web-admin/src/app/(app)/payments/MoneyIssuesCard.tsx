@@ -36,6 +36,10 @@ const CHECK_NAMES: Record<string, string> = {
   cron_http_failed: "A scheduled job's call to its function failed",
   // MESITA-7124: written by the ledger's trigger, not by the nightly run.
   commerce_late_money: "Credit moved at a place after its ended account was paid",
+  // MESITA-7128: written when Stripe's word on a debt payment is read.
+  commerce_debt_review: "A payment of a place's debt doesn't settle it. Refund it in Stripe",
+  commerce_debt_overpaid: "A place paid more than it owed. Refund the difference in Stripe",
+  commerce_debt_disputed: "The payment of a place's debt is disputed, so the place owes again",
   // MESITA-5839: written when Stripe's number is read, not by the nightly run.
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
 };

@@ -17,7 +17,7 @@ A super admin who is not the place's owner is refused at the owner's door (403 `
 
 Both doors take the same body. `{ place_id, action: "preview" }` reads what ending it now would do: what the place would owe, how many guests hold credit, how many open gift links and live bids it would close, and any money in flight that makes it wait. `{ place_id, action: "terminate", commerce_account_id, expected_cents }` (plus `note` from staff) ends it. `expected_cents` is the amount the person read on screen; if the amount moved since, nothing ends and the answer is 409 `amount_changed` with the new amount.
 
-The owner confirms in three steps in one dialog: what it does, how much the restaurant will owe, and a typed word (END, TERMINAR, ENCERRAR). Staff confirm once, with the amount and the note.
+The owner confirms in three steps in one dialog: what it does, how much the restaurant will owe, and a typed word (END, TERMINAR, ENCERRAR). Only the last step says it cannot be undone. Staff confirm once, with the amount and the note.
 
 ## What the end does
 
@@ -37,8 +37,8 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 
 - **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Credit Account, connecting or confirming Stripe, asking for or accepting a credit line, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." The Refund ticket is designed and not built (MESITA-7131).
-- **The place sees what it owes.** Business › Commerce becomes one card: "This Commerce account ended", the date, and the amount owed. Paying it there is designed and not built (MESITA-7128).
-- **Staff see it** on All places: the account's number and state, when it ended and what it owes.
+- **The place sees what it owes.** Business › Commerce becomes one card: "This Commerce account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
+- **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer**.
 - **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended` ([What Mesita sends](../notifications/what-mesita-sends.md)).
 
 ## Money that moves afterwards
@@ -48,7 +48,7 @@ A card refund from the place's Stripe dashboard, a lost dispute or a charge that
 - **While the debt is unpaid** (`payment_due`, `in_collection`), the refunds and the debt follow what the guests hold: a refund to a guest's card lowers that guest's row and the debt, a late charge raises both, and a debt that reaches zero settles the account.
 - **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Payments ([Money issues](../disputes-and-refunds/money-issues.md)).
 
-The refunds always sum to the debt.
+The refunds always sum to the debt. If the payment is later refunded or disputed the account is unpaid again and the first rule applies, except to a refund already sent to its guest, which keeps its amount.
 
 ## The next account, and deleting
 

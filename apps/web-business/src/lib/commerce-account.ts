@@ -1,5 +1,6 @@
 // A place's last Commerce account as the server sends it (MESITA-7124):
-// business-payments-get's `commerce` and business-commerce-terminate.
+// business-payments-get's `commerce` and business-commerce-terminate. Once it
+// ended, `debt` is how what it owes is paid (MESITA-7128).
 
 export type CommerceAccount = {
   commerce_account_id: string;
@@ -17,12 +18,28 @@ export type CommerceAccount = {
   settled_at: string | null;
 };
 
-/** On the Commerce page's read: also whether this person may end it. Null
- *  while there is nothing to show (the flag off at an open account). */
-export type PlaceCommerce = CommerceAccount & { can_terminate: boolean };
+/** The debt of an ended account: what a card payment of it totals now, why
+ *  there is none, and the payment that stands. */
+export type CommerceDebt = {
+  quote: { fee_cents: number; late_cents: number; total_cents: number } | null;
+  blocked: string | null;
+  payment: {
+    paid_by: "owner" | "guarantor" | "transfer";
+    status: "clearing" | "settled" | "needs_review" | "refunded" | "disputed";
+    total_cents: number;
+    /** The day Stripe says the money arrives: a UTC day. */
+    available_on: string | null;
+    paid_at: string | null;
+  } | null;
+};
+
+/** On the Commerce page's read: also whether this person may end it, or pay
+ *  what it owes. Null while there is nothing to show (the flag off at an open
+ *  account). */
+export type PlaceCommerce = CommerceAccount & { can_terminate: boolean; can_pay: boolean; debt: CommerceDebt | null };
 
 export function readPlaceCommerce(raw: unknown): PlaceCommerce | null {
   const r = raw as Partial<PlaceCommerce> | null | undefined;
   if (!r || typeof r !== "object" || typeof r.commerce_account_id !== "string" || typeof r.status !== "string") return null;
-  return { ...(r as PlaceCommerce), can_terminate: r.can_terminate === true };
+  return { ...(r as PlaceCommerce), can_terminate: r.can_terminate === true, can_pay: r.can_pay === true, debt: r.debt ?? null };
 }

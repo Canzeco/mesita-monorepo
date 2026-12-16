@@ -840,6 +840,14 @@ verify_jwt = true
 [functions.business-commerce-terminate]
 verify_jwt = true
 
+# MESITA-7128: what the ended account owes is paid: the owner by card on
+# Stripe, or a bank transfer staff saw arrive. Dark behind commerce_terminate.
+[functions.business-commerce-debt-start]
+verify_jwt = true
+
+[functions.admin-commerce-debt-transfer]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 
