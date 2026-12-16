@@ -6,6 +6,7 @@
 import { readAccount } from "../business/payments.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { placeFeeBps } from "./fee.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
 /** MESITA-5409: the place's limit (Σ its live credit lines) and Mesita's fee
  *  for it, in one livemode, from place_credit_limit_info. limitCents null =
@@ -30,8 +31,8 @@ export async function readPlaceCreditTerms(
  *  a place with no signature at all is not one of them. */
 export async function placesAwaitingOwnerSignature(admin: SupabaseClient, placeIds: readonly string[]): Promise<Set<string>> {
   if (placeIds.length === 0) return new Set();
-  const { data, error } = await admin.from("loyalty_cards_contracts").select("place_id")
-    .in("place_id", [...placeIds]).eq("owner_current", false).is("ended_at", null);
+  const { data, error } = await admin.from("loyalty_cards_contracts").select(`place_id, ${OPEN_ACCOUNT}`)
+    .in("place_id", [...placeIds]).eq(OPEN_ACCOUNT_STATUS, "open").eq("owner_current", false).is("ended_at", null);
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
   return new Set(((data ?? []) as { place_id: string }[]).map((r) => r.place_id));
 }

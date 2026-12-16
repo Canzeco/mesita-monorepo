@@ -284,13 +284,20 @@ comment on function internal.commerce_accounts_backfill() is
   'MESITA-7123: the move of every existing place into its Commerce account 1, run once by its migration. Writes only rows that name no account, so a second run does nothing; commerce_accounts.test.sql runs it on a ledger with the column emptied.';
 select internal.commerce_accounts_backfill();
 
+-- The trigger below fills the column for every writer that does not name it.
+alter table public.loyalty_cards_contracts alter column commerce_account_id set not null;
+alter table public.place_credit_lines alter column commerce_account_id set not null;
+alter table public.wallet_purchases alter column commerce_account_id set not null;
+alter table public.wallet_entries alter column commerce_account_id set not null;
+alter table public.wallet_gifts alter column commerce_account_id set not null;
+alter table public.wallet_payments alter column commerce_account_id set not null;
+
 do $do$
 declare
   v_table text;
 begin
   foreach v_table in array array['loyalty_cards_contracts', 'place_credit_lines', 'wallet_purchases',
                                  'wallet_entries', 'wallet_gifts', 'wallet_payments'] loop
-    execute format('alter table public.%I alter column commerce_account_id set not null', v_table);
     -- Named after the *_owner trigger on the signature, so it runs after it:
     -- the place's verification lock first, then its money lock.
     execute format('create trigger %I before insert on public.%I for each row execute function internal.commerce_account_stamp()',

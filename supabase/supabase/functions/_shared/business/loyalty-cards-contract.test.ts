@@ -43,7 +43,11 @@ function fake(start: Contract, account: Account = null, accountError: { message:
       if (table === "credit_account_terms") return termsRead(() => state.terms).chain;
       if (table === "loyalty_cards_contracts") {
         return {
-          select: () => ({ eq: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: state.contract, error: null }) }) }) }),
+          // MESITA-7123: the signature of the open Commerce account only.
+          select: () => ({ eq: () => ({ eq: (col: string, status: string) => {
+            if (col !== "commerce_accounts.status" || status !== "open") throw new Error("unexpected filter");
+            return { is: () => ({ maybeSingle: () => Promise.resolve({ data: state.contract, error: null }) }) };
+          } }) }),
           insert: (row: Record<string, unknown>) => {
             state.inserts.push(row);
             sign(String(row.terms_version));

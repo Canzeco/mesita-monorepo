@@ -231,6 +231,12 @@ export async function readWallet(
     totals.set(key, { available_cents: r.available_cents, pending_cents: r.pending_cents });
   }
   const entries = (entriesRes.data ?? []) as Entry[];
+  // MESITA-7123: the sums are the open Commerce account's. A line of an older
+  // account is history: its place holds nothing, rather than that line's sum.
+  for (const e of entries) {
+    const k = balanceKey(e.place_id, e.currency);
+    if (!totals.has(k)) totals.set(k, { available_cents: 0, pending_cents: 0 });
+  }
   const shownRes = await readShownPurchases(admin, entries, (refundRes.data ?? []) as PurchaseRow[]);
   if (shownRes.error) return json({ ok: false, error: `refunds: ${shownRes.error.message}` }, 500);
   const purchaseRows = shownRes.data;

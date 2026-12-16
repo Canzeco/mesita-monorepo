@@ -23,6 +23,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { NewLine } from "./credit-line-request.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable.
  *  MESITA-6354 took US$100,000 out; MESITA-6750 (Pato, MESITA-6702) put it
@@ -59,10 +60,14 @@ export type CreditLineErrorCode =
   | "currency_mismatch"
   | "note_required"
   | "bad_amount"
+  | "commerce_account_terminated"
   | "bad_request"
   | "not_found";
 
 /** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
+/** The sentence of commerce_account_terminated, for the owner and for staff. */
+export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated";
+
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
   // MESITA-5577: the Credit Account is not signed at the current terms version.
@@ -95,6 +100,8 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   currency_mismatch: { status: 409, retryable: false },
   note_required: { status: 400, retryable: false },
   bad_amount: { status: 400, retryable: false },
+  // MESITA-7123: the line's (or the place's) Commerce account is terminated.
+  commerce_account_terminated: { status: 409, retryable: false },
   bad_request: { status: 400, retryable: false },
   not_found: { status: 404, retryable: false },
 };
@@ -202,12 +209,13 @@ function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
   };
 }
 
-/** The place's newest unread decision in this livemode, or null. Rejects
+/** The newest unread decision of the place's open Commerce account in this
+ *  livemode, or null. Rejects
  *  when the read fails (the caller answers null: no dot, no notice). */
 export async function readUnreadDecision(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<CreditDecisionNotice | null> {
   const { data, error } = await admin.from("place_credit_lines")
-    .select("id, status, fx_source, usd_cents, local_cents, currency, decision_note, decided_at, ended_at, decision_seen_at")
-    .eq("place_id", placeId).eq("livemode", livemode)
+    .select(`id, status, fx_source, usd_cents, local_cents, currency, decision_note, decided_at, ended_at, decision_seen_at, ${OPEN_ACCOUNT}`)
+    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
     .in("status", [...DECIDED]).in("fx_source", ["ecb", "identity"])
     .is("decision_seen_at", null).is("ended_at", null)
     .order("decided_at", { ascending: false }).order("id", { ascending: false })

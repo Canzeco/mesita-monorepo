@@ -15,6 +15,7 @@ import { lineViews } from "./credit-lines-views.ts";
 import { readCreditTerms, readFeeTerms, type SizeHistoryLine } from "./credit-lines-catalog.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** Stores one request (MESITA-6751: no signature); `isOwner` is canManage(access.role), decided by the door. */
 export async function sendCreditLineRequest(
@@ -77,18 +78,19 @@ export async function sendCreditLineRequest(
     // MESITA-6751: a request waiting for Mesita, or an approved line waiting
     // for the owner (approved, not accepted, not ended); the pending one first.
     pending: async () => {
-      const { data, error } = await admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
-        .eq("place_id", placeId).eq("livemode", livemode)
+      const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
+        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
         .or("status.eq.pending,and(status.eq.approved,accepted_at.is.null,ended_at.is.null)")
         .order("signed_at", { ascending: false }).limit(5);
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
       const rows = (data ?? []) as CreditLineRow[];
       return rows.find((r) => r.status === "pending") ?? rows[0] ?? null;
     },
-    // MESITA-5686: what opens the next size, read in this livemode.
+    // MESITA-5686: what opens the next size, read in this livemode. A new
+    // Commerce account starts again at the first size (MESITA-7123).
     approvedLines: async () => {
-      const { data, error } = await admin.from("place_credit_lines").select("usd_cents, status, fx_source, accepted_at")
-        .eq("place_id", placeId).eq("livemode", livemode).eq("status", "approved");
+      const { data, error } = await admin.from("place_credit_lines").select(`usd_cents, status, fx_source, accepted_at, ${OPEN_ACCOUNT}`)
+        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "approved");
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
       return (data ?? []) as SizeHistoryLine[];
     },

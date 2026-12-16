@@ -182,9 +182,9 @@ update public.places set business_status = 'CLOSED_PERMANENTLY' where id = pg_te
 select is(pg_temp.open(pg_temp.p1()), 'not_operating', 'Google says closed: no new account');
 update public.places set business_status = null where id = pg_temp.p1();
 select is(pg_temp.open(pg_temp.p1()), 'not_operating', 'Google says nothing: no new account');
-update public.places set business_status = 'OPERATIONAL', closed_at = now() where id = pg_temp.p1();
+update public.places set business_status = 'OPERATIONAL', closed_at = now(), closed_by = pg_temp.staff(), closed_note = 'closed' where id = pg_temp.p1();
 select is(pg_temp.open(pg_temp.p1()), 'place_closed', 'a place Mesita closed: no new account');
-update public.places set closed_at = null where id = pg_temp.p1();
+update public.places set closed_at = null, closed_by = null, closed_note = null where id = pg_temp.p1();
 select is(pg_temp.open(pg_temp.p1(), ' '), 'note_required', 'staff say why');
 select is(pg_temp.open(pg_temp.p1()), '2', 'settled and operating: account 2 opens');
 
