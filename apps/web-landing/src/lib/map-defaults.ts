@@ -112,7 +112,7 @@ export const MAP_MINIMAL_STYLES = [
 // selected pin is purple at the same r 7 (MESITA-4014).
 // The visible circle sits in a 44px pad so the hit box is a finger, not
 // the painted disk. Cursor stays default — never the pointing hand.
-const MAP_PLACE_PIN_RADIUS = 7;
+export const MAP_PLACE_PIN_RADIUS = 7;
 // Premier (amber) is this same radius (MESITA-5001, Pato: "red dot must be
 // same size as black dot or purple dot or blue dot"). It was r 9.
 // The selected (purple) pin is the plain pin's size, like the blue dot
@@ -121,14 +121,8 @@ const MAP_PLACE_PIN_RADIUS = 7;
 export const MAP_PIN_HIT_SIZE = 44;
 export const MAP_PIN_CURSOR = "default";
 export const MAP_PIN_STROKE_WEIGHT = 1.25;
-// ONE RING (Pato, MESITA-3998: "keep the same white borders in blue and
-// purple dots … those little aesthetic asymmetries look ugly"): the
-// selected pin's white ring is the you-are-here dot's, not a thicker one
-// (3 until then); the selected pin reads by colour and size.
-export const MAP_SELECTED_PIN_STROKE_WEIGHT = MAP_PIN_STROKE_WEIGHT;
-
 /** SVG for the Search pin: near-invisible full pad + the coloured disk.
- *  Boost's ⚡ badge is gone (MESITA-2925): Premier is the amber disk alone. */
+ *  Boost's ⚡ badge is gone (MESITA-2925): the disk's colour says it alone. */
 function mapPinSvg(
   fillColor: string,
   strokeColor: string,
@@ -149,7 +143,7 @@ function mapPinSvg(
  *  something here, zoom in". Not a hit target, so the pad is the disk. */
 // A black dot is r 3: MESITA-3994 set 3.5 (between the first 2.5 and
 // MESITA-3992's 4.5), and MESITA-4231 took half a pixel more off (Pato: "just
-// a bit smaller"). An amber Premier dot is this same r 3 (MESITA-5001); it was 4.5.
+// a bit smaller"). A red dot is this same r 3 (MESITA-5001); it was 4.5.
 export const MAP_DOT_RADIUS = 3;
 export const MAP_DOT_SIZE = 12;
 
@@ -186,51 +180,25 @@ export function mapPinIcon(
   };
 }
 
-// Search pins — same hexes as the results-row dots. THE LAW (Pato,
-// 2026-10-12, MESITA-2158; 2026-10-18, MESITA-2316):
+// Search pins. THREE COLOURS AT MOST (Pato, 2026-12-16, MESITA-7136), the
+// phone's:
 //
-//   amber   Mesita Premier Places  — a paid tier, `boost_tier` 1 or 2
-//   black   everything else         — a Mesita place that is not Premier
-//                                     and a Google row alike
+//   red     a place that is Premier (`boost_tier` 1 or 2) or sells credits
+//   black   every other Mesita place
+//   blue    the guest's own location, never a place
 //
-// The paint IS the set law, not a second opinion about it:
-//
-//   Google Places ⊃ Mesita Places ⊃ Mesita Premier Places
-//
-// Amber is Premier (Pato, MESITA-2925: "Kill Select and Boosted. Just
-// Premier"). It was the operator's Selected mark (MESITA-2707), an Enrich
-// run before that; enrichment paints nothing on the map. The brand-ink
-// middle tone is gone (MESITA-2316).
-//
-// Blue is the guest's current location and is never a place pin.
-//
-// BLACK, AMBER, PURPLE, BLUE (Pato, MESITA-3992: "the non-premier places must
-// be black dots. the selected place must be purple. the premier are the red
-// dots. location is blue"): every place that is not Premier is black (it
-// was a neutral grey, MESITA-2469), pins and dots alike.
-// PREMIER YELLOW (Pato, 2026-11-28, MESITA-5154: "premier places in the map
-// must be yellow, not red"; its red selected pin is purple again, below):
-// Premier is yellow. A STRONG yellow (MESITA-5156, Pato:
-// "premier must have a stronger yellow in the map"): the pill's soft gold
-// #E9C46A read as beige on the map's light tiles.
-// AMBER, NOT YELLOW (Pato, 2026-11-30, MESITA-5261: "the yellow of premier must
-// be more visible here. make the yellow kinda orange"): #FFC700 washed out on
-// the light map.
-export const MAP_PREMIER_PIN_COLOR = "#FF9F00";
+// The selected pin keeps its colour and grows; it was purple, a fourth
+// colour (MESITA-3992 to MESITA-5261, when Premier was amber).
+export const MAP_RED_PIN_COLOR = "#da3743";
 export const MAP_PLACE_PIN_COLOR = "#111111";
 // iOS systemBlue: the one blue on the screen, and it means "you"
 // (MESITA-2469).
 export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";
 
 // Every place pin rings WHITE, so a black disk reads on the map (it rang
-// dark on grey, MESITA-2482). A SELECTED pin changes colour (Pato,
-// MESITA-2488): PURPLE fill, same size, the same white ring, so it reads
-// against both the gold and the black. Purple again since 2026-11-29 (Pato:
-// "the selected place must be purple to avoid confusions, with
-// reservations's red color"); red under MESITA-5154 read as the Reserve button. The
-// blue you-are-here dot keeps a white ring (iOS).
-export const MAP_SELECTED_PIN_COLOR = "#7c3aed";
-export const MAP_SELECTED_PIN_STROKE_COLOR = "#ffffff";
+// dark on grey, MESITA-2482), the selected one and the blue dot included.
+/** The selected pin's disk (the phone's 22 pt); the others' is MAP_PLACE_PIN_RADIUS. */
+export const MAP_SELECTED_PIN_RADIUS = 10;
 export const MAP_PIN_STROKE_COLOR = "#ffffff";
 export const MAP_USER_LOCATION_STROKE_COLOR = "#ffffff";
 

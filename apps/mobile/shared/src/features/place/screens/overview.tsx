@@ -150,19 +150,24 @@ function Location({ place, distance }: { place: PlaceDetail; distance: number | 
           its own mark (location-hours.tsx, MESITA-2688). */}
       {hasCoords ? (
         <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => openLink(maps)} style={styles.mapBox}>
-          <MapView
-            provider={PROVIDER_GOOGLE}
-            style={styles.map}
-            customMapStyle={searchMapStyle}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            pointerEvents="none"
-            initialCamera={{ center: { latitude: place.lat as number, longitude: place.lng as number }, zoom: 16, heading: 0, pitch: 0 }}
-          >
-            <Marker coordinate={{ latitude: place.lat as number, longitude: place.lng as number }} />
-          </MapView>
+          {/* THE TOUCHES ARE OFF HERE, NEVER ON THE MAP ITSELF (MESITA-7136): iOS
+              reuses a closed map view for the next map, and react-native-maps
+              hands it over with its touches still off, so Search's map would
+              not move after a place was opened. */}
+          <View pointerEvents="none" style={styles.map}>
+            <MapView
+              provider={PROVIDER_GOOGLE}
+              style={styles.map}
+              customMapStyle={searchMapStyle}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              initialCamera={{ center: { latitude: place.lat as number, longitude: place.lng as number }, zoom: 16, heading: 0, pitch: 0 }}
+            >
+              <Marker coordinate={{ latitude: place.lat as number, longitude: place.lng as number }} />
+            </MapView>
+          </View>
         </Pressable>
       ) : null}
       {place.address ? <Text role="prose">{place.address}</Text> : null}

@@ -119,7 +119,7 @@ export function SearchMapCanvas({
           position={{ lat: dot.lat, lng: dot.lng }}
           icon={dotIcon(dot.premier)}
           clickable={false}
-          zIndex={dot.premier ? Z.premierDot : Z.dot}
+          zIndex={dot.premier ? Z.redDot : Z.dot}
           optimized={false}
           cursor={MAP_PIN_CURSOR}
         />
