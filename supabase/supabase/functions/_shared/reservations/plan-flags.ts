@@ -2,10 +2,9 @@
 // "No reservations left" notice or the Pro offer, so it never blocks or
 // upsells a guest the server would treat differently:
 //
-//   cap_lifted   always false: the admin switch that lifted the cap is
-//                retired (MESITA-6329). Kept on the wire so shipped phone
-//                builds, which need the field to trust the flags, still read
-//                them.
+//   cap_lifted   nothing caps this guest: the monthly limit is switched off
+//                on Admin › System › Limits (MESITA-7158). Phone builds then
+//                show no count and block nothing.
 //   cap_override the guest has an operator cap (readCapOverride, exactly
 //                what monthlyReservationCap enforces), so Pro would not
 //                change their cap and must not be offered.
@@ -28,6 +27,7 @@ type PlanFlags = {
  *  leaves them out of its reply and the web form fails open. */
 export function planFlags(
   row: { reservation_cap_override?: unknown } | null | undefined,
+  cap: number | null,
   reservationsConfig: unknown,
   configReadFailed = false,
 ): PlanFlags | null {
@@ -36,7 +36,7 @@ export function planFlags(
     testCall?: { enabled?: unknown };
   } | null | undefined;
   return {
-    cap_lifted: false,
+    cap_lifted: cap === null,
     cap_override: readCapOverride(row?.reservation_cap_override) !== null,
     // Both testing modes set enabled; Production turns it off.
     test_call: cfg?.testCall?.enabled === true,

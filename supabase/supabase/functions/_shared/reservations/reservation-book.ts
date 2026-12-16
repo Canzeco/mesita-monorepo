@@ -38,10 +38,8 @@ import {
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
 } from "./reservation-cap.ts";
-import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } from "../consumers/guest-plan.ts";
 import { runInBackground } from "../core/background.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import type { CreateInput } from "./reservation-book-input.ts";
 import { giveBackDailyCreate, takeDailyCreate } from "./reservation-book-daily.ts";
 import { type CappedInsertArgs, type CappedInsertResult, madeTicket, type TicketRow } from "./reservation-book-capped.ts";
@@ -174,7 +172,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
 
   const { data: consumerRow, error: consumerErr } = await admin
     .from("consumers")
-    .select(`deleted_at, ${PLAN_COLUMNS}`)
+    .select("deleted_at, reservation_cap_override")
     .eq("id", consumerId)
     .maybeSingle();
   if (consumerErr) return json({ ok: false, error: consumerErr.message }, 500);
@@ -207,10 +205,9 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   }
 
   // ── Monthly reservation cap (_shared/reservations/reservation-cap.ts) ────────────────
-  // Each reservation is a metered call. The cap is the guest's plan's, or the
-  // one an operator set for them (MESITA-2555). It always applies: the admin
-  // switch that lifted it is retired (MESITA-6329); test bookings stay out of
-  // the count instead.
+  // Each reservation is a metered call. The cap is Admin › System › Limits'
+  // number, or the one an operator set for this guest (MESITA-2555). Every
+  // request of the month counts; test bookings stay out of the count.
   const { data: settingsRow } = await admin
     .from("app_config")
     .select("reservations_config")
@@ -221,31 +218,20 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // and wears Admin's Test chip.
   const isTest = bookedInTestMode(settingsRow?.reservations_config);
 
-  // Pro is paid by subscription (MESITA-3870, _shared/consumers/guest-plan.ts): a
-  // paid period that ran out is read back from Stripe once before the
-  // plan's cap applies, so a renewal Stripe already charged never blocks.
-  const livemode = boostLivemode();
-  let planRow = consumerRow as PlanRow | null;
-  const stripeKey = boostStripeKey();
-  if (stripeKey && needsRefresh(planRow, Date.now(), livemode)) {
-    try {
-      planRow = await syncPlan(admin, stripeClient(stripeKey), consumerId, String(planRow!.plan_stripe_subscription), livemode);
-    } catch (err) {
-      console.error("[consumer-reservation-create] plan_sync_failed", JSON.stringify({ consumer_id: consumerId, error: String(err) }));
-    }
+  let cap: number | null;
+  try {
+    cap = await monthlyReservationCap(admin, consumerRow);
+  } catch (err) {
+    console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "cap_unread", error: String(err) }));
+    return json({ ok: false, error: "Couldn't make the reservation. Try again." }, 500);
   }
-  const cap = monthlyReservationCap({
-    plan: effectivePlan(planRow, Date.now(), livemode),
-    reservation_cap_override: planRow?.reservation_cap_override,
-  });
   // The guest's month is Mexico City's (MESITA-3626): the cap is the
   // guest's, not a place's.
   const monthStart = zoneMonthStart(new Date(), DEFAULT_ZONE);
   const liveSince = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
 
   // ── Daily creates (MESITA-6606) ─────────────────────────────────────────
-  // Every create rings a place on a paid call at once, and a cancelled
-  // ticket gives its monthly slot back (MESITA-3958). One slot of
+  // Every create rings a place on a paid call at once. One slot of
   // reservation_creates_per_guest_day is taken here, just before the
   // insert, and kept whatever the ticket does later.
   const daily = await takeDailyCreate(admin, consumerId, requestId);
