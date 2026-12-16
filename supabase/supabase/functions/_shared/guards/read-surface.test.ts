@@ -147,6 +147,9 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
+  // Mesita Line (MESITA-7188): the calling guest's own live tables, read for
+  // the phone agent; remapped by fromPlaceIdRow, error thrown.
+  "_shared/reservations/guest-line.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {
@@ -244,6 +247,10 @@ const CONSUMER_READ_ALLOWLIST = [
   // chose to show their profile to the places they bid to. Read-only, error
   // logged (a failed read shows "Private guest").
   "_shared/wallet/bids.ts",
+  // Mesita Line (MESITA-7188): which account a caller id is — id, first and
+  // last name and saved phone of live accounts on that number. Read-only,
+  // error thrown (the call then reaches no guest tool).
+  "_shared/reservations/guest-line.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).
