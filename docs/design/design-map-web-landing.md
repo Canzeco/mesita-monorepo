@@ -22,7 +22,7 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
 
 `.guest-web` sits on the side bar, the bottom bar, the phone header, the place slot (`RightColumn`) and each guest page's own wrapper, never on the shell root.
 
-**The wine menus.** Every guest web menu is wine `#940543` (`--brand-pink-800`) with white words: the phone header and the bottom bar below `lg`, the side bar from `lg`. Each writes the colour as `bg-[#940543]` on itself; there is no shared class. The browser's `theme-color` on every guest page is the same wine (`GUEST_PINK` in `components/guest/chrome.ts`), and `html:has([data-guest-shell])` paints the page root wine so an overscroll bounce shows wine, never white. The phone app's bar stays white; on the web the menus are wine (Pato, 2026-12-14).
+**The wine menus.** Every guest web menu is wine `#940543` (`--brand-pink-800`) with white words: the phone header and the bottom bar below `lg`, the side bar from `lg`. Each writes the colour as `bg-[#940543]` on itself; there is no shared class. The browser's `theme-color` on every guest page is white (`GUEST_THEME_COLOR` in `components/guest/chrome.ts`, MESITA-7155), and `html:has([data-guest-shell])` paints the page root wine so an overscroll bounce shows wine, never white. The phone app's bar stays white; on the web the menus are wine (Pato, 2026-12-14).
 
 ## The guest frame
 
