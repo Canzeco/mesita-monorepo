@@ -11,8 +11,8 @@ function businessBaseUrl(): string {
 }
 
 /** The place page lives in the Business app (MESITA-3104): staff open
- *  Reviews, Preview, Premier and Internal there. */
-type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settings" | "admin";
+ *  Reviews, Preview, Premier and Internal there, and a report's ticket. */
+type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settings" | "admin" | "visits" | "vouchers";
 
 /** A Business app place view's address; the app's address always resolves. */
 export function businessPlaceHref(placeId: string, view: BusinessPlaceView): string {
