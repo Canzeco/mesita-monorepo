@@ -8,7 +8,7 @@ Three voice agents (`elevenlabs/fleet.json`), all introducing themselves as "Mes
 
 - **a1** calls the place: book a table, move it, release it or tell the place about a cancel.
 - **a2** calls the guest: the news when the guest asked for a call, the place's counter-offer, an optional reminder.
-- **a3** answers calls to Mesita's line, from guests and from places: cancel, change, ask about a booking.
+- **a3** answers calls to Mesita's line, from places only and only from the number Mesita has saved for them: cancel, change, ask about a booking.
 
 The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
 
@@ -23,8 +23,8 @@ The server stores `reservations.status` as one of six values: `pending`, `confir
 | Confirmed | Green | no | The place said yes and the time is still ahead (or less than four hours past). |
 | Completed | Green | yes | Four hours after a confirmed table's time. |
 | Declined | Red | yes | The place said no (`declined`). |
-| Cancelled | Grey | yes | The guest cancelled (app or by phone), or the place called to cancel (`cancelled_by = business`; the note says so). |
-| Expired | Grey | yes | Every other end: every try rang out (`unreachable`, the note says the place did not answer); an unclear call, a wrong number, an outage, offers nobody picked, a failed move (`unresolved`); or a pending table whose time came. |
+| Cancelled | Grey | yes | The guest cancelled (in the app, or on a call from a2), the place called to cancel (`cancelled_by = business`), or the place never answered Mesita's calls (`unreachable`). The note says which. |
+| Expired | Grey | yes | Every other end: an unclear call, a wrong number, an outage, offers nobody picked, a failed move (`unresolved`); or a pending table whose time came. |
 
 Two moves come from the clock alone: a pending ticket past its time (or past an open counter-offer's deadline, when that is later) reads Expired, and a confirmed one reads Completed four hours after its time (`PASSED_GRACE_MS`). Neither needs a write. "Needs an answer" is never a status of its own: a counter-offer keeps the ticket Pending and a place's proposed change keeps it Confirmed, and the note under the status asks the guest.
 
@@ -37,13 +37,13 @@ flowchart TB
   CALLING -->|"place says yes"| CONFIRMED["CONFIRMED"]
   PENDING -->|"guest picks an offered time"| CONFIRMED
   CALLING -->|"place says no"| DECLINED["DECLINED"]
-  CALLING -->|"tries run out, unclear call, wrong number, outage, failed move"| EXPIRED["EXPIRED"]
+  CALLING -->|"unclear call, wrong number, outage, failed move"| EXPIRED["EXPIRED"]
   PENDING -->|"nobody picks in time, or its time came"| EXPIRED
   CONFIRMED -->|"guest reschedules: the old table holds until the place agrees"| PENDING
   CONFIRMED -->|"place asks a change: accept or keep"| CONFIRMED
   CONFIRMED -->|"4 h after its time"| COMPLETED["COMPLETED"]
   PENDING -->|"guest cancels"| CANCELLED["CANCELLED"]
-  CALLING -->|"guest cancels"| CANCELLED
+  CALLING -->|"guest cancels, or the last call goes unanswered"| CANCELLED
   CONFIRMED -->|"guest cancels, or the place calls to cancel"| CANCELLED
 ```
 

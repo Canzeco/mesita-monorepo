@@ -25,12 +25,13 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { placeOutboundCall, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
+import type { RetryConfig } from "./reservations-config.ts";
 import { atOrAfterOpening, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { beforeTable } from "./call-outcome-booking.ts";
 import { hadUnreadCall, unreadCallNote } from "./call-result.ts";
 import { readReservable } from "./place-reservable.ts";
 import { classifyPlacementFailure, outageRetryAt } from "./reservation-run.ts";
-import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
+import { callLengthOverride, legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import { owedNotice, type ReservationAttempt, type ReservationPatch } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
@@ -60,10 +61,10 @@ function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
 export async function runIntents(input: {
   admin: SupabaseClient;
   reservationId: string;
+  /** How many calls this round gets (callsAllowed). */
   attemptsPlanned: number;
-  /** retry.expireBeforeMinutes: from try 3 on, a next try is parked only
-   *  when it rings before this lead ahead of the table (MESITA-5640). */
-  expireBeforeMinutes: number;
+  /** Admin › Configurations › Reservations, read at this wake. */
+  retry: RetryConfig;
   /** Attempts already burned by earlier runs — this run resumes after them. */
   attemptsDone: number;
   /** Log carried across runs so the ticket keeps its full history. */
@@ -122,7 +123,7 @@ export async function runIntents(input: {
   });
   const end = (d: DeadEnd, reason: string, extra: Record<string, unknown> = {}) =>
     endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra }, guest());
-  const lead = input.expireBeforeMinutes;
+  const lead = input.retry.expireBeforeMinutes;
   // Tries that rang or were placed, for the end note (MESITA-5640).
   let made = input.attemptsDone;
   try {
@@ -207,12 +208,13 @@ export async function runIntents(input: {
       const meter = await bumpPlaceCalls(admin, input.projectId, input.placeTz);
       if (meter !== null && meter > input.placeCallCap) {
         attempts.pop(); // never rang — the entry must not count
-        // Six hours on, or 30 minutes after the place next opens when it is
+        // Six hours on, or the minutes after the place next opens when it is
         // closed by then.
-        const held = atOrAfterOpening(input.placeHours, input.placeTz, new Date(Date.now() + 6 * 3600_000));
+        const after = input.retry.afterOpeningMinutes;
+        const held = atOrAfterOpening(input.placeHours, input.placeTz, new Date(Date.now() + 6 * 3600_000), after);
         const paced = {
           at: held.at,
-          reason: held.open === "closed" ? "next call 30 min after it opens" : "next call in 6 h",
+          reason: held.open === "closed" ? `next call ${after} min after it opens` : "next call in 6 h",
         };
         // A held try past the give-up line is not parked (MESITA-5851).
         if (!tryInTime(paced.at, input.reservedAtIso, n - 1, lead)) {
@@ -238,6 +240,7 @@ export async function runIntents(input: {
       }
 
       const call = await placeOutboundCall(key, {
+        maxDurationSecs: callLengthOverride(legVars.maxCallMinutes),
         agentId: input.bookerAgentId,
         agentPhoneNumberId: lines.placeLineId,
         toNumber: input.businessNumber,
@@ -288,7 +291,7 @@ export async function runIntents(input: {
         entry.result = `placement failed: ${call.error}`.slice(0, 160);
         closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
         if (n < attemptsPlanned) {
-          const next = nextAttemptAt(input.placeHours, input.placeTz, n);
+          const next = nextAttemptAt(input.placeHours, input.placeTz, input.retry);
           if (!tryInTime(next.at, input.reservedAtIso, n, lead)) {
             await end("expired", `intent ${n} failed and ${lateTryNote(next.at, input.reservedAtIso, lead)}`);
             return;
@@ -316,7 +319,7 @@ export async function runIntents(input: {
         entry.result = "unknown";
         closeAtPlacement(entry, `intent ${n}: placed without a conversation id`);
         console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
-        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz, n) : null;
+        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz, input.retry) : null;
         if (next && tryInTime(next.at, input.reservedAtIso, n, lead)) {
           await record({
             attempts,

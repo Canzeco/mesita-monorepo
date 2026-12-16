@@ -12,12 +12,12 @@ stateDiagram-v2
   Pending --> Confirmed: the guest picks an offered time
   Calling --> Confirmed: the place says yes
   Calling --> Declined: the place says no
-  Calling --> Expired: every try failed
+  Calling --> Expired: no clear answer, or a wrong number
   Pending --> Expired: nobody picks, or its time came
   Confirmed --> Pending: the guest asks for another time
   Confirmed --> Completed: 4 hours after its time
   Pending --> Cancelled: the guest cancels
-  Calling --> Cancelled: the guest cancels
+  Calling --> Cancelled: the guest cancels, or the last call goes unanswered
   Confirmed --> Cancelled: the guest or the place cancels
   Completed --> [*]
   Declined --> [*]

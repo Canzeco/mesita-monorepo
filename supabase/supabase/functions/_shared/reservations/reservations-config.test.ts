@@ -28,7 +28,7 @@ Deno.test("the admin page's RETRY_SEED and RETRY_BOUNDS equal the functions' own
   const src = await Deno.readTextFile(ADMIN_CATALOG);
   assertEquals(numbersIn(src, "RETRY_SEED"), { ...RETRY_SEED });
 
-  // Bounds are two { min, max } objects, read in the order they are written.
+  // Bounds are { min, max } objects, read in the order they are written.
   const start = src.search(/export const RETRY_BOUNDS\b[^=]*=\s*\{/);
   assert(start >= 0, "RETRY_BOUNDS not found in the admin catalog.ts");
   const block = src.slice(start, src.indexOf(";", start));
@@ -36,8 +36,5 @@ Deno.test("the admin page's RETRY_SEED and RETRY_BOUNDS equal the functions' own
     [...block.matchAll(/(\w+):\s*\{\s*min:\s*(-?\d+),\s*max:\s*(-?\d+)\s*\}/g)]
       .map((m) => [m[1], { min: Number(m[2]), max: Number(m[3]) }]),
   );
-  assertEquals(bounds, {
-    maxAttempts: { ...RETRY_BOUNDS.maxAttempts },
-    expireBeforeMinutes: { ...RETRY_BOUNDS.expireBeforeMinutes },
-  });
+  assertEquals(bounds, structuredClone(RETRY_BOUNDS) as typeof bounds);
 });

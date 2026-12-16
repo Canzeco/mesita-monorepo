@@ -189,6 +189,8 @@
       "noMatch": "Nenhum lugar corresponde a “{{query}}”",
       "notOn": "Fora do",
       "notSold": "Não é vendido aqui",
+      "tip": "Compre créditos antes de pagar a conta para ganhar um bônus.",
+      "tipWord": "Dica:",
       "nearYou": "Perto de você",
       "credits": "{{amount}} em créditos"
     },
@@ -1518,8 +1520,8 @@
       "unfavorite": "Remover {{place}} dos favoritos",
       "reserveAt": "Reservar em {{place}}",
       "wordsAt": "{{words}} em {{place}}",
-      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la.",
-      "tableAt": "{{label}} em {{place}}, {{when}}. Altere ou cancele.",
+      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre o ticket dela.",
+      "tableAt": "{{label}} em {{place}}, {{when}}. Abre o ticket dela.",
       "directions": "Como chegar no Google Maps",
       "reserveFrom_one": "Reservar uma mesa: {{count}} horário, a partir de {{day}} {{time}}",
       "reserveFrom_other": "Reservar uma mesa: {{count}} horários, a partir de {{day}} {{time}}"
@@ -1870,44 +1872,6 @@
       "credits": "Seus créditos chegam na hora",
       "creditsLine": "Seu dinheiro mais o extra, para gastar lá. Se nenhum lugar aceitar, você não paga nada.",
       "gotIt": "Entendi"
-    }
-  },
-  "guest": {
-    "search": {
-      "cities": {
-        "button": "Cidades",
-        "title": "Ir para uma cidade",
-        "hint": "Um atalho: o mapa voa até lá.",
-        "na": "América do Norte",
-        "eu": "Europa",
-        "us": "Estados Unidos",
-        "ca": "Canadá",
-        "mx": "México",
-        "af": "África",
-        "as": "Ásia",
-        "gb": "Reino Unido",
-        "fr": "França",
-        "it": "Itália",
-        "de": "Alemanha",
-        "es": "Espanha",
-        "nl": "Países Baixos",
-        "ch": "Suíça",
-        "ie": "Irlanda",
-        "tr": "Turquia",
-        "pl": "Polônia",
-        "pt": "Portugal",
-        "ng": "Nigéria",
-        "za": "África do Sul",
-        "eg": "Egito",
-        "ke": "Quênia",
-        "ma": "Marrocos",
-        "jp": "Japão",
-        "sg": "Singapura",
-        "in": "Índia",
-        "kr": "Coreia do Sul",
-        "ae": "Emirados Árabes Unidos",
-        "id": "Indonésia"
-      }
     }
   },
   "create": {

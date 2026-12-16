@@ -1,6 +1,6 @@
 # The three agents
 
-Mesita has three ElevenLabs agents on one phone number: a1 calls places, a2 calls guests, a3 answers anyone who calls in. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
+Mesita has three ElevenLabs agents on one phone number: a1 calls places, a2 calls guests, a3 answers places that call in. Only three kinds of call exist: Mesita calls the place, the place calls Mesita, and Mesita calls the guest, in exceptional cases. A guest never needs to call: everything theirs is in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
 
 ## Who does what
 
@@ -8,17 +8,21 @@ Mesita has three ElevenLabs agents on one phone number: a1 calls places, a2 call
 | --- | --- | --- |
 | **a1** · `eleven-a1 (es-mx) · c2b outbound booker` | Mesita → place | `booking` (ask for a table) · `modification` (move a confirmed table) · `cancellation` (release a table) · `offer_release` (let go of the times the place offered) · `change_declined` (the guest kept the original table after the place asked to change it) · `offer_taken` (which offered time the guest took, under the name on the reservation, and that the other offered times can go) |
 | **a2** · `eleven-a2 (es-mx) · b2c outbound confirmer` | Mesita → guest | `confirmation` · `counter_offer` · `not_booked` (Mesita could not get the table) · `cancelled_by_venue` · `reminder` |
-| **a3** · `eleven-a3 (es-mx) · inbound · guests and restaurants` | anyone → Mesita | Takes the caller's daily slot, looks the number up, then serves the place lane, the guest lane, both, or the unknown lane ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md)) |
+| **a3** · `eleven-a3 (es-mx) · inbound · restaurants` | place → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then serves that place; any other number is told where to go ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md)) |
 
-a3's place lane keeps the tool names `a4_find_reservation`, `a4_cancel_reservation` and `a4_change_reservation` from a fourth agent that was merged into it; there is no a4.
+a3 keeps the tool names `a4_find_reservation`, `a4_cancel_reservation` and `a4_change_reservation` from a fourth agent that was merged into it; there is no a4.
 
 Each agent is one file in `supabase/supabase/functions/_shared/reservations/reservationist/` (`a1.ts`, `a2.ts`, `a3.ts`): its name, first message, short prompt, role lines and workflow graph. The call's facts (place, guest name, party, date, time, notes, the place notes, the reference code, the run token) ride as dynamic variables set by the engine, never in the prompt.
 
 ## a1, the booker
 
-a1 has no first message: it waits for the place to speak, then opens with «¡Hola, buenas! Le llamo de Mesita por una reservación a nombre de {guest}.» and asks for a person who takes reservations if a switchboard answers. It has no keypad: at a phone menu it stays quiet and waits for a person. It reports the result once, with `a1_report_outcome` (Edge Function `agent-booker-outcome-report`), before saying goodbye. The verdicts are `confirmed`, `counter_offer` (with each offered time as a structured option, at most five), `declined`, `unreachable` (a person answered but nobody who books), `machine` (a menu, a recording or a voicemail and no person) and `wrong_number`. On a notice (cancellation, offer release, change declined, offer taken) it reports only `machine`, and on `offer_taken` also `declined` when the time the guest took is no longer free.
+a1 has no first message: it waits for the place to speak, then opens with «¡Hola, buenas! Le llamo de Mesita por una reservación a nombre de {guest}.» and asks for a person who takes reservations if a switchboard answers. It has no keypad: at a phone menu it stays quiet and waits for a person. Every wait is bounded ([How a call sounds](how-a-call-sounds.md)). It reports the result once, with `a1_report_outcome` (Edge Function `agent-booker-outcome-report`), before saying goodbye. The verdicts are `confirmed`, `counter_offer` (with each offered time as a structured option, at most five), `declined`, `unreachable` (a person answered but nobody who books, or they asked a1 to hold and nobody came back), `machine` (a menu, a recording, a voicemail, hold music or a line where nobody speaks, and no person) and `wrong_number`. On a notice (cancellation, offer release, change declined, offer taken) it reports only `machine`, and on `offer_taken` also `declined` when the time the guest took is no longer free.
 
 An answered booking call that ends without a report is unread: the engine counts it as no answer and calls again ([How a call ends](how-a-call-ends.md)).
+
+### a1 leaves Mesita's number
+
+Before it hangs up on a table the place just gave, on offered times the place is holding, and on a notice that leaves a table standing (`change_declined`, `offer_taken`), a1 says, without being asked: «Para cambiar o cancelar esta mesa, llamen a Mesita al más uno, seis dos ocho, dos nueve seis, cero siete uno cero, desde este teléfono del restaurante.» The number is Mesita's own line, spelled from the one constant that also dials (`MESITA_LINE`, `MESITA_LINE_SPOKEN`). It asks for the restaurant's own phone because that is the only one a3 serves. It never gives the guest's number, and never says it has it.
 
 ### What a1 decides alone
 
@@ -44,10 +48,10 @@ A voicemail or a third person moves nothing: a2's tools fire only on an explicit
 
 ## Rules all three keep
 
-- Never give the guest's phone to the place, or anyone's number to anyone. Mesita relays in both directions; the place calls back the number a1 dialled from, which a3 answers.
+- Never give the guest's phone to the place, or anyone's number to anyone. Mesita relays in both directions, and the only number an agent may say is Mesita's own.
 - A table is booked and looked up by the name typed on the reservation. The 8-digit reference code is secondary and comes from the tools; nobody on the line has to know it.
 - A place changes its reservation phone or stops reservations in Business › Reservations, not on the phone.
-- Only the reservations of whoever is on the line; never confirm or deny anyone else's ([Who is calling](who-is-calling.md)).
+- Only the reservations of the place or guest on the line; never confirm or deny anyone else's ([Who is calling](who-is-calling.md)).
 - No money on the phone: no charges, refunds, balances, amounts or prices.
 
 ## What the agents know

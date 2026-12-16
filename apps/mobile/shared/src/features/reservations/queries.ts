@@ -6,7 +6,7 @@ import { useLiveConnected } from "@/lib/realtime";
 
 import { getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
 import { awaitingPlace } from "./notes";
-import { reservationStatus } from "./status";
+import { isOver, reservationStatus } from "./status";
 
 // THE READS (the web's MeLists useReservations, useLiveReservations and
 // useReservationById). Every key starts with "reservations", so the live
@@ -56,8 +56,8 @@ export function usePlaceTables(placeId: string) {
 /** A live table as a card or the place screen shows it. */
 export type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
 
-/** The guest's live table at each place (one per place, MESITA-3640), by
- *  place id: Home's cards wear it, the place screen draws its row. Signed
+/** The guest's live table at each place (one per place, MESITA-3640; the
+ *  soonest, were there ever two), never one that is over, by place id: Home's cards wear it, the place screen draws its row. Signed
  *  out, nothing. */
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
@@ -72,12 +72,24 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   return useMemo(() => {
     const byPlace = new Map<string, LiveTable>();
     for (const row of data ?? []) {
-      if (!row.placeId || byPlace.has(row.placeId)) continue;
+      if (!row.placeId) continue;
+      const first = byPlace.get(row.placeId);
+      if (first && Date.parse(first.when) <= Date.parse(row.when)) continue;
       const status = reservationStatus(row, dataUpdatedAt);
+      if (isOver(status.key)) continue;
       byPlace.set(row.placeId, { id: row.id, when: row.when, timezone: row.timezone, confirmed: status.key === "confirmed", label: status.label });
     }
     return byPlace;
   }, [data, dataUpdatedAt]);
+}
+
+/** WHERE A RESERVE BUTTON GOES (Pato, MESITA-7157): with a live table at the
+ *  place it is a shortcut to that table's ticket, else the Reserve page. */
+export function reserveHref(live: ReadonlyMap<string, LiveTable>, placeId: string) {
+  const table = live.get(placeId);
+  return table
+    ? { pathname: "/reservations/[id]" as const, params: { id: table.id } }
+    : { pathname: "/reserve/[placeId]" as const, params: { placeId } };
 }
 
 /** One reservation by id, read again every 10 s while it waits on the place

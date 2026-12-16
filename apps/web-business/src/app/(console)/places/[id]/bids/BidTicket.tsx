@@ -8,7 +8,7 @@
 // spend is tied to a payment, not to the purchase a bid made, so the figure
 // cannot be exact (decision on MESITA-6544).
 
-import { Line, RowModal } from "@/components/place-manage/RowModal";
+import { AccountLines, Line, RowModal } from "@/components/place-manage/RowModal";
 import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { when } from "@/lib/monitor";
@@ -67,6 +67,7 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
           ))}
         </ol>
       </section>
+      <AccountLines account={bid.account} />
     </RowModal>
   );
 }

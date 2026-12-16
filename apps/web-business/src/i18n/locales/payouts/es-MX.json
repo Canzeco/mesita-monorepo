@@ -8,5 +8,6 @@
   "yourBank": "Tu banco",
   "started": "Iniciado el {{date}}",
   "arrivesLower": "llega el {{date}}",
-  "arrivedLower": "llegó el {{date}}"
+  "arrivedLower": "llegó el {{date}}",
+  "incomplete": "Stripe no respondió por una de las cuentas de Stripe de este lugar, así que aquí faltan sus depósitos."
 }

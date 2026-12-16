@@ -7,6 +7,7 @@
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import type { MonitorPeriod } from "@/lib/monitor-period";
+import type { RowAccount } from "@/lib/row-account";
 
 // ── Bids (MESITA-6544) ──────────────────────────────────────────────────
 // Monitor › Bids over business-bid-list and business-bid-accept. Every
@@ -44,6 +45,8 @@ export type PlaceBid = {
   places_count: number;
   timeline: BidTimelineStep[];
   guest: BidGuest;
+  /** The Commerce account and the Stripe account it was sent on (MESITA-7160). */
+  account?: RowAccount | null;
 };
 
 export type PlaceBidCredit = { available_cents: number; limit_cents: number } | null;
@@ -60,6 +63,8 @@ export type PlaceBids = PlaceBidsLive & {
   history: PlaceBid[];
   next: BidCursor;
   stats: PlaceBidStats;
+  /** How many Commerce accounts the place has had (MESITA-7160). */
+  accounts?: number;
   /** MESITA-6771: the server's answer for this caller (owner or staff); null
    *  from a server that does not say yet. */
   can_accept: boolean | null;
@@ -89,6 +94,7 @@ export async function getBids(placeId: string, before: BidCursor = null, period?
       live: d.live ?? [],
       history: d.history ?? [],
       next: d.next ?? null,
+      accounts: d.accounts,
       can_accept: typeof d.can_accept === "boolean" ? d.can_accept : null,
       stats: d.stats ? { ...d.stats, ended: d.stats.ended ?? 0 } : { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 },
     },

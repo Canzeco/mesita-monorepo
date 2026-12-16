@@ -8,7 +8,7 @@ import { placeOutboundCall } from "../integrations/elevenlabs/elevenlabs.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import { classifyPlacementFailure, outageRetryAt } from "./reservation-run.ts";
-import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
+import { callLengthOverride, legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import type { ReservationAttempt } from "./reservation-shape.ts";
 import { failedEntry, openEntry } from "./call-log.ts";
 import { guardedRecord, OrphanedRunError, resolveLines } from "./call-leg-io.ts";
@@ -126,6 +126,7 @@ async function callGuest(input: {
     return;
   }
   const call = await placeOutboundCall(input.key, {
+    maxDurationSecs: callLengthOverride(input.legVars.maxCallMinutes),
     agentId: input.confirmerAgentId,
     agentPhoneNumberId: input.phoneNumberId,
     toNumber: input.consumerNumber,
@@ -273,6 +274,7 @@ export async function runReminder(input: {
       return;
     }
     const call = await placeOutboundCall(input.key, {
+      maxDurationSecs: callLengthOverride(input.legVars.maxCallMinutes),
       agentId: input.confirmerAgentId,
       agentPhoneNumberId: lines.guestLineId,
       toNumber: input.consumerNumber,
