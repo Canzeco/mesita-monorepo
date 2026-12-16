@@ -1,20 +1,23 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
-import { Image } from "expo-image";
+import { Stack } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HeaderButton } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
-import { useActiveLocation } from "@/features/discovery";
+import { useActiveLocation, useOpenAround } from "@/features/discovery";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space, text } from "@/theme";
 
 import { ask, sendProposal, type AskPlace, type AskProposal, type AskTurn } from "../api";
+import { BigPlace, PlaceRows } from "../components/memo-places";
+import { MemoStart } from "../components/memo-start";
 import { ProposalCard, type ProposalState } from "../components/proposal-card";
 
 type Line = {
@@ -44,25 +47,27 @@ const turnsOf = (lines: readonly Line[]): AskTurn[] =>
     ...(l.state.kind === "sent" ? [{ role: "user" as const, content: "(I tapped the button on that card. It was sent.)" }] : []),
   ]);
 
-/** Before the first question: three to tap. */
-function Examples({ disabled, onPick }: { disabled: boolean; onPick: (words: string) => void }) {
-  const t = useT();
-  return (["near", "table", "mine"] as const).map((key) => (
-    <Pressable key={key} accessibilityRole="button" disabled={disabled} onPress={() => onPick(t(`search.ask.try.${key}`))} style={({ pressed }) => [styles.example, pressed && pressedStyle]}>
-      <Text role="small">{t(`search.ask.try.${key}`)}</Text>
-    </Pressable>
-  ));
-}
+/** The quick replies after an answer with places. */
+const NEXT = ["other", "quiet", "closer"] as const;
 
 /** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
- *  and puts a table on a card; only the card's button sends it. */
-export function AskScreen({ onPlace, onReservation }: { onPlace: (id: string) => void; onReservation: (id: string) => void }) {
+ *  and puts a table on a card; only the card's button sends it. Its look is
+ *  the web's MemoPanel (MESITA-7184). */
+export function AskScreen({ onPlace, onReserve, onReservation }: {
+  onPlace: (id: string) => void;
+  onReserve: (id: string) => void;
+  onReservation: (id: string) => void;
+}) {
   const t = useT();
   const { location } = useActiveLocation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const near = useOpenAround();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Where the last question starts, and the thread's window on it.
+  const askedAt = useRef(0);
+  const seenHeight = useRef(0);
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
@@ -113,40 +118,65 @@ export function AskScreen({ onPlace, onReservation }: { onPlace: (id: string) =>
     }
   };
 
+  const startOver = () => {
+    leaving.current?.abort();
+    setLines([]);
+    setDraft("");
+    setWrong(null);
+    setWaiting(false);
+  };
+
+  /** An answer reads from its question down, so a tall card never pushes
+   *  Memo's words off the top; an error is at the foot. */
+  const follow = (height: number) => {
+    if (lines.length === 0 && !wrong) return;
+    const end = Math.max(0, height - seenHeight.current);
+    scroller.current?.scrollTo({ y: wrong ? end : Math.min(end, Math.max(0, askedAt.current - space.md)), animated: true });
+  };
+
+  const lastAsked = lines.findLast((l) => l.role === "user")?.id;
+  const answer = lines.at(-1);
+  // A table on a card is the next step itself: nothing else to tap.
+  const choices = !busy && !wrong && (answer?.places.length ?? 0) > 0 && !answer?.proposal;
+  const placeholder = t(lines.length > 0 ? "search.ask.more" : "search.ask.placeholder");
   const last = [...lines].reverse().find((l) => l.proposal)?.id;
   const under = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : insets.bottom;
   const ready = draft.trim().length >= 2 && !busy;
 
   return (
     <View style={[styles.page, { paddingBottom: under }]}>
+      <Stack.Screen options={{ headerRight: lines.length > 0 && !sending ? () => <HeaderButton icon="plus" label={t("search.ask.again")} onPress={startOver} /> : undefined }} />
       <ScrollView
         ref={scroller}
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.thread}
-        onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
+        onLayout={(e) => {
+          seenHeight.current = e.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_, height) => follow(height)}
       >
-        <Text role="note">{t("search.ask.hello")}</Text>
-        {lines.length === 0 ? <Examples disabled={busy} onPick={(words) => void send(words)} /> : null}
+        {lines.length === 0 ? <MemoStart near={near} disabled={busy} onPick={(words) => void send(words)} onOpen={onPlace} /> : null}
         {lines.map((l) =>
           l.role === "user" ? (
-            <View key={l.id} style={styles.mine}>
-              <Text role="note" tone="onInk">{l.content}</Text>
+            <View
+              key={l.id}
+              style={styles.mine}
+              onLayout={(e) => {
+                if (l.id === lastAsked) askedAt.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <Text>{l.content}</Text>
             </View>
           ) : (
             <View key={l.id} style={styles.answer}>
-              <Text role="note" selectable>{l.content}</Text>
-              {l.places.map((p) => (
-                <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name} onPress={() => onPlace(p.id)} style={({ pressed }) => [styles.place, pressed && pressedStyle]}>
-                  <Image source={p.photo} style={styles.photo} contentFit="cover" accessible={false} />
-                  <View style={styles.words}>
-                    <Text role="label" numberOfLines={1}>{p.name}</Text>
-                    {p.address ? <Text role="caption" tone="muted" numberOfLines={1}>{p.address}</Text> : null}
-                  </View>
-                  <Icon name="chevron-right" size={16} color={colors.muted} />
-                </Pressable>
-              ))}
+              <Text selectable>{l.content}</Text>
+              {/* With a table on its card, the places are only rows: one thing to tap. */}
+              {l.places[0] && !l.proposal ? (
+                <BigPlace place={l.places[0]} onOpen={() => onPlace(l.places[0].id)} onReserve={() => onReserve(l.places[0].id)} />
+              ) : null}
+              {l.places.length > (l.proposal ? 0 : 1) ? <PlaceRows places={l.proposal ? l.places : l.places.slice(1)} onOpen={onPlace} /> : null}
               {l.proposal ? <ProposalCard proposal={l.proposal} state={l.state} live={l.id === last} onSend={() => void confirm(l)} onOpen={onReservation} /> : null}
             </View>
           ),
@@ -158,29 +188,40 @@ export function AskScreen({ onPlace, onReservation }: { onPlace: (id: string) =>
         ) : null}
         {wrong ? <Text role="small" tone="danger" accessibilityRole="alert">{wrong}</Text> : null}
       </ScrollView>
+      {choices ? (
+        <View style={styles.next} testID="ask-next">
+          {NEXT.map((key) => (
+            <Pressable key={key} accessibilityRole="button" onPress={() => void send(t(`search.ask.next.${key}`))} style={({ pressed }) => [styles.choice, pressed && pressedStyle]}>
+              <Text role="label">{t(`search.ask.next.${key}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.composer}>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder={t("search.ask.placeholder")}
-          placeholderTextColor={colors.muted}
-          multiline
-          maxLength={1000}
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          style={styles.field}
-          testID="ask-field"
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("search.ask.send")}
-          accessibilityState={{ disabled: !ready, busy }}
-          disabled={!ready}
-          onPress={() => void send(draft)}
-          testID="ask-send"
-          style={({ pressed }) => [styles.send, !ready && { opacity: disabledOpacity }, pressed && pressedStyle]}
-        >
-          <Icon name="arrow-up" size={20} strokeWidth={2.25} color={colors.onInk} />
-        </Pressable>
+        <View style={styles.box}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={placeholder}
+            placeholderTextColor={colors.muted}
+            multiline
+            maxLength={1000}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            style={styles.field}
+            testID="ask-field"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("search.ask.send")}
+            accessibilityState={{ disabled: !ready, busy }}
+            disabled={!ready}
+            onPress={() => void send(draft)}
+            testID="ask-send"
+            style={({ pressed }) => [styles.send, !ready && { opacity: disabledOpacity }, pressed && pressedStyle]}
+          >
+            <Icon name="arrow-up" size={21} strokeWidth={2.25} color={colors.onInk} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -189,16 +230,15 @@ export function AskScreen({ onPlace, onReservation }: { onPlace: (id: string) =>
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   fill: { flex: 1 },
-  thread: { gap: space.lg, padding: space.lg },
-  example: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
-  mine: { alignSelf: "flex-end", maxWidth: "85%", paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.xl, backgroundColor: colors.ink },
-  answer: { gap: space.md },
-  place: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.sm, paddingRight: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  photo: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.bone },
-  words: { flex: 1, minWidth: 0 },
+  thread: { flexGrow: 1, gap: 20, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
+  mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: colors.fill },
+  answer: { gap: 20 },
   waiting: { alignSelf: "flex-start" },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  next: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md },
+  choice: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.ringRest },
+  composer: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
+  box: { flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingVertical: 6, paddingLeft: space.lg, paddingRight: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper, boxShadow: "0 2px 10px rgba(23, 23, 23, 0.06)" },
   // letterSpacing 0 on purpose: iOS reuses a text field's native view (MESITA-6335).
-  field: { flex: 1, minHeight: 44, maxHeight: 132, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, borderRadius: radius.xl, backgroundColor: colors.fill, color: colors.ink, fontSize: text.body.fontSize, letterSpacing: 0 },
-  send: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.ink },
+  field: { flex: 1, minHeight: 44, maxHeight: 132, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 12, color: colors.ink, fontSize: text.base.fontSize, letterSpacing: 0 },
+  send: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.wine },
 });

@@ -22,7 +22,7 @@
 `{ ok: true, greeting, answer, predictions: [], related: [], places, proposal }`
 
 - `answer`: Mesita's reply as plain text.
-- `places`: the places the answer names, at most 5, each `{ id, slug, name, address, photo, takes_reservations }`.
+- `places`: the places the answer names, at most 5, each `{ id, slug, name, address, photo, kind, hours, timezone, takes_reservations }`. `photo` is the owner's picture, else the cover; the app reads Open or Closed from `hours` and `timezone`, as on every card.
 - `proposal`: null, or the card to tap: `{ kind: "book" | "change" | "cancel", place_id, place_name, timezone, reserved_at, party_size, … }`, with `first_name`, `last_name` and `notes` to book and `reservation_id` to change or cancel (`ChatProposal` in `chat-tools.ts`).
 - `greeting`: the saved opener, or null.
 - `predictions` and `related` are always empty.
