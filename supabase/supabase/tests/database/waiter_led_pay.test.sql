@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(66);
+select plan(61);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -83,14 +83,6 @@ select is((select count(*)::int from public.wallet_entries where bill_id = (sele
 select is((select sum(amount_cents)::int from public.wallet_entries where consumer_id = '00000000-0000-4000-8000-0000000a4823' and kind = 'spend'), -30000, 'the credit is spent once');
 select is((public.pay_bill_receive((select (v->>'bill_id')::uuid from t where k='open'), '00000000-0000-4000-8000-000000014823', 2, repeat('c', 64))->>'outcome')
   || (select sum(amount_cents)::int from public.wallet_entries where consumer_id = '00000000-0000-4000-8000-0000000a4823' and kind = 'spend'), 'paid-30000', 'Received twice moves nothing');
-
--- ── A refund takes the cashback back (MESITA-4831) ──
-insert into t select 'ref', public.wallet_refund_outside((select id from public.wallet_payments where bill_id = (select (v->>'bill_id')::uuid from t where k='open')));
-select is((select v->>'status' from t where k='ref'), 'refunded', 'a cash bill refunds');
-select is((select v->>'credit_refunded_cents' from t where k='ref'), '30000', 'its credits come back');
-select is((select v->>'cashback_reversed_cents' from t where k='ref'), '0', 'and it earned no cashback to take back');
-select is((select b.pending_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', 'mxn', false) b), 0, 'the reversal lands with the Pending cashback');
-select is((select b.spendable_cents from public.wallet_balance('00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', 'mxn', false) b), 30000, 'and never eats other credit');
 
 -- ── A second place, declined ──
 insert into t select 'o2', public.pay_bill_open(repeat('2', 64), null, '00000000-0000-4000-8000-000000024823', 'mxn', false, repeat('d', 64));

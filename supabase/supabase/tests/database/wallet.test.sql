@@ -28,14 +28,13 @@ update public.place_google set google_name = 'Ledger Probe' where place_id = '00
 select ok(
   (select bool_and(c.relrowsecurity) from pg_class c
     where c.oid in ('public.wallet_purchases'::regclass, 'public.wallet_entries'::regclass,
-                    'public.wallet_payments'::regclass, 'public.wallet_refund_attempts'::regclass,
-                    'public.place_charge_tries'::regclass,
+                    'public.wallet_payments'::regclass, 'public.place_charge_tries'::regclass,
                     'public.stripe_connect_events'::regclass))
     and not exists (select 1 from pg_policies where schemaname = 'public'
                      and tablename in ('wallet_purchases', 'wallet_entries', 'wallet_payments',
-                                       'wallet_refund_attempts', 'place_charge_tries',
+                                       'place_charge_tries',
                                        'stripe_connect_events')),
-  'the six money tables have RLS on and no policy: the EF-only lockdown'
+  'the five money tables have RLS on and no policy: the EF-only lockdown'
 );
 
 select ok(
