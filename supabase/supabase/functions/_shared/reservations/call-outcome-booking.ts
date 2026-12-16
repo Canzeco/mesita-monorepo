@@ -1,7 +1,7 @@
 // The booking leg's decision (MESITA-3618): what one finished a1 call to the
 // place earns — a1's reported verdict, a platform kill, no answer, an unread
 // end — and whether a retry is still worth placing. decideLegOutcome
-// (reservation-call-outcome.ts) calls it for the book leg.
+// (call-outcome-decide.ts) calls it for the book leg.
 
 import { type RetryConfig, RETRY_SEED } from "./reservations-config.ts";
 import { lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";

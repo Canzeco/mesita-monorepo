@@ -16,7 +16,7 @@ The agents are config-as-code: every prompt, setting, tool, workflow, guardrail 
 | `a1.ts`, `a2.ts`, `a3.ts` | Each agent whole: name, first message, prompt, role lines, workflow |
 | `index.ts` | Each agent's knowledge (facts + role lines), `KB_VERSION`, the prompt hash and the spec hash |
 | `post-call-webhook.ts` | The webhook spec ([The post-call webhook](post-call-webhook.md)) |
-| `tests.ts` | The simulated calls ([Simulated calls](simulated-calls.md)) |
+| `tests.ts`, `tests-a3.ts` | The simulated calls ([Simulated calls](simulated-calls.md)); a3's live in `tests-a3.ts` and `tests.ts` spreads them back in place |
 | `sync/` | The sync: `run.ts` dispatches, `sync/modes/` has one file per mode |
 
 A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc is named with it (`a1-kb-v<N>`).

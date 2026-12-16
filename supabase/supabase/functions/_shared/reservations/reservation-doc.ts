@@ -90,7 +90,8 @@
 //
 // SPLIT (MESITA-7030): the row shape and patch keys are reservation-shape.ts,
 // validateReservationPatch is reservation-validate.ts, and the reads of the
-// two leg tables (withLegs, callsOfKind, failedCalls, …) are
+// two leg tables (withLegs, callsOfKind, failedCalls, and the sweeps'
+// callTicketIds and expiredChangeIds since MESITA-7205, …) are
 // reservation-legs-read.ts. Every read and write of the reservations table
 // stays here.
 
@@ -105,8 +106,6 @@ import { publishToPlace, publishToUser } from "../core/realtime.ts";
 import { runInBackground } from "../core/background.ts";
 import {
   CALL_FIELDS,
-  type CallKind,
-  type CallRow,
   type FlatGuard,
   matchGuards,
   MOVED_FIELDS,
@@ -118,7 +117,7 @@ import {
 } from "./reservation-split.ts";
 import type { ReservationPatch } from "./reservation-shape.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
-import { callsOfKind, withLegs } from "./reservation-legs-read.ts";
+import { callTicketIds, expiredChangeIds, withLegs } from "./reservation-legs-read.ts";
 
 export { type FlatGuard, ticketSelect } from "./reservation-split.ts";
 
@@ -164,17 +163,6 @@ export async function hasLiveWork(admin: SupabaseClient): Promise<boolean> {
     if (r.error) throw new Error(`live-work read failed: ${r.error.message}`);
   }
   return (calls.data ?? []).length + (pending.data ?? []).length + (changes.data ?? []).length > 0;
-}
-
-/** Open change proposals past their deadline: their tickets' ids. */
-async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
-  const { data, error } = await admin
-    .from("reservation_changes")
-    .select("reservation_id")
-    .eq("status", "proposed")
-    .lte("expires_at", nowIso);
-  if (error) throw new Error(`reservation_changes read failed: ${error.message}`);
-  return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
 }
 
 // ── writeReservation — THE write door (single-row) ─────────────────────────
@@ -441,28 +429,6 @@ async function ticketsAmong(
     out.push(...((data ?? []) as SweepRow[]));
   }
   return out;
-}
-
-/** Ids of the tickets whose `kind` call is in `statuses` (and, when given,
- *  has / lacks a conversation id). */
-async function callTicketIds(
-  admin: SupabaseClient,
-  kind: CallKind,
-  statuses: string[],
-  conv?: "null" | "not_null",
-): Promise<string[]> {
-  const ids: string[] = [];
-  // Paged: a bare read stops at the API's row cap and would hide the rest.
-  for (let from = 0;; from += 1000) {
-    let q = callsOfKind(admin, kind).in("status", statuses);
-    if (conv === "null") q = q.is("conversation_id", null);
-    if (conv === "not_null") q = q.not("conversation_id", "is", null);
-    const { data, error } = await q.order("reservation_id", { ascending: true }).range(from, from + 999);
-    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
-    ids.push(...(data ?? []).map((c) => String((c as unknown as CallRow).reservation_id)));
-    if ((data ?? []).length < 1000) break;
-  }
-  return ids;
 }
 
 /** Cron 0b: confirmed tables whose change nobody answered and that owe no
