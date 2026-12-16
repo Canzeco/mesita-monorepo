@@ -12,6 +12,7 @@ Lines are sized in US dollars but held in the place's own currency: the local am
 
 - [Commerce accounts](commerce-accounts.md)
 - [Terminate a Commerce account](terminate-a-commerce-account.md)
+- [Pay the debt of an ended account](pay-the-debt.md)
 - [Sign the Credit Account](sign-the-credit-account.md)
 - [Request a credit line](request-a-credit-line.md)
 - [Staff decide a request](staff-decision.md)

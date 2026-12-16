@@ -41,7 +41,7 @@ The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay w
 Three paths settle a voucher purchase with Stripe, and all write through the same RPCs (`wallet_credit_purchase` writes the credit once, under the purchase's row lock), so any two may race safely:
 
 1. `webhook-stripe-event`, the Connect webhook: Stripe's signature, each event once. The primary path.
-2. `cron-wallet-settle`, every 5 minutes (pg_cron job `settle-wallet`): settles a bounded batch, gives up on rows Stripe will never confirm (`needs_review`), fails stale `opening` rows and writes the "ready to spend" notifications when a bonus lands.
+2. `cron-wallet-settle`, every 5 minutes (pg_cron job `settle-wallet`): settles a bounded batch, gives up on rows Stripe will never confirm (`needs_review`), fails stale `opening` rows and writes the "ready to spend" notifications when a bonus lands. It also settles the [payments of Commerce debts](../credit-lines/pay-the-debt.md) whose money Stripe made available.
 3. The Wallet read (`consumer-wallet-get`).
 
 `webhook-stripe-platform-event` hears Mesita's own account (place-add payments, Premier, application fees). A purchase the settle paths cannot resolve shows on Admin › Payments › Money issues, where staff can retry the settle (`admin-settle-retry`).
