@@ -48,6 +48,7 @@ Deno.test("a Refund is in one section, and Pay is offered only where a press can
     currency: "mxn",
     ended_at: BEFORE,
     account_status: "settled",
+    not_recovered_at: null,
     place_paid_at: BEFORE,
     available_on: LATER,
     payee,
@@ -64,6 +65,8 @@ Deno.test("a Refund is in one section, and Pay is offered only where a press can
   assertEquals(at({}), ["ready", null, 22_000, "pay"]);
   assertEquals(at({}, BEFORE), ["clearing", "bank_changed", 22_000, ""]);
   assertEquals(at({ account_status: "payment_due" }), ["waiting", null, 22_000, ""]);
+  // MESITA-7180: given up, and there is no press for it.
+  assertEquals(at({ account_status: "in_collection", not_recovered_at: LATER }), ["not_recovered", null, 22_000, ""]);
   assertEquals(at({ account_status: "clearing" }), ["clearing", null, 22_000, ""]);
   assertEquals(at({ payee: null }), ["needs_bank", null, 22_000, ""]);
   assertEquals(at({ consumer_id: null, payee: null }), ["problem", "no_account", 22_000, ""]);
