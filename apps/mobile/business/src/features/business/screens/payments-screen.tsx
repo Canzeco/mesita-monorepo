@@ -27,6 +27,7 @@ import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { AccountRow } from "../payments/account-row";
+import { CommerceEnded, TerminateCommerce } from "../payments/commerce-end";
 import { CreditBox, CreditDecisionNotice } from "../payments/credit-box";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
 import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "../payments/onboarding";
@@ -123,12 +124,15 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
         </>
       ) : !read.data ? (
         <ErrorState title={t("offers.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
+      ) : read.data.commerce && read.data.commerce.status !== "open" ? (
+        <CommerceEnded account={read.data.commerce} timezone={read.data.timezone} t={t} lng={lng} />
       ) : (
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
         }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} />
       )}
+      {read.data?.commerce?.can_terminate ? <TerminateCommerce placeId={placeId} onEnded={read.refetch} t={t} /> : null}
     </ScrollView>
   );
 }

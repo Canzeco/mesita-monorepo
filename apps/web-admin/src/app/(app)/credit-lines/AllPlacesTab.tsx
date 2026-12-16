@@ -2,7 +2,8 @@
 
 // Credit lines › All places (split from CreditLinesClient.tsx, MESITA-7024):
 // every place with a Stripe account and its limit, Mesita's two switches per
-// place (PlaceActions.tsx), Close place and the Statement.
+// place (PlaceActions.tsx), Close place, its Commerce account's end
+// (CommerceAccountCell.tsx) and the Statement.
 
 import { Fragment } from "react";
 import { StorefrontIcon } from "@phosphor-icons/react";
@@ -10,7 +11,8 @@ import { Button, Chip, EmptyState, SectionCard, TBody, THead, Table, Td, Th, Tr 
 import { money } from "@/lib/format";
 import type { AdminCreditPlace, CreditLinesData } from "./actions";
 import { meta } from "./CreditLineDetails";
-import { ClosePlace, OpenCommerceAccount, PlaceActions, PlaceStatement } from "./PlaceActions";
+import { CommerceAccountCell } from "./CommerceAccountCell";
+import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
 
 export function AllPlacesTab({
   data,
@@ -48,9 +50,7 @@ export function AllPlacesTab({
           onChanged={changed}
         />
       )}
-      {p.commerce_account?.status === "settled" ? (
-        <OpenCommerceAccount placeId={p.place_id} placeName={p.place_name || p.place_id} last={p.commerce_account.number} onChanged={changed} />
-      ) : null}
+      <CommerceAccountCell place={p} canTerminate={data.can_terminate} onChanged={changed} />
       <Button tone="ghost" size="sm" className="md:-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
         {statementOf === p.place_id ? "Hide statement" : "Statement"}
       </Button>
