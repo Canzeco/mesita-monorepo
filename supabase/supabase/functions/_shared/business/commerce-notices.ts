@@ -7,6 +7,9 @@
 //                   locked. Mesita pays you when the restaurant pays Mesita."
 //   commerce_ended  the place's owner and editors, not whoever ended it:
 //                   "{Place} · Your Commerce account ended. Credit sales are off."
+//   guarantor_debt  who signed to answer for it, when it owes (MESITA-7130):
+//                   "{Place} · Its Commerce account ended and it owes Mesita.
+//                   You signed as its guarantor."
 //
 // No amount and no date: the app shows the amount, and nobody knows the date.
 // A device that registers later gets the same rows from the catch-up.
@@ -17,8 +20,9 @@ import { type CatchUpSource, expoPost, type Post, type PushEvent, sendPush } fro
 import { isUuid } from "../places/place-id.ts";
 import { pushText } from "../notifications/push-text.ts";
 
-const KINDS = ["credit_locked", "commerce_ended"] as const;
+const KINDS = ["credit_locked", "commerce_ended", "guarantor_debt"] as const;
 type CommerceNoticeKind = typeof KINDS[number];
+const WORDS = { credit_locked: "commerce.credit_locked", commerce_ended: "commerce.ended", guarantor_debt: "commerce.guarantor_debt" } as const;
 
 /** One notice row as a push; null when it names no person, place or kind it
  *  knows. Pure. */
@@ -37,7 +41,7 @@ export function commerceNoticeEvent(row: Record<string, unknown>): PushEvent | n
     subjectId: trimmedText(payload.key) || placeId,
     message: (locale) => ({
       title: name || "Mesita",
-      body: pushText(locale, kind === "credit_locked" ? "commerce.credit_locked" : "commerce.ended"),
+      body: pushText(locale, WORDS[kind]),
       data: { kind, place_id: placeId },
     }),
   };
@@ -63,3 +67,4 @@ function catchUp(kind: CommerceNoticeKind): CatchUpSource {
 }
 export const creditLockedCatchUp = catchUp("credit_locked");
 export const commerceEndedCatchUp = catchUp("commerce_ended");
+export const guarantorDebtCatchUp = catchUp("guarantor_debt");

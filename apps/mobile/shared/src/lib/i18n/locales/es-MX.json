@@ -588,6 +588,7 @@
     "premierRenewsSoon": "Tu Premier {{tier}} se renueva en siete días.",
     "creditLocked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerceEnded": "Tu cuenta de Commerce terminó. Ya no vende nada.",
+    "guarantorDebt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada."
@@ -826,7 +827,25 @@
       "openFailed": "No pudimos abrir este enlace",
       "failed": "No se pudo firmar. Intenta de nuevo.",
       "signed": "Firmado el {{date}}",
-      "kept": "Guarda este enlace: abre tu copia."
+      "kept": "Guarda este enlace: abre tu copia.",
+      "debt": {
+        "owes": "{{place}} debe {{amount}}",
+        "why": "Su cuenta de Commerce terminó el {{ended}}. Firmaste como su obligado solidario el {{signed}}, así que respondes por esta deuda junto con la empresa.",
+        "collection": "Esta deuda está en cobranza. Todavía puedes pagarla aquí.",
+        "fee": "Comisión por pago con tarjeta",
+        "late": "Cargo por pago tardío",
+        "total": "Total",
+        "payFailed": "No se pudo abrir el pago. Intenta de nuevo.",
+        "review": "Mesita recibió un pago y lo está revisando. No pagues otra vez.",
+        "ask": "Todavía no se puede pagar con tarjeta. Pregunta a Mesita cómo pagarla.",
+        "returned": "El último pago fue devuelto, así que esto se debe otra vez.",
+        "clearing": "Un pago de {{amount}} va en camino a Mesita",
+        "arrives": "Llega el {{date}}. No hay nada más que pagar.",
+        "clearingNote": "No hay nada más que pagar.",
+        "settled": "{{place}} no debe nada",
+        "settledNote": "La deuda por la que firmaste está pagada.",
+        "nothing": "Aquí no hay nada que pagar."
+      }
     },
     "spoken": {
       "unseen_one": "{{count}} sin ver",

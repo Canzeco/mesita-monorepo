@@ -30,6 +30,7 @@
   "owes": "Your restaurant owes {{amount}}",
   "owesTo_one": "To {{count}} guest. Their credit is locked until it is paid.",
   "owesTo_other": "To {{count}} guests. Their credit is locked until it is paid.",
+  "collection": "This debt is in collection. You can still pay it here.",
   "clearing": "The payment of {{amount}} is on its way to Mesita.",
   "arrives": "It arrives on {{date}}.",
   "settled": "Nothing is owed.",

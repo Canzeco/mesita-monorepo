@@ -3,14 +3,16 @@
 // Credit lines › All places (split from CreditLinesClient.tsx, MESITA-7024):
 // every place with a Stripe account and its limit, Mesita's two switches per
 // place (PlaceActions.tsx), Close place, its Commerce account's end
-// (CommerceAccountCell.tsx) and the Statement.
+// (CommerceAccountCell.tsx), its collection (CollectionPanel.tsx) and the
+// Statement.
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { StorefrontIcon } from "@phosphor-icons/react";
 import { Button, Chip, EmptyState, SectionCard, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import type { AdminCreditPlace, CreditLinesData } from "./actions";
 import { meta } from "./CreditLineDetails";
+import { CollectionPanel } from "./CollectionPanel";
 import { CommerceAccountCell } from "./CommerceAccountCell";
 import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
 
@@ -25,6 +27,7 @@ export function AllPlacesTab({
   setStatementOf: (placeId: string | null) => void;
   changed: (message: string) => Promise<void>;
 }) {
+  const [collectionOf, setCollectionOf] = useState<string | null>(null);
   const places = [...(data?.places ?? [])].sort((a, b) => b.outstanding_cents - a.outstanding_cents);
   const usedChip = (p: AdminCreditPlace) => {
     const used = p.limit_cents ? Math.round((p.outstanding_cents / p.limit_cents) * 100) : null;
@@ -38,6 +41,15 @@ export function AllPlacesTab({
     ) : (
       <span className="text-muted-foreground text-sm">Not read</span>
     );
+  // The server's own switch: while it is off, nothing of this is offered.
+  const endedAccount = (p: AdminCreditPlace) =>
+    data.can_terminate && p.commerce_account && p.commerce_account.status !== "open" ? p.commerce_account.id ?? null : null;
+  const collection = (p: AdminCreditPlace) => {
+    const id = collectionOf === p.place_id ? endedAccount(p) : null;
+    return id ? (
+      <CollectionPanel key={`${id}:${p.commerce_account?.status}`} placeId={p.place_id} placeName={p.place_name || p.place_id} accountId={id} onChanged={changed} />
+    ) : null;
+  };
   const closure = (p: AdminCreditPlace) => (
     <div className="flex flex-wrap items-start gap-2 md:flex-col">
       {p.closed === undefined ? null : (
@@ -51,6 +63,11 @@ export function AllPlacesTab({
         />
       )}
       <CommerceAccountCell place={p} canTerminate={data.can_terminate} onChanged={changed} />
+      {endedAccount(p) ? (
+        <Button tone="ghost" size="sm" className="md:-ml-3" onClick={() => setCollectionOf(collectionOf === p.place_id ? null : p.place_id)}>
+          {collectionOf === p.place_id ? "Hide collection" : "Collection"}
+        </Button>
+      ) : null}
       <Button tone="ghost" size="sm" className="md:-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
         {statementOf === p.place_id ? "Hide statement" : "Statement"}
       </Button>
@@ -83,6 +100,7 @@ export function AllPlacesTab({
                     {allows(p)}
                   </div>
                   {closure(p)}
+                  {collectionOf === p.place_id && endedAccount(p) ? <div className="bg-muted/40 rounded-xl p-4">{collection(p)}</div> : null}
                   {statementOf === p.place_id ? <div className="bg-muted/40 rounded-xl p-4">{statement(p)}</div> : null}
                 </li>
               ))}
@@ -112,6 +130,13 @@ export function AllPlacesTab({
                         <Td className="align-top">{allows(p)}</Td>
                         <Td className="align-top">{closure(p)}</Td>
                       </Tr>
+                      {collectionOf === p.place_id && endedAccount(p) ? (
+                        <Tr>
+                          <Td colSpan={7} className="bg-muted/40">
+                            <div className="max-w-[720px]">{collection(p)}</div>
+                          </Td>
+                        </Tr>
+                      ) : null}
                       {statementOf === p.place_id ? (
                         <Tr>
                           <Td colSpan={7} className="bg-muted/40">

@@ -177,6 +177,7 @@ export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { 
           </Text>
         ) : null}
         {owes && note ? <Text role="small">{note}</Text> : null}
+        {account.status === "in_collection" && account.can_pay && debt?.quote ? <Text role="small">{t("commerce.collection")}</Text> : null}
       </FreeRow>
       {owes && account.can_pay && debt?.quote ? <PayDebt placeId={placeId} accountId={account.commerce_account_id} currency={account.currency} quote={debt.quote} onPaid={onPaid} t={t} lng={lng} /> : null}
     </PlainCard>

@@ -29,7 +29,7 @@ The database holds these rules, whoever writes:
 - The place, the number, the opening and the facts of a termination are written once.
 - A terminated account is never deleted, and neither is an account that any contract, line or credit names.
 
-An account ends by [Terminate](terminate-a-commerce-account.md), built and off behind the flag `commerce_terminate`; until it is on, every account is open. What each guest is owed from an ended account is a row of `commerce_refunds`, and their sum is the account's `owed_cents`. The place [pays that debt](pay-the-debt.md) by card, or by a transfer staff record; every payment is a row of `commerce_debt_payments`.
+An account ends by [Terminate](terminate-a-commerce-account.md), built and off behind the flag `commerce_terminate`; until it is on, every account is open. What each guest is owed from an ended account is a row of `commerce_refunds`, and their sum is the account's `owed_cents`. The place [pays that debt](pay-the-debt.md) by card, or by a transfer staff record; every payment is a row of `commerce_debt_payments`. If it does not pay, staff can send the account [to collection](collection.md).
 
 ## Everything names its account
 
