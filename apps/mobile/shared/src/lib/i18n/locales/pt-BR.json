@@ -1903,7 +1903,7 @@
   "create": {
     "next": "Continuar",
     "addFree": "Adicionar à Mesita",
-    "pay": "Pagar {{price}}",
+    "pay": "Pay {{price}}",
     "total": "Total",
     "reviews": "{{n}} avaliações do Google",
     "plan": {
