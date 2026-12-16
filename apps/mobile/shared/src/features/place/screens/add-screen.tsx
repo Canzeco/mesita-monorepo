@@ -120,8 +120,6 @@ export function AddPlaceScreen({
       </View>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
         {!typed ? (
-          <>
-            <Text role="title" accessibilityRole="header">{t("create.title")}</Text>
             <View style={styles.reasons}>
               {REASONS.map(({ key, icon, bg, fg }) => (
                 <View key={key} style={styles.reason}>
@@ -135,7 +133,6 @@ export function AddPlaceScreen({
                 </View>
               ))}
             </View>
-          </>
         ) : rows.length === 0 ? (
           <Text role="body" tone="muted" accessibilityLiveRegion="polite">{answered ? t("create.results.none") : t("create.results.searching")}</Text>
         ) : (
@@ -174,7 +171,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 72 },
   rule: { borderTopWidth: 1, borderTopColor: colors.border },
   rowIcon: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
-  reasons: { gap: space.lg, marginTop: space.lg },
+  reasons: { gap: space.lg },
   reason: { flexDirection: "row", gap: space.md },
   reasonIcon: { width: 44, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
 });
