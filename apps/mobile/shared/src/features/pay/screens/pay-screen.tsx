@@ -1,14 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useActiveLocation } from "@/features/discovery";
 import { landsIn, nextLanding, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { BIDS_SOON } from "@/lib/bids-soon";
 import { env } from "@/lib/env";
@@ -22,7 +21,6 @@ import { pendingLine } from "../open-bill";
 import { walletReady } from "../wallet-sheet";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
-import { PlacesSheet } from "./places-screen";
 import { clockLabel, liveBid, bonusBpsAt, secondsLeftAt, wholePct } from "../bids";
 import { useBids } from "../use-bids";
 
@@ -30,55 +28,33 @@ import { useBids } from "../use-bids";
 const OPEN_BILL_READ_MS = 10_000;
 
 export function PayScreen({
-  onPlace,
+  onList,
   onCode,
   onTickets,
   onCard,
   onMethod,
   onBid,
-  initialDoor = null,
 }: {
-  /** Buy Credits at a place: its Offers, with the tapped voucher picked. */
-  onPlace: (id: string, voucher?: string) => void;
+  /** Pay Bill or Buy Credits: that tile's list of places (MESITA-5207). */
+  onList: (door: PayDoor) => void;
   onCode: (id: string) => void;
   onTickets: () => void;
   /** A credit row: the place's Loyalty Card, never the QR. */
   onCard: (placeId: string) => void;
-  /** The Method tile: Me › Method. */
+  /** The Method tile: Payment methods, inside Pay. */
   onMethod: () => void;
   /** Bid Credits (MESITA-6543): Send a bid, or the live bid. */
   onBid: () => void;
-  /** `?tab=prepay|pay` (the web's pay modal address): opens that list. */
-  initialDoor?: PayDoor | null;
 }) {
   const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const location = useActiveLocation();
-  const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
-  // The places are read by the sheet, one batch at a time, only while it is
-  // open (MESITA-5323).
   // A purchase still confirming reads again until the server settles it.
   const credits = useQuery({
     ...walletQuery(payWalletFrom),
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
-  const [open, setOpen] = useState(false);
   const [pageHeight, setPageHeight] = useState(0);
-  // The tile that opened the list: its title and order (MESITA-5207).
-  const [door, setDoor] = useState<PayDoor>("pay");
-  const openList = (d: PayDoor) => {
-    setDoor(d);
-    setOpen(true);
-  };
-  // A deep link's door opens once, the first time it is given.
-  const opened = useRef<PayDoor | null>(null);
-  useEffect(() => {
-    if (!initialDoor || opened.current === initialDoor) return;
-    opened.current = initialDoor;
-    setDoor(initialDoor);
-    setOpen(true);
-  }, [initialDoor]);
   const [now, setNow] = useState(() => Date.now());
   // The Pay Bill tile follows the open bill while the tab is in front
   // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
@@ -136,7 +112,7 @@ export function PayScreen({
           accessibilityRole="button"
           testID="pay-bill"
           accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
-          onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))}
+          onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
           style={({ pressed }) => [styles.tile, styles.tileBill, pressed && pressedStyle]}
         >
           <View style={[styles.mark, { backgroundColor: colors.wine }]}>
@@ -154,7 +130,7 @@ export function PayScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Buy Credits. ${t("pay.tile.prepay")}`}
-            onPress={() => openList("prepay")}
+            onPress={() => onList("prepay")}
             style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepayWash }, pressed && pressedStyle]}
           >
             <View style={[styles.mark, { backgroundColor: colors.prepayInk }]}>
@@ -248,20 +224,6 @@ export function PayScreen({
           )}
         </View>
       </ScrollView>
-      <PlacesSheet
-        door={door}
-        open={open}
-        at={location.location === undefined ? null : at}
-        onClose={() => setOpen(false)}
-        onPick={(id, voucher) => {
-          setOpen(false);
-          onPlace(id, voucher);
-        }}
-        onPay={(id) => {
-          setOpen(false);
-          onCode(id);
-        }}
-      />
     </View>
   );
 }

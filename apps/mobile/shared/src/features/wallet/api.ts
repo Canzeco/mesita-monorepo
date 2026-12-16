@@ -9,7 +9,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 // THE WALLET (MESITA-5428): the web's lib/api/wallet.ts for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
 // (/wallet/place/<id>/send) and the card picker (/wallet/send, the web's
-// /me/gift too). Every amount is the server's (consumer-wallet-get);
+// /tickets/gift too). Every amount is the server's (consumer-wallet-get);
 // these screens format, never add.
 
 // ONE WALLET READ (MESITA-5989): every screen that shows the wallet — the
@@ -364,7 +364,7 @@ export function entryLabel(e: WalletEntry): string {
   return key ? i18n.t(key) : (ENTRY_WORD[e.kind] ?? e.kind);
 }
 
-/** A credit line's key in a /me/credit link: its ledger id, else (an older
+/** A credit line's key in a /tickets/credit link: its ledger id, else (an older
  *  server) its kind and millisecond. */
 export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
   return e.id ? e.id : `${e.kind}.${Date.parse(e.at)}`;
@@ -373,10 +373,10 @@ export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
 /** The rows with a page of their own: a bill's receipt, a credit movement's
  *  ticket (the web's entryHref). */
 export function entryPath(placeId: string, e: WalletEntry): string | null {
-  if (e.kind === "spend") return e.payment_id ? `/pay/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
-  if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/me/gift?id=${encodeURIComponent(e.gift_id)}`;
+  if (e.kind === "spend") return e.payment_id ? `/tickets/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
+  if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/tickets/gift?id=${encodeURIComponent(e.gift_id)}`;
   if (["prepay", "voucher", "bonus"].includes(e.kind) || (e.kind === "reversal" && e.purchase_id)) {
-    return `/me/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(entryKeyOf(e))}`;
+    return `/tickets/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(entryKeyOf(e))}`;
   }
   return null;
 }

@@ -8,7 +8,7 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | Language | TypeScript strict, `@/*` → `shared/src/*` | Template default |
 | Routing | Expo Router: file routes in `consumer/src/app`, typed routes on | Expo's router; a wrong `href` fails to compile |
 | Tab bar | Mesita's own bar (`shared/src/components/tab-bar.tsx`) on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look |
-| Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push, `modal`, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
+| Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push from the right everywhere, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
 | Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and Me's layout | Expo Router's own auth pattern |
 | Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls, not drawn ones |
 | Words | `i18next` with `react-i18next`; the phone's language from `expo-localization` | Three catalogs: en, es-MX, pt-BR |

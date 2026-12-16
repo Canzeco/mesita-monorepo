@@ -54,9 +54,9 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   else if ("payCode" in view) router.push("/pay/code");
   // A paid bill (MESITA-5809): its visit's ticket, as on the web.
-  else if ("visitId" in view) router.push({ pathname: "/me/visit", params: { id: view.visitId } });
+  else if ("visitId" in view) router.push({ pathname: "/tickets/visit", params: { id: view.visitId } });
   // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
-  else if ("visits" in view) router.push({ pathname: "/me/tickets", params: { tab: "visits" } });
+  else if ("visits" in view) router.push({ pathname: "/tickets", params: { tab: "visits" } });
   // A failed Premier renewal or its end (MESITA-6472): the place.
   else if ("profileId" in view) router.push({ pathname: "/place/[id]", params: { id: view.profileId } });
   // A Premier year renewing in seven days (MESITA-6471): the renewal toggle.
@@ -69,7 +69,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // A guest's Premier ended with no take-over (MESITA-6479): Business ›
   // Premier on the web, the normal subscription Checkout, in the sheet.
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.
-  else if ("bidId" in view) router.push({ pathname: "/me/bid", params: { id: view.bidId } });
+  else if ("bidId" in view) router.push({ pathname: "/tickets/bid", params: { id: view.bidId } });
   else if ("subscribePlaceId" in view) void openWebFlow(`https://business.mesita.ai/places/${encodeURIComponent(view.subscribePlaceId)}/premier`, () => undefined, { delaysMs: [] });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }

@@ -111,7 +111,7 @@ export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: numbe
       status,
       at,
       // An open bill is the live pay screen; a paid one its summary.
-      path: open ? `/pay/code?billId=${encodeURIComponent(v.tab_id)}` : `/me/visit?id=${encodeURIComponent(v.tab_id)}`,
+      path: open ? `/pay/code?billId=${encodeURIComponent(v.tab_id)}` : `/tickets/visit?id=${encodeURIComponent(v.tab_id)}`,
     };
   });
   const onVisits = new Set(visits.flatMap((v) => v.part_payment_ids));
@@ -133,7 +133,7 @@ export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: numbe
       line: join(spent > 0 && "Credits", g.some((e) => e.pending) && i18n.t("tickets.row.pending"), entryDate(at)),
       status: catalogStatus("visit", "completed"),
       at,
-      path: id ? `/pay/receipt?id=${encodeURIComponent(id)}` : null,
+      path: id ? `/tickets/receipt?id=${encodeURIComponent(id)}` : null,
     };
   };
   const payments = [...[...byPayment].filter(([id]) => !onVisits.has(id)).map(([id, g], i) => payment(id, g, i)), ...loose.map((g, i) => payment(null, g, i))];
@@ -164,7 +164,7 @@ export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
       line: entryDate(moved),
       status: statusFrom("gift", g.ticket_status, () => giftTicketStatus({ status: g.status }) ?? "sent"),
       at: moved,
-      path: `/me/gift?id=${encodeURIComponent(g.gift_id)}`,
+      path: `/tickets/gift?id=${encodeURIComponent(g.gift_id)}`,
       muted: g.status === "taken_back",
     };
   });
