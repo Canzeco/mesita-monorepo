@@ -1234,7 +1234,38 @@
     "locateFailedTitle": "No pudimos encontrarte",
     "locateFailedLine": "Activa la Localización y vuelve a tocar.",
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
-    "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
+    "ask": {
+      "open": "Ask AI",
+      "hello": "Dime qué se te antoja: busco el lugar y pido la mesa.",
+      "placeholder": "Escríbele a Mesita…",
+      "send": "Enviar",
+      "thinking": "Pensando",
+      "try": {
+        "near": "Un lugar tranquilo para cenar cerca de mí",
+        "table": "Quiero reservar una mesa para dos hoy en la noche",
+        "mine": "¿Qué reservaciones tengo?"
+      },
+      "people_one": "{{count}} persona",
+      "people_many": "{{count}} personas",
+      "people_other": "{{count}} personas",
+      "under": "A nombre de {{name}}",
+      "see": "Ver reservación",
+      "book": {
+        "title": "Nueva reservación",
+        "button": "Reservar",
+        "sent": "Solicitud enviada. Mesita le llama al lugar y la respuesta llega a Reservaciones."
+      },
+      "change": {
+        "title": "Cambiar tu reservación",
+        "button": "Cambiar reservación",
+        "sent": "Cambio enviado. Mesita le llama al lugar y la respuesta llega a Reservaciones."
+      },
+      "cancel": {
+        "title": "Cancelar tu reservación",
+        "button": "Cancelar reservación",
+        "sent": "Reservación cancelada."
+      }
+    },
     "failed": "Search falló; inténtalo de nuevo.",
     "results": {
       "basicProfile": "Perfil básico de Mesita",
@@ -1265,7 +1296,6 @@
       "backToSearch": "Volver a Search"
     },
     "placeholder": "Buscar lugares…",
-    "askAiSoonTitle": "Ask AI llega pronto",
     "paid": {
       "addPrice": "Agregar · {{price}}",
       "pickOne": "Elige una opción. Un solo pago.",

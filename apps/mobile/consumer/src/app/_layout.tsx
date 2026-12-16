@@ -45,6 +45,7 @@ const WINDOW = { headerShown: false, presentation: "transparentModal", animation
 const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]> = {
   "(tabs)": { headerShown: false },
   categories: WINDOW,
+  ask: { title: "Ask AI" },
   // Its own pages since MESITA-6940, each drawing its header.
   location: { headerShown: false },
   // Signed out, sign-in is the whole app (MESITA-6842): a page, not a modal.
