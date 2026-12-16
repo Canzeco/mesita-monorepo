@@ -324,7 +324,7 @@ export function OnboardingView({
         </p>
       ) : null}
 
-      <PlainCard title={<span data-onboard-title>{t("offers.setupTitle")}</span>}>
+      <PlainCard title={<span data-onboard-title>{t(guarantor ? "guarantor.setupTitle" : "offers.setupTitle")}</span>}>
         <ol className="divide-hairline border-hairline divide-y border-t">
           {shown.map(({ key, title }, i) => {
             const n = i + 1;
