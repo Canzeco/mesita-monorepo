@@ -1056,13 +1056,7 @@
       "signOutAsk": "Sign out?",
       "contactSub": "Talk to a person",
       "integrationsSub": "Calendar",
-      "refundsSub": "Money returned to you",
       "shareSub": "Send Mesita to a friend"
-    },
-    "refunds": {
-      "loadFailed": "Couldn't load your refunds",
-      "checkConnection": "Check your connection and try again.",
-      "none": "No refunds"
     },
     "identity": {
       "memberFallback": "Mesita member"
@@ -1320,13 +1314,11 @@
     },
     "empty": {
       "gifts": "No gifts yet",
-      "refunds": "No refunds",
       "visits": "No visits yet",
       "vouchers": "No vouchers yet",
       "vouchersLine": "Vouchers you buy at a place land here.",
       "visitsLine": "Every meal you pay with Mesita lands here.",
       "giftsLine": "Gifts you send or get land here.",
-      "refundsLine": "Money a place gives back lands here.",
       "vouchersAction": "Find a place",
       "visitsAction": "Pay",
       "giftsAction": "Send Gift",
@@ -1474,14 +1466,7 @@
     },
     "now": "Now",
     "todayAt": "Today {{time}}",
-    "answer": "Answer",
-    "refund": {
-      "title": "Refund of {{amount}}",
-      "body": "{{place}} closed. Mesita pays you back the credit you had there by bank transfer. We'll contact you to arrange it.",
-      "paid": "{{place}} closed. Mesita paid you back the credit you had there by bank transfer.",
-      "ok": "OK",
-      "line": "Place closed"
-    }
+    "answer": "Answer"
   },
   "place": {
     "photos": {

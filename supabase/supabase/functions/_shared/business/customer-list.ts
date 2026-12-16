@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { maskGuest } from "../wallet/money-admin.ts";
+import { maskGuest } from "../wallet/mask-guest.ts";
 import { synthesizeCustomers } from "./customers-analytics.ts";
 import { placeCurrency } from "./monitor.ts";
 import { periodSince, type MonitorPeriod } from "./monitor-period.ts";

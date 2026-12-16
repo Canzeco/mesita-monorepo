@@ -18,8 +18,7 @@ export type CheckoutCopy = {
   /** "Need an invoice? Ask the restaurant directly." */
   invoice: Line;
   /** MESITA-5649: what a place's owner reads where a refund of a voucher
-   *  purchase would be (the Business Console's voucher row, and the 403
-   *  staff_only refusal): Mesita makes those. */
+   *  purchase would be (the Business Console's voucher row). */
   staff_refund: Line;
   /** MESITA-5670: the no-refunds line for what a place pays Mesita (adding a
    *  place, Premier Pro and Max, an upgrade, a renewal). */

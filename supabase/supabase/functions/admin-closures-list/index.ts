@@ -3,10 +3,9 @@
 // MESITA-7097: Admin › Credit Lines › Closures, in this server's Stripe mode.
 //
 // Body:     {}
-// Response: { ok: true, check: [], closed: [], refunds: [] } (admin_closures):
+// Response: { ok: true, check: [], closed: [] } (admin_closures):
 //   check    open places guests reported closed, or Google calls closed;
-//   closed   places Mesita closed, what they owe, whether a ticket is live;
-//   refunds  the refund tickets with each guest's part, live ones first.
+//   closed   places Mesita closed, and the credit their guests hold.
 // Auth:     super_admins only (requireAdminRequest).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

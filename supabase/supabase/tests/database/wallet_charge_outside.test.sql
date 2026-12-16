@@ -1,13 +1,13 @@
 -- MESITA-3545 — Payments Flow v2, step A: the waiter's charge takes a tip;
 -- the outside start is capped under the pair lock (credit first, credit
 -- covering the bill answers credit_covers, two outside bills a guest a day
--- at a place); a replay never reopens an expired bill; an outside bill refunds whole without Stripe.
+-- at a place); a replay never reopens an expired bill.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(19);
+select plan(11);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
@@ -31,9 +31,8 @@ select has_column('public', 'wallet_payments', 'charge_amount_cents', 'a payment
 
 select ok(
   not has_function_privilege('authenticated', 'public.wallet_open_outside_capped(uuid, uuid, integer, integer, text, boolean, uuid, text, text, timestamptz, integer)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.wallet_refund_outside(uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_refund_outside(uuid)', 'EXECUTE'),
-  'client roles cannot open a capped outside bill or refund one');
+    and not has_function_privilege('anon', 'public.wallet_open_outside_capped(uuid, uuid, integer, integer, text, boolean, uuid, text, text, timestamptz, integer)', 'EXECUTE'),
+  'client roles cannot open a capped outside bill');
 
 -- ━━━ The capped start ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -74,58 +73,6 @@ select is(
   'closed', 'a replay of a cancelled bill answers closed');
 select is((select status from public.wallet_payments where request_id = '00000000-0000-4000-8000-000000103545'),
   'expired', 'and it stays closed');
-
--- A bill that timed out, for the refund checks below. (The unused
--- wallet_confirm_outside, and its closed / expired answers, went in
--- MESITA-6200.)
-insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, outside_cents, currency, status,
-                                    expires_at)
-values ('00000000-0000-4000-8000-000000123545', '00000000-0000-4000-8000-0000000b3545', '00000000-0000-4000-8000-000000013545',
-        10000, 0, 10000, 'mxn', 'expired', now() - interval '1 minute');
-
--- ━━━ Received ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
--- The waiter's Received (pay_bill_receive) leaves the bill paid by the waiter
--- and its hold turned into the spend: the same two writes, for the refund.
-update public.wallet_payments
-   set status = 'paid', paid_at = now(), confirmed_by = 'waiter', updated_at = now()
- where id = (select (r->>'payment_id')::uuid from first);
-insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, payment_id, livemode, available_at)
-select consumer_id, place_id, 'spend', -credit_cents, currency, id, livemode, now()
-  from public.wallet_payments where id = (select (r->>'payment_id')::uuid from first);
-select is(
-  (select status from public.wallet_payments where id = (select (r->>'payment_id')::uuid from first)),
-  'paid', 'the bill is paid');
-
--- ━━━ Refunding an outside bill ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-create temp table refund on commit drop as
-select wallet_refund_outside((select (r->>'payment_id')::uuid from first)) as r;
-select is((select r->>'status' from refund), 'refunded', 'an outside bill refunds whole');
-select is((select (r->>'credit_refunded_cents')::int from refund), 22000, 'its credit part comes back');
-select is(
-  (select row(available_cents, pending_cents)::text
-     from wallet_balance('00000000-0000-4000-8000-0000000a3545', '00000000-0000-4000-8000-000000013545', 'mxn', false)),
-  '(22000,0)', 'the guest holds the $220MX again');
-select is(
-  wallet_refund_outside((select (r->>'payment_id')::uuid from first))->>'outcome',
-  'already_refunded', 'a second refund changes nothing');
-
--- A bill with no credit part refunds too.
-insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, outside_cents, currency, status,
-                                    paid_at, confirmed_by)
-values ('00000000-0000-4000-8000-000000143545', '00000000-0000-4000-8000-0000000b3545', '00000000-0000-4000-8000-000000013545',
-        10000, 0, 10000, 'mxn', 'paid', now(), 'waiter');
-select is(wallet_refund_outside('00000000-0000-4000-8000-000000143545')->>'status', 'refunded',
-  'a bill with no credit part refunds');
-
-select is(wallet_refund_outside('00000000-0000-4000-8000-000000123545')->>'code', 'not_paid',
-  'an unconfirmed bill has nothing to refund');
-insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, currency, status, paid_at)
-values ('00000000-0000-4000-8000-000000153545', '00000000-0000-4000-8000-0000000b3545', '00000000-0000-4000-8000-000000013545',
-        100, 100, 'mxn', 'paid', now());
-select is(wallet_refund_outside('00000000-0000-4000-8000-000000153545')->>'code', 'not_outside',
-  'a credit-only payment never goes through it');
 
 select * from finish();
 

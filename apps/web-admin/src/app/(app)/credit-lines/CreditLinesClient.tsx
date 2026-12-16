@@ -19,8 +19,8 @@
 // (MESITA-5724, PlaceActions.tsx), Close place and the Statement of what
 // it owes, guest by guest, with a CSV (MESITA-5735).
 //
-// Closures (MESITA-7097, ClosuresTab.tsx): reported places, closed places and
-// their refund tickets.
+// Closures (MESITA-7097, ClosuresTab.tsx): reported places and closed
+// places.
 //
 // The design pass (MESITA-5696): stacked rows below md, tables from md; each
 // line's state as a chip; the confirmation of a decision reads as success;

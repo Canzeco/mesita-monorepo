@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -16,8 +16,8 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { TicketList } from "../components/ticket-list";
-import { giftTickets, listTicketsPage, paymentTickets, refundTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
-import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
+import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
+import { bidTicketRows, giftTicketRows, inOrder, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 
 // VOUCHERS · BIDS · VISITS · GIFTS (Pato, 2026-12-14, MESITA-6959: no All,
 // and Reservations is Me's own page): Vouchers opens first; Bids shows only
@@ -86,7 +86,6 @@ export function TicketsScreen({
   // Vouchers, Gifts and the payments on Visits: the one wallet read, each
   // through its own select.
   const vouchers = useQuery(walletQuery(voucherTickets));
-  const refunds = useQuery(walletQuery(refundTickets));
   const gifts = useQuery(walletQuery(giftTickets));
   const payments = useQuery(walletQuery(paymentTickets));
   // The guest's bids (MESITA-6543): null while the `bids` flag is off, and
@@ -103,7 +102,7 @@ export function TicketsScreen({
   const visitRows = visitTicketRows(visitsWithPayments(pages.flatMap((page) => page.tickets), payments.data ?? [], cutoff));
   const lists = {
     visits: visitRows,
-    vouchers: [...refundTicketRows(refunds.data ?? []), ...voucherTicketRows(vouchers.data ?? [])],
+    vouchers: voucherTicketRows(vouchers.data ?? []),
     bids: bids.data ? bidTicketRows(bids.data) : [],
     gifts: giftTicketRows(gifts.data ?? []),
   };
@@ -111,7 +110,7 @@ export function TicketsScreen({
   // What this tab is made of. It waits for all of them, so no row pops in
   // late; it fails only when every one of them failed, else it shows what it
   // has and says some are missing.
-  const parts = { visits: [visits, payments], vouchers: [vouchers, refunds], bids: [bids], gifts: [gifts] }[tab];
+  const parts = { visits: [visits, payments], vouchers: [vouchers], bids: [bids], gifts: [gifts] }[tab];
   const pending = parts.some((q) => q.isPending);
   const failed = parts.filter((q) => q.isError);
   const broken = !pending && (failed.length === parts.length || parts[0].isError);
@@ -122,14 +121,6 @@ export function TicketsScreen({
   const open = (row: TicketRow) => {
     if (row.kind === "gifts") return onGift((row.from as GiftLine).id);
     if (row.kind === "bids") return onBid((row.from as Bid).id);
-    if (row.kind === "refunds") {
-      const refund = row.from as WalletLine;
-      return Alert.alert(
-        t("tickets.refund.title", { amount: refund.amount }),
-        t(refund.state.key === "completed" ? "tickets.refund.paid" : "tickets.refund.body", { place: refund.place }),
-        [{ text: t("tickets.refund.ok") }],
-      );
-    }
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
       return onVoucher(voucher.placeId, voucher.entryKey);

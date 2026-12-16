@@ -1,8 +1,8 @@
-import { paymentTickets, refundsFrom, visitStatus, visitsWithPayments, voucherLines } from "./hub";
+import { paymentTickets, visitStatus, visitsWithPayments, voucherLines } from "./hub";
 import { visitNote } from "./visit";
 
-// MESITA-6292: one meal, one ticket, one refund per purchase (the web's walletRows).
-test("a payment that paid a visit is not a second row, and a refund is one row per purchase", () => {
+// MESITA-6292: one meal, one ticket.
+test("a payment that paid a visit is not a second row", () => {
   const at = "2026-11-30T12:00:00.000Z";
   const balance = {
     place_id: "p1",
@@ -19,9 +19,6 @@ test("a payment that paid a visit is not a second row, and a refund is one row p
   const payments = paymentTickets({ balances: [balance] });
   const visit = { ...payments[0], id: "tab1", kind: "visit" as const, paymentId: null, paymentIds: ["pay1"] };
   expect(visitsWithPayments([visit], payments, null).map((r) => r.id)).toEqual(["tab1", "p-pay2"]);
-  const refunds = refundsFrom({ balances: [balance] });
-  expect(refunds).toHaveLength(1);
-  expect(refunds[0].amount).toContain("35");
 });
 
 const at = "2026-11-30T12:00:00.000Z";

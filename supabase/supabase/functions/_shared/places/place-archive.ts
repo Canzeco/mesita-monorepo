@@ -53,12 +53,9 @@ export async function archivePlace(
   const res = data as ArchiveRpc | null;
   if (!res?.ok) {
     if (res?.code === "not_found") return json({ ok: false, error: "Place not found" }, 404);
-    // MESITA-7097: the guests are paid before the place goes.
+    // MESITA-7097: a place whose guests hold credit is never deleted.
     if (res?.code === "credit_owed") {
-      return json({ ok: false, code: "credit_owed", error: "Guests still hold credit here. Close the place and finish its refund ticket first." }, 409);
-    }
-    if (res?.code === "refund_live") {
-      return json({ ok: false, code: "refund_live", error: "This place's refund ticket is not finished. Pay every guest first." }, 409);
+      return json({ ok: false, code: "credit_owed", error: "Guests still hold credit here, so it can't be deleted. Close it instead: it is hidden and sells nothing." }, 409);
     }
     return json({ ok: false, error: `state_update: ${res?.code ?? "no answer"}` }, 500);
   }

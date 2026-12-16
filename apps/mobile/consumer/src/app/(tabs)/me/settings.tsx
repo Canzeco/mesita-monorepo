@@ -10,7 +10,6 @@ export default function Route() {
     <SettingsScreen
       nav={{
         onIntegrations: () => router.push("/me/integrations"),
-        onRefunds: () => router.push("/me/refunds"),
         onContact: () => router.push("/me/contact"),
         onSubscriptions: () => router.push("/me/plan"),
         onPhone: () => router.push("/me/phone"),

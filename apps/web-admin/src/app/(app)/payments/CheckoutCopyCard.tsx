@@ -60,7 +60,7 @@ const LINES: Record<CopyLine, { title: string; where: string; state: React.React
   },
   staff_refund: {
     title: "Owner's refund line",
-    where: "What a place's owner reads where a refund of a voucher purchase would be: Mesita makes those.",
+    where: "What a place's owner reads where a refund of a voucher purchase would be.",
     state: <KnobState kind="enforced" reason="The Business app's voucher row and its refund refusal read it." />,
   },
   place_no_refund: {

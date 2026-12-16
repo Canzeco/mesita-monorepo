@@ -189,8 +189,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         )}
         <BillOfferStatsCard stats={stats} />
         {/* MESITA-5706: Money issues left the rail for this card: the nightly
-            check, stuck purchases and payments, with Retry settle, Refund
-            (staff only) and Mark resolved. `/money-issues` lands on its anchor. */}
+            check, stuck purchases and payments, with Retry settle
+            and Mark resolved. `/money-issues` lands on its anchor. */}
         <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
       </Group>
 

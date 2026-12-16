@@ -431,16 +431,6 @@ Deno.test("fee: a fee in another currency than its rows records nothing and leav
   assertEquals((p.p_detail as Record<string, unknown>).fee_currency, "usd");
 });
 
-Deno.test("fee: once Stripe's number is written, a fee_returned_failed finding on the row is cleared", async () => {
-  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
-  await handleConnectEvent(
-    { admin: fake.client, stripe: feeStripe(250), livemode: false },
-    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 5000, currency: "mxn", application_fee: "fee_f" }),
-  );
-  const cleared = fake.ops.find((o) => o.table === "wallet_reconcile_findings" && o.kind === "delete");
-  assertEquals(cleared?.filters, { check_key: "fee_returned_failed", subject_kind: "purchase", subject_id: PURCHASE });
-});
-
 Deno.test("fee: a fee read that fails answers 500 and forgets the event; Stripe's retry records it though the refund is already applied", async () => {
   let down = true;
   const stripe: StripeCall = (_m, path) => {

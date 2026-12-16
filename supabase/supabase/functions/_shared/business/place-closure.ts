@@ -40,7 +40,7 @@ export function parseClosePlace(body: Record<string, unknown>): ClosureWrite | C
 /** HTTP status of each refusal the close and reopen RPCs answer. */
 export function closeRefusalStatus(code: unknown): number {
   if (code === "not_found") return 404;
-  if (code === "already_closed" || code === "not_closed" || code === "refund_live") return 409;
+  if (code === "already_closed" || code === "not_closed") return 409;
   return 400;
 }
 
@@ -76,8 +76,6 @@ export async function reopenPlace(
       ? "Place not found"
       : code === "not_closed"
       ? "This place is not closed"
-      : code === "refund_live"
-      ? "A refund ticket is open for this place. Finish it or cancel it first."
       : code === "note_required"
       ? "Write a note saying why the place reopens"
       : "Bad request";

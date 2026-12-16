@@ -12,7 +12,7 @@ const LIMIT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** MESITA-5888: findings are read with no age bound, so one nothing touches
- *  again (a fee_returned_failed on a purchase never refunded again) stays
+ *  again (a fee_currency_mismatch on a purchase never read again) stays
  *  until it is resolved or a later successful run of its check clears it
  *  (findingState). The rows that are not shown (resolved, old) are dropped
  *  after the read, so the read takes more of them than the page shows. */

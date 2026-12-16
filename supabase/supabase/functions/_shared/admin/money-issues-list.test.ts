@@ -15,8 +15,8 @@ const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 type Finding = { id: string; check_key: string; subject_kind: string; subject_id: string; detail: unknown; first_seen_at: string; last_seen_at: string; livemode: boolean | null };
 
 const FINDINGS: Finding[] = [
-  { id: "f-old-open", check_key: "fee_returned_failed", subject_kind: "purchase", subject_id: "p-1", detail: {}, first_seen_at: ago(45), last_seen_at: ago(45), livemode: false },
-  { id: "f-old-done", check_key: "fee_returned_failed", subject_kind: "purchase", subject_id: "p-2", detail: {}, first_seen_at: ago(50), last_seen_at: ago(50), livemode: false },
+  { id: "f-old-open", check_key: "fee_currency_mismatch", subject_kind: "purchase", subject_id: "p-1", detail: {}, first_seen_at: ago(45), last_seen_at: ago(45), livemode: false },
+  { id: "f-old-done", check_key: "fee_currency_mismatch", subject_kind: "purchase", subject_id: "p-2", detail: {}, first_seen_at: ago(50), last_seen_at: ago(50), livemode: false },
   { id: "f-live", check_key: "fee_currency_mismatch", subject_kind: "purchase", subject_id: "p-3", detail: {}, first_seen_at: ago(1), last_seen_at: ago(1), livemode: true },
   { id: "f-any", check_key: "negative_balance", subject_kind: "consumer", subject_id: "c-1", detail: {}, first_seen_at: ago(2), last_seen_at: ago(2), livemode: null },
 ];

@@ -21,48 +21,7 @@ export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {
   );
 }
 
-/** One refund row; `placeId` and `entryKey` open its ticket (/me/credit),
- *  the web's creditEntryHref. */
-export type Refund = { id: string; place: string; amount: string; when: string; placeId: string; entryKey: string };
-
 const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
-
-/** What a purchase's refund sent back to the card (the web's backToCard):
- *  the server's figure, else (an older server) the credit taken. */
-export function backToCard(reversals: { amount_cents: number; refunded_cents?: number | null }[]): number {
-  const told = reversals.find((row) => row.refunded_cents != null)?.refunded_cents;
-  return told ?? Math.abs(reversals.reduce((n, row) => n + row.amount_cents, 0));
-}
-
-/** Settings › Refunds, from the one wallet read (the web's walletRows
- *  refunds, MESITA-3855/4010; ported MESITA-6292): one row per purchase
- *  refunded, its reversals with no payment id grouped by purchase, the money
- *  that went back to the card. Credit given back or taken back on a bill
- *  belongs to that payment, never here. */
-export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
-  const rows: Refund[] = [];
-  for (const balance of answer.balances) {
-    const seen = new Set<string>();
-    balance.entries.forEach((entry, index) => {
-      if (entry.kind !== "reversal" || entry.payment_id) return;
-      const pid = entry.purchase_id;
-      if (pid) {
-        if (seen.has(pid)) return;
-        seen.add(pid);
-      }
-      const all = pid ? balance.entries.filter((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === pid) : [entry];
-      rows.push({
-        id: entry.id ?? `${balance.place?.name ?? "place"}-${entry.at}-${index}`,
-        place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
-        amount: money(backToCard(all), balance.currency) ?? "",
-        when: entry.at,
-        placeId: balance.place_id || balance.place?.id || "",
-        entryKey: entryKeyOf(entry),
-      });
-    });
-  }
-  return rows;
-}
 
 /** One row of Tickets › Visits: a visit (`kind` "visit", its id the tab's),
  *  or a wallet payment that paid no visit (`kind` "payment", MESITA-6292,
@@ -515,22 +474,6 @@ export function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] 
  *  yet first (MESITA-6776), then one line per voucher credited. */
 export function voucherTickets(answer: Pick<WalletRead, "balances" | "purchases">): WalletLine[] {
   return [...purchaseLines(answer.purchases ?? []), ...voucherLines(answer.balances)];
-}
-
-/** Tickets › Vouchers' Refund rows (MESITA-7097): one per closed place that
- *  owes the guest, from opened to paid. */
-export function refundTickets(answer: Pick<WalletRead, "refunds">): WalletLine[] {
-  return answer.refunds.map((r) => ({
-    id: r.refund_id,
-    place: r.place?.name ?? i18n.t("pay.code.aPlace"),
-    placeId: r.place_id,
-    photo: r.place?.photo ?? null,
-    entryKey: r.refund_id,
-    line: i18n.t("tickets.refund.line"),
-    amount: moneyLabel(r.amount_cents, r.currency),
-    state: statusFrom("refund", r.ticket_status, () => "waiting"),
-    at: r.paid_at ?? r.created_at,
-  }));
 }
 
 /** One row of Tickets › Gifts: the place, who it is with, the signed

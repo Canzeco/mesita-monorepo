@@ -149,6 +149,10 @@ const DROPPED_TABLES = [
   "projects",
   "projects_view",
   "refund_requests",
+  // MESITA-7114: Mesita makes no refunds.
+  "place_refund_guests",
+  "place_refunds",
+  "wallet_refund_attempts",
   // MESITA-5451: renamed to `reservations` (which is live again, below).
   "reservation_tickets",
   "reward_rules",
