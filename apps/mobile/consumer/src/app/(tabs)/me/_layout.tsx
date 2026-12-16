@@ -30,6 +30,7 @@ const TITLE: Record<string, string> = {
   instagram: "Instagram",
   delete: "Delete account",
   saved: "Liked",
+  guarantor: "Guarantor",
 };
 
 /** The card pages are Pay's, so they wear its header. */

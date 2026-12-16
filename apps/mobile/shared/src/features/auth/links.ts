@@ -225,6 +225,10 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   }
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}${url.search}` };
+  // A guarantor's link (MESITA-7125): mesita.ai/guarantor/<key> shows who asks
+  // and the text; this hand-off opens the page that signs it.
+  const guarantor = bare.match(/^\/guarantor\/([A-Za-z0-9_-]{43})$/);
+  if (guarantor) return { kind: "path", path: `/me/guarantor?key=${guarantor[1]}` };
   // The web's Me › Gift is the card picker (MESITA-5428); mobile's /me/gift
   // is one gift's ticket, opened with an id.
   if (bare === "/me/gift" && !url.searchParams.has("id")) return { kind: "path", path: "/wallet/send" };

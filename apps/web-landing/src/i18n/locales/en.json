@@ -24,6 +24,15 @@
       "both": "Two apps: one to go out, one to run your place.",
       "scan": "Scan with your phone."
     },
+    "guarantor": {
+      "asksBy": "{{name}} asks you to sign for {{place}}",
+      "asks": "{{place}} asks you to sign",
+      "means": "This is the agreement between Mesita and {{place}}'s company. If you sign, you answer with the company for what it owes Mesita under it. Read it all first.",
+      "gone": "This link no longer works. Ask the owner for a new one.",
+      "signed": "Signed on {{date}}",
+      "get": "Get the app to sign",
+      "signing": "You sign in the Mesita app, with your own phone."
+    },
     "gift": {
       "cardLabel": "Gift card, {{amount}} at {{place}}",
       "from": "From {{name}}",
@@ -133,6 +142,7 @@
       "search": "Search",
       "discover": "Discover",
       "getApp": "Mesita apps",
+      "guarantor": "Guarantor",
       "gift": "Gift",
       "referral": "Referrals code",
       "create": "Add a place",

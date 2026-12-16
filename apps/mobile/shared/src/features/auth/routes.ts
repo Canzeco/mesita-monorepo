@@ -46,6 +46,8 @@ export const ME_PAGES: readonly string[] = [
   "instagram",
   "delete",
   "saved",
+  // A guarantor reads the Credit Account and signs it (MESITA-7125).
+  "guarantor",
 ];
 
 /** Who may open which of Mesita Business's root screens (`business/src/app`,
