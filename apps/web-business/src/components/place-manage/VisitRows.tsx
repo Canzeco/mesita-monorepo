@@ -31,9 +31,10 @@ import { FilterBanner, GuestCell, knownTotal, MonitorEmpty, monitorErrorText, ro
 import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { VisitBadge } from "./VoucherBadge";
-import { RowModal, useOpenRow } from "./RowModal";
+import { AccountLines, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
 import { attempt } from "@/lib/attempt";
+import { withAccount } from "@/lib/row-account";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
@@ -71,6 +72,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       onClose={onClose}
     >
       <VisitBreakdown row={row} t={t} />
+      <AccountLines account={row.account} />
     </RowModal>
   );
 }
@@ -113,7 +115,7 @@ export function VisitRows({
     setBusy(false);
     if (!r.ok) return setError(monitorErrorText(t, r));
     // A later page carries no numbers: keep the first page's, for the count.
-    setPage({ ...r.data, analytics: page.analytics, rows: [...page.rows, ...r.data.rows] });
+    setPage({ ...r.data, analytics: page.analytics, accounts: page.accounts, rows: [...page.rows, ...r.data.rows] });
   }
 
   const total = knownTotal(serverTotal("visits", page), page.rows.length, Boolean(page.next));
@@ -135,7 +137,7 @@ export function VisitRows({
           rowId={(row) => row.id}
           guestLabel="Guest"
           guest={(row, sub) => <GuestCell row={row} sub={sub} />}
-          columns={MONITOR_COLUMNS.visits}
+          columns={withAccount(MONITOR_COLUMNS.visits, page.accounts)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}
