@@ -15,7 +15,7 @@ function cents(payload: Record<string, unknown> | null): number | null {
   return num(payload, "amount_cents");
 }
 
-/** How long until a bonus lands, the web's bonusWait (notification-row.tsx). */
+/** How long until a bonus lands, the deleted web guest app's bonusWait (notification-row.tsx). */
 function bonusWait(minutes: number | null): string {
   if (minutes === null) return i18n.t("me.notifications.wait.soon");
   if (minutes <= 0) return i18n.t("me.notifications.wait.now");
@@ -146,7 +146,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     }
   }
   if (kind === "credit_arrived") {
-    // MESITA-5757, the web's creditArrivedWords: "MX$1,000 in credits at
+    // MESITA-5757, the deleted web guest app's creditArrivedWords: "MX$1,000 in credits at
     // {place}. Bonus of MX$150 in 3 hours."
     const amount = cents(payload);
     const bonus = num(payload, "bonus_cents");
@@ -199,7 +199,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     return `${place} · ${line}`;
   }
   if (kind === "ticket_ended") {
-    // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:
+    // MESITA-5236, the deleted web guest app's ticketEndedReason: "Your ticket at {place} ended:
     // …". Rows from before it carry only `left`.
     const ended = text(payload, "ended");
     const why = ended === "waiter" ? "waiter" : ended === "timer" ? "timer" : text(payload, "left") === "guest" ? "guestLeft" : "waiterLeft";
@@ -208,7 +208,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   const outcome = text(payload, "outcome");
   const key = outcome && OUTCOMES.has(outcome) ? outcome : "other";
   // No place name: "The place confirmed your table.", the push's own
-  // `.unnamed` sentence (the web's notification-row.tsx), never "Mesita" in
+  // `.unnamed` sentence (the deleted web guest app's notification-row.tsx), never "Mesita" in
   // the place's slot.
   if (!text(payload, "place_name")) return i18n.t(`me.notifications.outcomeUnnamed.${key}`);
   return say(`me.notifications.outcome.${key}`, { place });

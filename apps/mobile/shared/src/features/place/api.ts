@@ -103,7 +103,7 @@ export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean
 
 const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** THE PLACE WAS OPENED (MESITA-5525, the web's usePlaceActivity): one view
+/** THE PLACE WAS OPENED (MESITA-5525, the deleted web guest app's usePlaceActivity): one view
  *  for Business Views, the Stats box and Social. Mesita places only: a
  *  Google-only card ("g:…") is not a row yet. Signed out, the view carries
  *  the launch's session id and no person; the server counts a reopen inside

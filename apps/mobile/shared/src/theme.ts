@@ -45,7 +45,7 @@ export const colors = {
   instagramVerified: "#000000",
   instagramNotVerified: "#a3a3a3",
 
-  /** Share's channel marks (the web's channel-icons.tsx): only the mark
+  /** Share's channel marks (the deleted web guest app's channel-icons.tsx): only the mark
    *  carries the channel's own colour, the chip around it stays grey. */
   whatsappMark: "#25D366",
   messagesMark: "#34C759",
@@ -292,7 +292,7 @@ export const colors = {
   giftRibbonEnd: "#c9a66b",
   giftBow: "#e3c48a",
   giftBowStroke: "#a8854f",
-  /** Mesita One's band and perk words (the web's ProOffer, MESITA-4385):
+  /** Mesita One's band and perk words (the deleted web guest app's ProOffer, MESITA-4385):
    *  the one coloured product on Me. */
   mesitaOne: BRAND.pink,
 
@@ -604,7 +604,7 @@ export const type = {
   /** The Reserve/Offers box's value (text-sm font-bold). */
   rowValue: { ...text.sm, lineHeight: 14 * leading.tight, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
-  /** The Off sheet's line (OffTileSheet.tsx text-base leading-snug). */
+  /** The Off sheet's line (the deleted web guest app's OffTileSheet.tsx text-base leading-snug). */
   sheetBody: { ...text.base, lineHeight: 16 * leading.snug, fontWeight: weight.normal },
   /** THE H1 VOUCHER CARD (MESITA-6429, the web's vouchers.tsx): the size in
    *  capitals, the three lines (16 on 22, Pay normal with its amount bold),

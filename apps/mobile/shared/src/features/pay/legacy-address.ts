@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 
-// THE OLD PAY ADDRESSES (MESITA-6292, the web's legacy-redirects.ts rows for
+// THE OLD PAY ADDRESSES (MESITA-6292, the deleted web guest app's legacy-redirects.ts rows for
 // /pay and /wallet, MESITA-5443): a link that still carries one of these
 // query words opens the screen it meant, over Pay.
 //

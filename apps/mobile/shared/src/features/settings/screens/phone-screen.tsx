@@ -26,7 +26,7 @@ import { savePhone } from "@/features/identity";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-// ME › PHONE, ITS OWN PAGE (MESITA-5349), the web's PhonePage + PhoneCard +
+// ME › PHONE, ITS OWN PAGE (MESITA-5349), the deleted web guest app's PhonePage + PhoneCard +
 // PhoneVerify (MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
 // phone in a grey circle, the number or "No phone yet", the optional line),
 // then Add phone, or one card of rows: Verify (until verified), Change,

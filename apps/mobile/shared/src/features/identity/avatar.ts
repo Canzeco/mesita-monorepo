@@ -95,7 +95,7 @@ async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "j
 
 /** Me hub's avatar (MESITA-5382): one tap opens the native picker, the photo
  *  shows at once, and Storage + the profile follow — a failure puts the old
- *  one back and says why, same as the web's useAvatarUpload. */
+ *  one back and says why, same as the deleted web guest app's useAvatarUpload. */
 export function useAvatarUpload() {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

@@ -26,7 +26,7 @@ import { useT } from "@/lib/i18n/useT";
 // EditProfileSheet, deleted in MESITA-6289). Pato, 2026-12-07: "this must
 // look like the lastest version of the web consumer profile code".
 //
-//   a white page (the web's MeScreen, MESITA-4000)
+//   a white page (the deleted web guest app's MeScreen, MESITA-4000)
 //   the 96px photo in a hairline ring, the camera badge, "Change photo"
 //   ONE CARD OF ROWS (MESITA-4345): label left, value right, hairlines
 //     First name · Last name   typed in the row itself
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   choices: { paddingVertical: space.xs },
   choice: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: 20, paddingVertical: space.md },
   choiceWords: { flex: 1, gap: 2 },
-  /** The web's IconChip: a 36px rounded grey box. */
+  /** The deleted web guest app's IconChip: a 36px rounded grey box. */
   chip: { width: 36, height: 36, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   yearBody: { paddingHorizontal: 20, paddingBottom: space.lg, gap: space.md },
   wheel: { height: 216 },

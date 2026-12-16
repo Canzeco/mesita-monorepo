@@ -6,7 +6,7 @@ import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
 import { availableIn, entryDate, entryPath, landsIn, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
 
-// THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard scoped to a
+// THIS PLACE'S TICKETS (MESITA-6292, the deleted web guest app's TicketsBoard scoped to a
 // place on the Loyalty Card, MESITA-4279; rows from lib/ticket-rows.ts):
 // Vouchers · Bids · Visits · Gifts, one row per thing done here (the bids
 // come from features/pay, which this feature cannot read). A voucher carries
@@ -18,7 +18,7 @@ export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts";
 
 export type PlaceTicketRow = {
   key: string;
-  /** What the row is (the web's SCOPED_TITLE): the place is the page's. */
+  /** What the row is (the deleted web guest app's SCOPED_TITLE): the place is the page's. */
   title: string;
   big: string;
   sign: "+" | "−" | null;
@@ -41,7 +41,7 @@ const BOUGHT_KINDS = new Set(["prepay", "voucher"]);
 const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
 const newestFirst = (a: PlaceTicketRow, b: PlaceTicketRow) => b.at.localeCompare(a.at);
 
-/** A voucher's one status (the web's voucherStatus): the server's
+/** A voucher's one status (the deleted web guest app's voucherStatus): the server's
  *  `ticket_status`, else the catalog's mapper on what the lines say. */
 function voucherStatus(e: WalletEntry, refunded: boolean, bonus: WalletEntry | null, now: number): TicketStatus {
   return statusFrom("voucher", e.ticket_status, () => {
@@ -150,7 +150,7 @@ function giftTitle(g: WalletGift): string {
 }
 
 /** Gifts: waiting ones first, then the rest, each in the read's order
- *  (newest first, the web's giftOrder); a row opens its gift ticket. */
+ *  (newest first, the deleted web guest app's giftOrder); a row opens its gift ticket. */
 export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
   const ordered = [...gifts.filter((g) => g.status === "open"), ...gifts.filter((g) => g.status !== "open")];
   return ordered.map((g) => {

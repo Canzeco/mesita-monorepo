@@ -8,7 +8,7 @@ import { colors, radius, space } from "@/theme";
 
 import type { GuestPlanView } from "../reserve-plan";
 
-// THE MESITA ONE CARD (MESITA-6289, the web's ProOffer), shared by Me › Plan
+// THE MESITA ONE CARD (MESITA-6289, the deleted web guest app's ProOffer), shared by Me › Plan
 // and the reserve flow's Mesita One step: a pink band with the name and the
 // server's price a month, one row per perk, then the action the caller
 // needs (`children`). The reservations-a-month row shows only when Mesita

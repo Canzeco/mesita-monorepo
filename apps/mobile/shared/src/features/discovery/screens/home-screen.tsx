@@ -273,7 +273,7 @@ export function HomeView(props: ViewProps) {
     setShownFor(listKey);
     setFamiliesHidden(false);
   }
-  // No location: the web's LocationGate, one button on the grey, over the
+  // No location: the deleted web guest app's LocationGate, one button on the grey, over the
   // rows' silhouette.
   if (props.state.kind === "no-location") {
     return (
@@ -487,13 +487,13 @@ function Body({
 /** Half a card in view is seen (MESITA-6058). */
 const SEEN = { itemVisiblePercentThreshold: 50 };
 
-/** A card's facts for the Home events (the web's tileFacts). */
+/** A card's facts for the Home events (the deleted web guest app's tileFacts). */
 function tileFacts(place: CatalogPlace, rank: number) {
   return { source: place.googleOnly ? "google" : "mesita", rank, final: place.area?.final ?? null };
 }
 
 /** Each Google card Mesita has since created is its Mesita place, where it
- *  stood (the web's withCreatedPlaces): the list keeps its order and facts;
+ *  stood (the deleted web guest app's withCreatedPlaces): the list keeps its order and facts;
  *  a place already in the list is never drawn twice. */
 function withCreated(places: CatalogPlace[], made: CreatedPlaceIds): CatalogPlace[] {
   if (made.size === 0) return places;
@@ -642,7 +642,7 @@ function RowsSkeleton() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   flex: { flex: 1 },
-  // The web's LocationGate: the grey, 24 in, the button min(320, the width).
+  // The deleted web guest app's LocationGate: the grey, 24 in, the button min(320, the width).
   none: {
     flex: 1,
     justifyContent: "center",

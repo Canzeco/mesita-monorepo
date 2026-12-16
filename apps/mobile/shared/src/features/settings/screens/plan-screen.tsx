@@ -27,7 +27,7 @@ import { colors, radius, space } from "@/theme";
 
 import { listPremierSubscriptions, premierName, type PremierSubscriptionRow, setPremierRenewal } from "../premier-subscriptions";
 
-// ME › PLAN (MESITA-6289, the web's PlanModal + ProOffer). Top to bottom:
+// ME › PLAN (MESITA-6289, the deleted web guest app's PlanModal + ProOffer). Top to bottom:
 // two photo boxes (MESITA-6959): Mesita Free with this month's usage and the reset day, then Mesita
 // One card with the action the guest's plan calls for — Upgrade (Free),
 // Renews · Cancel (paid), Keep (cancelled) or nothing (an operator's grant,

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { callEdge, EdgeError } from "@/lib/edge";
 
-// BUYING MESITA ONE (MESITA-6289, the web's lib/start-upgrade.ts and
+// BUYING MESITA ONE (MESITA-6289, the deleted web guest app's lib/start-upgrade.ts and
 // lib/api/plan.ts). Me › Plan and the reserve flow's Mesita One step both
 // start Checkout here, each with its own return address (/me/plan, or the
 // reserve screen with ?pro=1). consumer-plan-start decides everything; this

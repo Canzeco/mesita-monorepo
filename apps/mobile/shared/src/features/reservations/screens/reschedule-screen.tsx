@@ -54,7 +54,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const date = picked?.date ?? seededDate;
   const time = picked?.time ?? seededTime;
   const party = picked?.party ?? (row?.party ? String(row.party) : "2");
-  // The note moves with the table (the web's chooseReschedule, MESITA-6292):
+  // The note moves with the table (the deleted web guest app's chooseReschedule, MESITA-6292):
   // seeded from the booking, sent only when it changed.
   const notes = picked?.notes ?? row?.notes ?? "";
   const choose = (next: Partial<{ date: string; time: string; party: string; notes: string }>) =>
@@ -67,7 +67,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       setError("bookings.reschedule.needWhen");
       return;
     }
-    // ONLY WHAT CHANGED (the web's rescheduleChanges): an untouched table
+    // ONLY WHAT CHANGED (the deleted web guest app's rescheduleChanges): an untouched table
     // sends nothing, and the button waits.
     const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: placeInstantIso(date, time, tz), party: size, notes }) : null;
     if (!changes) return;

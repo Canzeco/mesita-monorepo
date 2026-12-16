@@ -10,7 +10,7 @@ import { useSession } from "@/features/auth";
 import { ticketStatus, type StatusColor } from "@/generated/shared/lib/ticket-catalog";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
-// BIDS ON THE PHONE (MESITA-6544; the web's lib/business-api.ts
+// BIDS ON THE PHONE (MESITA-6544; the web's lib/api/bids.ts
 // getLiveBids, getBids, acceptBid and lib/bids.ts). Every figure is the
 // server's (business-bid-list: place_cents, give_cents, credit_cents…); the
 // phone only formats. Behind the `bids` flag: off, the list answers 404

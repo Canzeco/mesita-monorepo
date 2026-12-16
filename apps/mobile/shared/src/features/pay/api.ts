@@ -64,7 +64,7 @@ const placeSchema = z
     }),
   );
 
-/** One Loyalty Card row on Pay (the web's WalletSection row): the balance
+/** One Loyalty Card row on Pay (the deleted web guest app's WalletSection row): the balance
  *  is the server's Available; `pendingCents` still landing; `gone` the place
  *  left Mesita (the row says ask support and opens nothing). */
 export type Credit = {
@@ -127,7 +127,7 @@ export function listPayPlacesPage(
   }));
 }
 
-/** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the web's PlaceActionRow
+/** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the deleted web guest app's PlaceActionRow
  *  giftHref): a black box beside a credit row, Send Gift's door, live only
  *  while the wallet can send and that card has something to send. */
 function creditsFrom(answer: WalletRead): Credit[] {
@@ -150,13 +150,13 @@ function creditsFrom(answer: WalletRead): Credit[] {
 }
 
 /** Pay's credit rows and whether a purchase is still being confirmed
- *  (`settling`, the web's WalletSection line). Only the cards that show, in
+ *  (`settling`, the deleted web guest app's WalletSection line). Only the cards that show, in
  *  the web's order (shownBalances, MESITA-6292). */
 export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
   return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
 }
 
-// ── Pay's Payment Method card (MESITA-6212, the web's PayMethodCard) ────────
+// ── Pay's Payment Method card (MESITA-6212, the deleted web guest app's PayMethodCard) ────────
 
 export type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
 
@@ -188,7 +188,7 @@ export function readPayMethod(signal?: AbortSignal): Promise<PayMethodRead> {
   }));
 }
 
-// ── A friend's gift link (MESITA-5387, the web's GiftClaimSheet) ────────────
+// ── A friend's gift link (MESITA-5387, the deleted web guest app's GiftClaimSheet) ────────────
 // /wallet/gift/<token> and its short /g/<token> open this native screen
 // instead of bouncing to the in-app browser. Both reading and taking a link
 // are the one Edge Function, consumer-gift-claim: `look: true` only
@@ -254,7 +254,7 @@ export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "al
   ).then((r) => ({ outcome: r.outcome, placeId: r.place_id, amountCents: r.amount_cents, currency: r.currency }));
 }
 
-/** What the guest reads when a gift link is refused (the web's GIFT_REFUSAL,
+/** What the guest reads when a gift link is refused (the deleted web guest app's GIFT_REFUSAL,
  *  the claim side only; `sign_in` never reaches here — useRequireAccount
  *  gates it first). */
 export const GIFT_LINK_REFUSAL: Record<string, string> = catalogMap({
@@ -432,7 +432,7 @@ export function payBillByCard(billId: string, version: number, cardPmId: string,
   ).then((r) => ({ status: r.status ?? null, card: r.card ?? null }));
 }
 
-/** A payment's proof (consumer-payment-get, the web's PayProof). Every
+/** A payment's proof (consumer-payment-get, the deleted web guest app's PayProof). Every
  *  amount is the server's cents; the screen only formats them. */
 export type Receipt = {
   id: string;
@@ -677,7 +677,7 @@ type CardStepCode =
   | "wallet_declined"
   | "failed";
 
-/** The web's BUY_REFUSAL: what a refused buy says. Its codes are the
+/** The deleted web guest app's BUY_REFUSAL: what a refused buy says. Its codes are the
  *  generated MONEY_CODES' (or a card step's), so a code the server stopped
  *  sending fails to compile here. */
 const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {

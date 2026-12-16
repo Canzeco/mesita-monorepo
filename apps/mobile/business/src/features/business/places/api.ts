@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { EdgeError, callBusiness } from "@/lib/edge";
 
-// Add a place and Claim (web-business lib/business-api.ts): find, preview a
+// Add a place and Claim (web-business lib/api/claim.ts): find, preview a
 // Google listing, add it, and the three ways to prove it is yours.
 
 const found = z.object({

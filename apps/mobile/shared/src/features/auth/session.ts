@@ -130,7 +130,7 @@ export async function sendCode(phone: string) {
   return (await supabase.auth.signInWithOtp({ phone })).error;
 }
 
-/** Me › Phone (MESITA-5349, the web's PhoneVerify): Auth texts a code to the
+/** Me › Phone (MESITA-5349, the deleted web guest app's PhoneVerify): Auth texts a code to the
  *  number already saved on the profile, a "phone_change". */
 export async function sendPhoneChange(phone: string) {
   return (await supabase.auth.updateUser({ phone })).error;

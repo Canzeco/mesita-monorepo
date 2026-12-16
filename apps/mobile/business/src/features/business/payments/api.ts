@@ -8,7 +8,7 @@ import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
 import { guarantorSchema, type Guarantor } from "./guarantor";
 import { readLedger, type Ledger } from "./ledger";
 
-// PAYMENTS' READ AND ITS DOORS (web-business lib/business-api.ts:
+// PAYMENTS' READ AND ITS DOORS (web-business lib/api/payments.ts:
 // getPlacePayments, setPlacePayment, receiveGuestCash,
 // startPaymentOnboarding). Every amount is the server's; the phone divides
 // nothing. Credit's part of the read is ./credit's.

@@ -8,7 +8,7 @@ import { getPlan, getReservation, listReservations, type Reservation, type Reser
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
 
-// THE READS (the web's MeLists useReservations, useLiveReservations and
+// THE READS (the deleted web guest app's MeLists useReservations, useLiveReservations and
 // useReservationById). Every key starts with "reservations", so the live
 // listener (live.ts) and a write's invalidate reach all of them at once.
 

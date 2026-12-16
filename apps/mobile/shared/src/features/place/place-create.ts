@@ -5,7 +5,7 @@ import { EdgeError, callEdge, oneOf } from "@/lib/edge";
 
 import { partnerStartRefusal, type PartnerCodeRefusal, type PartnerSentence } from "./partner-code";
 
-// A NEW PLACE COSTS A PRICE (MESITA-6289, the web's lib/api/place-create.ts
+// A NEW PLACE COSTS A PRICE (MESITA-6289, the deleted web guest app's lib/api/place-create.ts
 // and lib/place-create.ts; MESITA-5180). Two Edge Functions carry the paid add:
 //   consumer-place-create-get    {} → whether adding is paid, the price, the
 //                                no-refunds line, and with plans on the three

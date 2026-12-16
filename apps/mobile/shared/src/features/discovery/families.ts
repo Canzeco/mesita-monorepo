@@ -119,7 +119,7 @@ export function cityQuestionOf(radiusKm: number, key: ChipKey): Question {
   return { rankMode: "city", familyKeys: familiesOf(key), radiusKm };
 }
 
-/** One list per question, the web's modeKey: the family is in it for both
+/** One list per question, the deleted web guest app's modeKey: the family is in it for both
  *  lenses, so Nearby·Tacos and Popular·Tacos never share a seed (MESITA-5176). */
 export function questionKey(q: Question): string {
   return `${q.rankMode}:${q.familyKeys.join(",")}`;

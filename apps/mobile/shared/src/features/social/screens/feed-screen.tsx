@@ -83,7 +83,7 @@ function Face({ item }: { item: FeedItem }) {
  *  counted from its event and nothing asks on a timer. */
 const LIVE_MS = 30_000;
 
-/** The web's SocialStrip (MESITA-5204): one thin grey line between Home's top
+/** The deleted web guest app's SocialStrip (MESITA-5204): one thin grey line between Home's top
  *  bar and the first event, "Checking for new events" with a spinner while a
  *  read runs, else "Up to date". "N new posts" (MESITA-5814, the web's
  *  MESITA-5798) while the feed's channel has counted posts not loaded yet. A

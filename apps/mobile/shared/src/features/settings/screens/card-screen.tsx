@@ -52,7 +52,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
   // lastCard), else the one in use, else the first usable (MESITA-5989).
   const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   // The guest's last pick here, shown before the server answers and kept
-  // after (the web's `picked`, PaymentMethodsPage.tsx).
+  // after (the deleted web guest app's `picked`, PaymentMethodsPage.tsx).
   const [picked, setPicked] = useState<PayMethod | null>(null);
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
       .finally(() => setSaving(false));
   };
 
-  // REMOVE ON THE ROW (the web's PaymentMethodsPage, MESITA-6289): a trash
+  // REMOVE ON THE ROW (the deleted web guest app's PaymentMethodsPage, MESITA-6289): a trash
   // button beside each saved card, asked once, the list read again after.
   const askRemove = (id: string, title: string) => {
     if (removing) return;

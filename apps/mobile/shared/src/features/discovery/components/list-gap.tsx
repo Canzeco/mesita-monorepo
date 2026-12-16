@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { space } from "@/theme";
 
-/** One 8 pt step between rows (the web's ROW_LIST gap-2), Home's and Me › Saved's. */
+/** One 8 pt step between rows (the deleted web guest app's ROW_LIST gap-2), Home's and Me › Saved's. */
 export function Gap() {
   return <View style={styles.gap} />;
 }

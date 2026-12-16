@@ -38,7 +38,7 @@ import {
 } from "../premier";
 import { PartnerCodeField } from "../components/partner-code-field";
 
-// THE UPGRADE PAGE (MESITA-6289, the web's BoostPane, BoostSheet and
+// THE UPGRADE PAGE (MESITA-6289, the deleted web guest app's BoostPane, BoostSheet and
 // use-place-boost; docs/premier/upgrade-page.md). A year of Mesita Pro or Max
 // for the place, one Stripe Checkout payment, nothing renews. Every amount,
 // date and refusal is the server's. On a press the plans are read again and

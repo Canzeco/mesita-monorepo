@@ -31,7 +31,7 @@ const VERB = { saved: "liked", viewed: "viewed" } as const;
 
 /** Who viewed and liked this place. The links live on Contact.
  *
- *  NEW POSTS COUNT LIVE (MESITA-6363, the web's PlaceSocialList, MESITA-5798):
+ *  NEW POSTS COUNT LIVE (MESITA-6363, the deleted web guest app's PlaceSocialList, MESITA-5798):
  *  while the tab is on screen, each like of this place on the shared feed:all
  *  channel raises "N new posts" as the card's first row; a tap reads the list
  *  again from the newest page, so they land on top. The list never moves by
@@ -109,7 +109,7 @@ export function Social({ placeId }: { placeId: string }) {
       empty
     );
   }
-  // The web's PlaceSocialList: the face, the name bold, "liked this place",
+  // The deleted web guest app's PlaceSocialList: the face, the name bold, "liked this place",
   // a clock and how long ago under it; a hairline between rows.
   return (
     <View style={styles.card}>

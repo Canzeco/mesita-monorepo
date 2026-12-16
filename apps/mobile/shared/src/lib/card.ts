@@ -1,4 +1,4 @@
-// A SAVED CARD'S TWO RULES, ONCE (MESITA-5992): the web's isExpired
+// A SAVED CARD'S TWO RULES, ONCE (MESITA-5992): the deleted web guest app's isExpired
 // (deleted with the web guest app, MESITA-6289) and the card its Pay Bill offer
 // picks (BillOfferBox: the first that has not expired). Pay, Buy and
 // Me › Payment methods read these; none writes its own.

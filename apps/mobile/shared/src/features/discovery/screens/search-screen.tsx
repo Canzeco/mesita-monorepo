@@ -131,7 +131,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   const answer = map.data ?? (map.isError ? kept : undefined);
   const raw = answer?.places ?? [];
-  // A bar pick is card one (the web's prependAnchorPlace); outside the set, its own card.
+  // A bar pick is card one (the deleted web guest app's prependAnchorPlace); outside the set, its own card.
   const anchored = anchor ? (raw.find((p) => p.id === anchor.id) ?? anchor.card ?? undefined) : undefined;
   const places = anchored ? [anchored, ...raw.filter((p) => p.id !== anchored.id)] : raw;
   // While typing, the results' pins replace the catalog's; a row with no
@@ -672,7 +672,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   );
 }
 
-/** The web's search/loading.tsx: the green veil, the bar, the chip placeholders, two skeleton cards. */
+/** The deleted web guest app's search/loading.tsx: the green veil, the bar, the chip placeholders, two skeleton cards. */
 function SearchLoading({ width, insetTop }: { width: number; insetTop: number }) {
   const page = width - PAGE_INSET;
   return (
@@ -707,7 +707,7 @@ function SearchLoading({ width, insetTop }: { width: number; insetTop: number })
   );
 }
 
-/** A pick the server sent no card for: the web's anchorPlaceFromPrediction stub. */
+/** A pick the server sent no card for: the deleted web guest app's anchorPlaceFromPrediction stub. */
 function stubOf(row: Suggestion, point: Point): CatalogPlace {
   return {
     id: row.mesitaId ?? row.placeId,

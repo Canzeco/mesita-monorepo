@@ -16,7 +16,7 @@ import { colors, pressedStyle, radius, space, text, tracking, weight } from "@/t
 // Every stack draws it through `headerOptions.header`, so a screen only
 // names its title; no screen imports this file to get a header.
 
-/** The square every header button wears (the web's HEADER_BUTTON_CLASS). */
+/** The square every header button wears (the deleted web guest app's HEADER_BUTTON_CLASS). */
 export function HeaderButton({
   icon,
   label,
@@ -108,7 +108,7 @@ export const taskHeaderOptions = {
 } as const;
 
 /** ONE HEADER HEIGHT (Pato, 2026-11-29, MESITA-5210: "standardize headers
- *  at 56px"), the web's header-size.ts: every top band is 56pt under the
+ *  at 56px"), the deleted web guest app's header-size.ts: every top band is 56pt under the
  *  status bar, 8 over and under a 40pt control. Home, Reservations, Pay and
  *  this stack header all wear it; pushed pages were 60 with 44pt squares. */
 export const HEADER_HEIGHT = 56;

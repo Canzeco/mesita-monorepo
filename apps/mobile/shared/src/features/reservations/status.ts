@@ -1,8 +1,8 @@
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { canMove, reservationTicketStatus, ticketStatus, type TicketStatusKey } from "@/generated/shared/lib/ticket-catalog";
 
-// A RESERVATION'S ONE STATUS, FROM THE CATALOG (MESITA-5580), the web's
-// lib/reservation-status.ts: the server's `ticket_status`, one of the shared
+// A RESERVATION'S ONE STATUS, FROM THE CATALOG (MESITA-5580), the deleted web
+// guest app's lib/reservation-status.ts: the server's `ticket_status`, one of the shared
 // ticket catalog's seven: Pending (amber) · Calling (blue) · Confirmed
 // (green) · Declined (red) · Cancelled · Expired (grey) · Completed (green).
 // This file defines no status word and no colour. An answer from before the
@@ -26,7 +26,7 @@ export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): b
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
 }
 
-/** Nothing more happens to it: the catalog's final flag (the web's isOver).
+/** Nothing more happens to it: the catalog's final flag (the deleted web guest app's isOver).
  *  Tickets files a table under Earlier by this, never by its colour: Completed is green and Declined red, and both are over. */
 export function isOver(key: ReservationStatusKey): boolean {
   return ticketStatus("reservation", key)?.final === true;

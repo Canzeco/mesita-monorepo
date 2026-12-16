@@ -6,7 +6,7 @@ import { plain } from "@/lib/storage";
 
 import { getSession } from "./store";
 
-// WHO SHARED A LINK (MESITA-5060, the web's lib/share-code.ts; native since
+// WHO SHARED A LINK (MESITA-5060, the deleted web guest app's lib/share-code.ts; native since
 // MESITA-6289). Every place link a guest shares carries their code, `?s=`.
 // A friend who opens one in the app:
 //

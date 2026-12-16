@@ -74,7 +74,7 @@ export function OnboardingScreen() {
   const { create, finish } = useCreateAccount();
   const busy = create.isPending || finish.isPending;
 
-  // A Google account's first name prefills Name (the web's OnboardForm).
+  // A Google account's first name prefills Name (the deleted web guest app's OnboardForm).
   const googleFirstName = googleFirstNameOf(useAuthMetadata());
   const draft: SignUpDraft = { ...signUpDraftOf(profile, googleFirstName), ...typed };
   const set = (key: keyof SignUpDraft) => (value: string) => {

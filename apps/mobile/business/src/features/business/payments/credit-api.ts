@@ -5,8 +5,9 @@ import { callBusiness, EdgeError } from "@/lib/edge";
 import { failed } from "./rules";
 import { readCreditLines, type AnswerValue, type CreditLineView } from "./credit";
 
-// Credit's doors (web-business lib/business-api.ts: signLoyaltyCardsContract,
-// requestCreditLine, acceptCreditLine, withdrawCreditLine, markCreditDecisionSeen).
+// Credit's doors (web-business lib/api/payments.ts signLoyaltyCardsContract;
+// lib/api/credit.ts requestCreditLine, acceptCreditLine, withdrawCreditLine,
+// markCreditDecisionSeen).
 
 /** The Credit Account; `signed` only at the current terms version. */
 export type LoyaltyCardsContract = {

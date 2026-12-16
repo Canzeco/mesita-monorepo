@@ -104,7 +104,7 @@ export function TabBar(props: Props) {
   );
 }
 
-/** The web's one badge (CountBubble.tsx): a 20pt red pill, "9+" past nine,
+/** The deleted web guest app's one badge (CountBubble.tsx): a 20pt red pill, "9+" past nine,
  *  ringed in the bar's white. */
 function CountBubble({ count }: { count: number }) {
   return (

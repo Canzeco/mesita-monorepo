@@ -6,7 +6,7 @@ import { callBusiness, EdgeError } from "@/lib/edge";
 import type { MonitorKind, MonitorLink, MonitorRow } from "./model";
 import { accountCount, rowAccount } from "./row-account";
 
-// Monitor's reads (web-business lib/business-api.ts). A list that does not
+// Monitor's reads (web-business lib/api/monitor.ts). A list that does not
 // name its currency is refused, as on the web: no screen guesses one.
 
 const face = z.object({ avatar_url: z.string().nullish().catch(null).transform((v) => v ?? null), instagram: z.boolean().catch(false) }).nullish().catch(null);

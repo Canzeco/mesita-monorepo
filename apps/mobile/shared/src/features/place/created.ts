@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// A Google place the guest added is a Mesita place from then on (the web's
-// lib/created-places.ts, MESITA-2683). Every create passes through
+// A Google place the guest added is a Mesita place from then on (the deleted
+// web guest app's lib/created-places.ts, MESITA-2683). Every create passes through
 // createPlace (api.ts), which notes it here; the lists that drew its Google
 // card read this store and draw the Mesita card where it stood. Kept for the
 // life of the app's run, like the lists it corrects.

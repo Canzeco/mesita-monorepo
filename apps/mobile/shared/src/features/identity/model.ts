@@ -71,7 +71,7 @@ export function signUpDraftOf(p: Profile | undefined, googleFirstName: string = 
   return { firstName: p?.firstName || googleFirstName, sex: p?.sex ?? "", birthYear: p?.birthYear ? String(p.birthYear) : "" };
 }
 
-/** The Google account's first name (the web's googleFirstNameOf): given_name
+/** The Google account's first name (the deleted web guest app's googleFirstNameOf): given_name
  *  when Google sends it, else the full name less its last word. Apple and the
  *  phone send none. Pure. */
 export function googleFirstNameOf(meta: Record<string, unknown> | null | undefined): string {
