@@ -39,8 +39,7 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 `?tab=closures`, from one read (`admin-closures-list`), in the order the work happens:
 
 - **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**.
-- **Closed places**: each with what it owes, and **Open refund ticket** (`admin-place-refund-open`) when that is more than nothing.
-- **Refund tickets**: live ones first, each with its guests, their phone and their amount. **Place paid**, **Guest paid** and **Cancel ticket** call `admin-place-refund-update`; each needs the transfer's reference, or the reason. Nothing here moves money.
+- **Closed places**: each with the credit its guests still hold. Mesita refunds none of it, and nothing here moves money.
 
 What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Payments › Prices ([Configurations](configurations.md)).
 

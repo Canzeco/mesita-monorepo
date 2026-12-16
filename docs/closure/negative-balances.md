@@ -1,6 +1,6 @@
 # Negative Stripe balances
 
-A refund or a lost card dispute comes off the place's own Stripe balance, so a place that has already paid out what it sold can go below zero, and a closing place has no new sales to fill it. Because Mesita creates every place's account with `losses.payments = stripe`, that shortfall is the place's debt to Stripe, and if the place never repays it, Stripe's loss, not Mesita's. The [refund ticket](refund-ticket.md) never touches this balance: it is paid by bank transfer.
+A refund the place makes in Stripe or a lost card dispute comes off the place's own Stripe balance, so a place that has already paid out what it sold can go below zero, and a closing place has no new sales to fill it. Because Mesita creates every place's account with `losses.payments = stripe`, that shortfall is the place's debt to Stripe, and if the place never repays it, Stripe's loss, not Mesita's.
 
 ## The account Mesita creates
 
@@ -17,7 +17,7 @@ Sources: [Migrate to controller properties](https://docs.stripe.com/connect/migr
 
 ## What it means for a closing place
 
-The place owes the shortfall to Stripe. Stripe takes it from the place's next payments and, where the bank supports it, debits the place's bank account. Stripe's automatic bank debit covers Australia, Canada, SEPA countries including the UK, New Zealand and the US; Mexico is not on that list, so for a Mexican place Stripe recovers only from future payments, and if none come the loss is Stripe's. Mesita's platform balance is neither reserved nor debited. What the place owes its guests is separate, and its refund ticket asks for it.
+The place owes the shortfall to Stripe. Stripe takes it from the place's next payments and, where the bank supports it, debits the place's bank account. Stripe's automatic bank debit covers Australia, Canada, SEPA countries including the UK, New Zealand and the US; Mexico is not on that list, so for a Mexican place Stripe recovers only from future payments, and if none come the loss is Stripe's. Mesita's platform balance is neither reserved nor debited. The credit the place owes its guests is separate ([Closing a place](closure.md)).
 
 ## Not confirmed on Stripe
 

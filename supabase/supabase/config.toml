@@ -803,19 +803,12 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
-# MESITA-7097: the places to check, the closed ones and their refund tickets;
-# dismiss a place's reports; open a refund ticket; record the place's and each
-# guest's transfer, or cancel. No money moves. super_admins only.
+# MESITA-7097: the places to check and the closed ones; dismiss a place's
+# reports. No money moves. super_admins only.
 [functions.admin-closures-list]
 verify_jwt = true
 
 [functions.admin-closed-reports-dismiss]
-verify_jwt = true
-
-[functions.admin-place-refund-open]
-verify_jwt = true
-
-[functions.admin-place-refund-update]
 verify_jwt = true
 
 # MESITA-5906: Mesita reopens a closed place (the closure cleared; the two
@@ -873,9 +866,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-settle-retry]
-verify_jwt = true
-
-[functions.admin-payment-refund]
 verify_jwt = true
 
 [functions.admin-money-issue-resolve]

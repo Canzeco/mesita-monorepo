@@ -34,11 +34,10 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Mesita's fee** — 5% of a voucher's price and of a card bill's card part; 10% of what the guest pays on an accepted bid; all charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
 - **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's switches and never write them.
 - **closed** — a place Mesita hid, with both overrides on, until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
-- **refund ticket** — what one closed place owes its guests: the place pays Mesita, then Mesita pays each guest, by bank transfer. Waiting for the place · Refunding · Completed · Cancelled. [The refund ticket](../closure/refund-ticket.md).
 
 ## Trouble
 
-- **refund** — credits are not refundable; only Mesita refunds a voucher, in full, while none of its credit was spent. [Disputes and refunds](../disputes-and-refunds/README.md).
+- **refund** — Mesita makes none, and credits are not refundable. A place can refund a charge in its own Stripe dashboard; the ticket then reads Refunded and the unspent credit is taken back. [Disputes and refunds](../disputes-and-refunds/README.md).
 - **dispute** — a purchase with an open card dispute reads **Disputed** and holds the guest's credit there.
 - **Money issues** — the admin page where a failed transaction is fixed.
 

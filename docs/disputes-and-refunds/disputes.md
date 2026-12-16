@@ -20,7 +20,3 @@ A dispute on a bill payment flags nothing on the guest's credit: only a purchase
 - **Lost**: the webhook reads the charge from Stripe, runs `wallet_refund_purchase` with reason `dispute_lost` for what the dispute took ([Refunds](refunds.md): the bonus and remaining paid credit come back, the rest is booked uncovered and the purchase goes to `needs_review`), then ends the hold. The reversal runs first, so held credit is never spendable in between and the guest never loses it twice. Both steps are safe to replay, so Stripe's retry after a crash finishes the job.
 
 Only a lost dispute moves credit.
-
-## What else blocks on a dispute
-
-A closed place's refund ticket does not open while a dispute there holds credit (`dispute_open`): staff wait for the bank ([The refund ticket](../closure/refund-ticket.md)).

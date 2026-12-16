@@ -58,6 +58,6 @@ The whole screen, state by state, is [The money screens](../mobile-app/buy-and-p
 - **The waiter.** `service-bill-get` answers `tender` (`credits` · `card` · `cash`) and, on a card bill, `card_cents` with nothing to collect. The page says "{name} is paying by card. Nothing to collect." with nothing to tap, then turns to Paid by itself; the receipt lists the card line instead of "At the table". The waiter's Receive on a card bill answers `confirming` and pays nothing: Stripe paid is paid.
 - **The place.** Business › Commerce's Bill row counts the card part plus the tip. Stripe's fee is stored on the bill's `wallet_payments` row by `recordStripeFee` when the receiver settles it, or on the ledger's next read.
 
-Refunds go through `admin-payment-refund` on the place's account; on a charge that carried Mesita's fee the refund returns its share too (`refund_application_fee`), so a full refund returns the whole 5%. Disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
+Mesita makes no refunds. One the place makes in its own Stripe dashboard reaches Mesita as `charge.refunded` and marks the payment refunded; it returns none of Mesita's 5%. Disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
 
 Code: `_shared/bills/bill-card.ts`, `_shared/bills/settle-payment.ts`, `_shared/bills/pay.ts`; migrations `20270130160000_pay_bill_by_card.sql` and `20270130160100_pay_bill_card_failed_leaves_review.sql`; pgTAP `pay_bill_by_card.test.sql`.

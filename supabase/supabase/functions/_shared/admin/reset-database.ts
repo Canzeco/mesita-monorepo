@@ -42,7 +42,6 @@ const LIVEMODE_TABLES = [
   "place_credit_lines",
   "place_payment_accounts",
   "place_payment_accounts_other",
-  "place_refunds",
   "premier_refill_purchases",
   // MESITA-6462: Premier subscriptions and their Checkout reservations.
   "premier_subscriptions",
@@ -59,7 +58,6 @@ const STORAGE_ONLY_EMPTY_TABLES: string[] = [
   ...new Set<string>([
     ...FILE_OWNER_TABLES,
     ...OPEN_MONEY.map((m) => m.table),
-    "wallet_refund_attempts",
     ...LIVEMODE_TABLES,
   ]),
 ];

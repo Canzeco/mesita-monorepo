@@ -49,7 +49,6 @@ select is(
     'place_invites.invited_by',
     'place_members.consumer_id',
     'place_open_events.consumer_id',
-    'place_refund_guests.consumer_id',
     'place_requests.consumer_id',
     'place_shares.consumer_id',
     'place_verification_codes.consumer_id',

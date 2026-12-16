@@ -4,7 +4,7 @@
 // -get-place-payouts: request parsing, masking, and the payouts read. Every
 // name a place sees passes maskGuest; the email never leaves the server.
 
-import { maskGuest } from "../wallet/money-admin.ts";
+import { maskGuest } from "../wallet/mask-guest.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";

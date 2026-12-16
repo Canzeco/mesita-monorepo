@@ -3,7 +3,7 @@
 // no application fee, nothing written. On: the rows are marked first, then
 // the PaymentIntent carries the rows' stored fee; a retry follows the rows;
 // two taps at once make one charge with one fee; a mark that fails charges
-// nothing. The refund side of a marked row is money-admin.test.ts's.
+// nothing.
 //
 // MESITA-5608 (money): the switch flips between two tries of one tap. The
 // key is the purchase's alone, so Stripe refuses the second body; that reads
@@ -19,7 +19,7 @@
 //
 // MESITA-5609 (money): what the ledger records as returned of the fee is what
 // Stripe returned (recordFeeReturned), below; the doors that call it are
-// connect-events.test.ts's and money-admin.test.ts's, the SQL is pgTAP's
+// connect-events.test.ts's, the SQL is pgTAP's
 // (wallet_fee_returned.test.sql and its _concurrent twin).
 //
 // MESITA-5610 (money): the fee has one home. The amount of a charge's fee is
@@ -41,7 +41,6 @@ import {
   controllerFees,
   FEE_AT_CHARGE,
   FEE_FINDING_CURRENCY,
-  FEE_FINDING_READ_FAILED,
   FEE_PAYER,
   feeAtCharge,
   intentFollowsRows,
@@ -362,10 +361,8 @@ type FeeWrite = { name: string; args: Record<string, unknown> };
 function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unknown; error?: { message: string } } = { data: { ok: true, outcome: "recorded" } }) {
   const writes: FeeWrite[] = [];
   const reads: { path: string; account: string | undefined }[] = [];
-  /** wallet_reconcile_findings (MESITA-5839): what was upserted, and what
-   *  was cleared. */
+  /** wallet_reconcile_findings (MESITA-5839): what was upserted. */
   const findings: Record<string, unknown>[] = [];
-  const cleared: Record<string, unknown>[] = [];
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
       if (name === "wallet_note_finding") {
@@ -376,27 +373,13 @@ function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unkn
       writes.push({ name, args });
       return Promise.resolve(rpcResult);
     },
-    from: (table: string) => {
-      assertEquals(table, "wallet_reconcile_findings");
-      return {
-        delete: () => {
-          const filters: Record<string, unknown> = {};
-          cleared.push(filters);
-          const chain = {
-            eq: (k: string, v: unknown) => (filters[k] = v, chain),
-            then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
-          };
-          return chain;
-        },
-      };
-    },
     // deno-lint-ignore no-explicit-any
   } as any as SupabaseClient;
   const stripe: StripeCall = (_m, path, _p, opts) => {
     reads.push({ path, account: opts?.stripeAccount });
     return fee instanceof Error ? Promise.reject(fee) : Promise.resolve(fee);
   };
-  return { admin, stripe, writes, reads, findings, cleared };
+  return { admin, stripe, writes, reads, findings };
 }
 
 const MARKED = { id: LEAD, application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" };
@@ -454,10 +437,8 @@ Deno.test("fee returned: whole yen come back as the ledger's hundredths; a fee i
   assertEquals(usd.findings.length, 1);
   assertEquals([usd.findings[0].check_key, usd.findings[0].subject_kind, usd.findings[0].subject_id], [FEE_FINDING_CURRENCY, "purchase", MARKED.id]);
   assertEquals(usd.findings[0].detail, { fee: "fee_u", fee_currency: "usd", row_currency: MARKED.currency, amount_refunded: 50 });
-  assertEquals(usd.cleared, []);
-  // The yen one was recorded: no finding, and an old read failure is cleared.
+  // The yen one was recorded: no finding.
   assertEquals(yen.findings, []);
-  assertEquals(yen.cleared, [{ check_key: FEE_FINDING_READ_FAILED, subject_kind: "purchase", subject_id: MARKED.id }]);
 });
 
 Deno.test("fee finding: a finding that cannot be written throws, so a receiver answers 500 and Stripe retries", async () => {

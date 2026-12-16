@@ -58,8 +58,6 @@ export const HISTORY = [
   ["wallet_purchases", "consumer_id"],
   // MESITA-6542: a guest's bids; a won one is a purchase.
   ["wallet_bids", "consumer_id"],
-  // MESITA-7097: what a closed place owes them, until Mesita pays it.
-  ["place_refund_guests", "consumer_id"],
 ] as const;
 
 /**

@@ -295,12 +295,9 @@ const ONE_WRITER: Record<string, string> = {
   stripe_connect_events: "_shared/wallet/connect-events.ts",
   stripe_platform_events: "_shared/premier/platform-events.ts",
   wallet_loyalty_cards: "_shared/wallet/loyalty-cards.ts",
-  wallet_refund_attempts: "_shared/wallet/money-admin.ts",
   wallet_purchases: "_shared/wallet/purchases.ts",
   consumer_suspensions: "admin-consumer-reinstate/index.ts",
   wallet_money_issue_resolutions: "admin-money-issue-resolve/index.ts",
-  // MESITA-5839: a fee row that disagrees with Stripe (the nightly check's own findings are SQL's).
-  wallet_reconcile_findings: "_shared/wallet/fee.ts",
   cashback_defaults: "_shared/wallet/cashback-save.ts",
   platform_prices: "_shared/pricing/pricing-admin.ts",
   platform_stripe_prices: "_shared/pricing/stripe-catalog.ts",

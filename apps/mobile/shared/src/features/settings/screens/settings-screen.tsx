@@ -21,7 +21,6 @@ const PRIVACY = "https://landing.mesita.ai/privacy";
 
 export type SettingsNav = {
   onIntegrations: () => void;
-  onRefunds: () => void;
   onContact: () => void;
   /** The Premier the guest pays for places (MESITA-6959): the Plan page,
    *  shown only while the guest has one. */
@@ -63,7 +62,6 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           )}
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
-          <SettingsRow icon="coins" label="Refunds" sub={t("me.settings.refundsSub")} onPress={nav.onRefunds} />
           {subscriptions > 0 && nav.onSubscriptions ? (
             <SettingsRow icon="gem" label="Subscriptions" sub={`Premier · ${subscriptions}`} onPress={nav.onSubscriptions} />
           ) : null}

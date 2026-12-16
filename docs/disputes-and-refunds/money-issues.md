@@ -11,7 +11,6 @@ Admin › Configurations › Payments › Money issues (`/payments#money-issues`
 **The buttons.**
 
 - **Retry settle** (`admin-settle-retry`) runs the settle path for one row. It shows only on rows the server will run it on (`retryDecision`: `opening` or `open`, or under review, never paid, with nothing uncovered).
-- **Refund** (`admin-payment-refund`), only on a paid row ([Refunds](refunds.md)). A refused refund shows the server's sentence and what it sent: the credit already spent (`spent_cents`), Stripe's code (`stripe_code`) and the code. The refund dialog promises to take back credit and bonus only on a credit purchase; on a bill payment it names the refund alone.
 - **Mark resolved** (`admin-money-issue-resolve`) needs a note. No money moves.
 
 When the list cannot be read again after a fix, the card says it is out of date and the acted-on row's buttons stay disabled until a reload.

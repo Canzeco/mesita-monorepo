@@ -41,7 +41,6 @@ export const ME_PAGES: readonly string[] = [
   "share",
   "settings",
   "contact",
-  "refunds",
   "integrations",
   "calendar",
   "instagram",

@@ -13,7 +13,6 @@ import {
   reservationTicketStatus,
   STATUS_COLORS,
   STORED_STATUSES,
-  refundTicketStatus,
   TICKET_CATALOG,
   TICKET_TYPES,
   ticketStatus,
@@ -31,9 +30,9 @@ const hours = (n: number) => new Date(NOW + n * 3600_000).toISOString();
 const keysOf = (type: TicketType) => ticketStatuses(type).map((s) => s.key);
 
 describe("the catalog", () => {
-  it("holds the six ticket types", () => {
+  it("holds the five ticket types", () => {
     expect(Object.keys(TICKET_CATALOG)).toEqual([...TICKET_TYPES]);
-    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid", "refund"]);
+    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid"]);
   });
 
   it("gives every status one key, one of the five colours, and moves inside its own type", () => {
@@ -67,9 +66,8 @@ describe("canMove", () => {
       }
     }
     // Declined, Cancelled, Expired, Completed · Completed, Cancelled · Failed, Refunded · Received, Taken back
-    // · Completed, Expired, Cancelled, Failed, Taken by another place
-    // · Completed, Cancelled (refund).
-    expect(finals).toBe(17);
+    // · Completed, Expired, Cancelled, Failed, Taken by another place.
+    expect(finals).toBe(15);
   });
 
   it("allows the moves the flows make and no others", () => {
@@ -342,7 +340,6 @@ describe("today's stored values", () => {
       voucher: (status) => voucherTicketStatus({ status }, NOW),
       gift: (status) => giftTicketStatus({ status }),
       bid: (status) => bidTicketStatus({ status, expires_at: hours(1) }, NOW),
-      refund: (status) => refundTicketStatus({ status }),
     };
     for (const type of TICKET_TYPES) {
       for (const stored of STORED_STATUSES[type]) {

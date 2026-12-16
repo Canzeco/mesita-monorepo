@@ -2,7 +2,7 @@
 
 **How Mesita works, one folder per system.** Each folder explains one system a person would name: what it is, how it behaves, its states and flows, and where its code lives. Docs explain; the binding law is 📜 [Rules](../rules/README.md), and **on any conflict Rules win**. Where a Doc and shipped code disagree, the code is the fact and the Doc is rewritten (KADLC in `rules/lifecycle.md`); where code and Rules §2 disagree, the code is the bug. Agents rewrite the Docs a change touches in the same PR. The tree stays two levels, `docs/<folder>/<topic>.md`, each folder's `README.md` its index, every file under 2,000 words. Live tunables are never copied here: a console-configured value is documented by the console. The list of folders is `DOCS_DOMAINS` in `scripts/sync-rules.ts`; Pato owns it and it grows when a new system appears.
 
-The lifecycle of a place, a reservation, a visit, a voucher, a bid, a refund and a referral, one picture each, is in [Diagrams](../diagrams/README.md).
+The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referral, one picture each, is in [Diagrams](../diagrams/README.md).
 
 ## People and apps
 
@@ -52,8 +52,8 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid, a refund and
 - [Gifts](gifts/README.md): sending credit to a friend.
 - [Credit lines](credit-lines/README.md): the Credit Account, credit lines, capacity.
 - [Stripe Connect](stripe-connect/README.md): how a place connects to Stripe.
-- [Disputes and refunds](disputes-and-refunds/README.md).
-- [Closure](closure/README.md): how a place stops and settles.
+- [Disputes and refunds](disputes-and-refunds/README.md): card disputes, and why Mesita makes no refunds.
+- [Closure](closure/README.md): how a place stops.
 - [Pricing](pricing/README.md): Mesita's fee, plans and prices, the Stripe catalog.
 - [Referrals](referrals/README.md): the referral program (internally `partners`).
 - [Tickets](tickets/README.md): one status per ticket, the catalog, the colours.

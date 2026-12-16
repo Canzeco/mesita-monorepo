@@ -139,7 +139,7 @@ function MonitorRowModal({
   row: MonitorRow;
   timezone: string;
   /** A voucher row: the line where a refund would be (MESITA-5649). A voucher
-   *  row has no refund button; only Mesita staff refund a voucher purchase. */
+   *  row has no refund button; nobody refunds one (MESITA-7114). */
   note?: string | null;
   /** A voucher ticket's invoice line (MESITA-5876): the stored wording, in
    *  the owner's language; the default when the page carried none. */

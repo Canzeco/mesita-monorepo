@@ -21,8 +21,8 @@
 // Response: { ok, test_mode, kind, timezone, rows, next, analytics?, refund_note?, invoice_note? }
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
-// the console draws where a refund would be (only Mesita staff refund a
-// voucher purchase), from money_config.checkout_copy.staff_refund.
+// the console draws where a refund would be (nobody refunds a voucher
+// purchase, MESITA-7114), from money_config.checkout_copy.staff_refund.
 // MESITA-5876: and `invoice_note` = { en, es }, the voucher ticket's invoice
 // line, the guest's own (checkout_copy.invoice through guestCheckoutCopy).
 //

@@ -1,6 +1,6 @@
 # The catalog
 
-The catalog is the one list of ticket statuses: six ticket types, each with a fixed set of statuses, and nothing outside it. It lives in `packages/place-profile/src/lib/ticket-catalog.ts`, with copies for the Edge Functions and the phone, mappers that read stored rows into statuses, and database constraints that hold the tables to it.
+The catalog is the one list of ticket statuses: five ticket types, each with a fixed set of statuses, and nothing outside it. It lives in `packages/place-profile/src/lib/ticket-catalog.ts`, with copies for the Edge Functions and the phone, mappers that read stored rows into statuses, and database constraints that hold the tables to it.
 
 ## One source, three copies
 
@@ -45,23 +45,18 @@ A status is a key, an English label, a colour, whether it is final, and the stat
 | Bid | Cancelled | Grey | Yes | None | `cancelled` |
 | Bid | Failed | Red | Yes | None | `failed` |
 | Bid | Taken by another place (Business only) | Grey | Yes | None | `accepting` or `accepted` with another `accepted_place_id` |
-| Refund | Waiting for the place | Amber | No | Refunding · Cancelled | `open` |
-| Refund | Refunding | Blue | No | Completed | `funded` |
-| Refund | Completed | Green | Yes | None | `completed`; for one guest, also `funded` once they are paid |
-| Refund | Cancelled | Grey | Yes | None | `cancelled` |
 
 Why a visit was cancelled, and the 13 reasons: [Visit cancel reasons](../pay-bill/visit-cancel-reasons.md).
 
 ## Stored values and the mappers
 
-The database stores its own words. Six pure mappers in the catalog read a stored row into its catalog status:
+The database stores its own words. Five pure mappers in the catalog read a stored row into its catalog status:
 
 - `reservationTicketStatus`: needs the time now; a pending ticket with an open counter-offer waits until the offer's deadline (`pending_until`).
 - `visitTicketStatus`, with `visitCancelReason` for a Cancelled visit.
 - `voucherTicketStatus`: needs when the bonus lands and the dispute state.
 - `giftTicketStatus`.
 - `bidTicketStatus`: takes the viewing place, so any other place reads Taken by another place.
-- `refundTicketStatus`: takes the reading guest's own `paid_at`.
 
 `STORED_STATUSES` lists every value each status column can hold, and the catalog's test maps each one to exactly one status.
 
@@ -73,7 +68,6 @@ The status is worked out on each request and never stored.
 
 - **Reservations.** `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, beside `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line, and Pending again when the call ends. How each status is reached: [Reservations](../reservations/README.md).
 - **Vouchers and gifts.** `consumer-wallet-get` returns `ticket_status` on every balance entry (the status of the purchase or gift the line belongs to; null on a line that belongs to neither, such as a payment), on every `gifts` row and on every `sent_links` row. `consumer-voucher-purchase-get` returns it beside the poll's `status`. `ticketStatusesOf` in `_shared/wallet/wallet.ts` does the reading.
-- **Refunds.** `consumer-wallet-get` returns it on every `refunds` row; Admin's Closures reads the stored status through the same mapper.
 - **Visits.** `consumer-visits-list` returns it on every visit.
 - **Bids.** Bids are newer and send the catalog key in the bid's own `status` field, not `ticket_status`: `consumer-bids-list` for the guest and `business-bid-list` for the place reading it (`bidView` in `_shared/wallet/bid-view.ts`; the place's list, `listPlaceBids` in `_shared/wallet/bids.ts`, also sends `status_label`).
 - **Business Monitor and Admin › Payments:** [Monitor and admin tickets](monitor-tickets.md).

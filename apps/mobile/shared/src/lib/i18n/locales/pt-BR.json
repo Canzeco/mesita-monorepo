@@ -1064,13 +1064,7 @@
       "signOutAsk": "Sair?",
       "contactSub": "Fale com uma pessoa",
       "integrationsSub": "Calendário",
-      "refundsSub": "Dinheiro devolvido a você",
       "shareSub": "Envie o Mesita para um amigo"
-    },
-    "refunds": {
-      "loadFailed": "Não conseguimos carregar seus reembolsos",
-      "checkConnection": "Verifique sua conexão e tente de novo.",
-      "none": "Nenhum reembolso"
     },
     "identity": {
       "memberFallback": "Membro do Mesita"
@@ -1330,13 +1324,11 @@
     },
     "empty": {
       "gifts": "Ainda não há presentes",
-      "refunds": "Sem reembolsos",
       "visits": "Ainda não há visitas",
       "vouchers": "Ainda não há vouchers",
       "vouchersLine": "Os vouchers que você compra em um lugar chegam aqui.",
       "visitsLine": "Cada refeição que você paga com a Mesita chega aqui.",
       "giftsLine": "Os presentes que você envia ou recebe chegam aqui.",
-      "refundsLine": "O dinheiro que um lugar devolve chega aqui.",
       "vouchersAction": "Encontrar um lugar",
       "visitsAction": "Pay",
       "giftsAction": "Enviar presente",
@@ -1484,14 +1476,7 @@
     },
     "now": "Agora",
     "todayAt": "Hoje {{time}}",
-    "answer": "Responda",
-    "refund": {
-      "title": "Reembolso de {{amount}}",
-      "body": "{{place}} fechou. O Mesita devolve por transferência bancária o crédito que você tinha lá. Vamos entrar em contato para combinar.",
-      "paid": "{{place}} fechou. O Mesita devolveu por transferência bancária o crédito que você tinha lá.",
-      "ok": "OK",
-      "line": "O lugar fechou"
-    }
+    "answer": "Responda"
   },
   "place": {
     "photos": {

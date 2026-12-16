@@ -231,72 +231,21 @@ export type ClosedPlace = {
   closed_at: string;
   closed_note: string | null;
   owed_cents: number;
-  refund_live: boolean;
 };
 
-export type PlaceRefundGuest = {
-  id: string;
-  consumer_id: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  code: string | null;
-  phone: string | null;
-  amount_cents: number;
-  paid_at: string | null;
-  paid_reference: string | null;
-};
-
-export type PlaceRefund = {
-  id: string;
-  place_id: string;
-  place_name: string;
-  currency: string;
-  owed_cents: number;
-  status: "open" | "funded" | "completed" | "cancelled";
-  opened_at: string;
-  note: string | null;
-  funded_at: string | null;
-  funded_reference: string | null;
-  completed_at: string | null;
-  cancelled_at: string | null;
-  cancelled_note: string | null;
-  guests: PlaceRefundGuest[];
-};
-
-export type Closures = { check: PlaceToCheck[]; closed: ClosedPlace[]; refunds: PlaceRefund[] };
+export type Closures = { check: PlaceToCheck[]; closed: ClosedPlace[] };
 
 /** The Closures tab in one read (admin-closures-list, MESITA-7097). */
 export async function listClosures(): Promise<Result<Closures>> {
   const r = await efInvoke<Partial<Closures>>("admin-closures-list", {});
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
-  return { ok: true, check: r.data.check ?? [], closed: r.data.closed ?? [], refunds: r.data.refunds ?? [] };
+  return { ok: true, check: r.data.check ?? [], closed: r.data.closed ?? [] };
 }
 
 /** Staff checked: the place is still open; its waiting reports are answered. */
 export async function dismissClosedReports(placeId: string): Promise<Result<Record<never, never>>> {
   const r = await efInvoke<unknown>("admin-closed-reports-dismiss", { place_id: placeId });
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
-}
-
-/** Opens a closed place's refund ticket: the guests' credit leaves the ledger
- *  and their amounts are fixed. No money moves. */
-export async function openPlaceRefund(placeId: string, note: string | null): Promise<Result<{ owed_cents: number; currency: string; guests: number }>> {
-  const r = await efInvoke<{ owed_cents: number; currency: string; guests: number }>("admin-place-refund-open", { place_id: placeId, note });
-  return r.ok
-    ? { ok: true, owed_cents: Number(r.data.owed_cents), currency: String(r.data.currency ?? "").toUpperCase(), guests: Number(r.data.guests) }
-    : { ok: false, error: r.error, code: r.code };
-}
-
-/** Records a transfer made by hand (the place's, or one guest's) or cancels
- *  the ticket while the place has not paid. */
-export async function updatePlaceRefund(
-  refundId: string,
-  action: "place_paid" | "guest_paid" | "cancel",
-  text: string,
-  guestId: string | null,
-): Promise<Result<{ status: string }>> {
-  const r = await efInvoke<{ status: string }>("admin-place-refund-update", { refund_id: refundId, action, text, guest_id: guestId });
-  return r.ok ? { ok: true, status: r.data.status } : { ok: false, error: r.error, code: r.code };
 }
 
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {

@@ -123,6 +123,8 @@ const DROPPED_TABLES = [
   "place_premier_periods",
   "place_profiles", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_profiles_5450_backup", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
+  "place_refund_guests", // MESITA-7114: Mesita makes no refunds
+  "place_refunds", // MESITA-7114: Mesita makes no refunds
   "place_rewards",
   "place_strikes",
   "place_subscriptions",
@@ -186,6 +188,7 @@ const DROPPED_TABLES = [
   "visit_tickets",
   "wallet_gift_code_tries",
   "wallet_house_cards",
+  "wallet_refund_attempts", // MESITA-7114: Mesita makes no refunds
 ] as const;
 
 /** Ordinary words a new call site could reach for — the MESITA-1719 holes. */

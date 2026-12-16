@@ -119,7 +119,7 @@ export type MonitorPage = {
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
   /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
-   *  from Mesita's configuration. Only Mesita staff refund a voucher purchase. */
+   *  from Mesita's configuration. Nobody refunds a voucher purchase (MESITA-7114). */
   refund_note?: { en: string; es: string } | null;
   /** Vouchers only (MESITA-5876): the ticket's invoice line, the guest's own
    *  wording from Admin › Offers › Checkout copy. */

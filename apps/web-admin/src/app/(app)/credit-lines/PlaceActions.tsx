@@ -18,9 +18,6 @@
 // cannot be turned on (the server refuses place_closed) until Reopen, behind a
 // confirm with a required note, calls admin-place-reopen: the closure is
 // cleared and both switches stay off; Admin turns each back on afterwards.
-//
-// Paying the guests of a closed place is a refund ticket (MESITA-7097,
-// ClosuresTab.tsx).
 
 import { useEffect, useState } from "react";
 import { Button, ConfirmDialog, EmptyState, Notice, Spinner, Switch, TBody, THead, Table, Td, TextAreaField, Th, Tr } from "@/components/admin-ui";
@@ -86,7 +83,7 @@ function offStampText(offers: PlaceOffers): string {
 }
 
 /** What closing does, as the confirm says it (the issue's words). */
-const CLOSE_DOES = "The place is hidden from guests, and voucher sales and Pay Bill stop at once. Guests keep their credits until you open its refund ticket in Closures. Nothing is charged.";
+const CLOSE_DOES = "The place is hidden from guests, and voucher sales and Pay Bill stop at once. Guests keep their credits, and nothing is charged or refunded.";
 
 /** The close confirm's first line: the place and what it owes today. */
 function closeOwesText(placeName: string, outstandingCents: number, currency: string): string {

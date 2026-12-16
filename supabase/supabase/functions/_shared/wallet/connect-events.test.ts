@@ -322,7 +322,7 @@ Deno.test("fee: a refund made on the place's own Stripe account returned no appl
   assertEquals(calls, ["application_fees/fee_f"]);
 });
 
-Deno.test("fee: Mesita's own refund returned its share of the fee, and the row records exactly what Stripe says", async () => {
+Deno.test("fee: a refund that returned a share of the fee, and the row records exactly what Stripe says", async () => {
   const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
   const r = await handleConnectEvent(
     { admin: fake.client, stripe: feeStripe(250), livemode: false },
@@ -429,16 +429,6 @@ Deno.test("fee: a fee in another currency than its rows records nothing and leav
   const p = fake.rpcs.find((c) => c.name === "wallet_note_finding")?.args as Record<string, unknown>;
   assertEquals([p.p_check, p.p_subject_kind, p.p_subject_id], ["fee_currency_mismatch", "purchase", PURCHASE]);
   assertEquals((p.p_detail as Record<string, unknown>).fee_currency, "usd");
-});
-
-Deno.test("fee: once Stripe's number is written, a fee_returned_failed finding on the row is cleared", async () => {
-  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
-  await handleConnectEvent(
-    { admin: fake.client, stripe: feeStripe(250), livemode: false },
-    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 5000, currency: "mxn", application_fee: "fee_f" }),
-  );
-  const cleared = fake.ops.find((o) => o.table === "wallet_reconcile_findings" && o.kind === "delete");
-  assertEquals(cleared?.filters, { check_key: "fee_returned_failed", subject_kind: "purchase", subject_id: PURCHASE });
 });
 
 Deno.test("fee: a fee read that fails answers 500 and forgets the event; Stripe's retry records it though the refund is already applied", async () => {

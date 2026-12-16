@@ -21,8 +21,8 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 - **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of the card part of a bill paid by card through Mesita (never the tip, never the part paid with credit), 10% of an accepted bid's price (the sale Mesita brought); never of the bonus. It is taken at the charge: Stripe splits it off the guest's charge on the place's account as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: a MX$200 voucher, the place receives MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
 - **Referral codes.** Anyone, often an influencer, can take a code from Mesita and share it. A place that pays with it gets 20% off adding the place and its first Premier year, and the referrer earns 50% of what the place actually paid for either one (US$8 on a US$16 add, US$80 on a US$160 year). Mesita pays it by Stripe Connect transfer to the referrer's own Stripe account; refunds and disputes take it back ([Referrals](../referrals/README.md)).
-- **No refunds.** The checkout says "Credits are not refundable." Staff return money by hand only for Mesita's own error, fraud, a place that closed for good, or where the law requires it ([Disputes and refunds](../disputes-and-refunds/README.md)).
-- **A place can close.** The owner transfers Mesita the face value of the unspent credit; Mesita transfers each guest their part ([The refund ticket](../closure/refund-ticket.md)).
+- **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)).
+- **A place can close.** Mesita hides it and stops its sales. No money moves: the credit its guests still hold stays the place's debt to them, and Mesita neither collects it nor pays it back ([Closing a place](../closure/closure.md)).
 
 ## The questions
 
@@ -36,9 +36,9 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? A MX$10,000 voucher with a +50% bonus may come back as financing for a place ([Not built, and gone](not-built-and-gone.md)): what would it need that Small and Big do not?
 5. Credit never expires today. May it expire, and may the bonus expire on different terms from the price paid? Is there a minimum period?
-6. A place closes or leaves Mesita while guests still hold credit. Mesita refunds each guest's unspent paid money to their card from the place's Stripe balance and cancels the bonus, but does not back the debt itself. Is that lawful? What must a guest be told before buying?
-7. A guest wants prepaid money back after the card refund window has closed. What route must exist, and who owes it?
-8. A guest deletes their account while holding credit. May the bonus be cancelled while the money they paid is refunded, or may the whole balance be cancelled?
+6. A place closes or leaves Mesita while guests still hold credit. The credit stays the place's debt; Mesita refunds nobody and does not back the debt itself. Is that lawful? What must a guest be told before buying?
+7. A guest wants prepaid money back, and neither Mesita nor the checkout offers a refund. What route must exist, and who owes it?
+8. A guest deletes their account while holding credit. May the whole balance be cancelled, or must the money they paid be returned, and by whom?
 9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$2,000 a voucher, and a guest can hold several.
 10. **"Credits are not refundable."** Does this line (under Buy Credits and on the voucher ticket) hold under PROFECO? If not, what may the checkout say? The same for the "no refunds" line on what a place pays Mesita (adding a place, Premier): a bank can reverse a card payment whatever the checkout says ([Referrals › Open questions](../referrals/open-questions.md)).
 
@@ -52,7 +52,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 **E. The place's agreement**
 
-13. **Closure.** The Credit Account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not that the place pays Mesita when it closes. What must it say? Can Mesita collect the closure total (the credit guests still hold, at face value) from the owner, and what if the owner does not pay? May Mesita receive that money and pass it to the guests, and does that need a licence?
+13. **Closure.** The Credit Account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not what the place must do about it when it closes. What must it say? Does Mesita have any duty to the guests of a closed place, such as telling them or helping them claim?
 14. **The first places.** Can the first places run on the Credit Account as signed in the app, with no DocuSign? What else must the agreement with the place say?
 15. **One signature, one click per line** (MESITA-6703). The owner signs the Credit Account once. Each later credit line (US$1,000, US$10,000, US$100,000: the amount the place may owe its guests in meals) is accepted with one recorded click, no new signature. The click stores the amount, its value in pesos, the exchange rate and its date, the person, the time, the IP address, the user agent and the version of the credit line terms. Is that legally enough in Mexico and in the US? If not, what does each line need (a signature, a notice, a different text)?
 

@@ -60,7 +60,7 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 ## Refunds and disputes
 
-A refund Mesita makes of a charge that carried the fee asks Stripe to return the fee's share with the money (`refund_application_fee`), so a full refund returns Mesita's fee too, on vouchers, card bills and bids alike (`refundPurchase`, `refundPayment` in `money-admin.ts`). What Stripe returned is read back from the ApplicationFee and written as `fee_refunded_cents` (`recordFeeReturned`, `wallet_fee_returned`); a failed read is a Money issues finding ([Money issues](../disputes-and-refunds/money-issues.md)). A refund the place makes on its own Stripe dashboard and a lost dispute return no fee: Stripe returns an application fee only when the platform asks.
+Mesita makes no refunds. One the place makes on its own Stripe dashboard and a lost dispute return no fee: Stripe returns an application fee only when the platform asks, and Mesita does not. Should a person return a fee by hand in Stripe, `application_fee.refunded` reaches the platform webhook and is written as `fee_refunded_cents` (`recordFeeReturned`, `wallet_fee_returned`).
 
 ## No monthly fee
 

@@ -3,8 +3,6 @@
 //
 //   STUCK_MS            a row still opening/open after this is "stuck"
 //   findingState        open / cleared / resolved for one reconcile finding
-//   creditStillOwed     how much of a purchase's credit the guest still holds
-//   spentShortfall      how much of that credit the guest already spent
 //   retryDecision       whether Retry settle may run on a row, and how
 
 export const STUCK_MS = 30 * 60 * 1000;
@@ -24,28 +22,6 @@ export function findingState(
   if (resolved) return "resolved";
   if (!lastOkRunAt || Date.parse(f.last_seen_at) >= Date.parse(lastOkRunAt)) return "open";
   return nowMs - Date.parse(f.last_seen_at) <= CLEARED_WINDOW_MS ? "cleared" : "old";
-}
-
-/** Credit a purchase put on the guest's ledger and has not reversed yet:
- *  its prepay/voucher/bonus entries plus its (negative) reversals. */
-export function creditStillOwed(entries: readonly { kind: string; amount_cents: number }[]): number {
-  let owed = 0;
-  for (const e of entries) {
-    if (e.kind === "prepay" || e.kind === "voucher" || e.kind === "bonus" || e.kind === "reversal") owed += e.amount_cents;
-  }
-  return Math.max(0, owed);
-}
-
-/** How much of that credit is already gone: what is owed beyond what the guest
- *  holds at the place (available + pending) less what open or opening bills
- *  hold (MESITA-6602: a held bill is a spend the waiter can still close, so
- *  that credit is not the guest's to hand back). 0 when it is all still there. */
-export function spentShortfall(
-  owedCents: number,
-  balance: { available_cents: number; pending_cents: number },
-  billHeldCents = 0,
-): number {
-  return Math.max(0, owedCents - Math.max(0, balance.available_cents + balance.pending_cents - Math.max(0, billHeldCents)));
 }
 
 type RetryRow = { status: string; paid_at: string | null; uncovered_cents: number | null };

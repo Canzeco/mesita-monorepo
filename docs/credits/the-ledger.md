@@ -7,13 +7,11 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | Table | What a row is |
 | --- | --- |
 | `wallet_purchases` | One voucher unit (or a won bid) bought by a guest: price, bonus, Mesita's fee, Stripe ids, status, pay window, origin. A basket is several rows, one lead under the guest's `request_id` and followers pointing to it (`basket_lead_id`). A won bid is a row with `voucher = 'bid'`. |
-| `wallet_entries` | The ledger: every credit and debit, each with `available_at` (when it turns spendable). Kinds include a purchase's paid part and its bonus, spends on a bill, `gift_out`, `gift_in`, `gift_back`, refunds, reversals and `closure` (a closed place's refund ticket taking the credit off, or giving it back). |
+| `wallet_entries` | The ledger: every credit and debit, each with `available_at` (when it turns spendable). Kinds include a purchase's paid part and its bonus, spends on a bill, `gift_out`, `gift_in`, `gift_back`, refunds and reversals. |
 | `wallet_entry_lines` | Which credit line each entry drew on or repaid (oldest line first). |
 | `wallet_payments` | Credit held or spent on a bill, and a bill's card charge. |
 | `wallet_gifts` | A credit link a guest sent: `open`, `claimed` or `taken_back`. |
 | `wallet_dispute_holds` | Credit an open card dispute holds. |
-| `wallet_refund_attempts` | Each refund tried, so a retry never refunds twice. |
-| `place_refunds`, `place_refund_guests` | A closed place's refund ticket and each guest's part ([The refund ticket](../closure/refund-ticket.md)). |
 | `stripe_connect_events`, `stripe_platform_events` | Each Stripe event seen once, from the places' accounts and from Mesita's own. |
 | `place_payment_accounts` | The place's Stripe Connect account as last synced. |
 | `place_settings` | The place's switches (vouchers, Pay Bill, cards, bids) and Mesita's override above them. |

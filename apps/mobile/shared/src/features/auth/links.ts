@@ -112,7 +112,10 @@ const LEGACY: Record<string, string> = {
   "/me/connector": "/me/plan",
   "/me/transactions": "/me/tickets",
   "/me/tickets/stories": "/me/tickets",
-  "/me/tickets/refunds": "/me/refunds",
+  // Mesita makes no refunds (MESITA-7114): a voucher whose money went back is on Tickets.
+  "/me/tickets/refunds": "/me/tickets",
+  "/me/refunds": "/me/tickets",
+  "/me/settings/refunds": "/me/tickets",
   // Reservations live on Me › Reservations (MESITA-6959), the calendars inside Integrations.
   "/me/reservations/past": "/me/reservations",
   "/me/reservations/calendar": "/me/integrations",
@@ -302,7 +305,6 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Me › Referrals by its name (MESITA-6557, Partners renamed): its screen.
   if (bare === "/me/referrals") return { kind: "path", path: `/me/partners${url.search}` };
   if (bare === "/me/settings/contact") return { kind: "path", path: "/me/contact" };
-  if (bare === "/me/settings/refunds") return { kind: "path", path: "/me/refunds" };
   // THE THREE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade,
   // Add a place's checkout and Mesita One open their native screens, and a
   // Stripe return (?refill=, ?place_create=, ?pro=1&plan=) rides along for

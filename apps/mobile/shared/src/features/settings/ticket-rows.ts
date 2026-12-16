@@ -14,7 +14,7 @@ import type { GiftLine, Ticket, WalletLine } from "./hub";
 // is, the place and one fact, the signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
-export type TicketKind = "visits" | "vouchers" | "refunds" | "bids" | "gifts" | "reservations";
+export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "reservations";
 
 export type TicketRow = {
   key: string;
@@ -82,25 +82,6 @@ export function voucherTicketRows(lines: WalletLine[]): TicketRow[] {
     open: v.state.label === PROCESSING,
     from: v,
   }));
-}
-
-/** A closed place's refund (MESITA-7097), under Now until Mesita paid it. */
-export function refundTicketRows(lines: WalletLine[]): TicketRow[] {
-  return lines.map((r) => {
-    const open = r.state.key !== "completed";
-    return {
-      key: `refund-${r.id}`,
-      kind: "refunds",
-      title: "Refund",
-      detail: join(r.place, r.line, day(r.at, open)),
-      photo: r.photo,
-      amount: r.amount,
-      status: r.state,
-      at: r.at,
-      open,
-      from: r,
-    };
-  });
 }
 
 export function giftTicketRows(lines: GiftLine[]): TicketRow[] {

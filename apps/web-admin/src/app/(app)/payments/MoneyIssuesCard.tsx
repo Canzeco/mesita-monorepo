@@ -1,27 +1,23 @@
 "use client";
 
 // MONEY ISSUES (MESITA-5413, Pato 2026-12-01: "a failed transaction fixable
-// from the admin without touching the database"). Its own page left the rail
-// for this card on Admin › Offers (MESITA-5706, Genesis M table point 24:
-// "No refunds on vouchers; refund tooling stays admin-only for errors").
+// from the admin without touching the database"), a card on Admin › Payments.
 // `/money-issues` redirects to `#money-issues` (next.config.ts).
 //
 // Order: the nightly check first (a check that failed to run, then open
-// findings), then stuck or failed purchases, then payments. Each row has the
-// three fixes: Retry settle (asks Stripe again now), Refund (full; refused
-// when the guest already spent part of the credit) and Mark resolved (a note,
-// no money moves). Every amount reads in the one format (moneyLabel).
-// MESITA-6016: Retry settle shows only where the server would run it
-// (retryDecision); a refused refund names what the server said (the credit
-// already spent, Stripe's code); a list that could not be read again after a
-// fix says so and leaves the acted-on row unclickable.
+// findings), then stuck or failed purchases, then payments. Each row has two
+// fixes: Retry settle (asks Stripe again now) and Mark resolved (a note, no
+// money moves). Mesita makes no refunds (MESITA-7114). Every amount reads in
+// the one format (moneyLabel). MESITA-6016: Retry settle shows only where the
+// server would run it (retryDecision); a list that could not be read again
+// after a fix says so and leaves the acted-on row unclickable.
 
 import { useState } from "react";
 import { CheckCircleIcon, CreditCardIcon, ReceiptIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Button, Chip, ConfirmDialog, EmptyState, Notice, SectionCard, TBody, TextAreaField, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
-import { listMoneyIssues, refundIssue, resolveIssue, retrySettle, type Finding, type IssueRow, type MoneyIssues } from "./money-issues-actions";
+import { listMoneyIssues, resolveIssue, retrySettle, type Finding, type IssueRow, type MoneyIssues } from "./money-issues-actions";
 
 /** The card's anchor: `/money-issues` lands here (next.config.ts). */
 const MONEY_ISSUES_ANCHOR = "money-issues";
@@ -40,9 +36,8 @@ const CHECK_NAMES: Record<string, string> = {
   // MESITA-6205: credit on a purchase never paid; a cron call that failed.
   credit_on_unpaid_purchase: "A purchase that was never paid has credit on the ledger",
   cron_http_failed: "A scheduled job's call to its function failed",
-  // MESITA-5839: written by the refund paths, not the nightly run.
+  // MESITA-5839: written when Stripe's number is read, not by the nightly run.
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
-  fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",
 };
 
 /** A finding's detail as "key: value" lines. Every amount (a *_cents key, or
@@ -71,15 +66,6 @@ function canRetrySettle(r: Pick<IssueRow, "status" | "paid_at" | "uncovered_cent
   return r.status === "needs_review" && !r.paid_at && (r.uncovered_cents ?? 0) === 0;
 }
 
-/** A refused refund in the server's words, plus the facts it sent. */
-function refundRefusal(r: { error: string; code?: string | null; spent_cents?: number; currency?: string; stripe_code?: string | null }, fallbackCurrency: string): string {
-  const facts: string[] = [];
-  if (typeof r.spent_cents === "number") facts.push(`Already spent: ${moneyLabel(r.spent_cents, r.currency ?? fallbackCurrency)}.`);
-  if (r.stripe_code) facts.push(`Stripe's code: ${r.stripe_code}.`);
-  if (r.code) facts.push(`Code: ${r.code}.`);
-  return [r.error, ...facts].join(" ");
-}
-
 function why(r: IssueRow): string {
   if (r.status === "needs_review") return (r.uncovered_cents ?? 0) > 0 ? `Refund couldn't take back ${moneyLabel(r.uncovered_cents ?? 0, r.currency)}` : "The settle check gave up";
   if (r.status === "failed") return "Failed after Stripe started a charge";
@@ -87,7 +73,7 @@ function why(r: IssueRow): string {
 }
 
 type Ask =
-  | { action: "retry" | "refund"; kind: "purchase" | "payment"; row: IssueRow }
+  | { action: "retry"; kind: "purchase" | "payment"; row: IssueRow }
   | { action: "resolve"; kind: "purchase" | "payment" | "finding"; id: string; label: string };
 
 function Part({ icon, title, subtitle, children }: { icon: React.ReactNode; title: string; subtitle: string; children: React.ReactNode }) {
@@ -137,14 +123,10 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
       const r = await resolveIssue(asking.kind, asking.id, note.trim());
       if (!r.ok) return setError(r.error);
       setDone("Marked resolved.");
-    } else if (asking.action === "retry") {
+    } else {
       const r = await retrySettle(asking.kind, asking.row.id);
       if (!r.ok) return setError(r.error);
       setDone(r.outcome ? `Retried: ${r.outcome.replaceAll("_", " ")}.` : "Retried.");
-    } else {
-      const r = await refundIssue(asking.kind, asking.row.id);
-      if (!r.ok) return setError(refundRefusal(r, asking.row.currency));
-      setDone("Refunded.");
     }
     const id = asking.action === "resolve" ? asking.id : asking.row.id;
     setAsking(null);
@@ -186,9 +168,6 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
                   {canRetrySettle(r) ? (
                     <Button tone="secondary" size="sm" disabled={actedOn.has(r.id)} onClick={() => { setError(null); setAsking({ action: "retry", kind, row: r }); }}>Retry settle</Button>
                   ) : null}
-                  {r.paid_at ? (
-                    <Button tone="secondary" size="sm" disabled={actedOn.has(r.id)} onClick={() => { setError(null); setAsking({ action: "refund", kind, row: r }); }}>Refund</Button>
-                  ) : null}
                   <Button tone="secondary" size="sm" disabled={actedOn.has(r.id)} onClick={() => { setError(null); setNote(""); setAsking({ action: "resolve", kind, id: r.id, label: `${r.place_name}, ${moneyLabel(r.amount_cents, r.currency)}` }); }}>Mark resolved</Button>
                 </div>
               </Td>
@@ -204,7 +183,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
       className="scroll-mt-6"
       icon={<WarningOctagonIcon aria-hidden />}
       title="Money issues"
-      subtitle="Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database. Only Mesita staff can refund."
+      subtitle="Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."
       right={data && !data.livemode ? <Chip tone="neutral">Test mode</Chip> : null}
     >
       <div className="mt-4 flex flex-col gap-6" data-admin-money-issues-card>
@@ -265,16 +244,10 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
       <ConfirmDialog
         open={asking !== null}
         error={error}
-        title={asking?.action === "retry" ? "Retry settle?" : asking?.action === "refund" ? "Refund in full?" : "Mark resolved?"}
+        title={asking?.action === "retry" ? "Retry settle?" : "Mark resolved?"}
         body={
           asking?.action === "retry" ? (
             <p className="text-sm">Mesita asks Stripe about this {asking.kind} now and settles it the way the 5-minute check would. Safe to repeat.</p>
-          ) : asking?.action === "refund" ? (
-            <p className="text-sm">
-              {asking.kind === "purchase"
-                ? `Refunds ${moneyLabel(asking.row.amount_cents - asking.row.refunded_cents, asking.row.currency)} to the guest's card at ${asking.row.place_name} and takes back the credit and any bonus. If the guest already spent part of it, the refund is refused. This can't be undone.`
-                : `Refunds ${moneyLabel(asking.row.amount_cents - asking.row.refunded_cents, asking.row.currency)} of this bill payment to the guest's card at ${asking.row.place_name}. This can't be undone.`}
-            </p>
           ) : asking?.action === "resolve" ? (
             <div className="flex flex-col gap-2 text-sm">
               <p>{`${asking.label}: no money moves. Say how it was resolved.`}</p>
@@ -282,7 +255,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
             </div>
           ) : null
         }
-        confirmLabel={asking?.action === "retry" ? "Retry settle" : asking?.action === "refund" ? "Refund" : "Mark resolved"}
+        confirmLabel={asking?.action === "retry" ? "Retry settle" : "Mark resolved"}
         onConfirm={confirm}
         onCancel={() => setAsking(null)}
       />

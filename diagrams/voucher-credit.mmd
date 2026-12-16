@@ -3,12 +3,10 @@ title: "Voucher: where the credit goes next"
 ---
 flowchart TD
   accTitle: Voucher: where the credit goes next
-  accDescr: Credit at one place is spent on a visit, given to a friend by a gift link, or settled by the refund ticket when the place closes.
+  accDescr: Credit at one place is spent on a visit, or given to a friend by a gift link.
 
   C["Credit at one place"] -->|"Pay Bill"| S["Spent: a visit"]
   C -->|"Send Gift"| L["Gift link: open"]
   L -->|"a friend takes it"| F["The friend's credit"]
   L -->|"the sender takes it back"| C
   F --> S
-  C -.->|"the place closes"| R["Refund ticket"]
-  F -.->|"the place closes"| R

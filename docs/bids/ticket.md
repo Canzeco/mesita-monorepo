@@ -27,7 +27,7 @@ The states and who moves them are [The bid lifecycle](lifecycle.md); this page i
 
 The won bid's money is a `wallet_purchases` row with `voucher = 'bid'` (`wallet_bids.purchase_id`), so the voucher machinery (credit, bonus wait, refunds, disputes) applies to it. Refunded and Disputed are not stored on the bid: `wallet_bids.status` stays `accepted`, and every bid read (`BID_COLUMNS` in `_shared/wallet/bid-view.ts`, used by the guest's `consumer-bids-list` and the place's `business-bid-list`) embeds the purchase's `status`, `dispute_status` and `paid_at` so `bidView` can pass them to `bidTicketStatus`. The words are the catalog's and stay English in every language.
 
-When the charge carried Mesita's 10% (fee collection is off today), a full refund Mesita makes returns it with the money, and a partial one returns Stripe's share of it ([Mesita's 10% fee on bids](mesitas-fee.md)).
+A refund made in Stripe or a lost dispute returns none of Mesita's 10% ([Mesita's 10% fee on bids](mesitas-fee.md)).
 
 ## Where it shows
 
