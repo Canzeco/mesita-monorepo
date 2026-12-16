@@ -8,7 +8,7 @@ Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita'
 
 ## From `md`: map and places column
 
-The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, the page grey `#f2f2f2`, a hairline at its left).
+The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, a grey darker than the page, `#dcdcdc`, so the white cards stand out (MESITA-7183), a hairline at its left).
 
 Over the map's top float:
 

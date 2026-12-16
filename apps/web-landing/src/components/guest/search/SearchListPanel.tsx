@@ -71,7 +71,7 @@ export function SearchListPanel({
         <>
           {/* The count line's own height while it loads, so nothing shifts. */}
           <div aria-hidden className={cn(COUNT_LINE, "flex items-center")}>
-            <Skeleton className="h-3.5 w-32 rounded" />
+            <Skeleton className="h-3.5 w-32 rounded bg-white/60" />
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
