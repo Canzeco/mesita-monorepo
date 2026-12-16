@@ -2,7 +2,7 @@
 
 Mesita can send money from its own Stripe balance to a person's Mexican bank account, through **Stripe Global Payouts**. It is one system for two kinds of money: a **Refund** Mesita owes a guest, and a **referral commission**. The person needs no Stripe account: they type their bank account once, on Stripe's own form, and both kinds use it.
 
-**It is built and off.** The feature flag `global_payouts` is off and no payout has ever been sent, in test or live mode. Referral commissions are paid this way and no other ([The commission](../referrals/commission.md)): while the flag is off they are recorded and kept, and Me › Referrals offers no bank form. No Refund uses it yet.
+**It is built and off.** The feature flag `global_payouts` is off and no payout has ever been sent, in test or live mode. Referral commissions are paid this way and no other ([The commission](../referrals/commission.md)): while the flag is off they are recorded and kept, and Me › Referrals offers no bank form. A guest's [Refund](../tickets/refund.md) is paid this way too; while the flag is off its ticket says Mesita keeps the money.
 
 ## What turns it on
 
@@ -23,7 +23,7 @@ One `payees` row per guest and Stripe mode. It keeps Stripe's id for the person,
 - **Adding a bank account.** `consumer-payout-account-start` answers a fresh link to Stripe's form. The link opens once and dies in about five minutes, so every tap asks for a new one. The guest comes back through the same web page as the other Stripe forms, with `?stripe=return`, or `?stripe=refresh` when the link was dead. Stripe needs an email: a guest whose account has none is asked for one (`email_needed`).
 - **Reading it.** `consumer-payout-account-get` answers `needs_bank` or `ready`, for the signed-in guest only.
 - **Ready is Stripe's word.** It is read from Stripe again when the guest comes back, on every event, and before every payout.
-- **Changing it.** The same form changes the bank account; there is no way to remove it. When a different account replaces one that was there, Mesita stores the time. `payout_config.bank_change_wait_days` can make Mesita wait that many days before paying a changed account. It is empty, so there is no wait: Pato has not set a number.
+- **Changing it.** The same form changes the bank account; there is no way to remove it. When a different account replaces one that was there, Mesita stores the time. `payout_config.bank_change_wait_days` can make Mesita wait that many days before paying a changed account. It is empty, so there is no wait: Pato has not set a number. Every change is told to the person, by a Me › Notifications row and a push, so someone who did not make it can write to Mesita.
 - **Deleting the Mesita account.** A guest with a `payees` row counts as having history: the account is closed, not erased ([Closing an account](../consumers/closing-an-account.md)), because money may still be owed or on its way.
 
 ## A payout
@@ -54,6 +54,6 @@ Turning the flag off stops new payouts, not those already with Stripe. Their eve
 
 ## The code
 
-`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. No admin button exists: a door that pays must check for a super admin and take the amount from its own rows, never from the screen. For commissions that counting is `payCommissions` (`_shared/partners/commission-payout.ts`), which opens the payout through its own SQL function, `referral_payout_open`, so the commissions are linked to the payout in the same transaction.
+`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. No admin button exists: a door that pays must check for a super admin and take the amount from its own rows, never from the screen. For commissions that counting is `payCommissions` (`_shared/partners/commission-payout.ts`), which opens the payout through its own SQL function, `referral_payout_open`, so the commissions are linked to the payout in the same transaction. For a Refund it is `payRefund` (`_shared/refunds/pay-refund.ts`), through `refund_payout_open`, which also refuses while the place's account is not settled.
 
 Not proven against Stripe, because Mesita is not approved yet: the whole path has run only on fakes built from Stripe's documentation. Before the flag goes on, one test-mode payout has to run end to end.

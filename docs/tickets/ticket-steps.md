@@ -1,6 +1,6 @@
 # Ticket pages on the phone
 
-The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit, a gift and a reservation open on one design: the same header, the same card, the same "What happened" list and at most two buttons. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
+The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit, a refund, a gift and a reservation open on one design: the same header, the same card, the same "What happened" list and at most two buttons. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
 
 ## One design
 
@@ -16,9 +16,9 @@ Every time on the phone goes through `lib/clock.ts`: "8:30 PM" in English, "8:30
 
 ## Where the tickets live
 
-- **Tickets** (`/tickets`, its own page over the tab bar, opened from Pay, Me or a push, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Gifts** (no All, no Reservations). Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
+- **Tickets** (`/tickets`, its own page over the tab bar, opened from Pay, Me or a push, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Refunds · Gifts** (no All, no Reservations). Refunds shows only to a guest who has one. Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
 - **Me › Reservations** (`/me/reservations`, `features/settings/screens/reservations-screen.tsx`) is its own page, apart from Tickets. It uses Tickets' rows, the day where the amount sits and the time beside the place: a bar with this month's reservations on top ([The monthly cap](../reservations/reservation-cap.md)), tables still under way under **Upcoming**, the soonest first, and every table that ended under **Past**. Empty, it shows the calendar icon, one line and Find a place. Me's Reservations tile opens it, as do `/me/bookings`, `/reservations` and the old web links (`/reservations/upcoming`, `/reservations/past`, `/me/reservations/past`, `/saved/reservations`, `/saved?tab=reservations`). Each row opens `/reservations/<id>`.
-- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`. Reservations come from `consumer-reservations-list`, the newest 100 ahead and the newest 100 past; when either comes back full a line on Me › Reservations says so.
+- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Refunds, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`. Reservations come from `consumer-reservations-list`, the newest 100 ahead and the newest 100 past; when either comes back full a line on Me › Reservations says so.
 - **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/tickets/receipt`).
 - **One purchase, one ticket.** A voucher's row opens its ticket at every step, also while the card is still going through or after it failed.
 - **Empty tabs** show their icon, one line and the one action that fills them.
@@ -56,6 +56,10 @@ A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from
 - **Open, for the sender:** the page asks the server for the link (`consumer-gift-link-get`) as it opens and shows it as a fact; a tap copies it, and **Share link** opens the phone's share sheet. A gift too old to have a stored link shows no Link row. **Take back** asks first, then calls `consumer-gift-take-back`; a refusal names its reason (claimed, taken back or gone). The Gifts rows carry the same Take back.
 - **Taken:** the sender sees who has it and **Send another gift**; the friend sees "+MX$300", who sent it, their credits at the place, and **Pay Bill** and **Reserve a table**.
 - **Taken back:** the credits are the sender's again, the link reads "No longer works", and **Send a new gift**.
+
+## Refund (`/tickets/refund?id=`)
+
+What Mesita owes the guest for credit locked at a place whose Commerce account ended, with the bank account it is paid to: [The Refund ticket](refund.md).
 
 ## Reservation (`/reservations/<id>`)
 

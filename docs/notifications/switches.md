@@ -19,6 +19,7 @@ Admin › System › Notifications (`apps/web-admin/src/app/(app)/notifications/
 | `bid_team` | A place's team hears about a bid (new, halfway down, last 5 minutes) |
 | `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
 | `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team is told |
+| `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |
 | `other` | Likes, feed activity and everything else |
 
 Every type is on by default except `other`. The stored value is `app_config.notifications_config`, `{ "<event type>": true | false }`; a key that is missing or not a boolean reads its default, and a failed read reads every default, so the important pushes keep going. A sender asks `pushAllowed` before each push, with no cache, so a saved switch decides the very next push. An event type with no switch of its own counts as `other`.

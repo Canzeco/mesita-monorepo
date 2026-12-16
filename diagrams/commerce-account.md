@@ -18,7 +18,8 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 - **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
 - **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.
 - **Settled can go back to Payment due,** only when the payment that settled it was refunded or disputed: a card can be disputed after the money was released. A dispute won brings it back.
-- **Designed, not built yet:** In collection, and Mesita paying each guest their refund (MESITA-7131).
+- **Each guest's [Refund](refund.md)** is a ticket on their phone. Mesita pays it only while the account is Settled.
+- **Designed, not built yet:** In collection, and the button staff pay a Refund with.
 - While the debt is unpaid it follows the guests' credit: a card refund or a lost dispute lowers it, and at zero the account is Settled.
 - **The guarantor** is built and waits for the approved text: one person who signs the same Credit Account and answers with the company. Until that text is published no account needs one. Once its owner signs that text, no credit line is approved and no credit is sold until the guarantor signs. Another account, or a new owner, needs the signature again.
 - Setting up, Active and Paused are read from Stripe, the signature and the credit lines, and never stored.

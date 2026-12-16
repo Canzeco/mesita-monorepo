@@ -278,7 +278,7 @@ export function overDocBudgetMessage(path: string, words: number): string {
 // ── Diagrams: one lifecycle per file, in diagrams/ (MESITA-7098) ────────────
 // Pato's list (2026-12-15), beside docs/ and never inside it. A new lifecycle is
 // a visible row here; each file owes the Docs' ceiling.
-export const DIAGRAMS = ["README", "bid", "commerce-account", "place", "referral", "reservation", "visit", "voucher"];
+export const DIAGRAMS = ["README", "bid", "commerce-account", "place", "referral", "refund", "reservation", "visit", "voucher"];
 
 /** `diagrams/<name>.md` for a listed name, nothing deeper. */
 export function isDiagramFile(path: string): boolean {

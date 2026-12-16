@@ -1,6 +1,6 @@
 # Reservation
 
-A guest asks for a table; Mesita's phone agent calls the place and gets the answer. A reservation moves no money.
+A guest asks for a table; Mesita's phone agent calls the place and gets the answer. A reservation moves no money. It wears a ticket's design and stands beside the four tickets (voucher, bid, visit, [refund](refund.md)) without being one.
 
 **Diagram:** [reservation.mmd](reservation.mmd). A guest asks for a table, Mesita's phone agent calls the place, and the reservation ends Completed, Declined, Expired or Cancelled.
 

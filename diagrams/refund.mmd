@@ -1,0 +1,33 @@
+---
+title: "Refund"
+---
+stateDiagram-v2
+  accTitle: Refund
+  accDescr: What Mesita owes one guest after a place's Commerce account ended with their credit in it, from the locked card to the money in their bank. Nothing is paid by itself: staff press Pay.
+
+  state "Pending: the place has not paid Mesita" as waiting
+  state "Processing: the place paid, Stripe holds the money" as clearing
+  state "Bank account needed" as needs_bank
+  state "Processing: ready to pay" as ready
+  state "Sent: on its way" as on_its_way
+  state "Completed: in the guest's bank" as paid
+  state "In review: Mesita fixes it" as problem
+
+  [*] --> waiting: the Commerce account ends and the guest's credit locks
+  waiting --> clearing: the place pays the whole debt by card
+  waiting --> needs_bank: staff record the place's bank transfer, no bank account yet
+  waiting --> ready: staff record it, the bank account is there
+  clearing --> needs_bank: Stripe releases the money, no bank account yet
+  clearing --> ready: Stripe releases the money, the bank account is there
+  needs_bank --> ready: the guest adds a bank account
+  ready --> on_its_way: staff press Pay (Admin, not built yet)
+  on_its_way --> paid: the payout reaches the bank
+  on_its_way --> needs_bank: the bank refuses it
+  on_its_way --> problem: Stripe cannot send it
+  paid --> needs_bank: the bank sends it back
+  problem --> ready: staff fix it
+  waiting --> [*]: the guest's own bank gave the money back, nothing is owed
+  clearing --> waiting: the place's payment is refunded or disputed
+  needs_bank --> waiting: the place's payment is refunded or disputed
+  ready --> waiting: the place's payment is refunded or disputed
+  paid --> [*]
