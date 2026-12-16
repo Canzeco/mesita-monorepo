@@ -496,7 +496,7 @@ function sendWorld(si: (method: string) => Record<string, unknown>, over: { plac
     from(table: string) {
       const result = { data: tables[table] ?? null, error: null };
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "in", "limit"]) q[m] = () => q;
+      for (const m of ["select", "eq", "in", "is", "limit"]) q[m] = () => q;
       q.maybeSingle = () => Promise.resolve(result);
       q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
       return q;

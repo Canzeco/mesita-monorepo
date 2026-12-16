@@ -10,7 +10,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
-import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
+import { contractViewOf, type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 import { signerIp, signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
 import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 
@@ -18,7 +18,7 @@ const PLACE = "11111111-1111-4111-8111-111111111111";
 const USER = { id: "55555555-5555-4555-8555-555555555555", email: "owner@example.com" } as unknown as AuthedUser;
 const TEST_MODE: ReadEnv = (name) => ({ PAYMENTS_STRIPE_MODE: "test" } as Record<string, string>)[name];
 
-type Contract = { signed_at: string; terms_version: string } | null;
+type Contract = { signed_at: string; terms_version: string; owner_current?: boolean; signed_by_email?: string } | null;
 type Account = { charges_enabled: boolean; livemode: boolean } | null;
 
 /** A fake over the tables signing touches. `contract` is the live row; an
@@ -170,6 +170,16 @@ Deno.test("sign: re-signing an outdated agreement is a new signature, so it need
   const allowed = fake(old, CHARGING);
   const yes = await sign(allowed.client, stripe(true).call);
   assertEquals([yes.status, (await yes.json()).outcome, allowed.state.resigns], [200, "resigned", 1]);
+});
+
+// MESITA-7108: a signature is its owner's.
+Deno.test("sign: a new owner signs again at the same version, and never reads the former owner's signature", async () => {
+  const former = { signed_at: "2026-11-20T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION, owner_current: false, signed_by_email: "former@example.com" };
+  const view = contractViewOf(former, LOYALTY_CARDS_TERMS_VERSION);
+  assertEquals([view.signed, view.new_owner, view.signed_at, view.signed_by_email], [false, true, null, null]);
+  const { client, state } = fake(former, CHARGING);
+  const res = await sign(client, stripe(true).call);
+  assertEquals([res.status, (await res.json()).outcome, state.resigns, state.inserts.length], [200, "resigned", 1, 0]);
 });
 
 Deno.test("sign: a Stripe state that cannot be read is a 500, never a signature and never a false refusal", async () => {

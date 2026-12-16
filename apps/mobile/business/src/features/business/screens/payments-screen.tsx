@@ -31,7 +31,7 @@ import { CreditBox, CreditDecisionNotice } from "../payments/credit-box";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
 import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "../payments/onboarding";
 import { SetupSteps } from "../payments/onboarding-view";
-import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "../payments/api";
+import { confirmAccount, getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "../payments/api";
 import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
 // PAYMENTS (MESITA-6782, web-business payments/PaymentsPanel): one column,
@@ -58,21 +58,29 @@ const STAGE: Record<StripeStage, { label: string; tone: StatusTone }> = {
   connected: { label: "Connected", tone: "green" },
   action_needed: { label: "Action needed", tone: "amber" },
   payouts_paused: { label: "Payouts paused", tone: "amber" },
+  confirm: { label: "New owner", tone: "amber" },
   restricted: { label: "Restricted", tone: "red" },
 };
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** The Stripe row's line (a catalog key) and its button, as on web. */
-function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string; open: boolean } {
+/** What a Stripe button does (web StripeRow's StripeAct, MESITA-7108). */
+type StripeAct = "open" | "setup" | "replace" | "keep";
+
+/** The Stripe row's line (a catalog key) and its buttons, as on web. */
+function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string; act: StripeAct; second?: { label: string; act: StripeAct } } {
+  const unfinished = !!a.pending;
+  const change = { label: unfinished ? "Continue new setup" : "Change account", act: "replace" as const };
   switch (a.state) {
+    case "confirm":
+      return { line: unfinished ? "offers.stripePending" : "offers.stripeNewOwner", button: unfinished ? "Continue setup" : "Connect my Stripe", act: "replace", second: { label: "Keep this account", act: "keep" } };
     case "none":
-      return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: "Connect Stripe", open: false };
+      return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: "Connect Stripe", act: "setup" };
     case "restricted":
-      return { line: a.requirements_due > 0 ? "offers.stripeNeeds" : "offers.stripeReviewing", count: a.requirements_due, button: "Finish setup", open: false };
+      return { line: a.requirements_due > 0 ? "offers.stripeNeeds" : "offers.stripeReviewing", count: a.requirements_due, button: "Finish setup", act: "setup", second: change };
     case "ready":
-      return { line: a.payouts_enabled ? "offers.stripePayoutsOn" : "offers.stripePayoutsPending", button: "Open Stripe", open: true };
+      return { line: unfinished ? "offers.stripePendingReady" : a.payouts_enabled ? "offers.stripePayoutsOn" : "offers.stripePayoutsPending", button: "Open Stripe", act: "open", second: change };
     default:
-      return { line: "offers.stripeOnboarding", button: "Continue setup", open: false };
+      return { line: "offers.stripeOnboarding", button: "Continue setup", act: "setup" };
   }
 }
 
@@ -229,12 +237,29 @@ function Panel({
     ]);
   }
 
-  async function stripe() {
+  /** A Stripe button: keeping or changing the account asks first (web stripeAsks). */
+  function stripe(act: StripeAct) {
+    const asks = act === "keep" ? "offers.stripeKeepConfirm" : act === "replace" && account.state !== "confirm" && !account.pending ? "offers.stripeChangeConfirm" : null;
+    if (!asks) return void runStripe(act);
+    Alert.alert(act === "keep" ? "Keep this account" : "Change account", t(asks), [
+      { text: "Cancel", style: "cancel" },
+      { text: act === "keep" ? "Keep" : "Continue", onPress: () => void runStripe(act) },
+    ]);
+  }
+
+  async function runStripe(act: StripeAct) {
     setBusy("stripe");
     setError(null);
     setChecking(false);
     try {
-      if (accountCopy(account).open) {
+      if (act === "keep") {
+        const r = await attempt(confirmAccount(placeId));
+        if (!r.ok) return setError(r.error);
+        void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
+        await refetch();
+        return;
+      }
+      if (act === "open") {
         const r = await attempt(openPaymentDashboard(placeId));
         if (!r.ok) return setError(r.error);
         await WebBrowser.openBrowserAsync(r.data);
@@ -242,7 +267,7 @@ function Panel({
         return;
       }
       const path = `/business/place/${placeId}/payments`;
-      const r = await attempt(startOnboarding(placeId, webReturnUrl(path)));
+      const r = await attempt(startOnboarding(placeId, webReturnUrl(path), act === "replace"));
       if (!r.ok) return setError(r.error);
       const end = await openCheckout(r.data, path);
       const now = await refetch();
@@ -304,12 +329,15 @@ function Panel({
           </Text>
         </View>
       ) : null;
+  const second = copy.second;
   const stripeButton = (
+    <>
+      {second ? <Pill label={second.label} disabled={pending} onPress={() => stripe(second.act)} /> : null}
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ busy: busy === "stripe", disabled: pending }}
       disabled={pending}
-      onPress={() => void stripe()}
+      onPress={() => stripe(copy.act)}
       style={({ pressed }) => [styles.stripe, (pressed || pending) && styles.dim]}
     >
       <Text role="label" tone="onBusiness">
@@ -317,6 +345,7 @@ function Panel({
       </Text>
       {ready && busy !== "stripe" ? <Icon name="external-link" size={16} color={colors.onBusiness} /> : null}
     </Pressable>
+    </>
   );
   const errorBox = <ErrorLine text={error} />;
   const creditInput = { placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
@@ -393,10 +422,13 @@ function Panel({
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.
   const notes: React.ReactNode[] = [];
-  if (!takesCards) notes.push(step(t("offers.needStripe"), "stripe"));
+  // MESITA-7108: after a handover one line says what pauses and who resumes it.
+  const handover = account.state === "confirm" ? "stripe" : takesCards && data.contract.new_owner ? "sign" : null;
+  if (handover) notes.push(handover === "stripe" ? step(t("offers.newOwnerStripe"), "stripe") : step(t("offers.newOwnerSign"), "credit"));
+  else if (!takesCards) notes.push(step(t("offers.needStripe"), "stripe"));
   else if (!data.signed) notes.push(step(t("offers.needAgreement"), "credit"));
   if (payBill.byMesita) notes.push(t("offers.payBillByMesita"));
-  if (why) {
+  if (why && !handover) {
     notes.push(
       why === "no_line" ? (
         <>
@@ -472,8 +504,13 @@ function Panel({
           current={current}
           say={say}
           action={{
-            stripe: <Pill head primary label={busy === "stripe" ? "Opening…" : copy.button} disabled={pending} onPress={() => void stripe()} />,
-            credits: <CreditBox input={creditInput} setup={three.credits} refetch={reread} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />,
+            stripe: (
+              <>
+                {account.state === "confirm" ? <Pill head label="Keep this account" disabled={pending} onPress={() => stripe("keep")} /> : null}
+                <Pill head primary label={busy === "stripe" ? "Opening…" : copy.button} disabled={pending} onPress={() => stripe(copy.act)} />
+              </>
+            ),
+            credits: <CreditBox input={creditInput} setup={three.credits} refetch={reread} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} />,
           }}
         />
         {errorBox}
@@ -519,7 +556,7 @@ function Panel({
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
           </AccountRow>
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />
+            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} />
           </View>
           <FreeRow>
             <Text role="voucherNote" tone="muted">

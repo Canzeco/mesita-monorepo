@@ -11,7 +11,12 @@
 //
 // No charge is made here, ever: this is the account layer only.
 //
-// Body: { place_id: uuid, return_url: string, country?: MX|US }
+// MESITA-7108: `replace: true` connects another account. The current one keeps
+// selling until the new one can take cards; then they swap and the old one is
+// archived. A new owner who has not confirmed the connected account is refused
+// (409 confirm_stripe) without it: its setup is the former owner's.
+//
+// Body: { place_id: uuid, return_url: string, country?: MX|US, replace?: boolean }
 // Response: { ok: true, url: string }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -44,5 +49,5 @@ serveJson("business-payment-onboarding-start", async (req) => {
   // Permanent on the account Stripe is about to create, so checked first.
   if (!isConnectCountry(country)) return json({ ok: false, code: "invalid", error: "Stripe doesn't take accounts in this place's country yet" }, 400);
 
-  return await startPaymentOnboarding(admin, { placeId, user }, { country, returnUrl });
+  return await startPaymentOnboarding(admin, { placeId, user, role: access.role }, { country, returnUrl, replace: bodyRes.body.replace === true });
 });

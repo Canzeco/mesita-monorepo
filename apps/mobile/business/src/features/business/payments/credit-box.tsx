@@ -241,7 +241,7 @@ export function CreditBox({
     <>
       <AccountRow
         label="Credit Account"
-        status={contract.signed ? { label: "Signed", tone: "green" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
+        status={contract.signed ? { label: "Signed", tone: "green" } : contract.new_owner ? { label: "New owner", tone: "amber" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
         actions={
           <>
             {hasSignature(contract) ? <Pill label="View agreement" onPress={() => setViewing(true)} /> : null}
@@ -249,7 +249,7 @@ export function CreditBox({
           </>
         }
       >
-        <Text role="small">{resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</Text>
+        <Text role="small">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</Text>
         {date ? (
           <Text role="voucherNote" tone="muted" style={styles.num}>
             {date}
@@ -322,6 +322,7 @@ export function CreditBox({
           <Text role="label">
             Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
           </Text>
+          {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
           <View style={styles.foot2}>
             <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
             <Pill head primary label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />

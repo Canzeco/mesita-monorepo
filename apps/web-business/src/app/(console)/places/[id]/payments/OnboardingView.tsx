@@ -43,7 +43,8 @@ import { TestBand } from "@mesita/place-profile";
 import { CheckIcon, InfoIcon } from "@phosphor-icons/react/dist/ssr";
 import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { accountCopy, openStripe } from "./StripeRow";
+import { accountCopy, openStripe, type StripeAct, stripeAsks } from "./StripeRow";
+import { QUIET } from "./rows";
 import { useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
@@ -141,15 +142,21 @@ export function OnboardingView({
   const three = threeSteps(steps);
   const current = currentStep(three);
 
-  async function stripe() {
+  async function stripe(act: StripeAct) {
+    const asks = stripeAsks(account, act);
+    if (asks && !window.confirm(t(asks))) return;
     setOpening(true);
     setError(null);
-    const r = await openStripe(placeId, account, "payments");
+    const r = await openStripe(placeId, act, "payments");
     if (!r.ok) {
       setOpening(false);
       return setError(r.error);
     }
-    window.location.assign(r.data.url);
+    if (r.data.url) return window.location.assign(r.data.url);
+    // Kept (MESITA-7108): the server's answer redraws the page.
+    await refetch();
+    router.refresh();
+    setOpening(false);
   }
 
   // Step 2's one signature: the Credit Account first when it is not signed,
@@ -233,9 +240,16 @@ export function OnboardingView({
   // The current step's one button.
   const action: Record<StepKey, ReactNode> = {
     stripe: (
-      <button type="button" className={BUTTON} disabled={!canEdit || opening} onClick={() => void stripe()}>
-        {opening ? "Opening…" : (stripeCopy.button ?? "Connect Stripe")}
-      </button>
+      <span className="flex flex-wrap items-center gap-3">
+        {account.state === "confirm" && stripeCopy.second ? (
+          <button type="button" className={cn(BUTTON, QUIET)} disabled={!canEdit || opening} onClick={() => void stripe("keep")}>
+            {stripeCopy.second.label}
+          </button>
+        ) : null}
+        <button type="button" className={BUTTON} disabled={!canEdit || opening} onClick={() => void stripe(stripeCopy.act)}>
+          {opening ? "Opening…" : (stripeCopy.button ?? "Connect Stripe")}
+        </button>
+      </span>
     ),
     credits:
       three.credits === "review" ? null : three.credits === "accept" ? (

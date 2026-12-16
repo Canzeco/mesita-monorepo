@@ -27,12 +27,14 @@ export type PaymentKey =
  *  the server still answers it, always false. */
 export type PaymentSettings = Partial<Record<PaymentKey, boolean>> & { voucher_welcome?: boolean; admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 
-export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
-const STAGES = ["none", "onboarding", "in_review", "connected", "action_needed", "payouts_paused", "restricted"] as const;
+export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
+const STAGES = ["none", "onboarding", "in_review", "connected", "action_needed", "payouts_paused", "restricted", "confirm"] as const;
 
 const account = z.object({
   other_mode: z.boolean().optional().catch(undefined),
-  state: z.enum(["none", "onboarding", "ready", "restricted"]).catch("onboarding"),
+  state: z.enum(["none", "onboarding", "ready", "restricted", "confirm"]).catch("onboarding"),
+  /** MESITA-7108: another account being set up beside this one. */
+  pending: z.object({ state: z.string() }).nullish().catch(null),
   stage: z.enum(STAGES).optional().catch(undefined),
   livemode: z.boolean().catch(false),
   country: z.string().nullish().catch(null),
@@ -97,7 +99,7 @@ const read = z.object({
   /** MESITA-6713/6726: Mesita's fee on each switch, the server's. */
   fee_rates: z.object({ bill_bps: z.number().min(0), voucher_bps: z.number().min(0), bid_bps: z.number().min(0) }).nullish().catch(null),
   vouchers_on_sale: z.boolean().optional().catch(undefined),
-  vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit"]).nullish().catch(undefined),
+  vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit", "new_owner"]).nullish().catch(undefined),
   credit_limit: creditLimit.nullish().catch(null),
   credit_lines: z.unknown().optional(),
   credit_line_catalog: z.unknown().optional(),
@@ -123,7 +125,7 @@ export type PlacePayments = {
   /** Mesita's fee per switch (MESITA-6726, the web's FeeRates); null from an older server. */
   feeRates: { bill_bps: number; voucher_bps: number; bid_bps: number } | null;
   onSale: boolean | undefined;
-  paused: "off" | "stripe" | "paused" | "no_line" | "limit" | null | undefined;
+  paused: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | null | undefined;
   creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string; fee_bps: number | null } | null;
   /** The credit lines' states: whether one is live or pending. */
   lineStates: string[];
@@ -195,8 +197,14 @@ export async function receiveCash(placeId: string, attemptId: string, amountCent
   await callBusiness("business-cash-receive", { place_id: placeId, attempt_id: attemptId, amount_cents: amountCents }, z.object({}).passthrough());
 }
 
-/** Stripe's hosted setup, coming back to `returnUrl`. */
-export async function startOnboarding(placeId: string, returnUrl: string): Promise<string> {
-  const r = await callBusiness("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl }, z.object({ url: z.string().url() }));
+/** Stripe's hosted setup, coming back to `returnUrl`; with `replace`,
+ *  another account's, beside the current one. */
+export async function startOnboarding(placeId: string, returnUrl: string, replace = false): Promise<string> {
+  const r = await callBusiness("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl, ...(replace ? { replace: true } : {}) }, z.object({ url: z.string().url() }));
   return r.url;
+}
+
+/** The new owner keeps the connected Stripe account (MESITA-7108). */
+export async function confirmAccount(placeId: string): Promise<void> {
+  await callBusiness("business-payment-account-confirm", { place_id: placeId }, z.object({}).passthrough());
 }

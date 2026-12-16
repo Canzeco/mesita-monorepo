@@ -24,6 +24,17 @@ export async function readPlaceCreditTerms(
   };
 }
 
+/** MESITA-7108: which of these places have a new owner who has not signed the
+ *  Credit Account yet. They sell no credit (wallet_open_purchase refuses it);
+ *  a place with no signature at all is not one of them. */
+export async function placesAwaitingOwnerSignature(admin: SupabaseClient, placeIds: readonly string[]): Promise<Set<string>> {
+  if (placeIds.length === 0) return new Set();
+  const { data, error } = await admin.from("loyalty_cards_contracts").select("place_id")
+    .in("place_id", [...placeIds]).eq("owner_current", false).is("ended_at", null);
+  if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
+  return new Set(((data ?? []) as { place_id: string }[]).map((r) => r.place_id));
+}
+
 /** The place's outstanding credit, Available plus Pending, every guest. */
 export async function readPlaceOutstanding(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<number> {
   const { data, error } = await admin.rpc("wallet_place_outstanding", { p_place_id: placeId, p_currency: currency, p_livemode: livemode });
