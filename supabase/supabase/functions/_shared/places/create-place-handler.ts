@@ -9,11 +9,11 @@ import {
   createMinimalPlace,
   type CreatePlaceOutcome,
   existingFromDuplicate,
-  findPlaceByGooglePlaceId,
   openedExistingPlace,
   PLACE_NOT_LISTED_CODE,
   placeNotListedBody,
 } from "./create-place.ts";
+import { findPlaceByGooglePlaceId } from "./google-ids.ts";
 import { isPlaceOpenable } from "./place-state.ts";
 import { type PlaceOpenRecord, recordPlaceOpen } from "./place-open-events.ts";
 

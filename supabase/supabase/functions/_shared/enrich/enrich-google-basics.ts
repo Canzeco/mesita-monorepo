@@ -13,6 +13,7 @@
 import { classifyLinks } from "../places/channels.ts";
 import { mexicoZone } from "../core/local-time.ts";
 import { googleFetch } from "../integrations/google/google-fetch.ts";
+import { GOOGLE_ID_GONE, googleIdGone } from "../integrations/google/google-places.ts";
 import { humanizeCategorySlug } from "../core/parse-utils.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { mapGoogleReviews } from "./enrich-google-review-snippets.ts";
@@ -54,6 +55,8 @@ const GOOGLE_FIELD_MASK = [
   "priceLevel",
   "priceRange",
   "businessStatus",
+  // MESITA-7107: a closed business that moved names its new listing.
+  "movedPlaceId",
   "editorialSummary",
   "generativeSummary",
   "reviews",
@@ -85,6 +88,7 @@ type GoogleDetails = {
   priceLevel?: string;
   priceRange?: GooglePriceRange;
   businessStatus?: string;
+  movedPlaceId?: string;
   editorialSummary?: { text?: string };
   generativeSummary?: {
     overview?: { text?: string };
@@ -176,6 +180,8 @@ type GoogleBasicsResult =
     /** Google's own "takes reservations": true, false, or null when Google
      *  does not say. The Create door's first word on Reserve (MESITA-3623). */
     googleReservable?: boolean | null;
+    /** The new listing of a business that closed and moved (MESITA-7107). */
+    movedPlaceId?: string | null;
   }
   | { ok: false; code: string; error: string; status: number };
 
@@ -208,7 +214,7 @@ export async function fetchGoogleBasics(
   if ("error" in details) {
     return {
       ok: false,
-      code: details.transient ? "google_unavailable" : "google_error",
+      code: details.transient ? "google_unavailable" : details.gone ? GOOGLE_ID_GONE : "google_error",
       error: details.error,
       status: details.transient ? 503 : 502,
     };
@@ -322,6 +328,7 @@ export async function fetchGoogleBasics(
     googleTypes,
     businessStatus: details.businessStatus?.trim().toUpperCase() || null,
     editorialSummary: details.editorialSummary?.text ?? null,
+    movedPlaceId: details.movedPlaceId?.trim() || null,
     googleReservable: typeof (details as Record<string, unknown>).reservable === "boolean"
       ? (details as Record<string, unknown>).reservable as boolean
       : null,
@@ -373,7 +380,7 @@ export async function fetchGoogleBasics(
 export async function fetchGoogleDetails(
   placeId: string,
   apiKey: string,
-): Promise<GoogleDetails | { error: string; transient: boolean }> {
+): Promise<GoogleDetails | { error: string; transient: boolean; gone?: boolean }> {
   const url = `https://places.googleapis.com/v1/places/${
     encodeURIComponent(placeId)
   }?languageCode=es-MX&regionCode=MX`;
@@ -389,14 +396,15 @@ export async function fetchGoogleDetails(
     if (!r.ok) {
       const text = await r.text();
       const transient = r.status >= 500 && r.status < 600;
+      const gone = googleIdGone(r.status, text);
       const friendly = transient
         ? "Google Places is temporarily unavailable. Try again in a few seconds."
         : r.status === 429
         ? "Google Places rate-limited the request. Try again in a moment."
-        : r.status === 404
+        : gone
         ? "Google couldn't find that place. Try searching again."
         : `Google rejected the request (${r.status}). ${text.slice(0, 160)}`;
-      return { error: friendly, transient };
+      return { error: friendly, transient, gone };
     }
     return (await r.json()) as GoogleDetails;
   } catch (err) {

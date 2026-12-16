@@ -6,7 +6,7 @@ Mesita stores its data in Postgres (Supabase), but it models each thing a person
 
 1. **One aggregate, one boundary.** An aggregate is the unit of consistency. A write that must be atomic stays inside one aggregate, or at most a few rows in one SQL function.
 2. **Shape for the read.** The place record that lists and cards read stays light. Heavy material (the stored Google reviews, popular times, the 1536-dimension embedding) sits in columns that browse reads never select.
-3. **Keys never change.** `google_place_id` is the one external identity of a place; Mesita's own ids never rename.
+3. **Mesita's keys never change.** A place is its `places.id`; every ticket, credit, like and link hangs from it. `google_place_id` is a link to Google's listing, and Google may change it: the place keeps every ID it has had ([below](#the-google-id-and-its-history)).
 4. **One door, with a validator.** Each aggregate has a runtime validator in `_shared/` and one write function every caller uses. The validator re-checks the stored shape Postgres would reject (types, ranges, enums), so a bad patch never reaches the database. Derived fields are written by the door or by triggers, never by hand.
 5. **Nothing with history is hard-deleted.** Deletion is a status (below).
 
@@ -22,7 +22,15 @@ A place is one record in five tables, split by who writes them. The four child t
 | `place_enrichment` | `enrichment` (the run meter), `enrichment_sources` (diagnostics, pins and operator marks), `enriched_at`, `embedding` and `embedding_source_text`, Visiting hours and their weights, follower counts, `instagram_found`, `facebook_found`, `source_sync` | the Enricher and Sync |
 | `place_settings` | the owner's switches: reservations, the reservation channel and target, prepay and payments | the owner through Business; staff |
 
-**The write door** is `writePlace` in `_shared/places/place-doc.ts`. A caller hands it one patch with any mix of columns; it validates the patch (`validateProfilePatch` in `place-patch-validate.ts`, against the closed key sets of `place-row-shape.ts`) and splits it by table (`PLACE_COLUMN_TABLE` in `place-column-table.ts`). Those three modules are pure; every write stays in `place-doc.ts`. It refuses `google_place_id` in an update, and a guard test refuses any other code that writes `name`.
+**The write door** is `writePlace` in `_shared/places/place-doc.ts`. A caller hands it one patch with any mix of columns; it validates the patch (`validateProfilePatch` in `place-patch-validate.ts`, against the closed key sets of `place-row-shape.ts`) and splits it by table (`PLACE_COLUMN_TABLE` in `place-column-table.ts`). Those three modules are pure; every write stays in `place-doc.ts`. It refuses `google_place_id` in an update (the ID has [its own door](#the-google-id-and-its-history)), and a guard test refuses any other code that writes `name`.
+
+### The Google ID and its history
+
+`place_google.google_place_id` is the place's current Google Place ID. `place_google_ids` holds every ID the place has had, one row per ID, with when it was retired and who brought it (`create`, `google`, `search` or `staff`). An ID belongs to one Mesita place until staff release it, and a place may go back to one it had. The trigger `place_google_id_history_trg` writes the history on every change.
+
+The ID changes only through the SQL function `place_google_id_change`, called from `_shared/places/google-ids.ts`. It compares the ID the caller read, so a late caller changes nothing, and it never merges two places: an ID another place has answers `taken`, and none changes while a Rebuild runs (`enriching`). Two things only staff may do: take an ID from a duplicate that is disabled or deleted, which is left with no listing, and forget a past ID that was never the place's (`place_google_id_release`). `place_google_checks` (one row per place) holds when Google last confirmed the ID and, when staff must look, why: `gone`, `moved` or `taken`; `place_google_check_write` writes it only while the place still has the ID that was checked. How an ID is found again is [Fast Update](../updation/fast-update.md#when-google-changes-the-id).
+
+Every lookup by a Google ID (Create, the paid add, Search, Discovery, the admin lists) goes through `findPlaceByGooglePlaceId` or `readByGoogleIds` in the same file, which read the history too, so an old ID still opens its place.
 
 **The reader** is `readPlaces(client, "columns")` in `_shared/places/place-read.ts`. It embeds the child tables a query needs and returns flat rows. It computes two answers: `family_keys` (the stored list, else `['undefined']`) and `profile_photo` (the pick, else the first photo); `{ raw: true }` returns them as stored. Code and JSON keep the older names `state`, `content_state` and `business_state`; the door and the reader map them onto the `status` columns. No view stands over the five tables: every reader goes through `readPlaces`, and SQL functions read the tables by primary key.
 

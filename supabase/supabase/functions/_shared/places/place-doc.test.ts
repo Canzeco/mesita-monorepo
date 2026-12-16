@@ -405,7 +405,7 @@ Deno.test("writePlace: refuses to update google_place_id, before validation even
     patch: { google_place_id: "ChIJ-new-value" },
   });
   assert(!res.ok);
-  assertEquals(res.error, "google_place_id is immutable once set — only the create path may write it");
+  assertEquals(res.error, "google_place_id changes only through place_google_id_change, never in a patch");
 });
 
 type Call = { table: string; op: "insert" | "update" | "delete" | "select" | "rpc"; value?: Record<string, unknown>; eq: [string, unknown][] };

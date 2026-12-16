@@ -293,6 +293,9 @@ export type FoundPlace = {
 export type PlaceDeps = {
   /** The place that owns this google_place_id, with the payment that made it. */
   findPlace(googlePlaceId: string): Promise<FoundPlace | null>;
+  /** The payment that made a held place, when the create found it under
+   *  another Google ID than the paid one (MESITA-7107). */
+  paymentOf?(placeId: string): Promise<string | null>;
   /** The shared create core, stamping `creation_payment_id`. */
   createPlace(googlePlaceId: string, rowId: string): Promise<CreatePlaceOutcome>;
   /** id → slug, for the return screen. */

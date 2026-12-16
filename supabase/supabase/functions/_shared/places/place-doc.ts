@@ -28,11 +28,11 @@
 //     place_google.google_name into it. Only Create seeds it (save-place.ts);
 //     `_shared/guards/place-name-writes.test.ts` source-scans every other
 //     write for a bare `name:`.
-//   • `google_place_id` is the immutable external identity spine once set.
-//     The one caller that ever WRITES it is the create path (save-place.ts,
-//     mode: "insert"); no update call site in the codebase sets it.
-//     writePlace() enforces the rule at the door: `google_place_id` in an
-//     UPDATE patch is refused before validation even runs.
+//   • `google_place_id` names the place's Google listing. The create path
+//     (save-place.ts, mode: "insert") seeds it, and only the SQL function
+//     place_google_id_change changes it (google-ids.ts, MESITA-7107), which
+//     keeps the old ID. writePlace() refuses it in an UPDATE patch before
+//     validation even runs.
 //
 // THE INVARIANTS below mirror LIVE Postgres CHECK constraints (pulled via
 // `pg_get_constraintdef` against `places` and its 1:1 tables, MESITA
@@ -330,12 +330,11 @@ export async function writePlace(
     return { ok: true, row: null };
   }
 
-  // google_place_id is the immutable identity spine once set (see header) —
-  // only mode: "insert" may write it.
+  // google_place_id changes only through place_google_id_change (see header).
   if (args.mode === "update" && "google_place_id" in (args.patch as Record<string, unknown>)) {
     return {
       ok: false,
-      error: "google_place_id is immutable once set — only the create path may write it",
+      error: "google_place_id changes only through place_google_id_change, never in a patch",
     };
   }
 

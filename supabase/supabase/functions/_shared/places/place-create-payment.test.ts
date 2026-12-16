@@ -454,6 +454,28 @@ Deno.test("H3: two guests' paid rows for one google place → one place, one ref
   assertEquals(refunded.place_id, p.catalog.get("gid_1")!.id);
 });
 
+Deno.test("MESITA-7107: the paid ID turns out to be a held place under a newer ID → one refund that names it, or our own place", async () => {
+  for (const [made, state, status, reason] of [
+    [null, "active", "refunded", "already_exists"],
+    [null, "archived", "refunded", "not_listed"],
+    ["own", "active", "created", null],
+  ] as const) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const held = { id: "held", slug: "held", name: "Held", state };
+    const p = fakePlaces([{
+      ok: false,
+      status: 409,
+      body: { ok: false, code: state === "archived" ? "place_not_listed" : "place_already_exists", existing: held },
+    }]);
+    const row = paidRow(m, { consumer_id: GUEST });
+    p.places.paymentOf = () => Promise.resolve(made === "own" ? row.id : null);
+    const after = await claimAndCreate(m.db, s.stripe, p.places, row);
+    assertEquals([after.status, after.refund_reason ?? null, after.place_id], [status, reason, "held"]);
+    assertEquals(s.refundCount(), status === "refunded" ? 1 : 0);
+  }
+});
+
 // ═══ The cron ═══════════════════════════════════════════════════════════
 
 Deno.test("a creating row older than 5 minutes is re-claimed by the cron and created", async () => {

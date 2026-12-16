@@ -8,6 +8,7 @@ import { SpecialActionsCard } from "./SpecialActionsCard";
 import { StateCard } from "./StateCard";
 import { PlaceStatesCard } from "./PlaceStatesCard";
 import { LinksFoundCard } from "./LinksFoundCard";
+import { GoogleIdCard } from "./GoogleIdCard";
 import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
 import { formatAbsoluteUtc } from "@/lib/format";
@@ -27,7 +28,7 @@ import { formatAbsoluteUtc } from "@/lib/format";
 //                         Eats · OpenTable · Website ·
 //                         WhatsApp (MESITA-4551, MESITA-4569).
 //                         Yes or no. Stars and follower counts are display.
-//   Foursquare · Rush table
+//   Google ID · Foursquare · Rush table
 //   the page's own cards (Verification, then Team with the owner's Revoke)
 //   Vectors / Metadata (UID & audit). The SERP Summary box went with the
 //   enrichment stage path (MESITA-2424): Render never stored the summary.
@@ -54,6 +55,8 @@ export function AdminSection({ place, children }: { place: AdminPlace; children?
       {/* Enrich · Fast Update · Deep Update · Enable · Disable (MESITA-3159, MESITA-3934). */}
       <SpecialActionsCard place={place} />
       <LinksFoundCard place={place} />
+      {/* The Google listing it is tied to, and staff's way to set it (MESITA-7107). */}
+      <GoogleIdCard key={`google-id-${place.id}`} place={place} />
       {/* What Foursquare says about the matched place (MESITA-4552). */}
       <FoursquareCard place={place} />
       {/* When guests come, hour by hour, in Rush units (MESITA-5364); feeds Timing. */}

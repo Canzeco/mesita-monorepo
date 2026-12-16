@@ -621,6 +621,16 @@ verify_jwt = true
 [functions.cron-adds-alarm]
 verify_jwt = true
 
+# MESITA-7107: a place keeps its identity when Google changes its ID.
+[functions.cron-google-ids-check]
+verify_jwt = true
+
+[functions.business-place-google-id-set]
+verify_jwt = true
+
+[functions.admin-place-google-ids-list]
+verify_jwt = true
+
 [functions.internal-smoke-enrich-start]
 verify_jwt = true
 

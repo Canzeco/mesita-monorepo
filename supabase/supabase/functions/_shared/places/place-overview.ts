@@ -28,6 +28,7 @@ import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { fetchPlaceProfileStats } from "../social/place-activity-stats.ts";
 import { familyChips } from "./catalog-families.ts";
 import { listPlaceOwners } from "../business/place-access.ts";
+import { readPlaceGoogleId } from "./google-id-staff.ts";
 import { readPlaces } from "./place-read.ts";
 
 // The Embeddings card (MESITA-720) reads these. Never part of the public
@@ -152,6 +153,8 @@ export async function buildPlaceOverview(
     const fsq = enrichmentRow.data as { foursquare_details?: unknown; foursquare_details_at?: string | null } | null;
     place.foursquare_details = fsq?.foursquare_details ?? null;
     place.foursquare_details_at = fsq?.foursquare_details_at ?? null;
+    // Google's ID history and what staff must look at (MESITA-7107).
+    place.google_id = await readPlaceGoogleId(admin, placeId);
   } else {
     // Google's id is staff-only; `seeded` above already answered from it.
     delete place.google_place_id;

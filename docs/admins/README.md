@@ -42,7 +42,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 
 **Activity**
 
-- Logs (`/logs`): reservations needing attention, the recent activity feed, the Enrichment workflow's raw lines. [System and Activity](system-and-activity.md)
+- Logs (`/logs`): reservations needing attention, Google IDs to look at, the recent activity feed, the Enrichment workflow's raw lines. [System and Activity](system-and-activity.md)
 - Ping (`/billing-test`): checks every paid vendor's key and balance, and Apify usage. [System and Activity](system-and-activity.md)
 - Cost (`/cost`): what one place costs Mesita in vendor calls. [System and Activity](system-and-activity.md)
 

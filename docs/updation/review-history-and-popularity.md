@@ -10,6 +10,7 @@ A Fast Update that writes a Google review count stores one snapshot in `google_r
 - A missing count, a failed fetch, or a count a pin kept stores nothing.
 - Saving the same observation again adds no row.
 - A slower request that finishes after a newer one still keeps its snapshot, but does not overwrite the newer place row.
+- Discovery compares only snapshots taken under the place's current Google Place ID. When [Google changes the ID](fast-update.md#when-google-changes-the-id) the history starts again, because the new listing's count may not continue the old one; until then the place is scored on its lifetime reviews.
 - A Fast Update at create stores the snapshot from Create's own Details read.
 
 Deep Update and Enrich do not write these rows. A place that is never Fast-Updated can go months with no new snapshot, and Discovery then scores it on its lifetime reviews only. That is why the Updation page's FAQ says Fast Update matters for ranking.

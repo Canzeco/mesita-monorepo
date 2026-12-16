@@ -29,6 +29,8 @@ function stubClient(): {
     const self = {
       select: () => self,
       eq: () => self,
+      in: () => self,
+      not: () => self,
       delete: () => self,
       insert: (row: Record<string, unknown>) => {
         writes[table] = row;
