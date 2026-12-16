@@ -6,6 +6,8 @@ The ledger follows the money. Such a refund or a lost dispute takes back the pur
 
 What a place pays Mesita itself (adding a place, Premier) has its own rule: no refunds either, except the automatic return of a payment for something Mesita could not deliver ([The paid add](../creation/paid-add.md), [Premier](../premier/README.md)). The payment of an [ended account's debt](../credit-lines/pay-the-debt.md) is returned only when it does not settle that debt, by staff, in Stripe's dashboard.
 
+One ticket carries the word and is not one of these: the [Refund](../tickets/refund.md) a guest gets when a place's Commerce account ends with their credit in it. The place pays Mesita a debt its contract sets, and Mesita passes it on to the guest's bank account. No sale is undone.
+
 Key words: **uncovered** (credit a refund could not take back), **needs_review** (a purchase a person must look at), **dispute hold** (credit frozen while a dispute is open), **finding** (a problem the nightly money check or a fee read recorded).
 
 ## Topics

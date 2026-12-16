@@ -21,11 +21,13 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { json } from "../core/http.ts";
 import { isAllowedReturnUrl, paymentsLivemode, payoutsStripeKey, StripeError } from "../integrations/stripe/stripe.ts";
 import { type StripeV2Call, stripeV2Client } from "../integrations/stripe/stripe-v2.ts";
+import { sendRefundNotices } from "../refunds/refund-notices.ts";
 
 export type PayoutDeps = {
   admin: SupabaseClient;
@@ -119,8 +121,8 @@ export function usableBank(account: Json, methods: Json[]): string | null {
 }
 
 /** Reads the person again from Stripe and stores what it says. `changed` is
- *  true when one bank account has just replaced another, so a later step can
- *  tell the person. A payee Stripe does not know yet is answered as it is.
+ *  true when one bank account has just replaced another: the person is told,
+ *  whoever asked (the row is written by a trigger, MESITA-7131). A payee Stripe does not know yet is answered as it is.
  *  Throws on a failed Stripe call or write. */
 export async function refreshPayee(deps: PayoutDeps, payee: PayeeRow): Promise<{ payee: PayeeRow; changed: boolean }> {
   const recipient = payee.stripe_recipient_id;
@@ -149,6 +151,7 @@ export async function refreshPayee(deps: PayoutDeps, payee: PayeeRow): Promise<{
   if (error) throw new Error(`payees update: ${error.message}`);
   const row = Array.isArray(data) ? (data[0] as PayeeRow | undefined) : undefined;
   if (!row) throw new Error(`payee ${payee.id}: the row no longer names ${recipient}`);
+  if (changed) runInBackground(sendRefundNotices(deps.admin, { bankOf: row.consumer_id }));
   return { payee: row, changed };
 }
 

@@ -1,6 +1,8 @@
 // THE TICKET STATUS CATALOG (MESITA-5538; Pato, 2026-12-04, Genesis point 17).
-// Mesita has five ticket types: reservation, visit, voucher, gift, bid
-// (MESITA-6542). Each has a fixed list of statuses, a ticket stands on exactly one of them, and no
+// Pato's tickets are four: voucher, bid, visit, refund (2026-12-15,
+// MESITA-7131). Two more rows live here because their screens draw the same
+// status box: a gift, which is credit sent to a friend, and a reservation,
+// which stands beside the tickets and is not one. Each has a fixed list of statuses, a ticket stands on exactly one of them, and no
 // status exists outside this file. A status is a key, an English label (the
 // same word in every language), a colour, whether it is final, and the
 // statuses it may move to.
@@ -107,11 +109,28 @@ export const TICKET_CATALOG = {
     // Business only: another place accepted it first.
     { key: "taken", label: "Taken by another place", color: "grey", final: true, to: [] },
   ],
+  // MESITA-7131: what Mesita pays a guest for credit locked at a place whose
+  // Commerce account ended. Nothing is final: a bank can send a payout back.
+  refund: [
+    // The place has not paid Mesita, staff collecting it or not.
+    { key: "waiting", label: "Pending", color: "amber", final: false, to: ["clearing", "needs_bank", "ready"] },
+    // The place paid; Stripe has not released the money.
+    { key: "clearing", label: "Processing", color: "blue", final: false, to: ["waiting", "needs_bank", "ready"] },
+    // The guest adds a bank account, or fixes the one that failed.
+    { key: "needs_bank", label: "Bank account needed", color: "amber", final: false, to: ["waiting", "ready"] },
+    // Mesita sends it next.
+    { key: "ready", label: "Processing", color: "blue", final: false, to: ["waiting", "needs_bank", "on_its_way"] },
+    // With Stripe and the bank.
+    { key: "on_its_way", label: "Sent", color: "blue", final: false, to: ["needs_bank", "problem", "paid"] },
+    { key: "paid", label: "Completed", color: "green", final: false, to: ["needs_bank", "problem"] },
+    // Mesita fixes it: nothing for the guest to do.
+    { key: "problem", label: "In review", color: "amber", final: false, to: ["waiting", "needs_bank", "ready", "on_its_way", "paid"] },
+  ],
 } as const satisfies Record<string, readonly CatalogStatus[]>;
 
 export type TicketType = keyof typeof TICKET_CATALOG;
 
-export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid"];
+export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid", "refund"];
 
 /** A status key of one ticket type. */
 export type TicketStatusKey<T extends TicketType = TicketType> = (typeof TICKET_CATALOG)[T][number]["key"];
@@ -138,13 +157,15 @@ export function canMove(type: TicketType, from: string, to: string): boolean {
 
 /** Every value the status column of each ticket's table can hold today:
  *  reservations.status (the enum reservation_state), pay_bills.status,
- *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status. */
+ *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status. A refund
+ *  stores no status: the server works it out (_shared/refunds/refund.ts). */
 export const STORED_STATUSES = {
   reservation: ["pending", "confirmed", "declined", "cancelled", "unreachable", "unresolved"],
   visit: ["open", "sent", "accepted", "declined", "paid", "cancelled", "expired"],
   voucher: ["opening", "open", "paid", "failed", "expired", "refunded", "partly_refunded", "needs_review"],
   gift: ["open", "claimed", "taken_back"],
   bid: ["live", "accepting", "accepted", "expired", "cancelled", "failed"],
+  refund: [],
 } as const satisfies Record<TicketType, readonly string[]>;
 
 /** A confirmed table reads Completed this long after its time: the guest may

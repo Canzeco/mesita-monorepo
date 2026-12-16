@@ -13,8 +13,8 @@ import { guestTag } from "@/lib/i18n/date-tag";
 // these screens format, never add.
 
 // ONE WALLET READ (MESITA-5989): every screen that shows the wallet — the
-// Loyalty Card, Send Gift, Pay's credit rows, Tickets › Vouchers and Gifts,
-// a credit or gift ticket, Refunds, Delete account — shares the one
+// Loyalty Card, Send Gift, Pay's credit rows, Tickets › Vouchers, Gifts and
+// Refunds, a credit, gift or refund ticket, Delete account — shares the one
 // ["wallet"] query below, with this one schema, and derives its own view
 // through `select`. One cache entry, one shape, one fetch.
 
@@ -71,7 +71,7 @@ const balanceSchema = z.object({
   last_at: z.string().optional().catch(undefined),
   /** MESITA-7124: credit the place owes since its Commerce account ended. It
    *  spends nowhere and is in no other amount here. */
-  locked: z.object({ amount_cents: z.number(), since: z.string().catch("") }).nullish().catch(null),
+  locked: z.object({ amount_cents: z.number(), since: z.string().catch(""), refund_ids: z.array(z.string()).catch([]) }).nullish().catch(null),
 });
 export type WalletBalance = z.infer<typeof balanceSchema>;
 
@@ -120,6 +120,24 @@ const purchaseSchema = z.object({
 });
 export type WalletPurchase = z.infer<typeof purchaseSchema>;
 
+/** MESITA-7131: what Mesita owes the guest for credit locked at a place whose
+ *  Commerce account ended. `ticket_status` is the catalog's refund key, which
+ *  the server works out; the phone never does. */
+const refundSchema = z.object({
+  refund_id: z.string(),
+  place_id: z.string().catch(""),
+  amount_cents: z.number(),
+  currency: z.string(),
+  ticket_status: z.string(),
+  ended_at: z.string().catch(""),
+  place_paid_at: z.string().nullish().catch(null),
+  available_on: z.string().nullish().catch(null),
+  bounced: z.boolean().catch(false),
+  sent_at: z.string().nullish().catch(null),
+  paid_at: z.string().nullish().catch(null),
+  place: z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
+});
+
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
@@ -133,6 +151,8 @@ const walletSchema = z.object({
   gifts: z.array(giftSchema).catch([]),
   /** MESITA-6776: absent from an older server: none. */
   purchases: z.array(purchaseSchema).catch([]),
+  /** MESITA-7131: absent from an older server: none. */
+  refunds: z.array(refundSchema).catch([]),
 });
 /** The wallet as consumer-wallet-get answers it, parsed once. */
 export type WalletRead = z.infer<typeof walletSchema>;
@@ -182,6 +202,8 @@ export type LoyaltyCard = {
   pinned: boolean;
   /** Credit locked since the place's Commerce account ended (MESITA-7124). */
   lockedCents: number;
+  /** The Refund tickets that locked credit is paid through (MESITA-7131). */
+  refundIds: string[];
   entries: WalletEntry[];
 };
 
@@ -211,6 +233,7 @@ export function toWallet(answer: WalletRead): Wallet {
       gone: b.place === null,
       pinned: b.pinned === true,
       lockedCents: b.locked?.amount_cents ?? 0,
+      refundIds: b.locked?.refund_ids ?? [],
       entries: b.entries,
     })),
   };
@@ -232,6 +255,12 @@ export function heldByCurrency(answer: Pick<WalletRead, "balances">): { currency
  *  the locked amount. */
 export function onlyLocked(c: Pick<LoyaltyCard, "lockedCents" | "availableCents" | "pendingCents">): boolean {
   return c.lockedCents > 0 && c.availableCents <= 0 && c.pendingCents <= 0;
+}
+
+/** Where unpaid locked credit's link goes: its one Refund, or Tickets › Refunds
+ *  when several accounts of the place ended (MESITA-7131). */
+export function refundPath(refundIds: readonly string[]): string {
+  return refundIds.length === 1 ? `/tickets/refund?id=${encodeURIComponent(refundIds[0])}` : "/tickets?tab=refunds";
 }
 
 /** The web's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned

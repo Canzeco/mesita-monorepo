@@ -13,7 +13,9 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | Kind | Opens |
 | --- | --- |
 | A reservation row | The reservation's page |
-| `credit_arrived`, `credit_ready`, `credit_locked` | The place's balance in Wallet |
+| `credit_arrived`, `credit_ready` | The place's balance in Wallet |
+| `credit_locked`, `refund_funded`, `refund_paid`, `refund_returned` | The [Refund ticket](../tickets/refund.md); a `credit_locked` row with no refund id, the place's balance |
+| `bank_changed` | Me › Contact us |
 | `commerce_ended` | Business › the place's Commerce page, in the Mesita Business app or on its web |
 | `guarantor_debt` | Me › Guarantor, with the debt of that Commerce account |
 | `bill_paid` | The visit's ticket; without a visit id, Tickets › Visits |

@@ -88,6 +88,11 @@ export const PUSH_EVENTS = {
     label: "Commerce account ended: the guests with credit there, the place's team and its guarantor",
     default: true,
   },
+  // MESITA-7131: what Mesita pays a guest in their bank.
+  guest_payouts: {
+    label: "Refunds: the restaurant paid, the money was paid, it came back, the bank account changed",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,

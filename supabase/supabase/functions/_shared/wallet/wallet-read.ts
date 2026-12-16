@@ -6,13 +6,15 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
+import { flagOn } from "../core/flags.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
 import { cashbackOffer, listRowMoney } from "../business/payments-list-row.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { guestCheckoutCopy } from "./checkout-copy.ts";
-import { readLockedCredit, withLocked } from "./locked-credit.ts";
+import { readRefunds, refundTickets } from "../refunds/refund.ts";
+import { lockedByPlace, withLocked } from "./locked-credit.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
 import { MONEY_CURRENCY, voucherBonusBps } from "./money.ts";
 import {
@@ -170,7 +172,7 @@ export async function readWallet(
   const payMethodRead = input.withCards ? readPayMethod(admin, userId) : null;
 
   // ── Wave 1: everything that needs only the guest ──────────────────────
-  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, lockedRes] = await Promise.all([
+  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, refundsRes] = await Promise.all([
     admin
       .from("wallet_purchases")
       .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id")
@@ -200,8 +202,9 @@ export async function readWallet(
       console.error("[consumer-wallet-get] cashback", errorMessage(err));
       return null;
     }),
-    // MESITA-7124: the credit locked at places whose Commerce account ended.
-    readLockedCredit(admin, userId, livemode).catch((err) => ({ error: errorMessage(err) })),
+    // MESITA-7131: what Mesita owes the guest for places whose Commerce
+    // account ended. Until it is sent it is also their credit locked there.
+    readRefunds(admin, { livemode, consumerId: userId }).catch((err) => ({ error: errorMessage(err) })),
   ]);
 
   // ── Settle what is still open ──────────────────────────────────────────
@@ -256,8 +259,9 @@ export async function readWallet(
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
   // A failed read never hides money a guest is owed: the Wallet asks again.
-  if ("error" in lockedRes) return json({ ok: false, error: `locked: ${lockedRes.error}` }, 500);
-  const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY), lockedRes);
+  if ("error" in refundsRes) return json({ ok: false, error: `owed: ${refundsRes.error}` }, 500);
+  const refunds = refundsRes.length === 0 ? [] : refundTickets(refundsRes, await flagOn(admin, "global_payouts"));
+  const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY), lockedByPlace(refundsRes));
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The
   // open ones the guest sent are also the credit links (MESITA-3292), whose
@@ -274,7 +278,7 @@ export async function readWallet(
   // (read again after settling), and its places' names.
   const uncredited = uncreditedPurchases(purchaseRows, Date.now());
   const ids = [
-    ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id)]),
+    ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id), ...refunds.map((r) => r.place_id)]),
   ];
   const empty = { data: [], error: null };
 
@@ -385,6 +389,8 @@ export async function readWallet(
     gifts: giftList.map((g) => ({ ...g, place: places.get(g.place_id) ?? null })),
     // MESITA-6776: Tickets › Vouchers' Processing and Failed rows.
     purchases: uncredited.map((p) => ({ ...p, place: places.get(p.place_id) ?? null })),
+    // MESITA-7131: the guest's Refund tickets.
+    refunds: refunds.map((r) => ({ ...r, place: places.get(r.place_id) ?? null })),
     can_send: sendingOn(moneyConfig, livemode),
     // MESITA-5655: the voucher ticket's two legal lines, the same
     // money_config.checkout_copy Buy Credits prints (consumer-vouchers-list),
