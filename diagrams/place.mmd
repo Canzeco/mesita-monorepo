@@ -10,7 +10,7 @@ flowchart TD
   L -->|"someone proves they run it"| O["Owned"]
   subgraph CA["Its Commerce account, one open at a time"]
     S["Can charge cards"]
-    S -->|"signs the Credit Account"| C["Credit Account signed"]
+    S -->|"the owner signs the Credit Account, and a guarantor once the text asks for one"| C["Credit Account signed"]
     C -->|"asks for a credit line, Mesita approves, the owner accepts"| V["Sells vouchers"]
     V -.->|"the place changes owner"| N["New owner: card sales paused"]
     N -->|"keeps or connects Stripe, and signs"| V

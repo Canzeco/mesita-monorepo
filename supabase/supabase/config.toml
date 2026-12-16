@@ -253,6 +253,11 @@ verify_jwt = false
 [functions.consumer-gift-preview-get]
 verify_jwt = false
 
+# MESITA-7125: a guarantor's link, before sign-in: who asks, for which place,
+# and the text. The link's 32 random bytes are the proof.
+[functions.consumer-guarantor-link-get]
+verify_jwt = false
+
 # MESITA-3954: the guest's reservations as an iCal feed. Public: Google,
 # Apple and Outlook fetch it with no session; the token in the URL is the key.
 [functions.public-calendar-feed-get]
@@ -1082,6 +1087,13 @@ verify_jwt = true
 
 # The Loyalty Cards Agreement, signed by the owner (MESITA-3589).
 [functions.business-loyalty-cards-contract-sign]
+verify_jwt = true
+
+# MESITA-7125: the owner makes the guarantor's link; the guarantor signs.
+[functions.business-guarantor-link-create]
+verify_jwt = true
+
+[functions.consumer-guarantor-sign]
 verify_jwt = true
 
 [functions.business-place-monitor-list]

@@ -814,6 +814,22 @@
     }
   },
   "me": {
+    "guarantor": {
+      "asksBy": "{{name}} pede que você assine por {{place}}",
+      "asks": "{{place}} pede a sua assinatura",
+      "means": "Este é o acordo entre a Mesita e a empresa de {{place}}. Se você assinar, responde junto com a empresa pelo que ela dever à Mesita segundo este acordo. Leia tudo antes.",
+      "name": "Seu nome legal completo",
+      "nameHint": "Como no seu documento",
+      "email": "E-mail (opcional)",
+      "badEmail": "Esse e-mail não parece correto.",
+      "record": "Você assina com o telefone da sua conta da Mesita. Ninguém pode mudar nem apagar a sua assinatura.",
+      "needsPhone": "Verifique um telefone na sua conta da Mesita e volte para assinar.",
+      "gone": "Este link não funciona mais. Peça um novo ao dono.",
+      "openFailed": "Não conseguimos abrir este link",
+      "failed": "Não foi possível assinar. Tente de novo.",
+      "signed": "Assinado em {{date}}",
+      "kept": "Guarde este link: ele abre a sua cópia."
+    },
     "spoken": {
       "unseen_one": "{{count}} não vista",
       "unseen_other": "{{count}} não vistas",

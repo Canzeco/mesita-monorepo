@@ -27,6 +27,7 @@ const TITLE: Record<string, string> = {
   instagram: "Instagram",
   delete: "Delete account",
   saved: "Liked",
+  guarantor: "Guarantor",
 };
 
 /** Me and its pages; the root layout lets only a member this far. */

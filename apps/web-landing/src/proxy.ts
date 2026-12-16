@@ -59,6 +59,7 @@ export const config = {
     "/",
     "/g/:path*",
     "/r/:path*",
+    "/guarantor/:path*",
     "/place/:path*",
     "/pay/:path*",
     "/wallet/:path*",

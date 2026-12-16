@@ -809,6 +809,22 @@
     }
   },
   "me": {
+    "guarantor": {
+      "asksBy": "{{name}} asks you to sign for {{place}}",
+      "asks": "{{place}} asks you to sign",
+      "means": "This is the agreement between Mesita and {{place}}'s company. If you sign, you answer with the company for what it owes Mesita under it. Read it all first.",
+      "name": "Your full legal name",
+      "nameHint": "As on your ID",
+      "email": "Email (optional)",
+      "badEmail": "That email doesn't look right.",
+      "record": "You sign with the phone on your Mesita account. Nobody can change or delete your signature.",
+      "needsPhone": "Verify a phone on your Mesita account, then come back to sign.",
+      "gone": "This link no longer works. Ask the owner for a new one.",
+      "openFailed": "Couldn't open this link",
+      "failed": "Couldn't sign. Try again.",
+      "signed": "Signed on {{date}}",
+      "kept": "Keep this link: it opens your copy."
+    },
     "spoken": {
       "unseen_one": "{{count}} unseen",
       "unseen_other": "{{count}} unseen",

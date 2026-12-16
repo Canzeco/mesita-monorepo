@@ -25,7 +25,7 @@ import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
-import { placesAwaitingOwnerSignature, readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
+import { placesAwaitingSignature, readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
@@ -351,7 +351,7 @@ export async function readCreditRoom(admin: SupabaseClient, placeId: string, cur
     const [outstandingCents, terms, unsigned] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode),
       readPlaceCreditTerms(admin, placeId, livemode),
-      placesAwaitingOwnerSignature(admin, [placeId]),
+      placesAwaitingSignature(admin, [placeId]),
     ]);
     return { outstandingCents, limitCents: unsigned.has(placeId) ? 0 : terms.limitCents };
   } catch (err) {

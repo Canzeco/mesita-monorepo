@@ -814,6 +814,22 @@
     }
   },
   "me": {
+    "guarantor": {
+      "asksBy": "{{name}} te pide firmar por {{place}}",
+      "asks": "{{place}} te pide firmar",
+      "means": "Este es el acuerdo entre Mesita y la empresa de {{place}}. Si firmas, respondes junto con la empresa por lo que le deba a Mesita según este acuerdo. Léelo completo antes.",
+      "name": "Tu nombre legal completo",
+      "nameHint": "Como en tu identificación",
+      "email": "Correo (opcional)",
+      "badEmail": "Ese correo no parece correcto.",
+      "record": "Firmas con el teléfono de tu cuenta de Mesita. Nadie puede cambiar ni borrar tu firma.",
+      "needsPhone": "Verifica un teléfono en tu cuenta de Mesita y vuelve para firmar.",
+      "gone": "Este enlace ya no funciona. Pide uno nuevo al dueño.",
+      "openFailed": "No pudimos abrir este enlace",
+      "failed": "No se pudo firmar. Intenta de nuevo.",
+      "signed": "Firmado el {{date}}",
+      "kept": "Guarda este enlace: abre tu copia."
+    },
     "spoken": {
       "unseen_one": "{{count}} sin ver",
       "unseen_other": "{{count}} sin ver",

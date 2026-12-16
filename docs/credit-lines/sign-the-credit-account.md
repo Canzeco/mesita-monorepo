@@ -11,7 +11,7 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 
 ## The text
 
-- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`.
+- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`.
 - A signed text is legal record, so the table is frozen: the trigger `internal.credit_account_terms_frozen` refuses every update, delete and truncate. A new text is a new row.
 - RLS is on with no policy: only Edge Functions read it. The table survives an Admin database reset (it is a row in `admin_reset_preserve`).
 
@@ -28,6 +28,10 @@ A new owner is not a new Commerce account. The credit lines, and the credit gues
 While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the lines and switches stay as they were.
 
 The Credit Account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe comes first, as for any signature ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
+
+## The guarantor
+
+A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). The only row today, `package-2026-12`, says false, so the owner's signature is enough. The text that says true is a [draft](../credits/draft-credit-account.md) waiting for the lawyer.
 
 ## A new version
 

@@ -10,13 +10,15 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 import { SETUP_STEPS, type StepKey, type Three } from "./onboarding";
 
 /** PAYMENTS' SETUP (MESITA-6782, the web's OnboardingView): a place that
- *  never held an approved credit line sees one card of three steps and
+ *  never held an approved credit line sees one card of three steps (four
+ *  while the Credit Account's text asks for a guarantor, MESITA-7125) and
  *  nothing else. The step asking for something now is tinted and carries the
  *  one button; a done step wears an ink tick and says Done. */
-export function SetupSteps({ title, three, current, say, action }: { title: string; three: Three; current: StepKey | null; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {
+export function SetupSteps({ title, three, current, say, action, guarantor }: { title: string; guarantor: boolean; three: Three; current: StepKey | null; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {
   return (
     <PlainCard title={title}>
-      {SETUP_STEPS.map(({ n, key, title: name }) => {
+      {SETUP_STEPS.filter((s) => guarantor || s.key !== "guarantor").map(({ key, title: name }, i) => {
+        const n = i + 1;
         const done = three[key] === "done";
         const now = key === current;
         return (
@@ -37,7 +39,7 @@ export function SetupSteps({ title, three, current, say, action }: { title: stri
               <Text role="small" tone="muted">
                 {say[key]}
               </Text>
-              {!done && now && action[key] ? <View style={styles.act}>{action[key]}</View> : null}
+              {!done && (now || key === "guarantor") && action[key] ? <View style={styles.act}>{action[key]}</View> : null}
             </View>
             {done ? <StatusBox status={{ label: "Done", tone: "green" }} /> : null}
           </FreeRow>

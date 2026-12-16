@@ -20,8 +20,8 @@ stateDiagram-v2
   }
 
   [*] --> SettingUp: the place connects Stripe for the first time
-  SettingUp --> Active: Stripe charges, the Credit Account is signed, a credit line is accepted
-  Active --> Paused: a Stripe problem, a new owner, or Mesita stops its sales
+  SettingUp --> Active: Stripe charges, the Credit Account is signed (with a guarantor, once the text asks for one), a credit line is accepted
+  Active --> Paused: a Stripe problem, a new owner, a guarantor still to sign, or Mesita stops its sales
   Paused --> Active: fixed
   Active --> PaymentDue: the owner or Mesita terminates, guests hold credit
   Paused --> PaymentDue: the owner or Mesita terminates, guests hold credit

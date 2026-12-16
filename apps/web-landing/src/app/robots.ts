@@ -16,6 +16,8 @@ const APP_ONLY = [
   "/g/",
   // A Referrals link (MESITA-6283): one person's code, never indexed.
   "/r/",
+  // A guarantor's link (MESITA-7125): one person's key.
+  "/guarantor/",
   "/app/return",
   "/pay/",
   "/wallet/",
