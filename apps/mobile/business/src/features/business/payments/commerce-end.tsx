@@ -4,19 +4,20 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { day } from "../monitor/model";
-import { previewCommerceEnd, terminateCommerce, type CommerceAccount } from "./commerce";
+import { previewCommerceEnd, startDebtPayment, terminateCommerce, type CommerceAccount } from "./commerce";
 import { attempt } from "./rules";
 
 // THE END OF A COMMERCE ACCOUNT (MESITA-7124; web TerminateCommerce and
 // CommerceEnded). The owner's three steps in one sheet: what it does, what the
 // restaurant will owe (read when asked, checked again by the server), a typed
-// word. Then the page is one card: what is owed.
+// word. Then the page is one card: what is owed, and its payment.
 
 const WAITS = ["purchase_in_flight", "bill_in_flight", "bid_in_flight"];
 
@@ -139,38 +140,109 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
   );
 }
 
-/** The whole page once the account ended: nothing sells, signs or connects
+/** The whole page once the account ended: what is owed and the one way to pay
+ *  it, its payment on the way, then settled. Nothing sells, signs or connects
  *  until Mesita opens the next one. */
-export function CommerceEnded({ account, timezone, t, lng }: { account: CommerceAccount; timezone: string; t: BusinessT; lng: string }) {
+export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { placeId: string; account: CommerceAccount; timezone: string; onPaid: () => Promise<unknown>; t: BusinessT; lng: string }) {
+  const debt = account.debt ?? null;
+  const payment = debt?.payment ?? null;
   const amount = moneyLabel(account.owed_cents, account.currency);
   const owes = account.status === "payment_due" || account.status === "in_collection";
+  const sentBack = payment?.status === "refunded" || payment?.status === "disputed";
+  // Stripe's day is a UTC day; read in the place's time it would be the one before.
+  const arrives = payment?.available_on ? day(payment.available_on, "UTC", lng) : null;
+  const note = debt?.blocked === "payment_in_review" ? t("commerce.review") : debt?.blocked ? t("commerce.ask") : sentBack ? t("commerce.returned") : null;
+  const clearing = account.status === "clearing";
+  const line = owes ? t("commerce.owes", { amount }) : clearing ? t("commerce.clearing", { amount: payment ? moneyLabel(payment.total_cents, account.currency) : amount }) : t("commerce.settled");
+  const small = owes
+    ? account.guests > 0
+      ? t("commerce.owesTo", { count: account.guests })
+      : null
+    : clearing
+      ? arrives
+        ? t("commerce.arrives", { date: arrives })
+        : null
+      : [payment?.paid_at ? t("commerce.paidOn", { date: day(payment.paid_at, timezone, lng) }) : null, t("commerce.reopen")].filter(Boolean).join(" ");
   return (
     <PlainCard title={t("commerce.endedTitle")} sub={account.terminated_at ? t("commerce.endedOn", { date: day(account.terminated_at, timezone, lng) }) : undefined}>
-      <FreeRow>
-        {owes ? (
-          <>
-            <Text role="strong" style={styles.num}>
-              {t("commerce.owes", { amount })}
-            </Text>
-            {account.guests > 0 ? (
-              <Text role="small" tone="muted">
-                {t("commerce.owesTo", { count: account.guests })}
-              </Text>
-            ) : null}
-            {/* MESITA-7128: the Pay button goes here. */}
-          </>
-        ) : (
-          <>
-            <Text role="small">{account.status === "clearing" ? t("commerce.clearing", { amount }) : t("commerce.settled")}</Text>
-            {account.status === "settled" ? (
-              <Text role="small" tone="muted">
-                {t("commerce.reopen")}
-              </Text>
-            ) : null}
-          </>
-        )}
+      <FreeRow style={styles.said}>
+        <Text role="strong" style={styles.num}>
+          {line}
+        </Text>
+        {small ? (
+          <Text role="small" tone="muted">
+            {small}
+          </Text>
+        ) : null}
+        {owes && note ? <Text role="small">{note}</Text> : null}
       </FreeRow>
+      {owes && account.can_pay && debt?.quote ? <PayDebt placeId={placeId} accountId={account.commerce_account_id} currency={account.currency} quote={debt.quote} onPaid={onPaid} t={t} lng={lng} /> : null}
     </PlainCard>
+  );
+}
+
+/** The card fee on its own line, the total, and one button to Stripe's page
+ *  (MESITA-7128, web PayDebt). The server works out every amount again. */
+function PayDebt({
+  placeId,
+  accountId,
+  currency,
+  quote,
+  onPaid,
+  t,
+  lng,
+}: {
+  placeId: string;
+  accountId: string;
+  currency: string;
+  quote: NonNullable<NonNullable<CommerceAccount["debt"]>["quote"]>;
+  onPaid: () => Promise<unknown>;
+  t: BusinessT;
+  lng: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    const path = `/business/place/${placeId}/payments`;
+    const r = await attempt(startDebtPayment(placeId, accountId, webReturnUrl(path), lng));
+    if (r.ok) {
+      const end = await openCheckout(r.data, path);
+      if (end.kind === "failed") setError(t("commerce.payFailed"));
+    } else setError(r.error || t("commerce.payFailed"));
+    // The read asks Stripe, so a payment shows at once; a refusal's reason too.
+    await onPaid();
+    setBusy(false);
+  }
+
+  const rows = [
+    { label: t("commerce.fee"), cents: quote.fee_cents, total: false },
+    ...(quote.late_cents > 0 ? [{ label: t("commerce.late"), cents: quote.late_cents, total: false }] : []),
+    { label: t("commerce.total"), cents: quote.total_cents, total: true },
+  ];
+  return (
+    <>
+      {rows.map((r) => (
+        <FreeRow key={r.label} style={styles.amount}>
+          <Text role={r.total ? "strong" : "small"} tone={r.total ? undefined : "muted"} style={styles.grow}>
+            {r.label}
+          </Text>
+          <Text role={r.total ? "strong" : "small"} style={styles.num}>
+            {moneyLabel(r.cents, currency)}
+          </Text>
+        </FreeRow>
+      ))}
+      <FreeRow style={styles.said}>
+        <Pill head primary label={busy ? t("commerce.opening") : t("commerce.pay", { amount: moneyLabel(quote.total_cents, currency) })} disabled={busy} onPress={() => void pay()} />
+        {error ? (
+          <Text role="small" tone="danger" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </FreeRow>
+    </>
   );
 }
 
@@ -178,6 +250,9 @@ const styles = StyleSheet.create({
   quiet: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: space.xs },
   underline: { textDecorationLine: "underline" },
   num: { fontVariant: ["tabular-nums"] },
+  said: { gap: space.xs },
+  amount: { flexDirection: "row", alignItems: "center", gap: space.md },
+  grow: { flex: 1 },
   sheet: { gap: space.md, paddingBottom: space.xl },
   input: { height: 48, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, ...type.body, color: colors.ink },
   foot: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, paddingTop: space.sm },

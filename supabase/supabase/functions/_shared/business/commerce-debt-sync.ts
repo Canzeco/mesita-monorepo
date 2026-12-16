@@ -15,7 +15,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
 import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
-import { stripeFeeOfBalanceTransaction } from "../wallet/stripe-fee.ts";
 
 /** metadata.mesita_kind of a debt's Checkout, PaymentIntent and charge;
  *  metadata.payment_id names the row. */
@@ -101,7 +100,8 @@ function balanceFact(charge: Obj | null, disputes: Obj[]): BalanceFact | null {
     available_on: days.length ? iso(Math.max(...days)) : null,
     currency,
     amount_cents: fromStripeAmount(bt.amount, currency),
-    fee_cents: stripeFeeOfBalanceTransaction(bt)?.cents ?? null,
+    // All Stripe kept, a tax on its fee included: what is left is what Mesita has.
+    fee_cents: typeof bt.fee === "number" ? fromStripeAmount(bt.fee, currency) : null,
     rate: typeof bt.exchange_rate === "number" ? bt.exchange_rate : null,
   };
 }

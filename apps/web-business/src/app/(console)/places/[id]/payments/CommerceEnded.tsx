@@ -1,34 +1,55 @@
 // Commerce at a place whose last account ended (MESITA-7124): what the
-// restaurant owes, and nothing else on the page, because nothing sells, signs
-// or connects until Mesita opens its next account.
+// restaurant owes and the one way to pay it (MESITA-7128), then its payment
+// on the way, then settled. Nothing else is on the page, because nothing
+// sells, signs or connects until Mesita opens its next account.
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { getConsoleLanguage, getServerT } from "@/i18n/server";
-import type { CommerceAccount } from "@/lib/api/commerce";
+import type { PlaceCommerce } from "@/lib/commerce-account";
 import { day } from "@/lib/format";
+import { PayDebt } from "./PayDebt";
 
-export async function CommerceEnded({ account, timezone }: { account: CommerceAccount; timezone: string }) {
+export async function CommerceEnded({ placeId, account, timezone }: { placeId: string; account: PlaceCommerce; timezone: string }) {
   const [t, { language }] = await Promise.all([getServerT(), getConsoleLanguage()]);
+  const { debt } = account;
+  const payment = debt?.payment ?? null;
   const amount = moneyLabel(account.owed_cents, account.currency);
   const owes = account.status === "payment_due" || account.status === "in_collection";
+  const sentBack = payment?.status === "refunded" || payment?.status === "disputed";
+  // Stripe's day is a UTC day; read in the place's time it would be the one before.
+  const arrives = payment?.available_on ? day(payment.available_on, "UTC", language) : null;
+  const note = debt?.blocked === "payment_in_review" ? t("commerce.review") : debt?.blocked ? t("commerce.ask") : sentBack ? t("commerce.returned") : null;
   return (
-    <Card className="flex flex-col gap-3" data-commerce-ended={account.status}>
+    <Card className="flex flex-col gap-4" data-commerce-ended={account.status}>
       <div>
         <h2 className={CARD_TITLE_CLASS}>{t("commerce.endedTitle")}</h2>
         {account.terminated_at ? <p className="text-muted-foreground mt-1 text-sm">{t("commerce.endedOn", { date: day(account.terminated_at, timezone, language) })}</p> : null}
       </div>
       {owes ? (
+        <>
+          <div>
+            <p className="text-lg font-semibold tabular-nums">{t("commerce.owes", { amount })}</p>
+            {account.guests > 0 ? <p className="text-muted-foreground mt-1 text-sm">{t("commerce.owesTo", { count: account.guests })}</p> : null}
+            {note ? <p className="mt-1 text-sm">{note}</p> : null}
+          </div>
+          {account.can_pay && debt?.quote ? (
+            <PayDebt placeId={placeId} accountId={account.commerce_account_id} currency={account.currency} quote={debt.quote} />
+          ) : null}
+        </>
+      ) : account.status === "clearing" ? (
         <div>
-          <p className="text-lg font-semibold tabular-nums">{t("commerce.owes", { amount })}</p>
-          {account.guests > 0 ? <p className="text-muted-foreground mt-1 text-sm">{t("commerce.owesTo", { count: account.guests })}</p> : null}
-          {/* MESITA-7128: the Pay button goes here. */}
+          <p className="text-lg font-semibold tabular-nums">{t("commerce.clearing", { amount: payment ? moneyLabel(payment.total_cents, account.currency) : amount })}</p>
+          {arrives ? <p className="text-muted-foreground mt-1 text-sm">{t("commerce.arrives", { date: arrives })}</p> : null}
         </div>
       ) : (
-        <>
-          <p className="text-sm">{account.status === "clearing" ? t("commerce.clearing", { amount }) : t("commerce.settled")}</p>
-          {account.status === "settled" ? <p className="text-muted-foreground text-sm">{t("commerce.reopen")}</p> : null}
-        </>
+        <div>
+          <p className="text-lg font-semibold">{t("commerce.settled")}</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {payment?.paid_at ? `${t("commerce.paidOn", { date: day(payment.paid_at, timezone, language) })} ` : null}
+            {t("commerce.reopen")}
+          </p>
+        </div>
       )}
     </Card>
   );

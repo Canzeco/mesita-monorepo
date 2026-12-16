@@ -83,13 +83,43 @@ export type AdminCreditPlace = {
   /** MESITA-7123: the place's newest Commerce account. Absent from a server
    *  older than this read. */
   commerce_account?: {
+    /** Absent from a server older than MESITA-7128, as debt_payment is. */
+    id?: string;
     number: number;
     status: CommerceAccountStatus;
     /** MESITA-7124: once it ended, what it owes and when it ended. */
     owed_cents?: number | null;
     owed_currency?: string | null;
     terminated_at?: string | null;
+    debt_payment?: DebtPayment | null;
   } | null;
+};
+
+/** MESITA-7128: the payment of an ended account's debt, as Stripe tells it, or
+ *  the bank transfer staff recorded. Mirrors AdminDebtPayment
+ *  (_shared/business/commerce-debt.ts). */
+export type DebtPayment = {
+  paid_by: "owner" | "guarantor" | "transfer";
+  status: "open" | "clearing" | "settled" | "needs_review" | "refunded" | "disputed";
+  review_reason: "amount_mismatch" | "debt_rose" | "not_owed" | "part_refunded" | null;
+  dispute_status: string | null;
+  debt_cents: number;
+  fee_cents: number;
+  late_cents: number;
+  total_cents: number;
+  refunded_cents: number;
+  /** The day Stripe says the money arrives: a UTC day. */
+  available_on: string | null;
+  /** What reached Mesita, its currency, and Stripe's real fee in it. */
+  settled_currency: string | null;
+  settled_cents: number | null;
+  stripe_fee_cents: number | null;
+  /** What Stripe's real fee left missing of the debt; 0 for nothing. */
+  short_cents: number | null;
+  reference: string | null;
+  note: string | null;
+  paid_at: string | null;
+  settled_at: string | null;
 };
 
 export type PlaceClosed = { at: string; by_email: string | null; note: string | null };
@@ -247,6 +277,26 @@ export async function terminateCommerce(
     action: "terminate",
     commerce_account_id: commerceAccountId,
     expected_cents: expectedCents,
+    note,
+  });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
+/** Records that the place paid its whole debt by bank transfer (MESITA-7128),
+ *  through admin-commerce-debt-transfer. The account settles at once and there
+ *  is no undo; amount_mismatch when it is not the whole debt. */
+export async function recordDebtTransfer(
+  placeId: string,
+  commerceAccountId: string,
+  amountCents: number,
+  reference: string,
+  note: string,
+): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-commerce-debt-transfer", {
+    place_id: placeId,
+    commerce_account_id: commerceAccountId,
+    amount_cents: amountCents,
+    reference,
     note,
   });
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
