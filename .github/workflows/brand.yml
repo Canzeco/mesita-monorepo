@@ -10,6 +10,7 @@ on:
       - "apps/*/src/components/brand/**"
       - "apps/*/public/brand/**"
       - "apps/mobile/shared/src/generated/brand.ts"
+      - "apps/mobile/*/assets/*.png"
       - "scripts/sync-brand.ts"
       - "scripts/sync-brand.test.ts"
       - "scripts/brand-check.ts"
@@ -56,6 +57,7 @@ jobs:
               - 'apps/*/src/components/brand/**'
               - 'apps/*/public/brand/**'
               - 'apps/mobile/shared/src/generated/brand.ts'
+              - 'apps/mobile/*/assets/*.png'
               - 'scripts/sync-brand.ts'
               - 'scripts/sync-brand.test.ts'
               - 'scripts/brand-check.ts'

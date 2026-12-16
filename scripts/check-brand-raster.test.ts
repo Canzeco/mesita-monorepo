@@ -10,6 +10,13 @@ const root = dirname(dirname(fromFileUrl(import.meta.url)));
 const brandDir = join(root, "assets", "brand");
 const brand: Brand = JSON.parse(await Deno.readTextFile(join(brandDir, "brand.json")));
 
+const PHONE = [
+  "apps/mobile/business/assets/icon.png",
+  "apps/mobile/consumer/assets/icon.png",
+  "apps/mobile/shared/assets/android-foreground.png",
+  "apps/mobile/shared/assets/splash.png",
+];
+
 /** A copy of assets/brand where brand.json and the SVGs carry `to` in place of
  * `from`, as after an edit and `deno task sync-brand`, and the PNG, PDF and
  * favicon exports are the ones in the repo: nobody redrew them. */
@@ -23,6 +30,10 @@ async function afterColorChange(from: string, to: string): Promise<[string, Bran
         await Deno.writeTextFile(dst, (await Deno.readTextFile(src)).replaceAll(from, to));
       } else await Deno.copyFile(src, dst);
     }
+  }
+  for (const rel of PHONE) {
+    await Deno.mkdir(dirname(join(tmp, rel)), { recursive: true });
+    await Deno.copyFile(join(root, rel), join(tmp, rel));
   }
   return [tmp, JSON.parse(JSON.stringify(brand).replaceAll(from, to))];
 }
@@ -54,7 +65,7 @@ Deno.test("a new brand-ink without a redraw fails every black export", async () 
   }
 });
 
-Deno.test("a new brand pink without a redraw fails the colour exports, the badge and the favicons", async () => {
+Deno.test("a new brand pink without a redraw fails the colour exports, the badge, the favicons, Mesita's icon and the splash", async () => {
   const [tmp, changed] = await afterColorChange(brand.color.pink["500"].hex, "#ff0080");
   try {
     assertEquals(
@@ -64,6 +75,8 @@ Deno.test("a new brand pink without a redraw fails the colour exports, the badge
           .flatMap((n) => [`assets/brand/pdf/${n}.pdf`, `assets/brand/png/${n}.png`]),
         "assets/brand/favicon/browser.png",
         "assets/brand/favicon/iphone.png",
+        "apps/mobile/consumer/assets/icon.png",
+        "apps/mobile/shared/assets/splash.png",
       ].sort(),
     );
   } finally {

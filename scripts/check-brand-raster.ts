@@ -1,4 +1,5 @@
-// check-brand-raster.ts — the PNG, PDF and favicon logo exports carry the
+// check-brand-raster.ts — the PNG, PDF and favicon logo exports, and the phone
+// apps' icons and splash, carry the
 // colours assets/brand/brand.json names today (MESITA-5658).
 //
 //   deno task sync-brand:raster:check
@@ -27,6 +28,7 @@ export type Brand = {
     pink: Record<string, { hex: string }>;
     role: Record<string, { hex?: string }>;
   };
+  phoneIcons: { consumer: string; business: string };
 };
 
 const WHITE = "#ffffff";
@@ -39,6 +41,9 @@ function expectedColors(base: string, brand: Brand): string[] {
   const pink = brand.color.pink["500"].hex;
   const ink = brand.color.role["brand-ink"].hex!;
   if (base === "mark-badge") return [pink, WHITE];
+  if (base === "phone-icon-consumer") return [brand.phoneIcons.consumer, WHITE];
+  if (base === "phone-icon-business") return [brand.phoneIcons.business, WHITE];
+  if (base === "phone-android-foreground") return [WHITE];
   if (base.endsWith("-color")) return [pink];
   if (base.endsWith("-black")) return [ink];
   if (base.endsWith("-white")) return [WHITE];
@@ -47,6 +52,14 @@ function expectedColors(base: string, brand: Brand): string[] {
 
 /** favicon/<name>.png is drawn from svg/<source>.svg (render-brand-raster.mjs). */
 const FAVICONS: Record<string, string> = { browser: "mark-color", iphone: "mark-badge" };
+
+/** Each phone icon is drawn from svg/<source>.svg (render-brand-raster.mjs). */
+const PHONE: Record<string, string> = {
+  "apps/mobile/consumer/assets/icon.png": "phone-icon-consumer",
+  "apps/mobile/business/assets/icon.png": "phone-icon-business",
+  "apps/mobile/shared/assets/android-foreground.png": "phone-android-foreground",
+  "apps/mobile/shared/assets/splash.png": "mark-color",
+};
 
 const hex = (r: number, g: number, b: number) =>
   "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
@@ -175,10 +188,10 @@ export async function staleRasters(root: string, brand: Brand): Promise<string[]
       );
       return;
     }
-    const got = read(await Deno.readFile(join(dir, rel)));
+    const got = read(await Deno.readFile(join(root, rel)));
     if (!same(got, want)) {
       stale.push(
-        `assets/brand/${rel} is drawn in ${got.join(" ") || "no colour"}, brand.json says ${
+        `${rel} is drawn in ${got.join(" ") || "no colour"}, brand.json says ${
           want.join(" ")
         }`,
       );
@@ -186,8 +199,8 @@ export async function staleRasters(root: string, brand: Brand): Promise<string[]
   };
   const png = (b: Uint8Array) => pngColors(b).filter(([, share]) => share >= DRAWN).map(([c]) => c);
 
-  for (const base of await names("png", ".png")) await check(`png/${base}.png`, base, png);
-  for (const base of await names("pdf", ".pdf")) await check(`pdf/${base}.pdf`, base, pdfColors);
+  for (const base of await names("png", ".png")) await check(`assets/brand/png/${base}.png`, base, png);
+  for (const base of await names("pdf", ".pdf")) await check(`assets/brand/pdf/${base}.pdf`, base, pdfColors);
   for (const name of await names("favicon", ".png")) {
     const base = FAVICONS[name];
     if (!base) {
@@ -196,8 +209,9 @@ export async function staleRasters(root: string, brand: Brand): Promise<string[]
       );
       continue;
     }
-    await check(`favicon/${name}.png`, base, png);
+    await check(`assets/brand/favicon/${name}.png`, base, png);
   }
+  for (const [rel, base] of Object.entries(PHONE)) await check(rel, base, png);
   return stale;
 }
 
@@ -214,5 +228,5 @@ if (import.meta.main) {
     );
     Deno.exit(1);
   }
-  console.log("check-brand-raster: every PNG, PDF and favicon export is in the brand's colours.");
+  console.log("check-brand-raster: every PNG, PDF, favicon and phone icon export is in the brand's colours.");
 }
