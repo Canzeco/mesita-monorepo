@@ -128,8 +128,9 @@ function menu(
     add,
     place: {
       // Activity is one row (MESITA-7147, the phone's twin), lit on all of its
-      // sub-pages, with no title over it; Manage is titled. Every page shows even when its capability is off
-      // (MESITA-4732). Reviews lives inside Profile (MESITA-3393).
+      // sub-pages, with no title over it; Manage is titled. Every page shows
+      // even when its capability is off (MESITA-4732). Reviews lives inside
+      // Profile (MESITA-3393).
       sections: [
         {
           key: "records",
