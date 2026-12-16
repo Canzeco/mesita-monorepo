@@ -4,16 +4,16 @@
 //
 //   eleven-a1-*  c2b outbound — the Booker calls the place for the guest
 //   eleven-a2-*  b2c outbound — the Confirmer calls the human guest
-//   eleven-a3-*  inbound     — anyone calls Mesita's one number; the caller
-//                id picks the lane (place, guest or unknown). The a4_* tool
-//                names are the place lane's tools, kept as they are.
+//   eleven-a3-*  inbound     — a place calls Mesita's one number from its
+//                saved phone; any other number is served nothing. The a4_*
+//                tool names are a3's, kept as they are.
 //
 // Endpoints stay THIN — one capability per EF, auth + data shaping here.
-// Auth (two locks, same as agent-reservation-get): gateway verify_jwt
+// Auth (two locks): gateway verify_jwt
 // via the anon-key bearer, then `x-agent-secret` matched timing-safe against
 // the agents' tool secret in Vault (agents_tool_secret, MESITA-5623).
 //
-// Inbound scope rule: a3/a4 tools NEVER trust the LLM's claims — identity is
+// Inbound scope rule: a3's tools NEVER trust the LLM's claims — identity is
 // re-derived server-side from the caller's phone number (the agent passes
 // {{system__caller_id}}), and every mutation re-checks that the ticket
 // belongs to that verified caller.
@@ -77,22 +77,7 @@ export function sameLine(a: unknown, b: unknown): boolean {
 
 // ── Who may touch a ticket (MESITA-3973) ─────────────────────────────────────
 // The caller is the platform's caller id (system__caller_id), never what they
-// say. Pato, 2026-11-14: "someone calling x guest number wanting to edit y
-// geust number ticket. that should not be allowed. same for x place number".
-
-/** The only key get_reservation looks a reservation up by: its 8-digit code.
- *  A name is never a key: it let any caller hear another guest's table. */
-export function codeLookupKey(digits: string): string | null {
-  return /^\d{8}$/.test(digits) ? digits : null;
-}
-
-/** A guest calling may touch only a ticket booked from their own number. */
-export function guestOwnsTicket(
-  ticket: { consumer?: { phone?: string | null } | null } | null,
-  callerPhone: unknown,
-): boolean {
-  return !!ticket && sameLine(ticket.consumer?.phone, callerPhone);
-}
+// say: only a place's saved number, and only that place's tickets (MESITA-7159).
 
 /** A place calling may touch only its own tickets: the caller is one of its lines. */
 export function placeOwnsTicket(
@@ -234,39 +219,24 @@ function asTickets(rows: unknown): TicketRow[] {
 
 /**
  * Place id → name and zone (the zone the agents speak its times in,
- * MESITA-3626). `fallback` stands in for a place with no name: the a3 tools
- * say "(sin nombre)", agent-reservation-get sends "".
+ * MESITA-3626). A place with no name is "(sin nombre)".
  */
 export async function placeNames(
   admin: SupabaseClient,
   ids: string[],
-  fallback = "(sin nombre)",
 ): Promise<Map<string, { name: string; zone: string }>> {
   if (ids.length === 0) return new Map();
   const { data } = await readPlaces(admin, `id, name, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .in("id", ids);
   return new Map(
     ((data ?? []) as { id: string; name: string | null; timezone?: unknown; lng?: unknown }[]).map(
-      (p) => [p.id, { name: p.name ?? fallback, zone: placeZone(p) }],
+      (p) => [p.id, { name: p.name ?? "(sin nombre)", zone: placeZone(p) }],
     ),
   );
 }
 
-/** The ticket fields `speakable` reads — a TicketRow, or a narrower row. */
-export type SpeakableTicket =
-  & Pick<TicketRow, "reference_code" | "reserved_at" | "party_size" | "state" | "notes" | "is_test">
-  & {
-    guest_first_name?: string | null;
-    guest_last_name?: string | null;
-    consumer: {
-      full_name: string | null;
-      first_name: string | null;
-      last_name: string | null;
-    } | null;
-  };
-
 /** The shape every agent tool speaks — es-MX ready, in the place's zone. */
-export function speakable(r: SpeakableTicket, placeName: string, zone: string) {
+export function speakable(r: TicketRow, placeName: string, zone: string) {
   return {
     reference_code: r.reference_code ?? null,
     guest_name: ticketGuestName(r, "(sin nombre)"),
@@ -295,25 +265,6 @@ export async function ticketByCode(
     .maybeSingle();
   const [row] = await withLegs(admin, data ? [data as unknown as Record<string, unknown>] : [], TICKET_SELECT);
   return asTicket(row ?? null);
-}
-
-/** A verified consumer's newest tickets (is_test included — agent surface). */
-export async function ticketsOfConsumers(
-  admin: SupabaseClient,
-  consumerIds: string[],
-  limit = 5,
-): Promise<TicketRow[]> {
-  if (consumerIds.length === 0) return [];
-  const { data } = await admin
-    .from("reservations")
-    .select(ticketSelect(TICKET_SELECT))
-    .in("consumer_id", consumerIds)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  // supabase-js types an embedded to-one relation as an ARRAY, so the direct
-  // cast is "insufficiently overlapping" (TS2352). The runtime shape is a
-  // single object; go through unknown rather than widen TicketRow to a lie.
-  return asTickets(await withLegs(admin, data as unknown as Record<string, unknown>[], TICKET_SELECT));
 }
 
 /** A verified place's book, soonest first from six hours ago. */
@@ -375,7 +326,7 @@ export function cancelGate(state: string, reservedAt: string, nowMs: number): Ca
 }
 
 /** The line an agent says on a refused cancel (MESITA-5945), never the raw
- *  error: a2, a3 and the place lane read it from the 409's `say`. */
+ *  error: a2 and a3 read it from the 409's `say`. */
 export const REFUSED_SAY: Record<"final" | "passed", string> = {
   final: "Esa reservación ya terminó, así que no hay nada que cancelar.",
   passed: "La hora de esa reservación ya pasó, así que ya no se puede cancelar.",
@@ -465,8 +416,8 @@ export async function cancelTicket(
 }
 
 /**
- * The guest walks away from their own ticket — the tail the three guest-side
- * cancel doors share (app, a2 Confirmer, a3 inbound). A CONFIRMED table means
+ * The guest walks away from their own ticket — the tail the two guest-side
+ * cancel doors share (app, a2 Confirmer). A CONFIRMED table means
  * the place is holding it and must hear (docs/reservations/paths-end-to-end.md); so
  * does an open counter-offer — a1 asked the place to hold its options
  * (MESITA-3630; the engine speaks it as an "offer_release"). Other pending

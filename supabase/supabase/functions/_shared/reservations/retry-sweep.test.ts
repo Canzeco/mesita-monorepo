@@ -104,7 +104,8 @@ Deno.test("readReservationsConfig tells a failed read from a row with no config"
     }).admin,
   );
   assert(stored.ok);
-  assertEquals(stored.config.retry, { maxAttempts: 3, expireBeforeMinutes: 45 });
+  // A row saved before the newer numbers existed reads their seeds.
+  assertEquals(stored.config.retry, { ...RETRY_SEED, maxAttempts: 3, expireBeforeMinutes: 45 });
 
   // The lenient reader keeps its rule for the callers that only need the
   // safe test-call default: a failed read answers the seeds.

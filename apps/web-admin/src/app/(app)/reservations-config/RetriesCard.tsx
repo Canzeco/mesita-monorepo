@@ -11,7 +11,7 @@ import {
   retryError,
 } from "./catalog";
 
-// MESITA-5563: the retry protocol's two numbers. The schedule itself is fixed
+// MESITA-5563, MESITA-7159: the retry protocol's numbers
 // (supabase/functions/_shared/reservations/reservation-retry.ts).
 export function RetriesCard({
   cfg,
@@ -28,7 +28,7 @@ export function RetriesCard({
     <SectionCard
       icon={<PhoneCall />}
       title="Retries"
-      subtitle="When the place does not answer, the agent calls again: 5 minutes later, then 30 minutes after the place opens, then every 30 minutes while it is open."
+      subtitle="When nobody answers, the agent calls again. A closed place is called once now, and then only after it opens."
     >
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <RetryField
@@ -38,7 +38,25 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("maxAttempts")}
           unit="calls"
-          reason="The most calls one booking gets, the first one included. Then it stops trying."
+          reason="The most one booking gets, when the place is closed at the first call. A place that is open gets one fewer."
+        />
+        <RetryField
+          name="betweenMinutes"
+          label="Minutes between calls"
+          value={cfg.retry.betweenMinutes}
+          disabled={pending}
+          onChange={set("betweenMinutes")}
+          unit="min"
+          reason="How long it waits after a call nobody answered."
+        />
+        <RetryField
+          name="afterOpeningMinutes"
+          label="Minutes after opening"
+          value={cfg.retry.afterOpeningMinutes}
+          disabled={pending}
+          onChange={set("afterOpeningMinutes")}
+          unit="min"
+          reason="A closed place is called again this long after it opens."
         />
         <RetryField
           name="expireBeforeMinutes"
@@ -47,7 +65,7 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("expireBeforeMinutes")}
           unit="min"
-          reason="If the place has not confirmed this long before the table, the agent stops, the booking ends as Expired and the guest is told."
+          reason="After two calls, the agent stops this long before the table and the guest is told."
         />
       </div>
     </SectionCard>
@@ -60,7 +78,7 @@ export function RetriesCard({
  * Save until it is in range. Nothing is clamped: a clamp would save a number
  * nobody typed.
  */
-function RetryField({
+export function RetryField({
   name,
   label,
   value,
@@ -74,7 +92,7 @@ function RetryField({
   value: number;
   disabled: boolean;
   onChange: (v: number) => void;
-  /** The number's unit, read beside its range: "1–20 calls". */
+  /** The number's unit, read beside its range: "1–10 calls". */
   unit: string;
   reason: string;
 }) {

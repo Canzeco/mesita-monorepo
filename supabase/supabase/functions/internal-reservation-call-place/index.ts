@@ -54,8 +54,8 @@
 //
 // And per LINE: leg 1 dials FROM the place-facing line, leg 2 FROM the
 // guest-facing one, so each side saves a different caller ID and a callback
-// reaches the one inbound agent (a3), which tells place from guest by the
-// caller id. An unresolvable consumer line degrades to the business
+// reaches the one inbound agent (a3), which serves a place calling from its
+// saved number and sends a guest to the app. An unresolvable consumer line degrades to the business
 // line rather than dropping a reservation that may already be confirmed.
 //
 // State transitions (reservation_state enum): pending → confirmed |

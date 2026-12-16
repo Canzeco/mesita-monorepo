@@ -130,26 +130,43 @@ Deno.test("normalizeConfig: reminder defaults OFF when omitted, and refuses a ba
   assert(!normalizeConfig(bad).ok);
 });
 
-// MESITA-5563: the retry protocol's two numbers are a live save. Each try is
-// a metered call to a real place, so a typo must 400 rather than be clamped.
-Deno.test("normalizeConfig: retry defaults to 6 tries and 120 minutes when omitted; a bad number is refused", () => {
+// MESITA-5563, MESITA-7159: the retry protocol's numbers are a live save. Each
+// try is a metered call to a real place, so a typo must 400 rather than be
+// clamped. A missing number is its seed: a console built before it existed
+// still saves.
+Deno.test("normalizeConfig: an omitted retry number is its seed; a bad one is refused", () => {
   const omitted = normalizeConfig(consoleBlob());
   assert(omitted.ok);
-  assertEquals(omitted.value.retry, { maxAttempts: 6, expireBeforeMinutes: 120 });
+  assertEquals(omitted.value.retry, {
+    maxAttempts: 3,
+    betweenMinutes: 15,
+    afterOpeningMinutes: 30,
+    expireBeforeMinutes: 120,
+    maxCallMinutes: 5,
+  });
 
-  const set = normalizeConfig({ ...consoleBlob(), retry: { maxAttempts: 4, expireBeforeMinutes: 90 } });
+  const all = { maxAttempts: 4, betweenMinutes: 20, afterOpeningMinutes: 0, expireBeforeMinutes: 90, maxCallMinutes: 3 };
+  const set = normalizeConfig({ ...consoleBlob(), retry: all });
   assert(set.ok);
-  assertEquals(set.value.retry, { maxAttempts: 4, expireBeforeMinutes: 90 });
+  assertEquals(set.value.retry, all);
+
+  const some = normalizeConfig({ ...consoleBlob(), retry: { maxAttempts: 4 } });
+  assert(some.ok);
+  assertEquals(some.value.retry, { ...omitted.value.retry, maxAttempts: 4 });
 
   for (
     const retry of [
-      { maxAttempts: 0, expireBeforeMinutes: 120 },
-      { maxAttempts: 21, expireBeforeMinutes: 120 },
-      { maxAttempts: 2.5, expireBeforeMinutes: 120 },
-      { maxAttempts: 6, expireBeforeMinutes: -1 },
-      { maxAttempts: 6, expireBeforeMinutes: 1441 },
-      { maxAttempts: "6", expireBeforeMinutes: 120 },
-      { maxAttempts: 6 },
+      { maxAttempts: 0 },
+      { maxAttempts: 11 },
+      { maxAttempts: 2.5 },
+      { maxAttempts: "3" },
+      { betweenMinutes: 4 },
+      { betweenMinutes: 241 },
+      { afterOpeningMinutes: -1 },
+      { expireBeforeMinutes: 1441 },
+      { maxCallMinutes: 1 },
+      { maxCallMinutes: 16 },
+      { maxCallMinutes: null },
       [],
     ]
   ) {

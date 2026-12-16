@@ -71,8 +71,8 @@ export async function cancelOwnReservation(
   // paths-end-to-end.md). So does an open counter-offer: the place is holding its options
   // (MESITA-3630). Other pending tickets owe nothing: never ring a place to
   // cancel what it never agreed to.
-  // ONE cancel write-shape for all four doors (app + a2 and a3's guest and
-  // place lanes by voice; a4 merged into a3, MESITA-3974) —
+  // ONE cancel write-shape for all three doors (the app, a2 and a3's place
+  // lane by voice) —
   // cancelTicket owns it, including the run_id rotation that orphans any
   // mid-flight engine run, and the compare-and-swap that lands only on a
   // live ticket. The gate (cancelled → already; final or past → 409; the

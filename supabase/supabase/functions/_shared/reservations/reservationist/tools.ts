@@ -1,6 +1,6 @@
-// The eleven webhook tools the three agents call, on nine Edge Functions
-// (agent-booker-*, agent-confirmer-*, agent-caller-identify for three tools,
-// agent-guest-*, agent-place-*, plus the shared agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
+// The eight webhook tools the three agents call, on seven Edge Functions
+// (agent-booker-*, agent-confirmer-*, agent-caller-identify for two tools,
+// agent-place-*). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
 // Identity and keys are BOUND to dynamic variables so the LLM never types
@@ -15,14 +15,19 @@ export const TOOL_NAMES = [
   "a2_cancel_reservation",
   "inbound_call_take",
   "inbound_identify_place",
-  "inbound_identify_guest",
-  "a3_cancel_reservation",
   "a4_find_reservation",
   "a4_cancel_reservation",
   "a4_change_reservation",
-  "get_reservation",
 ] as const;
 export type ToolName = typeof TOOL_NAMES[number];
+
+/** Tools an agent used once and no longer does. ElevenLabs keeps them until
+ *  mode "prune" deletes them; only the names here are ever deleted. */
+export const RETIRED_TOOLS: readonly string[] = [
+  "inbound_identify_guest",
+  "a3_cancel_reservation",
+  "get_reservation",
+];
 
 /** Resolves a tool name to its live workspace id (throws when missing). */
 export type ToolId = (name: ToolName) => string;
@@ -54,7 +59,7 @@ const SPECS: ToolSpec[] = [
     name: "a1_report_outcome",
     ef: "agent-booker-outcome-report",
     description:
-      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, «llame más tarde»); Mesita reintenta. machine: solo contestó una máquina (un menú grabado como «marque 1 para…», una grabación o un buzón) y ninguna persona tomó la llamada; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante. En un aviso (cancelación, liberar opciones o cambio no aceptado) solo registras machine, cuando ninguna persona escuchó el aviso.",
+      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, te pidieron esperar y nadie volvió, «llame más tarde»); Mesita reintenta. machine: ninguna persona tomó la llamada: solo un menú grabado como «marque 1 para…», una grabación, música de espera o un buzón, o descolgaron y nadie habló; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante. En un aviso (cancelación, liberar opciones o cambio no aceptado) solo registras machine, cuando ninguna persona escuchó el aviso.",
     schema: body("Resultado de la llamada con el restaurante.", ["reference_code", "verdict"], {
       reference_code: REFERENCE_CODE_BOUND,
       run_id: RUN_ID,
@@ -62,7 +67,7 @@ const SPECS: ToolSpec[] = [
       verdict: {
         type: "string",
         description:
-          "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (una persona, pero nadie que reserve) · machine (solo un menú grabado, una grabación o un buzón; ninguna persona) · wrong_number (no es este restaurante).",
+          "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (una persona, pero nadie que reserve, o te dejó esperando) · machine (un menú grabado, una grabación, un buzón o una línea donde nadie habla; ninguna persona) · wrong_number (no es este restaurante).",
         enum: ["confirmed", "counter_offer", "declined", "unreachable", "machine", "wrong_number"],
       },
       // Structured, not prose: the guest's later pick is compared against
@@ -131,41 +136,19 @@ const SPECS: ToolSpec[] = [
       expect: { type: "string", constant_value: "call" },
     }),
   },
-  // One Edge Function, two tools: each sends a constant `expect`, so the
-  // tool RESULT (not the LLM) routes a place to the place lanes and a guest to
-  // the guest lanes (MESITA-4022). The workflow calls place first, then guest.
+  // The same Edge Function again, expect "place": the tool RESULT (not the
+  // LLM) sends a place's saved number to the place lane and any other number
+  // to the step that reads and changes nothing (MESITA-4022, MESITA-7159).
   {
     name: "inbound_identify_place",
     ef: "agent-caller-identify",
     description:
-      "Primer paso de toda llamada entrante: reconoce si el número desde el que llaman es de un lugar en Mesita. Regresa el lugar, sus notas y sus reservaciones próximas (y, si el número también es de un comensal, sus datos). Si no es de un lugar, falla. No pidas ningún dato antes.",
+      "Reconoce si el número desde el que llaman es el teléfono guardado de un lugar en Mesita. Regresa el lugar, sus notas y sus reservaciones próximas. Con cualquier otro número, falla. No pidas ningún dato antes.",
     schema: body("Reconocer un lugar por el número que llama.", ["caller_phone", "expect"], {
       caller_phone: CALLER_PHONE,
       expect: { type: "string", constant_value: "place" },
     }),
   },
-  {
-    name: "inbound_identify_guest",
-    ef: "agent-caller-identify",
-    description:
-      "Reconoce si el número desde el que llaman es de un comensal en Mesita. Regresa su nombre y sus reservaciones. Si el número no es de nadie, falla. No pidas ningún dato antes.",
-    schema: body("Reconocer un comensal por el número que llama.", ["caller_phone", "expect"], {
-      caller_phone: CALLER_PHONE,
-      expect: { type: "string", constant_value: "guest" },
-    }),
-  },
-  {
-    name: "a3_cancel_reservation",
-    ef: "agent-guest-reservation-cancel",
-    description:
-      "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
-    schema: body("Cancelación de una reservación propia.", ["caller_phone", "reference_code"], {
-      caller_phone: CALLER_PHONE,
-      reference_code: REFERENCE_CODE_FROM_RESULTS,
-      reason: REASON,
-    }),
-  },
-
   {
     name: "a4_find_reservation",
     ef: "agent-place-reservation-find",
@@ -224,16 +207,6 @@ const SPECS: ToolSpec[] = [
         description: "El nuevo número de personas (1 a 10), solo si cambia. Omítelo si no cambia.",
       },
       reason: { type: "string", description: "Motivo breve del lugar, en sus palabras." },
-    }),
-  },
-  {
-    name: "get_reservation",
-    ef: "agent-reservation-get",
-    description:
-      "Busca una reservación solo por su código de 8 dígitos, dictado por quien llama. Nunca por nombre: un nombre no prueba que la reservación sea de quien llama. Si el número de quien llama es el de la reservación, regresa lugar, fecha, hora, personas, estado y a nombre de quién; a cualquier otro solo le regresa lugar, fecha y estado. No regresa teléfonos.",
-    schema: body("El código de 8 dígitos que dictaron.", ["caller_phone", "reference_code"], {
-      caller_phone: CALLER_PHONE,
-      reference_code: { type: "string", description: "Código de 8 dígitos que dictaron (ej. 48291057)." },
     }),
   },
 ];

@@ -20,7 +20,7 @@ type ReservationsConfig = {
   };
   /** Leg 7 reminder call. Optional — older admin builds omit it → OFF. */
   reminder: { enabled: boolean };
-  /** The retry protocol's numbers (MESITA-5563). Optional — an older admin
+  /** The numbers of Mesita's calls (MESITA-5563, MESITA-7159). Optional — an older admin
    *  build omits it → the seeds. */
   retry: RetryConfig;
 };
@@ -134,26 +134,23 @@ export function normalizeConfig(
   }
 
   // retry — optional (an older admin build omits it → seeds), strict when
-  // sent: each number is a whole number inside RETRY_BOUNDS.
-  let retry: RetryConfig = { ...RETRY_SEED };
+  // sent: each number is a whole number inside RETRY_BOUNDS. A number that
+  // build does not know yet is absent, and reads as its seed (MESITA-7159).
+  const retry: RetryConfig = { ...RETRY_SEED };
   if (c.retry !== undefined) {
     if (!c.retry || typeof c.retry !== "object" || Array.isArray(c.retry)) {
       return { ok: false, error: "config.retry must be an object" };
     }
     const rt = c.retry as Record<string, unknown>;
-    const read = (name: keyof RetryConfig): number | { error: string } => {
+    for (const name of Object.keys(RETRY_SEED) as (keyof RetryConfig)[]) {
       const v = rt[name];
+      if (v === undefined) continue;
       const b = RETRY_BOUNDS[name];
       if (typeof v !== "number" || !Number.isInteger(v) || v < b.min || v > b.max) {
-        return { error: `config.retry.${name} must be a whole number between ${b.min} and ${b.max}` };
+        return { ok: false, error: `config.retry.${name} must be a whole number between ${b.min} and ${b.max}` };
       }
-      return v;
-    };
-    const maxAttempts = read("maxAttempts");
-    if (typeof maxAttempts === "object") return { ok: false, error: maxAttempts.error };
-    const expireBeforeMinutes = read("expireBeforeMinutes");
-    if (typeof expireBeforeMinutes === "object") return { ok: false, error: expireBeforeMinutes.error };
-    retry = { maxAttempts, expireBeforeMinutes };
+      retry[name] = v;
+    }
   }
 
   return {

@@ -12,6 +12,7 @@
 
 import {
   agentConversationConfig,
+  CLIENT_OVERRIDES,
   FLEET,
   fleetWorkflows,
   GUARDRAILS,
@@ -27,8 +28,7 @@ import { POST_CALL_WEBHOOK, postCallWebhookUrl } from "./post-call-webhook.ts";
 const DIRECTION: Record<string, string> = {
   a1: "Mesita calls the place",
   a2: "Mesita calls the guest",
-  a3: "the guest calls Mesita",
-  a4: "the place calls Mesita",
+  a3: "the place calls Mesita",
 };
 
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
@@ -71,7 +71,7 @@ export async function mirrorFiles(): Promise<Record<string, string>> {
       name: a.name,
       direction: DIRECTION[a.key] ?? "",
       conversation_config: agentConversationConfig(a, a.toolNames.map((n) => `tool:${n}`)),
-      platform_settings: { guardrails: GUARDRAILS },
+      platform_settings: { guardrails: GUARDRAILS, overrides: CLIENT_OVERRIDES },
       workflow: workflows[a.key],
       knowledge: { name: kbDocName(a.key), text: knowledgeFor(a).split("\n") },
     });
