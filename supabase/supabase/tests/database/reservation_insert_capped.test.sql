@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(12);
+select plan(17);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4139');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4139');
@@ -181,6 +181,56 @@ select is(
   false,
   'a caller that sends no p_is_test books a real reservation'
 );
+
+-- MESITA-7158 — every request of the month counts, whatever it became; only
+-- a test booking stays out. A fresh guest, cap 1.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a7158');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7158');
+
+create function pg_temp.ask(p_code text) returns jsonb language sql as $$
+  select public.reservation_insert_capped(
+    '00000000-0000-4000-8000-0000000a7158',
+    '00000000-0000-4000-8000-000000024139',
+    p_code,
+    now() + interval '2 days',
+    2, null, 'app', 'app', 'Ada', 'Lovelace',
+    null, 30, 'any',
+    now() - interval '1 day',
+    1,
+    now() - interval '4 hours'
+  );
+$$;
+
+select is((pg_temp.ask('71580001')->>'ok')::boolean, true, 'the first request of the month inserts');
+
+create temp table ended_7158 (status text, code text);
+do $$
+declare s text; n integer := 0;
+begin
+  foreach s in array array['cancelled', 'declined', 'unreachable', 'unresolved'] loop
+    n := n + 1;
+    update public.reservations set status = s::public.reservation_state where reference_code = '71580001';
+    insert into ended_7158 values (s, pg_temp.ask('7158001' || n)->>'code');
+  end loop;
+end; $$;
+
+select is(
+  (select count(*)::integer from ended_7158 where code = 'reservation_limit_reached'),
+  4,
+  'a cancelled, declined, unreachable or unresolved request still counts: the next one is refused'
+);
+select is(
+  (select count(*)::integer from public.app_limit_hits
+    where key = 'reservations_per_guest_month' and subject = '00000000-0000-4000-8000-0000000a7158'),
+  4,
+  'each refusal is one hit on the Limits page'
+);
+
+update public.reservations set is_test = true where reference_code = '71580001';
+select is((pg_temp.ask('71580020')->>'ok')::boolean, true, 'a test booking stays out of the count');
+
+update public.reservations set created_at = now() - interval '2 days', status = 'cancelled' where reference_code = '71580020';
+select is((pg_temp.ask('71580030')->>'ok')::boolean, true, 'a request from before the month started does not count');
 
 select * from finish();
 rollback;

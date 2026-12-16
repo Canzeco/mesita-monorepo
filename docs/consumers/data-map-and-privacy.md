@@ -10,7 +10,7 @@ What Mesita holds about a guest, where, and who can see it. In short: the person
 
 **Not held:** live location. Search's camera and bias are per request. A signed-in guest's saved addresses (Home, Work, Hotel, Other: a line and a point) are held until they delete one or close the account ([Map › Saved addresses](../map/saved-locations.md)).
 
-**Copies on other records:** a reservation keeps the guest's name for the booking, the callback phone (`consumer_phone`), the place's phone and notes; a bill keeps a guest label. A place learns about a reservation only what the voice agent says on the call: the name, the party, the slot and the requests ([Reservations](../reservations/README.md)).
+**Copies on other records:** a reservation keeps the guest's name for the booking, a callback phone if an older build sent one (`consumer_phone`), the place's phone and notes; a bill keeps a guest label. A place learns about a reservation only what the voice agent says on the call: the name, the party, the slot and the requests ([Reservations](../reservations/README.md)).
 
 **Admins** are a separate account door (`super_admins`), not this table.
 

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useGate } from "@/features/auth";
 import { useLiveConnected } from "@/lib/realtime";
 
-import { getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
+import { getPlan, getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
 
@@ -24,6 +24,17 @@ export const reservationKeys = {
   half: (scope: ReservationScope) => ["reservations", scope] as const,
   one: (id: string) => ["reservations", "one", id] as const,
 };
+
+/** The guest's month and plan (MonthBar, Reserve). Every key starts with
+ *  "guest-plan": a booking spends one, so it reads them all again. `session`
+ *  is Checkout's return id. */
+export const PLAN_KEY = ["guest-plan"] as const;
+export function useGuestPlan(session: string | null = null) {
+  return useQuery({
+    queryKey: [...PLAN_KEY, session],
+    queryFn: ({ signal }) => getPlan({ light: true, sessionId: session, signal }),
+  });
+}
 
 /** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
 export function useReservationHalf(scope: "upcoming" | "past") {

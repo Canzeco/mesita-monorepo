@@ -327,7 +327,6 @@ for (const placeState of ["archived", "paused"]) {
         reservedAtIso: new Date(Date.now() + TWO_DAYS * 60_000).toISOString(),
         projectId: "p1",
         placeCallCap: 10,
-        guestNotify: "app",
         placeContext: "offer_taken",
       }));
     assertEquals(outboundCalls, 0);

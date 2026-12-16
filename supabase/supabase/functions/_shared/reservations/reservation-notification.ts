@@ -52,7 +52,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
 // refund_funded · refund_paid · refund_returned · bank_changed (MESITA-7131):
 // the restaurant paid for a guest's Refund, it was paid, it did not arrive,
-// and their bank account changed; triggers of 20270203000000.
+// and their bank account changed; triggers of 20270203300000.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",

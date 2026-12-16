@@ -1,6 +1,6 @@
 // WHAT A GUEST HEARS ABOUT THEIR REFUND (MESITA-7131). SQL writes the Me ›
 // Notifications row in the transaction that made it true (triggers of
-// 20270203000000), each once:
+// 20270203300000), each once:
 //
 //   refund_funded    the restaurant paid Mesita. Once per refund.
 //   refund_paid      the money was paid to their bank. Once per payout.

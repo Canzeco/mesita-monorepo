@@ -190,7 +190,6 @@ export async function getReservation(id: string, signal?: AbortSignal): Promise<
   return wide.find((row) => row.id === id) ?? null;
 }
 
-export type ReserveNotify = "app" | "call";
 export type ReserveWindow = 0 | 30 | 60;
 
 export type ReserveInput = {
@@ -201,25 +200,11 @@ export type ReserveInput = {
   firstName: string;
   lastName: string;
   requestId: string;
-  onConfirm: ReserveNotify;
-  onReject: ReserveNotify;
   windowMinutes: ReserveWindow;
-  /** The callback number (MESITA-5295, ported by MESITA-6292): "+52…", or
-   *  "" for none — then the server answers both in the app. */
-  callbackPhone: string;
 };
 
-/** MESITA-5295 (the web's callbackNumber): the typed callback number as
- *  "+52…", "" for none, or null when it isn't a whole international number
- *  (a + and 8 to 15 digits). */
-export function callbackNumber(raw: string): string | null {
-  const typed = raw.trim();
-  if (!typed) return "";
-  const digits = typed.replace(/\D/g, "");
-  if (!typed.startsWith("+") || digits.length < 8 || digits.length > 15) return null;
-  return `+${digits}`;
-}
-
+/** No phone and no App or App + call (MESITA-7158): the answer comes in the
+ *  app, with a push. The server reads a request without them as app only. */
 export async function createReservation(input: ReserveInput): Promise<string> {
   const notes = input.notes.trim();
   const answer = await callEdge(
@@ -231,10 +216,7 @@ export async function createReservation(input: ReserveInput): Promise<string> {
       first_name: input.firstName.trim(),
       last_name: input.lastName.trim(),
       request_id: input.requestId,
-      consumer_notify: input.onReject,
-      confirm_notify: input.onConfirm,
       time_window_minutes: input.windowMinutes,
-      consumer_phone: input.callbackPhone,
       ...(notes ? { notes } : {}),
     },
     z.object({ reservation: z.object({ id: z.string() }) }),

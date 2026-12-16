@@ -2,6 +2,8 @@
 -- credit locked at a place whose Commerce account ended.
 --   · nothing is paid unless the account is settled, the flag is on and the
 --     guest has a bank account, and only the row's own amount;
+--   · a dispute of the restaurant that lands between ready and Pay sends
+--     nothing, and the refund waits again;
 --   · a refund is paid once: one payout however many presses;
 --   · the amount never changes while a payout carries it, and follows the
 --     guest's credit again when that payout failed;
@@ -15,7 +17,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(33);
+select plan(36);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -76,6 +78,15 @@ create function pg_temp.moves(p_press integer, p_status text) returns void langu
 create function pg_temp.account_is(p_status text) returns void language sql as $$
   update public.commerce_accounts set status = p_status, settled_at = case when p_status = 'settled' then now() end
    where id = pg_temp.account(); $$;
+-- What Stripe answers about the restaurant's payment, through its one writer:
+-- paid in full, the money not available yet, with whatever the case changes.
+create function pg_temp.stripe_says(p_more jsonb default '{}'::jsonb) returns text language sql as $$
+  select public.commerce_debt_payment_sync(pg_temp.id('de7131'), jsonb_build_object(
+    'session_id', 'cs_debt_7131', 'session', 'complete', 'paid', true, 'amount_cents', 44000, 'currency', 'mxn', 'livemode', false,
+    'payment_intent', 'pi_debt_7131', 'charge', 'ch_debt_7131', 'refunded_cents', 0, 'dispute', null,
+    'balance', jsonb_build_object('available', false, 'available_on', '2027-02-10T00:00:00Z')) || p_more) ->> 'account_status'; $$;
+create function pg_temp.available(p_more jsonb default '{}'::jsonb) returns text language sql as $$
+  select pg_temp.stripe_says('{"balance": {"available": true, "available_on": "2027-02-10T00:00:00Z"}}'::jsonb || p_more); $$;
 -- What the guest could spend at the place, and what is owed them there.
 create function pg_temp.holds(p_guest uuid) returns text language sql as $$
   select concat_ws('|', b.available_cents, b.spendable_cents,
@@ -113,10 +124,14 @@ select pg_temp.flag(true);
 select is(pg_temp.pay(1, pg_temp.ana()), 'not_settled', 'the place has not paid: nothing is sent');
 select pg_temp.account_is('in_collection');
 select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.holds(pg_temp.ana())), 'not_settled~0|0|22000', 'nor in collection, and the credit stays locked');
-select pg_temp.account_is('clearing');
+insert into public.commerce_debt_payments (id, commerce_account_id, paid_by, payer_id, debt_cents, fee_cents, currency, livemode)
+values (pg_temp.id('de7131'), pg_temp.account(), 'owner', pg_temp.owner(), 44000, 0, 'mxn', false);
+select pg_temp.stripe_says();
 select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.holds(pg_temp.ana())), 'not_settled~0|0|22000', 'nor while the money is not available');
+select is((select available_on from public.commerce_refund_facts(false, pg_temp.ana())),
+  (public.commerce_debt_state(pg_temp.account()) -> 'payment' ->> 'available_on')::timestamptz, 'the date is the payment''s own');
 select is(concat_ws('|', pg_temp.told('refund_funded', pg_temp.ana()), pg_temp.told('refund_funded', pg_temp.beto())), '1|1', 'each guest hears that the place paid');
-select pg_temp.account_is('settled');
+select pg_temp.available();
 select is(pg_temp.told('refund_funded', pg_temp.ana()), 1, 'once');
 select is(pg_temp.facts(pg_temp.ana()), 't|22000|settled|true', 'a guest reads their own refund, and no other');
 select is((select count(*)::int from public.commerce_refund_facts(true)), 0, 'the other mode holds none of it');
@@ -135,6 +150,14 @@ select throws_ok($$select public.refund_payout_open(gen_random_uuid(), pg_temp.a
   '22023', null, 'and it pays refunds only');
 select is((select count(*)::int from public.payouts), 0, 'every refusal wrote nothing');
 
+-- Ana reads ready; the restaurant's bank takes its payment back; then staff press.
+select pg_temp.available('{"dispute": {"id": "dp_7131", "status": "open"}}');
+select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.facts(pg_temp.ana()), pg_temp.holds(pg_temp.ana()), (select count(*) from public.payouts)),
+  'not_settled~t|22000|payment_due|true~0|0|22000~0', 'a dispute between ready and Pay: nothing is sent, and the refund waits again');
+select pg_temp.stripe_says('{"dispute": {"id": "dp_7131", "status": "won"}}');
+select is(concat_ws('~', pg_temp.available('{"dispute": {"id": "dp_7131", "status": "won"}}'), pg_temp.told('refund_funded', pg_temp.ana())), 'settled~1',
+  'won, it is ready again, and the guest is not told twice');
+
 -- ━━━ Paid once ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.pay(1, pg_temp.ana()), 'opened|sending|22000', 'one press opens one payout');
@@ -143,9 +166,7 @@ select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.pay(2, pg_temp.a
   'the same press, or another, answers that payout');
 select throws_ok($$update public.commerce_refunds set payout_id = null where id = pg_temp.refund(pg_temp.ana())$$, '23514', null, 'a payout on its way is never unlinked');
 -- The place's bank takes its payment back, then Ana's bank her voucher.
-insert into public.commerce_debt_payments (commerce_account_id, paid_by, payer_id, debt_cents, fee_cents, currency, livemode, status, paid_at)
-values (pg_temp.account(), 'owner', pg_temp.owner(), 44000, 0, 'mxn', false, 'disputed', now());
-select pg_temp.account_is('payment_due');
+select pg_temp.stripe_says('{"refunded_cents": 44000}');
 select throws_ok($$update public.commerce_refunds set amount_cents = 1 where id = pg_temp.refund(pg_temp.ana())$$, '23514', null, 'nor does its amount change');
 select public.wallet_refund_purchase(pg_temp.id('1c7131'), 20000, 'refund');
 select is(pg_temp.holds(pg_temp.ana()), '0|0|22000', 'whatever moves later: what was sent is what was owed');

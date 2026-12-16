@@ -214,6 +214,12 @@ export function currentPlan(boost: Pick<PlaceBoost, "level" | "refill">, now: nu
   return ends ? { tier: boost.level, ends_at: ends } : null;
 }
 
+/** Claimed by its owner and Premier now: the Upgrade page says it is already
+ *  upgraded (MESITA-7144). */
+export function isAlreadyUpgraded(boost: Pick<PlaceBoost, "level" | "owner">): boolean {
+  return boost.level > 0 && boost.owner !== "none";
+}
+
 export type PlanRow = { tier: TierRank; kind: RefillKind; pack: RefillPack; buyable: boolean };
 
 /** What the page offers after the current plan, from the server's packs

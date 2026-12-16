@@ -11,7 +11,7 @@
 --   three triggers                 the restaurant paid; the money was paid or
 --                                  came back; the bank account changed
 --
--- Two rules of 20270202200000 and 20270202800000 change. They read a refund
+-- Two rules of 20270202200000 and 20270203200000 change. They read a refund
 -- with any payout as sent. A payout that failed, came back or was canceled
 -- carries nothing: the guest is still owed, so that refund follows the guest's
 -- credit again while the place has not paid. One on its way or paid keeps its
@@ -21,7 +21,7 @@
 --
 -- Rollback: drop the three triggers and the functions above, then re-run
 --           commerce_refunds_guard and commerce_account_debt_sync of
---           20270202800000 and the kind check of 20270202200000.
+--           20270203200000 and the kind check of 20270202200000.
 
 -- ── 1. Sent ────────────────────────────────────────────────────────────────
 
