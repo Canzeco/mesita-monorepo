@@ -239,6 +239,9 @@ export async function createMinimalPlace(opts: {
     address: basics.address,
     phone: basics.phone,
   }, GOOGLE_KEY);
+  if (renamed === "unknown") {
+    return { ok: false, status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't check that place right now. Try again." } };
+  }
   if (renamed) return held(renamed);
 
   // ── CREATE step 1 — DETAILS' LIVENESS subprocess. Still active? ────────

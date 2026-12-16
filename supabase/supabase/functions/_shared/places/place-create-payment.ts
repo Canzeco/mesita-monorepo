@@ -275,19 +275,18 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
 }
 
 export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
+  const paymentOf = async (placeId: string): Promise<string | null> => {
+    const { data, error } = await admin.from("places").select("creation_payment_id").eq("id", placeId).maybeSingle();
+    if (error) throw new Error(`places lookup failed: ${error.message}`);
+    return (data as { creation_payment_id?: string | null } | null)?.creation_payment_id ?? null;
+  };
   return {
     async findPlace(googlePlaceId) {
       const found = await findPlaceByGooglePlaceId(admin, googlePlaceId);
       if (!found) return null;
-      const { data: entity, error: entErr } = await admin
-        .from("places")
-        .select("creation_payment_id")
-        .eq("id", found.id)
-        .maybeSingle();
-      if (entErr) throw new Error(`places lookup failed: ${entErr.message}`);
-      const paid = (entity as { creation_payment_id?: string | null } | null)?.creation_payment_id ?? null;
-      return { id: found.id, slug: found.slug, creation_payment_id: paid, state: found.state };
+      return { id: found.id, slug: found.slug, creation_payment_id: await paymentOf(found.id), state: found.state };
     },
+    paymentOf,
     async createPlace(googlePlaceId, rowId) {
       // The verdict runs again here (F8): the create core applies Atlas's
       // category and Discovery's place rules. No review minimum (MESITA-6901).

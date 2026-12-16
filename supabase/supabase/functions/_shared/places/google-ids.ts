@@ -5,7 +5,7 @@
 // The current ID changes through place_google_id_change only:
 //   - Google answered another ID for the one we hold   → changed at once;
 //   - Google no longer knows ours, and a search finds exactly one listing
-//     with the same name, spot, street number and phone → changed;
+//     that is surely the same branch (surelySamePlace) → changed;
 //   - anything less sure waits for staff (place_google_checks.problem):
 //     gone, moved (the business closed and Google names its new listing) or
 //     taken (the new ID is another Mesita place's). Two places are never
@@ -20,7 +20,7 @@ import {
   googleIdGone,
 } from "../integrations/google/google-places.ts";
 import { readPlaces, type Row } from "./place-read.ts";
-import { type ListingFacts, type PlaceFacts, SAME_PLACE_KM, samePlace } from "./same-place.ts";
+import { type ListingFacts, type PlaceFacts, SAME_PLACE_KM, surelySamePlace } from "./same-place.ts";
 
 export type HeldPlace = { id: string; slug: string; name: string; state: string };
 type ChangeSource = "google" | "search" | "staff";
@@ -123,7 +123,7 @@ export function onlySameListing(
   place: PlaceFacts,
   candidates: readonly (ListingFacts & { closed?: boolean })[],
 ): ListingFacts | null {
-  const same = candidates.filter((c) => !c.closed && samePlace(place, c).same);
+  const same = candidates.filter((c) => !c.closed && surelySamePlace(place, c));
   return same.length === 1 ? same[0] : null;
 }
 
@@ -172,7 +172,7 @@ async function searchListings(place: PlaceFacts, apiKey: string): Promise<(Listi
 
 // ── The door ───────────────────────────────────────────────────────────────
 
-type Change = "changed" | "same" | "stale" | "taken" | "not_found";
+type Change = "changed" | "same" | "stale" | "enriching" | "taken" | "not_found";
 
 /** place_google_id_change: the old ID stays in the history. Throws on a database error. */
 export async function changeGoogleId(
@@ -191,34 +191,22 @@ export async function changeGoogleId(
   return outcome;
 }
 
-/** Google still knows the current ID: nothing to look at. Best effort. */
-export async function confirmGoogleId(admin: SupabaseClient, placeId: string, now = new Date().toISOString()): Promise<void> {
-  const { error } = await admin.from("place_google_checks").upsert({
-    place_id: placeId,
-    confirmed_at: now,
-    problem: null,
-    problem_at: null,
-    candidate_google_place_id: null,
-  }, { onConflict: "place_id" });
-  if (error) console.error("[google-id] confirm:", placeId, error.message);
-}
-
-/** Staff must look at this place's ID. Best effort. */
-export async function flagGoogleId(
+/** What Google said about the ID we asked: confirmed (null), or a problem for
+ *  staff. Written only while the place still has that ID. Best effort. */
+export async function writeGoogleCheck(
   admin: SupabaseClient,
-  placeId: string,
-  problem: GoogleIdProblem,
+  place: { id: string; googlePlaceId: string },
+  problem: GoogleIdProblem | null = null,
   candidate: string | null = null,
-  now = new Date().toISOString(),
 ): Promise<void> {
-  console.warn("[google-id]", JSON.stringify({ place: placeId, problem, candidate }));
-  const { error } = await admin.from("place_google_checks").upsert({
-    place_id: placeId,
-    problem,
-    problem_at: now,
-    candidate_google_place_id: candidate,
-  }, { onConflict: "place_id" });
-  if (error) console.error("[google-id] flag:", placeId, error.message);
+  if (problem) console.warn("[google-id]", JSON.stringify({ place: place.id, problem, candidate }));
+  const { error } = await admin.rpc("place_google_check_write", {
+    p_place_id: place.id,
+    p_google_place_id: place.googlePlaceId,
+    p_problem: problem,
+    p_candidate: candidate,
+  });
+  if (error) console.error("[google-id] check:", place.id, error.message);
 }
 
 /** The stored row as the rule's facts; null when it has no name or point. */
@@ -251,7 +239,7 @@ export async function findNewGoogleId(
     found = onlySameListing(place.facts, listings.filter((l) => l.id !== place.googlePlaceId));
   }
   if (!found) {
-    await flagGoogleId(admin, place.id, "gone");
+    await writeGoogleCheck(admin, place, "gone");
     return { id: null };
   }
   try {
@@ -267,17 +255,17 @@ export async function findNewGoogleId(
 
 /**
  * Before a listing becomes a new place: is it a place Mesita already holds,
- * under an ID Google has since changed? (MESITA-7107) Only a place at the same
- * spot with the same name, number and phone is asked about, and only when
- * Google no longer knows its stored ID, or answers this one for it: two live
- * listings are two places. The held place takes the new ID. Never throws: a
- * failed check lets the add go on as before.
+ * under an ID Google has since changed? (MESITA-7107) Only a place that is
+ * surely the same branch is asked about, and it is held only when Google no
+ * longer knows its stored ID, or answers this one for it: two live listings
+ * are two places. The held place takes the new ID. "unknown" means Google or
+ * the database did not answer: the caller must not add or charge.
  */
 export async function placeHeldUnderOldId(
   admin: SupabaseClient,
   listing: ListingFacts,
   apiKey: string,
-): Promise<HeldPlace | null> {
+): Promise<HeldPlace | "unknown" | null> {
   try {
     if (listing.lat === null || listing.lng === null) return null;
     const dLat = SAME_PLACE_KM / 111;
@@ -285,28 +273,23 @@ export async function placeHeldUnderOldId(
     const { data, error } = await readPlaces(admin, "id, google_place_id, google_name, name, lat, lng, address, phone")
       .gte("lat", listing.lat - dLat).lte("lat", listing.lat + dLat)
       .gte("lng", listing.lng - dLng).lte("lng", listing.lng + dLng)
-      .limit(100);
+      .limit(500);
     if (error) throw new Error(error.message);
-    const near = ((data ?? []) as Record<string, unknown>[]).flatMap((row) => {
+    for (const row of (data ?? []) as Record<string, unknown>[]) {
       const facts = factsOf(row);
-      return facts && typeof row.google_place_id === "string" && samePlace(facts, listing).same
-        ? [{ id: row.id as string, googlePlaceId: row.google_place_id, facts }]
-        : [];
-    });
-    if (near.length !== 1) return null;
-    const held = near[0];
-    const probe = await probeGoogleId(held.googlePlaceId, apiKey);
-    if (probe.status === "ok" && probe.id === listing.id) {
-      await changeGoogleId(admin, { placeId: held.id, from: held.googlePlaceId, to: listing.id, source: "google" });
-    } else if (probe.status === "gone") {
-      const found = await findNewGoogleId(admin, held, apiKey);
-      if ("error" in found || found.id !== listing.id) return null;
-    } else {
-      return null;
+      if (!facts || typeof row.google_place_id !== "string" || !surelySamePlace(facts, listing)) continue;
+      const held = { id: row.id as string, googlePlaceId: row.google_place_id };
+      const probe = await probeGoogleId(held.googlePlaceId, apiKey);
+      if (probe.status === "error") throw new Error(probe.error);
+      const source = probe.status === "gone" ? "search" : probe.id === listing.id ? "google" : null;
+      if (!source) continue;
+      const outcome = await changeGoogleId(admin, { placeId: held.id, from: held.googlePlaceId, to: listing.id, source });
+      if (outcome !== "changed" && outcome !== "same") throw new Error(`google id ${outcome}`);
+      return await findPlaceByGooglePlaceId(admin, listing.id);
     }
-    return await findPlaceByGooglePlaceId(admin, listing.id);
+    return null;
   } catch (err) {
     console.error("[google-id] held check:", listing.id, errorMessage(err));
-    return null;
+    return "unknown";
   }
 }

@@ -9,9 +9,9 @@
 import { useState } from "react";
 import { FingerprintIcon } from "@phosphor-icons/react/dist/ssr";
 import { Loader2 } from "lucide-react";
-import { getPlaceAndRole, setPlaceGoogleId, type AdminPlace } from "../actions";
+import { forgetPlaceGoogleId, getPlaceAndRole, setPlaceGoogleId, type AdminPlace } from "../actions";
 import { usePlaceContext } from "../PlaceContext";
-import { CopyIdButton, INPUT_BASE, OpenLink, ReadField, SectionCard } from "@/components/ui/manage";
+import { ConfirmDialog, CopyIdButton, INPUT_BASE, OpenLink, ReadField, SectionCard } from "@/components/ui/manage";
 import { attempt } from "@/lib/attempt";
 import { formatAbsoluteUtc } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ function problemWords(g: GoogleId): string | null {
     case "moved":
       return "Google says this business moved to another listing. If it is the same business, use the new ID.";
     case "taken":
-      return `Google's new ID for this place already belongs to ${g.held_by?.name ?? "another Mesita place"}. They are probably the same place twice: disable one.`;
+      return `Google's new ID for this place already belongs to ${g.held_by?.name ?? "another Mesita place"}. They are probably the same place twice. If this is the good one, disable the other, then set the new ID here; if not, disable this one.`;
     default:
       return null;
   }
@@ -49,7 +49,8 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const next = (typed ?? (g.problem === "moved" ? (g.candidate ?? "") : "")).trim();
+  const [forgetting, setForgetting] = useState<string | null>(null);
+  const next = (typed ?? (g.candidate ?? "")).trim();
   const problem = problemWords(g);
 
   async function save() {
@@ -69,6 +70,19 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
           ? { ok: true, text: "Saved, and updated from Google." }
           : { ok: false, text: `Saved, but the update from Google failed: ${r.data.updateError ?? "try Fast Update"}` },
     );
+  }
+
+  async function forget(id: string) {
+    setBusy(true);
+    setNote(null);
+    const r = await attempt(forgetPlaceGoogleId(place.id, id));
+    if (r.ok) {
+      const fresh = await attempt(getPlaceAndRole(place.id));
+      if (fresh.ok) setPlace(fresh.data.place);
+    }
+    setBusy(false);
+    setForgetting(null);
+    setNote(r.ok ? { ok: true, text: "Forgotten. Another place can have that ID now." } : { ok: false, text: r.error ?? "Something went wrong" });
   }
 
   return (
@@ -121,14 +135,27 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
           <ReadField label="Before">
             <ul className="flex min-w-0 flex-col gap-1">
               {g.past.map((p) => (
-                <li key={p.id} className="text-muted-foreground font-mono text-xs break-all">
+                <li key={p.id} className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs break-all">
                   {p.id} · until {formatAbsoluteUtc(p.retired_at)}
+                  <button type="button" disabled={busy} onClick={() => setForgetting(p.id)} className="font-sans underline underline-offset-4 disabled:opacity-40">
+                    Forget
+                  </button>
                 </li>
               ))}
             </ul>
           </ReadField>
         ) : null}
       </div>
+      <ConfirmDialog
+        open={forgetting !== null}
+        title="Forget this ID?"
+        danger
+        busy={busy}
+        confirmLabel="Forget"
+        body={<p>Only if it was never this place&apos;s. Another place can have it then, and it stops opening this one.</p>}
+        onConfirm={() => forgetting && void forget(forgetting)}
+        onCancel={() => setForgetting(null)}
+      />
     </SectionCard>
   );
 }

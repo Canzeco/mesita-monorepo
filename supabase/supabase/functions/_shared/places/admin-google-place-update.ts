@@ -12,7 +12,7 @@ import { GOOGLE_ID_GONE, googlePlacesKeyOrNull } from "../integrations/google/go
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "../enrich/enrich-corrections.ts";
 import { readPlaces } from "./place-read.ts";
 import { errorMessage } from "../core/errors.ts";
-import { changeGoogleId, confirmGoogleId, factsOf, findNewGoogleId, flagGoogleId } from "./google-ids.ts";
+import { changeGoogleId, factsOf, findNewGoogleId, writeGoogleCheck } from "./google-ids.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);
 
@@ -180,7 +180,7 @@ function lastGoogleUpdateAt(sourceSync: unknown): string | null {
 }
 
 const LOST_ID = "Google no longer knows this place's ID, and no single listing matches it. Set the new ID on the place's Admin tab.";
-export const TAKEN_ID = "That Google ID already belongs to another Mesita place.";
+const TAKEN_ID = "Google's new ID for this place already belongs to another Mesita place.";
 const LOST_RETRY_DAYS = 30;
 
 /** Was the search for this place's lost ID last run long enough ago? */
@@ -188,7 +188,7 @@ async function lostIdMayRetry(admin: SupabaseClient, placeId: string, now: strin
   const { data, error } = await admin.from("place_google_checks").select("problem, problem_at").eq("place_id", placeId).maybeSingle();
   if (error) return false;
   const row = data as { problem: string | null; problem_at: string | null } | null;
-  if (row?.problem !== "gone" || !row.problem_at) return true;
+  if ((row?.problem !== "gone" && row?.problem !== "taken") || !row.problem_at) return true;
   return Date.parse(now) - Date.parse(row.problem_at) > LOST_RETRY_DAYS * 86_400_000;
 }
 
@@ -278,16 +278,14 @@ export async function runGooglePlaceUpdate(
       return { ok: false, status: 500, error: errorMessage(err) };
     }
     if (outcome === "taken") return { ok: false, status: 409, code: "google_id_taken", error: TAKEN_ID };
+    if (outcome === "enriching") return { ok: false, status: 409, code: "enriching", error: "This place is being rebuilt. Try again when it ends." };
     if (outcome !== "changed" && outcome !== "same") {
       return { ok: false, status: 409, code: "google_id_stale", error: "This place's Google ID changed meanwhile. Try again." };
     }
     googlePlaceId = answeredId;
   }
-  if (google.movedPlaceId && google.movedPlaceId !== googlePlaceId) {
-    await flagGoogleId(admin, placeId, "moved", google.movedPlaceId, now);
-  } else {
-    await confirmGoogleId(admin, placeId, now);
-  }
+  const moved = google.movedPlaceId && google.movedPlaceId !== googlePlaceId ? google.movedPlaceId : null;
+  await writeGoogleCheck(admin, { id: placeId, googlePlaceId }, moved ? "moved" : null, moved);
 
   const { patch, pinned } = keepFilledAndPinned(
     googleBasicsToUpdatePatch({

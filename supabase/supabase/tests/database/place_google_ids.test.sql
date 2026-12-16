@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(20);
 
 insert into public.places (id, slug, name) values
   ('00000000-0000-4000-8000-000000007101', 'gid-one', 'One'),
@@ -36,7 +36,7 @@ select is(
   'stale', 'a caller that read the old ID changes nothing');
 
 select is(
-  place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_two_a', 'gid_one_b', 'staff') ->> 'outcome',
+  place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_two_a', 'gid_one_b', 'google') ->> 'outcome',
   'taken', 'another place''s current ID is refused');
 select is(
   place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_two_a', 'gid_one_a', 'staff') ->> 'outcome',
@@ -55,6 +55,36 @@ select throws_ok(
 select is(
   place_google_id_change('00000000-0000-4000-8000-000000007101', 'gid_one_b', 'gid_one_a', 'google') ->> 'outcome',
   'changed', 'a place may go back to an ID it had');
+
+select ok(
+  not place_google_check_write('00000000-0000-4000-8000-000000007101', 'gid_one_b', 'gone', null)
+  and (select problem is null from public.place_google_checks where place_id = '00000000-0000-4000-8000-000000007101'),
+  'a late check never marks the ID that replaced the one it asked about');
+
+select ok(
+  not place_google_id_release('00000000-0000-4000-8000-000000007101', 'gid_one_a'),
+  'the current ID cannot be forgotten');
+select ok(
+  place_google_id_release('00000000-0000-4000-8000-000000007101', 'gid_one_b')
+  and place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_two_a', 'gid_one_b', 'staff') ->> 'outcome' = 'changed',
+  'a forgotten ID can be given to the place it belongs to');
+
+update public.places set content_status = 'generating' where id = '00000000-0000-4000-8000-000000007102';
+select is(
+  place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_one_b', 'gid_two_c', 'staff') ->> 'outcome',
+  'enriching', 'no change while a Rebuild runs');
+update public.places set content_status = 'ready' where id = '00000000-0000-4000-8000-000000007102';
+
+update public.places set status = 'paused' where id = '00000000-0000-4000-8000-000000007101';
+select is(
+  place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_one_b', 'gid_one_a', 'google') ->> 'outcome',
+  'taken', 'nothing automatic takes a disabled place''s ID');
+select is(
+  place_google_id_change('00000000-0000-4000-8000-000000007102', 'gid_one_b', 'gid_one_a', 'staff') ->> 'outcome',
+  'changed', 'staff take a disabled duplicate''s ID');
+select is(
+  (select google_place_id from public.place_google where place_id = '00000000-0000-4000-8000-000000007101'),
+  null, 'and the duplicate is left with none');
 
 select ok(
   not has_function_privilege('authenticated', 'public.place_google_id_change(uuid, text, text, text)', 'execute')

@@ -3,7 +3,7 @@
 // against Stripe, and the create after payment.
 
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { type CreatePlaceOutcome, existingFromDuplicate } from "./create-place.ts";
+import { type CreatePlaceOutcome, existingFromDuplicate, PLACE_NOT_LISTED_CODE } from "./create-place.ts";
 import { isPlaceOpenable } from "./place-state.ts";
 import {
   CREATE_ATTEMPTS_MAX,
@@ -168,6 +168,14 @@ function isTemporaryCreateFailure(outcome: CreatePlaceOutcome): boolean {
   return status === 409 && outcome.body.code === "slug_already_taken";
 }
 
+/** The held place a duplicate or not-listed refusal names. */
+function existingOf(outcome: CreatePlaceOutcome): { id: string; slug: string; state?: string } | null {
+  if (!outcome.ok && outcome.body.code === PLACE_NOT_LISTED_CODE) {
+    return (outcome.body.existing as { id: string; slug: string; state: string } | undefined) ?? null;
+  }
+  return existingFromDuplicate(outcome);
+}
+
 /** Runs the create for a row this runner holds in `creating`, and refunds
  *  when it cannot happen. Answers the row after. */
 export async function runCreate(
@@ -211,10 +219,15 @@ export async function runCreate(
     return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
   }
 
-  // Lost the unique-index race (H3): whose place is it?
-  if (existingFromDuplicate(outcome)) {
+  // Lost the unique-index race (H3), or Google answered a newer ID for this
+  // one (MESITA-7107): whose place is it? The paid ID may not find it yet.
+  const existing = existingOf(outcome);
+  if (existing) {
     try {
-      const found = await already(await places.findPlace(row.google_place_id));
+      const found = await already(
+        (await places.findPlace(row.google_place_id)) ??
+          (existing.slug && places.paymentOf ? { ...existing, creation_payment_id: await places.paymentOf(existing.id) } : null),
+      );
       if (found) return found;
     } catch (err) {
       outcome = { ok: false, status: 503, body: { ok: false, error: String(err) } };

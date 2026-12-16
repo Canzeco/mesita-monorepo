@@ -495,6 +495,13 @@ export async function setPlaceGoogleId(placeId: string, googlePlaceId: string): 
   return { ok: true, data: { updated: r.data.updated === true, updateError: r.data.updateError ?? null } };
 }
 
+/** Take an ID that was never this place's out of its history (the same door, MESITA-7107). */
+export async function forgetPlaceGoogleId(placeId: string, googlePlaceId: string): Promise<Result<true>> {
+  const r = await efInvoke<Record<string, unknown>>("business-place-google-id-set", { placeId, googlePlaceId, forget: true });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code };
+  return { ok: true, data: true };
+}
+
 // ── Per-place Enricher inspector (admin-only) ────────────────────────────
 // The place's enrichment state, for the Admin tab. Super-admin gated EF.
 

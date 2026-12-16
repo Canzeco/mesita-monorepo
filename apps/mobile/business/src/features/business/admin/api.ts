@@ -102,6 +102,11 @@ export async function setPlaceGoogleId(placeId: string, googlePlaceId: string): 
   return { updated: r.updated === true, updateError: r.updateError ?? null };
 }
 
+/** The same door with `forget`: an ID that was never this place's leaves its history. */
+export async function forgetPlaceGoogleId(placeId: string, googlePlaceId: string): Promise<void> {
+  await callBusiness("business-place-google-id-set", { placeId, googlePlaceId, forget: true }, ok, { mutation: true });
+}
+
 /** business-place-listed-set: guest visibility (places.state). */
 export async function setPlaceListed(placeId: string, listed: boolean): Promise<void> {
   await callBusiness("business-place-listed-set", { placeId, listed }, ok, { mutation: true });

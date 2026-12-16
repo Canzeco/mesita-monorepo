@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 
 import { Field } from "@/components/field";
 import { CopyButton, ReadField } from "@/components/read-field";
@@ -9,7 +9,7 @@ import { fontMono, space } from "@/theme";
 
 import { Pill } from "../components/pill";
 import { attempt } from "../payments/rules";
-import { setPlaceGoogleId, type AdminPlace } from "./api";
+import { forgetPlaceGoogleId, setPlaceGoogleId, type AdminPlace } from "./api";
 
 // web-business GoogleIdCard.tsx (MESITA-7107): the Google listing this place
 // is tied to, what staff must look at when Google changed it, and the IDs it
@@ -36,7 +36,7 @@ function problemWords(g: GoogleId): string | null {
     case "moved":
       return "Google says this business moved to another listing. If it is the same business, use the new ID.";
     case "taken":
-      return `Google's new ID for this place already belongs to ${g.held_by?.name ?? "another Mesita place"}. They are probably the same place twice: disable one.`;
+      return `Google's new ID for this place already belongs to ${g.held_by?.name ?? "another Mesita place"}. They are probably the same place twice. If this is the good one, disable the other, then set the new ID here; if not, disable this one.`;
     default:
       return null;
   }
@@ -49,7 +49,7 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const next = (typed ?? (g.problem === "moved" ? (g.candidate ?? "") : "")).trim();
+  const next = (typed ?? (g.candidate ?? "")).trim();
   const problem = problemWords(g);
 
   async function save() {
@@ -68,6 +68,22 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
           ? { ok: true, text: "Saved, and updated from Google." }
           : { ok: false, text: `Saved, but the update from Google failed: ${r.data.updateError ?? "try Fast Update"}` },
     );
+  }
+
+  async function forget(id: string) {
+    setBusy(true);
+    setNote(null);
+    const r = await attempt(forgetPlaceGoogleId(place.id, id));
+    if (r.ok) await refetch();
+    setBusy(false);
+    setNote(r.ok ? { ok: true, text: "Forgotten. Another place can have that ID now." } : { ok: false, text: r.error });
+  }
+
+  function askForget(id: string) {
+    Alert.alert("Forget this ID?", "Only if it was never this place's. Another place can have it then, and it stops opening this one.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Forget", style: "destructive", onPress: () => void forget(id) },
+    ]);
   }
 
   return (
@@ -100,9 +116,12 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
       {g.past?.length ? (
         <ReadField label="Before">
           {g.past.map((p) => (
-            <Text key={p.id} role="caption" tone="muted" style={styles.mono}>
-              {p.id} · until {utc(p.retired_at)}
-            </Text>
+            <View key={p.id} style={styles.past}>
+              <Text role="caption" tone="muted" style={styles.mono}>
+                {p.id} · until {utc(p.retired_at)}
+              </Text>
+              <Pill label="Forget" onPress={() => !busy && askForget(p.id)} />
+            </View>
           ))}
         </ReadField>
       ) : null}
@@ -112,5 +131,6 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  past: { alignItems: "flex-start", gap: space.xs },
   mono: { fontFamily: fontMono },
 });

@@ -173,6 +173,9 @@ async function addableOnGoogle(
   // The place Mesita already holds, under an ID Google changed (MESITA-7107):
   // it opens, before any payment.
   const held = await findPlaceByGooglePlaceId(admin, res.listing.id) ?? await placeHeldUnderOldId(admin, res.listing, keyRes.key);
+  if (held === "unknown") {
+    return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't check that place right now. Try again." } };
+  }
   if (held) return heldPlaceAnswer(held);
   const verdict = await previewAddVerdict(admin, opts.consumerId, res.preview, config, { payingVisitor: opts.consumerId === null });
   return verdict.canAdd

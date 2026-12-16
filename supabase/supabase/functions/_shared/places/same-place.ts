@@ -82,3 +82,32 @@ export function samePlace(place: PlaceFacts, c: ListingFacts): { same: boolean; 
   if (p && q && p !== q) return no(km, "phone differs");
   return { same: true, km, verdict: "passes the rule" };
 }
+
+/** The street line before the first comma, and the number that ends it:
+ *  "C. 5 de Mayo 20, Centro" is 20, never the street's own 5. */
+function door(address: string | null): { line: string; number: string } | null {
+  const line = nameTokens((address ?? "").split(",")[0]).join(" ");
+  const number = /(?:^|\s)(\d{1,4}[a-z]?)$/.exec(line)?.[1];
+  return number ? { line, number } : null;
+}
+
+/**
+ * The rule before a place takes another Google ID unattended (MESITA-7107): a
+ * missing fact is not agreement here. Beyond samePlace, two of the name, the
+ * street line with its number and the phone must be known on both sides and
+ * equal. Pure.
+ */
+export function surelySamePlace(place: PlaceFacts, c: ListingFacts): boolean {
+  if (!samePlace(place, c).same) return false;
+  const a = door(place.address);
+  const b = door(c.address);
+  if (a && b && a.number !== b.number) return false;
+  const words = (name: string) => [...new Set(nameTokens(name))].sort().join(" ");
+  const phone = phoneKey(place.phone);
+  const equal = [
+    words(place.name) === words(c.name),
+    a !== null && b !== null && a.line === b.line,
+    phone !== null && phone === phoneKey(c.phone),
+  ];
+  return equal.filter(Boolean).length >= 2;
+}

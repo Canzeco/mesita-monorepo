@@ -9,6 +9,7 @@ const twin = (over: Record<string, unknown> = {}) => ({ id: "NEW", ...PLACE, ...
 Deno.test("a new Google ID is taken only from the one listing that is the same branch", () => {
   assertEquals(onlySameListing(PLACE, [twin()])?.id, "NEW");
   assertEquals(onlySameListing(PLACE, [twin({ phone: "81 1234 5678" })])?.id, "NEW");
+  assertEquals(onlySameListing(PLACE, [twin({ phone: null })])?.id, "NEW");
   // Two listings pass: nobody guesses.
   assertEquals(onlySameListing(PLACE, [twin(), twin({ id: "NEW2" })]), null);
   assertEquals(onlySameListing(PLACE, [twin({ name: "Sushi Roll" })]), null);
@@ -16,6 +17,15 @@ Deno.test("a new Google ID is taken only from the one listing that is the same b
   assertEquals(onlySameListing(PLACE, [twin({ address: "Av. Revolución 500, 64700 Monterrey" })]), null);
   assertEquals(onlySameListing(PLACE, [twin({ phone: "+52 81 0000 0000" })]), null);
   assertEquals(onlySameListing(PLACE, [{ ...twin(), closed: true }]), null);
+  // A missing fact is not agreement: a chain's other branch, with no phone.
+  const chain = { ...PLACE, name: "Starbucks", phone: null };
+  assertEquals(onlySameListing({ ...chain, address: null }, [twin({ ...chain })]), null);
+  // The street's own number is not the door's.
+  assertEquals(
+    onlySameListing({ ...chain, address: "C. 5 de Mayo 20, Centro" }, [twin({ ...chain, address: "C. 5 de Mayo 75, Centro" })]),
+    null,
+  );
+  assertEquals(onlySameListing({ ...chain, name: "La Casa" }, [twin({ ...chain, name: "Casa de Toño" })]), null);
 });
 
 Deno.test("only Google's word about the Place ID reads as a lost ID", () => {
@@ -46,7 +56,6 @@ function fakeAdmin(tables: Record<string, unknown[]>, outcome = "changed"): { ad
       eq: (c: string, v: unknown) => (eqs.push([c, v]), q),
       in: (c: string, v: unknown) => (eqs.push([c, v]), q),
       maybeSingle: () => Promise.resolve({ data: rows()[0] ?? null, error: null }),
-      upsert: (row: Record<string, unknown>) => (calls.flags.push(row), Promise.resolve({ error: null })),
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok),
     };
     for (const m of ["select", "not", "gte", "lte", "limit", "order"]) q[m] = () => q;
@@ -54,7 +63,10 @@ function fakeAdmin(tables: Record<string, unknown[]>, outcome = "changed"): { ad
   };
   const admin = {
     from: query,
-    rpc: (_fn: string, args: Record<string, unknown>) => (calls.rpc.push(args), Promise.resolve({ data: { outcome }, error: null })),
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      (fn === "place_google_check_write" ? calls.flags : calls.rpc).push(args);
+      return Promise.resolve({ data: { outcome }, error: null });
+    },
   } as unknown as SupabaseClient;
   return { admin, calls };
 }
@@ -88,7 +100,7 @@ Deno.test("a lost ID: one match changes it, none is flagged, and a Google failur
 
   const none = fakeAdmin({});
   assertEquals(await withGoogle(() => ({ status: 200, body: { places: [] } }), () => findNewGoogleId(none.admin, place, "k")), { id: null });
-  assertEquals([none.calls.rpc.length, none.calls.flags[0].problem], [0, "gone"]);
+  assertEquals([none.calls.rpc.length, none.calls.flags[0].p_problem], [0, "gone"]);
 
   const down = fakeAdmin({});
   const r = await withGoogle(() => ({ status: 500, body: {} }), () => findNewGoogleId(down.admin, place, "k"));
@@ -110,12 +122,14 @@ Deno.test("adding a listing at a held place: two live listings stay two places; 
   assertEquals(live.calls.rpc.length, 0);
 
   const dead = fakeAdmin({ places: [stored], place_google_ids: [{ google_place_id: "NEW", place_id: "p1" }] });
-  const held = await withGoogle(
-    (url) => url.includes("searchText") ? { status: 200, body: { places: [listing("NEW")] } } : { status: 404, body: {} },
-    () => placeHeldUnderOldId(dead.admin, twin(), "k"),
-  );
-  assertEquals(held?.id, "p1");
+  const held = await withGoogle(() => ({ status: 404, body: {} }), () => placeHeldUnderOldId(dead.admin, twin(), "k"));
+  assertEquals((held as { id: string }).id, "p1");
   assertEquals(dead.calls.rpc[0].p_new_id, "NEW");
+
+  // Google did not answer: nobody adds or charges.
+  const down = fakeAdmin({ places: [stored] });
+  assertEquals(await withGoogle(() => ({ status: 500, body: {} }), () => placeHeldUnderOldId(down.admin, twin(), "k")), "unknown");
+  assertEquals(down.calls.rpc.length, 0);
 });
 
 Deno.test("a place is found by an ID it no longer has, and only once when both are asked", async () => {

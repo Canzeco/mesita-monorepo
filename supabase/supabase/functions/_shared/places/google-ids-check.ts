@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { chunked } from "../core/postgrest.ts";
 import { runGooglePlaceUpdate } from "./admin-google-place-update.ts";
-import { confirmGoogleId, probeGoogleId } from "./google-ids.ts";
+import { probeGoogleId, writeGoogleCheck } from "./google-ids.ts";
 
 const DAY_MS = 86_400_000;
 const CONFIRM_DAYS = 180;
@@ -38,7 +38,7 @@ export async function runGoogleIdsCheck(admin: SupabaseClient, apiKey: string, v
         return;
       }
       if (probe.status === "ok" && probe.id === row.google_place_id) {
-        await confirmGoogleId(admin, row.place_id);
+        await writeGoogleCheck(admin, { id: row.place_id, googlePlaceId: row.google_place_id });
         report.confirmed++;
         return;
       }

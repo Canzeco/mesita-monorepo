@@ -9,20 +9,20 @@ import { requireAdminRequest } from "../core/request.ts";
 import { fetchGoogleBasics } from "../enrich/enrich-google-basics.ts";
 import { googlePlacesKeyOrNull, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { runGooglePlaceUpdate, TAKEN_ID } from "./admin-google-place-update.ts";
+import { runGooglePlaceUpdate } from "./admin-google-place-update.ts";
 import { changeGoogleId, type GoogleIdProblem } from "./google-ids.ts";
 import { readPlaces } from "./place-read.ts";
 
 const SOURCE = "business-place-google-id-set";
+const TAKEN = "That Google ID is another Mesita place's. If that place is a duplicate, disable it first; if it only had the ID before, forget the ID on its Google ID card.";
 const refuse = (status: number, code: string, error: string) => ({ ok: false as const, status, code, error });
 
 /** Google must know the new ID and say it is not closed for good; then the
  *  door changes it and Fast Update reads the place under it. */
 async function setGoogleId(admin: SupabaseClient, placeId: string, rawId: string) {
-  const { data, error } = await readPlaces(admin, "google_place_id, content_state", { raw: true }).eq("id", placeId).maybeSingle();
+  const { data, error } = await readPlaces(admin, "google_place_id", { raw: true }).eq("id", placeId).maybeSingle();
   if (error) return refuse(500, "read_failed", error.message);
   if (!data) return refuse(404, "not_found", "Place not found");
-  if (data.content_state === "generating") return refuse(409, "enriching", "This place is being rebuilt. Try again when it ends.");
   const key = googlePlacesKeyOrNull();
   if (!key) return refuse(503, "no_key", "Google Places is not configured.");
   const google = await fetchGoogleBasics(rawId, key, { maxPhotos: 0 });
@@ -33,7 +33,8 @@ async function setGoogleId(admin: SupabaseClient, placeId: string, rawId: string
   const from = (data.google_place_id as string | null) ?? null;
   const to = google.basics.google_place_id;
   const outcome = await changeGoogleId(admin, { placeId, from, to, source: "staff" });
-  if (outcome === "taken") return refuse(409, "google_id_taken", TAKEN_ID);
+  if (outcome === "taken") return refuse(409, "google_id_taken", TAKEN);
+  if (outcome === "enriching") return refuse(409, "enriching", "This place is being rebuilt. Try again when it ends.");
   if (outcome !== "changed" && outcome !== "same") {
     return refuse(409, "google_id_stale", "This place's Google ID changed meanwhile. Reload and try again.");
   }
@@ -41,12 +42,22 @@ async function setGoogleId(admin: SupabaseClient, placeId: string, rawId: string
   return { ok: true as const, from, to, updated: updated.ok, ...(updated.ok ? {} : { updateError: updated.error }) };
 }
 
+/** An ID this place no longer has and that was never its own: out of its
+ *  history, so the business it belongs to can be added or given it. */
+async function forgetGoogleId(admin: SupabaseClient, placeId: string, googlePlaceId: string) {
+  const { data, error } = await admin.rpc("place_google_id_release", { p_place_id: placeId, p_google_place_id: googlePlaceId });
+  if (error) return refuse(500, "write_failed", error.message);
+  return data === true
+    ? { ok: true as const, from: googlePlaceId, to: null }
+    : refuse(409, "google_id_not_past", "Only an ID this place had before can be forgotten.");
+}
+
 /** business-place-google-id-set: super-admin only. */
 export async function handleGoogleIdSet(req: Request): Promise<Response> {
   const ctx = await requireAdminRequest(req, "Only Mesita staff can change a Google ID.");
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
-  const body = await readJson<{ placeId?: unknown; googlePlaceId?: unknown }>(req);
+  const body = await readJson<{ placeId?: unknown; googlePlaceId?: unknown; forget?: unknown }>(req);
   if (!body.ok) return body.response;
   const placeId = typeof body.body.placeId === "string" ? body.body.placeId.trim() : "";
   const googlePlaceId = typeof body.body.googlePlaceId === "string" ? stripPlacesPrefix(body.body.googlePlaceId.trim()) : "";
@@ -54,14 +65,15 @@ export async function handleGoogleIdSet(req: Request): Promise<Response> {
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(googlePlaceId)) {
     return json({ ok: false, code: "invalid", error: "That isn't a Google Place ID." }, 400);
   }
-  const result = await setGoogleId(admin, placeId, googlePlaceId);
+  const forget = body.body.forget === true;
+  const result = forget ? await forgetGoogleId(admin, placeId, googlePlaceId) : await setGoogleId(admin, placeId, googlePlaceId);
   await recordAdminOperatorEvent(admin, {
     verb: "update",
     outcome: result.ok ? "succeeded" : "failed",
     placeId,
     actorUserId: user.id,
     source: SOURCE,
-    detail: result.ok ? { action: "google id", from: result.from, to: result.to } : { action: "google id", asked: googlePlaceId, code: result.code },
+    detail: result.ok ? { action: forget ? "forget google id" : "google id", from: result.from, to: result.to } : { action: forget ? "forget google id" : "google id", asked: googlePlaceId, code: result.code },
   });
   if (!result.ok) return json({ ok: false, code: result.code, error: result.error }, result.status);
   return json(result);
