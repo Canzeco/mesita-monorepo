@@ -21,6 +21,7 @@ import {
   boot,
   buildOutputOf,
   businessLineFrom,
+  diagramsLineFrom,
   checksVerdict,
   classifyLanded,
   type Cloud,
@@ -3783,5 +3784,35 @@ Deno.test("businessLineFrom takes none:<why> of four words or MESITA-<id>, and w
     ),
     "Closes MESITA-1\nDocs: none — x\nBusiness: none — the author's own reason here\n\nbody",
     "the author's Business line stays",
+  );
+});
+
+Deno.test("diagramsLineFrom takes none:<why> of four words, and withJoin writes it once (MESITA-7120)", () => {
+  assertEquals(diagramsLineFrom(undefined), undefined);
+  const line = diagramsLineFrom("none: a log line, no state moved");
+  assertEquals(line, "Diagrams: none — a log line, no state moved");
+  for (const bad of ["none: copy only", "updated", "MESITA-42"]) {
+    try {
+      diagramsLineFrom(bad);
+      throw new Error("unreachable");
+    } catch (e) {
+      assert(
+        e instanceof WtError && e.what === "INVALID DIAGRAMS",
+        `${bad}: ${e}`,
+      );
+    }
+  }
+  const once = withJoin(
+    "",
+    "MESITA-1",
+    "Docs: none — x",
+    undefined,
+    undefined,
+    line,
+  );
+  assertEquals(once, `Closes MESITA-1\nDocs: none — x\n${line}`);
+  assertEquals(
+    withJoin(once, "MESITA-1", "Docs: none — x", undefined, undefined, line),
+    once,
   );
 });

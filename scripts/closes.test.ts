@@ -2,6 +2,7 @@
 // against PR bodies, so the Docs-line rule is tested where it lives, not in a copy (MESITA-6534).
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { parse } from "@std/yaml";
+import { DIAGRAMS } from "./sync-rules.ts";
 
 type Workflow = {
   jobs: { closes: { steps: { name?: string; run?: string }[] } };
@@ -115,13 +116,17 @@ const twin = wf.jobs.closes.steps.find((s) =>
   s.name?.startsWith("A Business change")
 )!.run!;
 
-async function business(
+const business = (body: string, files: string[]) =>
+  withFiles(twin, body, files);
+
+async function withFiles(
+  step: string,
   body: string,
   files: string[],
 ): Promise<{ ok: boolean; out: string }> {
   // The changed-file list arrives on stdin: test:rules may read and run bash, never write.
   const child = new Deno.Command("bash", {
-    args: ["--noprofile", "--norc", "-eo", "pipefail", "-c", twin],
+    args: ["--noprofile", "--norc", "-eo", "pipefail", "-c", step],
     env: { BODY: body, CHANGED: "/dev/stdin" },
     stdin: "piped",
     stdout: "piped",
@@ -177,4 +182,59 @@ Deno.test("closes.yml: both surfaces, neither, tests only, or a valid Business l
     const r = await business(body, files);
     assert(r.ok, `${JSON.stringify(body)} ${files}: ${r.out}`);
   }
+});
+
+// THE DIAGRAMS (MESITA-7120): code behind a lifecycle drawn in diagrams/ changes with its diagram.
+const drawn = wf.jobs.closes.steps.find((s) =>
+  s.name?.startsWith("A change to a drawn lifecycle")
+)!.run!;
+const diagrams = (body: string, files: string[]) =>
+  withFiles(drawn, body, files);
+const F = "supabase/supabase/functions/";
+const MOVES: Record<string, string[]> = {
+  place: [`${F}_shared/business/credit-line-accept.ts`, "sql:+alter table public.place_credit_lines add column x int;"],
+  reservation: [`${F}_shared/reservations/reservation-confirm.ts`, "sql:+update public.reservations set status = 'x';"],
+  visit: [`${F}_shared/bills/pay-bill.ts`, `${F}service-sign-in/index.ts`, "sql:+create or replace function public.pay_bill_pay("],
+  voucher: [`${F}consumer-voucher-buy/index.ts`, "sql:+alter table public.wallet_purchases"],
+  bid: [`${F}_shared/wallet/bids.ts`, "sql:+alter table public.wallet_bids"],
+  referral: [`${F}_shared/partners/commission.ts`, "sql:+alter table public.partner_commissions"],
+};
+
+Deno.test("closes.yml: every lifecycle in diagrams/ is mapped to its code, and that code needs its own diagram", async () => {
+  assertEquals(
+    Object.keys(MOVES).sort(),
+    DIAGRAMS.filter((d) => d !== "README").sort(),
+    "a new lifecycle in diagrams/ needs a row in closes.yml's MAP and here",
+  );
+  for (const [name, files] of Object.entries(MOVES)) {
+    for (const f of files) {
+      const alone = await diagrams("Closes MESITA-1", [f]);
+      assert(!alone.ok, `${f} passed with no diagram`);
+      assertStringIncludes(alone.out, `DIAGRAM NOT UPDATED: ${name} (`);
+      const other = name === "bid" ? "visit" : "bid";
+      const wrong = await diagrams("", [f, `diagrams/${other}.mmd`]);
+      assert(!wrong.ok, `${f} passed with ${other}'s diagram`);
+      for (const d of [`diagrams/${name}.mmd`, `diagrams/${name}.md`]) {
+        const r = await diagrams("", [f, d]);
+        assert(r.ok, `${f} ${d}: ${r.out}`);
+      }
+    }
+  }
+  assert((await diagrams("", [MOVES.visit[0], "diagrams/visit-paying.mmd"])).ok);
+});
+
+Deno.test("closes.yml: a Diagrams reason, tests and undrawn code pass; a short reason does not", async () => {
+  const cases: [string, string[]][] = [
+    ["Closes MESITA-1\r\nDiagrams: none — a log line, no state moved", [
+      MOVES.visit[0],
+      MOVES.bid[0],
+    ]],
+    ["", [`${F}_shared/bills/own-bill.test.ts`]],
+    ["", ["apps/web-admin/src/app/page.tsx", "sql:+alter table public.profiles"]],
+  ];
+  for (const [body, files] of cases) {
+    const r = await diagrams(body, files);
+    assert(r.ok, `${JSON.stringify(body)} ${files}: ${r.out}`);
+  }
+  assert(!(await diagrams("Diagrams: none — copy only", [MOVES.visit[0]])).ok);
 });

@@ -18,6 +18,12 @@ name: closes
 # apps/web-business/src. A PR that changes one and not the other carries `Business: none — <why>`
 # (a clause of at least four words) or `Business: MESITA-<id>`, the issue carrying the twin.
 # Test files do not count. scripts/closes.test.ts runs that step too.
+#
+# THE DIAGRAMS (Pato, 2026-12-15, MESITA-7120; Rules lifecycle.md, Build): each lifecycle drawn in
+# diagrams/ names the code that moves it, in the MAP of the last step. A PR that changes that code,
+# or a migration that touches its tables, changes that lifecycle's diagram in the same PR, or
+# carries `Diagrams: none — <why>` (at least four words) when no state, arrow or rule drawn there
+# moved. A new lifecycle in diagrams/ gets its row in MAP; closes.test.ts holds that.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -76,7 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+        run: gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (select(.filename | test("/migrations/")) | (.patch // "") | split("\n")[] | select(startswith("+") and (test("^\\+\\s*--") | not)) | "sql:" + .)' > "$RUNNER_TEMP/changed.txt"
       - name: A Business change on one surface carries its twin or a Business line
         env:
           BODY: ${{ github.event.pull_request.body }}
@@ -102,4 +108,44 @@ jobs:
           fi
           if [ -n "$WEB" ]; then CHANGED_SIDE="the web ($WEB)"; OTHER="the phone app (apps/mobile/business/src/app and features/business, shared/src/components/side-menu.tsx)"; else CHANGED_SIDE="the phone app ($PHONE)"; OTHER="the web (apps/web-business/src)"; fi
           echo "::error::BUSINESS TWIN MISSING: this PR changes Business on $CHANGED_SIDE and not on $OTHER — Business has two surfaces and a relevant change lands on both — make the same change on the other side in this PR, or add 'Business: MESITA-<id>' naming the issue that carries the twin, or 'Business: none — <why>' (at least four words) when the other side needs nothing; deno task land --business none:<why> writes it (Rules §2, MESITA-6640)"
+          exit 1
+      - name: A change to a drawn lifecycle carries its diagram or a Diagrams line
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          CHANGED: ${{ runner.temp }}/changed.txt
+        run: |
+          BODY=$(printf '%s' "$BODY" | tr -d '\r')
+          FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
+          # One row a lifecycle: its diagrams/ name, the code paths that move it (under
+          # supabase/supabase/functions/), the tables or functions a migration names.
+          MAP='
+          place _shared/places/(place-state|place-archive|closed-reports|place-create-)|_shared/business/(place-closure|place-verification|verification-decide|credit-line|connect-onboarding|onboarding-state|payment-switch|payments-stripe-state)|(admin|business|consumer)-place-(create|close|reopen|delete|archive)|business-verification-|(admin|business)-credit-line-|business-payment-(set|onboarding|account)|business-loyalty-cards-contract- place_credit_lines|place_verification_requests|place_payment_accounts|place_closed_reports|place_archive|loyalty_cards_contracts
+          reservation _shared/reservations/(reservation-|call-outcome|retry-sweep|guest-answer)|(consumer|agent-[a-z]+)-reservation-(create|confirm|cancel|update|change)|cron-reservations- public\.reservations|reservation_changes
+          visit _shared/bills/(pay-bill|guest-bill|close-bill|tab|settle-payment)|(service|consumer)-bill-|service-sign-in pay_bills|pay_bill_
+          voucher _shared/wallet/(voucher-(buy|card|open|purchase)|vouchers|purchases|gift|connect-event-dis)|consumer-(voucher|gift)- wallet_purchases|wallet_gifts
+          bid _shared/wallet/bid|(consumer|business)-bid-|cron-bid- wallet_bid
+          referral _shared/partners/|consumer-partner-|cron-partner- partner_codes|partner_commissions|public\.partners
+          '
+          STALE=""
+          while read -r NAME CODE SQL; do
+            [ -n "$NAME" ] || continue
+            HIT=$(printf '%s\n' "$FILES" | grep -E "^supabase/supabase/functions/($CODE)|^sql:.*($SQL)" | head -1 || true)
+            [ -n "$HIT" ] || continue
+            if printf '%s\n' "$FILES" | grep -Eq "^diagrams/$NAME(-[a-z-]+)?\.(md|mmd)$"; then
+              echo "ok: $NAME changed with its diagram"
+            else
+              STALE="$STALE $NAME (${HIT:0:120});"
+            fi
+          done <<< "$MAP"
+          if [ -z "$STALE" ]; then
+            echo "ok: no drawn lifecycle changed without its diagram"
+            exit 0
+          fi
+          DIAGRAMS_OK='^Diagrams: none (—|-) [[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){3,}[[:space:]]*$'
+          LINE=$(printf '%s\n' "$BODY" | grep -E "$DIAGRAMS_OK" | head -1 || true)
+          if [ -n "$LINE" ]; then
+            echo "ok:$STALE $LINE"
+            exit 0
+          fi
+          echo "::error::DIAGRAM NOT UPDATED:$STALE this PR changes code behind a lifecycle drawn in diagrams/ and not its diagram — redraw diagrams/<name>.mmd or .md in this PR when a state, an arrow or a rule moved, or add 'Diagrams: none — <why>' (at least four words) when none did; deno task land --diagrams none:<why> writes it (Rules lifecycle.md, Build, MESITA-7120)"
           exit 1
