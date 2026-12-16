@@ -6,5 +6,13 @@
   "guestEmpty": "Este cliente ainda não salvou, visitou nem comprou nada aqui.",
   "showing": "Mostrando {{guest}}",
   "oneGuest": "um cliente",
-  "lastSeen": "Visto pela última vez {{when}}"
+  "lastSeen": "Visto pela última vez {{when}}",
+  "report": "Denunciar cliente",
+  "reportWhat": "O que aconteceu?",
+  "reportHint": "Só a Mesita lê isto. O cliente não é avisado.",
+  "reportSend": "Enviar denúncia",
+  "reportSending": "Enviando…",
+  "reportBack": "Voltar",
+  "reportSent": "Denúncia enviada. A Mesita vai analisar.",
+  "reportTooMany": "Muitas denúncias. Tente de novo em uma hora."
 }

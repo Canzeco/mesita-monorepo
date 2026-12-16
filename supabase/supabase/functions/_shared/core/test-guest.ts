@@ -94,6 +94,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-loyalty-card-remove": "open",
   "consumer-person-report": "uncounted",
   "consumer-place-report": "uncounted",
+  "consumer-report-send": "uncounted",
   "consumer-geocode-reverse": "open",
   "consumer-gift-send": "credit",
   "consumer-pay-method-set": "open",

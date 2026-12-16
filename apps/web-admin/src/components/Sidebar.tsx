@@ -17,6 +17,7 @@ import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
+import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
 import { PARTNERS_PARENT } from "@/app/(app)/partners/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
@@ -35,9 +36,11 @@ import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 type SidebarProps = {
   onNavigate?: () => void;
   /** Credit lines' pending badge. AppShell reads it once per navigation
-   *  (useCreditLinesBadge) and hands the same value to both rail copies, so
+   *  (useRailBadges) and hands the same value to both rail copies, so
    *  the always-mounted drawer does not double the request (MESITA-6013). */
   creditBadge?: string | null;
+  /** How many reports are open (MESITA-7148), read the same way. */
+  reportsBadge?: string | null;
 };
 
 type NavItem = {
@@ -71,14 +74,15 @@ export const PLACES_NAV: NavItem[] = [
 ];
 
 // People — every guest, everyone who runs a place on Mesita Business
-// (MESITA-5386), the people waiting to become one (MESITA-5699), partners and
-// their codes (MESITA-5755), and last who may operate this console. Admins is
+// (MESITA-5386), the people waiting to become one (MESITA-5699), what guests
+// and places report (MESITA-7148), partners and their codes (MESITA-5755), and last who may operate this console. Admins is
 // a plural noun: the row lists WHO has access; route and EFs stay
 // `admin-config` / `admin-*`.
 export const PEOPLE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   VERIFICATIONS_PARENT,
+  REPORTS_PARENT,
   PARTNERS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
@@ -200,12 +204,12 @@ function NavLink({
       {badge ? (
         <span
           className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
-          title={badge === CREDIT_BADGE_UNKNOWN ? "Couldn't read pending requests" : undefined}
+          title={badge === BADGE_UNKNOWN ? "Couldn't read how many are waiting" : undefined}
         >
-          {badge === CREDIT_BADGE_UNKNOWN ? (
+          {badge === BADGE_UNKNOWN ? (
             <>
               <span aria-hidden>{badge}</span>
-              <span className="sr-only">pending requests unknown</span>
+              <span className="sr-only">waiting count unknown</span>
             </>
           ) : (
             badge
@@ -216,39 +220,47 @@ function NavLink({
   );
 }
 
-/** MESITA-6010: the badge when the pending read fails, so it never looks like nothing is waiting. */
-const CREDIT_BADGE_UNKNOWN = "?";
+/** MESITA-6010: a badge whose read fails, so it never looks like nothing is waiting. */
+const BADGE_UNKNOWN = "?";
+
+type BadgeAnswer = { ok?: boolean; count?: number; oldest_signed_at?: string | null };
+
+const creditBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null);
+const reportsBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, null);
 
 /**
- * MESITA-5409: Credit lines' pending badge, re-read on every navigation.
+ * A rail row's badge, re-read on every navigation (MESITA-5409).
  * A failed read (non-2xx, `ok: false`, bad JSON, network) shows "?" rather
  * than an empty rail or a stale count (MESITA-6010).
  */
-function useCreditLinesBadge(pathname: string): string | null {
+function useRailBadge(url: string, read: (b: BadgeAnswer) => string | null, pathname: string): string | null {
   const [badge, setBadge] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    fetch("/api/credit-lines-badge", { cache: "no-store" })
+    fetch(url, { cache: "no-store" })
       .then(async (r) => {
-        const b = (await r.json()) as { ok?: boolean; count?: number; oldest_signed_at?: string | null };
+        const b = (await r.json()) as BadgeAnswer;
         if (!live) return;
-        if (!r.ok || !b.ok) setBadge(CREDIT_BADGE_UNKNOWN);
-        else setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
+        setBadge(!r.ok || !b.ok ? BADGE_UNKNOWN : read(b));
       })
       .catch(() => {
-        if (live) setBadge(CREDIT_BADGE_UNKNOWN);
+        if (live) setBadge(BADGE_UNKNOWN);
       });
     return () => {
       live = false;
     };
-  }, [pathname]);
+  }, [url, read, pathname]);
   return badge;
 }
 
-// One caller: AppShell, once for both rails (MESITA-6013).
-export { useCreditLinesBadge };
+/** The rail's two badges. One caller: AppShell, once for both rails (MESITA-6013). */
+export function useRailBadges(pathname: string): { creditBadge: string | null; reportsBadge: string | null } {
+  const creditBadge = useRailBadge("/api/credit-lines-badge", creditBadgeOf, pathname);
+  const reportsBadge = useRailBadge("/api/reports-badge", reportsBadgeOf, pathname);
+  return { creditBadge, reportsBadge };
+}
 
-export function Sidebar({ onNavigate, creditBadge = null }: SidebarProps) {
+export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null }: SidebarProps) {
   const pathname = usePathname();
 
   // Width is the shell's call, so the rail fills its column. Only the groups
@@ -278,7 +290,7 @@ export function Sidebar({ onNavigate, creditBadge = null }: SidebarProps) {
                   {...item}
                   active={isNavActive(pathname, item.href)}
                   onNavigate={onNavigate}
-                  badge={item.href === CREDIT_LINES_PARENT.href ? creditBadge : null}
+                  badge={item.href === CREDIT_LINES_PARENT.href ? creditBadge : item.href === REPORTS_PARENT.href ? reportsBadge : null}
                 />
               ))}
             </div>
