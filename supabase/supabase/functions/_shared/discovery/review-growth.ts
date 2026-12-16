@@ -26,7 +26,7 @@ const KINDS = new Set<GrowthKind>(["missing", "short", "flat", "grow", "fallback
 
 /**
  * Growth's share of Popularity once two snapshots are at least 7 days apart.
- * `0.20 + 0.60 × min(observedDays / 30, 1)`: 7 days is 34% recent, 30 days
+ * `0.20 + 0.60 × min(elapsedDays / 30, 1)`: 7 days is 34% recent, 30 days
  * is 80% recent, and it stays at 80%. Only a
  * watched flat or growing place gets a share.
  */
@@ -39,7 +39,7 @@ export function growthWeight(
   return 0.2 + 0.6 * Math.min(elapsedDays / GROWTH_FULL_SPAN_DAYS, 1);
 }
 
-/** googleReviewCount × googleStars. 0 when either is missing or the count is not positive. */
+/** reviewCount × rating. 0 when either is missing or the count is not positive. */
 export function establishedBase(
   rating: number | null | undefined,
   reviewCount: number | null | undefined,
