@@ -89,7 +89,7 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
           account.bids > 0 ? t("commerce.bids", { count: account.bids }) : null,
         ]
       : step === 3
-        ? []
+        ? [t("commerce.final")]
         : [t("commerce.does1"), t("commerce.does2"), t("commerce.does3")];
   const label = busy ? t(step === 3 ? "commerce.busy" : "commerce.reading") : t(step === 3 ? "commerce.confirm" : "commerce.next");
 
@@ -105,7 +105,7 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
           <Text role="boxTitle" accessibilityRole="header">
             {title}
           </Text>
-          {[...lines, t("commerce.final")].map((line) =>
+          {lines.map((line) =>
             line ? (
               <Text key={line} role="small" tone="muted">
                 {line}
@@ -149,8 +149,10 @@ export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { 
   const amount = moneyLabel(account.owed_cents, account.currency);
   const owes = account.status === "payment_due" || account.status === "in_collection";
   const sentBack = payment?.status === "refunded" || payment?.status === "disputed";
+  // A date inside a sentence: Portuguese ends the month in its own period.
+  const on = (iso: string, zone: string) => day(iso, zone, lng).replace(/\.$/, "");
   // Stripe's day is a UTC day; read in the place's time it would be the one before.
-  const arrives = payment?.available_on ? day(payment.available_on, "UTC", lng) : null;
+  const arrives = payment?.available_on ? on(payment.available_on, "UTC") : null;
   const note = debt?.blocked === "payment_in_review" ? t("commerce.review") : debt?.blocked ? t("commerce.ask") : sentBack ? t("commerce.returned") : null;
   const clearing = account.status === "clearing";
   const line = owes ? t("commerce.owes", { amount }) : clearing ? t("commerce.clearing", { amount: payment ? moneyLabel(payment.total_cents, account.currency) : amount }) : t("commerce.settled");
@@ -162,7 +164,7 @@ export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { 
       ? arrives
         ? t("commerce.arrives", { date: arrives })
         : null
-      : [payment?.paid_at ? t("commerce.paidOn", { date: day(payment.paid_at, timezone, lng) }) : null, t("commerce.reopen")].filter(Boolean).join(" ");
+      : [payment?.paid_at ? t("commerce.paidOn", { date: on(payment.paid_at, timezone) }) : null, t("commerce.reopen")].filter(Boolean).join(" ");
   return (
     <PlainCard title={t("commerce.endedTitle")} sub={account.terminated_at ? t("commerce.endedOn", { date: day(account.terminated_at, timezone, lng) }) : undefined}>
       <FreeRow style={styles.said}>

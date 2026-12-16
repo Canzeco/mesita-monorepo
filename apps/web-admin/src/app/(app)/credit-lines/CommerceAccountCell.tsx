@@ -81,8 +81,8 @@ export function CommerceAccountCell({
     return canTerminate ? <TerminateCommerce placeId={place.place_id} placeName={placeName} onChanged={onChanged} /> : null;
   }
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="text-muted-foreground max-w-[260px] text-xs">
+    <div className="order-last flex w-full flex-col items-start gap-2 md:order-none md:w-auto">
+      <div className="text-muted-foreground text-xs md:max-w-[260px]">
         <div className="text-foreground font-semibold">{`Commerce account ${account.number}: ${STATUS[account.status]}`}</div>
         {account.terminated_at ? <div>{`Ended ${formatShortDate(account.terminated_at)}`}</div> : null}
         {account.owed_cents != null ? (
@@ -223,7 +223,7 @@ function RecordTransfer({
 
   return (
     <>
-      <Button tone="ghost" size="sm" className="md:-ml-3" onClick={open}>Record a transfer</Button>
+      <Button tone="ghost" size="sm" className="-ml-3" onClick={open}>Record a transfer</Button>
       <ConfirmDialog
         open={asking}
         busy={busy}

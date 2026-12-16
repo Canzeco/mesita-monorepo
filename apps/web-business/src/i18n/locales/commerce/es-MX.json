@@ -37,7 +37,7 @@
   "fee": "Comisión por pago con tarjeta",
   "late": "Cargo por pago tardío",
   "total": "Total",
-  "pay": "Pagar {{amount}}",
+  "pay": "Pay {{amount}}",
   "opening": "Abriendo…",
   "payFailed": "No se pudo abrir el pago. Intenta de nuevo.",
   "review": "Mesita recibió un pago y lo está revisando. No pagues otra vez.",

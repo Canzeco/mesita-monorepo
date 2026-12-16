@@ -37,7 +37,7 @@
   "fee": "Taxa do pagamento com cartão",
   "late": "Encargo por atraso",
   "total": "Total",
-  "pay": "Pagar {{amount}}",
+  "pay": "Pay {{amount}}",
   "opening": "Abrindo…",
   "payFailed": "Não foi possível abrir o pagamento. Tente de novo.",
   "review": "A Mesita recebeu um pagamento e está conferindo. Não pague de novo.",
