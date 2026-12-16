@@ -209,7 +209,7 @@ declare s text; n integer := 0;
 begin
   foreach s in array array['cancelled', 'declined', 'unreachable', 'unresolved'] loop
     n := n + 1;
-    update public.reservations set status = s where reference_code = '71580001';
+    update public.reservations set status = s::public.reservation_state where reference_code = '71580001';
     insert into ended_7158 values (s, pg_temp.ask('7158001' || n)->>'code');
   end loop;
 end; $$;
