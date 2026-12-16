@@ -71,6 +71,29 @@ export async function refuseFeeMoved(store: PurchaseStore, stripe: StripeCall, r
   return refuse(502, "card_failed", "Couldn't start the payment. Try again.");
 }
 
+/** MESITA-7108: the place no longer sells on this purchase's account (a new
+ *  owner, or another account took over). A PaymentIntent that has not been
+ *  paid is cancelled, so the usual steps release its rows; one that took
+ *  money, or is taking it, is answered as it stands and settles. The cancel's
+ *  answer decides, never the first read. */
+export async function stopUnpaid(stripe: StripeCall, row: Units, pi: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (pi.status === "succeeded" || pi.status === "processing" || pi.status === "canceled") return pi;
+  const piId = String(pi.id);
+  let after: Record<string, unknown>;
+  try {
+    after = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
+      stripeAccount: row.account,
+      idempotencyKey: `vouchercard-cancel:${row.id}:${piId}`,
+    });
+  } catch (err) {
+    if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
+    after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, { expand: ["latest_charge"] }, { stripeAccount: row.account });
+  }
+  console.log("[voucher-card] account_changed", JSON.stringify({ purchase_id: row.id, status: after.status }));
+  if (after.status === "canceled" || after.status === "succeeded" || after.status === "processing") return after;
+  throw new Error(`account_changed_cancel_unsettled: ${String(after.status)}`);
+}
+
 /** MESITA-5838: the same tap again, with the PaymentIntent the replay just
  *  read. The first try's guard (chargeFollowsRows) may never have run: the
  *  try died after its rows named a PaymentIntent created without the fee,

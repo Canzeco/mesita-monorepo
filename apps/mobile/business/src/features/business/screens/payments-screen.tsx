@@ -72,7 +72,7 @@ function accountCopy(a: PaymentAccount): { line: string; count?: number; button:
   const change = { label: unfinished ? "Continue new setup" : "Change account", act: "replace" as const };
   switch (a.state) {
     case "confirm":
-      return { line: unfinished ? "offers.stripePending" : "offers.stripeNewOwner", button: unfinished ? "Continue setup" : "Connect my Stripe", act: "replace", second: { label: "Keep this account", act: "keep" } };
+      return { line: unfinished ? "offers.stripePending" : a.details_submitted ? "offers.stripeNewOwner" : "offers.stripeNewOwnerOnly", button: unfinished ? "Continue setup" : "Connect my Stripe", act: "replace", second: a.details_submitted ? { label: "Keep this account", act: "keep" } : undefined };
     case "none":
       return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: "Connect Stripe", act: "setup" };
     case "restricted":
@@ -484,7 +484,9 @@ function Panel({
                   ? t("onboard.line.unknown")
                   : three.credits === "locked"
                     ? t("onboard.v5.creditsLocked")
-                    : t("onboard.v5.creditsOpen"),
+                    : !data.contract.signed && data.lines.some((l) => l.state === "pending" || l.state === "to_accept")
+                      ? t(data.contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
+                      : t("onboard.v5.creditsOpen"),
       payments: t("onboard.v5.payOn"),
     };
     return (
@@ -506,7 +508,7 @@ function Panel({
           action={{
             stripe: (
               <>
-                {account.state === "confirm" ? <Pill head label="Keep this account" disabled={pending} onPress={() => stripe("keep")} /> : null}
+                {second ? <Pill head label={second.label} disabled={pending} onPress={() => stripe(second.act)} /> : null}
                 <Pill head primary label={busy === "stripe" ? "Opening…" : copy.button} disabled={pending} onPress={() => stripe(copy.act)} />
               </>
             ),

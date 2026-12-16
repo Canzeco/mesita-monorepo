@@ -45,6 +45,7 @@ import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { accountCopy, openStripe, type StripeAct, stripeAsks } from "./StripeRow";
 import { QUIET } from "./rows";
+import { AgreementDialog, useAgreement } from "./AgreementRow";
 import { useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
@@ -204,6 +205,22 @@ export function OnboardingView({
   }, [live, router]);
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
 
+  // MESITA-7108: a line is already with Mesita, or approved, and the Credit
+  // Account waits for this owner's signature (a handover, a new version):
+  // step 2 is the signature alone, never a second request.
+  const signFirst = !contract.signed && lines.some((l) => l.state === "pending" || l.state === "to_accept");
+  const agreement = useAgreement({
+    placeId,
+    onError: setError,
+    onSigned: (signed) => {
+      setContract(signed);
+      router.refresh();
+    },
+    onUnknown: () => {
+      void refetch().then(() => router.refresh());
+    },
+  });
+
   // Each step's one line, by its state.
   const stripeCopy = accountCopy(account);
   const say: Record<StepKey, string> = {
@@ -234,15 +251,17 @@ export function OnboardingView({
               ? t("onboard.line.unknown")
               : three.credits === "locked"
                 ? t("onboard.v5.creditsLocked")
-                : t("onboard.v5.creditsOpen"),
+                : signFirst
+                  ? t(contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
+                  : t("onboard.v5.creditsOpen"),
     payments: t("onboard.v5.payOn"),
   };
   // The current step's one button.
   const action: Record<StepKey, ReactNode> = {
     stripe: (
       <span className="flex flex-wrap items-center gap-3">
-        {account.state === "confirm" && stripeCopy.second ? (
-          <button type="button" className={cn(BUTTON, QUIET)} disabled={!canEdit || opening} onClick={() => void stripe("keep")}>
+        {stripeCopy.second ? (
+          <button type="button" className={cn(BUTTON, QUIET)} disabled={!canEdit || opening} onClick={() => stripeCopy.second && void stripe(stripeCopy.second.act)}>
             {stripeCopy.second.label}
           </button>
         ) : null}
@@ -256,6 +275,10 @@ export function OnboardingView({
         // MESITA-6751: Mesita approved it; the owner's one recorded click makes it live.
         <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
           {flow.busy === "accept" ? "Accepting…" : "Accept"}
+        </button>
+      ) : signFirst ? (
+        <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
+          Sign
         </button>
       ) : (
         <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
@@ -317,6 +340,7 @@ export function OnboardingView({
           account={contract.signed ? undefined : { text: contract.text ?? null, sign: signAccount, onSigned: () => router.refresh() }}
         />
       ) : null}
+      <AgreementDialog contract={contract} currency={currency} owes={null} flow={agreement} />
       <AcceptCreditLineDialog
         line={flow.toAccept}
         catalog={catalog}

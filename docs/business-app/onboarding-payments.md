@@ -14,6 +14,8 @@ The view:
 
 Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can connect Stripe, sign or request credit. You can see where your place stands."
 
+- **A signature alone** (MESITA-7108): when a line is already with Mesita or approved and the Credit Account is unsigned (a new owner, a new version), step 2's one button is **Sign**, never a second request.
+
 ## 7. Connect Stripe
 
 The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe mark, one line, a stage word and one purple button. The owner taps it, fills Stripe's own hosted form (business details, identity, bank account) and comes back.

@@ -41,7 +41,7 @@ A place has one current Stripe account. Its owner can change it from the Stripe 
 2. The current account keeps taking every payment while the new one is being set up.
 3. When Stripe says the new one can charge (its `account.updated` event, or Commerce opening), `place_payment_account_promote` swaps them in one transaction. The old account becomes `archived`, with who replaced it, when and why (`replaced`, `other_mode`, or `not_finished` for a setup nobody will finish).
 
-An archived account takes no new payment. It is never forgotten: a refund, a dispute or a late payment on it settles as on the current account, because every sale stores the account it was charged on and the Connect webhook reads both tables. The money in it stays its holder's, in Stripe.
+An archived account takes no new payment. A voucher purchase a guest left open on it is cancelled when they tap again, and one already paid still credits (`sellsOn` in `_shared/wallet/voucher-card.ts`). It is never forgotten: a refund, a dispute or a late payment on it settles as on the current account, because every sale stores the account it was charged on and the Connect webhook reads both tables. The money in it stays its holder's, in Stripe.
 
 ## A new owner
 
@@ -50,7 +50,7 @@ A Stripe account pays one person's bank, so it belongs to the owner who connecte
 The new owner has two ways to resume, both on the Stripe row, which reads **New owner**:
 
 - **Connect my Stripe**: the steps above, from a new account. Nothing is charged until it is ready.
-- **Keep this account**: `business-payment-account-confirm`. The page warns that payments go to the bank account already connected. Payments resume at once if Stripe still charges.
+- **Keep this account**: `business-payment-account-confirm`. The page warns that payments go to the bank account already connected. Payments resume at once if Stripe still charges. It is offered only for an account whose setup was finished: an unfinished one is its first owner's to finish.
 
 Until then nobody at the place opens the former owner's dashboard, payouts or setup (409 `confirm_stripe`). Mesita staff can do either for the owner. A setup a former owner left unfinished can never become the place's account. An owner who gets the seat back finds their own account working again.
 

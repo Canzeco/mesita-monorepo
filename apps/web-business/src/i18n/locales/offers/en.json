@@ -32,6 +32,7 @@
   "loadError": "Commerce didn't load.",
   "stripeOtherMode": "Your Stripe account is a test account and can't take real payments. Connect your live account to sell offers.",
   "stripeNewOwner": "This place has a new owner. Connect your Stripe account, or keep this one if its bank account is yours.",
+  "stripeNewOwnerOnly": "This place has a new owner. Connect your Stripe account to take card payments again.",
   "stripePending": "Your new account isn't finished yet.",
   "stripePendingReady": "Your new account isn't finished yet. This one takes payments until it is.",
   "stripeChangeConfirm": "Connect another Stripe account? This one keeps taking payments until the new one is ready.",

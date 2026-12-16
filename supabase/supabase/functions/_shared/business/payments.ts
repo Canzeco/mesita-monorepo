@@ -126,7 +126,8 @@ export async function refreshAccount(admin: SupabaseClient, stripe: StripeCall, 
   if (row.livemode !== livemode) return row;
   const account = await stripe("GET", `accounts/${row.stripe_account_id}`);
   const snapshot = snapshotFromStripe(account, livemode);
-  const { error } = await admin.from("place_payment_accounts").update(snapshot).eq("place_id", row.place_id);
+  const { error } = await admin.from("place_payment_accounts").update(snapshot)
+    .eq("place_id", row.place_id).eq("stripe_account_id", row.stripe_account_id);
   if (error) throw new Error(`place_payment_accounts: ${error.message}`);
   // The database's rule on the same write (MESITA-7108): Stripe's word counts
   // once the current owner confirmed the account.

@@ -32,6 +32,7 @@
   "loadError": "Commerce no cargó.",
   "stripeOtherMode": "Tu cuenta de Stripe es de prueba y no recibe pagos reales. Conecta tu cuenta real para vender ofertas.",
   "stripeNewOwner": "Este lugar tiene un nuevo dueño. Conecta tu cuenta de Stripe, o conserva esta si su cuenta bancaria es tuya.",
+  "stripeNewOwnerOnly": "Este lugar tiene un nuevo dueño. Conecta tu cuenta de Stripe para volver a cobrar con tarjeta.",
   "stripePending": "Tu cuenta nueva aún no está terminada.",
   "stripePendingReady": "Tu cuenta nueva aún no está terminada. Esta recibe los pagos hasta entonces.",
   "stripeChangeConfirm": "¿Conectar otra cuenta de Stripe? Esta sigue recibiendo pagos hasta que la nueva esté lista.",

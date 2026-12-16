@@ -167,9 +167,10 @@ export async function readPaymentsPage(
       console.error(`[business-payments-get] refresh: ${errorMessage(err)}`);
     });
   // MESITA-7108: another account being set up. Once Stripe lets it charge it
-  // becomes the current one here (the webhook does the same), read again.
+  // becomes the current one here (the webhook does the same), so the current
+  // one is read after. With none being set up this is one indexed read.
   const pendingP = syncPendingAccount(admin, stripe, placeId, livemode);
-  const accountP = Promise.all([readCurrent(), pendingP]).then(([a, p]) => (p.promoted ? readCurrent() : a)).then((a) => {
+  const accountP = pendingP.then(readCurrent).then((a) => {
     timer.mark("stripe");
     return a;
   });

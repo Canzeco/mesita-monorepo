@@ -63,10 +63,12 @@ function fake(start: Contract, account: Account = null, accountError: { message:
             }),
           }),
           update: (patch: { charges_enabled: boolean; livemode: boolean }) => ({
-            eq: () => {
-              state.account = { charges_enabled: patch.charges_enabled, livemode: patch.livemode };
-              return Promise.resolve({ error: null });
-            },
+            eq: () => ({
+              eq: () => {
+                state.account = { charges_enabled: patch.charges_enabled, livemode: patch.livemode };
+                return Promise.resolve({ error: null });
+              },
+            }),
           }),
         };
       }

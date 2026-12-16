@@ -58,11 +58,13 @@ export function accountCopy(a: PaymentAccount): Copy {
   const unfinished = !!a.pending;
   switch (a.state) {
     case "confirm":
+      // An account the former owner never finished is theirs to finish: there
+      // is nothing to keep.
       return {
-        line: unfinished ? "offers.stripePending" : "offers.stripeNewOwner",
+        line: unfinished ? "offers.stripePending" : a.details_submitted ? "offers.stripeNewOwner" : "offers.stripeNewOwnerOnly",
         button: unfinished ? "Continue setup" : "Connect my Stripe",
         act: "replace",
-        second: { label: "Keep this account", act: "keep" },
+        second: a.details_submitted ? { label: "Keep this account", act: "keep" } : undefined,
       };
     case "none":
       // A test account once payments run live (MESITA-6246): say why it
