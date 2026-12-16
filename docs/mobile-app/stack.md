@@ -6,10 +6,10 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | --- | --- | --- |
 | Framework | Expo SDK 58, New Architecture, Hermes, React Compiler on | The current SDK and its template defaults |
 | Language | TypeScript strict, `@/*` → `shared/src/*` | Template default |
-| Routing | Expo Router: file routes in `consumer/src/app`, typed routes on | Expo's router; a wrong `href` fails to compile |
+| Routing | Expo Router: file routes in each app's `src/app` (`consumer/`, `business/`), typed routes on | Expo's router; a wrong `href` fails to compile |
 | Tab bar | Mesita's own bar (`shared/src/components/tab-bar.tsx`) on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look |
 | Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push from the right everywhere, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
-| Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and Me's layout | Expo Router's own auth pattern |
+| Who may open a screen | `Stack.Protected` guards with `redirectTo`, in each app's root layout | Expo Router's own auth pattern |
 | Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls, not drawn ones |
 | Words | `i18next` with `react-i18next`; the phone's language from `expo-localization` | Three catalogs: en, es-MX, pt-BR |
 | Sign-in | Supabase Auth: phone code, Google, and Apple through `expo-apple-authentication` | |
@@ -37,7 +37,7 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | Updates | `expo-updates` with Expo Update, runtime version by fingerprint | Same-day fixes without a store review |
 | Builds | Expo Build and Expo Submit through the `eas` CLI; development builds (`expo-dev-client`), never Expo Go | Apple Pay, maps, push and links need a real build |
 | Crash reports | `@sentry/react-native` with its Expo plugin | |
-| Lint | `expo lint` (ESLint 9 flat config) plus the app's own checks in `lint/` | Template default; Prettier is installed, not enforced |
+| Lint | ESLint 9 flat config with `eslint-config-expo`, plus the app's own checks in `lint/` | Template default; no formatter is enforced |
 | Tests | `jest-expo` for logic; Maestro flows run by Expo Workflows | Expo's documented pair |
 | Package manager | pnpm, its own install root in `apps/mobile` | The app imports nothing from outside its folder, so Metro needs no monorepo setup |
 | Minimum OS | iOS 16.4, Android 7 | SDK 58's floor |
