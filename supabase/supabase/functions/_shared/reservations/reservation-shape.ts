@@ -29,7 +29,7 @@ export type ReportedVerdict =
 export const END_REASONS = [
   // No call was made.
   "no_number", // the place has no number to call
-  "test_no_phone", // test mode rings the guest, and the account has no phone
+  "test_no_phone", // test mode, with no phone on the account and no test number saved
   "closed", // Reservations is off for the place
   // Mesita's side failed: the line, ElevenLabs, the key, a crash.
   "our_side",

@@ -8,7 +8,7 @@ The one promise of reservations: **no ticket is left hanging and nobody cancels 
 
 | Ends at once | Retries first, ends when the tries run out |
 | --- | --- |
-| no number to dial; in test mode, a guest with no phone | a call that rang out |
+| no number to dial; in test mode, no guest phone and no test number | a call that rang out |
 | Reservations switched off for the place | a call the phone provider refused to place |
 | the calling key is missing | a call answered by nobody who books (a machine, a menu, a silent line, a hold nobody came back from) |
 | the run crashed | a call Mesita could not read (no verdict) |

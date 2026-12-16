@@ -27,7 +27,7 @@ const MODE_HINT: Record<CallMode, string> = {
   number:
     "The agent calls the test number below instead of the place. No place is ever called.",
   guest:
-    "The agent calls the guest who booked instead of the place, so you can test from your own phone. No place is ever called.",
+    "The agent calls the guest who booked instead of the place, so you can test from your own phone. A guest with no phone rings the test number below. No place is ever called.",
   production: "Live: the agent calls the real place for every booking.",
 };
 
@@ -105,7 +105,7 @@ export function TestingCard({
             </ChoicePill>
           ))}
         </div>
-        {mode === "number" ? (
+        {mode !== "production" ? (
           <TextField
             className="mt-4"
             label="Test number"

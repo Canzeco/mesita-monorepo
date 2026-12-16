@@ -6,7 +6,7 @@
 //   dead end      outcome      when
 //   ────────────  ───────────  ─────────────────────────────────────────────
 //   no_number     unresolved   the place has no number we can dial
-//   test_no_phone unresolved   test mode rings the guest, who has no phone
+//   test_no_phone unresolved   test mode, with no guest phone and no test number
 //   no_line       unresolved   our calling line stayed unusable (outage clock spent)
 //   outage        unresolved   ElevenLabs stayed down (outage clock spent)
 //   no_key        unresolved   the calling key is missing

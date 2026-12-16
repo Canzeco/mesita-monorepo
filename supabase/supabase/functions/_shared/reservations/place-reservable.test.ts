@@ -2,6 +2,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   dialNumber,
+  testTarget,
   isListed,
   isReservable,
   readReservable,
@@ -54,6 +55,21 @@ Deno.test("dialNumber: ticket, then test line, then Reservations phone, then Goo
     { number: "5215512345678", via: "test mode: the guest's phone" },
   );
   assertEquals(dialNumber({ testNumber: "", testVia: "test mode: the guest's phone", place }).number, "");
+});
+
+Deno.test("test mode rings the guest, else the console's number, and never the place (MESITA-7176)", () => {
+  const place = { phone: "+528122222222" };
+  const dial = (target: "number" | "guest", number: string, guest: string | null) => {
+    const t = testTarget({ enabled: true, target, number }, guest);
+    return dialNumber({ testNumber: t.number, testVia: t.via, place }).number;
+  };
+  assertEquals(dial("guest", "+15550000000", "5215512345678"), "5215512345678");
+  assertEquals(dial("guest", "+15550000000", null), "+15550000000");
+  assertEquals(dial("guest", "+15550000000", " "), "+15550000000");
+  assertEquals(dial("number", "+15550000000", "5215512345678"), "+15550000000");
+  // Nobody to ring is an empty number, never the place's.
+  assertEquals(dial("guest", "", null), "");
+  assertEquals(testTarget({ enabled: false, target: "guest", number: "+15550000000" }, null).number, null);
 });
 
 // The engine must not decide by channel any more: a whatsapp/instagram/web
