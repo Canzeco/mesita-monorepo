@@ -2,7 +2,7 @@
 
 Mesita can send money from its own Stripe balance to a person's Mexican bank account, through **Stripe Global Payouts**. It is one system for two kinds of money: a **Refund** Mesita owes a guest, and a **referral commission**. The person needs no Stripe account: they type their bank account once, on Stripe's own form, and both kinds use it.
 
-**It is built and off.** The feature flag `global_payouts` is off, nothing in any app opens it, and no payout has ever been sent, in test or live mode. No refund or commission uses it yet: commissions are still transferred to the referrer's Stripe account ([Connecting Stripe](../referrals/connecting-stripe.md)).
+**It is built and off.** The feature flag `global_payouts` is off and no payout has ever been sent, in test or live mode. Referral commissions are paid this way and no other ([The commission](../referrals/commission.md)): while the flag is off they are recorded and kept, and Me › Referrals offers no bank form. No Refund uses it yet.
 
 ## What turns it on
 
@@ -28,7 +28,7 @@ One `payees` row per guest and Stripe mode. It keeps Stripe's id for the person,
 
 ## A payout
 
-One `payouts` row per payout, opened by a staff press of Pay and never by itself. It names what it pays (one Refund, or one or more commissions of that person) and who pressed.
+One `payouts` row per payout, opened by a staff press of Pay and never by itself. It names what it pays (one Refund, or every payable commission of that person in one currency) and who pressed.
 
 | What a screen says | When |
 | --- | --- |
@@ -43,7 +43,7 @@ One `payouts` row per payout, opened by a staff press of Pay and never by itself
 - **Returned.** A bank can send back a payout that was already Paid. It stops being Paid at once, and becomes Needs bank account or Problem.
 - **Failed, then paid again.** The failed payout is canceled at Stripe first, and only then a new one opens.
 - **Enough money.** A press is refused when the financial account is short (`not_enough_money`). Stripe also refuses to overdraw it.
-- **Pesos and dollars.** A Stripe financial account holds dollars, not pesos. The person is always paid pesos. A Refund owed in pesos keeps its exact amount and Stripe converts from dollars, at Stripe's rate and fee, which Mesita pays.
+- **Pesos and dollars.** A Stripe financial account holds dollars, not pesos. The person is always paid pesos. A Refund owed in pesos keeps its exact amount and Stripe converts from dollars, at Stripe's rate and fee, which Mesita pays. A commission owed in dollars is sent as dollars and arrives as the pesos they buy.
 - **Test and live** never meet: a row, its person and Stripe's object must all be of one mode.
 
 ## What Stripe tells Mesita
@@ -54,6 +54,6 @@ Turning the flag off stops new payouts, not those already with Stripe. Their eve
 
 ## The code
 
-`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. No admin button exists: a door that pays must check for a super admin and take the amount from its own rows, never from the screen.
+`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. No admin button exists: a door that pays must check for a super admin and take the amount from its own rows, never from the screen. For commissions that counting is `payCommissions` (`_shared/partners/commission-payout.ts`), which opens the payout through its own SQL function, `referral_payout_open`, so the commissions are linked to the payout in the same transaction.
 
 Not proven against Stripe, because Mesita is not approved yet: the whole path has run only on fakes built from Stripe's documentation. Before the flag goes on, one test-mode payout has to run end to end.

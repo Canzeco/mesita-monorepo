@@ -35,19 +35,6 @@ for (const tab of CONSUMER_TABS) {
 // One bar: the tabs are a member's (MESITA-6842, no guest mode on the phone).
 const ITEMS: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
 
-/** Screens inside a tab that own the whole frame, as on the web (its route
- *  map's `bar: false`: /pay/code and /pay/receipt). */
-const NO_BAR: Record<string, readonly string[]> = { pay: ["code", "receipt"] };
-
-type Nested = { state?: { index?: number; routes: { name: string }[] } };
-
-function hidesBar(route: { name: string } & Nested): boolean {
-  const inner = route.state;
-  if (!inner) return false;
-  const leaf = inner.routes[inner.index ?? inner.routes.length - 1]?.name;
-  return leaf !== undefined && (NO_BAR[route.name] ?? []).includes(leaf);
-}
-
 function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
   const items = ITEMS;
@@ -90,7 +77,6 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
         avatarUrl={avatarUrl}
         unseen={unseen}
         unseenSpoken={t("me.spoken.unseen", { count: unseen })}
-        hidden={hidesBar(focused as typeof focused & Nested)}
       />
     </TabBarBoundary>
   );

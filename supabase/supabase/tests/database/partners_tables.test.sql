@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(17);
+select plan(16);
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-00000a0' || p_n::text || '5685')::uuid; $$;
@@ -113,15 +113,12 @@ select throws_ok(
   '23503', null, 'a commission cannot name a code that belongs to another partner'
 );
 
--- ━━━ The paths the commission sweep embeds along (MESITA-6819, money) ━━━━━━━
--- The pending-ready read embeds partner_codes!inner(partners!inner(payouts_ready)):
--- PostgREST resolves it only along these two foreign keys. The test fake in
--- functions/_shared/partners/commission.test.ts (EMBEDS) mirrors them.
+-- ━━━ The path the checkout's code read embeds along (money) ━━━━━━━━━━━━━━━━
+-- _shared/partners/code.ts reads a code with its partner embedded
+-- (partner:partners(...)): PostgREST resolves it only along this foreign key.
 
-select fk_ok('public', 'partner_commissions', array['partner_id', 'code'], 'public', 'partner_codes', array['partner_id', 'code'],
-  'a commission points at its code (partner_id, code): the sweep reaches the partner through it');
 select fk_ok('public', 'partner_codes', 'partner_id', 'public', 'partners', 'id',
-  'a code points at its partner: the sweep reads payouts_ready through it');
+  'a code points at its partner: the checkout reads who owns it through it');
 
 select * from finish();
 rollback;

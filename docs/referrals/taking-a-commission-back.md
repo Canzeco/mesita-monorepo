@@ -1,35 +1,50 @@
 # Taking a commission back
 
-When a coded purchase is refunded or disputed, its commission comes back. A commission not yet sent is voided. One already sent is reversed on Stripe, and whatever Stripe will not reverse becomes a debt that the referrer's next commissions pay off. The code is `takeBackCommission` in `_shared/partners/commission.ts`.
+When a coded purchase is refunded or its charge is disputed, the commission comes back. Before it was paid, it shrinks or waits. After it was paid, the referrer owes the difference, and their next payout is that much smaller. No row records a debt: what a person owes is worked out from what was sent to them and what they keep.
 
 ## What triggers it
 
-- **Stripe's platform webhook** (`_shared/premier/platform-charge-events.ts`, dispatched by `platform-events.ts`) hears `charge.refunded` (full or part) and `charge.dispute.created` on a coded purchase. After the purchase row is stamped, it calls `takeBackCommission`.
+- **Stripe's platform webhook** (`_shared/premier/platform-charge-events.ts`, dispatched by `platform-events.ts`) hears a refund (`charge.refunded`, full or part) and a dispute opened or closed on a coded purchase. After the purchase row is stamped it calls `chargeChanged`, which throws on a failure so Stripe delivers the event again.
 - **Mesita's own refunds** (`refundRow` in `_shared/places/place-create-refunds.ts`, for a plan that could not start) go the same way.
+- **Every press of Pay** reads the charge of each commission it is about to pay again, so a refund or a dispute whose event was lost is seen before any money moves. **The cron** reads again the commissions that are not final yet or are disputed ([The commission](commission.md)).
 - A purchase with no code touches no referral row.
 
-## The steps
+Each of them stores what Stripe says now, so the same event twice, or two out of order, end the same.
 
-- **Not yet sent.** A `pending` commission becomes `void` and is never sent.
-- **Already transferred.** The amount to take back (`taken_back_cents`) is the whole commission for a full refund or a dispute, and 50% of the refunded part, rounded half up, for a part refund. The transfer's `amount_reversed` is read from Stripe first, then a transfer reversal is made for the rest (`reversed_cents`).
-- **Recorded first.** The amount due back is written to the row before its lease is asked for. So a refund or dispute that finds the row busy still leaves its claim on the row: the cron finishes it, and a `pending` row carrying a take-back reads `void` and is never sent.
-- **A part refund** leaves the row `transferred`, with its taken-back amount.
+## A refund
 
-## When Stripe refuses
+`taken_back_cents` rises to what the refund takes: the whole commission for a full refund, and 50% of the refunded part, rounded half up, for a part refund (`refundTakeBackCents`). It never goes down, and never above the commission. What the referrer keeps is `commission_cents` less `taken_back_cents`.
 
-- **Owed back.** What Stripe refuses for lack of balance, or what was never transferred, is recorded as `owed_back_cents`. A fully taken-back row reads `reversed` or `owed_back`, with `reversed_at` written once, when it first settles.
-- **Only balance refusals count.** Only Stripe's balance codes make a debt (`balance_insufficient`, `insufficient_funds`; `BALANCE_REFUSAL_CODES`). Any other answer is never the referrer's debt. A 4xx with another code (a request Stripe will not take) is logged at error level as `reversal_rejected` with its code. That, a 5xx, a 429 or a network failure leaves the take-back unsettled, and the cron retries it on every pass.
-- **How old it is.** The row keeps `take_back_open_since`, set by a trigger once when a take-back opens on a `transferred`, `reversed` or `owed_back` row, kept through every retry, and cleared when it settles. The age is read from it, never from `updated_at`, which every 5-minute retry rewrites.
-- **Stuck.** A take-back unsettled for more than 24 hours is listed by the nightly money check in Admin › Money issues (`partner_take_back_stuck`: the referrer, the code, the currency, the cents still due back and the transfer) for Pato to read Stripe's answer. It leaves the list once it settles.
+- **Before the payout** the commission is simply smaller. With nothing left it reads Void.
+- **After the payout** the payout sent more than the referrer keeps. The difference is owed back.
 
-## Netting a debt
+## A dispute
 
-Before the next commission's transfer, `sendCommission` takes what the referrer owes, in the same currency, off it through the SQL function `partner_commission_net`. The debt row's `recovered_cents` rises, and the new row's `netted_cents` and `netted_from` say where the money went. `partner_commission_unnet` undoes a netting whose transfer then failed.
+The disputes of the charge are always read from Stripe's list, and an inquiry counts as a dispute.
 
-- A negative amount is never transferred. A commission the debt uses up reads `transferred` with no transfer.
-- Both SQL functions run only as `service_role`, and a CHECK keeps taken back, reversed, owed and recovered consistent.
-- A debt is never netted against a commission in another currency. When all of a referrer's later commissions are in another currency, the nightly money check lists the debt in Admin › Money issues (`partner_debt_other_currency`).
+- **Open.** `disputed_at` is set. A commission not sent yet reads On hold and is not paid. One already sent counts as owed back while the dispute is open.
+- **Lost.** The whole commission is taken back, like a full refund.
+- **Won.** `disputed_at` is cleared and the commission counts again, with nothing to send by hand: if it had come off a later payout, the next one is that much larger.
+- **An event that arrives before Stripe lists the dispute** throws, so Stripe delivers it again.
 
-## A won dispute
+## What is owed back
 
-`charge.dispute.closed` with the dispute won logs one line for Pato and sends nothing again. It reaches Mesita only once that event is on the platform endpoint's Stripe subscription.
+`referral_ledger`, one SQL function, counts it per person, currency and Stripe mode:
+
+- **Sent** is the sum of that person's payouts that are being sent or reached the bank.
+- **Kept of sent** is what the person keeps of the commissions those payouts paid.
+- **Owed back** (`debt_cents`) is sent less kept of sent.
+- **The next payout** is what is payable less what is owed back, never below zero.
+
+Example: a payout sent 17000 for two commissions. A refund then takes 2000 from one. 2000 is owed back. The next commission of 5000 becomes payable, and the next payout sends 3000.
+
+- When what is owed back takes all of it, nothing is sent (`nothing_ready`) and the debt stays for the following payout.
+- A payout that was returned or canceled sent nothing, so it counts in neither number.
+- A debt is never taken from a commission in another currency.
+
+## What needs a person
+
+The nightly money check lists two cases in Admin › Money issues, each with the referrer, the currency and the amount:
+
+- `partner_debt_other_currency`: a referrer owes back in one currency, and everything still to be paid to them is in another.
+- `partner_commission_held`: money Mesita owes a referrer that no press of Pay can send, because the difference has no commission left to carry it. It happens when a dispute came off a payout and was then won, with nothing new earned since.

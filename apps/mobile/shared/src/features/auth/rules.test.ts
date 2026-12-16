@@ -113,7 +113,7 @@ describe("links", () => {
     ["https://mesita.ai/place/google/abc123", "/search?gid=abc123"],
     ["https://mesita.ai/reservation/9", "/reservations/9"],
     ["https://mesita.ai/reservation/9/reschedule", "/reservations/9/reschedule"],
-    ["https://mesita.ai/pay/receipt/pay_1", "/pay/receipt?id=pay_1"],
+    ["https://mesita.ai/pay/receipt/pay_1", "/tickets/receipt?id=pay_1"],
     ["https://mesita.ai/pay/place/9", "/pay/code?placeId=9"],
     ["https://mesita.ai/pay/bill/bill_1", "/pay/code?billId=bill_1"],
     // The web's new addresses (MESITA-5438) open what their old twins opened.
@@ -122,13 +122,13 @@ describe("links", () => {
     ["https://mesita.ai/wallet/pay?from=9&place=9", "/pay/code?placeId=9"],
     ["https://mesita.ai/wallet/pay", "/pay/code"],
     ["https://mesita.ai/wallet/bill/bill_1", "/pay/code?billId=bill_1"],
-    ["https://mesita.ai/wallet/receipt/pay_1?checkout=s", "/pay/receipt?id=pay_1&checkout=s"],
+    ["https://mesita.ai/wallet/receipt/pay_1?checkout=s", "/tickets/receipt?id=pay_1&checkout=s"],
     ["https://mesita.ai/reservations/upcoming", "/me/reservations"],
     ["https://mesita.ai/reservations/past", "/me/reservations"],
     ["https://mesita.ai/reservations/calendar", "/me/integrations"],
     ["https://mesita.ai/reservations/9", "/reservations/9"],
     ["https://mesita.ai/me/settings/integrations", "/me/integrations"],
-    ["https://mesita.ai/me/tickets/visits", "/me/tickets?tab=visits"],
+    ["https://mesita.ai/me/tickets/visits", "/tickets?tab=visits"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
@@ -141,7 +141,7 @@ describe("links", () => {
     ["https://mesita.ai/pay/tab/bill_1", "/pay/code?billId=bill_1"],
     ["https://mesita.ai/pay/join/tok", "/pay"],
     [`https://mesita.ai/pay/${UUID}`, `/pay/code?placeId=${UUID}`],
-    [`https://mesita.ai/pay?payment=${UUID}`, `/pay/receipt?id=${UUID}`],
+    [`https://mesita.ai/pay?payment=${UUID}`, `/tickets/receipt?id=${UUID}`],
     [`https://mesita.ai/pay?tab=${UUID}`, `/pay/code?billId=${UUID}`],
     [`https://mesita.ai/pay?place=${UUID}`, `/pay/code?placeId=${UUID}`],
     ["https://mesita.ai/pay/ticket/1", "/pay"],
@@ -153,9 +153,9 @@ describe("links", () => {
     [`https://mesita.ai/wallet?place=${UUID}`, `/wallet/place/${UUID}`],
     ["https://mesita.ai/wallet?gift=abc_1", "/pay/gift/abc_1"],
     ["https://mesita.ai/wallet/buy", "/pay?tab=prepay"],
-    ["https://mesita.ai/wallet/methods", "/me/card"],
-    ["https://mesita.ai/wallet/cards/new", "/me/add-card"],
-    ["https://mesita.ai/wallet/cards/card_1", "/me/saved-card?id=card_1"],
+    ["https://mesita.ai/wallet/methods", "/pay/methods"],
+    ["https://mesita.ai/wallet/cards/new", "/pay/add-card"],
+    ["https://mesita.ai/wallet/cards/card_1", "/pay/saved-card?id=card_1"],
     ["https://mesita.ai/wallet/balance/1", "/pay"],
     ["https://mesita.ai/wallet/gift", "/pay"],
     ["https://mesita.ai/wallet/redeem", "/pay"],
@@ -215,13 +215,13 @@ describe("links", () => {
     ["https://mesita.ai/me/reservations/past", "/me/reservations"],
     ["https://mesita.ai/me/reservations/calendar", "/me/integrations"],
     ["https://mesita.ai/me/integrations/calendar", "/me/integrations"],
-    ["https://mesita.ai/me/tickets/visit/v1", "/me/visit?id=v1"],
-    ["https://mesita.ai/me/tickets/gift/g1", "/me/gift?id=g1"],
-    ["https://mesita.ai/me/tickets/credit/p1/e1", "/me/credit?placeId=p1&entry=e1"],
+    ["https://mesita.ai/me/tickets/visit/v1", "/tickets/visit?id=v1"],
+    ["https://mesita.ai/me/tickets/gift/g1", "/tickets/gift?id=g1"],
+    ["https://mesita.ai/me/tickets/credit/p1/e1", "/tickets/credit?placeId=p1&entry=e1"],
     ["https://mesita.ai/me/passport", "/me/profile"],
-    ["https://mesita.ai/me/tickets/refunds", "/me/tickets"],
-    ["https://mesita.ai/me/settings/refunds", "/me/tickets"],
-    ["mesita://me/refunds", "/me/tickets"],
+    ["https://mesita.ai/me/tickets/refunds", "/tickets"],
+    ["https://mesita.ai/me/settings/refunds", "/tickets"],
+    ["mesita://me/refunds", "/tickets"],
     ["mesita://open?page=https://evil.test", "/"],
     ["mesita://no/such/page", "/"],
     ["/no/such/page", "/"],
@@ -233,14 +233,14 @@ describe("links", () => {
     expect(path("https://mesita.ai/sign?next=%2Fwallet%2Freceipt%2Fpay_1")).toEqual({
       kind: "path",
       path: "/sign-in",
-      remember: "/pay/receipt?id=pay_1",
+      remember: "/tickets/receipt?id=pay_1",
     });
     for (const next of ["//evil.test", "https://evil.test", "mesita://gate/update"]) {
       expect(path(`https://mesita.ai/sign?next=${encodeURIComponent(next)}`)).toEqual({ kind: "path", path: "/sign-in" });
     }
   });
   test("a captured id is encoded exactly once", () => {
-    expect(path("https://mesita.ai/pay/receipt/pay%201")).toEqual({ kind: "path", path: "/pay/receipt?id=pay%201" });
+    expect(path("https://mesita.ai/pay/receipt/pay%201")).toEqual({ kind: "path", path: "/tickets/receipt?id=pay%201" });
     expect(path("https://mesita.ai/wallet/bill/a%2Fb")).toEqual({ kind: "path", path: "/pay/code?billId=a%2Fb" });
     expect(path("https://mesita.ai/g/t%C3%A9")).toEqual({ kind: "path", path: "/pay/gift/t%C3%A9" });
     expect(path("https://mesita.ai/g/a%3Fb")).toEqual({ kind: "path", path: "/pay/gift/a%3Fb" });
@@ -281,25 +281,26 @@ describe("links", () => {
   test.each([
     ["https://mesita.ai/place/pinto", "/place/pinto"],
     ["https://mesita.ai/place/pinto?s=abc", "/place/pinto?s=abc"],
-    ["https://mesita.ai/me/tickets", "/me/tickets"],
-    ["https://mesita.ai/me/tickets/visits/v1", "/me/visit?id=v1"],
-    ["https://mesita.ai/me/tickets/gifts/g1", "/me/gift?id=g1"],
-    ["https://mesita.ai/me/tickets/credits/p1/e1", "/me/credit?placeId=p1&entry=e1"],
+    ["https://mesita.ai/me/tickets", "/tickets"],
+    ["https://mesita.ai/me/tickets/visits/v1", "/tickets/visit?id=v1"],
+    ["https://mesita.ai/me/tickets/gifts/g1", "/tickets/gift?id=g1"],
+    ["https://mesita.ai/me/tickets/credits/p1/e1", "/tickets/credit?placeId=p1&entry=e1"],
     ["https://mesita.ai/me/partners", "/me/partners"],
     ["https://mesita.ai/me/referrals", "/me/partners"],
   ])("the app link %s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
-  test("a ticket's app link needs the signed-in guest: Me's guard, and the return kept", () => {
-    expect(ME_PAGES).toEqual(expect.arrayContaining(["tickets", "visit", "gift", "credit", "partners"]));
+  test("a ticket's app link needs the signed-in guest, and the return kept", () => {
+    expect(ME_PAGES).toContain("partners");
+    expect(ROUTE_GROUPS.member).toEqual(expect.arrayContaining(["pay", "tickets"]));
     expect(ROUTE_GROUPS.signedOut).toEqual(["sign-in"]);
     expect(ROUTE_GROUPS.member).toContain("(tabs)");
     jest.resetModules();
     const target: typeof import("./target") = jest.requireActual("./target");
     target.settleTarget(false);
-    target.rememberTarget("/me/visit?id=v1");
+    target.rememberTarget("/tickets/visit?id=v1");
     expect(target.takeTarget("open", false)).toBeNull();
-    expect(target.takeTarget("open", true)).toBe("/me/visit?id=v1");
+    expect(target.takeTarget("open", true)).toBe("/tickets/visit?id=v1");
   });
   test.each([
     "https://mesita.ai/no/such/page",

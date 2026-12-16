@@ -44,7 +44,7 @@ export function DetailSheet({
   // A field inside (Report guest, MESITA-7148) stays above the keyboard.
   const keyboard = useKeyboardHeight();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.page, { paddingBottom: keyboard }]}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: (keyboard ? 0 : insets.bottom) + space.lg }]} accessibilityViewIsModal accessibilityLabel={title}>

@@ -11,7 +11,8 @@ A screen-fixed dashed ring sits centred on the cross, its diameter 0.9 of the sm
 - **Pins** are the top places ("Most pins shown"), each with a card in the rail. Swiping the rail selects the pin.
 - **Dots** are the ranked places after the pins, up to "Most marks shown" in all: no label, no tap, never in the rail. They tell the guest more places sit there; zooming in reloads a smaller ring, and its top places become pins.
 - A dot that is also the place the guest just picked in the bar is dropped: that place is card one and a pin.
-- **Colours** (the app theme): plain pins and dots are near-black (`mapPin`), Premier pins and dots yellow-orange (`mapPremier`), all ringed white; Premier marks are larger and stack above plain ones. The selected pin is purple (`mapSelected`); the guest's own position is blue (`mapYou`).
+- **Colours**, three at most (Pato, MESITA-7136), all ringed white: **red** (`mapOffer`) for a place that is Premier or sells credits, **black** (`mapPin`) for every other place, **blue** (`mapYou`) for the guest's own position. Red marks stack above black ones. The selected pin keeps its colour and grows. A dot carries no offers, so only Premier reddens it.
+- **The card's Reserve and Discounts are black** on the map, on the phone and mesita.ai alike. Home's cards and the place page keep red and green.
 - Place names show on pins from zoom 14 (`PIN_NAME_MIN_ZOOM`).
 
 ## The header

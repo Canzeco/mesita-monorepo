@@ -61,14 +61,9 @@
 //                     payments settle as on the current account; its
 //                     account.updated makes a pending account that can charge
 //                     the current one, and does nothing for an archived one
-//   a partner         (MESITA-5722) an account in partners, not in
-//                     place_payment_accounts: account.updated re-reads it
-//                     from Stripe and sets payouts_ready (partnerEvent);
-//                     every other type is ignored partner_account
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
-import { applyPartnerAccountUpdate, partnerByAccount, type PartnerRow } from "../partners/connect.ts";
 import { CONNECT_EVENT_TYPES, type ConnectEvent, type EventAnswer, type EventDeps, failed, ignored } from "./connect-event-shape.ts";
 import { duplicateVerdict, inProgress } from "./connect-event-replay.ts";
 import { dispatch } from "./connect-event-dispatch.ts";
@@ -114,7 +109,10 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
       console.error("[connect-events] other_account", tag, errorMessage(err));
       return failed(event, "other_account", errorMessage(err));
     }
-    if (!other) return await partnerEvent(deps, event, tag);
+    if (!other) {
+      console.log("[connect-events] unknown_account", tag);
+      return ignored("unknown_account");
+    }
     place = { place_id: other.place_id, last_event_created: null };
   }
 
@@ -185,39 +183,6 @@ async function otherAccountUpdated(deps: EventDeps, other: OtherAccountRow, tag:
       .catch((err) => console.error("[connect-events] express_domains_failed", JSON.stringify({ place_id: other.place_id, error: String(err).slice(0, 200) })));
   }
   return { status: 200, body: { ok: true, place_id: other.place_id, outcome: promoted ? "account_promoted" : "account_pending" } };
-}
-
-/** An event for an account that is no place's (MESITA-5722): a partner's
- *  account (partners.stripe_account_id) takes account.updated only, which
- *  re-reads the account from Stripe and sets payouts_ready
- *  (partners/connect.ts). It needs no replay guard: the work is a fresh read
- *  of Stripe's state, so a repeat or a late delivery writes the truth again.
- *  Any other event for a partner's account is acknowledged and ignored; an
- *  account that is neither is unknown_account, as before. */
-async function partnerEvent(deps: EventDeps, event: ConnectEvent, tag: string): Promise<EventAnswer> {
-  let partner: PartnerRow | null;
-  try {
-    partner = await partnerByAccount(deps.admin, event.account as string);
-  } catch (err) {
-    console.error("[connect-events] partner_read", tag, errorMessage(err));
-    return failed(event, "partner_read", errorMessage(err));
-  }
-  if (!partner) {
-    console.log("[connect-events] unknown_account", tag);
-    return ignored("unknown_account");
-  }
-  if (event.type !== "account.updated") {
-    console.log("[connect-events] partner_unhandled", tag);
-    return ignored("partner_account");
-  }
-  try {
-    const { payouts_ready } = await applyPartnerAccountUpdate(deps.admin, deps.stripe, partner);
-    console.log("[connect-events] partner_account_updated", tag, JSON.stringify({ partner_id: partner.id, payouts_ready }));
-    return { status: 200, body: { ok: true, partner_id: partner.id, outcome: "partner_account_updated", payouts_ready } };
-  } catch (err) {
-    console.error("[connect-events] partner_update_failed", tag, errorMessage(err));
-    return failed(event, "partner_update_failed", errorMessage(err));
-  }
 }
 
 async function forget(admin: SupabaseClient, eventId: string): Promise<void> {

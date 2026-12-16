@@ -31,9 +31,10 @@ import {
   type AdminPartner,
   type AdminPartnerCode,
   type CurrencyTotals,
+  type PartnerMoney,
   type PartnersData,
 } from "./actions";
-import { CODE_LABEL, commissionStatus, PURCHASE_LABEL, STRIPE_LABEL, withCodeDeactivated } from "./partners";
+import { bankLabel, CODE_LABEL, commissionState, moneyLines, PURCHASE_LABEL, withCodeDeactivated } from "./partners";
 
 function Totals({ totals }: { totals: CurrencyTotals[] }) {
   if (totals.length === 0) return <span className="text-muted-foreground">No purchases yet</span>;
@@ -42,6 +43,21 @@ function Totals({ totals }: { totals: CurrencyTotals[] }) {
       {totals.map((t) => (
         <span key={t.currency} className="tabular-nums">
           {money(t.paid_cents, t.currency)} paid · {money(t.commission_cents, t.currency)} commission
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Where the partner's commissions stand, one line per currency. */
+function Money({ money: byCurrency }: { money: PartnerMoney[] }) {
+  const rows = byCurrency.map((m) => ({ currency: m.currency, lines: moneyLines(m) })).filter((r) => r.lines.length > 0);
+  if (rows.length === 0) return null;
+  return (
+    <span className="text-muted-foreground flex flex-col gap-0.5 text-sm" data-admin-partner-money>
+      {rows.map((r) => (
+        <span key={r.currency} className="tabular-nums">
+          {r.lines.map((l) => `${money(l.cents, r.currency)} ${l.label}`).join(" · ")}
         </span>
       ))}
     </span>
@@ -88,7 +104,7 @@ function Commissions({ p }: { p: AdminPartner }) {
           at 375 px (MESITA-5751). From sm: the table. */}
       <ul className="flex flex-col sm:hidden">
         {rows.map((r) => {
-          const s = commissionStatus(r.status);
+          const s = commissionState(r.state);
           return (
             <li key={r.id} className="border-border flex flex-col gap-1.5 border-t py-3 first:border-t-0 first:pt-0">
               <div className="flex items-start justify-between gap-3">
@@ -105,7 +121,7 @@ function Commissions({ p }: { p: AdminPartner }) {
                 </span>
                 <Chip tone={s.tone}>
                   {s.label}
-                  {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
+                  {r.state === "paid" && r.paid_at ? ` ${formatShortDate(r.paid_at)}` : ""}
                 </Chip>
               </div>
             </li>
@@ -120,12 +136,12 @@ function Commissions({ p }: { p: AdminPartner }) {
               <Th>Bought</Th>
               <Th numeric>Paid</Th>
               <Th numeric>Commission</Th>
-              <Th>Transfer</Th>
+              <Th>Stands</Th>
             </Tr>
           </THead>
           <TBody>
             {rows.map((r) => {
-              const s = commissionStatus(r.status);
+              const s = commissionState(r.state);
               return (
                 <Tr key={r.id}>
                   <Td className="whitespace-nowrap">{formatShortDate(r.created_at)}</Td>
@@ -137,7 +153,7 @@ function Commissions({ p }: { p: AdminPartner }) {
                   <Td className="whitespace-nowrap">
                     <Chip tone={s.tone}>
                       {s.label}
-                      {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
+                      {r.state === "paid" && r.paid_at ? ` ${formatShortDate(r.paid_at)}` : ""}
                     </Chip>
                   </Td>
                 </Tr>
@@ -152,13 +168,13 @@ function Commissions({ p }: { p: AdminPartner }) {
 
 function PartnerRow({ p, onDeactivate }: { p: AdminPartner; onDeactivate: (c: AdminPartnerCode) => void }) {
   const [open, setOpen] = useState(false);
-  const stripe = STRIPE_LABEL[p.stripe_status];
+  const bank = bankLabel(p.bank_ready);
   const panelId = `partner-${p.id}-commissions`;
   return (
     <li className="border-border flex flex-col gap-3 border-t py-4 first:border-t-0 first:pt-0" data-admin-partner>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-sm font-semibold break-words">{p.name}</span>
-        <Chip tone={stripe.tone}>{stripe.label}</Chip>
+        <Chip tone={bank.tone}>{bank.label}</Chip>
         {p.deactivated_at ? <Chip tone="danger">Left the program</Chip> : null}
       </div>
       {p.codes.length === 0 ? (
@@ -174,6 +190,7 @@ function PartnerRow({ p, onDeactivate }: { p: AdminPartner; onDeactivate: (c: Ad
         <span className="text-muted-foreground shrink-0">{formatCountOf(p.purchases, "purchase", "purchases")}</span>
         <Totals totals={p.totals} />
       </div>
+      <Money money={p.money ?? []} />
       <Button tone="secondary" size="sm" className="w-fit" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
         {open ? "Hide commissions" : "Show commissions"}
       </Button>
@@ -243,7 +260,7 @@ export function PartnersClient({ initial, loadError }: { initial: PartnersData |
         open={target !== null}
         danger
         title={target ? `Deactivate ${target.code}?` : "Deactivate this code?"}
-        body="From now on the checkout answers that this code doesn't exist, so no new purchase can use it. Commissions already earned stay. The code never turns back on; the partner can make a new one."
+        body="From now on the checkout answers that this code doesn't exist, so no new purchase can use it. Commissions already earned stay owed. The code never turns back on; the partner can make a new one."
         confirmLabel="Deactivate"
         onConfirm={confirmDeactivate}
         onCancel={() => setTarget(null)}

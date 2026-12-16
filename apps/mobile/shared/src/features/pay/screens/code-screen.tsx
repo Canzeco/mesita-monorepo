@@ -313,7 +313,7 @@ export function CodeScreen({
   const receiptId = phase === "paid" ? (bill?.attemptId ?? null) : null;
   const opened = useRef(false);
   const firstState = useRef<string | null>(null);
-  const openReceipt = useCallback((id: string) => router.replace({ pathname: "/me/visit", params: { id } }), [router]);
+  const openReceipt = useCallback((id: string) => router.replace({ pathname: "/tickets/visit", params: { id } }), [router]);
   useEffect(() => {
     if (bill) firstState.current ??= bill.state;
   }, [bill]);

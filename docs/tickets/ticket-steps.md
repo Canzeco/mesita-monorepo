@@ -16,15 +16,15 @@ Every time on the phone goes through `lib/clock.ts`: "8:30 PM" in English, "8:30
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Gifts** (no All, no Reservations). Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
+- **Tickets** (`/tickets`, its own page over the tab bar, opened from Pay, Me or a push, `features/settings/screens/tickets-screen.tsx`) has the filters **Vouchers · Bids · Visits · Gifts** (no All, no Reservations). Bids shows only while the `bids` flag is on. Vouchers opens first, and a link can pick a filter with `?tab=`; a `?tab=bids` link while the flag is off opens Vouchers. Every filter lists the same row (`ticket-rows.ts`, drawn by `components/ticket-list.tsx`): the place's photo, what it is, the place and one fact, the signed amount over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
 - **Me › Reservations** (`/me/reservations`, `features/settings/screens/reservations-screen.tsx`) is its own page, apart from Tickets. It uses Tickets' rows, the day where the amount sits and the time beside the place: tables still under way under **Now**, the soonest first, the rest under **Earlier**. Empty, it shows the calendar icon, one line and Find a place. Me's Reservations tile opens it, as do `/me/bookings`, `/reservations` and the old web links (`/reservations/upcoming`, `/reservations/past`, `/me/reservations/past`, `/saved/reservations`, `/saved?tab=reservations`). Each row opens `/reservations/<id>`.
 - **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`. Reservations come from `consumer-reservations-list`, the newest 100 ahead and the newest 100 past; when either comes back full a line on Me › Reservations says so.
-- **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
+- **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/tickets/receipt`).
 - **One purchase, one ticket.** A voucher's row opens its ticket at every step, also while the card is still going through or after it failed.
 - **Empty tabs** show their icon, one line and the one action that fills them.
 - **When the field is missing.** The server sends `ticket_status` where it can. When an answer has none, the catalog's mappers read the stored column instead (`pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status`, `reservations.status`, `wallet_bids.status`).
 
-## Visit (`/me/visit?id=`)
+## Visit (`/tickets/visit?id=`)
 
 A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The bill's handshake step is `tab.state` (open, sent, accepted, confirming, declined, paid, cancelled, expired). That is a step, not a status: the catalog folds open, sent, accepted and declined into one **In progress**. The flow itself: [Pay bill](../pay-bill/README.md).
 
@@ -38,7 +38,7 @@ The row adds one quiet line the status does not say: "Waiting for the bill." on 
 
 No bill earns credit back: cashback is off, and the visit page draws no cashback panel. The server still sends `prepay_tip`, what a voucher would have saved (`_shared/bills/prepay-tip.ts`); the ticket does not draw it.
 
-## Voucher (`/me/credit?placeId=&entry=`)
+## Voucher (`/tickets/credit?placeId=&entry=`)
 
 A voucher is credit bought ahead with `consumer-voucher-buy` ([Vouchers](../vouchers/README.md)). One purchase is one ticket (`features/settings/credit.ts`): `entry` names any line of it (the paid part, its bonus, its refund) or the purchase itself, and all of them open the same page. A link that names `<kind>.<ms>` still opens, the biggest amount winning a tie. A wallet line that no purchase made (old cashback, a grant) opens a plain page with its type and date; one that belongs to a gift forwards to the gift's ticket.
 
@@ -49,7 +49,7 @@ A voucher is credit bought ahead with `consumer-voucher-buy` ([Vouchers](../vouc
 - **Under the card:** the two legal lines from `checkout_copy` on a bought voucher, and the purchase number.
 - **Buttons:** Done while the bank confirms; Try again after a failure; **Pay Bill** when there is credit to spend and **Gift credits** when the guest may send; Get help on a dispute; Buy again on a refund.
 
-## Gift (`/me/gift?id=`)
+## Gift (`/tickets/gift?id=`)
 
 A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from the wallet read's `gifts`; `giftView` in `features/settings/gift.ts` writes the page from where the guest stands, the sender or the friend.
 
@@ -63,6 +63,6 @@ The card's large value is the table's time, its line is the note, its facts are 
 
 Two moves come only from the clock: a pending table whose time came reads Expired, unless an open counter-offer still waits until its deadline; a confirmed table reads Completed four hours after its time.
 
-## Bid (`/me/bid`)
+## Bid (`/tickets/bid`)
 
 A bid is a guest's offer of cash for credit, sent to the places they picked. Its statuses: [The bid ticket](../bids/ticket.md); what the page shows and its buttons: [Bid Credits on the phone](../bids/mobile-app.md).
