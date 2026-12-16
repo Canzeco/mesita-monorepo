@@ -207,6 +207,7 @@
       "pending": "{{amount}} pendente"
     },
     "tile": {
+      "gift": "Envie créditos a um amigo",
       "pay": "Dinheiro, cartão ou créditos",
       "prepay": "Faça Prepay e ganhe um bônus",
       "seeBill": "Ver sua conta"

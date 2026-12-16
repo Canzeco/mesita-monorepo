@@ -152,8 +152,8 @@ export function creditsFrom(answer: WalletRead): Credit[] {
 /** Pay's credit rows and whether a purchase is still being confirmed
  *  (`settling`, the web's WalletSection line). Only the cards that show, in
  *  the web's order (shownBalances, MESITA-6292). */
-export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean } {
-  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true };
+export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
+  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
 }
 
 // ── Pay's Payment Method card (MESITA-6212, the web's PayMethodCard) ────────

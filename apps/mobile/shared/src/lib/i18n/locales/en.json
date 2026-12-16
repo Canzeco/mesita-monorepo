@@ -207,6 +207,7 @@
       "pending": "{{amount}} pending"
     },
     "tile": {
+      "gift": "Send credits to a friend",
       "pay": "Cash, card, or credits",
       "prepay": "Prepay to get a bonus",
       "seeBill": "See your bill"

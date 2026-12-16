@@ -121,6 +121,10 @@ export const colors = {
   bidWash: "#C7DBFF",
   bidInk: "#1E3A8A",
   bidInkSoft: "#2C4A9A",
+  // Gift Credits (MESITA-7151): lilac, the same light family.
+  giftWash: "#E2D4FB",
+  giftInk: "#43217A",
+  giftInkSoft: "#5B3A94",
   bidDeep: "#1d4ed8",
   /** Pay tab K7 (MESITA-6983): the rose Pay Bill tile and its line. */
   billWash: "#F9C9DA",
