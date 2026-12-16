@@ -55,14 +55,14 @@ function Actions({ r, act }: { r: PayoutItem; act: Act }) {
       ) : null}
       {r.can.includes("pay") ? (
         <Button
-          tone={r.section === "ready" ? "primary" : "secondary"}
+          tone={r.stands === "ready" ? "primary" : "secondary"}
           size="sm"
           disabled={!!act.closed}
           title={act.closed ?? undefined}
           onClick={() => act.pay([r])}
-          aria-label={`${r.section === "ready" ? "Pay" : "Try again to pay"} ${r.name}`}
+          aria-label={`${r.stands === "ready" ? "Pay" : "Try again to pay"} ${r.name}`}
         >
-          {r.section === "ready" ? "Pay" : "Try again"}
+          {r.stands === "ready" ? "Pay" : "Try again"}
         </Button>
       ) : null}
     </span>
@@ -255,7 +255,7 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
   const balance = data.money.open ? data.money.available_usd_cents : null;
   const short = shortWords(data);
   const act: Act = { closed, pay: setToPay, cancel: setToCancel };
-  const ready = data.rows.filter((r) => r.section === "ready");
+  const ready = data.rows.filter((r) => r.stands === "ready");
   const chosen = ready.filter((r) => picked.has(r.key));
   const onPick = (keys: string[], on: boolean) =>
     setPicked((was) => {
@@ -298,7 +298,7 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
         {ready.length === 0 ? <EmptyState>Nobody is ready to be paid.</EmptyState> : <Rows rows={ready} act={act} picked={picked} onPick={onPick} />}
       </SectionCard>
       {ORDER.map((section) => {
-        const rows = data.rows.filter((r) => r.section === section);
+        const rows = data.rows.filter((r) => r.stands === section);
         if (rows.length === 0) return null;
         const more = section === "paid" && data.paid_count > rows.length ? `The last ${rows.length} of ${data.paid_count}` : undefined;
         return (

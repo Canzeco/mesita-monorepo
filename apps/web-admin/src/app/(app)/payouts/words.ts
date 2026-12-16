@@ -66,11 +66,11 @@ export function rowNote(r: PayoutItem): string {
     case "waits_for_payout":
       return "Waits for the payment in Problems";
   }
-  if (r.section === "clearing") return r.at ? `Clears ${formatUtcDay(r.at)}` : "No date yet";
-  if (r.section === "on_its_way") return r.at ? `Sent ${formatShortDate(r.at)}` : "";
-  if (r.section === "paid") return r.at ? formatShortDate(r.at) : "";
-  if (r.section === "problem") return `${failure(r.why)}.`;
-  if (r.section === "needs_bank" && r.why) return `${failure(r.why)}. They add another one.`;
+  if (r.stands === "clearing") return r.at ? `Clears ${formatUtcDay(r.at)}` : "No date yet";
+  if (r.stands === "on_its_way") return r.at ? `Sent ${formatShortDate(r.at)}` : "";
+  if (r.stands === "paid") return r.at ? formatShortDate(r.at) : "";
+  if (r.stands === "problem") return `${failure(r.why)}.`;
+  if (r.stands === "needs_bank" && r.why) return `${failure(r.why)}. They add another one.`;
   if (r.owed_back_cents > 0) return `${money(r.owed_back_cents, r.currency)} they owe back is taken off`;
   return "";
 }

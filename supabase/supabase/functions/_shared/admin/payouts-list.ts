@@ -218,7 +218,7 @@ export type ReadyTotal = { currency: string; people: number; cents: number };
 
 /** What is ready, per currency. Pure. */
 export function readyTotals(rows: PayoutListRow[]): ReadyTotal[] {
-  return [...Map.groupBy(rows.filter((r) => r.section === "ready"), (r) => r.currency)]
+  return [...Map.groupBy(rows.filter((r) => r.stands === "ready"), (r) => r.currency)]
     .map(([currency, mine]) => ({ currency, people: new Set(mine.map((r) => r.consumer_id)).size, cents: mine.reduce((t, r) => t + r.amount_cents, 0) }))
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }
@@ -310,13 +310,13 @@ const PAID_SHOWN = 100;
 export function sortRows(rows: PayoutListRow[]): PayoutListRow[] {
   const words = (r: PayoutListRow) => `${r.account ? `${r.account.ended_at}${r.account.id}` : ""}`;
   return [...rows].sort((a, b) => {
-    const section = SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section);
+    const section = SECTIONS.indexOf(a.stands) - SECTIONS.indexOf(b.stands);
     if (section) return section;
-    if (a.section === "paid") return (b.at ?? "").localeCompare(a.at ?? "") || a.key.localeCompare(b.key);
+    if (a.stands === "paid") return (b.at ?? "").localeCompare(a.at ?? "") || a.key.localeCompare(b.key);
     const account = words(b).localeCompare(words(a));
     if (account) return account;
-    if (a.section === "clearing") return (a.at ?? "9").localeCompare(b.at ?? "9") || a.key.localeCompare(b.key);
-    if (a.section === "on_its_way" || a.section === "problem") return (b.at ?? "").localeCompare(a.at ?? "") || a.key.localeCompare(b.key);
+    if (a.stands === "clearing") return (a.at ?? "9").localeCompare(b.at ?? "9") || a.key.localeCompare(b.key);
+    if (a.stands === "on_its_way" || a.stands === "problem") return (b.at ?? "").localeCompare(a.at ?? "") || a.key.localeCompare(b.key);
     return a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
   });
 }
@@ -344,7 +344,7 @@ export async function listPayouts(deps: CommissionPayoutDeps, page: PayoutsPage,
     return r.ok ? { rate: r.rate, rate_date: r.rate_date } : null;
   };
   const needs = available === null ? null : await readyInUsd(ready, rateOf ?? ecb);
-  const paid = rows.filter((r) => r.section === "paid").length;
+  const paid = rows.filter((r) => r.stands === "paid").length;
   let shown = 0;
   return json({
     ok: true,
@@ -356,6 +356,6 @@ export async function listPayouts(deps: CommissionPayoutDeps, page: PayoutsPage,
     rate_date: needs?.rate_date ?? null,
     short_usd_cents: needs && available !== null ? Math.max(0, needs.usd_cents - available) : null,
     paid_count: paid,
-    rows: sortRows(rows).filter((r) => r.section !== "paid" || ++shown <= PAID_SHOWN),
+    rows: sortRows(rows).filter((r) => r.stands !== "paid" || ++shown <= PAID_SHOWN),
   });
 }

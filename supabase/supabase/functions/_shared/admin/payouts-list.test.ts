@@ -36,7 +36,7 @@ const payout = (over: Partial<PayoutRow> = {}): PayoutRow => ({
   returned_at: null,
   ...over,
 } as PayoutRow);
-const places = (rows: PayoutListRow[]) => rows.map((r) => [r.section, r.why, r.amount_cents, r.can.join("+")]);
+const places = (rows: PayoutListRow[]) => rows.map((r) => [r.stands, r.why, r.amount_cents, r.can.join("+")]);
 
 Deno.test("a Refund is in one section, and Pay is offered only where a press can pay", () => {
   const base: RefundFacts = {
