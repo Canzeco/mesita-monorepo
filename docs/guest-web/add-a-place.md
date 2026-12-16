@@ -9,7 +9,6 @@ Add a place is one of the two things a visitor can finish on mesita.ai without t
 - the title "Add a place." and three numbered steps, a white disc with a wine number before each: "Type the place's name.", "Our AI builds its full profile.", "Everyone on Mesita can find it." (`guest.create.steps.*`). The field focuses itself from `lg` only, so a narrower screen opens with its bottom bar; `add/loading.tsx` draws the same page, so the Add tab paints at once;
 - one big field ("Restaurant, café or bar", short so it fits the pill at 375px; the field is 16px), a plain text field with no browser clear ×, focused on load from `lg`, with a wine **Add** button inside its right end: one white pill at every width, the search glass from `md` only;
 - the results, in a white card under the field: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more.
-The catalogs' `guest.create.uvps.*` words are drawn nowhere.
 
 From `md` all of it sits centred on the photo, the title and the steps centred over the bar, under an even dark shade, spaced 32px from the Referrals pill to the title, 28px to the steps and 36px to the field. On a phone the Referrals pill stays at the photo's top, and the title, the steps and the field sit as one block in the middle, a pill's height above true centre, under a shade darkest behind the words.
 
