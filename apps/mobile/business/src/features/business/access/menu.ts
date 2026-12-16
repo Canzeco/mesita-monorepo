@@ -40,7 +40,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
-  payments: { label: "Commerce", icon: "tag", line: "payments" },
+  payments: { label: "Commerce", icon: "dollar-sign", line: "payments" },
   general: { label: "General", icon: "settings", line: "general" },
   all: { label: "All", icon: "circle-ellipsis", line: "all" },
   admin: { label: "Admin", icon: "shield-check", line: "admin" },

@@ -18,7 +18,7 @@ import {
   MegaphoneIcon,
   ShieldCheckIcon,
   StorefrontIcon,
-  TagIcon,
+  CurrencyDollarIcon,
   TicketIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
@@ -52,7 +52,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // keep the name payments). Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
   // page called Payments"): Stripe, the Credit Account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
-  payments: { label: "Commerce", icon: TagIcon },
+  payments: { label: "Commerce", icon: CurrencyDollarIcon },
   general: { label: "General", icon: GearIcon },
   reservations: { label: "Reservations", icon: CalendarCheckIcon },
   // Every product, current and future (MESITA-3238). The
