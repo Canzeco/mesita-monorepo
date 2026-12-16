@@ -22,6 +22,7 @@ const TITLE: Record<string, string> = {
   share: "Share Mesita",
   settings: "Settings",
   contact: "Contact",
+  feedback: "Feedback",
   integrations: "Integrations",
   calendar: "Calendar",
   instagram: "Instagram",
