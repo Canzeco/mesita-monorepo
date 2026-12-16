@@ -51,6 +51,9 @@ export const BOX_SLICES = {
   mapDisplay: ["mapDisplay"],
   social: ["social"],
   scoreOverlay: ["scoreOverlay"],
+  // Configurations › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
+  memoVoice: ["memoVoice"],
+  memoSearch: ["memoSearch"],
 } as const satisfies Record<string, readonly DiscoverySlice[]>;
 
 // ── The page's stamp (H-3) ────────────────────────────────────────────────
@@ -87,7 +90,7 @@ type Stamp = {
 const PageStamp = createContext<Stamp | null>(null);
 const PageSavedAt = createContext<string | null>(null);
 
-const LEAVE_QUESTION = "Leave Discovery? Unsaved changes on this page will be lost.";
+const LEAVE_QUESTION = "Leave this page? Unsaved changes on this page will be lost.";
 
 export function DiscoverySaveScope({
   initialUpdatedAt,

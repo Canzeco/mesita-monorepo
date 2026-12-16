@@ -8,7 +8,7 @@ What is live in Memo, where a guest finds it, and what it cannot answer, so nobo
 - The thread lives on that screen only: leaving it ends the conversation. The app resends the last 24 turns.
 - **mesita.ai**: a black **Memo** button beside Discover's search field, at every width ([Memo on the web](../guest-web/memo.md)). Every web visitor is signed out, so it finds places and checks hours, and never books.
 - **By phone call**: not built. The voice agents only handle a reservation already made ([Voice agent](../voice-agent/README.md)).
-- Discovery's model still marks the Deep pipeline `live: false` (`discovery-surface.ts`), which only means Admin › Discovery draws no controls for it: `deep.limit`, `deep.minSimilarity` and `chat.prompt` have no editor.
+- Discovery's model still marks the Deep pipeline `live: false` (`discovery-surface.ts`), which only means Admin › Discovery draws no controls for it: they are on Admin › Configurations › Memo.
 
 ## What it cannot do
 

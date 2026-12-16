@@ -39,7 +39,7 @@ Credit Lines carries a badge while requests wait, such as "3 · oldest 2d" (capp
 ## Off the rail
 
 - `/brand` shows the shipped brand colors and logos; it is reachable by address only.
-- Old addresses forward to their current page: `/general-config` to Models; bare `/enricher-config` and any other `/enricher-config/…` to Creation, except `/enricher-config/enrichment` and `/enricher-config/updating`, which go to Updation; retired Discovery sub-pages and `/memo-config` to Discovery; old Multiple Places sub-pages to Multiple Places; `/money-issues` to the Money issues card on Payments; `/payments-config` and `/pricing` to Payments; `/payments-config/credits-limit` to Credit Lines' All places tab.
+- Old addresses forward to their current page: `/general-config` to Models; bare `/enricher-config` and any other `/enricher-config/…` to Creation, except `/enricher-config/enrichment` and `/enricher-config/updating`, which go to Updation; retired Discovery sub-pages to Discovery; old Multiple Places sub-pages to Multiple Places; `/money-issues` to the Money issues card on Payments; `/payments-config` and `/pricing` to Payments; `/payments-config/credits-limit` to Credit Lines' All places tab.
 
 ## Admin functions outside the console
 

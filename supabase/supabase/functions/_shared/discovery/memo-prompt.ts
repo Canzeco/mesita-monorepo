@@ -1,7 +1,7 @@
 // memo-prompt.ts — Memo's voice.
 //
 // The default persona lives here in code; the operator-tunable override lives
-// on discovery_config.chat.prompt (Admin Discovery › Deep Pipeline), served to
+// on discovery_config.chat.prompt (Admin › Configurations › Memo), served to
 // Memo by internal-memo-config-get.
 //
 // A blank or unreadable saved prompt falls back to SYSTEM_PROMPT — a config

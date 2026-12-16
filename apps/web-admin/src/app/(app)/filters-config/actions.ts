@@ -36,15 +36,23 @@ import {
 type GetDiscoveryConfigResult = ActionResult<{
   config: DiscoveryConfig;
   updatedAt: string | null;
+  /** The voice Memo uses when none is saved (Configurations › Memo); null
+   *  from a server build that does not send it. */
+  memoDefaultVoice: string | null;
 }>;
 
 export async function getDiscoveryConfig(): Promise<GetDiscoveryConfigResult> {
-  const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
+  const r = await efInvoke<{ config: unknown; updatedAt: string | null; memoDefaultVoice?: string }>(
     "admin-config-get",
     { section: "discovery" },
   );
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
+  return {
+    ok: true,
+    config: coerceConfig(r.data.config),
+    updatedAt: r.data.updatedAt ?? null,
+    memoDefaultVoice: r.data.memoDefaultVoice ?? null,
+  };
 }
 
 type UpdateDiscoveryConfigResult = ActionResult<{

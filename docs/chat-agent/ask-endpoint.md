@@ -45,7 +45,7 @@ The chat model is `models_config.memo.model`, set on Admin › Models; a blank v
 
 ## The voice
 
-- **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). The admin has no editor for it. The default is Memo: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
+- **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). It is edited on Admin › Configurations › Memo. The default is Memo: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
 - **The rules** (`CHAT_RULES`) always follow the persona, whatever is saved: look it up before saying it, never invent, never say how many stars a place has, name at most 3 places, and never say a table is booked, changed or cancelled, only that the button on the card sends it.
 - **The greeting** is `memo_config.greeting`, read as saved; it has no editor and is blank by default.
 
