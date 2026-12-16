@@ -4,7 +4,7 @@ What is live in Memo, where a guest finds it, and what it cannot answer, so nobo
 
 ## Where it is
 
-- **Phone**: a black **Memo** button beside Search's bar opens the chat (`/ask`, `features/ask/screens/ask-screen.tsx`). It hides while the bar is open. Old `/search/chat` and `/discover/chat` links open it too.
+- **Phone**: a black **Memo** button beside Search's bar opens the chat (`/ask`, `features/ask/screens/ask-screen.tsx`). It hides while the bar is open. Old `/search/chat` and `/discover/chat` links open it too. It wears the web panel's look ([Memo on the web](../guest-web/memo.md)), under the app's own header, with a fourth question, My reservations. Its open place comes from the last map the guest looked at, with no request of its own. When Memo puts a table on a card, the places become rows, so one button is left.
 - The thread lives on that screen only: leaving it ends the conversation. The app resends the last 24 turns.
 - **mesita.ai**: a black **Memo** button beside Discover's search field, at every width ([Memo on the web](../guest-web/memo.md)). Every web visitor is signed out, so it finds places and checks hours, and never books.
 - **By phone call**: not built. The voice agents only handle a reservation already made ([Voice agent](../voice-agent/README.md)).

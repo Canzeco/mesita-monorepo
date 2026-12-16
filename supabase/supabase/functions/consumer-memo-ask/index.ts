@@ -25,7 +25,7 @@
 // related: [] }. A query of 1 character is 400 `query_too_short`, over 1000
 // is 400 `query_too_long`. A turn answers { ok: true, greeting, answer,
 // predictions: [], related: [], places: [{ id, slug, name, address, photo,
-// takes_reservations }], proposal: null | { kind: "book" | "change" |
+// kind, hours, timezone, takes_reservations }], proposal: null | { kind: "book" | "change" |
 // "cancel", … } } (ChatProposal).
 //
 // Secrets: OPENAI_KEY and the Google Places key. Never leaves Supabase.

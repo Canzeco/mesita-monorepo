@@ -152,15 +152,22 @@ function priceFromRange(range: string | null | undefined): string | null {
 /** Past this a card shows no distance. */
 const FAR_KM = 50;
 
-/** A card's lines. A fact that is missing drops; nothing is guessed. The
- *  web's cardFacts with enrichPlaceOverview's fallbacks. */
-export function factsOf(p: CatalogPlace): Facts {
-  const kind = p.category?.trim() && p.category.trim().toLowerCase() !== "undefined" ? p.category : null;
+/** Open or Closed and its hour; null when the hours are unknown. */
+export function openFactOf(
+  p: { hours: unknown; timezone: string | null } & Partial<Pick<CatalogPlace, "openNow" | "opensAt" | "closesAt">>,
+): Facts["open"] {
   const state = computeOpenState(p.hours, p.timezone ?? undefined);
   const now = p.openNow ?? state.open_now;
   // The computed close first, then the column; none while open is a 24 h place.
   const closes = state.open_now === true ? state.closes_at || null : (state.closes_at || null) ?? p.closesAt ?? null;
   const opens = p.opensAt ?? (state.opens_at || null);
+  return now === null || now === undefined ? null : { now, when: hoursTail(now, now ? closes : opens) };
+}
+
+/** A card's lines. A fact that is missing drops; nothing is guessed. The
+ *  web's cardFacts with enrichPlaceOverview's fallbacks. */
+export function factsOf(p: CatalogPlace): Facts {
+  const kind = p.category?.trim() && p.category.trim().toLowerCase() !== "undefined" ? p.category : null;
   const km = p.distanceKm;
   // Rounded before the choice, so 9.95 to 9.99 read "10 km", never "10.0 km".
   const tenths = km === null ? 0 : Math.round(km * 10) / 10;
@@ -170,7 +177,7 @@ export function factsOf(p: CatalogPlace): Facts {
   return {
     kind,
     price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),
-    open: now === null || now === undefined ? null : { now, when: hoursTail(now, now ? closes : opens) },
+    open: openFactOf(p),
     distance,
   };
 }

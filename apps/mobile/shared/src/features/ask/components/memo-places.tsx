@@ -1,0 +1,91 @@
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Icon } from "@/components/icon";
+import { Text } from "@/components/text";
+import { openFactOf, type Facts } from "@/features/discovery";
+import { useT } from "@/lib/i18n/useT";
+import { colors, pressedStyle, space, text, weight } from "@/theme";
+
+import type { AskPlace } from "../api";
+
+// MEMO'S PLACES (MESITA-7184), the web's MemoPanel.tsx: an answer leads with
+// one large photo card; the rest are rows of one card.
+
+/** Open in green or Closed in red, then the hour; nothing when unknown. */
+export function OpenLine({ open }: { open: Facts["open"] }) {
+  if (!open) return null;
+  return (
+    <Text role="small" numberOfLines={1}>
+      <Text role="label" style={{ color: open.now ? colors.price : colors.closed }}>{open.now ? "Open" : "Closed"}</Text>
+      {open.when ? ` · ${open.when}` : ""}
+    </Text>
+  );
+}
+
+const openOf = (p: AskPlace) => openFactOf({ hours: p.hours, timezone: p.timezone ?? null });
+
+export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen: () => void; onReserve: () => void }) {
+  const t = useT();
+  const line = [place.kind, place.address].filter(Boolean).join(" · ");
+  return (
+    <View style={styles.card} testID="ask-place">
+      {place.photo ? (
+        <Pressable accessible={false} onPress={onOpen}>
+          <Image source={place.photo} style={styles.photo} contentFit="cover" accessible={false} />
+        </Pressable>
+      ) : null}
+      <View style={styles.body}>
+        <View>
+          <Text style={styles.name} accessibilityRole="header">{place.name}</Text>
+          {line ? <Text role="small" tone="muted">{line}</Text> : null}
+          <OpenLine open={openOf(place)} />
+        </View>
+        <View style={styles.buttons}>
+          <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.button, styles.see, pressed && pressedStyle]}>
+            <Text role="rowStrong">{t("search.ask.seePlace")}</Text>
+          </Pressable>
+          {place.takes_reservations === false ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("place.spoken.reserveAt", { place: place.name })} onPress={onReserve} style={({ pressed }) => [styles.button, styles.reserve, pressed && pressedStyle]}>
+              <Icon name="calendar-check" size={18} strokeWidth={2.25} color={colors.onInk} />
+              <Text role="rowStrong" tone="onInk">Reserve</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function PlaceRows({ places, onOpen }: { places: readonly AskPlace[]; onOpen: (id: string) => void }) {
+  return (
+    <View style={styles.card}>
+      {places.map((p, i) => (
+        <Pressable key={p.id} accessibilityRole="button" onPress={() => onOpen(p.id)} style={({ pressed }) => [styles.row, i > 0 && styles.line, pressed && pressedStyle]}>
+          <Image source={p.photo} style={styles.thumb} contentFit="cover" accessible={false} />
+          <View style={styles.words}>
+            <Text role="rowStrong" numberOfLines={1}>{p.name}</Text>
+            {p.kind || p.address ? <Text role="small" tone="muted" numberOfLines={1}>{p.kind || p.address}</Text> : null}
+            <OpenLine open={openOf(p)} />
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  photo: { width: "100%", height: 252, backgroundColor: colors.bone },
+  body: { gap: 14, paddingHorizontal: space.lg, paddingTop: 14, paddingBottom: space.lg },
+  name: { ...text.lg, fontWeight: weight.bold },
+  buttons: { flexDirection: "row", gap: 10 },
+  button: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.sm, borderRadius: 12 },
+  see: { backgroundColor: colors.fill },
+  reserve: { backgroundColor: colors.reserve },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 10, paddingLeft: 10, paddingRight: 14 },
+  line: { borderTopWidth: 1, borderColor: colors.border },
+  thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: colors.bone },
+  words: { flex: 1, minWidth: 0 },
+});

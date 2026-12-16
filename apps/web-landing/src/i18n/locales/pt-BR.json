@@ -64,8 +64,12 @@
     },
     "memo": {
       "openSpoken": "Pergunte ao Memo",
-      "hello": "Sou o Memo. Diga o que você quer e eu acho o lugar.",
+      "title": "O que você quer hoje?",
+      "line": "Me diga e eu acho o lugar.",
       "placeholder": "Escreva para o Memo…",
+      "again": "Começar de novo",
+      "around": "Aberto por aqui",
+      "seePlace": "Ver o lugar",
       "send": "Enviar",
       "close": "Fechar o Memo",
       "thinking": "Pensando",
@@ -73,9 +77,9 @@
       "getApp": "Baixar o app",
       "failed": "O Memo não conseguiu responder. Tente de novo.",
       "try": {
-        "near": "Um lugar para jantar por aqui",
-        "date": "Algo tranquilo para um primeiro encontro",
-        "open": "O que está aberto agora?"
+        "near": "O que tem perto de mim?",
+        "open": "O que está aberto agora?",
+        "book": "Reservar uma mesa"
       }
     },
     "search": {

@@ -152,6 +152,11 @@ export function namedPlaces(state: ChatToolState, answer: string) {
       name: r.name,
       address: r.address ?? null,
       photo: r.profile_photo ?? null,
+      // The card's facts (MESITA-7184): its kind, and the hours the app reads
+      // Open or Closed from, with the same code as every other card.
+      kind: r.category_label ?? null,
+      hours: r.hours ?? null,
+      timezone: r.timezone ?? null,
       takes_reservations: placeFacts(r, new Date(), null, false).takes_reservations,
     }));
 }

@@ -1311,14 +1311,19 @@
     "ask": {
       "open": "Memo",
       "openSpoken": "Pregúntale a Memo",
-      "hello": "Soy Memo. Dime qué se te antoja: busco el lugar y pido la mesa.",
+      "title": "¿Qué se te antoja?",
+      "line": "Dime: busco el lugar y pido la mesa.",
       "placeholder": "Escríbele a Memo…",
+      "again": "Empezar de nuevo",
+      "around": "Abierto por aquí",
+      "seePlace": "Ver el lugar",
       "send": "Enviar",
       "thinking": "Pensando",
       "try": {
-        "near": "Un lugar tranquilo para cenar cerca de mí",
-        "table": "Quiero reservar una mesa para dos hoy en la noche",
-        "mine": "¿Qué reservaciones tengo?"
+        "near": "¿Qué hay cerca de mí?",
+        "open": "¿Qué está abierto ahorita?",
+        "book": "Reservar una mesa",
+        "mine": "Mis reservaciones"
       },
       "people_one": "{{count}} persona",
       "people_many": "{{count}} personas",

@@ -13,6 +13,11 @@ export type MemoPlace = {
   name: string;
   address: string | null;
   photo: string | null;
+  /** The card's facts (MESITA-7184). */
+  kind?: string | null;
+  hours?: unknown;
+  timezone?: string | null;
+  takes_reservations?: boolean;
 };
 export type MemoTurn = { role: "user" | "assistant"; content: string };
 

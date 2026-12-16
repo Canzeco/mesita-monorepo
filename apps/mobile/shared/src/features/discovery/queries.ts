@@ -21,7 +21,7 @@ import {
 } from "./api";
 import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
-import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
+import { factsOf, pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 export const discoveryKeys = {
   all: ["discovery"] as const,
@@ -137,6 +137,23 @@ export function useMapPlaces(at: { point: Point; bounds: MapBounds | null; n: nu
     enabled: at !== null,
     placeholderData: keepPreviousData,
   });
+}
+
+/** An open place, with its photo, from the last map the guest looked at
+ *  (Memo's start, MESITA-7184). It reads what is loaded and asks for nothing;
+ *  null when no map was. */
+export function useOpenAround(): CatalogPlace | null {
+  const client = useQueryClient();
+  const [place] = useState(() => {
+    const last = client
+      .getQueryCache()
+      .findAll({ queryKey: ["discovery", "map"] })
+      .filter((q) => q.state.data !== undefined)
+      .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
+    const places = (last?.state.data as Awaited<ReturnType<typeof listPlaces>> | undefined)?.places ?? [];
+    return places.find((p) => p.googleOnly !== true && p.photo && factsOf(p).open?.now === true) ?? null;
+  });
+  return place;
 }
 
 export function useSaved() {

@@ -22,7 +22,7 @@
 `{ ok: true, greeting, answer, predictions: [], related: [], places, proposal }`
 
 - `answer`: Mesita's reply as plain text.
-- `places`: the places the answer names, at most 5, each `{ id, slug, name, address, photo, takes_reservations }`.
+- `places`: the places the answer names, at most 5, each `{ id, slug, name, address, photo, kind, hours, timezone, takes_reservations }`. `photo` is the owner's picture, else the cover; the app reads Open or Closed from `hours` and `timezone`, as on every card.
 - `proposal`: null, or the card to tap: `{ kind: "book" | "change" | "cancel", place_id, place_name, timezone, reserved_at, party_size, … }`, with `first_name`, `last_name` and `notes` to book and `reservation_id` to change or cancel (`ChatProposal` in `chat-tools.ts`).
 - `greeting`: the saved opener, or null.
 - `predictions` and `related` are always empty.
@@ -46,7 +46,7 @@ The chat model is `models_config.memo.model`, set on Admin › Models; a blank v
 ## The voice
 
 - **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). It is edited on Admin › Configurations › Memo. The default is Memo: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
-- **The rules** (`CHAT_RULES`) always follow the persona, whatever is saved: look it up before saying it, never invent, never say how many stars a place has, name at most 3 places, and never say a table is booked, changed or cancelled, only that the button on the card sends it.
+- **The rules** (`CHAT_RULES`) always follow the persona, whatever is saved: look it up before saying it, never invent, never say how many stars a place has, name at most 3 places, answer in the language of the last message, call nothing past 50 km near (it says Mesita has no places there yet), ask which place and when before checking any table, and never say a table is booked, changed or cancelled, only that the button on the card sends it.
 - **The greeting** is `memo_config.greeting`, read as saved; it has no editor and is blank by default.
 
 The settings reach the turn through `internal-memo-config-get` (internal, service role), which reads the greeting, the prompt and the model in one read of `app_config`. The answer is cached for 30 seconds in a warm isolate; a failed read is never cached.

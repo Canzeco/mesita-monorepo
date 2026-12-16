@@ -1311,14 +1311,19 @@
     "ask": {
       "open": "Memo",
       "openSpoken": "Pergunte ao Memo",
-      "hello": "Sou o Memo. Diga o que você quer: eu acho o lugar e peço a mesa.",
+      "title": "O que você quer hoje?",
+      "line": "Me diga: eu acho o lugar e peço a mesa.",
       "placeholder": "Escreva para o Memo…",
+      "again": "Começar de novo",
+      "around": "Aberto por aqui",
+      "seePlace": "Ver o lugar",
       "send": "Enviar",
       "thinking": "Pensando",
       "try": {
-        "near": "Um lugar tranquilo para jantar perto de mim",
-        "table": "Quero reservar uma mesa para dois hoje à noite",
-        "mine": "Quais reservas eu tenho?"
+        "near": "O que tem perto de mim?",
+        "open": "O que está aberto agora?",
+        "book": "Reservar uma mesa",
+        "mine": "Minhas reservas"
       },
       "people_one": "{{count}} pessoa",
       "people_many": "{{count}} pessoas",

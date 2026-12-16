@@ -13,6 +13,11 @@ const place = z.object({
   name: z.string(),
   address: z.string().nullish().catch(null),
   photo: z.string().nullish().catch(null),
+  // The card's facts (MESITA-7184).
+  kind: z.string().nullish().catch(null),
+  hours: z.unknown(),
+  timezone: z.string().nullish().catch(null),
+  takes_reservations: z.boolean().nullish().catch(null),
 });
 export type AskPlace = z.infer<typeof place>;
 
