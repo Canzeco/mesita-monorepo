@@ -44,7 +44,7 @@ A bill ends at `deadline_at`, its opening plus 10 minutes (`TICKET_MIN` in `_sha
 
 ## Where checkout is on
 
-A place has checkout on when it is active and neither Mesita's `admin_pay_off` nor the owner's Pay Bill switch (`cash_payments`) is off (`checkoutOk`, `payBillOffBy`). The Pay list (`consumer-pay-places-list`) answers `checkout_ok` and lists checkout places first, then orders by the Pay Bill lane ([Lanes and feeds › The two payment lanes](../discovery/lanes-and-feeds.md#the-two-payment-lanes)); Pay Bill's search asks the same list, so a hit without checkout reads a grey "No checkout here". A switch moved since the read is still refused at `service-bill-open` (409 `pay_off`). `moneyState`'s `pay` follows the same rule: where Pay Bill is off it reads `none`.
+A place has checkout on when it is active and neither Mesita's `admin_pay_off` nor the owner's Pay Bill switch (`cash_payments`) is off (`checkoutOk`, `payBillOffBy`). The Pay list (`consumer-pay-places-list`) answers `checkout_ok` and lists checkout places first, then orders by the Pay Bill lane ([Lanes and feeds › The two payment lanes](../discovery/lanes-and-feeds.md#the-two-payment-lanes)); Pay Bill's search asks the same list, so a hit without checkout reads a grey "No checkout here". A switch moved since the read is still refused at `service-bill-open` (409 `pay_off`). `moneyState`'s `pay` follows the same rule: where Pay Bill is off it reads `none`. A place whose Commerce account ended has `admin_pay_off` locked on, cash included, and a bill already sent there is refused at accept (409 `commerce_account_terminated`, [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)).
 
 ## Limits
 

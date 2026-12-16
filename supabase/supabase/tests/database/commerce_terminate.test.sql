@@ -138,8 +138,8 @@ select is(pg_temp.code(pg_temp.terminate(44000)), 'bill_in_flight', 'a guest is 
 update public.pay_bills set status = 'cancelled', ended_by = 'waiter' where id = pg_temp.id('5c7124');
 
 insert into public.wallet_bids (id, consumer_id, request_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, card_pm_id)
-select pg_temp.id(x), pg_temp.beto(), gen_random_uuid(), false, 'mxn', 20000, 5000, 2000, 50, now() + interval '1 hour', 'pm_7124'
-  from unnest(array['6c7124', '7c7124']) x;
+select pg_temp.id(x.id), x.guest, gen_random_uuid(), false, 'mxn', 20000, 5000, 2000, 50, now() + interval '1 hour', 'pm_7124'
+  from (values ('6c7124', pg_temp.beto()), ('7c7124', pg_temp.ana())) x(id, guest);
 insert into public.wallet_bid_places (bid_id, place_id) values
   (pg_temp.id('6c7124'), pg_temp.p1()), (pg_temp.id('7c7124'), pg_temp.p1()), (pg_temp.id('7c7124'), pg_temp.p2());
 update public.wallet_bids set status = 'accepting', accepted_place_id = pg_temp.p1(), accepted_at = now(), accepted_bonus_bps = 5000, bonus_cents = 10000
