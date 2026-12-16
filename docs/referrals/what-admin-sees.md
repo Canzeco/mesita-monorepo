@@ -6,12 +6,15 @@ Mesita's staff see every referrer on one admin page and can end a code. Everythi
 
 The page (route `/partners`) reads `admin-partners-list`: every referrer, newest first, with:
 
-- the guest's name and the Stripe status;
+- the guest's name and whether Stripe can pay their bank account (Bank account ready, No bank account);
 - each code with its status, expiry and purchase count;
-- per currency, what buyers paid, the commission kept and what was transferred;
-- each referrer's commissions.
+- per currency, what buyers paid and the commission kept;
+- per currency, the money by where it stands: clearing, on hold, needs bank account, ready to pay, problem, on its way, paid, owed back;
+- each referrer's commissions, each with its state.
 
-**Commission kept** is pending and transferred commissions less what was taken back, the same rule as the referrer's own Purchases total. **Transferred** is each transferred commission less a debt netted out of it and less what Stripe reversed. Only this server's Stripe mode counts.
+**Commission kept** is every commission less what was taken back. The money by state is the same read the referrer's phone shows (`commission-ledger.ts`; [The commission](commission.md)). Only this server's Stripe mode counts.
+
+The page pays nobody. The Pay button belongs to Admin's Payouts pages, which are not built; the function it will call is `payCommissions`.
 
 ## Deactivate
 
@@ -19,7 +22,7 @@ The page (route `/partners`) reads `admin-partners-list`: every referrer, newest
 
 ## Money issues
 
-The nightly money check lists three referral problems in Admin › Money issues: a commission held for a referrer who left (`partner_commission_held`), a take-back stuck for more than 24 hours (`partner_take_back_stuck`), and a debt that cannot be netted because later commissions are in another currency (`partner_debt_other_currency`). See [The commission](commission.md) and [Taking a commission back](taking-a-commission-back.md).
+The nightly money check lists two referral problems in Admin › Money issues: money owed to a referrer that no payout can send (`partner_commission_held`), and a debt that cannot come off a payout because everything still to be paid is in another currency (`partner_debt_other_currency`). See [Taking a commission back](taking-a-commission-back.md).
 
 ## Code
 

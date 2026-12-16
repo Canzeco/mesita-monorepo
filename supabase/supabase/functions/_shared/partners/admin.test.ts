@@ -25,7 +25,7 @@ import {
   renewedExpiry,
   totalsByCurrency,
 } from "./admin.ts";
-import { foldPurchases } from "./reads.ts";
+import type { ReferralBook } from "./commission-ledger.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -84,18 +84,18 @@ Deno.test("both functions open with requireAdminRequest before any work", async 
 // ── the list ────────────────────────────────────────────────────────────────
 
 type CommissionRow = Parameters<typeof foldPartners>[2][number];
+const NO_MONEY: ReferralBook = { commissions: new Map(), totals: new Map(), payouts: new Map(), bankReady: new Set(), bankAdded: new Set() };
 let nextCommission = 0;
 const commission = (over: Partial<CommissionRow> = {}): CommissionRow => ({
   id: `c${++nextCommission}`,
   partner_id: PARTNER,
   purchase_kind: "place_create",
   created_at: "2026-11-20T00:00:00Z",
-  transferred_at: null,
   code: "MESA2026",
   amount_paid_cents: 90000,
   commission_cents: 27000,
   currency: "mxn",
-  status: "pending",
+  taken_back_cents: 0,
   ...over,
 });
 
@@ -130,83 +130,19 @@ Deno.test("a code's status: deactivated wins, then expired, else active", () => 
   );
 });
 
-Deno.test("totals are per currency in minor units; a reversed, owed-back or void commission is not kept", () => {
-  const t = totalsByCurrency([
-    commission(),
-    commission({ status: "transferred" }),
-    commission({ status: "reversed" }),
-    commission({ status: "void", commission_cents: 0 }),
-    commission({
-      currency: "usd",
-      amount_paid_cents: 4500,
-      commission_cents: 1350,
-      status: "owed_back",
-    }),
-  ]);
-  assertEquals(t, [
-    {
-      currency: "mxn",
-      purchases: 4,
-      paid_cents: 360000,
-      commission_cents: 54000,
-      transferred_cents: 27000,
-    },
-    {
-      currency: "usd",
-      purchases: 1,
-      paid_cents: 4500,
-      commission_cents: 0,
-      transferred_cents: 0,
-    },
-  ]);
-  for (const row of t) {
-    for (
-      const v of [row.paid_cents, row.commission_cents, row.transferred_cents]
-    ) assert(Number.isInteger(v));
-  }
-});
-
-Deno.test("MESITA-5935: Admin's kept total is the partner console's for the same rows (less what was taken back); transferred is what the transfers left", () => {
-  const rows = [
-    // Transferred, a debt of 3000 netted out first: the transfer moved 24000.
-    commission({ status: "transferred", netted_cents: 3000 }),
-    // Transferred, then half refunded: 13500 taken back and reversed.
-    commission({
-      status: "transferred",
-      taken_back_cents: 13500,
-      reversed_cents: 13500,
-    }),
-    // Transferred for zero: a debt consumed it whole.
-    commission({ status: "transferred", netted_cents: 27000 }),
-    // Pending; and one reversed in full, one void.
-    commission(),
-    commission({
-      status: "reversed",
-      taken_back_cents: 27000,
-      reversed_cents: 27000,
-    }),
-    commission({ status: "void" }),
-  ];
-  const [mxn] = totalsByCurrency(rows);
-  // The partner console: purchases' commission_cents (reads.ts, less what was
-  // taken back) summed over pending and transferred (web app commissionTotals).
-  const consoleTotal = foldPurchases(
-    rows.map((r) => ({
-      ...r,
-      purchase_id: r.id,
-      stripe_transfer_id: null,
-      reversed_at: null,
-    })) as never,
-    new Map(),
-    new Map(),
-    new Map(),
-  ).filter((p) => p.status === "pending" || p.status === "transferred").reduce(
-    (t, p) => t + p.commission_cents,
-    0,
+Deno.test("totals are per currency in minor units; what a refund or a lost dispute took back is not kept", () => {
+  assertEquals(
+    totalsByCurrency([
+      commission(),
+      commission({ taken_back_cents: 13500 }),
+      commission({ taken_back_cents: 27000 }),
+      commission({ currency: "usd", amount_paid_cents: 4500, commission_cents: 1350 }),
+    ]),
+    [
+      { currency: "mxn", purchases: 3, paid_cents: 270000, commission_cents: 40500 },
+      { currency: "usd", purchases: 1, paid_cents: 4500, commission_cents: 1350 },
+    ],
   );
-  assertEquals(mxn.commission_cents, consoleTotal);
-  assertEquals(mxn.commission_cents, 27000 + 13500 + 27000 + 27000);
-  assertEquals(mxn.transferred_cents, 24000 + 13500 + 0);
 });
 
 Deno.test("the list returns each partner with their codes, statuses and totals", async () => {
@@ -214,9 +150,6 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
     {
       id: PARTNER,
       consumer_id: PARTNER_ACCOUNT,
-      stripe_account_id: "acct_1",
-      stripe_livemode: false,
-      payouts_ready: true,
       created_at: "2026-11-01T00:00:00Z",
       deactivated_at: null,
       consumer: { full_name: "Ana Pérez", first_name: null, last_name: null },
@@ -224,9 +157,6 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
     {
       id: "66666666-6666-4666-8666-666666666666",
       consumer_id: null,
-      stripe_account_id: null,
-      stripe_livemode: false,
-      payouts_ready: false,
       created_at: "2026-10-01T00:00:00Z",
       deactivated_at: null,
       consumer: null,
@@ -257,10 +187,8 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
     commission({
       id: "c-old",
       code: "OLD2026",
-      status: "transferred",
       purchase_kind: "premier",
       created_at: "2026-11-10T00:00:00Z",
-      transferred_at: "2026-11-12T00:00:00Z",
     }),
   ];
   const { client, ops } = fakeAdmin({
@@ -269,8 +197,34 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
         ? partners
         : op.table === "partner_codes"
         ? codes
+        : op.table === "payees"
+        ? [{ id: "payee-1", consumer_id: PARTNER_ACCOUNT, ready: true, stripe_payout_method_id: "pm_1" }]
+        : op.table === "payouts"
+        ? [{
+          id: "po-1",
+          payee_id: "payee-1",
+          amount_cents: 27000,
+          currency: "mxn",
+          status: "posted",
+          failure_code: null,
+          stripe_payout_id: "obp_1",
+          stripe_payout_method_id: "pm_1",
+          created_at: "2026-11-11T00:00:00Z",
+          posted_at: "2026-11-12T00:00:00Z",
+        }]
         : commissions,
     }),
+    rpc: (name) => {
+      if (name === "partner_commission_standing") {
+        return {
+          data: [
+            { commission_id: "c-new", partner_id: PARTNER, currency: "mxn", kept_cents: 27000, payout_id: null, standing: "payable" },
+            { commission_id: "c-old", partner_id: PARTNER, currency: "mxn", kept_cents: 27000, payout_id: "po-1", standing: "in_payout" },
+          ],
+        };
+      }
+      return { data: name === "referral_ledger" ? [{ partner_id: PARTNER, currency: "mxn", debt_cents: 0, amount_cents: 27000, below_minimum: false }] : [] };
+    },
   });
 
   const res = await listPartnersForAdmin(client, { livemode: false, now: NOW });
@@ -286,7 +240,11 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
 
   const [ana, gone] = body.partners;
   assertEquals(ana.name, "Ana Pérez");
-  assertEquals(ana.stripe_status, "ready");
+  assertEquals(ana.bank_ready, true);
+  assertEquals(
+    ana.money.map((m: Record<string, unknown>) => [m.currency, m.ready_cents, m.paid_cents, m.next_payout_cents]),
+    [["mxn", 27000, 27000, 27000]],
+  );
   assertEquals(
     ana.codes.map((
       c: { code: string; status: string; purchases: number },
@@ -302,7 +260,6 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
     purchases: 2,
     paid_cents: 180000,
     commission_cents: 54000,
-    transferred_cents: 27000,
   }]);
   // Opening the row (MESITA-5755): every commission on any of the partner's
   // codes, newest first, with what was bought and where it stands.
@@ -315,8 +272,8 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
       amount_paid_cents: 90000,
       commission_cents: 27000,
       currency: "mxn",
-      status: "pending",
-      transferred_at: null,
+      state: "ready",
+      paid_at: null,
     },
     {
       id: "c-old",
@@ -326,13 +283,14 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
       amount_paid_cents: 90000,
       commission_cents: 27000,
       currency: "mxn",
-      status: "transferred",
-      transferred_at: "2026-11-12T00:00:00Z",
+      state: "paid",
+      paid_at: "2026-11-12T00:00:00Z",
     },
   ]);
   assertEquals(gone.commissions, []);
   assertEquals(gone.name, "Deleted account");
-  assertEquals(gone.stripe_status, "none");
+  assertEquals(gone.bank_ready, false);
+  assertEquals(gone.money, []);
   assertEquals(gone.codes, []);
   assertEquals(gone.totals, []);
 });
@@ -342,9 +300,6 @@ Deno.test("a commission is counted on its own partner's code only", () => {
     [{
       id: PARTNER,
       consumer_id: null,
-      stripe_account_id: "acct_2",
-      stripe_livemode: false,
-      payouts_ready: false,
       created_at: "2026-11-01T00:00:00Z",
       deactivated_at: null,
       consumer: null,
@@ -359,9 +314,9 @@ Deno.test("a commission is counted on its own partner's code only", () => {
       deactivated_by: null,
     }],
     [commission({ partner_id: "77777777-7777-4777-8777-777777777777" })],
+    NO_MONEY,
     NOW,
   );
-  assertEquals(out[0].stripe_status, "onboarding");
   assertEquals(out[0].purchases, 0);
   assertEquals(
     out[0].commissions,
@@ -370,15 +325,12 @@ Deno.test("a commission is counted on its own partner's code only", () => {
   );
 });
 
-Deno.test("a partner who left: their live code reads deactivated from when they left; an account of the other Stripe mode reads none", () => {
+Deno.test("a partner who left: their live code reads deactivated from when they left", () => {
   const LEFT = "2026-12-01T00:00:00Z";
   const out = foldPartners(
     [{
       id: PARTNER,
       consumer_id: PARTNER_ACCOUNT,
-      stripe_account_id: "acct_live",
-      stripe_livemode: true,
-      payouts_ready: true,
       created_at: "2026-11-01T00:00:00Z",
       deactivated_at: LEFT,
       consumer: null,
@@ -404,8 +356,8 @@ Deno.test("a partner who left: their live code reads deactivated from when they 
       },
     ],
     [],
+    NO_MONEY,
     NOW,
-    false,
   );
   const [live, old] = out[0].codes;
   assertEquals([
@@ -420,28 +372,6 @@ Deno.test("a partner who left: their live code reads deactivated from when they 
     "2026-11-10T00:00:00Z",
     "admin",
   ], "an earlier deactivation stays");
-  assertEquals(
-    out[0].stripe_status,
-    "none",
-    "a live account read by a test-mode server",
-  );
-  const live2 = foldPartners(
-    [{
-      id: PARTNER,
-      consumer_id: null,
-      stripe_account_id: "acct_live",
-      stripe_livemode: true,
-      payouts_ready: true,
-      created_at: "2026-11-01T00:00:00Z",
-      deactivated_at: null,
-      consumer: null,
-    }],
-    [],
-    [],
-    NOW,
-    true,
-  );
-  assertEquals(live2[0].stripe_status, "ready");
 });
 
 Deno.test("a failed read is a 500, never a partial list", async () => {
@@ -665,9 +595,6 @@ Deno.test("MESITA-5934: Admin shows a code in its grace that renews as active wi
     {
       id: PARTNER,
       consumer_id: PARTNER_ACCOUNT,
-      stripe_account_id: "acct_1",
-      stripe_livemode: false,
-      payouts_ready: true,
       created_at: "2025-11-01T00:00:00Z",
       deactivated_at: null,
       consumer: null,
@@ -675,9 +602,6 @@ Deno.test("MESITA-5934: Admin shows a code in its grace that renews as active wi
     {
       id: "66666666-6666-4666-8666-666666666666",
       consumer_id: null,
-      stripe_account_id: null,
-      stripe_livemode: false,
-      payouts_ready: false,
       created_at: "2025-10-01T00:00:00Z",
       deactivated_at: null,
       consumer: null,
@@ -720,7 +644,7 @@ Deno.test("MESITA-5934: Admin shows a code in its grace that renews as active wi
         ? codes
         : [],
     }),
-    rpc: (_name, args) => ({ data: args.p_code === "RENUEVA" }),
+    rpc: (name, args) => ({ data: name === "partner_code_renews" ? args.p_code === "RENUEVA" : [] }),
   });
   const body =
     await (await listPartnersForAdmin(client, { livemode: false, now: NOW }))
@@ -737,7 +661,7 @@ Deno.test("MESITA-5934: Admin shows a code in its grace that renews as active wi
   assertEquals((byCode.get("SEACABA") as { status: string }).status, "expired");
   assertEquals((byCode.get("VIEJO") as { status: string }).status, "expired");
   assertEquals(
-    rpcs.map((r) => r.args.p_code).sort(),
+    rpcs.filter((r) => r.name === "partner_code_renews").map((r) => r.args.p_code).sort(),
     ["RENUEVA", "SEACABA"],
     "only codes in the grace are asked about",
   );

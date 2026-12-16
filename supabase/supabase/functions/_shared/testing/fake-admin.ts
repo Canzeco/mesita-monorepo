@@ -155,10 +155,16 @@ export function fakeAdmin(handlers: Partial<FakeHandlers> & { lenient?: boolean 
   });
   const client = {
     from: (name: string) => new Builder(table, ops, name),
-    rpc: async (name: string, args: Record<string, unknown> = {}) => {
+    // `.order()` and `.range()` on a set-returning function change nothing
+    // here: a fake answers fewer rows than a page.
+    rpc: (name: string, args: Record<string, unknown> = {}) => {
       rpcs.push({ name, args });
-      const r = await rpc(name, args);
-      return { data: r.data ?? null, error: r.error ?? null };
+      const answer = (async () => {
+        const r = await rpc(name, args);
+        return { data: r.data ?? null, error: r.error ?? null };
+      })();
+      const paged = Object.assign(answer, { order: () => paged, range: () => paged });
+      return paged;
     },
   } as unknown as SupabaseClient;
   return { client, ops, rpcs };
