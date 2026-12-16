@@ -9,7 +9,7 @@ The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two 
 - **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Commerce](onboarding-payments.md).
 - **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When the owner accepts the first line Mesita approved, the steps view swaps to the management view without a reload.
 
-A place whose Commerce account ended shows neither: `CommerceEnded.tsx` is the whole page, one card with "This Commerce account ended", the date and what the place owes (paying it there is MESITA-7128, not built). While the `commerce_terminate` flag is on, the owner sees a quiet **Terminate** at the bottom of either view (`TerminateCommerce.tsx`): one dialog of three steps, what it does, what the place will owe, and a typed word, saying it cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). Both read `commerce` from `business-payments-get`.
+A place whose Commerce account ended shows neither: `CommerceEnded.tsx` is the whole page, one card with "This Commerce account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), then the payment on its way with the day it arrives, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). While the `commerce_terminate` flag is on, the owner sees a quiet **Terminate** at the bottom of either view (`TerminateCommerce.tsx`): one dialog of three steps, what it does, what the place will owe, and a typed word, where it says it cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). Both read `commerce` from `business-payments-get`.
 
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
 
@@ -44,6 +44,7 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 | `business-credit-line-request`, `-withdraw`, `-accept`, `-seen` | Request, withdraw, accept an approved line, mark a decision read |
 | `business-payment-set` | One switch |
 | `business-commerce-terminate` | The owner's preview and end of the Commerce account |
+| `business-commerce-debt-start` | Opens the Checkout that pays an ended account's debt; the owner only |
 | `business-cash-receive` | Marks a cash payment received |
 
 The page's read and its Stripe account are fresh from Stripe; when they disagree with the layout's older read, the place is asked once more so the menu's "Connect Stripe" dot matches. `/places/<id>/credits` redirects to `#credits-account`, and `/onboard` to this page.

@@ -64,4 +64,6 @@ One reviewed migration inserts the approved text in `credit_account_terms` with 
 - a place signed at the older text keeps selling on its live lines, and a new request asks its owner to sign the new text;
 - once its owner signs the new text, the guarantor is required, and **its sales pause until they sign**. Tell owners first.
 
-The guarantor paying the debt of a terminated account is not built. It belongs to the debt payment (MESITA-7128).
+## Paying the debt
+
+The payment itself is ready for a guarantor ([Pay the debt](pay-the-debt.md#for-the-guarantor)). The page and the door where they press Pay are not built.
