@@ -14,7 +14,6 @@ export default function Layout() {
       <Stack.Screen name="places" options={{ headerShown: false }} />
       <Stack.Screen name="code" options={{ headerShown: false }} />
       <Stack.Screen name="methods" options={{ title: "Payment methods" }} />
-      <Stack.Screen name="add-card" options={{ title: "Add card" }} />
       <Stack.Screen name="saved-card" options={{ title: "Card" }} />
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
       <Stack.Screen name="bid" options={{ title: "Bid Credits" }} />

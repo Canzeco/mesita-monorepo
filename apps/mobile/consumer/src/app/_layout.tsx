@@ -39,12 +39,15 @@ void SplashScreen.preventAutoHideAsync();
 // A PAGE SLIDES IN FROM THE RIGHT (Pato, MESITA-7135: "eso tiene que ser un
 // estándar en toda la app"): the stack's own push, so no page here sets a
 // presentation or an animation. Only a small window over the screen fades.
-// The web's floating window over the dimmed screen.
-const WINDOW = { headerShown: false, presentation: "transparentModal", animation: "fade" } as const;
+// The web's floating window over the dimmed screen: no ground of its own, or the
+// page behind it goes blank (MESITA-7181).
+const WINDOW = { headerShown: false, presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } } as const;
 
 const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]> = {
   "(tabs)": { headerShown: false },
   categories: WINDOW,
+  // Stripe's card sheet over the page that asked (MESITA-7181).
+  "add-card": WINDOW,
   ask: { title: "Memo" },
   // Its own pages since MESITA-6940, each drawing its header.
   location: { headerShown: false },

@@ -364,7 +364,7 @@ export function CodeScreen({
 
   // Which bill the card sheet is open on.
   const [changing, setChanging] = useState<string | null>(null);
-  const addCard = () => router.push({ pathname: "/pay/add-card", params: { billId } });
+  const addCard = () => router.push({ pathname: "/add-card", params: { billId } });
   // The card just added from this bill is the one it uses.
   useFocusEffect(
     useCallback(() => {

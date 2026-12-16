@@ -1031,9 +1031,8 @@
         "payments_unavailable": "Cards aren't available right now.",
         "update_app": "Update Mesita to add a card."
       },
-      "bankDeclined": "Your bank didn't confirm this card.",
+      "saveCard": "Save card",
       "saveFailed": "Couldn't save the card. Try again.",
-      "keptByStripe": "Your card is kept by Stripe. Mesita never sees the number.",
       "testMode": "Test mode. No real money is moving.",
       "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",

@@ -1036,9 +1036,8 @@
         "payments_unavailable": "Las tarjetas no están disponibles por ahora.",
         "update_app": "Actualiza Mesita para agregar una tarjeta."
       },
-      "bankDeclined": "Tu banco no confirmó esta tarjeta.",
+      "saveCard": "Guardar tarjeta",
       "saveFailed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
-      "keptByStripe": "Stripe guarda tu tarjeta. Mesita nunca ve el número.",
       "testMode": "Modo de prueba. No se mueve dinero real.",
       "noCard": "No hay tarjetas guardadas",
       "savedOn": "Guardada en tu cuenta de Mesita. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
