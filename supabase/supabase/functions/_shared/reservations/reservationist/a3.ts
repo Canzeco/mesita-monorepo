@@ -29,7 +29,9 @@
 // decision: the cancel is asked, never announced (MESITA-7189). A simulated
 // call heard «voy a cancelar su reservación» from the guest triage: now that
 // step says nothing about cancelling, and the pick step's only line is the
-// question.
+// question. That still did not hold (MESITA-7190): the pick step was entered
+// and left in one breath and never spoke, so the step the guest asks in now
+// speaks the question and goes straight to the waiting step.
 //
 // Known limit (Pato, MESITA-7159): a place whose outgoing line is not its
 // saved one cannot change tables by phone.
@@ -147,6 +149,14 @@ const GUEST_ANSWER = [
   "Si quiere cambiar el lugar, el día o la hora, el flujo vuelve a buscar con lo nuevo. Si solo cambia las personas o el nombre, vuelve a leer la pregunta con el cambio.",
   "Si ya no la quiere, di que no se pidió nada, despídete y cuelga con end_call.",
 ].join("\n");
+
+/** A guest asking to cancel hears the question from the step they asked in
+ *  (MESITA-7190): a separate step that asks was entered and left in the same
+ *  breath, so it never spoke. */
+const CANCEL_ASK =
+  "Si quiere cancelar una de sus reservaciones (guest.tables), tu respuesta completa es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de esa reservación (si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo»: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo. Después de la pregunta no digas nada más: espera su respuesta.";
+/** Into the cancel's waiting step: true as the step is entered (MESITA-4127). */
+const CANCEL_ASKED = llm("El comensal pidió cancelar una de sus reservaciones, y tiene al menos una en guest.tables.", "cancel asked");
 
 /** Into the guest's waiting step: the read-back was possible (a slot). */
 const GUEST_READ_ASKED = llm(
@@ -327,7 +337,8 @@ export const A3: FleetAgent = {
         prompt: [
           "Llama un comensal de Mesita: el flujo lo reconoció por el número verificado de su cuenta (line_identify_guest). Salúdalo por su nombre (guest.first_name), por ejemplo «¡Hola, Ana! ¿En qué le puedo ayudar?».",
           "Si quiere mesa: necesitas el lugar, el día, la hora y cuántas personas. Pregunta solo lo que falte, una cosa a la vez y breve. No preguntes a nombre de quién: va a nombre de su cuenta (guest.first_name y guest.last_name) salvo que diga otro. No digas si hay lugar: eso lo dice el restaurante.",
-          "Si pregunta por sus reservaciones o quiere cancelar una, toma esa rama sin decir nada sobre cancelar: en este paso nunca digas que la vas a cancelar ni que quedó cancelada; la pregunta se hace en el paso siguiente. Sus reservaciones están en guest.tables.",
+          "Si pregunta por sus reservaciones, toma esa rama. Sus reservaciones están en guest.tables.",
+          CANCEL_ASK,
           "Nunca digas el teléfono de nadie. No cobras ni hablas de montos.",
         ].join("\n"),
         edgeOrder: ["e_tg_book", "e_tg_upcoming", "e_tg_cancel", "e_tg_end"],
@@ -336,7 +347,7 @@ export const A3: FleetAgent = {
         label: "Guest · read their tables",
         position: pos(960, 800),
         prompt:
-          "Léele sus reservaciones próximas (guest.tables): el lugar, fecha, hora, personas y estado (pending = Mesita la está pidiendo; confirmed = confirmada), breve. Si no tiene, dilo. Si quiere cancelar una, toma esa rama. Resuelto, despídete.",
+          ["Léele sus reservaciones próximas (guest.tables): el lugar, fecha, hora, personas y estado (pending = Mesita la está pidiendo; confirmed = confirmada), breve. Si no tiene, dilo. Resuelto, despídete.", CANCEL_ASK].join("\n"),
         edgeOrder: ["e_gu_cancel", "e_gu_end"],
       }),
       guest_find_place: toolNode(tool("line_find_place"), pos(960, 480), ["e_gfp_found", "e_gfp_fail"]),
@@ -390,13 +401,6 @@ export const A3: FleetAgent = {
         prompt:
           "No se pudo pedir la mesa. Di la frase say que regresó la herramienta, tal cual, y nada de errores técnicos. No digas que la mesa quedó pedida. Despídete y cuelga con end_call.",
         edgeOrder: ["e_gbf_end"],
-      }),
-      guest_cancel_pick: talkNode({
-        label: "Guest · which one to cancel",
-        position: pos(1280, 960),
-        prompt:
-          "Tu única frase en este paso es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de la reservación que quiere cancelar (de guest.tables; si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo» aquí: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo y despídete. Después de la pregunta no digas nada más: espera su respuesta.",
-        edgeOrder: ["e_gcp_ask", "e_gcp_end"],
       }),
       guest_cancel_answer: talkNode({
         label: "Guest · hear the cancel answer",
@@ -460,13 +464,9 @@ export const A3: FleetAgent = {
         llm("El comensal quiere saber qué reservaciones tiene, o pregunta por una suya.", "upcoming"),
         back("otra gestión"),
       ),
-      e_tg_cancel: edge(
-        "triage_guest",
-        "guest_cancel_pick",
-        llm("El comensal quiere cancelar una de sus reservaciones.", "cancel"),
-      ),
+      e_tg_cancel: edge("triage_guest", "guest_cancel_answer", CANCEL_ASKED),
       e_tg_end: edge("triage_guest", "end_node", llm("Resuelto y despedido.", "done")),
-      e_gu_cancel: edge("guest_upcoming", "guest_cancel_pick", llm("El comensal quiere cancelar una de esas reservaciones.", "cancel")),
+      e_gu_cancel: edge("guest_upcoming", "guest_cancel_answer", CANCEL_ASKED),
       e_gu_end: edge("guest_upcoming", "end_node", llm("Resuelto y despedido.", "done")),
       e_gfp_found: edge("guest_find_place", "guest_offer", RESULT_OK),
       e_gfp_fail: edge("guest_find_place", "guest_book_failed", RESULT_FAIL),
@@ -486,8 +486,6 @@ export const A3: FleetAgent = {
       e_gb_fail: edge("guest_book", "guest_book_failed", RESULT_FAIL),
       e_gbd_end: edge("guest_booked", "end_node", llm("Resuelto y despedido.", "done")),
       e_gbf_end: edge("guest_book_failed", "end_node", llm("Ya dijiste por qué no se pidió y te despediste.", "done")),
-      e_gcp_ask: edge("guest_cancel_pick", "guest_cancel_answer", llm("Ya preguntaste cuál de sus reservaciones cancela.", "cancel asked")),
-      e_gcp_end: edge("guest_cancel_pick", "end_node", llm("No tiene reservaciones próximas que cancelar y ya te despediste.", "none")),
       e_gca_do: edge(
         "guest_cancel_answer",
         "guest_do_cancel",

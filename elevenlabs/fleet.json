@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "138272f5fbafa803c3db7712f76d84858550bf3a72937564e4562455ac37e408",
+  "spec_hash": "0d851ef6a227c8b71dae0530cff98841cc158543f292fb1a11123008a612a9a0",
   "knowledge_version": 19,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
@@ -133,7 +133,6 @@
         "guest_book",
         "guest_booked",
         "guest_book_failed",
-        "guest_cancel_pick",
         "guest_cancel_answer",
         "guest_do_cancel",
         "guest_cancel_done",
