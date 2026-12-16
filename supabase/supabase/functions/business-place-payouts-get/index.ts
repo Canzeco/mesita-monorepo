@@ -11,18 +11,24 @@
 // MESITA-5868: each analytics amount is a list of { currency, cents }, one
 // line per currency the Stripe account holds or pays out in, never the place's.
 //
-// Body: { place_id, before?: payout id, period?: 7d|30d|90d|all
+// MESITA-7160: every Stripe account the owner may read answers (the current
+// one, and the ones it replaced), merged; each payout carries `account`, the
+// Commerce account and the Stripe account it belongs to. One account Stripe
+// does not answer for leaves `incomplete: true`.
+//
+// Body: { place_id, before?: the `next` of the page before, period?: 7d|30d|90d|all
 //         (MESITA-6861: week|month from older builds; MESITA-6754: payouts created in it; the balance stays now; default all) }
-// Response: { ok, state: ok|no_account|stripe_error, payouts?, next?, analytics? }
+// Response: { ok, state: ok|no_account|stripe_error, payouts?, next?,
+//   accounts? (how many Commerce accounts the place has had), incomplete?, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readAccount } from "../_shared/business/payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { readPayouts, readPayoutsAnalytics } from "../_shared/business/monitor.ts";
+import { readPayoutsAnalytics } from "../_shared/business/monitor.ts";
+import { isPayoutCursor, type PayoutAccount, readAllPayouts } from "../_shared/business/payouts-all.ts";
 import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
 import { readBoostPlace } from "../_shared/premier/boost.ts";
 
@@ -36,8 +42,8 @@ serveJson("business-place-payouts-get", async (req) => {
   const { place_id: placeId, before, period } = bodyRes.body;
   if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  if (before != null && (typeof before !== "string" || !/^po_[A-Za-z0-9]+$/.test(before))) {
-    return json({ ok: false, error: "before must be a payout id" }, 400);
+  if (before != null && !isPayoutCursor(before)) {
+    return json({ ok: false, error: "before must be the next of the page before" }, 400);
   }
 
   const access = await requirePlaceAccess(admin, user, placeId);
@@ -47,11 +53,13 @@ serveJson("business-place-payouts-get", async (req) => {
   const key = paymentsStripeKey();
   // A missing platform key is Mesita's fault, not the owner having no account (MESITA-6164).
   if (!key) return json({ ok: true, state: "stripe_error" });
-  const account = await readAccount(admin, placeId);
-  // MESITA-7108: a former owner's payouts are not the new owner's to read.
-  const usable = account && account.owner_confirmed !== false && account.livemode === paymentsLivemode() ? account.stripe_account_id : null;
+  // MESITA-7108: a former owner's payouts are not the new owner's to read;
+  // place_payout_accounts leaves them out.
+  const { data, error } = await admin.rpc("place_payout_accounts", { p_place_id: placeId, p_livemode: paymentsLivemode() });
+  if (error) return json({ ok: false, error: `place_payout_accounts: ${error.message}` }, 500);
+  const { count, stripe: accounts } = data as { count: number; stripe: PayoutAccount[] };
   const stripe = stripeClient(key);
-  const first = typeof before !== "string";
+  const first = before == null;
   let since: Date | null = null;
   if (isMonitorPeriod(period) && period !== "all") {
     const place = await readBoostPlace(admin, placeId);
@@ -59,8 +67,8 @@ serveJson("business-place-payouts-get", async (req) => {
     since = periodSince(period, place.place?.timezone, new Date());
   }
   const [answer, analytics] = await Promise.all([
-    readPayouts(stripe, usable, first ? null : before, since),
-    first && usable ? readPayoutsAnalytics(stripe, usable, since) : null,
+    readAllPayouts(stripe, accounts, first ? null : before, since),
+    first && accounts.length ? readPayoutsAnalytics(stripe, accounts.map((a) => a.stripe_account_id), since) : null,
   ]);
-  return json({ ok: true, ...answer, ...(analytics && answer.state === "ok" ? { analytics } : {}) });
+  return json({ ok: true, ...answer, accounts: count, ...(analytics && answer.state === "ok" ? { analytics } : {}) });
 });

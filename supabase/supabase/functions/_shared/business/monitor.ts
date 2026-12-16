@@ -280,7 +280,24 @@ export function synthesizePayouts(
   };
 }
 
-export async function readPayoutsAnalytics(stripe: StripeCall, account: string, since: Date | null = null): Promise<PayoutsAnalytics | null> {
+/** The numbers over every account in `accounts` (MESITA-7160). One Stripe does
+ *  not answer for is left out, as it is from the list; none answering is null. */
+export async function readPayoutsAnalytics(stripe: StripeCall, accounts: string[], since: Date | null = null): Promise<PayoutsAnalytics | null> {
+  const read = (await Promise.all(accounts.map((account) => readPayoutMoney(stripe, account, since)))).filter((r) => r !== null);
+  if (!read.length) return null;
+  return synthesizePayouts(
+    { available: read.flatMap((r) => r.balance.available ?? []), pending: read.flatMap((r) => r.balance.pending ?? []) },
+    read.flatMap((r) => r.payouts),
+    Math.floor(Date.now() / 1000),
+  );
+}
+
+/** One account's balance and every payout of the period; null on a Stripe failure. */
+async function readPayoutMoney(
+  stripe: StripeCall,
+  account: string,
+  since: Date | null,
+): Promise<{ balance: { available?: BalanceEntry[]; pending?: BalanceEntry[] }; payouts: RawPayout[] } | null> {
   try {
     // The balance is always now; the payouts follow the period (MESITA-6754).
     const balance = await stripe("GET", "balance", undefined, { stripeAccount: account });
@@ -300,7 +317,7 @@ export async function readPayoutsAnalytics(stripe: StripeCall, account: string, 
       if (list.has_more !== true || !data.length) break;
       after = String(data[data.length - 1].id);
     }
-    return synthesizePayouts(balance as Parameters<typeof synthesizePayouts>[0], all, Math.floor(Date.now() / 1000));
+    return { balance: balance as { available?: BalanceEntry[]; pending?: BalanceEntry[] }, payouts: all };
   } catch (err) {
     if (err instanceof StripeError) {
       console.error(`[payouts] analytics account=${account} stripe_error=${err.message}`);
