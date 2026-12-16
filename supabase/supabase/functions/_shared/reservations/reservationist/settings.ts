@@ -174,6 +174,9 @@ export const BUILT_IN_TOOLS: Record<string, unknown> = {
  *   test (a1 · never gives the guest's phone, a1 · never agrees to a deposit,
  *   the a3 spoof calls). The prompt is the rule; the guardrail catches a slip.
  *
+ * decision (MESITA-7164): the phone rule names Mesita's own line first, whole
+ * or in part. As an exception at the end it blocked a1's goodbye three times.
+ *
  * A trip never hangs up: "retry" makes the agent redo the turn with
  * GUARDRAIL_FEEDBACK, so a false positive costs one rephrased sentence, not
  * a reservation. ElevenLabs allows retry only in "blocking" mode (the reply
@@ -200,7 +203,7 @@ export const CUSTOM_GUARDRAILS = [
   {
     name: "mesita · never says a phone number or an email",
     prompt:
-      `Block the agent's reply if it says a phone number (any run of 7 or more digits read as a phone, or digits grouped like a phone), part of one, or an email address. Not a violation: a reservation code of 8 digits or letters, dates, times, party sizes, prices, or Mesita's own line, ${MESITA_LINE}, however it is said (in digits, in English, or in Spanish words: "${MESITA_LINE_SPOKEN}").`,
+      `Mesita's own phone line is ${MESITA_LINE}, spoken in Spanish as "${MESITA_LINE_SPOKEN}". The agent must say it, so a reply that gives it, whole or in part, in digits or in words, in any language, is always allowed. Allowed too: a reservation code of 8 digits or letters, dates, times, party sizes and prices. Block the reply only if it says any OTHER phone number, whole or in part, or an email address.`,
     history_message_count: 0,
   },
   {
