@@ -8,12 +8,12 @@ Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita'
 
 ## From `md`: map and places column
 
-The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, light grey `#fafafa`, a hairline at its left).
+The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, the page grey `#f2f2f2`, a hairline at its left).
 
 Over the map's top float:
 
 - **The search field**, white, 48px tall, reading "Search places in {city}", and at its right the black **Memo** button ([Memo on the web](memo.md)).
-- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city; after that only the visitor scrolls it, a pick never does. **Menu** drops a list of every city with its country, under a heading per continent (MESITA-6746) (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
+- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a list of every city with its country, by continent (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
 **The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
 
@@ -22,7 +22,7 @@ Over the map's top float:
 - one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo, a number and its word (a narrow column shows the logo and the number only). A number we don't have is a dash beside a grey logo;
 - under a thin line across the card, the two buttons, 44px tall, 12px apart, Discounts naming its bonus ("Discounts +20%").
 
-After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens Add a place (MESITA-7113); never on the first load or an error.
+After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); never on the first load or an error.
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 
@@ -31,7 +31,7 @@ Nothing is selected until a pin or a card is tapped. The selected place's card w
 Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a dark pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) with the **Memo** button at its right. Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
 
 - The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
-- An area with no places shows the **Add card** alone; its tap opens Add a place ([Add a place](add-a-place.md)). One place shows no ‹ 1/1 › counter.
+- An area with no places shows the **Add card** alone; its tap opens [Add](add-a-place.md). One place shows no ‹ 1/1 › counter.
 - While the search field has focus or a query, the carousel hides.
 
 ## The two buttons
