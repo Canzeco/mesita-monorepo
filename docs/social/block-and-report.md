@@ -1,10 +1,9 @@
 # Block and report
 
-A signed-in guest can **block** or **report** the member behind any Social event. Both buttons sit at the foot of [the person card](person-card.md), Report then Block, and neither shows to a signed-out visitor. Because the app never holds a member id, both send the event the card was opened from (`place_id`, `kind`, `at`), and the server works out who that is (`subjectOf`, `_shared/social/social-subject.ts`): a view is matched in `place_events`, a like in `place_activity` (never a quiet one), by place and exact time, and if two members share the instant the lowest id wins, so the same row always names the same person.
+A signed-in guest can **report** the member behind any Social event, with the flag at the top of [the person card](person-card.md); it never shows to a signed-out visitor. **Block has no button in the app** (Pato, 2026-12-16, MESITA-7140): its function and its effect stay on the server. Because the app never holds a member id, both send the event the card was opened from (`place_id`, `kind`, `at`), and the server works out who that is (`subjectOf`, `_shared/social/social-subject.ts`): a view is matched in `place_events`, a like in `place_activity` (never a quiet one), by place and exact time, and if two members share the instant the lowest id wins, so the same row always names the same person.
 
 ## Block
 
-- **Flow:** Block asks once ("Block" / "Cancel"), then returns to the feed and reads it again. A failed or refused block says so in an alert, and the button stays.
 - **Effect, both ways:** a block hides each of the two members from the other. The feed and a place's Social tab drop the other member's events, the person card answers with no person, and Home's likes preview never shows the other as a face ([The likes preview on Home](likes-preview-on-home.md)). A failed read of blocks fails the read rather than showing someone who should be hidden.
 - **Stored:** one row in `social_blocks` (`consumer_id` blocked `blocked_id`); blocking the same member again changes nothing. Blocking yourself is refused (400). There is no unblock in the app.
 - **Function:** `consumer-person-block`. Readers use `readBlockedMembers` and `isBlockedBetween` in `_shared/social/social-blocks.ts`.

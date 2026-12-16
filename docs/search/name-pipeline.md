@@ -39,7 +39,7 @@ What the guest bar does when a row is picked. The server side is two extra reque
 
 - **A Location**: the app sends `anchorPlaceId`; one Details call returns its coordinates and viewport, carrying the bar's session token so Google bills the typing and the pick as one Autocomplete session. The map fits that viewport.
 - **A Mesita place**: the map pans to it and it becomes card one, added in front of the ring's results.
-- **A Google-only place**: it never lands on the map, which holds Mesita places only. The pick opens the Generate sheet at once with a Google preview (`previewPlaceId`: one Details call and the first photo, plus `addable`, whether this guest may add it), then the guest can create the place and open its profile. Adding a place is [Creation](../creation/README.md).
+- **A Google-only place**: it never lands on the map, which holds Mesita places only. The pick opens its Add page (`/place/add-place`) at once with a Google preview (`previewPlaceId`: one Details call and the first photo, plus `addable`, whether this guest may add it), then the guest can create the place and open its profile. Adding a place is [Creation](../creation/README.md).
 
 ## What gets embedded instead
 

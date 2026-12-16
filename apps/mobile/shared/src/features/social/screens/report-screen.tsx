@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, space, type } from "@/theme";
 
@@ -42,20 +43,20 @@ export function ReportPersonScreen({
   };
   if (sent) {
     return (
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.page} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         <Text role="body">{t("place.report.thanks")}</Text>
         <Button label="Done" onPress={onSent} />
       </ScrollView>
     );
   }
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       {REPORT_REASONS.map((row) => (
         <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: reason === row.key }} onPress={() => setReason(row.key)} style={styles.row}>
-          <Text role="body" tone={reason === row.key ? "ink" : "muted"}>
-            {reason === row.key ? "● " : "○ "}
-            {row.label}
-          </Text>
+          <Text role="body" style={styles.grow}>{row.label}</Text>
+          <View style={[styles.radio, reason === row.key && styles.radioOn]}>
+            {reason === row.key ? <Icon name="check" size={14} strokeWidth={3} color={colors.onInk} /> : null}
+          </View>
         </Pressable>
       ))}
       <TextInput
@@ -76,11 +77,18 @@ export function ReportPersonScreen({
 
 const styles = StyleSheet.create({
   page: { padding: space.lg, gap: space.sm },
-  row: { paddingVertical: space.sm },
+  fill: { flex: 1, backgroundColor: colors.paper },
+  grow: { flex: 1 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52 },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  radioOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   field: { letterSpacing: 0,
     minHeight: 80,
     padding: space.md,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    textAlignVertical: "top",
     backgroundColor: colors.paper,
     color: colors.ink,
     ...type.body,

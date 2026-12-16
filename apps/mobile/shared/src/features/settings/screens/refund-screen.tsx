@@ -8,6 +8,7 @@ import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { WALLET_KEY, walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
+import { ticketProgress } from "@/lib/ticket-progress";
 
 import { backToTickets } from "../back-to-tickets";
 import { BANK_ACCOUNT_KEY, readBankAccount, type BankAccount } from "../bank-account";
@@ -32,7 +33,7 @@ export function RefundView({ refund, account, onCard, onWrite, onReturn, onBack 
   const [now] = useState(() => Date.now());
   const view = refundView(refund, account ? account.open : null, now);
   return (
-    <TicketPage title="Refund" line={refund.place} onBack={onBack} links={refund.state.key === "problem" ? [{ label: t("tickets.refund.write"), onPress: onWrite }] : []}>
+    <TicketPage title="Refund" progress={ticketProgress("refund", refund.state.key)} line={refund.place} onBack={onBack} links={refund.state.key === "problem" ? [{ label: t("tickets.refund.write"), onPress: onWrite }] : []}>
       {refund.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={refund.state} big={refund.amount} lines={view.lines} facts={[{ label: t("tickets.refund.card"), value: refund.place, onPress: onCard }]} />
       {view.bank && account ? <BankAccountCard account={account} failed={refund.bounced} here={`/tickets/refund?id=${encodeURIComponent(refund.id)}`} words={WORDS} onReturn={onReturn} /> : null}

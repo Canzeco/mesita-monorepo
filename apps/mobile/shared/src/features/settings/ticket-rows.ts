@@ -12,7 +12,8 @@ import type { GiftLine, Ticket, WalletLine } from "./hub";
 import type { Refund } from "./refund";
 
 // ONE ROW FOR EVERY TICKET (the canvas Pato approved, MESITA-6779): what it
-// is, the place and one fact, the signed amount and its one status box. Every
+// is (heard, not drawn: the tab already says it), the place over one fact, the
+// signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
 export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations";
@@ -20,6 +21,9 @@ export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | 
 export type TicketRow = {
   key: string;
   kind: TicketKind;
+  /** What a screen reader hears first: "Voucher". */
+  what: string;
+  /** The place, or how many a bid went to. */
   title: string;
   detail: string;
   photo: string | null;
@@ -58,9 +62,10 @@ export function visitTicketRows(visits: Ticket[]): TicketRow[] {
   return visits.map((v) => ({
     key: `visit-${v.id}`,
     kind: "visits",
-    title: v.kind === "payment" ? "Payment" : "Visit",
+    what: v.kind === "payment" ? "Payment" : "Visit",
+    title: v.place,
     // No amount yet: the headline is words ("Waiting for the bill").
-    detail: join(v.place, v.amount ? v.line : v.headline, day(v.at, v.state.key === "in_progress")),
+    detail: join(v.kind === "payment" && "Payment", v.amount ? v.line : v.headline, day(v.at, v.state.key === "in_progress")),
     photo: v.photo,
     amount: v.amount ? v.headline : "",
     status: v.state,
@@ -74,8 +79,9 @@ export function voucherTicketRows(lines: WalletLine[]): TicketRow[] {
   return lines.map((v) => ({
     key: `voucher-${v.id}`,
     kind: "vouchers",
-    title: "Voucher",
-    detail: join(v.place, v.line, day(v.at, v.state.label === PROCESSING)),
+    what: "Voucher",
+    title: v.place,
+    detail: join(v.line, day(v.at, v.state.label === PROCESSING)),
     photo: v.photo,
     amount: v.amount,
     status: v.state,
@@ -89,8 +95,9 @@ export function giftTicketRows(lines: GiftLine[]): TicketRow[] {
   return lines.map((g) => ({
     key: `gift-${g.id}`,
     kind: "gifts",
-    title: "Gift",
-    detail: join(g.line, g.place, day(g.at, g.state.label === SENT)),
+    what: "Gift",
+    title: g.place,
+    detail: join(g.line, day(g.at, g.state.label === SENT)),
     photo: g.photo,
     amount: g.amount,
     status: g.state,
@@ -101,15 +108,17 @@ export function giftTicketRows(lines: GiftLine[]): TicketRow[] {
   }));
 }
 
-/** A refund (MESITA-7131): the place, and the day it was paid. */
+/** A refund (MESITA-7131): the place, and the day it was paid, else the day
+ *  the credit was locked. */
 export function refundTicketRows(refunds: Refund[]): TicketRow[] {
   return refunds.map((r) => {
     const paid = r.state.key === "paid";
     return {
       key: `refund-${r.id}`,
       kind: "refunds",
-      title: "Refund",
-      detail: join(r.place, day(r.paidAt, !paid)),
+      what: "Refund",
+      title: r.place,
+      detail: join(day(r.paidAt ?? r.endedAt)),
       photo: r.photo,
       amount: r.amount,
       status: r.state,
@@ -132,9 +141,9 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
     return {
       key: `bid-${b.id}`,
       kind: "bids",
-      title: "Bid",
+      what: "Bid",
+      title: won ? name(b.accepted_place_id) : places,
       detail: join(
-        won ? i18n.t("bids.accepted.title", { place: name(b.accepted_place_id) }) : places,
         live && i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) }),
         day(b.created_at, live),
       ),
@@ -156,8 +165,9 @@ export function reservationTicketRows(rows: readonly Reservation[], nowMs: numbe
     return {
       key: `reservation-${r.id}`,
       kind: "reservations",
-      title: "Reservation",
-      detail: join(r.placeName, timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
+      what: "Reservation",
+      title: r.placeName ?? "Reservation",
+      detail: join(timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
       photo: r.placePhoto,
       amount: shortDay(r.when, { timeZone: placeTz(r.timezone) }),
       status,

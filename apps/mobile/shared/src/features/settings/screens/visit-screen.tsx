@@ -11,6 +11,7 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
+import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
@@ -63,7 +64,7 @@ export function VisitScreen({ id }: { id: string }) {
   if (phase === "confirming") {
     const slow = visit.updatedAt ? now - Date.parse(visit.updatedAt) > CONFIRM_SLOW_MS : false;
     return (
-      <TicketPage title="Visit" line={visit.place} onBack={onBack} whole>
+      <TicketPage title="Visit" line={visit.place} onBack={onBack} progress={ticketProgress("visit", visit.state.key)} whole>
         <View style={styles.centered} accessibilityLiveRegion="polite">
           <Spinner />
           <Text role="title">Confirming…</Text>
@@ -149,6 +150,7 @@ export function VisitScreen({ id }: { id: string }) {
   return (
     <TicketPage
       title="Visit"
+      progress={ticketProgress("visit", visit.state.key)}
       line={visit.place}
       onBack={onBack}
       onLine={placeId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}

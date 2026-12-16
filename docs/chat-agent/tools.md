@@ -7,7 +7,7 @@ Everything the chat model can do for a guest is nine tools: six read, three prop
 | Tool | What it does |
 |---|---|
 | `find_place` | One place by its name: the Name pipeline ([Search › Callers](../search/callers.md#the-chat-agent)). |
-| `search_places` | Places by kind, by what the guest wants, and around a point: Area and Deep, merged. The point is the guest's own, or one `find_area` gave; then only places within 5 km of it are kept (`NEAR_AREA_KM`). |
+| `search_places` | Places by kind, by what the guest wants, and around a point: Area and Deep, merged. The point is the guest's own, or one `find_area` gave; then only places within 5 km of it are kept (`NEAR_AREA_KM`). When the kinds asked for leave nothing, it looks once more at every kind and tells the model so: a taquería that serves dinner may not be in Dinner. |
 | `find_area` | "Near Distrito Tec" as a point: one Google Text Search, an area before an establishment of that name. |
 | `read_place` | One place in full: kinds, address, About, weekly hours, public phone, whether it takes reservations. |
 | `check_time` | Whether a place is open, and whether a table can be asked for, at a day and time on the place's clock. |

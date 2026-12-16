@@ -34,7 +34,7 @@ Worked out on each read by `refundState` (`_shared/refunds/refund.ts`) and never
 
 - **The locked card** (`/wallet/place/<id>`) shows the amount with a lock and **See your Refund**.
 - **Tickets** has a **Refunds** filter, only for a guest who has one.
-- **The page** (`/tickets/refund?id=`) is the one ticket design: the status, the amount and one sentence; the place's Loyalty Card; the bank account; and What happened (locked, the restaurant paid, sent, paid). In review adds **Write to us**.
+- **The page** (`/tickets/refund?id=`) is the one ticket design: the progress bar (Pending · Processing · Sent · Completed; Bank account needed and In review stand on Processing in amber), the status, the amount and one sentence; the place's Loyalty Card; the bank account; and What happened (locked, the restaurant paid, sent, paid). In review adds **Write to us**.
 - **The bank account** is the card of [Me › Referrals](../referrals/bank-account.md), one component for both (`bank-account-card.tsx`). It shows until the money leaves, from Pending on, so a guest can be ready early. While payouts are closed it has no button and gives no date.
 
 All of it comes in `consumer-wallet-get`, for the signed-in guest only: `refunds`, and `locked.refund_ids` on a place's balance. Nothing of Stripe's is in it, and no reason for a problem. The guest web has none of this.
