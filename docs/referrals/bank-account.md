@@ -32,7 +32,8 @@ It answers the signed-in guest only, in the Stripe mode commissions are earned i
 - `payouts_open`: above;
 - `bank_added`: the person added a bank account Stripe could pay at least once;
 - `bank_ready`: Stripe can pay it now;
-- `totals`: one entry per currency, every amount in minor units and summed on the server.
+- `totals`: one entry per currency, every amount in minor units and summed on the server;
+- `earns`: what a code earns at today's prices, one line for adding a place and one for a Premier year (`bought`, `pays_cents` after the 20%, `earns_cents`, `currency`), worked out from `platform_prices` by `earnsToday` (MESITA-7142).
 
 | In `totals` | What it adds up |
 | --- | --- |

@@ -1,7 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import type { IconName } from "@/components/icon";
+import { PageTabs } from "@/components/page-tabs";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
@@ -21,29 +24,40 @@ import {
 
 import { BankAccountCard, type BankWords } from "../components/bank-account-card";
 
+import { HowTab } from "./partners-how";
 import { HERE, TabScroll, type TabMode } from "./partners-parts";
 import { PayoutsTab, type ListRead } from "./partners-payouts";
+import { RedeemedTab } from "./partners-redeemed";
 import { CodeCard, SetupTab } from "./partners-setup";
 
 const BANK_WORDS: BankWords = { closed: "mePartners.keptBody", add: "mePartners.bankBody", ready: "mePartners.bankReadyBody", check: "mePartners.bankCheckBody" };
 
-// ME › REFERRALS (MESITA-6341; one page since MESITA-6740, Pato
-// 2026-12-11: "too complex … no one will onboard"). No tabs:
+// ME › REFERRALS (MESITA-6341; in steps since MESITA-7142, Pato 2026-12-16:
+// "a menu of steps at the top"; it replaces the one page of MESITA-6740). Four
+// tabs, in the order a guest lives them:
 //
-//   how it works, in one line, saying it works best for influencers
-//   your code: the guest types their own, 3 to 6 letters; Copy, Share
-//   bank account: only once a place paid with the code, or once one was
-//     added; while bank payouts are closed it says the money is kept
-//   what you earned and each payout: only once there is something
+//   How it works   three lines and what a code earns today
+//   Setup          the code, which the guest types, and the bank account
+//   Redeemed       one Referral ticket for each purchase that used the code
+//   Payouts        what they earned by where it stands, and each payout
 //
-// A guest who left keeps the last two: what they earned stays owed
-// (MESITA-7132). Only what a tab holds follows the guest. While genesis_partners is off (or
-// turns off mid-session, a 404 not_available on a tap or a list) every tab
-// shows its Opening soon state, with nothing to tap. PartnersScreen owns the
-// reads; PartnersView draws what it is given.
+// It opens on How it works until the guest has a code, then on Redeemed.
+// A guest who left keeps every tab: what they earned stays owed
+// (MESITA-7132). While genesis_partners is off (or turns off mid-session, a
+// 404 not_available on a tap or a list) the page says Opening soon, with no
+// tabs. PartnersScreen owns the reads; PartnersView draws what it is given.
+
+type Tab = "how" | "setup" | "redeemed" | "payouts";
+const TABS = [
+  { id: "how", label: "mePartners.tabHow", icon: "info" },
+  { id: "setup", label: "mePartners.tabSetup", icon: "tag" },
+  { id: "redeemed", label: "mePartners.tabRedeemed", icon: "ticket" },
+  { id: "payouts", label: "mePartners.tabPayouts", icon: "landmark" },
+] as const satisfies readonly { id: Tab; label: string; icon: IconName }[];
 
 export function PartnersScreen() {
   const client = useQueryClient();
+  const router = useRouter();
   const standing = usePartnerStanding(true);
   // The program switched off mid-session (a 404 not_available on a tap).
   const [off, setOff] = useState(false);
@@ -83,6 +97,7 @@ export function PartnersScreen() {
       onRefresh={refresh}
       onReload={() => void reload()}
       onOff={() => setOff(true)}
+      onOpen={(id) => router.push({ pathname: "/tickets/referral", params: { id } })}
     />
   );
 }
@@ -97,6 +112,7 @@ export function PartnersView({
   onRefresh,
   onReload,
   onOff,
+  onOpen,
 }: {
   /** consumer-partner-get's answer; undefined until it arrives. */
   standing: PartnerAnswer | undefined;
@@ -109,6 +125,7 @@ export function PartnersView({
   onRefresh: () => void;
   onReload: () => void;
   onOff: () => void;
+  onOpen: (id: string) => void;
 }) {
   const t = useT();
   const isOff = off || standing?.on === false;
@@ -118,47 +135,63 @@ export function PartnersView({
 
   const testMode =
     !isOff && ((purchases.data?.kind === "ready" && purchases.data.data.testMode) || (payouts.data?.kind === "ready" && payouts.data.data.testMode));
-  // MESITA-6740: the money shows only once a place paid with the code, the
-  // bank account then or once the guest already added one.
-  const earned = !!live && (live.totals.length > 0 || (purchases.data?.kind === "ready" && purchases.data.data.purchases.length > 0));
-  const askBank = !!live && (earned || live.bankAdded);
+  const [chosen, setTab] = useState<Tab | null>(null);
+  // Waits for the standing, so the page never opens on one tab and jumps.
+  const tab: Tab = chosen ?? (live && (live.code || live.deactivated) ? "redeemed" : "how");
+  const hasCode = live?.code?.status === "active";
 
   return (
-    <View style={styles.page}>
+    <View style={styles.page} testID="partners-page">
       {testMode ? (
         <View style={styles.test}>
           <Text role="status" tone="testBannerInk">{t("mePartners.testMode")}</Text>
         </View>
       ) : null}
-      <TabScroll shown refreshing={refreshing} onRefresh={onRefresh} testID="partners-page">
-        <Text role="small" tone="muted">{t("mePartners.intro")}</Text>
-        {loading ? (
-          <View testID="partners-loading">
-            <Skeleton style={styles.bone} />
-          </View>
-        ) : mode === "on" && live ? (
-          <>
+      {live ? (
+        <>
+          <PageTabs tabs={TABS.map((row) => ({ ...row, label: t(row.label) }))} on={tab} onPick={setTab} />
+          <TabScroll shown={tab === "how"} refreshing={refreshing} onRefresh={onRefresh} testID="partners-how">
+            <HowTab
+              earns={live.earns}
+              action={live.deactivated ? null : { label: t(hasCode ? "mePartners.seeCode" : "mePartners.setupCta"), onPress: () => setTab("setup") }}
+            />
+          </TabScroll>
+          <TabScroll shown={tab === "setup"} refreshing={refreshing} onRefresh={onRefresh} testID="partners-setup">
             {live.deactivated ? <SetupTab mode={mode} standing={live} onRetry={onRefresh} /> : <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />}
-            {askBank ? (
-              <BankAccountCard
-                account={{ open: live.payoutsOpen, added: live.bankAdded, ready: live.bankReady }}
-                here={HERE}
-                words={BANK_WORDS}
-                onReturn={onReload}
-              />
-            ) : null}
-            {earned ? <PayoutsTab standing={live} purchases={purchases} payouts={payouts} onReload={onReload} /> : null}
-          </>
-        ) : (
-          <SetupTab mode={mode} standing={live} onRetry={onRefresh} />
-        )}
-      </TabScroll>
+            <BankAccountCard
+              account={{ open: live.payoutsOpen, added: live.bankAdded, ready: live.bankReady }}
+              here={HERE}
+              words={BANK_WORDS}
+              onReturn={onReload}
+            />
+          </TabScroll>
+          <TabScroll shown={tab === "redeemed"} bare refreshing={refreshing} onRefresh={onRefresh} testID="partners-redeemed">
+            <RedeemedTab standing={live} purchases={purchases} onReload={onReload} onSetup={() => setTab("setup")} onOpen={onOpen} />
+          </TabScroll>
+          <TabScroll shown={tab === "payouts"} refreshing={refreshing} onRefresh={onRefresh} testID="partners-payouts">
+            <PayoutsTab standing={live} payouts={payouts} onReload={onReload} />
+          </TabScroll>
+        </>
+      ) : (
+        <TabScroll shown refreshing={refreshing} onRefresh={onRefresh} testID="partners-body">
+          {loading ? (
+            <View testID="partners-loading" accessibilityLabel={t("mePartners.loading")}>
+              <Skeleton style={styles.bone} />
+            </View>
+          ) : (
+            <>
+              {mode === "off" ? <HowTab earns={[]} action={null} /> : null}
+              <SetupTab mode={mode} standing={live} onRetry={onRefresh} />
+            </>
+          )}
+        </TabScroll>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.page },
+  page: { flex: 1, backgroundColor: colors.paper },
   test: { backgroundColor: colors.testBanner, paddingHorizontal: space.lg, paddingVertical: space.sm },
   bone: { height: 160, borderRadius: radius["2xl"] },
 });

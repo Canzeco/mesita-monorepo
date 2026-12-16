@@ -1,6 +1,6 @@
 # Memo
 
-Memo is Mesita's AI agent in the guest app. A guest writes, Memo finds the place and prepares the table, and the guest's tap sends it.
+Memo is Mesita's AI agent in the guest app. On mesita.ai a visitor with no account talks to it too, to find a place and check its hours; the table is asked for in the app. In the app a guest writes, Memo finds the place and prepares the table, and the guest's tap sends it.
 
 **Diagrams:** [memo.mmd](memo.mmd), a chat from the first message to the place's answer, and [memo-agent.mmd](memo-agent.mmd), the nine tools and what they reach.
 

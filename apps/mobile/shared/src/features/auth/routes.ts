@@ -66,7 +66,7 @@ const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google
  *  instagram stays — it's the live Instagram-claim screen, not VIP (its
  *  route file was named vip-instagram until MESITA-5400, to match the
  *  web's live /me/instagram). */
-const PATHS = [/^\/$/, /^\/search$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|add-card|saved-card)$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|add-card|saved-card)$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|referral|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 /** A path this app (`thisApp`) has a screen for. */
 export function isAppPath(path: string): boolean {

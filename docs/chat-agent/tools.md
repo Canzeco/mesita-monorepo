@@ -16,6 +16,8 @@ Everything the chat model can do for a guest is nine tools: six read, three prop
 | `propose_change` | A card for a new day, time or number of people on one of their tables. |
 | `propose_cancel` | A card to cancel one of their tables. |
 
+**A visitor of mesita.ai** has no account, so only the first five work for them (`VISITOR_TOOLS`): the others are not offered to the model, and `runChatTool` answers "There is no such tool." to a model that asks anyway.
+
 A tool never throws: a refusal or a failure is an answer the model reads ("That time has passed").
 
 ## A proposal
@@ -30,7 +32,7 @@ A tool never throws: a refusal or a failure is an answer the model reads ("That 
 ## What the model may see
 
 - **Of a place**: name, kinds, address, About, distance, whether it is open, whether it takes reservations, and in full its hours and public phone. `placeFacts` is an allowlist, never the row. Only places a guest may see are read (`guestVisible`).
-- **Of the guest**: first and last name, whether they shared a location, and their own reservations.
+- **Of the guest**: first and last name, whether they shared a location, and their own reservations. Of a visitor: nothing but the centre of the map on their screen.
 - **Never**: the number Mesita calls to book (`reservation_target`), stars or scores, sales, payments, credits, owners or any other guest. The reservation read is keyed on the signed-in guest, whatever id the model asks for, and another guest's reservation reads as "not found".
 
 ## Outside services

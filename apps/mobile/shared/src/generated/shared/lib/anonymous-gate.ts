@@ -6,7 +6,7 @@
 //   open    public reads and the sign-in/onboarding calls: go through.
 //   quiet   tracking and background reads: answered without a call, so no
 //           social event, no 401 and no paid Google call ever leaves.
-//   action  a real action on an open screen (Save, Buy, a person, Ask): the
+//   action  a real action on an open screen (Save, Buy, a person): the
 //           visitor is asked to sign in (the "Sign in to …" card) and comes
 //           back where they stood.
 //
@@ -41,6 +41,9 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-guarantor-link-get",
   "consumer-pay-place-name-get",
   "consumer-activity-list",
+  // A visitor talks to Memo on mesita.ai (MESITA-7170), under limits of its
+  // own: it finds places and never books.
+  "consumer-memo-ask",
   // MESITA-5060: a friend opening a share link usually has no account.
   "consumer-share-open-track",
   // Sign and onboarding run while the visitor is still anonymous.
@@ -68,14 +71,13 @@ const QUIET: ReadonlySet<string> = new Set([
   "consumer-places-suggest",
 ]);
 
-// Actions an open screen offers. Reserve, Ask, Pay and adding a place are
+// Actions an open screen offers. Reserve, Pay and adding a place are
 // walled screens, so the visitor is asked to sign in before any call.
 const ACTION: ReadonlySet<string> = new Set([
   "consumer-person-get",
   "consumer-voucher-buy",
   "consumer-saved-address-save",
   "consumer-loyalty-card-add",
-  "consumer-memo-ask",
   "consumer-gift-claim",
   "consumer-gift-send",
   "consumer-reservation-create",

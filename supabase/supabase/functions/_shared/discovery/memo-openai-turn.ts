@@ -11,12 +11,15 @@ import { errorMessage } from "../core/errors.ts";
 
 /** Fuse, not a product cap: drop oldest turns only after this many chars. */
 export const CONTEXT_CHAR_BUDGET = 120_000;
+/** The same for a visitor with no account (MESITA-7170): what the guest web's
+ *  own chat can reach, so an open door never pays to read a pasted book. */
+export const VISITOR_CHAR_BUDGET = 24_000;
 /** Fuse on a single turn so one paste cannot eat the whole budget. */
 export const TURN_CONTENT_MAX = 32_000;
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
-export function sanitizeChatHistory(raw: unknown): ChatTurn[] {
+export function sanitizeChatHistory(raw: unknown, budget = CONTEXT_CHAR_BUDGET): ChatTurn[] {
   if (!Array.isArray(raw)) return [];
   const out: ChatTurn[] = [];
   for (const item of raw) {
@@ -29,7 +32,7 @@ export function sanitizeChatHistory(raw: unknown): ChatTurn[] {
   }
   let total = 0;
   for (const t of out) total += t.content.length;
-  while (out.length > 0 && total > CONTEXT_CHAR_BUDGET) {
+  while (out.length > 0 && total > budget) {
     const gone = out.shift();
     if (!gone) break;
     total -= gone.content.length;

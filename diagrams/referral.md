@@ -26,6 +26,10 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 - **A refund before the payout** makes the commission smaller. **After it**, the difference is owed back and comes off the referrer's next payout.
 - **A dispute after the payout** counts as owed back while it is open, and stops counting if Mesita wins.
 
+## The Referral ticket
+
+**Diagram:** [referral-ticket.mmd](referral-ticket.mmd). What the referrer follows on their phone, one ticket for each purchase with their code: place paid, cleared, payout. It is the same commission above, read in three steps; nothing more is stored.
+
 ## The referrer's bank account
 
 **Diagram:** [referral-bank-account.mmd](referral-bank-account.mmd). The referrer adds a bank account on Stripe's form to be paid. They can change it, never remove it. While bank payouts are closed there is no form.

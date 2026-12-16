@@ -32,6 +32,7 @@ The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on System ›
 - **Google search suggestions per caller** (`google_suggests_per_caller_hour`, 1 hour). `consumer-places-suggest` takes one before asking Google.
 - **Google place-name lookups per caller** (`reverse_geocodes_per_caller_hour`, 1 hour). `consumer-geocode-reverse` takes one before asking Google.
 - **Ask turns per member** (`ask_turns_per_member_day`, 24 hours). `consumer-memo-ask` takes one per turn (`_shared/discovery/memo-ask.ts`).
+- **Memo turns by visitors of mesita.ai** (24 hours both): `ask_turns_per_visitor_day` per address, and `ask_turns_visitors_day` for every visitor together. A turn with no account takes one of each.
 - **Premier ad impressions and taps per caller** (`premier_ad_records_per_caller_day`, 24 hours). `consumer-premier-ad-record` takes one per record. Refused: 429 `limit` with `retry_at`.
 - **Signed-out place views per address and place** (`anonymous_views_per_address_place_hour`, 1 hour). `consumer-activity-track` takes one for a signed-out view (`_shared/social/activity-record.ts`). Refused: the call still answers ok and records nothing.
 - **Share-link opens recorded per caller** (`share_opens_per_caller_hour`, 1 hour, by user id, else a keyed hash of the address). `consumer-share-open-track` takes one before writing a `share_opens` row.
