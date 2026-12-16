@@ -167,7 +167,7 @@ export function LimitsCard({
                           <p className="text-muted-foreground type-meta">
                             {l.window_seconds == null
                               ? "No window yet"
-                              : `Counted per ${windowLabel(l.window_seconds)}`}
+                              : `Counted per ${l.window ?? windowLabel(l.window_seconds)}`}
                           </p>
                         ) : null}
                       </div>
@@ -194,7 +194,7 @@ export function LimitsCard({
                             <span className="text-muted-foreground whitespace-nowrap">
                               {l.window_seconds == null
                                 ? "No window yet"
-                                : `per ${windowLabel(l.window_seconds)}`}
+                                : `per ${l.window ?? windowLabel(l.window_seconds)}`}
                             </span>
                             {dirty ? (
                               <Button

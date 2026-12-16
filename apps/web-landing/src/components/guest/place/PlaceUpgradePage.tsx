@@ -33,8 +33,9 @@ import { placePath, placeUpgradePath } from "./place-links";
 // (consumer-premier-anonymous-start) and Stripe returns here with ?refill=.
 // Any place is sold here, claimed or not (MESITA-6931, Pato 2026-12-14:
 // "anyone can upgrade a place, even if they don't own the place"); a place
-// with Premier running gets one more year after the current one. The page
-// is reached from the place's dots menu only. The look is the Design
+// with Premier running gets one more year after the current one; a claimed one
+// first says it is already upgraded (MESITA-7144). The page is reached from
+// the Upgrade tile and the place's dots menu. The look is the Design
 // canvas's (MESITA-6949): a black hero, the price large, the perk as a check,
 // a 52px black Continue (PRIMARY_INK).
 
@@ -203,6 +204,8 @@ function UpgradeBody({
   const locale = usePlaceProfileLocale();
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** "Buy one more year" on the already-upgraded state: the plan again. */
+  const [more, setMore] = useState(false);
   const [firstCode] = useState(() => codeFromLink());
   const pack = view.pack;
   // The code field's pricing: the one amount the server names.
@@ -252,6 +255,38 @@ function UpgradeBody({
       : locale === "en"
         ? view.noRefund?.en
         : null;
+
+  // ALREADY UPGRADED (Pato, MESITA-7144): a claimed place with Premier running
+  // says so, short. One more year, while the server sells it, stays a link
+  // away. Back from Checkout the full page stays, with what became of it.
+  if (view.claimed && view.level > 0 && !purchase && !more) {
+    return (
+      <div
+        className="flex flex-col items-center gap-2 px-4 py-12 text-center"
+        data-place-upgrade-already
+      >
+        <span className="mb-2 flex size-14 items-center justify-center rounded-xl bg-[#f2f2f0] text-[#171717]">
+          <Crown className="size-7" strokeWidth={2} aria-hidden />
+        </span>
+        <p className="text-lg font-extrabold tracking-[-0.01em] text-[#171717]">
+          {t("upgradeAlreadyTitle")}
+        </p>
+        <p className="max-w-[40ch] text-sm leading-relaxed text-[#5c5c5c]">
+          {view.until ? `${t("upgradeNow", { date: day(view.until) })} ` : ""}
+          {t("upgradeAlready")}
+        </p>
+        {pack?.available ? (
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            className="mt-2 text-sm font-semibold text-[#171717] underline underline-offset-4"
+          >
+            {t("upgradeMore")}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <>

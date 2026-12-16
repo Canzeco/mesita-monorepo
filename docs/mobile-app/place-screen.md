@@ -4,11 +4,11 @@ The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is w
 
 ## What it shows
 
-1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Upgrade where the place read's `can_upgrade` allows, Claim this business, Report as closed ([Finding out a place closed](../closure/finding-out.md)), Cancel).
+1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Upgrade, Claim this business, Report as closed ([Finding out a place closed](../closure/finding-out.md)), Cancel).
 2. **The white band:** photos, identity, the facts row (Premier chip, open or closed, distance, price; no Google rating), the channel counts.
-3. **Five grey tiles:** Like · Maps · Contact · Share · Upgrade. Upgrade opens [the Upgrade page](../premier/upgrade-page.md) on every Mesita place, owned or not; a Google-only place has four tiles. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
+3. **Five grey tiles:** Like · Maps · Contact · Share · Upgrade. The fifth is always drawn and always says Upgrade, never Claim: it is Mesita's advertising. It opens [the Upgrade page](../premier/upgrade-page.md), which on a claimed Premier place says it is already upgraded. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
 4. **The Mesita row:** Reserve (red), Buy Credits (green), and, only once bids are on, Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
-5. **Four tabs:** Overview, Reviews, Social, Menu.
+5. **Four tabs:** Overview, Reviews, Social, Menu. Menu is the open book, "Smart Menu" and one paragraph on what Mesita will launch (`smartMenu`, the shared catalog), every word in one text style: no list, no second style.
 
 Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an account ([Routing: who may open what](route-access.md)).
 
@@ -33,7 +33,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 ## Kept apart on purpose
 
 - The dots menu is a bottom sheet.
-- The phone's Menu tab lists stored menus in one card; PDF and Drive menus open inside it in a web view.
+- The phone's Menu tab lists a place's stored menus in one card under the Smart Menu paragraph; PDF and Drive menus open inside it in a web view.
 - A grey fill stands in for the web's grayscale filter.
 - The phone's place read never sends `distance_km`; the distance comes from the guest's point.
 - `ten-minute-clock.ts` is mirrored by hand, not generated, because `sync-shared` refuses modules that import React.

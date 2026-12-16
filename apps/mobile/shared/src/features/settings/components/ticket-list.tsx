@@ -17,18 +17,18 @@ import type { GiftLine } from "../hub";
 import type { TicketRow } from "../ticket-rows";
 
 /** The white box of ticket rows that Tickets and Reservations draw (MESITA-6959):
- *  what is under way under Now, the rest under Earlier. `rows` come in order. */
-export function TicketList({ rows, onOpen }: { rows: TicketRow[]; onOpen: (row: TicketRow) => void }) {
-  const t = useT();
+ *  what is under way, then the rest, each under the page's own word (Now and
+ *  Earlier, Upcoming and Past). `rows` come in order. */
+export function TicketList({ rows, groups, onOpen }: { rows: TicketRow[]; groups: { open: string; over: string }; onOpen: (row: TicketRow) => void }) {
   const under = rows.filter((row) => row.open);
   const earlier = rows.filter((row) => !row.open);
   return (
     <View style={styles.box}>
-      {under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.now")}</Text> : null}
+      {under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.open}</Text> : null}
       {under.map((row) => (
         <Row key={row.key} row={row} onOpen={() => onOpen(row)} />
       ))}
-      {earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.earlier")}</Text> : null}
+      {earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.over}</Text> : null}
       {earlier.map((row) => (
         <Row key={row.key} row={row} onOpen={() => onOpen(row)} />
       ))}
