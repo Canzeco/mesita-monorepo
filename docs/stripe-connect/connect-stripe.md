@@ -31,7 +31,7 @@ The account is created with the API version `2026-06-24.preview` (`CONNECT_API_V
 
 Pato decided (MESITA-6699, again with the fee taken at the charge on MESITA-6768) that new place accounts make Mesita the fee payer (`fees.payer = application`). Before `CONNECT_CONTROLLER` and the API pin change, Stripe test mode must accept that for a Mexican account. From the repo root: `STRIPE_TEST_KEY=sk_test_... deno task stripe-probe` (`scripts/stripe-fee-payer-probe.ts`). It refuses any key not starting with `sk_test_`, creates one MX Express account with `fees.payer = application`, `losses.payments = stripe` and `requirement_collection = stripe` under API `2026-11-18.endive`, prints `PASS` or `FAIL` with Stripe's own message, and deletes the account. PASS unblocks the controller switch; FAIL keeps today's posture.
 
-In Stripe's words the account is neither Standard, Express nor Custom: Standard's money posture with an Express dashboard. What `losses.payments = stripe` means when refunds or disputes take a closing place's balance below zero is in [Negative balances](../closure/negative-balances.md). Referral partners' accounts (`_shared/partners/connect.ts`) are a different kind ([Referrals](../referrals/README.md)).
+In Stripe's words the account is neither Standard, Express nor Custom: Standard's money posture with an Express dashboard. What `losses.payments = stripe` means when refunds or disputes take a closing place's balance below zero is in [Negative balances](../closure/negative-balances.md). Referrers have no Stripe account: they are paid in their bank ([The bank account](../referrals/bank-account.md)).
 
 ## Changing the account
 

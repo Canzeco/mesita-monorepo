@@ -253,7 +253,7 @@ export async function dispatch(
       // Stripe does not order delivery: an older event than the last one
       // applied is acknowledged and ignored. Two events in the same second
       // cannot be ordered by `created`, so on a tie the account is read from
-      // Stripe now and that snapshot applied (as partnerEvent does).
+      // Stripe now and that snapshot applied .
       const created = event.created ?? 0;
       const tied = acct.last_event_created !== null && created === acct.last_event_created;
       if (acct.last_event_created !== null && created < acct.last_event_created) {

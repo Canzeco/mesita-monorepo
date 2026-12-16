@@ -339,7 +339,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         ) : (
           <>
             {walletButton}
-            <Button label="Add a card" onPress={() => router.push("/me/add-card")} />
+            <Button label="Add a card" onPress={() => router.push("/pay/add-card")} />
           </>
         )
       }
@@ -367,7 +367,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
           <View style={styles.cardRow}>
             <Icon name="card" size={20} />
             <Text role="label" style={styles.flex}>{`${card.data.brand.toUpperCase()} •••• ${card.data.last4}`}</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/me/card")} style={styles.change}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/pay/methods")} style={styles.change}>
               <Text role="label">Change</Text>
             </Pressable>
           </View>

@@ -75,7 +75,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   // CreditEntry, MESITA-4066): the ticket forwards there, in its place.
   const giftId = query.data?.giftId ?? null;
   useEffect(() => {
-    if (giftId) router.replace({ pathname: "/me/gift", params: { id: giftId } });
+    if (giftId) router.replace({ pathname: "/tickets/gift", params: { id: giftId } });
   }, [giftId, router]);
   if (entryKey && (query.isPending || giftId)) return <TicketLoading title="Voucher" onBack={onBack} />;
   if (query.isError && !query.data) {

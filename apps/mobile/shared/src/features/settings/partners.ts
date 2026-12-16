@@ -3,15 +3,14 @@ import { z } from "zod";
 
 import { callEdge, EdgeError } from "@/lib/edge";
 
-// ME › PARTNERS (Genesis I4, MESITA-5790; the whole program in the app since
-// MESITA-6280, native since MESITA-6289): the guest's standing
-// (consumer-partner-get), Generate (consumer-partner-code-create), Stripe's
-// hosted setup (consumer-partner-onboarding-start) and the two lists
+// ME › REFERRALS (Genesis I4, MESITA-5790; the whole program in the app since
+// MESITA-6280, native since MESITA-6289): the guest's standing and their
+// money by state (consumer-partner-get), their code
+// (consumer-partner-code-create), the bank account Mesita pays them in
+// (consumer-payout-account-start and -get, MESITA-7132) and the two lists
 // (consumer-partner-purchases-list, consumer-partner-payouts-list). The rules
-// are the server's; every call answers 404 `not_available` while
-// `genesis_partners` is off.
-
-export type PartnerStripeStatus = "none" | "onboarding" | "ready";
+// and every sum are the server's; every partner call answers 404
+// `not_available` while `genesis_partners` is off.
 
 const codeSchema = z.object({
   code: z.string(),
@@ -23,19 +22,46 @@ const codeSchema = z.object({
 /** The live code with its expiry, or else the newest one with why it ended. */
 export type PartnerCode = z.infer<typeof codeSchema>;
 
+const cents = z.number().catch(0);
+
+/** One currency of the guest's commissions, by where they stand, in minor
+ *  units. The server's sums: nothing here is added up on the phone. */
+const totalsSchema = z.object({
+  currency: z.string(),
+  clearing_cents: cents,
+  on_hold_cents: cents,
+  needs_bank_cents: cents,
+  ready_cents: cents,
+  problem_cents: cents,
+  on_its_way_cents: cents,
+  paid_cents: cents,
+  owed_back_cents: cents,
+});
+export type PartnerTotals = z.infer<typeof totalsSchema>;
+
 const standingSchema = z.object({
   partner: z.boolean().catch(false),
   deactivated: z.boolean().catch(false),
-  stripe_status: z.enum(["none", "onboarding", "ready"]).catch("none"),
   partner_code: codeSchema.nullish().catch(null),
+  payouts_open: z.boolean().catch(false),
+  bank_added: z.boolean().catch(false),
+  bank_ready: z.boolean().catch(false),
+  totals: z.array(totalsSchema).catch([]),
 });
 
 export type PartnerStanding = {
   partner: boolean;
   /** The guest was a partner and left (or was removed from) the program. */
   deactivated: boolean;
-  stripeStatus: PartnerStripeStatus;
   code: PartnerCode | null;
+  /** Bank payouts are open: the guest can add a bank account and be paid.
+   *  Closed, what they earn is kept for them. */
+  payoutsOpen: boolean;
+  /** The guest added a bank account. */
+  bankAdded: boolean;
+  /** Stripe can pay that bank account. */
+  bankReady: boolean;
+  totals: PartnerTotals[];
 };
 
 /** The read, with "off" as an answer rather than a failure. */
@@ -48,8 +74,11 @@ export function readPartnerStanding(signal?: AbortSignal): Promise<PartnerAnswer
       standing: {
         partner: answer.partner,
         deactivated: answer.deactivated,
-        stripeStatus: answer.stripe_status,
         code: answer.partner_code ?? null,
+        payoutsOpen: answer.payouts_open,
+        bankAdded: answer.bank_added,
+        bankReady: answer.bank_ready,
+        totals: answer.totals,
       },
     }),
     (err: unknown): PartnerAnswer => {
@@ -145,16 +174,22 @@ export function createPartnerCode(code: string): Promise<GenerateEnd> {
   );
 }
 
-/** What a Connect Stripe tap came to: Stripe's hosted page, or why not. */
-export type OnboardingEnd = { kind: "url"; url: string } | { kind: "off" } | { kind: "refused"; key: string };
+/** What an Add bank account tap came to: Stripe's form, a question, or why not. */
+export type BankFormEnd =
+  | { kind: "url"; url: string }
+  /** Bank payouts were switched off mid-session. */
+  | { kind: "closed" }
+  /** Stripe needs an email and the account has none: ask for one. */
+  | { kind: "email" }
+  | { kind: "refused"; key: string };
 
-/** The refusal a Connect Stripe answer maps to. Pure. */
-export function connectRefusalKey(code: string | null): string {
+/** The refusal an Add bank account answer maps to. Pure. */
+export function bankRefusalKey(code: string | null): string {
   switch (code) {
-    case "partner_deactivated":
-      return "mePartners.deactivated";
     case "no_profile":
       return "mePartners.noProfile";
+    case "invalid":
+      return "mePartners.bankEmailBad";
     case "stripe_off":
       return "mePartners.stripeOff";
     case "stripe":
@@ -164,15 +199,33 @@ export function connectRefusalKey(code: string | null): string {
   }
 }
 
-/** A fresh Stripe-hosted onboarding link that returns to `returnUrl`, an
- *  https address on mesita.ai or a subdomain (@/lib/web-return). */
-export function startPartnerOnboarding(returnUrl: string): Promise<OnboardingEnd> {
-  return callEdge("consumer-partner-onboarding-start", { return_url: returnUrl }, z.object({ url: z.string() }), { mutation: true }).then(
-    (answer): OnboardingEnd => ({ kind: "url", url: answer.url }),
-    (err: unknown): OnboardingEnd => {
+/** A fresh link to Stripe's form, where the guest types or changes their
+ *  bank account; it returns to `returnUrl`, an https address on mesita.ai or
+ *  a subdomain (@/lib/web-return). `email` only when the server asked. */
+export function startBankForm(returnUrl: string, email?: string): Promise<BankFormEnd> {
+  return callEdge(
+    "consumer-payout-account-start",
+    { return_url: returnUrl, ...(email ? { email } : {}) },
+    z.object({ url: z.string() }),
+    { mutation: true },
+  ).then(
+    (answer): BankFormEnd => ({ kind: "url", url: answer.url }),
+    (err: unknown): BankFormEnd => {
       const code = refusalCode(err);
-      return code === "not_available" ? { kind: "off" } : { kind: "refused", key: connectRefusalKey(code) };
+      if (code === "not_available") return { kind: "closed" };
+      if (code === "email_needed") return { kind: "email" };
+      return { kind: "refused", key: bankRefusalKey(code) };
     },
+  );
+}
+
+/** Back from Stripe's form: the server reads the bank account from Stripe
+ *  again, so the next standing read is true. A failure is silent: the pull
+ *  reads it again. */
+export function bankFormReturned(): Promise<void> {
+  return callEdge("consumer-payout-account-get", { returned: true }, z.object({}).passthrough()).then(
+    () => undefined,
+    () => undefined,
   );
 }
 
@@ -195,8 +248,9 @@ export function referralLink(code: string): string {
 // ── The purchases and the payouts ───────────────────────────────────────────
 // Every amount is integer minor units with its currency, the server's.
 
-const commissionStatus = z.enum(["pending", "transferred", "reversed", "owed_back", "void"]).catch("void");
-export type PartnerCommissionStatus = z.infer<typeof commissionStatus>;
+/** Where a commission stands, in the server's words. */
+const commissionState = z.enum(["clearing", "needs_bank", "ready", "on_its_way", "paid", "on_hold", "problem", "void"]).catch("clearing");
+export type PartnerCommissionState = z.infer<typeof commissionState>;
 
 export const purchaseSchema = z.object({
   id: z.string(),
@@ -205,25 +259,22 @@ export const purchaseSchema = z.object({
   plan: z.enum(["pro", "max"]).nullish().catch(null),
   place_name: z.string().nullish().catch(null),
   amount_paid_cents: z.number(),
+  /** What the guest keeps of it: already less what a refund took back. */
   commission_cents: z.number(),
-  /** Taken back by refunds, and kept by Mesita against money owed back; the
-   *  server's `commission_cents` is already net of both. 0 when not sent. */
-  taken_back_cents: z.number().catch(0),
-  netted_cents: z.number().catch(0),
   currency: z.string(),
-  status: commissionStatus,
+  state: commissionState,
 });
 export type PartnerPurchase = z.infer<typeof purchaseSchema>;
 
-const transferSchema = z.object({
+const payoutSchema = z.object({
   id: z.string(),
   created_at: z.string().catch(""),
-  transferred_at: z.string().nullish().catch(null),
+  paid_at: z.string().nullish().catch(null),
   amount_cents: z.number(),
   currency: z.string(),
-  status: commissionStatus,
+  state: z.enum(["on_its_way", "paid", "needs_bank", "problem"]).catch("on_its_way"),
 });
-export type PartnerTransfer = z.infer<typeof transferSchema>;
+export type PartnerPayout = z.infer<typeof payoutSchema>;
 
 /** One list read: the program off, not a partner yet (the list hides), or
  *  its data. A failure throws. */
@@ -254,112 +305,72 @@ export function listPartnerPurchases(signal?: AbortSignal): Promise<PartnerList<
   );
 }
 
-export type PartnerPayouts = { testMode: boolean; transfers: PartnerTransfer[]; dashboard: boolean };
+export type PartnerPayouts = { testMode: boolean; payouts: PartnerPayout[] };
 
-/** The transfers, newest first, and whether Stripe's Express dashboard can
- *  be opened. */
+/** What Mesita sent to the guest's bank account, newest first. */
 export function listPartnerPayouts(signal?: AbortSignal): Promise<PartnerList<PartnerPayouts>> {
   return asList(
     callEdge(
       "consumer-partner-payouts-list",
       {},
-      z.object({
-        test_mode: z.boolean().catch(false),
-        transfers: z.array(transferSchema).catch([]),
-        dashboard: z.boolean().catch(false),
-      }),
+      z.object({ test_mode: z.boolean().catch(false), payouts: z.array(payoutSchema).catch([]) }),
       { signal },
-    ).then((answer) => ({ testMode: answer.test_mode, transfers: answer.transfers, dashboard: answer.dashboard })),
+    ).then((answer) => ({ testMode: answer.test_mode, payouts: answer.payouts })),
   );
 }
 
-/** The button's tap: a fresh one-time login link into the Express dashboard
- *  (Stripe's links are single use), or null when there is none to open. */
-export function partnerDashboardLink(): Promise<string | null> {
-  return callEdge(
-    "consumer-partner-payouts-list",
-    { dashboard_link: true },
-    z.object({ dashboard_url: z.string().nullish().catch(null) }),
-  ).then(
-    (answer) => answer.dashboard_url ?? null,
-    () => null,
-  );
+/** One line of the money summary: a catalog key and its amount. */
+export type MoneyLine = { key: string; cents: number; currency: string };
+
+/** A currency's summary lines, in reading order, the empty ones left out.
+ *  While bank payouts are closed, what could be paid reads as kept. Pure:
+ *  the amounts are the server's; the two that read as one line while payouts
+ *  are closed are shown together. */
+export function moneyLines(t: PartnerTotals, payoutsOpen: boolean): MoneyLine[] {
+  const lines: [string, number][] = payoutsOpen
+    ? [
+        ["mePartners.stateClearing", t.clearing_cents],
+        ["mePartners.stateOnHold", t.on_hold_cents],
+        ["mePartners.stateNeedsBank", t.needs_bank_cents],
+        ["mePartners.stateReady", t.ready_cents],
+        ["mePartners.stateProblem", t.problem_cents],
+        ["mePartners.stateOnItsWay", t.on_its_way_cents],
+        ["mePartners.statePaid", t.paid_cents],
+        ["mePartners.sumOwedBack", t.owed_back_cents],
+      ]
+    : [
+        ["mePartners.stateClearing", t.clearing_cents],
+        ["mePartners.stateOnHold", t.on_hold_cents],
+        ["mePartners.stateKept", t.needs_bank_cents + t.ready_cents],
+        ["mePartners.stateProblem", t.problem_cents],
+        ["mePartners.stateOnItsWay", t.on_its_way_cents],
+        ["mePartners.statePaid", t.paid_cents],
+        ["mePartners.sumOwedBack", t.owed_back_cents],
+      ];
+  return lines.filter(([, cents]) => cents > 0).map(([key, cents]) => ({ key, cents, currency: t.currency.toUpperCase() }));
 }
 
-/** A commission the partner keeps: on its way or paid. A reversed one and
- *  one never due count for nothing. */
-export function commissionCounts(status: PartnerCommissionStatus): boolean {
-  return status === "pending" || status === "transferred";
-}
-
-type Sum = { currency: string; cents: number };
-type Counted = Pick<PartnerPurchase, "commission_cents" | "currency" | "status">;
-
-/** The commissions the partner keeps, summed per currency (never across
- *  currencies), in the order each currency first appears. Pure. */
-export function commissionTotals(purchases: Counted[]): Sum[] {
-  const totals = new Map<string, number>();
-  for (const p of purchases) {
-    const currency = p.currency.toUpperCase();
-    totals.set(currency, (totals.get(currency) ?? 0) + (commissionCounts(p.status) ? p.commission_cents : 0));
+/** The catalog key of a commission's state. While bank payouts are closed, a
+ *  commission that could be paid reads as kept. Pure. */
+export function stateKey(state: PartnerCommissionState, payoutsOpen: boolean): string {
+  switch (state) {
+    case "clearing":
+      return "mePartners.stateClearing";
+    case "on_hold":
+      return "mePartners.stateOnHold";
+    case "needs_bank":
+      return payoutsOpen ? "mePartners.stateNeedsBank" : "mePartners.stateKept";
+    case "ready":
+      return payoutsOpen ? "mePartners.stateReady" : "mePartners.stateKept";
+    case "problem":
+      return "mePartners.stateProblem";
+    case "on_its_way":
+      return "mePartners.stateOnItsWay";
+    case "paid":
+      return "mePartners.statePaid";
+    case "void":
+      return "mePartners.statusVoid";
   }
-  return [...totals].map(([currency, cents]) => ({ currency, cents }));
-}
-
-/** The commissions still pending, one sum per currency. Pure. */
-export function waitingTotals(purchases: Counted[]): Sum[] {
-  const totals = new Map<string, number>();
-  for (const p of purchases) {
-    if (p.status !== "pending") continue;
-    const currency = p.currency.toUpperCase();
-    totals.set(currency, (totals.get(currency) ?? 0) + p.commission_cents);
-  }
-  return [...totals].filter(([, cents]) => cents > 0).map(([currency, cents]) => ({ currency, cents }));
-}
-
-/** One currency of the Payouts summary, in minor units. `sent` is null while
- *  the payouts list is not read. */
-export type SummaryRow = {
-  currency: string;
-  /** What the guest keeps: pending and sent commissions, net of refunds. */
-  earned: number;
-  /** Not yet moved to Stripe. */
-  pending: number;
-  /** What was moved to Stripe: every payouts row, whatever became of it. */
-  sent: number | null;
-  /** Taken back by refunds. */
-  takenBack: number;
-  /** Kept by Mesita against money owed back. */
-  netted: number;
-};
-
-type Summed = Pick<PartnerPurchase, "commission_cents" | "taken_back_cents" | "netted_cents" | "currency" | "status">;
-
-/** The Payouts summary: one row per currency present in either list (never
- *  summed across currencies), in the order each first appears. Pure. */
-export function summaryRows(purchases: Summed[], transfers: Pick<PartnerTransfer, "amount_cents" | "currency">[] | null): SummaryRow[] {
-  const rows = new Map<string, SummaryRow>();
-  const row = (currency: string): SummaryRow => {
-    const key = currency.toUpperCase();
-    let found = rows.get(key);
-    if (!found) {
-      found = { currency: key, earned: 0, pending: 0, sent: transfers ? 0 : null, takenBack: 0, netted: 0 };
-      rows.set(key, found);
-    }
-    return found;
-  };
-  for (const p of purchases) {
-    const r = row(p.currency);
-    if (commissionCounts(p.status)) r.earned += p.commission_cents;
-    if (p.status === "pending") r.pending += p.commission_cents;
-    r.takenBack += p.taken_back_cents;
-    r.netted += p.netted_cents;
-  }
-  for (const tr of transfers ?? []) {
-    const r = row(tr.currency);
-    r.sent = (r.sent ?? 0) + tr.amount_cents;
-  }
-  return [...rows.values()];
 }
 
 /** Kept this long: the switch and a new code change rarely. */

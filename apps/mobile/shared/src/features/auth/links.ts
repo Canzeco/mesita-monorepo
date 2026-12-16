@@ -92,8 +92,8 @@ const LEGACY: Record<string, string> = {
   "/wallet/buy": "/pay?tab=prepay",
   "/wallet/gift": "/pay",
   "/wallet/redeem": "/pay",
-  "/wallet/methods": "/me/card",
-  "/wallet/cards/new": "/me/add-card",
+  "/wallet/methods": "/pay/methods",
+  "/wallet/cards/new": "/pay/add-card",
   "/new-visit": "/pay",
   "/credits": "/pay",
   "/inbox/credits": "/pay",
@@ -110,12 +110,12 @@ const LEGACY: Record<string, string> = {
   "/me/help": "/me/settings",
   "/me/settings/metrics": "/me/settings",
   "/me/connector": "/me/plan",
-  "/me/transactions": "/me/tickets",
-  "/me/tickets/stories": "/me/tickets",
+  "/me/transactions": "/tickets",
+  "/me/tickets/stories": "/tickets",
   // Mesita makes no refunds (MESITA-7114): a voucher whose money went back is on Tickets.
-  "/me/tickets/refunds": "/me/tickets",
-  "/me/refunds": "/me/tickets",
-  "/me/settings/refunds": "/me/tickets",
+  "/me/tickets/refunds": "/tickets",
+  "/me/refunds": "/tickets",
+  "/me/settings/refunds": "/tickets",
   // Reservations live on Me › Reservations (MESITA-6959), the calendars inside Integrations.
   "/me/reservations/past": "/me/reservations",
   "/me/reservations/calendar": "/me/integrations",
@@ -139,15 +139,15 @@ const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/pay\/tab\/([^/]+)$/, (m) => `/pay/code?billId=${segment(m[1])}`],
   [/^\/pay\/(join|ticket|tickets)\/[^/]+$/, () => "/pay"],
   [/^\/wallet\/balance\/[^/]+$/, () => "/pay"],
-  [/^\/wallet\/cards\/([^/]+)$/, (m) => `/me/saved-card?id=${segment(m[1])}`],
+  [/^\/wallet\/cards\/([^/]+)$/, (m) => `/pay/saved-card?id=${segment(m[1])}`],
   [/^\/new-visit\/wallet(\/.*)?$/, () => "/pay"],
   [/^\/(rewards\/ticket|ticket|visit|gift)\/[^/]+$/, () => "/pay"],
   [/^\/inbox(\/.*)?$/, () => "/me/notifications"],
   [/^\/subscribe\/[^/]+$/, () => "/me"],
-  [/^\/me\/tickets\/visit\/([^/]+)$/, (m) => `/me/visit?id=${segment(m[1])}`],
-  [/^\/me\/tickets\/gift\/([^/]+)$/, (m) => `/me/gift?id=${segment(m[1])}`],
-  [/^\/me\/tickets\/credit\/([^/]+)\/([^/]+)$/, (m) => `/me/credit?placeId=${segment(m[1])}&entry=${segment(m[2])}`],
-  [/^\/me\/tickets\/stories\/[^/]+$/, () => "/me/tickets"],
+  [/^\/me\/tickets\/visit\/([^/]+)$/, (m) => `/tickets/visit?id=${segment(m[1])}`],
+  [/^\/me\/tickets\/gift\/([^/]+)$/, (m) => `/tickets/gift?id=${segment(m[1])}`],
+  [/^\/me\/tickets\/credit\/([^/]+)\/([^/]+)$/, (m) => `/tickets/credit?placeId=${segment(m[1])}&entry=${segment(m[2])}`],
+  [/^\/me\/tickets\/stories\/[^/]+$/, () => "/tickets"],
   [/^\/saved\/reservation\/([^/]+)$/, (m) => `/reservations/${segment(m[1])}`],
   [/^\/saved\/place\/([^/]+)$/, (m) => `/place/${segment(m[1])}`],
   [/^\/explore\/place\/([^/]+)$/, (m) => `/place/${segment(m[1])}`],
@@ -158,6 +158,21 @@ const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   // One menu by a name, not a number: the place's menus.
   [/^\/place\/([^/]+)\/menu\/[^/]+$/, (m) => `/place/${segment(m[1])}/menu`],
 ];
+
+/** The app's own addresses before MESITA-7135, each where it moved with its
+ *  query: an older build's notification or a saved link still names them. The
+ *  web's /me/tickets is one of them. */
+const MOVED: Record<string, string> = {
+  "/me/tickets": "/tickets",
+  "/me/visit": "/tickets/visit",
+  "/me/gift": "/tickets/gift",
+  "/me/credit": "/tickets/credit",
+  "/me/bid": "/tickets/bid",
+  "/pay/receipt": "/tickets/receipt",
+  "/me/card": "/pay/methods",
+  "/me/add-card": "/pay/add-card",
+  "/me/saved-card": "/pay/saved-card",
+};
 
 /** A link's `next`, read as a link of its own (old addresses rewritten, no
  *  gate); auth keeps it only if it is a path of this app (rememberTarget). */
@@ -225,9 +240,10 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   }
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}${url.search}` };
-  // The web's Me › Gift is the card picker (MESITA-5428); mobile's /me/gift
-  // is one gift's ticket, opened with an id.
+  // The web's Me › Gift is the card picker (MESITA-5428); with an id it is
+  // one gift's ticket (MOVED).
   if (bare === "/me/gift" && !url.searchParams.has("id")) return { kind: "path", path: "/wallet/send" };
+  if (MOVED[bare]) return { kind: "path", path: MOVED[bare] + url.search };
   // A Google-only place, by its Google id (MESITA-5400): Search already
   // generates one from a tap on a googleOnly result (GenerateSheet), so the
   // address hands it the id and Search opens the same sheet on mount.
@@ -242,7 +258,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // A paid bill's proof (MESITA-5400): the screen reads its id as a query
   // param, not a path segment.
   const payReceipt = bare.match(/^\/pay\/receipt\/([^/]+)$/);
-  if (payReceipt) return { kind: "path", path: `/pay/receipt?id=${segment(payReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
+  if (payReceipt) return { kind: "path", path: `/tickets/receipt?id=${segment(payReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
   // Two old doors still printed on physical table QR codes (MESITA-5400):
   // a place's door opens the QR code screen for it; a bill's door follows
   // that bill directly, the same screen picking it up mid-ticket.
@@ -258,7 +274,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // MESITA-6292): a payment, a bill, a place's QR, a gift link, a card.
   if (bare === "/pay" || bare === "/wallet") {
     const q = (key: string) => url.searchParams.get(key) ?? "";
-    if (bare === "/pay" && ROW_ID.test(q("payment"))) return { kind: "path", path: `/pay/receipt?id=${segment(q("payment"))}` };
+    if (bare === "/pay" && ROW_ID.test(q("payment"))) return { kind: "path", path: `/tickets/receipt?id=${segment(q("payment"))}` };
     if (bare === "/pay" && ROW_ID.test(q("tab"))) return { kind: "path", path: `/pay/code?billId=${segment(q("tab"))}` };
     if (bare === "/pay" && ROW_ID.test(q("place"))) return { kind: "path", path: `/pay/code?placeId=${segment(q("place"))}` };
     if (bare === "/wallet" && /^[A-Za-z0-9_-]{1,64}$/.test(q("gift"))) return { kind: "path", path: `/pay/gift/${q("gift")}` };
@@ -277,15 +293,15 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   const walletBill = bare.match(/^\/wallet\/bill\/([^/]+)$/);
   if (walletBill) return { kind: "path", path: `/pay/code?billId=${segment(walletBill[1])}` };
   const walletReceipt = bare.match(/^\/wallet\/receipt\/([^/]+)$/);
-  if (walletReceipt) return { kind: "path", path: `/pay/receipt?id=${segment(walletReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
+  if (walletReceipt) return { kind: "path", path: `/tickets/receipt?id=${segment(walletReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
   // One ticket by its id (the web's /me/tickets/<kind>/<id>, MESITA-5438):
   // a visit, a credit movement, a gift, each its native ticket.
   const ticketVisit = bare.match(/^\/me\/tickets\/visits\/([^/]+)$/);
-  if (ticketVisit) return { kind: "path", path: `/me/visit?id=${segment(ticketVisit[1])}` };
+  if (ticketVisit) return { kind: "path", path: `/tickets/visit?id=${segment(ticketVisit[1])}` };
   const ticketCredit = bare.match(/^\/me\/tickets\/credits\/([^/]+)\/([^/]+)$/);
-  if (ticketCredit) return { kind: "path", path: `/me/credit?placeId=${segment(ticketCredit[1])}&entry=${segment(ticketCredit[2])}` };
+  if (ticketCredit) return { kind: "path", path: `/tickets/credit?placeId=${segment(ticketCredit[1])}&entry=${segment(ticketCredit[2])}` };
   const ticketGift = bare.match(/^\/me\/tickets\/gifts\/([^/]+)$/);
-  if (ticketGift) return { kind: "path", path: `/me/gift?id=${segment(ticketGift[1])}` };
+  if (ticketGift) return { kind: "path", path: `/tickets/gift?id=${segment(ticketGift[1])}` };
   // The old reservation chips (LEGACY): "past" is never a reservation's id.
   if (LEGACY[bare]) return { kind: "path", path: LEGACY[bare] };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
@@ -294,14 +310,14 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   const ticketKind = bare.match(/^\/me\/tickets\/(vouchers|visits|gifts|gifts-in|gifts-out|all)$/);
   if (ticketKind) {
     const tab = ticketKind[1] === "vouchers" ? "vouchers" : ticketKind[1].startsWith("gifts") ? "gifts" : "visits";
-    return { kind: "path", path: `/me/tickets?tab=${tab}` };
+    return { kind: "path", path: `/tickets?tab=${tab}` };
   }
   // Me's web pages under other names (MESITA-6289): Payment methods, one
   // card, Add card, and Settings' own pages.
-  if (bare === "/me/methods") return { kind: "path", path: "/me/card" };
-  if (bare === "/me/methods/new") return { kind: "path", path: "/me/add-card" };
+  if (bare === "/me/methods") return { kind: "path", path: "/pay/methods" };
+  if (bare === "/me/methods/new") return { kind: "path", path: "/pay/add-card" };
   const method = bare.match(/^\/me\/methods\/([^/]+)$/);
-  if (method) return { kind: "path", path: `/me/saved-card?id=${segment(method[1])}` };
+  if (method) return { kind: "path", path: `/pay/saved-card?id=${segment(method[1])}` };
   // Me › Referrals by its name (MESITA-6557, Partners renamed): its screen.
   if (bare === "/me/referrals") return { kind: "path", path: `/me/partners${url.search}` };
   if (bare === "/me/settings/contact") return { kind: "path", path: "/me/contact" };

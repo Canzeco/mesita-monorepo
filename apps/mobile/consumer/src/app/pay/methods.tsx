@@ -8,8 +8,8 @@ export default function Route() {
   const router = useRouter();
   return (
     <CardScreen
-      onOpen={(id) => router.push({ pathname: "/me/saved-card", params: { id } })}
-      onAddCard={() => router.push("/me/add-card")}
+      onOpen={(id) => router.push({ pathname: "/pay/saved-card", params: { id } })}
+      onAddCard={() => router.push("/pay/add-card")}
     />
   );
 }

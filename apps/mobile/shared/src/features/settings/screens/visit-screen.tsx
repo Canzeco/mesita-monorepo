@@ -82,7 +82,7 @@ export function VisitScreen({ id }: { id: string }) {
   // The newest part of each kind decides its method's state.
   const cardPart = visit.parts.filter((p) => p.part === "card").at(-1);
   const cashPart = visit.parts.filter((p) => p.part === "outside").at(-1);
-  const receipt = (part: VisitPart | undefined) => (part?.paidAt ? () => router.push({ pathname: "/pay/receipt", params: { id: part.id } }) : null);
+  const receipt = (part: VisitPart | undefined) => (part?.paidAt ? () => router.push({ pathname: "/tickets/receipt", params: { id: part.id } }) : null);
   const empty = visit.billCents == null && visit.tipCents === 0 && visit.creditCents === 0;
   const wholeCents = visit.billCents == null ? visit.totalCents : visit.billCents + visit.tipCents;
   const tipPct = visit.billCents ? Math.round((visit.tipCents / visit.billCents) * 100) : 0;

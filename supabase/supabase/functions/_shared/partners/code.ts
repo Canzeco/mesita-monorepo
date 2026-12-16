@@ -47,7 +47,7 @@ import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { inRenewalGrace, insertPartnerCode, PARTNER_CODE_MONTHS, partnerCodeRenews } from "./admin.ts";
-import { ensurePartner, partnerNoProfile } from "./connect.ts";
+import { ensurePartner, partnerNoProfile } from "./join.ts";
 import { partnerCodeView, partnersNotAvailable, readPartnerCodeView } from "./reads.ts";
 
 export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
@@ -379,9 +379,9 @@ export function partnerAnswerFields(
 // letters ... enable users to write them and check if those already exist"):
 // chosenPartnerCode keeps 3 to 6 ASCII letters in capitals, else 400
 // bad_code. { check: true } only reads whether the code is free. The guest
-// joins the program on the way (ensurePartner), with no Stripe needed:
-// commissions earned before payouts are ready wait (commission.ts) and move
-// once they are. A guest who left the program answers partner_deactivated.
+// joins the program on the way (ensurePartner), with no bank account and no
+// Stripe needed: what the code earns is kept until it can be paid
+// (commission.ts, MESITA-7132). A guest who left the program answers partner_deactivated.
 // One live code per partner: a partner with a live code answers
 // has_active_code, and so does one whose code is in its renewal grace and
 // renews (MESITA-5934). A code is unique across Mesita for ever: a chosen
