@@ -3,11 +3,10 @@
 // listen with the hooks; the root layout mounts the provider.
 
 export { useLiveConnected, useLiveEvent, useLiveFeed } from "./hooks";
-export { wakeableSleep, type LiveEvent, type LiveHandler } from "./live-channel";
+export { wakeableSleep } from "./live-channel";
 export { RealtimeProvider } from "./provider";
 // The Pay Bill screen's public bill topic (MESITA-5939).
-export { useLiveBill, type LiveBill } from "./use-live-bill";
-export type { BillTypingPreview } from "./bill-channel";
+export { useLiveBill } from "./use-live-bill";
 // A place's private topic, for the Business side's Monitor (MESITA-6360).
 export { useLivePlace } from "./use-live-place";
 
