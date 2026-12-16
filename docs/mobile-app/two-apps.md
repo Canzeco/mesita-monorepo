@@ -22,7 +22,7 @@
 | Route tree | `consumer/src/app` | `business/src/app` |
 | EAS project | `mesita-mobile-consumer` | `mesita-business` |
 | EAS profiles | `development` · `simulator` · `preview` · `production` (`consumer/eas.json`) | the same four (`business/eas.json`) |
-| Icon | the white flame on pink | the white flame on the console's wine (`business/assets/icon.png`) |
+| Icon | the white table mark on pink `#fb2b7b` | the white table mark on the console's wine `#940543` ([how they are drawn](../brand/system.md#the-app-icons)) |
 | Sign in | Apple, Google, phone | Google only |
 
 Each app's expo-router root is its own route tree, so a bundle carries only its own screens and the features they import. `features/business` lives in `business/`, so Mesita's bundle cannot reach it; lint refuses an import of it from Mesita's routes, and an import of either app's routes from `shared/`. Mesita Business keeps the English permission strings and drops Sign in with Apple and app links.

@@ -468,5 +468,10 @@
     "web-admin": "#141414",
     "web-landing": "#940543",
     "web-service": "#e10069"
+  },
+  "phoneIcons": {
+    "_": "The two phone apps' tile colours, under the same white table mark (MESITA-7146): Mesita the brand pink, Mesita Business the console's wine. apps/mobile/shared/app-config.js paints Android's adaptive background in the same two.",
+    "consumer": "#fb2b7b",
+    "business": "#940543"
   }
 }

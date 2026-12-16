@@ -4,7 +4,7 @@
   "title": "Mesita brand source",
   "description": "The shape of assets/brand/brand.json. scripts/sync-brand.ts holds brand.json to it before it writes anything (scripts/brand-check.ts), so it requires every key the generator reads: a missing one stops the run by its path. Past the shape, sync-brand recomputes the contrast of every action and status colour and refuses a wrong one, refuses an app whose fonts or type sizes are not the ones stated here, and refuses a Beta tag whose minimum sizes are not the measured ones.",
   "type": "object",
-  "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons"],
+  "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons", "phoneIcons"],
   "properties": {
     "$schema": { "type": "string" },
     "_": { "type": "string" },
@@ -169,6 +169,17 @@
       "type": "object",
       "description": "One tile colour per app; `_` is the note.",
       "additionalProperties": { "type": "string" }
+    },
+    "phoneIcons": {
+      "type": "object",
+      "description": "The tile colour of each phone app; `_` is the note.",
+      "required": ["consumer", "business"],
+      "additionalProperties": false,
+      "properties": {
+        "_": { "type": "string" },
+        "consumer": { "$ref": "#/$defs/hex" },
+        "business": { "$ref": "#/$defs/hex" }
+      }
     }
   },
   "$defs": {

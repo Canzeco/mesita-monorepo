@@ -667,6 +667,20 @@ await write(
     `    <path d="${mark.d}"/>\n  </g>\n</svg>\n`,
 );
 
+// The phone apps' icons (MESITA-7146): the white mark full bleed on each app's
+// own tile (the OS rounds it), and Android's foreground, the mark alone, smaller
+// because the launcher shows only the middle two thirds of it. The apps take
+// PNGs, which scripts/render-brand-raster.mjs draws from these.
+const phoneIcon = (scale: number, tile?: string) =>
+  `<!-- ${FILE_NOTICE} -->\n` +
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Mesita">\n` +
+  (tile ? `  <rect width="100" height="100" fill="${tile}"/>\n` : "") +
+  `  <g transform="translate(50 50) scale(${scale}) translate(-50 -50)" fill="#ffffff">\n` +
+  `    <path d="${mark.d}"/>\n  </g>\n</svg>\n`;
+await write("assets/brand/svg/phone-icon-consumer.svg", phoneIcon(0.74, brand.phoneIcons.consumer));
+await write("assets/brand/svg/phone-icon-business.svg", phoneIcon(0.74, brand.phoneIcons.business));
+await write("assets/brand/svg/phone-android-foreground.svg", phoneIcon(0.5));
+
 // ── 2. canonical token layer ───────────────────────────────────────────────
 const rampCss = Object.entries(brand.color.pink)
   .map(([step, s]) => `  --brand-pink-${step}: ${s.oklch}; /* ${s.hex} · ${s.onWhite}:1 on white */`)
