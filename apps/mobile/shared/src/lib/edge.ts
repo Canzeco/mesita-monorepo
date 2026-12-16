@@ -83,7 +83,7 @@ export type CallOptions = {
   /** Skip the anonymous gate: only Create a place, which sells with no
    *  account (MESITA-6761, the web's invokeAddEF, MESITA-6612). */
   noAccount?: boolean;
-  /** An answer a model writes (Ask AI): waits as long as a mutation does. */
+  /** An answer a model writes (Memo): waits as long as a mutation does. */
   slow?: boolean;
 };
 

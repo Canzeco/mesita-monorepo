@@ -27,7 +27,7 @@ import { invokeInternalCaller } from "../core/internal.ts";
 import { createTtlCache } from "./memo-cache.ts";
 
 type MemoConfigResult = {
-  // Consumer Ask AI opener from memo_config.greeting, or null when blank/unreadable.
+  // Memo's opener from memo_config.greeting, or null when blank/unreadable.
   greeting: string | null;
   // Saved persona override, or null to use the in-code default (memo-prompt.ts).
   instructions: string | null;

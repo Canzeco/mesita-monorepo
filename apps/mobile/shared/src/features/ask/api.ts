@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cancelReservation, createReservation, updateReservation } from "@/features/reservations";
 import { callEdge } from "@/lib/edge";
 
-// ASK AI (MESITA-7163, docs/chat-agent): one question, one answer. The server
+// MEMO, THE CHAT (MESITA-7163, docs/chat-agent): one question, one answer. The server
 // keeps nothing between turns, so the app sends the thread and the places
 // already named. It only PROPOSES a table: the guest's tap on the card calls
 // the reservation's own function, here.
@@ -73,11 +73,7 @@ export async function sendProposal(p: AskProposal, requestId: string): Promise<s
     firstName: p.first_name,
     lastName: p.last_name,
     requestId,
-    // The card says one time, and the answer comes in the app: no window the
-    // guest did not see, no call to them.
+    // The card says one time: no window the guest did not see.
     windowMinutes: 0,
-    onConfirm: "app",
-    onReject: "app",
-    callbackPhone: "",
   });
 }

@@ -1232,9 +1232,10 @@
     "locateFailedLine": "Activa la Localización y vuelve a tocar.",
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
     "ask": {
-      "open": "Ask AI",
-      "hello": "Dime qué se te antoja: busco el lugar y pido la mesa.",
-      "placeholder": "Escríbele a Mesita…",
+      "open": "Memo",
+      "openSpoken": "Pregúntale a Memo",
+      "hello": "Soy Memo. Dime qué se te antoja: busco el lugar y pido la mesa.",
+      "placeholder": "Escríbele a Memo…",
       "send": "Enviar",
       "thinking": "Pensando",
       "try": {

@@ -57,7 +57,7 @@ import { useT } from "@/lib/i18n/useT";
 type Nav = {
   onChooseLocation: () => void;
   onMenu: () => void;
-  /** Ask AI, the chat that finds a place and asks for a table (MESITA-7163). */
+  /** Memo, the chat that finds a place and asks for a table (MESITA-7163). */
   onAsk: () => void;
   onOpen: (placeId: string) => void;
   onReserve?: (placeId: string) => void;

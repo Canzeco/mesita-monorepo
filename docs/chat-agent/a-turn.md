@@ -1,6 +1,6 @@
 # A turn, step by step
 
-What happens between a guest's message and Mesita's answer. Code: `askMemo` in `_shared/discovery/memo-ask.ts` and `completeChatTurn` in `_shared/discovery/memo-openai-turn.ts`.
+What happens between a guest's message and Memo's answer. Code: `askMemo` in `_shared/discovery/memo-ask.ts` and `completeChatTurn` in `_shared/discovery/memo-openai-turn.ts`.
 
 ## 1. Gate the request
 

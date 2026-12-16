@@ -54,7 +54,7 @@ function Examples({ disabled, onPick }: { disabled: boolean; onPick: (words: str
   ));
 }
 
-/** ASK AI (MESITA-7163): the guest writes, Mesita finds a place, checks a time
+/** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
  *  and puts a table on a card; only the card's button sends it. */
 export function AskScreen({ onPlace, onReservation }: { onPlace: (id: string) => void; onReservation: (id: string) => void }) {
   const t = useT();

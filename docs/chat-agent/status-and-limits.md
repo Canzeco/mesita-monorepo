@@ -1,10 +1,10 @@
 # Status and limits
 
-What is live in Ask AI, where a guest finds it, and what it cannot answer, so nobody mistakes a missing feature for a bug.
+What is live in Memo, where a guest finds it, and what it cannot answer, so nobody mistakes a missing feature for a bug.
 
 ## Where it is
 
-- **Phone**: a black **Ask AI** button beside Search's bar opens the chat (`/ask`, `features/ask/screens/ask-screen.tsx`). It hides while the bar is open. Old `/search/chat` and `/discover/chat` links open it too.
+- **Phone**: a black **Memo** button beside Search's bar opens the chat (`/ask`, `features/ask/screens/ask-screen.tsx`). It hides while the bar is open. Old `/search/chat` and `/discover/chat` links open it too.
 - The thread lives on that screen only: leaving it ends the conversation. The app resends the last 24 turns.
 - **mesita.ai**: no entry point. Every web visitor is signed out, and Ask needs a member.
 - **By phone call**: not built. The voice agents only handle a reservation already made ([Voice agent](../voice-agent/README.md)).
