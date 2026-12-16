@@ -173,3 +173,8 @@ export function visibleLabels(candidates: { id: string; title: string; x: number
   }
   return visible;
 }
+
+/** The rail rests 8 + 4 above the map's foot (the web's bottom-2 and pb-1). */
+export const RAIL_BOTTOM = 12;
+/** One card page is the screen less 48; each card 3 in from its page (the web's RAIL_PAGE). */
+export const PAGE_INSET = 48;
