@@ -51,7 +51,7 @@ export function ReservationsScreen({ onReservation, onFind }: { onReservation: (
   }
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.body}>
-      <View style={styles.month}><MonthBar view={month} says="used" /></View>
+      <MonthBar view={month} says="used" />
       {failed.length > 0 ? (
         <Pressable accessibilityRole="button" onPress={retry} style={styles.missing}>
           <Text role="small" tone="muted">{t("tickets.someFailed")}</Text>
@@ -67,9 +67,8 @@ export function ReservationsScreen({ onReservation, onFind }: { onReservation: (
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
   empty: { flex: 1, backgroundColor: colors.paper },
-  top: { padding: space.lg },
-  body: { paddingVertical: space.lg, gap: space.sm },
-  month: { paddingHorizontal: space.lg },
+  top: { paddingVertical: space.xs },
+  body: { paddingTop: space.xs, paddingBottom: space.lg, gap: space.sm },
   note: { textAlign: "center" },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
 });
