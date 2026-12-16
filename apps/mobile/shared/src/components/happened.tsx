@@ -39,7 +39,7 @@ export function Happened({ title, events }: { title: string; events: readonly Ti
 }
 
 const styles = StyleSheet.create({
-  box: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 10, gap: space.xs },
+  box: { paddingTop: space.md, paddingBottom: 10, gap: space.xs },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.ink },
   next: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.ringRest },
