@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(56);
+select plan(57);
 
 insert into auth.users (id, email, phone, phone_confirmed_at) values
   ('00000000-0000-4000-8000-0000000a7125', 'owner-7125@mesita.test', null, null),
@@ -167,7 +167,7 @@ create temp table l3 as select pg_temp.request() as id;
 select is(pg_temp.approve((select id from l3)), 'needs_guarantor', 'the former owner''s guarantor does not count for a new owner');
 select pg_temp.owner_signs('00000000-0000-4000-8000-0000000b7125');
 select is(pg_temp.state() || '|' || pg_temp.room(), 'none|0', 'who signs, and needs a guarantor again before selling');
-select pg_temp.invite('00000000-0000-4000-8000-0000000b7125', 'k4');
+select is(pg_temp.invite('00000000-0000-4000-8000-0000000b7125', 'k4'), 'ok', 'the new owner makes a link of their own');
 insert into public.credit_account_terms (version, text, sha256, created_by, requires_guarantor)
 values ('probe-7125-2', 'Probe text two.', pg_temp.hash('Probe text two.'), 'MESITA-7125', true);
 select is(pg_temp.sign('k4', '00000000-0000-4000-8000-0000000e7125'), 'gone', 'a link made for an older text signs nothing');

@@ -70,7 +70,7 @@ comment on table public.commerce_guarantors is
 comment on column public.commerce_guarantors.contract_id is
   'The owner''s signature this one stands beside. It counts only while that signature is the live one.';
 comment on column public.commerce_guarantors.token_hash is
-  'The link''s key as a keyed hash only Edge Functions can compute; the key itself is never stored. A new link replaces it until the guarantor signs.';
+  'SHA-256 of the link''s 32 random bytes; the key itself is never stored. A new link replaces it until the guarantor signs.';
 comment on column public.commerce_guarantors.phone is
   'The phone this person proved with a code, read from their sign-in when they signed, never typed.';
 
@@ -212,15 +212,20 @@ revoke all on function internal.commerce_guarantors_evidence(uuid) from public, 
 
 -- ── 4. The doors ───────────────────────────────────────────────────────────
 
--- What the owner reads: {required, state, invited_at, signed_at, legal_name}.
--- state: not_required | needs_contract | none | invited | signed.
+-- What the owner reads: {required, state, invited_at, signed_at, legal_name,
+-- blocks_sales}. state: not_required | needs_contract | none | invited | signed.
+-- blocks_sales: the live signature waits for its guarantor, so no credit sells.
 create or replace function public.commerce_guarantor_state(p_place_id uuid)
  returns jsonb
  language sql
  stable security definer
  set search_path to 'pg_catalog', 'public', 'pg_temp'
 as $function$
-  select case
+  select jsonb_build_object('blocks_sales', exists (
+           select 1 from public.loyalty_cards_contracts l
+            where l.commerce_account_id = internal.commerce_account_open_id(p_place_id)
+              and l.ended_at is null and internal.commerce_guarantor_missing(l.id)))
+  || case
     when not coalesce((select requires_guarantor from public.credit_account_terms order by seq desc limit 1), false)
       then jsonb_build_object('required', false, 'state', 'not_required')
     else coalesce((

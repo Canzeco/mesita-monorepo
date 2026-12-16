@@ -31,6 +31,7 @@ import { commerceEnded } from "./commerce-accounts.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { ownsPlace } from "./place-access.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
+import { readGuarantorState } from "./guarantor.ts";
 import { type LedgerView, readLedger } from "./payments-ledger.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
@@ -135,7 +136,7 @@ export function voucherSplits<K extends string>(
 }
 
 /** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
-function signerName(meta: unknown): string | null {
+export function signerName(meta: unknown): string | null {
   const m = (meta ?? {}) as { full_name?: unknown; name?: unknown };
   const n = typeof m.full_name === "string" ? m.full_name : typeof m.name === "string" ? m.name : "";
   return n.trim() || null;
@@ -259,6 +260,7 @@ export async function readPaymentsPage(
     prices,
     ledger,
     commerce,
+    guarantor,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -318,6 +320,11 @@ export async function readPaymentsPage(
     // MESITA-7124: a failed read leaves the card out rather than no page.
     readCommerce(admin, placeId, user.id).catch((err) => {
       console.error(`[business-payments-get] commerce: ${errorMessage(err)}`);
+      return null;
+    }),
+    // MESITA-7125: null when the read failed; the page then asks for nothing.
+    readGuarantorState(admin, placeId).catch((err) => {
+      console.error(`[business-payments-get] guarantor: ${errorMessage(err)}`);
       return null;
     }),
   ]);
@@ -406,6 +413,8 @@ export async function readPaymentsPage(
     ...sale,
     // MESITA-7108: a new owner has not signed, so nothing on credit sells.
     ...(contract.new_owner && state.vouchers_on_sale ? { vouchers_on_sale: false, vouchers_paused: "new_owner" } : {}),
+    // MESITA-7125: the owner signed a text that asks for a guarantor, who has not.
+    ...(!contract.new_owner && guarantor?.blocks_sales && state.vouchers_on_sale ? { vouchers_on_sale: false, vouchers_paused: "guarantor" } : {}),
     test_mode: !paymentsLivemode(),
     account: { ...accountView(account, paymentsLivemode()), pending: (await pendingP).view },
     settings,
@@ -418,6 +427,7 @@ export async function readPaymentsPage(
     instagram_url,
     timezone,
     contract: { ...contract, text: (await termsP).text },
+    guarantor,
     credits_balance,
     came_back,
     ledger,
