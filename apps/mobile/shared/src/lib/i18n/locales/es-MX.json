@@ -1077,6 +1077,16 @@
     "identity": {
       "memberFallback": "Miembro de Mesita"
     },
+    "feedback": {
+      "placeholder": "¿Qué debería ser mejor? ¿Qué falló?",
+      "line": "El equipo de Mesita los lee todos.",
+      "send": "Enviar",
+      "sent": "Gracias, ya nos llegó.",
+      "creditsTitle": "Cuéntanos qué pasó",
+      "creditsPlaceholder": "¿Qué te dijeron? (opcional)",
+      "creditsLine": "Tus créditos siguen siendo tuyos. Alguien de Mesita lo lee y habla con el lugar.",
+      "creditsLink": "El lugar no aceptó mis créditos"
+    },
     "contact": {
       "helpSub": "Reporta un problema o haz una pregunta"
     },

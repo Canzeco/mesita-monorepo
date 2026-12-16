@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
@@ -10,7 +11,6 @@ import { Text } from "@/components/text";
 import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
-import { openOtherApp } from "@/lib/other-app";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -35,27 +35,28 @@ export type MeNav = {
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
-  /** Business: the Mesita Business app, else business.mesita.ai (docs/mobile-app/two-apps.md). */
+  onFeedback: () => void;
+  /** Business: mesita.ai's Business page, where the guest picks the app or
+   *  the web console (Pato, MESITA-7145). */
   onBusiness: () => void;
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
 type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
 
-/** THE GRID IS EIGHT CELLS IN PATO'S PAIRS (MESITA-6959, 2026-12-14):
- *  Profile · Instagram, Liked · Notifications, Reservations · Tickets
- *  (swapped in MESITA-6963),
- *  Business · Settings. Plan left with Mesita One (MESITA_ONE_ON); Phone is
- *  a row inside Profile. Reservations opens its own page; Business is a cell now, opening the Mesita Business app
- *  (or its web when it is not installed). Referrals is the one box under the grid. */
+/** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
+ *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
+ *  left with Mesita One (MESITA_ONE_ON); Phone is a row inside Profile.
+ *  Referrals is the one box under the grid. */
 export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onSaved", label: "Liked", icon: "heart" },
-  { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onReservations", label: "Reservations", icon: "calendar-check" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
+  { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onBusiness", label: "Business", icon: "store" },
+  { key: "onFeedback", label: "Feedback", icon: "message-square" },
   { key: "onSettings", label: "Settings", icon: "settings" },
 ];
 
@@ -74,7 +75,7 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the ink card, the eight cells, then the Referrals box. */
+/** Me: the identity card, the nine cells, then the Referrals box. */
 export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -96,7 +97,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
   };
 
-  const onBusiness = () => void openOtherApp("/business", "https://business.mesita.ai");
+  const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
   return <MeView state={state()} nav={{ ...nav, onBusiness }} badges={badges} onRetry={() => void profile.refetch()} />;
 }
 
@@ -123,11 +124,10 @@ export function MeView({
       ) : null}
       {state.kind === "profile" ? (
         <>
-          {/* THE INK CARD (MESITA-6332, Pato 2026-12-07: "better colors and
-              background"; he picked Ink card): photo left, name and handle
-              beside it, on the VIP black. Three doors, each its own target:
-              the photo opens the picker, the name opens Profile, the handle
-              opens Instagram. */}
+          {/* THE IDENTITY CARD, PATO'S SKETCH (MESITA-7152: "name and insta,
+              image centered"): a big round photo, then the name and Instagram
+              as two rows of one size. White, no wine. Three doors: the photo
+              opens the picker, the name Profile, the handle Instagram. */}
           <View style={styles.hero}>
             {/* THE PHOTO IS A DOOR TOO (MESITA-5382): one tap opens the native
                 picker. The picked photo shows at once; a failure puts the old
@@ -143,7 +143,7 @@ export function MeView({
                 <Image source={addPhoto.previewUrl ?? state.profile.avatarUrl} style={styles.avatar} contentFit="cover" />
               ) : (
                 <View style={[styles.avatar, styles.avatarEmpty]}>
-                  <Text role="title" tone="onInk">{name.charAt(0).toUpperCase()}</Text>
+                  <Text role="hero" tone="muted">{name.charAt(0).toUpperCase()}</Text>
                 </View>
               )}
               {addPhoto.uploading ? (
@@ -152,36 +152,30 @@ export function MeView({
                 </View>
               ) : null}
               <View style={styles.avatarBadge}>
-                <Icon strokeWidth={2.25} name="camera" size={12} color={colors.ink} />
+                <Icon strokeWidth={2.25} name="camera" size={16} color={colors.onInk} />
               </View>
             </Pressable>
-            <View style={styles.heroText}>
-              {/* The name opens Profile (the web's IdentityCard, MESITA-6292). */}
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={`Profile: ${name}`}
-                onPress={nav?.onProfile}
-                style={({ pressed }) => [styles.heroName, pressed && pressedStyle]}
-              >
-                <Text role="title" tone="onInk" numberOfLines={1} style={styles.shrink}>{name}</Text>
-                <Icon strokeWidth={2.25} name="chevron-right" size={18} color={colors.onInkSoft} />
-              </Pressable>
-              {/* INSTAGRAM UNDER THE NAME (MESITA-5223): the guest's own
-                  handle or Connect Instagram; it opens Instagram. */}
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={handle ? `Instagram: @${handle}` : "Connect Instagram"}
-                onPress={nav?.onInstagram}
-                style={({ pressed }) => [styles.heroHandle, pressed && pressedStyle]}
-              >
-                <Icon strokeWidth={2.25} name="instagram" size={14} color={colors.onInkSoft} />
-                <Text role="small" tone="onInkSoft" numberOfLines={1} style={styles.shrink}>
-                  {handle ? `@${handle}` : "Connect Instagram"}
-                </Text>
-                {/* Verified (✓) or Not verified (grey ?), MESITA-5296/5341, drawn for the black ground. */}
-                {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} onDark /> : null}
-              </Pressable>
-            </View>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Profile: ${name}`}
+              onPress={nav?.onProfile}
+              style={({ pressed }) => [styles.heroRow, pressed && pressedStyle]}
+            >
+              <Text role="strong" numberOfLines={1} style={styles.shrink}>{name}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={handle ? `Instagram: @${handle}` : "Connect Instagram"}
+              onPress={nav?.onInstagram}
+              style={({ pressed }) => [styles.heroRow, pressed && pressedStyle]}
+            >
+              <Icon strokeWidth={2.25} name="instagram" size={18} />
+              <Text role="strong" numberOfLines={1} style={styles.shrink}>
+                {handle ? `@${handle}` : "Connect Instagram"}
+              </Text>
+              {/* Verified (✓) or Not verified (grey ?), MESITA-5296/5341. */}
+              {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} /> : null}
+            </Pressable>
           </View>
           <View style={styles.grid}>
             {ME_TILES.map((tile) => {
@@ -195,10 +189,8 @@ export function MeView({
                   onPress={nav?.[tile.key]}
                   style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
                 >
-                  <View style={styles.chip}>
-                    <Icon strokeWidth={2.25} name={tile.icon} size={16} />
-                  </View>
-                  <Text role="label" numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
+                  <Icon strokeWidth={2} name={tile.icon} size={20} />
+                  <Text role="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tileLabel}>{tile.label}</Text>
                   {count > 0 ? (
                     <View style={styles.badge}>
                       <Text role="caption" tone="onInk">{count}</Text>
@@ -232,88 +224,79 @@ export function MeView({
   );
 }
 
+/** The photo, a large circle. */
+const AVATAR = 112;
+
 const styles = StyleSheet.create({
   /** White ground (MESITA-6332): the tiles' hairlines carry the structure. */
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xl },
-  loading: { height: 96, borderRadius: radius.panel },
-  /** The ink card: photo left, name and handle beside it. */
+  loading: { height: 264, borderRadius: radius.panel },
+  /** White with a hairline, everything centred (MESITA-7152). */
   hero: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: space.lg,
+    gap: space.sm,
     padding: space.lg,
     borderRadius: radius.panel,
-    // Wine, never black (Pato, MESITA-6968: "black is not the color of Mesita").
-    backgroundColor: colors.wine,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.paper,
   },
-  /** The photo wears a 2 pt brand-pink ring. */
-  avatarButton: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: colors.brand, alignItems: "center", justifyContent: "center" },
-  avatar: { width: 60, height: 60, borderRadius: 30, overflow: "hidden" },
-  avatarEmpty: { backgroundColor: colors.onWineWash, alignItems: "center", justifyContent: "center" },
+  avatarButton: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, marginBottom: space.sm },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, overflow: "hidden" },
+  avatarEmpty: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   avatarScrim: {
-    position: "absolute",
-    top: 2,
-    left: 2,
-    right: 2,
-    bottom: 2,
-    borderRadius: 30,
+    ...StyleSheet.absoluteFill,
+    borderRadius: AVATAR / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.scrim,
   },
-  /** The camera badge says the photo is a button (the web's MESITA-4345): white on the black. */
+  /** The camera badge says the photo is a button (the web's MESITA-4345). */
   avatarBadge: {
     position: "absolute",
-    right: -4,
-    bottom: -4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.onInk,
-    borderWidth: 2,
-    borderColor: colors.meHero,
+    right: 0,
+    bottom: 0,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.ink,
+    borderWidth: 3,
+    borderColor: colors.paper,
     alignItems: "center",
     justifyContent: "center",
   },
-  heroText: { flex: 1, gap: space.xs },
-  heroName: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 32 },
-  heroHandle: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 28, alignSelf: "flex-start" },
+  /** The name and Instagram: one size, full width. */
+  heroRow: { alignSelf: "stretch", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
   shrink: { flexShrink: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  /** 48 pt (MESITA-6332, "make the buttons smaller"), border only, no shadow. */
+  /** A third of the row: the glyph over its word, a hairline, no shadow. */
   tile: {
-    width: "48%",
     flexGrow: 1,
-    flexBasis: "46%",
-    minHeight: 48,
+    flexBasis: "30%",
+    minHeight: 80,
     backgroundColor: colors.paper,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.md,
   },
-  /** Referrals under the grid (MESITA-6716): the top card's corners and
-   *  height (its 68 pt photo plus padding), white with a hairline and a wine
-   *  arrow (MESITA-6968), so Me shows one wine card. */
-  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 68 + space.lg * 2, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
+  /** Referrals under the grid (MESITA-6716): the top card's
+   *  corners, white with a hairline and a wine arrow (MESITA-6968). */
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 92, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   cardText: { flex: 1, gap: 2 },
   earn: { letterSpacing: -0.6 },
   go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
-  chip: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: colors.fill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileLabel: { flex: 1 },
+  tileLabel: { color: colors.ink },
+  /** On the cell's corner. */
   badge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
     minWidth: 20,
     height: 20,
     borderRadius: 10,

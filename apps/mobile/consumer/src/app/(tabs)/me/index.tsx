@@ -6,7 +6,7 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  const go = (path: "/me/partners" | "/me/profile" | "/me/phone" | "/me/instagram" | "/me/notifications" | "/me/reservations" | "/tickets" | "/me/saved" | "/me/plan" | "/me/settings") =>
+  const go = (path: "/me/partners" | "/me/profile" | "/me/phone" | "/me/instagram" | "/me/notifications" | "/me/reservations" | "/tickets" | "/me/saved" | "/me/plan" | "/me/settings" | "/me/feedback") =>
     router.push(path);
   return (
     <MeScreen
@@ -20,6 +20,7 @@ export default function Route() {
         onTickets: () => go("/tickets"),
         onSaved: () => go("/me/saved"),
         onPlan: () => go("/me/plan"),
+        onFeedback: () => go("/me/feedback"),
         onSettings: () => go("/me/settings"),
       }}
     />
