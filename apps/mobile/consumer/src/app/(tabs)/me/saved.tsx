@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 
 import { SavedScreen } from "@/features/discovery/screens/saved-screen";
-import { useLiveTables, whenLine } from "@/features/reservations";
+import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -19,7 +19,7 @@ export default function Route() {
       tables={tables}
       nav={{
         onOpenPlace: (id) => router.push({ pathname: "/place/[id]", params: { id } }),
-        onReserve: (placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } }),
+        onReserve: (placeId) => router.push(reserveHref(live, placeId)),
         onOffers: (id) => router.push({ pathname: "/place/[id]/offers", params: { id } }),
       }}
     />

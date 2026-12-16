@@ -189,6 +189,8 @@
       "noMatch": "No place matches “{{query}}”",
       "notOn": "Not on",
       "notSold": "Not sold here",
+      "tip": "Buy credits before you pay and get a bonus.",
+      "tipWord": "Tip:",
       "nearYou": "Near you",
       "credits": "{{amount}} credits"
     },
@@ -1508,8 +1510,8 @@
       "unfavorite": "Remove {{place}} from favorites",
       "reserveAt": "Reserve at {{place}}",
       "wordsAt": "{{words}} at {{place}}",
-      "yourTable": "Your table here: {{state}}, {{when}}. Opens Reserve to change or cancel it.",
-      "tableAt": "{{label}} at {{place}}, {{when}}. Change or cancel it.",
+      "yourTable": "Your table here: {{state}}, {{when}}. Opens its ticket.",
+      "tableAt": "{{label}} at {{place}}, {{when}}. Opens its ticket.",
       "directions": "Directions in Google Maps",
       "reserveFrom_one": "Reserve a table: {{count}} time, from {{day}} {{time}}",
       "reserveFrom_other": "Reserve a table: {{count}} times, from {{day}} {{time}}"
