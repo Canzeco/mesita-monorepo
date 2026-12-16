@@ -1,14 +1,17 @@
 # Chat agent
 
-**The Chat Agent is Mesita's conversational concierge, called Ask AI in the apps and "Mesita" in its own voice.** A guest writes what they want in their own words ("somewhere quiet for a first date near me", "sushi barato por aquí"), and Mesita answers in a few plain sentences, recommending only real Mesita places. It is built but switched off for guests: the server answers members today, but no guest screen sends a message. Neither the phone nor mesita.ai has an Ask AI button.
+**The Chat Agent is Mesita's conversational concierge, called Ask AI in the app and "Mesita" in its own voice.** A guest writes what they want in their own words ("somewhere quiet for a first date near me", "una mesa para dos hoy a las 8 en Pinto"), and Mesita finds the place, checks the time and prepares the table. It can also list, change and cancel the guest's own reservations. Members use it in the phone app, from the **Ask AI** button beside Search's bar. mesita.ai has no Ask AI.
 
-Each turn runs in two stages. First the **Chat Agent** reads the guest's intent with one structured model call (a place they named, kinds of place, "near me", and the qualities they want) and calls Discovery's pipelines for it: **Name** for a named place, the **Catalog score** for kinds of place or "near me", and **Deep** for qualitative wishes. **Deep** is the pipeline that exists for this: it embeds the guest's words and finds the places whose own summary is closest in meaning. The agent merges what the pipelines found into one short list, grouped by why each place is on it. Then the **chat model** answers the guest, with that list in front of it and the instruction to recommend only from it. Nothing in a turn writes anything, and the server keeps no conversation: the app resends the whole thread each time.
+**It proposes; only the guest's tap books.** The model can put a card on the screen with a new table, a change or a cancellation. Nothing is sent until the guest taps the button on that card, and the button calls the same Edge Function as the Reserve page ([Reservations](../reservations/README.md)). The chat's own function never writes a reservation.
 
-One Edge Function serves it, `consumer-memo-ask` (Memo is the code name). The code is in `supabase/supabase/functions/_shared/discovery/`: `memo-ask.ts` (the turn), `chat-agent.ts` (intent, plan, merge), `deep-pipeline.ts`, `memo-openai-turn.ts` (the model call) and `memo-prompt.ts` (the default voice). How the other pipelines work is [Discovery](../discovery/README.md) and [Search](../search/README.md).
+Each turn is one conversation between the **chat model** and nine tools. The model reads the guest's message, calls the tools it needs (find a place, search, read hours, propose a table) and answers in a few plain sentences. Searching goes through Discovery's pipelines: **Name** for a named place, the **Catalog score** for kinds of place or "near me", and **Deep**, which compares the meaning of the guest's words with each place's own summary. The server keeps no conversation: the app resends the thread each time.
+
+One Edge Function serves it, `consumer-memo-ask` (Memo is the code name). The code is in `supabase/supabase/functions/_shared/discovery/`: `memo-ask.ts` (the turn), `memo-openai-turn.ts` (the model call and its tool rounds), `chat-tools.ts` (the tools), `chat-wiring.ts` (what they read), `chat-agent.ts` (search: plan and merge), `deep-pipeline.ts` and `memo-prompt.ts` (the voice and the rules). The screen is `apps/mobile/shared/src/features/ask/`. How the other pipelines work is [Discovery](../discovery/README.md) and [Search](../search/README.md).
 
 ## Topics
 
 - [A turn, step by step](a-turn.md)
+- [The tools, and what the model may see](tools.md)
 - [The Deep pipeline](deep-pipeline.md)
 - [The Ask endpoint](ask-endpoint.md)
 - [Status and limits](status-and-limits.md)

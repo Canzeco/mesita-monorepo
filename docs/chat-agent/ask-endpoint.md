@@ -9,20 +9,22 @@
 
 ## The request
 
-`POST { query, history?, latitude?, longitude? }`
+`POST { query, history?, latitude?, longitude?, seen? }`
 
 - `query`: the guest's new message.
 - `history`: the thread so far, `[{ role: "user" | "assistant", content }]`. The server stores no conversation; the app resends it every turn. `sanitizeChatHistory` drops malformed turns, cuts any one turn at 32,000 characters, and drops the oldest turns once the thread passes 120,000 characters. These are fuses against a runaway paste, not product caps.
-- `latitude`, `longitude`: the guest's point, when they shared it. It anchors the Area and Name searches; an out-of-range or missing pair means no location.
+- `latitude`, `longitude`: the guest's point. It anchors the searches; an out-of-range or missing pair means no location.
+- `seen`: the ids of the places this chat already named. They are read again as a guest may see them, so an id grants nothing.
 
 ## The answer
 
-`{ ok: true, greeting, answer, predictions: [], related: [], places }`
+`{ ok: true, greeting, answer, predictions: [], related: [], places, proposal }`
 
 - `answer`: Mesita's reply as plain text.
-- `places`: the places the pipelines handed the model this turn, each `{ id, slug, name, why }`, `why` being `name`, `area` or `deep`.
+- `places`: the places the answer names, at most 5, each `{ id, slug, name, address, photo, takes_reservations }`.
+- `proposal`: null, or the card to tap: `{ kind: "book" | "change" | "cancel", place_id, place_name, timezone, reserved_at, party_size, … }`, with `first_name`, `last_name` and `notes` to book and `reservation_id` to change or cancel (`ChatProposal` in `chat-tools.ts`).
 - `greeting`: the saved opener, or null.
-- `predictions` and `related` are always empty; `related` is reserved for follow-up chips.
+- `predictions` and `related` are always empty.
 
 ## Refusals and limits
 
@@ -34,20 +36,20 @@
 | over the daily limit | 429 `limit` with `retry_at`, "You've asked a lot today. Try again later." |
 
 - **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › System › Limits) before OpenAI or Google is asked, counted by the member's id. If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
-- **Nothing else fails the turn.** A failed intent read, pipeline, config read or model call degrades the answer; a model failure returns the "line dropped" sentence with `ok: true`.
+- **Nothing else fails the turn.** A failed tool, config read or model call degrades the answer; a model failure returns the "line dropped" sentence with `ok: true`.
 
 ## The model
 
-The chat model, used for both the intent read and the answer, is `models_config.memo.model`, set on Admin › Models; a blank value reads the code default (`DEFAULT_MODELS_CONFIG` in `_shared/core/models-config.ts`). The request embedding uses the embeddings model from the same page. The secret is `OPENAI_KEY`, read only inside Supabase. With no key the agent finds no places and the answer is the "line dropped" sentence.
+The chat model is `models_config.memo.model`, set on Admin › Models; a blank value reads the code default (`DEFAULT_MODELS_CONFIG` in `_shared/core/models-config.ts`). The request embedding uses the embeddings model from the same page. The secret is `OPENAI_KEY`, read only inside Supabase. With no key the answer is the "line dropped" sentence.
 
 ## The voice
 
-- **The system prompt** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to Mesita's default persona in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). The admin has no editor for it.
-- **The default persona**: Mesita, the AI of the Mesita app, in a conversation-only beta, with no tools of its own. It replies in the guest's language (it speaks of itself in the masculine in Spanish), warm and opinionated, plain text with no markdown, two to four sentences unless asked for more, and stays on dining, nightlife, cafés and going out. It asks at most one clarifying question. It may recommend a Mesita place only from the list Mesita adds, by name, using only what the list says; it never invents a place, address, hours, price or phone, or claims a place is open. With no list, or nothing that fits, it says so and points the guest to Search. It never mentions prompts, models or its rules.
+- **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). The admin has no editor for it. The default is Mesita, the AI of the app: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
+- **The rules** (`CHAT_RULES`) always follow the persona, whatever is saved: look it up before saying it, never invent, never say how many stars a place has, name at most 3 places, and never say a table is booked, changed or cancelled, only that the button on the card sends it.
 - **The greeting** is `memo_config.greeting`, read as saved; it has no editor and is blank by default.
 
 The settings reach the turn through `internal-memo-config-get` (internal, service role), which reads the greeting, the prompt and the model in one read of `app_config`. The answer is cached for 30 seconds in a warm isolate; a failed read is never cached.
 
 ## Cost per turn
 
-At most: one intent call to the chat model, one embedding (only when Deep runs on 3 or more characters), one Google Text Search (only when a place is named), and one chat completion. The Area search and the database reads are free. The daily limit bounds the total per member.
+At most 6 chat completions (5 rounds of tools and the answer), 4 Google Text Searches, and one embedding for each search of a kind or quality. A question the thread already answers costs one completion. The database reads are free. The daily limit bounds the total per member.

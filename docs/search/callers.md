@@ -1,6 +1,6 @@
 # Callers and caps
 
-Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the admin and business searches are places only in Google's order; the Chat Agent makes one Text Search. Signed-out visitors never reach Google. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Admin & Business search**.
+Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the admin and business searches are places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors never reach Google. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Admin & Business search**.
 
 | Caller | Edge Function | Mode | Caps | Locations | Order |
 |---|---|---|---|---|---|
@@ -40,4 +40,4 @@ Find merges the columns by Google Place ID and orders rows found by more sources
 
 ## The Chat Agent
 
-The Chat Agent's Name call (`nameGooglePlaces`) is one Text Search near the guest's point, kept only where Mesita holds the place, it is listed and active, and it clears the Active check, in Google's order, with each place's About. A Google failure reads as "not found" here, so Chat answers from Mesita instead of showing an error. See [Chat agent](../chat-agent/README.md).
+The Chat Agent's Name call (`nameGooglePlaces`) is one Text Search near the guest's point, kept only where Mesita holds the place, it is listed and active, and it clears the Active check, in Google's order, with each place's About. A Google failure reads as "not found" here, so Chat says it found none instead of showing an error. It also turns an area the guest names into a point with one Text Search (`chatAreaPoint`), an area before an establishment. A turn makes at most 4 of these searches. See [Chat agent](../chat-agent/README.md).
