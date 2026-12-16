@@ -80,6 +80,12 @@ export async function listCustomers(
   }
 }
 
+/** business-guest-report: one guest reported to Mesita (MESITA-7148), by the
+ *  key Customers shows. */
+export async function reportGuest(placeId: string, customer: string, note: string): Promise<void> {
+  await callBusiness("business-guest-report", { place_id: placeId, customer, note }, z.object({}));
+}
+
 /** The answer named no currency (a server from before the currency rule). */
 export class CurrencyMissing extends Error {
   constructor() {
