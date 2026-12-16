@@ -79,6 +79,39 @@ export async function ticketIdByConversation(
   return (data as { reservation_id?: string } | null)?.reservation_id ?? null;
 }
 
+/** Open change proposals past their deadline: their tickets' ids. */
+export async function expiredChangeIds(admin: SupabaseClient, nowIso: string): Promise<string[]> {
+  const { data, error } = await admin
+    .from("reservation_changes")
+    .select("reservation_id")
+    .eq("status", "proposed")
+    .lte("expires_at", nowIso);
+  if (error) throw new Error(`reservation_changes read failed: ${error.message}`);
+  return [...new Set((data ?? []).map((r) => String((r as { reservation_id: string }).reservation_id)))];
+}
+
+/** Ids of the tickets whose `kind` call is in `statuses` (and, when given,
+ *  has / lacks a conversation id). */
+export async function callTicketIds(
+  admin: SupabaseClient,
+  kind: CallKind,
+  statuses: string[],
+  conv?: "null" | "not_null",
+): Promise<string[]> {
+  const ids: string[] = [];
+  // Paged: a bare read stops at the API's row cap and would hide the rest.
+  for (let from = 0;; from += 1000) {
+    let q = callsOfKind(admin, kind).in("status", statuses);
+    if (conv === "null") q = q.is("conversation_id", null);
+    if (conv === "not_null") q = q.not("conversation_id", "is", null);
+    const { data, error } = await q.order("reservation_id", { ascending: true }).range(from, from + 999);
+    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+    ids.push(...(data ?? []).map((c) => String((c as unknown as CallRow).reservation_id)));
+    if ((data ?? []).length < 1000) break;
+  }
+  return ids;
+}
+
 /** A call a human must act on, with its own note. */
 export type FailedCall = { reservation_id: string; kind: string; note: string | null };
 
