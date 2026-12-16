@@ -7,6 +7,8 @@ import {
   BILL_FEE_BPS,
   bidFeePct,
   PLATFORM_PRICE_CENTS,
+  REFERRAL_EARN_PERCENT,
+  referralEarnCents,
   usd,
   VOUCHER_FEE_BPS,
   voucherFeePct,
@@ -47,6 +49,17 @@ describe("the landing's prices", () => {
       expect(PLATFORM_PRICE_CENTS[key]).toBe(seedCents(seed, key));
     });
   }
+
+  // The Referrals page promises an amount a person is then paid (MESITA-7113).
+  it("a referral earns what the server pays", () => {
+    const code = readFileSync(
+      join(__dirname, "../../../../../supabase/supabase/functions/_shared/partners/code.ts"),
+      "utf8",
+    );
+    expect(code).toContain(`PARTNER_COMMISSION_PERCENT = ${REFERRAL_EARN_PERCENT};`);
+    expect(referralEarnCents("place_create_cents")).toBe(8_00);
+    expect(referralEarnCents("premier_pro_cents")).toBe(80_00);
+  });
 
   it("always carry the currency", () => {
     expect(usd("premier_max_cents")).toBe("US$1,000");

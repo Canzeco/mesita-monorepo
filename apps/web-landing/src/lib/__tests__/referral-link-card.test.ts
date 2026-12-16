@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
-
-import { REFERRAL_DISCOUNT_PERCENT } from "@/lib/referral-link-card";
+import { REFERRAL_DISCOUNT_PERCENT } from "@/lib/platform-prices";
 
 // A referral link's card states a discount a restaurant then pays with (MVP
 // money rule): when the server cannot be asked, the card's number must be the

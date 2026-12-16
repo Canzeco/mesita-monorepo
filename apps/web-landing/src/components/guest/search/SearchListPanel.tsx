@@ -1,10 +1,12 @@
 "use client";
 
+import { ChevronRight, Plus } from "lucide-react";
 import { Trans } from "react-i18next";
 
 import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { openAddPlace } from "../add/open-add-place";
 import { Skeleton } from "../home/Skeleton";
 import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
@@ -14,11 +16,34 @@ import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 // places on the map": what the view loaded, never a total (the answer is
 // capped by the operator, MESITA-6431). Then the places as cards
 // (SearchListRow), 16px apart; the selected pin's card is ringed; the
-// column never scrolls by itself (MESITA-6801). An area with none says so in one muted line. The phone keeps
-// the carousel.
+// column never scrolls by itself (MESITA-6801). An area with none says so in one muted line. The last
+// row always asks for the place that isn't here (AddYours, MESITA-7113), as
+// the phone app's results do. The phone's web keeps the carousel.
 
 /** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
 const COUNT_LINE = "text-muted-foreground px-1 pt-5 pb-3 text-sm leading-5";
+
+/** "Your place isn't on Mesita? Add it": opens Add a place. */
+function AddYours() {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => openAddPlace()}
+      className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[#ebebeb] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
+      data-search-add-yours
+    >
+      <span className="bg-foreground text-paper flex size-9 shrink-0 items-center justify-center rounded-full">
+        <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="text-muted-foreground">{t("guest.addYours.ask")}</span>{" "}
+        <span className="text-foreground font-bold">{t("guest.addYours.act")}</span>
+      </span>
+      <ChevronRight className="text-muted-foreground size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+    </button>
+  );
+}
 
 export function SearchListPanel({
   places,
@@ -68,11 +93,14 @@ export function SearchListPanel({
         </>
       ) : places.length === 0 ? (
         failed ? null : (
-          <p className="text-muted-foreground px-2.5 py-6 text-[15px]">
-            {filterLabel
-              ? t("guest.search.add.nothingFor", { family: filterLabel })
-              : t("guest.search.add.nothing")}
-          </p>
+          <>
+            <p className="text-muted-foreground px-2.5 py-6 text-[15px]">
+              {filterLabel
+                ? t("guest.search.add.nothingFor", { family: filterLabel })
+                : t("guest.search.add.nothing")}
+            </p>
+            <AddYours />
+          </>
         )
       ) : (
         <>
@@ -101,6 +129,7 @@ export function SearchListPanel({
               />
             ))}
           </ul>
+          <AddYours />
         </>
       )}
     </div>

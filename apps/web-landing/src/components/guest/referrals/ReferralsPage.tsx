@@ -3,15 +3,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
+import { referralEarnCents, usdCents } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { routeHref } from "../routes";
 
 // THE REFERRALS PAGE (MESITA-7099, Pato 2026-12-15: "keep that clean"): Add's
 // twin. One photo (a restaurant at dusk, its owner at the door), the title,
-// three numbered steps that say the whole deal, one button. A guest
+// who it is for, the money, three numbered steps that say the whole deal, one
+// button. The money leads (MESITA-7113, Pato: "sell this better, like
+// influencers … how much you can get for each place"): the title says the most
+// one place earns, and three glass tiles say a place added, a place with
+// Premier and ten of those, all worked out from the prices, never typed. The
+// last line is for an owner: their place isn't on Mesita, add it. A guest
 // gets their code and link only in the phone app, so the button says so and
 // opens the Consumers page, where the app is.
 const STEPS = ["share", "add", "earn"] as const;
+
+const PREMIER_EARNS = referralEarnCents("premier_pro_cents");
+const EARNS = [
+  { key: "added", cents: referralEarnCents("place_create_cents") },
+  { key: "premier", cents: PREMIER_EARNS },
+  { key: "ten", cents: PREMIER_EARNS * 10 },
+] as const;
 
 export function ReferralsPage() {
   const t = useT();
@@ -36,10 +49,30 @@ export function ReferralsPage() {
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on the root: .guest-web sets ink on its own
           element and wins there. */}
-      <div className="flex flex-1 flex-col justify-center gap-[18px] px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-7 md:p-10 md:pt-24 lg:p-14">
-        <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-center md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
-          {t("guest.referralsPage.title")}
-        </h1>
+      <div className="flex flex-1 flex-col justify-center gap-4 px-5 pt-[70px] pb-5 text-white md:flex-none md:items-center md:gap-7 md:p-10 md:pt-24 lg:p-14">
+        <div className="flex flex-col gap-2.5 md:items-center md:gap-4 md:text-center">
+          <h1 className="text-[38px] leading-none font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:tracking-[-0.04em] lg:text-[64px] xl:text-[72px]">
+            {t("guest.referralsPage.title", { amount: usdCents(PREMIER_EARNS) })}
+          </h1>
+          <p className="text-base leading-[1.4] text-pretty text-white/85 md:text-lg lg:text-xl">
+            {t("guest.referralsPage.line")}
+          </p>
+        </div>
+        <ul className="grid w-full grid-cols-3 gap-2 md:max-w-[640px] md:gap-3" data-referral-earns>
+          {EARNS.map((e) => (
+            <li
+              key={e.key}
+              className="flex flex-col gap-1 rounded-2xl border border-white/20 bg-black/35 px-3 py-3 backdrop-blur-md md:items-center md:px-4 md:py-5 md:text-center"
+            >
+              <span className="text-[22px] leading-none font-extrabold tracking-[-0.03em] tabular-nums md:text-4xl">
+                {usdCents(e.cents)}
+              </span>
+              <span className="text-[13px] leading-[1.3] text-white/85 md:text-[15px]">
+                {t(`guest.referralsPage.earns.${e.key}`)}
+              </span>
+            </li>
+          ))}
+        </ul>
         <ol className="flex flex-col gap-2.5 md:gap-3">
           {STEPS.map((k, i) => (
             <li key={k} className="flex items-center gap-3">
@@ -57,10 +90,19 @@ export function ReferralsPage() {
         </ol>
         <Link
           href={routeHref("app")}
-          className="mt-1.5 flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:mt-2 md:text-lg"
+          className="flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
         >
           {t("guest.referralsPage.get")}
         </Link>
+        <p className="text-center text-[15px] leading-6 text-white/85">
+          {t("guest.addYours.ask")}{" "}
+          <Link
+            href={routeHref("create")}
+            className="rounded font-bold text-white underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            {t("guest.addYours.act")}
+          </Link>
+        </p>
       </div>
     </div>
   );
