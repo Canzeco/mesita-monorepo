@@ -1,42 +1,42 @@
 # For the lawyer
 
-The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): a cover note to paste into the email, how Mesita works, the questions, and what we need back. Nothing here is legal advice. The Answers part stays empty until Pato pastes the lawyer's answers on MESITA-3274; an agent then writes each answer here under its number and changes the topics it touches.
+The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): a cover note, how Mesita works, the questions, and what we need back. Nothing here is legal advice. The Answers part stays empty until Pato pastes the lawyer's answers on MESITA-3274; an agent then writes each under its number and changes the topics it touches.
 
 ## Cover note
 
-**Español.** Hola. Le escribo por Mesita (mesita.ai), una app donde los comensales compran crédito prepagado en un restaurante y lo gastan ahí mismo. La opera Canzeco, una empresa de Delaware; los restaurantes son negocios mexicanos con su propia cuenta de Stripe en México. Mesita opera con dinero real desde el 6 de diciembre de 2026. Abajo va cómo funciona hoy y 18 preguntas numeradas en siete grupos. Buscamos una respuesta por escrito a cada número, los textos que debamos cambiar y cualquier registro o trámite que necesitemos, con un plazo. Le agradeceríamos una cotización antes de empezar. Gracias.
+**Español.** Hola. Le escribo por Mesita (mesita.ai), una app donde los comensales compran crédito prepagado en un restaurante y lo gastan ahí mismo. La opera Canzeco, una empresa de Delaware; los restaurantes son negocios mexicanos con su propia cuenta de Stripe en México. Mesita opera con dinero real desde el 6 de diciembre de 2026. Abajo va cómo funciona hoy y 18 preguntas numeradas en siete grupos; otro texto trae 9 más sobre un cambio previsto. Buscamos una respuesta por escrito a cada número, los textos que debamos cambiar y cualquier registro o trámite que necesitemos, con un plazo. Le agradeceríamos una cotización antes de empezar. Gracias.
 
-**English.** Hello. I am writing about Mesita (mesita.ai), an app where guests buy prepaid credit at a restaurant and spend it there. It is run by Canzeco, a Delaware company; the restaurants are Mexican businesses with their own Stripe accounts in Mexico. Mesita has run with real money since 6 December 2026. Below is how it works today and 18 numbered questions in seven groups. We want a written answer to each number, any wording we must change, and any registration we need, with a deadline. A quote before you start would be appreciated. Thank you.
+**English.** Hello. I am writing about Mesita (mesita.ai), an app where guests buy prepaid credit at a restaurant and spend it there. It is run by Canzeco, a Delaware company; the restaurants are Mexican businesses with their own Stripe accounts in Mexico. Mesita has run with real money since 6 December 2026. Below is how it works today and 18 numbered questions in seven groups; a second text has 9 more on a planned change. We want a written answer to each number, any wording we must change, and any registration we need, with a deadline. A quote before you start would be appreciated. Thank you.
 
 ## How Mesita works (read this first)
 
 - **Who.** Canzeco, a Delaware company, runs Mesita. Mesita's Stripe platform account is in the US. Each restaurant ("place") connects its own Stripe account in Mexico to Mesita (Stripe Connect).
 - **Live.** Stripe runs in live mode since 2026-12-06. The first real voucher at a real place has not been read back yet (MESITA-3279).
-- **The place is the seller.** Every guest charge, a voucher, a bill paid by card or an accepted bid, is a direct charge on the place's own Stripe account. The place is the merchant of record (Pato, 2026-12-11, MESITA-6459). The guest's money lands with the place; Mesita never receives or holds it.
+- **The place is the seller.** Every guest charge (a voucher, a card bill, an accepted bid) is a direct charge on the place's own Stripe account. The place is the merchant of record (Pato, 2026-12-11, MESITA-6459). The guest's money lands with the place; Mesita never receives or holds it.
 - **Prepayments.** A guest buys credit at one place in advance: a voucher (Small MX$200 +10% bonus, Big MX$2,000 +20%, [Vouchers](../vouchers/README.md)) or an accepted bid, an offer the guest makes and the place accepts ([Bids](../bids/README.md)). There is no cashback and no money off the bill. A bill can also be paid by card through Mesita where the place switched it on ([Pay bill](../pay-bill/README.md)).
-- **The word "Discounts" on a button.** While a place sells a voucher, its card on Home shows a green **Discounts** button. It leads only to buying a voucher; the "discount" is the voucher's bonus credit.
-- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, and the owner signs the Credit Account saying so ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
+- **"Discounts" button.** A place's card on Home shows it while it sells a voucher. It leads only to buying one; the "discount" is the bonus credit.
+- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, as the owner's signed Credit Account says ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
 - **Credit lines.** Mesita caps how much credit a place may owe its guests. The owner signs the Credit Account once (the master contract, in the app, no DocuSign), then requests lines of US$1,000, then US$10,000, then US$100,000. Mesita staff approve each by hand and the owner accepts it with one recorded click ([Credit lines](../credit-lines/README.md)).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link, still spendable only there. In live mode sending stays off until this list is answered ([Gifts](../gifts/README.md)).
-- **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of the card part of a bill paid by card through Mesita (never the tip, never the part paid with credit), 10% of an accepted bid's price (the sale Mesita brought); never of the bonus. It is taken at the charge: Stripe splits it off the guest's charge on the place's account as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: a MX$200 voucher, the place receives MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
+- **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of the card part of a bill paid by card through Mesita (never the tip, never the part paid with credit), 10% of an accepted bid's price (the sale Mesita brought); never of the bonus. It is taken at the charge: Stripe splits it off as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: on a MX$200 voucher the place gets MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
 - **Referral codes.** Anyone, often an influencer, can take a code from Mesita and share it. A place that pays with it gets 20% off adding the place and its first Premier year, and the referrer earns 50% of what the place actually paid for either one (US$8 on a US$16 add, US$80 on a US$160 year). Mesita pays it by Stripe Connect transfer to the referrer's own Stripe account; refunds and disputes take it back ([Referrals](../referrals/README.md)).
-- **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)).
-- **A place can close.** Mesita hides it and stops its sales. No money moves: the credit its guests still hold stays the place's debt to them, and Mesita neither collects it nor pays it back ([Closing a place](../closure/closure.md)).
+- **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)). Planned, not live: a terminated Commerce account gets a Refund ([Termination](for-the-lawyer-termination.md)).
+- **A place can close.** Mesita hides it and stops its sales. No money moves: the credit its guests still hold stays the place's debt to them, and Mesita neither collects it nor pays it back ([Closing a place](../closure/closure.md)). Planned, not live: ending the place's selling account makes that debt Mesita's to claim ([Termination](for-the-lawyer-termination.md)).
 
 ## The questions
 
 **A. Does Mesita need a license?**
 
 1. With this setup (the money goes straight to the place, Stripe splits off Mesita's fee at each charge, and Mesita keeps the record), does Mesita need any license or registration in Mexico (Ley Fintech, CNBV, Banxico, CONDUSEF)?
-2. Is credit that is spendable only at one place, never cash and never withdrawable, outside "fondos de pago electrónico"? (A secondary source, Rankia, says yes; please confirm.) Does it change anything that Mesita keeps the record while the place holds the money?
+2. Is credit that is spendable only at one place, never cash and never withdrawable, outside "fondos de pago electrónico"?
 3. Guests can send credit to a friend, still spendable only at that place. Does that change the answer to 2?
 
 **B. Credit and the guest**
 
-4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? A MX$10,000 voucher with a +50% bonus may come back as financing for a place ([Not built, and gone](not-built-and-gone.md)): what would it need that Small and Big do not?
+4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? A MX$10,000 voucher with a +50% bonus may come back ([Not built, and gone](not-built-and-gone.md)): what would it need that Small and Big do not?
 5. Credit never expires today. May it expire, and may the bonus expire on different terms from the price paid? Is there a minimum period?
-6. A place closes or leaves Mesita while guests still hold credit. The credit stays the place's debt; Mesita refunds nobody and does not back the debt itself. Is that lawful? What must a guest be told before buying?
+6. A place closes or leaves Mesita while guests still hold credit. The credit stays the place's debt; Mesita refunds nobody today and does not back the debt itself. Is that lawful? (Planned change: 19 to 27.) What must a guest be told before buying?
 7. A guest wants prepaid money back, and neither Mesita nor the checkout offers a refund. What route must exist, and who owes it?
 8. A guest deletes their account while holding credit. May the whole balance be cancelled, or must the money they paid be returned, and by whom?
 9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$2,000 a voucher, and a guest can hold several.
@@ -44,11 +44,11 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 **C. Tax and invoices for the place's sales**
 
-11. A bill is paid partly or wholly with credit. Who issues the factura (CFDI), for what amount, and when: when the voucher is sold or when the credit is spent? How is the bonus treated? The checkout says "Need an invoice? Ask the restaurant directly."
+11. A bill is paid partly or wholly with credit. Who issues the factura (CFDI), for what amount, and when: when the voucher is sold or when the credit is spent? How is the bonus treated?
 
 **D. Data**
 
-12. A charge runs on the place's own Stripe account, so the place's Stripe dashboard shows it and the card details Stripe keeps. Mesita's Business screens show the place each paying guest's first name, photo and a per-place code ([Business app › Monitor](../business-app/monitor.md)). What must the privacy notice say about sharing guest data with the place?
+12. A charge runs on the place's own Stripe account, so the place's Stripe dashboard shows it and the card details Stripe keeps. Mesita's Business screens show the place each paying guest's first name, photo and a per-place code. What must the privacy notice say about sharing guest data with the place?
 
 **E. The place's agreement**
 
@@ -67,11 +67,11 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 ## What we need back
 
-- A written answer under each number, 1 to 18: yes or no first, then what to change.
+- A written answer under each number, 1 to 18 (19 to 27 in the second text): yes or no first, then what to change.
 - The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Credit Account (13, 14, 15).
 - Every registration, license or tax step Canzeco or a place must take (1, 9, 16, 17), with a deadline and whether it blocks selling now.
-- Which answers block what already runs, so those come first.
-- On request we send the Credit Account and credit line terms texts, and screenshots of the checkout and the voucher ticket.
+- Which answers block what already runs: those come first.
+- On request: the Credit Account text, the credit line terms and screenshots.
 
 ## Answers
 
