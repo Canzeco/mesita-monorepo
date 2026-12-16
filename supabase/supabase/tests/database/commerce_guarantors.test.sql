@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(57);
+select plan(56);
 
 insert into auth.users (id, email, phone, phone_confirmed_at) values
   ('00000000-0000-4000-8000-0000000a7125', 'owner-7125@mesita.test', null, null),
@@ -134,7 +134,7 @@ select is(pg_temp.sign('k2', '00000000-0000-4000-8000-0000000c7125', 'Gabriel'),
 select is(pg_temp.sign('k2', '00000000-0000-4000-8000-0000000c7125', 'Gabriel Garante', 'nope'), 'bad_email', 'nor with a broken email');
 select is(pg_temp.sign('k2', '00000000-0000-4000-8000-0000000c7125', 'Gabriel Garante', null, 'package-2026-12'), 'terms_changed', 'nor a text the owner did not sign');
 select is(pg_temp.approve((select id from l2)), 'needs_guarantor', 'so nothing is approved yet');
-select is(pg_temp.sign('k2', '00000000-0000-4000-8000-0000000c7125', default, 'Gabriel@Example.com'), 'ok', 'the guarantor signs');
+select is(pg_temp.sign('k2', '00000000-0000-4000-8000-0000000c7125', p_email => 'Gabriel@Example.com'), 'ok', 'the guarantor signs');
 select is((select concat_ws('|', legal_name, phone, email, terms_version, text_sha256 = pg_temp.hash('Probe text one.'), signed_at is not null, ip, user_agent, consumer_id)
              from public.commerce_guarantors),
   'Gabriel Garante Ruiz|+525500007125|gabriel@example.com|probe-7125-1|t|t|203.0.113.9|probe/2.0|00000000-0000-4000-8000-0000000c7125',
@@ -162,6 +162,7 @@ update public.place_members set revoked_at = now()
  where place_id = '00000000-0000-4000-8000-000000007125' and role = 'owner' and revoked_at is null;
 insert into public.place_members (place_id, consumer_id, role, method)
 values ('00000000-0000-4000-8000-000000007125', '00000000-0000-4000-8000-0000000b7125', 'owner', 'review');
+select public.place_payment_account_confirm('00000000-0000-4000-8000-000000007125', '00000000-0000-4000-8000-0000000b7125', false);
 create temp table l3 as select pg_temp.request() as id;
 select is(pg_temp.approve((select id from l3)), 'needs_guarantor', 'the former owner''s guarantor does not count for a new owner');
 select pg_temp.owner_signs('00000000-0000-4000-8000-0000000b7125');
