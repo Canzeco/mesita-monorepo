@@ -113,7 +113,10 @@ export const TICKET_CATALOG = {
   // Commerce account ended. Nothing is final: a bank can send a payout back.
   refund: [
     // The place has not paid Mesita, staff collecting it or not.
-    { key: "waiting", label: "Pending", color: "amber", final: false, to: ["clearing", "needs_bank", "ready"] },
+    { key: "waiting", label: "Pending", color: "amber", final: false, to: ["clearing", "needs_bank", "ready", "not_recovered"] },
+    // MESITA-7180: staff could not recover the money, and Mesita does not pay
+    // it. Not final: the place can still pay its debt.
+    { key: "not_recovered", label: "Not recovered", color: "red", final: false, to: ["waiting", "clearing", "needs_bank", "ready"] },
     // The place paid; Stripe has not released the money.
     { key: "clearing", label: "Processing", color: "blue", final: false, to: ["waiting", "needs_bank", "ready"] },
     // The guest adds a bank account, or fixes the one that failed.

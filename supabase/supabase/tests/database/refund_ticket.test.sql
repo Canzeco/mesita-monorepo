@@ -11,14 +11,16 @@
 --   · locked credit is spendable in no state, nor under the next account;
 --   · one restaurant's payment never pays the guest of another one;
 --   · a guest reads only their own; test and live never mix;
---   · each notice is written once.
+--   · each notice is written once;
+--   · money staff could not recover is said once to each guest it was owed to,
+--     pays nobody, and a payment that arrives later still reaches them.
 -- One transaction that rolls back.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(39);
+select plan(45);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -125,6 +127,18 @@ select pg_temp.flag(true);
 select is(pg_temp.pay(1, pg_temp.ana()), 'not_settled', 'the place has not paid: nothing is sent');
 select pg_temp.account_is('in_collection');
 select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.holds(pg_temp.ana())), 'not_settled~0|0|22000', 'nor in collection, and the credit stays locked');
+-- Staff could not recover it (MESITA-7180).
+create function pg_temp.says_lost(p_action text) returns text language sql as $$
+  select coalesce(r ->> 'code', r ->> 'status') from (
+    select public.commerce_collection_move(pg_temp.p1(), pg_temp.account(), p_action, null, 'Probe', pg_temp.staff()) r) x; $$;
+create function pg_temp.lost() returns boolean language sql as $$
+  select not_recovered_at is not null from public.commerce_refund_facts(false, pg_temp.ana()); $$;
+select is(concat_ws('|', pg_temp.says_lost('not_recovered'), pg_temp.lost(), pg_temp.says_lost('not_recovered')), 'in_collection|t|already_not_recovered', 'staff say it once');
+select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.holds(pg_temp.ana())), 'not_settled~0|0|22000', 'nothing is paid, and the credit comes back to nobody');
+select is(concat_ws('|', pg_temp.told('refund_not_recovered', pg_temp.ana()), pg_temp.told('refund_not_recovered', pg_temp.beto())), '1|1', 'each guest is told');
+select is(concat_ws('|', pg_temp.says_lost('take_back'), pg_temp.lost(), pg_temp.says_lost('not_recovered')), 'payment_due|f|not_in_collection', 'taking it back undoes it');
+select pg_temp.account_is('in_collection');
+select is(concat_ws('|', pg_temp.says_lost('not_recovered'), pg_temp.told('refund_not_recovered', pg_temp.ana())), 'in_collection|1', 'said again, the guest is not told twice');
 insert into public.commerce_debt_payments (id, commerce_account_id, paid_by, payer_id, debt_cents, fee_cents, currency, livemode)
 values (pg_temp.id('de7131'), pg_temp.account(), 'owner', pg_temp.owner(), 44000, 0, 'mxn', false);
 select pg_temp.stripe_says();
@@ -132,6 +146,7 @@ select is(concat_ws('~', pg_temp.pay(1, pg_temp.ana()), pg_temp.holds(pg_temp.an
 select is((select available_on from public.commerce_refund_facts(false, pg_temp.ana())),
   (public.commerce_debt_state(pg_temp.account()) -> 'payment' ->> 'available_on')::timestamptz, 'the date is the payment''s own');
 select is(concat_ws('|', pg_temp.told('refund_funded', pg_temp.ana()), pg_temp.told('refund_funded', pg_temp.beto())), '1|1', 'each guest hears that the place paid');
+select is(pg_temp.lost(), false, 'and what was given up is not lost any more');
 select pg_temp.available();
 select is(pg_temp.told('refund_funded', pg_temp.ana()), 1, 'once');
 select is(pg_temp.facts(pg_temp.ana()), 't|22000|settled|true', 'a guest reads their own refund, and no other');

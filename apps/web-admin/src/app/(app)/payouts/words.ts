@@ -11,6 +11,7 @@ export const SECTION: Record<Exclude<PayoutSection, "ready">, string> = {
   clearing: "Clearing",
   on_hold: "On hold",
   waiting: "Waiting for the restaurant",
+  not_recovered: "Not recovered",
   on_its_way: "On its way",
   paid: "Paid",
 };
@@ -67,6 +68,7 @@ export function rowNote(r: PayoutItem): string {
       return "Waits for the payment in Problems";
   }
   if (r.stands === "clearing") return r.at ? `Clears ${formatUtcDay(r.at)}` : "No date yet";
+  if (r.stands === "not_recovered") return r.at ? `Given up ${formatShortDate(r.at)}. Mesita does not pay it.` : "Mesita does not pay it.";
   if (r.stands === "on_its_way") return r.at ? `Sent ${formatShortDate(r.at)}` : "";
   if (r.stands === "paid") return r.at ? formatShortDate(r.at) : "";
   if (r.stands === "problem") return `${failure(r.why)}.`;

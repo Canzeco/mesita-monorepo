@@ -115,6 +115,8 @@ export type AdminCreditPlace = {
     owed_cents?: number | null;
     owed_currency?: string | null;
     terminated_at?: string | null;
+    /** MESITA-7180: in collection, and staff said it could not be recovered. */
+    not_recovered_at?: string | null;
     debt_payment?: DebtPayment | null;
   } | null;
 };
@@ -330,15 +332,18 @@ export async function recordDebtTransfer(
  *  first. Mirrors commerce_collection_state. */
 export type CollectionState = {
   status: Exclude<CommerceAccountStatus, "open">;
+  /** MESITA-7180: when staff said it could not be recovered. Absent from a
+   *  server older than that. */
+  not_recovered_at?: string | null;
   has_guarantor: boolean;
-  events: { kind: "sent" | "taken_back" | "case_file"; agency: string | null; note: string | null; by_email: string | null; at: string }[];
+  events: { kind: "sent" | "taken_back" | "not_recovered" | "case_file"; agency: string | null; note: string | null; by_email: string | null; at: string }[];
   /** `sent_on` is a day; `at` is when it was written down. */
   notices: { sent_to: "owner" | "guarantor"; how: "in_app" | "phone" | "email" | "letter"; sent_on: string; note: string | null; by_email: string | null; at: string }[];
 };
 
 export type CollectionChange =
   | { action: "send"; agency: string; note: string }
-  | { action: "take_back"; note: string }
+  | { action: "take_back" | "not_recovered"; note: string }
   | { action: "notice"; sent_to: "owner" | "guarantor"; how: "phone" | "email" | "letter"; sent_on: string; note: string };
 
 /** One action on an ended account through admin-commerce-collection; each

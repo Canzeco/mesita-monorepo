@@ -68,6 +68,7 @@ const EN = {
   collectionNone: "Never sent to collection.",
   sentTo: "Sent to",
   takenBack: "Taken back by Mesita",
+  notRecovered: "Mesita could not recover the money. It is still owed",
   ownerSigned: "The owner's signature",
   contractNone: "No signature of the Credit Account is on record for this account.",
   signedOn: "Signed on",
@@ -149,6 +150,7 @@ const ES: Words = {
   collectionNone: "Nunca se envió a cobranza.",
   sentTo: "Enviada a",
   takenBack: "Mesita la retiró de cobranza",
+  notRecovered: "Mesita no pudo recuperar el dinero. Se sigue debiendo",
   ownerSigned: "La firma del dueño",
   contractNone: "No hay firma de la Cuenta de Crédito registrada para esta cuenta.",
   signedOn: "Firmó el",
@@ -260,7 +262,7 @@ export function caseFile(data: Row, lang: CaseFileLang): { filename: string; htm
   ]);
   const collection = rows(data.collection).map((e) => [
     when(e.at),
-    e.kind === "sent" ? `${escapeHtml(w.sentTo)} ${text(e.agency)}` : escapeHtml(w.takenBack),
+    e.kind === "sent" ? `${escapeHtml(w.sentTo)} ${text(e.agency)}` : escapeHtml(e.kind === "not_recovered" ? w.notRecovered : w.takenBack),
     text(e.by_email, w.staff),
     text(e.note),
   ]);

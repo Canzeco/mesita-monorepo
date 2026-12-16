@@ -28,7 +28,7 @@ import { cancelPayout, getPayouts, payRows, type PayoutItem, type PayoutsData, t
 import { pressPay, type RowOutcome } from "./press";
 import { CLOSED, outcomeWords, pickedTotals, rowNote, SECTION, shortWords } from "./words";
 
-const ORDER: Exclude<PayoutSection, "ready">[] = ["problem", "needs_bank", "clearing", "on_hold", "waiting", "on_its_way", "paid"];
+const ORDER: Exclude<PayoutSection, "ready">[] = ["problem", "needs_bank", "clearing", "on_hold", "waiting", "not_recovered", "on_its_way", "paid"];
 
 type Act = {
   /** Why Pay is off, or null. */

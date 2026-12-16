@@ -60,6 +60,8 @@ type PlaceCommerceAccount = {
   owed_cents: number | null;
   owed_currency: string | null;
   terminated_at: string | null;
+  /** Staff said the debt could not be recovered (MESITA-7180). */
+  not_recovered_at: string | null;
   /** The payment of that debt (MESITA-7128); null for none. */
   debt_payment: AdminDebtPayment | null;
 };
@@ -121,7 +123,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
       inChunks((c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
       inChunks((c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
-      inChunks((c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at").in("place_id", c)),
+      inChunks((c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at, not_recovered_at").in("place_id", c)),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
@@ -139,6 +141,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
         owed_cents: a.owed_cents === null ? null : Number(a.owed_cents),
         owed_currency: a.owed_currency?.toUpperCase() ?? null,
         terminated_at: a.terminated_at,
+        not_recovered_at: a.not_recovered_at,
         debt_payment: null,
       });
     }

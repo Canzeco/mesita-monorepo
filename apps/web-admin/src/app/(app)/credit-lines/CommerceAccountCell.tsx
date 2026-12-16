@@ -83,7 +83,7 @@ export function CommerceAccountCell({
   return (
     <div className="order-last flex w-full flex-col items-start gap-2 md:order-none md:w-auto">
       <div className="text-muted-foreground text-xs md:max-w-[260px]">
-        <div className="text-foreground font-semibold">{`Commerce account ${account.number}: ${STATUS[account.status]}`}</div>
+        <div className="text-foreground font-semibold">{`Commerce account ${account.number}: ${account.not_recovered_at ? "Not recovered" : STATUS[account.status]}`}</div>
         {account.terminated_at ? <div>{`Ended ${formatShortDate(account.terminated_at)}`}</div> : null}
         {account.owed_cents != null ? (
           <div>{`${account.status === "settled" ? "Owed" : "Owes"} ${money(account.owed_cents, account.owed_currency ?? place.currency)}`}</div>

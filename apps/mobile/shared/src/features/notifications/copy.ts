@@ -52,6 +52,7 @@ export type NoticeView =
 /** MESITA-7131: a Refund's notices, the pushes' own sentences. */
 const REFUND_LINE: Record<string, string> = {
   refund_funded: "notifications.refundFunded",
+  refund_not_recovered: "notifications.refundNotRecovered",
   refund_paid: "notifications.refundPaid",
   refund_returned: "notifications.refundReturned",
 };

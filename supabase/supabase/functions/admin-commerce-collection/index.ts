@@ -1,24 +1,28 @@
 // Supabase Edge Function — admin-commerce-collection
 //
 // MESITA-7130: staff send an ended, unpaid Commerce account to an agency or a
-// law firm, take it back, and write down the notices they gave by hand. Nothing
-// is sent to anyone from here and nothing moves by itself. Dark behind the
+// law firm, take it back, say the money could not be recovered (MESITA-7180),
+// and write down the notices they gave by hand. Only not_recovered sends
+// anything: its guests are told. Nothing moves by itself. Dark behind the
 // `commerce_terminate` flag.
 //
 // Body:     { place_id, commerce_account_id, action }, and by action:
 //             "read"
 //             "send"       agency: string (1 to 200), note: string (1 to 1000)
 //             "take_back"  note
+//             "not_recovered"  note. In collection only; take_back undoes it
 //             "notice"     sent_to: "owner" | "guarantor",
 //                          how: "phone" | "email" | "letter",
 //                          sent_on: "YYYY-MM-DD" (today or before), note
-// Response: { ok: true, collection: { status, has_guarantor,
-//             events: [{ kind: "sent" | "taken_back" | "case_file", agency,
+// Response: { ok: true, collection: { status, not_recovered_at, has_guarantor,
+//             events: [{ kind: "sent" | "taken_back" | "not_recovered" |
+//                        "case_file", agency,
 //                        note, by_email, at }],
 //             notices: [{ sent_to, how, sent_on, note, by_email, at }] } }
 // Errors:   bad_request, agency_required, note_required, bad_date 400 ·
 //           not_available (the flag), no_account 404 · not_ended,
-//           not_payment_due, not_in_collection, no_guarantor 409
+//           not_payment_due, not_in_collection, already_not_recovered,
+//           payment_in_review, no_guarantor 409
 // Auth:     super_admins only (requireAdminRequest).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
