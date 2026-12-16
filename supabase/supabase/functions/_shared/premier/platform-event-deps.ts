@@ -53,6 +53,6 @@ export function ignored(reason: string): EventAnswer {
   return { status: 200, body: { ok: true, ignored: reason } };
 }
 
-export function failed(event: PlatformEvent, reason: string, error: string): EventAnswer {
+export function failed(event: { id: string }, reason: string, error: string): EventAnswer {
   return { status: 500, body: { ok: false, code: "settle_failed", reason, event_id: event.id, error } };
 }

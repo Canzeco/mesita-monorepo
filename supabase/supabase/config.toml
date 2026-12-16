@@ -553,6 +553,13 @@ verify_jwt = false
 [functions.webhook-stripe-platform-event]
 verify_jwt = false
 
+# MESITA-7129: Stripe's v2 events about payouts to people (their own
+# destination). verify_jwt = false: the signature on the raw body with
+# STRIPE_PAYOUTS_WEBHOOK_SECRET is the gate (503 not_configured until Pato
+# sets it); off with the global_payouts flag.
+[functions.webhook-stripe-payout-event]
+verify_jwt = false
+
 # MESITA-5413: the nightly money check (09:00 UTC).
 # Kill switch: select cron.unschedule('reconcile-wallet');
 [functions.cron-wallet-reconcile]
@@ -1117,6 +1124,14 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.consumer-partner-payouts-list]
+verify_jwt = true
+
+# MESITA-7129: a guest adds or changes the bank account Mesita pays them in,
+# on Stripe's form, and reads whether it is ready. Off with global_payouts.
+[functions.consumer-payout-account-start]
+verify_jwt = true
+
+[functions.consumer-payout-account-get]
 verify_jwt = true
 
 # MESITA-5726: Admin › Manage › Partners reads every partner, code and

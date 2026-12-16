@@ -58,6 +58,9 @@ export const HISTORY = [
   ["wallet_purchases", "consumer_id"],
   // MESITA-6542: a guest's bids; a won one is a purchase.
   ["wallet_bids", "consumer_id"],
+  // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
+  // to their bank, so their record at Stripe stays too.
+  ["payees", "consumer_id"],
 ] as const;
 
 /**

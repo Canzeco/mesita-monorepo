@@ -62,6 +62,17 @@ export function paymentsLivemode(read: ReadEnv = envRead): boolean {
   return liveMode("PAYMENTS_STRIPE_MODE", read);
 }
 
+/** The key that sends payouts to people (Global Payouts, MESITA-7129), in the
+ *  payments universe, or null. Stripe refuses a full-access key for payouts in
+ *  live mode, so live needs its own restricted key, STRIPE_PAYOUTS_KEY_LIVE
+ *  (rk_live_...); any other key there is null. Test uses the sandbox key. */
+export function payoutsStripeKey(read: ReadEnv = envRead): string | null {
+  if (!wantsLive("PAYMENTS_STRIPE_MODE", read)) return secretKeyFor(false, read);
+  if (!allowsLive(read)) return null;
+  const key = (read("STRIPE_PAYOUTS_KEY_LIVE") ?? "").trim();
+  return key.startsWith("rk_live_") ? key : null;
+}
+
 /** Stripe.js's key for the payments universe, or null when it is not set
  *  (STRIPE_PUBLISHABLE_KEY_TEST / _LIVE). A key of the other mode is null. */
 export function paymentsPublishableKey(livemode: boolean, read: ReadEnv = envRead): string | null {
