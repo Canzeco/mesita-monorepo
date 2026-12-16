@@ -51,4 +51,4 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Still to do outside the repo
 
-The Mesita Business EAS project (`eas init` in `business/`, then its id in `business/app.config.ts`), the `com.mesita.business` App Store Connect record and Play listing, its store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's. Until then the business app runs and exports here, and an EAS build of it stops.
+The Mesita Business EAS project exists (`@canzeco/mesita-business`, its id in `business/app.config.ts`) and has no build yet. Its EAS environments still need the Maps key and, for production, the Sentry DSN: a preview or production build stops without them (`shared/app-config.js`). The `com.mesita.business` App Store Connect record and Play listing, its store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's.

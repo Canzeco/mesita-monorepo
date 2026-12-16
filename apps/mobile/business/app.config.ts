@@ -5,10 +5,7 @@ import { appConfig } from "../shared/app-config.js";
 export default appConfig({
   app: "business",
   slug: "mesita-business",
-  // Written here once Pato runs `eas init` in business/ (MESITA-6833); until
-  // then the app runs locally and exports, and an EAS build of it stops with
-  // Expo's own "project not configured" message.
-  projectId: "",
+  projectId: "d4c4f5e1-c66a-40d2-9e11-1b328fc2313d",
   variants: {
     development: { name: "Mesita Business Dev", id: "com.mesita.business.dev", scheme: "mesita-business-dev" },
     preview: { name: "Mesita Business", id: "com.mesita.business", scheme: "mesita-business" },
