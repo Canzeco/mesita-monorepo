@@ -20,6 +20,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Consumers (`/consumers`): every guest account. [Credit Lines and People](credit-lines-and-people.md)
 - Managers (`/managers`): everyone who runs a place on Mesita Business. [Credit Lines and People](credit-lines-and-people.md)
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Credit Lines and People](credit-lines-and-people.md)
+- Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
 - Referrals (`/partners`): partners, their codes and commissions. [Credit Lines and People](credit-lines-and-people.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
 
@@ -51,6 +52,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - [Access and navigation](access-and-navigation.md)
 - [Places: Multiple Places, Single Place and Reservations](places.md)
 - [Credit Lines and the People pages](credit-lines-and-people.md)
+- [Reports](reports.md)
 - [Configurations](configurations.md)
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)

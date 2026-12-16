@@ -16,7 +16,7 @@ Each Business page on the phone and the `apps/web-business` parts it mirrors, pl
 
 - **Places, Account:** `PlacesBoard` (the ink Working on card, then your places), `AccountCard` (the Google account with Sign out and Language, your places each with Open, Open Mesita, Delete account), `LanguageRow`. Account's Language row is the same as guest Settings'.
 - **Add a place, Claim:** `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, as full-screen sheets ([Verifications](../verifications/README.md)).
-- **Customers:** `CustomersList`, `CustomersAnalyticsCard`.
+- **Customers:** `CustomersList`, `CustomersAnalyticsCard`, `ReportGuest` (`monitor/report-guest.tsx`).
 - **Visits, Card payments:** `VisitRows`, `VisitBreakdown`, the `payments` columns.
 - **Vouchers, Gifts:** their columns and the voucher ticket's sheet.
 - **Views:** `ViewsAnalytics`, `ViewsLog`; the action in its box, Instagram as a line.
