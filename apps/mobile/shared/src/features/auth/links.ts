@@ -93,7 +93,7 @@ const LEGACY: Record<string, string> = {
   "/wallet/gift": "/pay",
   "/wallet/redeem": "/pay",
   "/wallet/methods": "/pay/methods",
-  "/wallet/cards/new": "/pay/add-card",
+  "/wallet/cards/new": "/add-card",
   "/new-visit": "/pay",
   "/credits": "/pay",
   "/inbox/credits": "/pay",
@@ -170,7 +170,7 @@ const MOVED: Record<string, string> = {
   "/me/bid": "/tickets/bid",
   "/pay/receipt": "/tickets/receipt",
   "/me/card": "/pay/methods",
-  "/me/add-card": "/pay/add-card",
+  "/me/add-card": "/add-card",
   "/me/saved-card": "/pay/saved-card",
 };
 
@@ -318,7 +318,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Me's web pages under other names (MESITA-6289): Payment methods, one
   // card, Add card, and Settings' own pages.
   if (bare === "/me/methods") return { kind: "path", path: "/pay/methods" };
-  if (bare === "/me/methods/new") return { kind: "path", path: "/pay/add-card" };
+  if (bare === "/me/methods/new") return { kind: "path", path: "/add-card" };
   const method = bare.match(/^\/me\/methods\/([^/]+)$/);
   if (method) return { kind: "path", path: `/pay/saved-card?id=${segment(method[1])}` };
   // Me › Referrals by its name (MESITA-6557, Partners renamed): its screen.

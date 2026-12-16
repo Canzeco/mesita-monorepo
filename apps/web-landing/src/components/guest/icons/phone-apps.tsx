@@ -1,9 +1,7 @@
-// THE TWO APPS' MENU ICONS IN A PHONE (MESITA-6984, the canvas of
-// 2026-12-14, Pato: "put the happy face and the business inside a mobile …
-// to clarify the icon is for the mobile app"): a phone outline in lucide's
-// 24px line style, the hungry smile (Consumers) or a shop (Businesses)
-// shrunk inside it. Inner strokes are drawn thicker so they read as the
-// same weight once scaled.
+// THE TWO APPS' MENU ICONS IN A PHONE (MESITA-6984, MESITA-7185): a phone
+// outline in lucide's 24px line style with one letter filling it, C for
+// Consumers and B for Businesses. The smile and the shop that were here were
+// too small to be seen at menu size (Pato, 2026-12-16).
 
 type Props = { className?: string; strokeWidth?: number };
 
@@ -19,31 +17,24 @@ function Phone({ className, strokeWidth = 2, children }: Props & { children: Rea
       strokeLinejoin="round"
       className={className}
     >
-      <rect x="5" y="1.5" width="14" height="21" rx="3" />
+      <rect x="4" y="1.5" width="16" height="21" rx="3.2" />
       {children}
     </svg>
   );
 }
 
-export function PhoneYum(props: Props) {
-  const w = (props.strokeWidth ?? 2) * 2.1;
+export function PhoneC(props: Props) {
   return (
     <Phone {...props}>
-      <g transform="translate(7.2 7.2) scale(0.4)" strokeWidth={w}>
-        <circle cx="12" cy="12" r="10" />
-        <path d="M7.5 10c.6-1.1 2.4-1.1 3 0M13.5 10c.6-1.1 2.4-1.1 3 0M7.5 14c1.2 1.4 2.8 2 4.5 2s3.3-.6 4.5-2" />
-      </g>
+      <path d="M15.3 9.2a3.6 4.6 0 1 0 0 5.6" />
     </Phone>
   );
 }
 
-export function PhoneStore(props: Props) {
-  const w = (props.strokeWidth ?? 2) * 2;
+export function PhoneB(props: Props) {
   return (
     <Phone {...props}>
-      <g transform="translate(6.96 6.96) scale(0.42)" strokeWidth={w}>
-        <path d="M4 10v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10M3 10l2-6h14l2 6zM9 21v-6h6v6" />
-      </g>
+      <path d="M8.8 6.9h3.5a2.45 2.45 0 0 1 0 4.9H8.8h3.9a2.65 2.65 0 0 1 0 5.3H8.8z" />
     </Phone>
   );
 }

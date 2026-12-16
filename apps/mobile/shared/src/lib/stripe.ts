@@ -15,6 +15,12 @@ function linkScheme(): string | undefined {
   return (Array.isArray(scheme) ? scheme[0] : scheme) || undefined;
 }
 
+/** Where a bank's page returns from Stripe's card sheet, the address useStripeReturn hands back. */
+export function stripeReturnUrl(): string | undefined {
+  const scheme = linkScheme();
+  return scheme && `${scheme}://safepay`;
+}
+
 type StartOptions = { publishableKey: string; stripeAccountId?: string | null; merchantIdentifier?: string | null };
 
 /** initStripe with the app's link scheme always set. */
