@@ -1,38 +1,19 @@
 // _shared/reservations/agent-tools.test.ts
 //
-// The Reservationist's lookups: get_reservation is reached only from the
-// unknown-number lane, and tool results (not the LLM) route place → guest →
-// unknown. A caller's number touches only its own tickets; get_reservation
-// answers a code, never a name (lookup by name retired, MESITA-3973). Plus
-// the line helpers: lineEndingPattern, lineName, and dialable.
+// The inbound line serves a place calling from its saved number and nobody
+// else (MESITA-7159): the tool result, not the LLM, routes, and any other
+// number reaches no tool that reads or writes a table. Plus the line helpers:
+// lineEndingPattern, lineName, and dialable.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { dialable } from "../integrations/elevenlabs/elevenlabs.ts";
 import {
-  codeLookupKey,
-  guestOwnsTicket,
   lineEndingPattern,
   lineName,
   placeOwnsTicket,
 } from "./agent-tools.ts";
 
-Deno.test("inbound: get_reservation is reached only from the unknown-number lane", async () => {
-  // A known place looks a code up through a4_find_reservation (its own book
-  // only); a known guest reads guest.tickets. The global code lookup is for a
-  // number that is nobody's (MESITA-3974).
-  const { A3 } = await import("./reservationist/a3.ts");
-  const wf = A3.workflow((n) => `tool_${n}`);
-  const lookups = Object.entries(wf.nodes).filter(([, n]) =>
-    n.type === "tool" && (n.tools as Array<{ tool_id: string }>)[0].tool_id === "tool_get_reservation"
-  ).map(([id]) => id);
-  assertEquals(lookups.length, 1);
-  const into = Object.values(wf.edges).filter((e) => e.target === lookups[0]).map((e) => e.source);
-  assertEquals(into, ["unknown"]);
-});
-
-Deno.test("inbound: tool results, not the LLM, route place → guest → unknown (MESITA-4022)", async () => {
-  // A small model never decides who is calling: place lookup first, guest
-  // lookup on its failure, the unknown lane on both failing.
+Deno.test("inbound: only a place's saved number reaches a table; any other number reaches no tool", async () => {
   const { A3 } = await import("./reservationist/a3.ts");
   const wf = A3.workflow((n) => `tool_${n}`);
   const toolOf = (id: string) => (wf.nodes[id].tools as Array<{ tool_id: string }>)[0].tool_id;
@@ -44,28 +25,17 @@ Deno.test("inbound: tool results, not the LLM, route place → guest → unknown
   // MESITA-6305: the daily cap is taken first; its success leads on.
   const take = Object.values(wf.edges).find((e) => e.source === "start_node")!.target as string;
   assertEquals(toolOf(take), "tool_inbound_call_take");
-  const first = next(take, true);
-  assertEquals(toolOf(first), "tool_inbound_identify_place");
-  assertEquals(next(first, true), "triage_place");
-  const second = next(first, false);
-  assertEquals(toolOf(second), "tool_inbound_identify_guest");
-  assertEquals(next(second, true), "triage_guest");
-  assertEquals(next(second, false), "unknown");
+  const identify = next(take, true);
+  assertEquals(toolOf(identify), "tool_inbound_identify_place");
+  assertEquals(next(identify, true), "triage_place");
+  assertEquals(next(identify, false), "unknown");
+  // The unknown step only ends, and it is the only way out of a failed check.
+  assertEquals(Object.values(wf.edges).filter((e) => e.source === "unknown").map((e) => e.target), ["end_node"]);
+  const cfg = wf.nodes.unknown.conversation_config as { agent: { prompt: { tool_ids: string[] } } };
+  assertEquals(cfg.agent.prompt.tool_ids, []);
 });
 
 // ── Spoofing (MESITA-3973) ──────────────────────────────────────────────────
-// Pato: "someone calling x guest number wanting to edit y geust number
-// ticket. that should not be allowed. same for x place number".
-
-Deno.test("spoof: a guest's number touches only that guest's ticket", () => {
-  const ana = { consumer: { phone: "+5215511112222" } };
-  assert(guestOwnsTicket(ana, "+525511112222"), "the same line in another MX format is the same guest");
-  assert(!guestOwnsTicket(ana, "+525599998888"), "another guest's number is refused");
-  assert(!guestOwnsTicket(ana, ""), "no caller id is refused");
-  assert(!guestOwnsTicket(ana, "12345"), "a short caller id is refused");
-  assert(!guestOwnsTicket({ consumer: null }, "+525511112222"), "a ticket with no guest phone is refused");
-  assert(!guestOwnsTicket(null, "+525511112222"));
-});
 
 Deno.test("spoof: a place's number touches only that place's tickets", () => {
   const granCentral = { phone: "+525533334444", reservation_target: "+525566667777" };
@@ -75,23 +45,6 @@ Deno.test("spoof: a place's number touches only that place's tickets", () => {
   assert(!placeOwnsTicket(granCentral, undefined), "no caller id is refused");
   assert(!placeOwnsTicket({ phone: null, reservation_target: null }, "+525533334444"));
   assert(!placeOwnsTicket(null, "+525533334444"));
-});
-
-Deno.test("spoof: get_reservation answers a code, never a name", () => {
-  assertEquals(codeLookupKey("48213907"), "48213907");
-  assertEquals(codeLookupKey(""), null);
-  assertEquals(codeLookupKey("4821390"), null);
-  assertEquals(codeLookupKey("482139071"), null);
-});
-
-Deno.test("spoof: get_reservation's tool takes no name", async () => {
-  const { toolConfigs } = await import("./reservationist/tools.ts");
-  const tool = toolConfigs("u", "a", "s").find((t) => t.name === "get_reservation")!;
-  const props = Object.keys(
-    ((tool.config.api_schema as { request_body_schema: { properties: Record<string, unknown> } })
-      .request_body_schema).properties,
-  );
-  assertEquals(props, ["caller_phone", "reference_code"]);
 });
 
 // MESITA-4143: every live place phone is Google's spaced format, and the old

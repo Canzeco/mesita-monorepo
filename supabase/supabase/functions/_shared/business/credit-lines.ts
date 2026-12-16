@@ -61,12 +61,15 @@ export type CreditLineErrorCode =
   | "note_required"
   | "bad_amount"
   | "commerce_account_terminated"
+  | "needs_guarantor"
   | "bad_request"
   | "not_found";
 
 /** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
 /** The sentence of commerce_account_terminated, for the owner and for staff. */
 export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated";
+/** The sentence of needs_guarantor, for the owner and for staff (MESITA-7125). */
+export const NEEDS_GUARANTOR = "The guarantor has not signed the Credit Account yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
@@ -102,6 +105,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   bad_amount: { status: 400, retryable: false },
   // MESITA-7123: the line's (or the place's) Commerce account is terminated.
   commerce_account_terminated: { status: 409, retryable: false },
+  // MESITA-7125: the Credit Account's text asks for a guarantor and none has
+  // signed it beside the owner. No stored text asks for one today.
+  needs_guarantor: { status: 409, retryable: false },
   bad_request: { status: 400, retryable: false },
   not_found: { status: 404, retryable: false },
 };

@@ -288,6 +288,7 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>, stripeOver?: (method: s
       return q;
     },
     rpc(name: string, params: Record<string, unknown>) {
+      if (name === "places_awaiting_signature") return Promise.resolve({ data: [], error: null });
       if (name === "wallet_bid_accept_open") {
         return Promise.resolve({
           data: { ok: true, status: "accepting", purchase_id: PURCHASE_ID, consumer_id: "c", card_pm_id: "pm_removed", currency: "mxn" },
@@ -502,6 +503,7 @@ function sendWorld(si: (method: string) => Record<string, unknown>, over: { plac
       return q;
     },
     rpc(name: string, params: Record<string, unknown>) {
+      if (name === "places_awaiting_signature") return Promise.resolve({ data: [], error: null });
       opened.push(name);
       rpcParams.push(params);
       return Promise.resolve({ data: { ok: true, bid_id: BID_ID }, error: null });

@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runIntents } from "./call-legs.ts";
 import { guardedRecord, OrphanedRunError } from "./call-leg-io.ts";
 import { runCancelNotice } from "./call-leg-notice.ts";
+import { RETRY_SEED } from "./reservations-config.ts";
 import { LOG_CAP } from "./call-log.ts";
 import type { ReservationAttempt } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
@@ -112,7 +113,7 @@ async function run(
       admin,
       reservationId: "t1",
       attemptsPlanned: 6,
-      expireBeforeMinutes: 120,
+      retry: RETRY_SEED,
       attemptsDone: 2,
       priorAttempts: fullLog(),
       placeHours: null,
@@ -322,7 +323,6 @@ for (const placeState of ["archived", "paused"]) {
           runId: "run-a",
           placeNotes: "",
         },
-        placeHours: null,
         placeTz: "America/Mexico_City",
         reservedAtIso: new Date(Date.now() + TWO_DAYS * 60_000).toISOString(),
         projectId: "p1",

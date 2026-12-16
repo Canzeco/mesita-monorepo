@@ -149,11 +149,45 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
           </div>
         ))}
       </dl>
+      {guarantors(l)}
       {l.status === "pending" ? earlier(l, lines) : decisions(l)}
       {answers(l)}
     </>
   );
 };
+
+// Who answers for the account with the company (MESITA-7125): shown only once
+// a Credit Account text asked for one.
+const guarantors = (l: AdminCreditLine) =>
+  l.guarantors?.length
+    ? group(
+        "Guarantor",
+        <ul className="divide-border mt-2 flex flex-col divide-y">
+          {l.guarantors.map((g) => {
+            const facts: [string, string | null][] =
+              g.state === "signed"
+                ? [["Legal name", g.legal_name], ["Signed", g.signed_at && formatDateTime(g.signed_at)], ["Phone, verified", g.phone], ["Email", g.email], ["Terms", g.terms_version], ["Mesita account", g.consumer_id], ["IP", g.ip], ["Device", g.user_agent], ["Text SHA-256", g.text_sha256]]
+                : [["Link made", formatDateTime(g.invited_at)], ["Made by", g.invited_by_name]];
+            return (
+              <li key={g.id} className="py-3 first:pt-0">
+                <div className="flex flex-wrap gap-2">
+                  {g.state === "signed" ? <Chip tone="success">Signed</Chip> : <Chip tone="warning">Waiting</Chip>}
+                  {g.live ? null : <Chip>Former</Chip>}
+                </div>
+                <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {facts.map(([k, v]) => (
+                    <div key={k} className="min-w-0">
+                      <dt className="text-muted-foreground">{k}</dt>
+                      <dd className="break-words tabular-nums">{v ?? "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            );
+          })}
+        </ul>,
+      )
+    : null;
 
 export const meta = (pairs: [string, React.ReactNode][]) => (
   <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

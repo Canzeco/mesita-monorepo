@@ -87,13 +87,14 @@ export function payBillSwitch(settings: PaymentSettings): { on: boolean; byMesit
 }
 
 /** Why vouchers that are on are not for sale, as the paused banner reads it. */
-export function pausedWhy(p: Pick<PlacePayments, "onSale" | "paused" | "creditLimit">, saleRule: boolean): "no_line" | "limit" | "paused" | "stripe" | null {
+export function pausedWhy(p: Pick<PlacePayments, "onSale" | "paused" | "creditLimit">, saleRule: boolean): "no_line" | "limit" | "guarantor" | "paused" | "stripe" | null {
   const limit = p.creditLimit;
   const atLimit = p.paused === "limit" || (p.paused === undefined && !!limit && limit.limit_cents !== null && limit.outstanding_cents >= limit.limit_cents);
   const onSale = p.onSale ?? (saleRule && !atLimit);
   if (onSale) return null;
   if (p.paused === "no_line") return "no_line";
   if (atLimit) return "limit";
+  if (p.paused === "guarantor") return "guarantor";
   if (p.paused === "paused") return "paused";
   return "stripe";
 }

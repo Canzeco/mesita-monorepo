@@ -7,7 +7,7 @@ import { placeOutboundCall } from "../integrations/elevenlabs/elevenlabs.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
 import { readListed } from "./place-reservable.ts";
 import { classifyPlacementFailure, noticeNextAt, outageRetryAt } from "./reservation-run.ts";
-import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
+import { callLengthOverride, legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import type { NoticeKind, ReservationAttempt } from "./reservation-shape.ts";
 import { failedEntry, openEntry } from "./call-log.ts";
@@ -15,8 +15,8 @@ import { bumpPlaceCalls, guardedRecord, OrphanedRunError, releasePlaceCall, reso
 
 
 // Legs 5/6 · the cancellation notice — tell the side that DIDN'T cancel.
-// place_cancel → a1 rings the place to release the held table (paced by the
-// place's own hours, cap 2); guest_cancel → a2 rings the guest (guest ladder,
+// place_cancel → a1 rings the place to release the held table (five
+// minutes apart, open or closed, cap 2); guest_cancel → a2 rings the guest (guest ladder,
 // cap 3). Delivery: a place-side voicemail counts (it's the place's own line);
 // a GUEST voicemail does NOT — one more ladder rung fires before we claim the
 // guest was told (eng-review 2026-08-04). Platform failures park on the
@@ -35,7 +35,6 @@ export async function runCancelNotice(input: {
   toNumber: string;
   agentId: string;
   legVars: ReservationLegVars;
-  placeHours: unknown;
   placeTz: string;
   reservedAtIso: string;
   projectId: string;
@@ -80,7 +79,7 @@ export async function runCancelNotice(input: {
   const reservedAt = input.reservedAtIso ? new Date(input.reservedAtIso) : null;
   // `result`, when a call was actually attempted, is its log row's code.
   const park = async (failNote: string, result?: string) => {
-    const next = noticeNextAt(paceKind, n, input.placeHours, input.placeTz, reservedAt);
+    const next = noticeNextAt(paceKind, n, input.placeTz, reservedAt);
     const patch: Record<string, unknown> = next
       ? {
         notice_attempts: n,
@@ -158,6 +157,7 @@ export async function runCancelNotice(input: {
       return;
     }
     const call = await placeOutboundCall(input.key, {
+      maxDurationSecs: callLengthOverride(input.legVars.maxCallMinutes),
       agentId: input.agentId,
       agentPhoneNumberId: isPlaceSide ? lines.placeLineId : lines.guestLineId,
       toNumber: input.toNumber,

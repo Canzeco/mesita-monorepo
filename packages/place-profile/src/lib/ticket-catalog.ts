@@ -45,9 +45,9 @@ export const TICKET_CATALOG = {
     { key: "confirmed", label: "Confirmed", color: "green", final: false, to: ["pending", "cancelled", "completed"] },
     // The place said no.
     { key: "declined", label: "Declined", color: "red", final: true, to: [] },
-    // The guest cancelled, or the place cancelled a confirmed table.
+    // The guest cancelled, the place cancelled a confirmed table, or the place never answered Mesita's calls.
     { key: "cancelled", label: "Cancelled", color: "grey", final: true, to: [] },
-    // Nobody answered in time, or its time came with no table booked.
+    // The calls gave no clear answer, the guest picked no offer, or its time came with no table booked.
     { key: "expired", label: "Expired", color: "grey", final: true, to: [] },
     // The reservation's time passed after confirmation.
     { key: "completed", label: "Completed", color: "green", final: true, to: [] },
@@ -178,10 +178,12 @@ export function reservationTicketStatus(
     case "declined":
       return "declined";
     case "cancelled":
-      return "cancelled";
-    // Every try rang out, or the call ended with no table: an unclear answer,
-    // a wrong number, an outage, offers nobody picked, a failed move.
+    // Every call went unanswered, so Mesita called the request off: the note
+    // says the place did not answer (MESITA-7159).
     case "unreachable":
+      return "cancelled";
+    // The call ended with no table: an unclear answer, a wrong number, an
+    // outage, offers nobody picked, a failed move.
     case "unresolved":
       return "expired";
     default:

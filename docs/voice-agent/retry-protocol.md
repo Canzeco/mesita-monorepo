@@ -1,34 +1,52 @@
 # The retry protocol
 
-When a1's booking call is not answered, Mesita calls again, but not all night: two quick tries, then tries paced by the place's opening hours, until the calls run out or the table is too close. `nextAttemptAt` in `_shared/reservations/reservation-retry.ts` is the one scheduler of the booking call ([A reservation's calls](reservation-calls.md), step 1); the minute cron `cron-reservations-retry` wakes each parked try.
+When nobody answers a1's booking call, Mesita calls again, a few times and at hours when someone can pick up, then stops and tells the guest. The rule is short: an open place gets two calls, a closed one gets three. `_shared/reservations/reservation-retry.ts` holds it all, with `nextAttemptAt` the one scheduler of the booking call ([A reservation's calls](reservation-calls.md), step 1); the minute cron `cron-reservations-retry` wakes each call that waits.
 
-## When tries ring
+## When calls ring
 
-- **Try 1** rings at once, and **try 2** five minutes later, whether the place is open or closed.
-- **Try 3** rings 30 minutes after the place next opens (30 minutes from now when it is open).
-- **Try 4 and later** ring every 30 minutes while it is open; a try that would land after closing waits until 30 minutes after the next opening.
+| Booked while the place is open | Booked while it is closed |
+| --- | --- |
+| **Call 1**: now | **Call 1**: now |
+| **Call 2**: 15 minutes later | **Call 2**: 30 minutes after it opens |
+| It ends | **Call 3**: 15 minutes later |
+| | It ends |
 
-A place that did not pick up twice in five minutes is probably closed, and ringing it every half hour overnight books nothing. A place with no usable hours counts as open: Mesita would rather try than park a table on missing data. Hours come from `places.hours`, in the place's own time zone.
+If nobody answered any of them, the reservation ends and the guest reads **Cancelled**, with the reason: the place did not answer.
 
-## What uses a try
+## The edges
 
-A call that rang out or that a machine picked up, one the provider refused to place (a refusal that is not Mesita's own outage), one Mesita could not read, and one answered by nobody who books. An outage on Mesita's side or ElevenLabs' runs on its own clock and does not burn tries ([Reservations](../reservations/README.md)).
+- **Only the first call may ring a closed place.** If the place is closed when a later call is due, that call waits until 30 minutes after it next opens. So a place called at 21:50 that closes at 22:00 gets its second call the next day, 30 minutes after opening.
+- **The first call decides how many there are.** A place that was open then gets two, even if it closes before the second. One that was closed gets three, even if it opens right after. The number is stamped on the ticket as `attempts_planned` at every wake (`callsAllowed`, from the round's first call in the log).
+- **A place with no usable hours counts as open**: Mesita would rather try than park a table on missing data. Hours come from `places.hours`, in the place's own time zone.
+- **A new request starts over.** When the guest asks for another time or moves the table, the count starts again with that round's first call.
+- **An outage uses no call.** When Mesita or ElevenLabs is down, the call waits on its own clock and is not counted.
 
-## The two numbers
+## What counts as no answer
 
-Two numbers are configuration, on the Retries card of Admin › Configurations › Reservations (`reservations_config.retry`): **Calls per reservation** (`maxAttempts`), stamped on the ticket as `attempts_planned` at every wake, and **Give up · minutes before the table** (`expireBeforeMinutes`). A missing config, or a stored number outside its range, reads as the seed (`RETRY_SEED`); the card holds Save while a number is out of range and the save gate (`normalizeConfig`) refuses one too.
+A call that rang out; one that only a machine took (an answering machine, a phone menu, hold music, a line where nobody speaks); one where a person said "please hold" and nobody came back, or where nobody who books could be reached; one the provider refused to place; and one whose result Mesita could not read ([How a call ends](how-a-call-ends.md)).
 
-When the minute sweep cannot read the config it does nothing for that minute: no ticket is ended or woken by the seeds, and the next minute reads again. Only the sweep stops; when a call's result is applied and that read fails, the give-up minutes are the seed.
+## The numbers
+
+They are on Admin › Configurations › Reservations and stored in `reservations_config.retry`. A change is read at the next wake, so it also reaches reservations already waiting.
+
+| Field | Key | Default | Range |
+| --- | --- | --- | --- |
+| Calls per reservation | `maxAttempts` | 3 | 1–10 |
+| Minutes between calls | `betweenMinutes` | 15 | 5–240 |
+| Minutes after opening | `afterOpeningMinutes` | 30 | 0–240 |
+| Give up · minutes before the table | `expireBeforeMinutes` | 120 | 0–1440 |
+| Longest call | `maxCallMinutes` | 5 | 2–15 |
+
+Calls per reservation is the count for a place that was closed at the first call; an open one gets one fewer, and never less than one. A missing number, or a stored one outside its range, reads as the default (`RETRY_SEED`, `RETRY_BOUNDS`). The page holds Save while a number is out of range, and the save gate (`normalizeConfig`) refuses it too.
+
+When the minute sweep cannot read the config it does nothing for that minute: no ticket is ended or woken by the defaults. When a call's result is applied and that read fails, the defaults stand in.
 
 ## How it stops
 
-The protocol stops in four ways, and each ends the reservation as Expired and tells the guest:
+1. **The calls are spent.** Nobody answered the last one: stored `unreachable`, read Cancelled. If the last call was answered but gave no clear result, it is stored `unresolved` and reads Expired, because Mesita cannot say that nobody answered.
+2. **The table is too close.** Nothing rings at or after the table's time. From the third call on, nothing rings inside the give-up minutes either. A call that could not ring in time is never parked: the ticket ends with the call before it, so the guest is not left reading Pending. Example, with two hours to give up: booked at 23:00 for 15:00 tomorrow at a place that opens at 13:00. Calls ring at 23:00 and 13:30; call 3 would be 13:45, past the 13:00 line, so the reservation ends at 13:30.
+3. **The sweep.** It ends a ticket that reached the line while it waited, for example when an admin raised the number, and four hours after the table's time any ticket still pending. Both read Expired.
 
-1. **The calls are spent.** The ticket ends with the last call, whether it rang out, was unread or was answered with no verdict; the booking leg is `exhausted` with nothing due.
-2. **The give-up line.** The minute sweep (`retry-sweep.ts`, step 1) ends a pending ticket parked for a retry once its table is closer than the give-up minutes. It skips a ticket whose call is on the line and one waiting on the guest's pick.
-3. **No try can ring in time.** When a call ends and the next try (try 3 or later) would ring on or after the give-up line, the ticket ends with that call, so the guest does not read Pending until the line. The sweep also ends at once a ticket already parked on such a try (its reply counts them as `expired_out_of_time`). Example, with a two-hour give-up: booked at 23:00 for 14:00 tomorrow at a place that opens at 13:00, tries ring at 23:00 and 23:05, try 3 would be 13:30, the line is 12:00, so the ticket ends at 23:05.
-4. **The table's time.** Nothing rings at or after it, and four hours after it the sweep ends any ticket still pending.
+The first two calls are bound only by the table's time, so a table asked for at 19:00 for 20:00 still gets both. The end note counts the calls made. A ticket that was moving a held table also owes the place its release notice, whatever its last call was.
 
-Try 2 is bound only by the table's time, so a table asked for inside the give-up minutes still gets both quick tries. The end note counts the calls made, not the maximum (for example `no answer after 2 intents — the next try would ring less than 120 min before the table's time`). A ticket that was moving a held table (`modification_of`) also owes the place its release notice, whatever its last call was.
-
-Cancel and release notices to a place are not on this protocol: they get one retry five minutes later, open or closed. Guest calls have their own short ladder (step 3).
+Cancel and release notices to a place are not on this protocol: they get one retry five minutes later, open or closed. Calls to a guest have their own short ladder ([A reservation's calls](reservation-calls.md), step 3).

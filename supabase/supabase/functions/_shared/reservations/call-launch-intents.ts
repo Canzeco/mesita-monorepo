@@ -20,7 +20,8 @@ import { runIntents } from "./call-legs.ts";
 import { type GuestCallContext, runCallbackRetry, runReminder } from "./call-leg-guest.ts";
 import { runCancelNotice } from "./call-leg-notice.ts";
 import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
-import { asLog } from "./call-log.ts";
+import { asLog, firstCallOfRound } from "./call-log.ts";
+import { callsAllowed } from "./reservation-retry.ts";
 import { offersNotTaken } from "./call-launch-gates.ts";
 
 // intent: "book" (default) = the two-leg booking run · "callback_retry" =
@@ -119,7 +120,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
     intent,
     elevenKey,
     cfg,
-    place,
     placeId,
     placeTz,
     businessNumber,
@@ -205,7 +205,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
       toNumber,
       agentId: placeSide ? bookerAgentId : confirmerAgentId,
       legVars: noticeLegVars,
-      placeHours: place?.hours ?? null,
       placeTz,
       reservedAtIso: r.reserved_at,
       projectId: placeId,
@@ -409,6 +408,10 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     modificationOfIso,
     legVars,
   } = ctx;
+  // Set by the round's first call: one more when it found the place closed
+  // (reservation-retry.ts). This is that call when none has rung yet.
+  const first = firstCallOfRound(asLog(r.attempts));
+  const attemptsPlanned = callsAllowed(place?.hours ?? null, placeTz, first ?? new Date(), cfg.retry.maxAttempts);
   // Claim the booking run compare-and-swap style: only ONE engine may flip a
   // non-running pending ticket to running (a read-then-write would let two
   // concurrent invokes both pass the gate and double-dial the place). The
@@ -422,9 +425,9 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     run_id: runId,
     claimed_at: new Date().toISOString(),
     next_attempt_at: null,
-    // The protocol's maximum, read at every wake: a ticket parked before the
-    // number changed follows the new one (MESITA-5563).
-    attempts_planned: cfg.retry.maxAttempts,
+    // How many calls this round gets, read at every wake: a ticket parked
+    // before the number changed follows the new one (MESITA-5563).
+    attempts_planned: attemptsPlanned,
     place_phone: businessNumber,
     consumer_phone: consumerNumber || null,
     // A stale verdict from a previous negotiation round must never be read
@@ -455,8 +458,8 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     runIntents({
       admin,
       reservationId,
-      attemptsPlanned: cfg.retry.maxAttempts,
-      expireBeforeMinutes: cfg.retry.expireBeforeMinutes,
+      attemptsPlanned,
+      retry: cfg.retry,
       attemptsDone: typeof r.call_attempts === "number" ? r.call_attempts : 0,
       priorAttempts: Array.isArray(r.attempts) ? (r.attempts as ReservationAttempt[]) : [],
       placeHours: place?.hours ?? null,

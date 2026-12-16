@@ -21,6 +21,7 @@ import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
+import { GuarantorDialogs, GuarantorRow, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -53,6 +54,9 @@ export function AccountsCard({
   const { can_edit: canEdit } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [error, setError] = useState<string | null>(null);
+  // MESITA-7125: null while the Credit Account's text asks for no guarantor.
+  const [guarantor, setGuarantor] = useState(initial.guarantor);
+  const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   // MESITA-5604: "View agreement" opens the text as it was signed.
   const [viewing, setViewing] = useState(false);
   // One owner for the server snapshot (MESITA-5432): refetch() moves the
@@ -70,6 +74,7 @@ export function AccountsCard({
     setLines(r.data.credit_lines ?? []);
     setCatalog(r.data.credit_line_catalog);
     if (r.data.contract) setContract(r.data.contract);
+    setGuarantor(r.data.guarantor);
     onChange?.();
     return r.data;
   }
@@ -118,6 +123,7 @@ export function AccountsCard({
           </div>
           <ul id="credits-account" className="divide-hairline border-hairline scroll-mt-24 divide-y border-t">
             <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
+            {guarantor ? <GuarantorRow guarantor={guarantor} canEdit={canEdit} flow={link} /> : null}
             <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} catalog={catalog} />
           </ul>
           <CreditLinesTable lines={lines} />
@@ -127,6 +133,7 @@ export function AccountsCard({
         </section>
       </Card>
 
+      <GuarantorDialogs flow={link} />
       <AgreementDialog contract={contract} currency={currency} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}

@@ -17,5 +17,4 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 ## Where the number is used
 
 - **A reservation never asks for it.** The news comes in the app. The voice agent calls this number only when the place cancels a confirmed table, and in the console's "Guest's phone" test mode ([Reservations](../reservations/guest-side.md#when-mesita-phones-the-guest)).
-- **The phone help line** (`agent-caller-identify`) matches a caller's number against places and guests by its last 10 digits ([Voice agent](../voice-agent/README.md)).
 - Settings' Account row shows the number, or how the guest signs in when there is none.

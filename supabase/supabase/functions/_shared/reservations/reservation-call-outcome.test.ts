@@ -22,6 +22,7 @@ import { type OutcomePlace, type OutcomeTicket } from "./call-outcome-legs.ts";
 import { inFlightStep, owedCallStep, reaperTakes } from "./call-outcome-sweep.ts";
 import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
+import { RETRY_SEED } from "./reservations-config.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
 import { noticeGate } from "./call-launch-gates.ts";
@@ -148,7 +149,7 @@ function memoryStore(
       );
     },
     place: () => Promise.resolve(place),
-    expireBeforeMinutes: () => Promise.resolve(lead),
+    retry: () => Promise.resolve({ ...RETRY_SEED, expireBeforeMinutes: lead }),
     write(id, patch, match) {
       // The production store goes through writeReservation: every patch the
       // door decides must pass the same validator.
@@ -410,18 +411,32 @@ Deno.test("apply: a try that falls before the expiry line is still parked, and o
 });
 
 Deno.test("apply: try 2 is still parked inside the lead; only the table's time stops it", async () => {
-  // Asked at 23:05 for a table 40 minutes away: try 1 rang out, try 2 rings.
+  // Asked at 21:00, the place open, for a table 40 minutes away: try 1 rang
+  // out, try 2 rings 15 minutes later.
+  const asked = new Date(Date.UTC(2026, 7, 11, 3, 0));
+  const first = (reservedAt: string) =>
+    memoryStore(placedBooking({ call_attempts: 1, attempts_planned: 2, reserved_at: reservedAt }), OPENS_AT_ONE);
+  const s = first("2026-08-11T03:40:00.000Z");
+  await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, asked);
+  assertEquals(s.table.row.attempts_state, "scheduled");
+  assertEquals(s.table.row.next_attempt_at, "2026-08-11T03:15:00.000Z");
+  // A table 10 minutes away is over before try 2 could ring.
+  const late = first("2026-08-11T03:10:00.000Z");
+  await applyCallResult(late.store, "conv_1", INITIATION_FAILURE, asked);
+  assertEquals(late.table.row.state, "unreachable");
+});
+
+// The last call of a round ends the ticket as `unreachable`, which the guest
+// reads as Cancelled, the place did not answer (MESITA-7159).
+Deno.test("apply: nobody answers call 2 of 2: the ticket ends unreachable and the guest is told", async () => {
   const s = memoryStore(
-    placedBooking({
-      call_attempts: 1,
-      attempts_planned: 6,
-      reserved_at: "2026-08-11T05:45:00.000Z",
-    }),
+    placedBooking({ call_attempts: 2, attempts_planned: 2, reserved_at: "2026-08-12T02:00:00.000Z" }),
     OPENS_AT_ONE,
   );
   await applyCallResult(s.store, "conv_1", INITIATION_FAILURE, AFTER_TRY_TWO);
-  assertEquals(s.table.row.attempts_state, "scheduled");
-  assertEquals(s.table.row.next_attempt_at, "2026-08-11T05:10:00.000Z");
+  assertEquals(s.table.row.state, "unreachable");
+  assertEquals(s.table.row.next_attempt_at, null);
+  assertEquals(s.notified, ["unreachable"]);
 });
 
 Deno.test("an unread call or nobody who books, with the next try past the line, ends at once too", () => {

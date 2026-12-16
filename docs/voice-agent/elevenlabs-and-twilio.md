@@ -4,15 +4,15 @@ ElevenLabs runs the agents (voice, speech recognition, the model, the workflows)
 
 ## The number
 
-**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). a1 and a2 dial from it and a3 answers it, so whoever Mesita called can call back and be recognised by number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
+**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). a1 and a2 dial from it and a3 answers it, so a place Mesita called can call back and be recognised by its number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
 
-A second line, +1 628 296 8794 (`ELEVENLABS_CONSUMER_FROM_NUMBER`, `legacyGuestLine`), is inbound only: nothing dials from it, and it stays bound to a3 so a guest who saved it can still call. A Mexican number is Pato's to buy.
+A second line, +1 628 296 8794 (`ELEVENLABS_CONSUMER_FROM_NUMBER`, `legacyGuestLine`), is inbound only: nothing dials from it, and it stays bound to a3 so whoever saved it is answered. A Mexican number is Pato's to buy.
 
 Both lines are imported into ElevenLabs, and their Twilio voice and messaging webhooks belong to ElevenLabs. The Twilio inventory is `supabase/integrations/twilio/numbers.json`; only numbers marked `owner: elevenlabs` are imported. The sign-in number belongs to Supabase Auth ([Sign-in](../sign-in/README.md)), and a Twilio-side webhook must never point at an ElevenLabs-owned number, since that would silently kill the agents. Sync mode `phones` imports what is missing and binds every line to a3, idempotently; it needs `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` and runs on every agents deploy.
 
 ## Placing a call
 
-The engine `internal-reservation-call-place` resolves the ElevenLabs `phone_number_id` of the imported line and posts to ElevenLabs' `/v1/convai/twilio/outbound-call` with the agent id, the number to dial and the call's dynamic variables. It returns quickly with a conversation id and never watches the call ([How a call ends](how-a-call-ends.md)). The number dialled is cleaned to "+" and digits (`dialable`). A place is called on its Reservations phone, or its Google number when the owner set none.
+The engine `internal-reservation-call-place` resolves the ElevenLabs `phone_number_id` of the imported line and posts to ElevenLabs' `/v1/convai/twilio/outbound-call` with the agent id, the number to dial and the call's dynamic variables. When an admin changed **Longest call**, the request also carries that limit, the only thing a call overrides about its agent. It returns quickly with a conversation id and never watches the call ([How a call ends](how-a-call-ends.md)). The number dialled is cleaned to "+" and digits (`dialable`). A place is called on its Reservations phone, or its Google number when the owner set none.
 
 Every ElevenLabs request carries `xi-api-key: ELEVENLABS_KEY` (the older name `ELEVEN_KEY` is accepted). The key lives only in Edge Function secrets; nothing outside them ever holds it. With no key there is nothing to dial with: a booking ends at once and a2 rings no one ([A reservation's calls](reservation-calls.md)).
 
@@ -24,10 +24,8 @@ Each tool an agent calls is an HTTPS webhook to one Edge Function (`tools.ts`):
 | --- | --- | --- |
 | `a1_report_outcome` | a1 | `agent-booker-outcome-report` |
 | `a2_confirm_reservation` · `a2_cancel_reservation` | a2 | `agent-confirmer-reservation-confirm` · `agent-confirmer-reservation-cancel` |
-| `inbound_call_take` · `inbound_identify_place` · `inbound_identify_guest` | a3 | `agent-caller-identify` |
-| `a3_cancel_reservation` | a3 (guest lane) | `agent-guest-reservation-cancel` |
-| `a4_find_reservation` · `a4_cancel_reservation` · `a4_change_reservation` | a3 (place lane) | `agent-place-reservation-find` · `agent-place-reservation-cancel` · `agent-place-reservation-change` |
-| `get_reservation` | a3 (unknown lane) | `agent-reservation-get` |
+| `inbound_call_take` · `inbound_identify_place` | a3 | `agent-caller-identify` |
+| `a4_find_reservation` · `a4_cancel_reservation` · `a4_change_reservation` | a3 | `agent-place-reservation-find` · `agent-place-reservation-cancel` · `agent-place-reservation-change` |
 
 - **The lock.** Every tool sends the anon key (to pass Supabase's gateway) and `x-agent-secret`, checked against Vault (`agents_tool_secret`) by `_shared/core/agent-secrets.ts`. A refused call answers 401 with `door`, the tool door version (`AGENT_TOOL_DOOR_VERSION`) the deploy script waits for.
 - **Bound, never typed.** The caller's number (`system__caller_id`), the reference code and the run token are filled in by the platform from dynamic variables; the model never types them. On calls out, the run token lets the Edge Functions ignore a write from a call whose run was replaced mid-call (a reschedule or cancel in the app).

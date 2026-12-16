@@ -111,7 +111,7 @@ describe("today's stored values", () => {
       confirmed: "confirmed",
       declined: "declined",
       cancelled: "cancelled",
-      unreachable: "expired",
+      unreachable: "cancelled",
       unresolved: "expired",
     };
     for (const status of STORED_STATUSES.reservation) {

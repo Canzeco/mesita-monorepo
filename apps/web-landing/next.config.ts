@@ -95,6 +95,15 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-store" },
         ],
       },
+      // So does a guarantor's link (MESITA-7125).
+      {
+        source: "/guarantor/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+          ...NOINDEX,
+        ],
+      },
       // The other old guest addresses can carry a key too (/pay/join/<token>):
       // the [...path] page that answers them with GUEST_WEB on sends no
       // Referer, as the route handler it replaced did.

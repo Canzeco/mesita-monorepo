@@ -69,7 +69,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
-import { loadReservationsConfig, RETRY_SEED } from "./reservations-config.ts";
+import { loadReservationsConfig, type RetryConfig, RETRY_SEED } from "./reservations-config.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import {
@@ -121,10 +121,10 @@ export function decideLegOutcome(
   r: CallResult,
   place: OutcomePlace | null,
   now: Date = new Date(),
-  /** retry.expireBeforeMinutes, for a booking call's next try. */
-  expireBeforeMinutes: number = RETRY_SEED.expireBeforeMinutes,
+  /** The retry numbers, for a booking call's next try. */
+  retry: RetryConfig = RETRY_SEED,
 ): LegDecision {
-  const decided = decideLeg(leg, t, r, place, now, expireBeforeMinutes);
+  const decided = decideLeg(leg, t, r, place, now, retry);
   const row = t as unknown as Record<string, unknown>;
   // The call is over. The claim goes with it unless another leg of the same
   // ticket is still dialing or on the line: that call's clock is the claim.
@@ -184,7 +184,7 @@ function decideLeg(
   r: CallResult,
   place: OutcomePlace | null,
   now: Date,
-  expireBeforeMinutes: number,
+  retry: RetryConfig,
 ): LegDecision {
   const zone = placeZone(place);
   const reservedAt = t.reserved_at ? new Date(t.reserved_at) : null;
@@ -194,7 +194,7 @@ function decideLeg(
 
   if (leg === "book") {
     return withNotBookedCall(
-      decideBooking(t, r, place, platformKill, now, expireBeforeMinutes),
+      decideBooking(t, r, place, platformKill, now, retry),
       t,
       zone,
       reservedAt,
@@ -378,7 +378,6 @@ function decideLeg(
     const next = noticeNextAt(
       kind,
       n,
-      place?.hours ?? null,
       zone,
       reservedAt,
       now,
@@ -414,7 +413,6 @@ function decideLeg(
       const next = noticeNextAt(
         kind,
         n,
-        place?.hours ?? null,
         zone,
         reservedAt,
         now,
@@ -553,8 +551,8 @@ export type OutcomeStore = {
     patch: ReservationPatch,
     match: Record<string, string>,
   ): Promise<boolean>;
-  /** retry.expireBeforeMinutes as Admin › Reservations has it now. */
-  expireBeforeMinutes(): Promise<number>;
+  /** The retry numbers as Admin › Reservations has them now. */
+  retry(): Promise<RetryConfig>;
   notify(
     t: OutcomeTicket,
     place: OutcomePlace | null,
@@ -589,9 +587,9 @@ export async function applyCallResult(
   if (!leg) return { applied: false, reason: "not_awaiting" };
   const placeId = rowPlaceId(t as unknown as Record<string, unknown>);
   const place = placeId ? await store.place(placeId) : null;
-  // Only a booking call plans a next try against the expiry line.
-  const lead = leg === "book" ? await store.expireBeforeMinutes() : undefined;
-  const decision = decideLegOutcome(leg, t, result, place, now, lead);
+  // Only a booking call plans a next try.
+  const retry = leg === "book" ? await store.retry() : undefined;
+  const decision = decideLegOutcome(leg, t, result, place, now, retry);
   const a = AWAITING[leg];
   const match: Record<string, string> = {
     [a.field]: a.state,
@@ -657,9 +655,9 @@ export function supabaseOutcomeStore(
       });
       return res.ok && !!res.row;
     },
-    async expireBeforeMinutes() {
+    async retry() {
       // A failed read answers the seed (loadReservationsConfig).
-      return (await loadReservationsConfig(admin)).retry.expireBeforeMinutes;
+      return (await loadReservationsConfig(admin)).retry;
     },
     async notify(t, place, outcome) {
       await notifyReservationOutcome(admin, {

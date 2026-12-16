@@ -4,7 +4,7 @@
     "config": {
       "type": "webhook",
       "name": "a1_report_outcome",
-      "description": "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, «llame más tarde»); Mesita reintenta. machine: solo contestó una máquina (un menú grabado como «marque 1 para…», una grabación o un buzón) y ninguna persona tomó la llamada; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante. En un aviso (cancelación, liberar opciones o cambio no aceptado) solo registras machine, cuando ninguna persona escuchó el aviso.",
+      "description": "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, te pidieron esperar y nadie volvió, «llame más tarde»); Mesita reintenta. machine: ninguna persona tomó la llamada: solo un menú grabado como «marque 1 para…», una grabación, música de espera o un buzón, o descolgaron y nadie habló; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante. En un aviso (cancelación, liberar opciones o cambio no aceptado) solo registras machine, cuando ninguna persona escuchó el aviso.",
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
@@ -37,7 +37,7 @@
             },
             "verdict": {
               "type": "string",
-              "description": "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (una persona, pero nadie que reserve) · machine (solo un menú grabado, una grabación o un buzón; ninguna persona) · wrong_number (no es este restaurante).",
+              "description": "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (una persona, pero nadie que reserve, o te dejó esperando) · machine (un menú grabado, una grabación, un buzón o una línea donde nadie habla; ninguna persona) · wrong_number (no es este restaurante).",
               "enum": [
                 "confirmed",
                 "counter_offer",
@@ -219,7 +219,7 @@
     "config": {
       "type": "webhook",
       "name": "inbound_identify_place",
-      "description": "Primer paso de toda llamada entrante: reconoce si el número desde el que llaman es de un lugar en Mesita. Regresa el lugar, sus notas y sus reservaciones próximas (y, si el número también es de un comensal, sus datos). Si no es de un lugar, falla. No pidas ningún dato antes.",
+      "description": "Reconoce si el número desde el que llaman es el teléfono guardado de un lugar en Mesita. Regresa el lugar, sus notas y sus reservaciones próximas. Con cualquier otro número, falla. No pidas ningún dato antes.",
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
@@ -245,84 +245,6 @@
             "expect": {
               "type": "string",
               "constant_value": "place"
-            }
-          }
-        }
-      }
-    }
-  },
-  {
-    "name": "inbound_identify_guest",
-    "config": {
-      "type": "webhook",
-      "name": "inbound_identify_guest",
-      "description": "Reconoce si el número desde el que llaman es de un comensal en Mesita. Regresa su nombre y sus reservaciones. Si el número no es de nadie, falla. No pidas ningún dato antes.",
-      "response_timeout_secs": 15,
-      "interruption_mode": "allow",
-      "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/agent-caller-identify",
-        "method": "POST",
-        "request_headers": {
-          "Authorization": "Bearer ANON_KEY",
-          "x-agent-secret": "TOOL_SECRET",
-          "Content-Type": "application/json"
-        },
-        "request_body_schema": {
-          "type": "object",
-          "description": "Reconocer un comensal por el número que llama.",
-          "required": [
-            "caller_phone",
-            "expect"
-          ],
-          "properties": {
-            "caller_phone": {
-              "type": "string",
-              "dynamic_variable": "system__caller_id"
-            },
-            "expect": {
-              "type": "string",
-              "constant_value": "guest"
-            }
-          }
-        }
-      }
-    }
-  },
-  {
-    "name": "a3_cancel_reservation",
-    "config": {
-      "type": "webhook",
-      "name": "a3_cancel_reservation",
-      "description": "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
-      "response_timeout_secs": 15,
-      "interruption_mode": "allow",
-      "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/agent-guest-reservation-cancel",
-        "method": "POST",
-        "request_headers": {
-          "Authorization": "Bearer ANON_KEY",
-          "x-agent-secret": "TOOL_SECRET",
-          "Content-Type": "application/json"
-        },
-        "request_body_schema": {
-          "type": "object",
-          "description": "Cancelación de una reservación propia.",
-          "required": [
-            "caller_phone",
-            "reference_code"
-          ],
-          "properties": {
-            "caller_phone": {
-              "type": "string",
-              "dynamic_variable": "system__caller_id"
-            },
-            "reference_code": {
-              "type": "string",
-              "description": "El código de 8 dígitos de esa reservación, tomado de las reservaciones que regresó la verificación o la búsqueda. No se lo pidas a quien llama."
-            },
-            "reason": {
-              "type": "string",
-              "description": "Motivo breve, en sus palabras."
             }
           }
         }
@@ -469,43 +391,6 @@
             "reason": {
               "type": "string",
               "description": "Motivo breve del lugar, en sus palabras."
-            }
-          }
-        }
-      }
-    }
-  },
-  {
-    "name": "get_reservation",
-    "config": {
-      "type": "webhook",
-      "name": "get_reservation",
-      "description": "Busca una reservación solo por su código de 8 dígitos, dictado por quien llama. Nunca por nombre: un nombre no prueba que la reservación sea de quien llama. Si el número de quien llama es el de la reservación, regresa lugar, fecha, hora, personas, estado y a nombre de quién; a cualquier otro solo le regresa lugar, fecha y estado. No regresa teléfonos.",
-      "response_timeout_secs": 15,
-      "interruption_mode": "allow",
-      "api_schema": {
-        "url": "SUPABASE_URL/functions/v1/agent-reservation-get",
-        "method": "POST",
-        "request_headers": {
-          "Authorization": "Bearer ANON_KEY",
-          "x-agent-secret": "TOOL_SECRET",
-          "Content-Type": "application/json"
-        },
-        "request_body_schema": {
-          "type": "object",
-          "description": "El código de 8 dígitos que dictaron.",
-          "required": [
-            "caller_phone",
-            "reference_code"
-          ],
-          "properties": {
-            "caller_phone": {
-              "type": "string",
-              "dynamic_variable": "system__caller_id"
-            },
-            "reference_code": {
-              "type": "string",
-              "description": "Código de 8 dígitos que dictaron (ej. 48291057)."
             }
           }
         }

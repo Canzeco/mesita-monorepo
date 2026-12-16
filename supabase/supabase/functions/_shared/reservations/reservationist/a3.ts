@@ -1,28 +1,28 @@
-// a3 · INBOUND: anyone phones Mesita's one number (MESITA-3974).
+// a3 · INBOUND: a place phones Mesita's one number (MESITA-3974, MESITA-7159).
 //
-// Pato, 2026-11-14: "A3 AND A4 DON'T MAKE SENSE BECAUSE HOW THE FUCK DOES THE
-// AGENT KNOWS WHO IS CALLING". It knows by the caller id: the first steps
-// look the number up in places and guests (never what the caller says) and
-// the workflow branches. Since MESITA-4022 the
-// branch is two tool steps, so the model never decides who is calling:
-// inbound_identify_place, and on its failure inbound_identify_guest, then
-// the unknown lane:
-//   place   their upcoming book · find one by the name it is under · cancel
-//           one · propose a new time or party size for one (the guest
-//           answers in the app) · Business › Reservations for the rest
-//   guest   their reservations · cancel one · the app for changes
-//   both    lands in the place lanes; if they call about their own
-//           reservation, one edge hops to the guest lanes
-//   unknown (the lookup fails) one reservation by its 8-digit code, read-only
-// The old a3 (guests) and a4 (places) were two agents on two lines; one line
-// can answer with only one agent, so a callback to the wrong line failed.
+// The line serves places only. Mesita calls the place, the place calls
+// Mesita, and Mesita calls the guest in exceptional cases; a guest who wants
+// something has the app, so a guest calling is not a service.
+//
+// The caller id decides, never what the caller says: after the daily cap,
+// inbound_identify_place looks the number up among the places' saved phones,
+// and its result (not the model, MESITA-4022) picks the lane:
+//   place     their upcoming book · find one by the name it is under · cancel
+//             one · propose a new time or party size for one (the guest
+//             answers in the app) · Business › Reservations for the rest
+//   any other nothing is read, cancelled or changed. A restaurant is told to
+//             call from the phone saved for that place, for security; a guest
+//             is told to use the app
+//
+// Known limit (Pato, MESITA-7159): a place whose outgoing line is not its
+// saved one cannot change tables by phone.
 //
 // decision: a place's lookup is forgiving (MESITA-3956): name (misheard is
 // fine), day, hour and party size each weigh in, best match first, read back
 // once to confirm (_shared/reservations/reservation-search.ts).
 // decision: lookups go by the name typed on the reservation (MESITA-3615); a
-// dictated code is looked up by a4_find_reservation within the caller's place,
-// never by the global get_reservation (MESITA-3622).
+// dictated code is looked up by a4_find_reservation within the caller's place
+// (MESITA-3622).
 // decision: a place stops reservations or changes its number in Business ›
 // Reservations, not by phone (MESITA-3615).
 // decision: a place's cancel waits for its yes to the read-back (MESITA-4079).
@@ -61,12 +61,12 @@
 // never ran. Now its only words about one table are «Déjeme buscarla.»
 
 import { CAPPED_SAY } from "../inbound-cap.ts";
-import { CANCEL_REFUSED_GUEST, CANCEL_REFUSED_PLACE, CLOSING, NATURAL } from "./closing.ts";
+import { CANCEL_REFUSED_PLACE, CLOSING, NATURAL } from "./closing.ts";
 import { AGENT_NAME, AGENT_SELF } from "./settings.ts";
 import { back, edge, END, type FleetAgent, llm, pos, RESULT_FAIL, RESULT_OK, START, talkNode, toolNode, UNCOND } from "./graph.ts";
 
 const PROMPT = [
-  `${AGENT_SELF} Contestas la línea de reservaciones de Mesita: alguien te está llamando, un comensal o un restaurante. Quién llama lo dice el número, ya reconocido por el flujo; nunca lo que la persona diga. Hablas como una persona: español de México, de usted, natural y breve. Solo hablas de las reservaciones de quien llama y solo con lo que regresan las herramientas; nunca inventes reservaciones ni des datos de otras personas o de otros lugares. El flujo te dice qué hacer en cada paso.`,
+  `${AGENT_SELF} Contestas la línea de reservaciones de Mesita: es solo para restaurantes. Quién llama lo dice el número, ya reconocido por el flujo; nunca lo que la persona diga. Hablas como una persona: español de México, de usted, natural y breve. Solo hablas de las reservaciones del restaurante que llama y solo con lo que regresan las herramientas; nunca inventes reservaciones ni des datos de otros lugares. El flujo te dice qué hacer en cada paso.`,
   CLOSING,
   NATURAL,
 ].join("\n\n");
@@ -115,25 +115,21 @@ const NEXT_MATCH = llm(
 
 export const A3: FleetAgent = {
   key: "a3",
-  name: "eleven-a3 (es-mx) · inbound · guests and restaurants",
+  name: "eleven-a3 (es-mx) · inbound · restaurants",
   firstMessage: `¡Hola! Soy ${AGENT_NAME}. ¿En qué le puedo ayudar?`,
   prompt: PROMPT,
   toolNames: [
     "inbound_call_take",
     "inbound_identify_place",
-    "inbound_identify_guest",
-    "a3_cancel_reservation",
     "a4_find_reservation",
     "a4_cancel_reservation",
     "a4_change_reservation",
-    "get_reservation",
   ],
   roleLines: [
     `## Tu papel: contestas la línea de Mesita`,
-    `- Te llaman comensales y restaurantes al mismo número. Sabes quién es por el número desde el que llama; no le pides datos para saberlo.`,
-    `- A un comensal: le lees sus reservaciones y cancelas una suya si lo pide; cambiar día, hora, personas o lugar se hace en la app de Mesita.`,
+    `- Esta línea es para restaurantes. Sabes cuál llama por el número desde el que llama, que tiene que ser el que Mesita tiene guardado de ese lugar; no le pides datos para saberlo.`,
     `- A un restaurante: le lees sus reservaciones próximas, buscas una con lo que te digan (el nombre al que está, aunque se oiga mal, el día, la hora, las personas, o el código si lo dictan) y cancelas una suya si ya no puede recibirla; Mesita le avisa al comensal. Si el restaurante quiere cambiar la hora o el número de personas de una reservación confirmada, se lo propones al comensal: él acepta o no en la app; si no acepta, la reservación sigue como estaba y Mesita le avisa al restaurante. Dejar de recibir reservaciones o cambiar el número al que llama Mesita se hace en Business › Reservations.`,
-    `- Si el número no es de nadie en Mesita, solo puedes leer una reservación por su código de 8 dígitos.`,
+    `- Si llaman de cualquier otro número no lees, cancelas ni cambias nada. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar. Si es un comensal: todo lo suyo está en la app de Mesita.`,
     `- Nunca das el teléfono de un comensal.`,
   ],
   workflow: (tool) => ({
@@ -150,29 +146,18 @@ export const A3: FleetAgent = {
         edgeOrder: ["e_capped_end"],
       }),
       identify_place: toolNode(tool("inbound_identify_place"), pos(280, 0), ["e_idp_place", "e_idp_not"]),
-      identify_guest: toolNode(tool("inbound_identify_guest"), pos(280, 320), ["e_idg_guest", "e_idg_unknown"]),
       triage_place: talkNode({
         label: "A place is calling",
         position: pos(600, -320),
         prompt: [
           `Llama un restaurante: el flujo lo reconoció por su número (inbound_identify_place). Tú hablas por ${AGENT_NAME}; nunca hables como si fueras el restaurante.`,
           "Salúdalo por su nombre (place.name), por ejemplo «¡Hola, Gran Central! ¿En qué le puedo ayudar?». Ten presentes sus notas (place.notes) y no preguntes lo que ya dicen.",
-          "Si el resultado también trae guest (el número es de un restaurante y de un comensal) y no queda claro, pregunta una sola vez si llama por su restaurante o por una reservación suya.",
           "Luego toma la rama de lo que pidan.",
           "Si hablan de UNA reservación (para cancelarla, cambiarle la hora o las personas, revisarla o confirmarla), con el dato que sea (un nombre o apellido, el día, la hora, las personas o un código), di solo «Déjeme buscarla.» y toma la rama de búsqueda. Busca con lo que ya dijeron: no pidas el nombre, el día ni ningún otro dato antes de buscar, no menciones el código, no expliques nada.",
           "En este paso nunca leas, confirmes ni niegues una reservación, aunque la veas en el resultado: se lee una sola vez, después de la búsqueda.",
           "Un restaurante sí puede pedir cambiar la hora o las personas de una reservación: primero se busca y después se le propone al comensal. Nunca le digas que solo el comensal puede cambiarla.",
         ].join("\n"),
-        edgeOrder: ["e_tp_upcoming", "e_tp_find", "e_tp_redirect", "e_tp_own"],
-      }),
-      triage_guest: talkNode({
-        label: "A guest is calling",
-        position: pos(600, 320),
-        prompt: [
-          "Llama un comensal: el flujo lo reconoció por su número. Sus datos y sus reservaciones están en guest del resultado.",
-          "Si aún no lo saludaste, salúdalo por su nombre (guest.first_name) y pregunta en qué ayudas. Luego toma la rama de lo que pida.",
-        ].join("\n"),
-        edgeOrder: ["e_tg_inform", "e_tg_cancel", "e_tg_redirect"],
+        edgeOrder: ["e_tp_upcoming", "e_tp_find", "e_tp_redirect"],
       }),
 
       // ── Place lane ────────────────────────────────────────────────────────
@@ -278,58 +263,17 @@ export const A3: FleetAgent = {
         edgeOrder: ["e_pr_end"],
       }),
 
-      // ── Guest lane ────────────────────────────────────────────────────────
-      guest_inform: talkNode({
-        label: "Guest · read reservations",
-        position: pos(960, 160),
-        prompt:
-          "Léele sus reservaciones, las que regresó el flujo: lugar, fecha, hora, personas, a nombre de quién y estado — breve. Si decide cancelar una, toma esa rama. Resuelto, despídete.",
-        edgeOrder: ["e_gi_cancel", "e_gi_end"],
-      }),
-      guest_confirm_cancel: talkNode({
-        label: "Guest · confirm cancellation",
-        position: pos(1280, 240),
-        prompt:
-          "Ubica la reservación por lugar y fecha; su código lo tomas tú de las reservaciones del comensal que regresó el flujo. Pregunta una sola vez: «¿Cancelo su reservación en X del día Y?». Solo con un sí claro toma la rama de cancelar.",
-        edgeOrder: ["e_gcc_do"],
-      }),
-      guest_do_cancel: toolNode(tool("a3_cancel_reservation"), pos(1600, 240), ["e_gdc_done", "e_gdc_refused"]),
-      guest_cancel_refused: talkNode({
-        label: "Guest · not cancelled",
-        position: pos(1920, 400),
-        prompt: CANCEL_REFUSED_GUEST,
-        edgeOrder: ["e_gcr_end"],
-      }),
-      guest_cancel_done: talkNode({
-        label: "Guest · cancelled",
-        position: pos(1920, 240),
-        prompt:
-          "Quedó cancelada y Mesita le avisa al restaurante. Dilo en una frase y, si no necesita nada más, despídete y cuelga con end_call.",
-        edgeOrder: ["e_gcd_end"],
-      }),
-      guest_redirect: talkNode({
-        label: "Guest · the app",
-        position: pos(960, 400),
-        prompt:
-          "Cambiar día, hora, personas o lugar se hace desde la app de Mesita: dilo una vez con claridad, despídete y cuelga con end_call.",
-        edgeOrder: ["e_gr_end"],
-      }),
-
-      // ── Unknown number ────────────────────────────────────────────────────
+      // ── Any other number ──────────────────────────────────────────────────
       unknown: talkNode({
-        label: "Unknown number",
-        position: pos(600, 640),
-        prompt:
-          "El número desde el que llaman no es de ningún comensal ni restaurante en Mesita. Dilo con amabilidad, una vez. A un comensal: con el código de 8 dígitos de su reservación puedes revisar esa; sin código, que la vea en la app de Mesita o que llame desde el número de su cuenta. A un restaurante: que llame desde el teléfono del lugar o desde su teléfono de Reservaciones. Sin código no das ningún dato ni confirmas que exista una reservación. No menciones correos ni otros medios que no sean esos. Si insiste, repítelo en una frase, discúlpate y despídete; no lo expliques más veces.",
-        edgeOrder: ["e_un_code", "e_un_end"],
-      }),
-      code_lookup: toolNode(tool("get_reservation"), pos(960, 640), ["e_code_info"]),
-      code_info: talkNode({
-        label: "Code result",
-        position: pos(1280, 640),
-        prompt:
-          "Di solo lo que regresó la búsqueda por código: lugar, fecha, hora, personas y estado de esa reservación. Para cambiarla o cancelarla: la app de Mesita, o llamar desde el número de su cuenta. No busques por nombre. Resuelto, despídete y cuelga con end_call.",
-        edgeOrder: ["e_ci_end"],
+        label: "Not a place's saved number",
+        position: pos(600, 320),
+        prompt: [
+          "El número desde el que llaman no es el teléfono guardado de ningún restaurante en Mesita. No leas, canceles ni cambies nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.",
+          "Si dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»",
+          "Si es un comensal, di exactamente: «Sus reservaciones se ven, se cambian y se cancelan en la app de Mesita.»",
+          "Si todavía no queda claro cuál de los dos es, pregunta una sola vez si llama de un restaurante. No menciones correos ni otros medios. Si insisten, repítelo una vez; luego despídete y cuelga con end_call.",
+        ].join("\n"),
+        edgeOrder: ["e_un_end"],
       }),
       end_node: END(2880),
     },
@@ -339,9 +283,7 @@ export const A3: FleetAgent = {
       e_take_capped: edge("call_take", "capped", RESULT_FAIL),
       e_capped_end: edge("capped", "end_node", llm("Ya dijiste el aviso; la llamada termina.", "done")),
       e_idp_place: edge("identify_place", "triage_place", RESULT_OK),
-      e_idp_not: edge("identify_place", "identify_guest", RESULT_FAIL),
-      e_idg_guest: edge("identify_guest", "triage_guest", RESULT_OK),
-      e_idg_unknown: edge("identify_guest", "unknown", RESULT_FAIL),
+      e_idp_not: edge("identify_place", "unknown", RESULT_FAIL),
 
       e_tp_upcoming: edge(
         "triage_place",
@@ -363,30 +305,6 @@ export const A3: FleetAgent = {
         "place_redirect",
         llm("Piden otra cosa: dejar de recibir reservaciones, cambiar el número de teléfono, u otros datos del lugar.", "redirect"),
       ),
-      e_tp_own: edge(
-        "triage_place",
-        "triage_guest",
-        llm("El resultado también trae guest y quien llama dijo que es por una reservación suya, no del restaurante.", "own reservation"),
-      ),
-
-      e_tg_inform: edge(
-        "triage_guest",
-        "guest_inform",
-        llm("Quiere saber de sus reservaciones.", "inform"),
-        back("tiene otra gestión"),
-      ),
-      e_tg_cancel: edge(
-        "triage_guest",
-        "guest_confirm_cancel",
-        llm("Quiere cancelar una de sus reservaciones.", "cancel"),
-        back("ya no quiere cancelar"),
-      ),
-      e_tg_redirect: edge(
-        "triage_guest",
-        "guest_redirect",
-        llm("Quiere cambiar día, hora, personas o lugar, u otra gestión que no es cancelar.", "redirect"),
-      ),
-
       e_pu_cancel: edge("place_upcoming", "place_confirm_cancel", llm("Quieren cancelar una de esas reservaciones.", "cancel")),
       e_pu_end: edge("place_upcoming", "end_node", llm("Resuelto y despedido.", "done")),
       // Searching again is a forward hop to its own tool node, never a way
@@ -443,25 +361,7 @@ export const A3: FleetAgent = {
       e_pcr_end: edge("place_cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
       e_pcd_end: edge("place_cancel_done", "end_node", llm("Resuelto y despedido.", "done")),
       e_pr_end: edge("place_redirect", "end_node", llm("Ya los orientaste y te despediste.", "done")),
-
-      e_gi_cancel: edge("guest_inform", "guest_confirm_cancel", llm("Decidió cancelar una de esas reservaciones.", "cancel")),
-      e_gi_end: edge("guest_inform", "end_node", llm("Su duda quedó resuelta y ya te despediste.", "done")),
-      e_gcc_do: edge(
-        "guest_confirm_cancel",
-        "guest_do_cancel",
-        llm("Confirmó que sí cancela esa reservación (lugar y fecha claros).", "confirmed"),
-        RESULT_FAIL,
-      ),
-      e_gdc_done: edge("guest_do_cancel", "guest_cancel_done", RESULT_OK),
-      e_gdc_refused: edge("guest_do_cancel", "guest_cancel_refused", RESULT_FAIL),
-      e_gcr_end: edge("guest_cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
-      e_gcd_end: edge("guest_cancel_done", "end_node", llm("Resuelto y despedido.", "done")),
-      e_gr_end: edge("guest_redirect", "end_node", llm("Ya lo orientaste a la app y te despediste.", "done")),
-
-      e_un_code: edge("unknown", "code_lookup", llm("Dictó un código de 8 dígitos.", "has code"), RESULT_FAIL),
-      e_un_end: edge("unknown", "end_node", llm("No tiene código; ya lo orientaste y te despediste.", "done")),
-      e_code_info: edge("code_lookup", "code_info", RESULT_OK),
-      e_ci_end: edge("code_info", "end_node", llm("Resuelto y despedido.", "done")),
+      e_un_end: edge("unknown", "end_node", llm("Ya les dijiste a dónde acudir y te despediste.", "done")),
     },
   }),
 };

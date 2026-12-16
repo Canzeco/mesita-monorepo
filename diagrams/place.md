@@ -22,6 +22,7 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 | Commerce account | None · Open · Terminated (built, and off until the contract text is published) |
 | Stripe account, in the Commerce account | None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted · New owner |
 | Credit Account, in the Commerce account | Not signed · Signed · New owner |
+| Guarantor, in the Commerce account | Not required (every place today) · Not asked · Waiting · Signed |
 | Credit line, in the Commerce account | Asked for (`pending`) · Approved · Live (`accepted`) · Ended |
 | Reservations, Vouchers, Pay Bill | On · Off, each the owner's switch |
 | Mesita's locks | Vouchers locked · Pay Bill locked, over the owner's switches |

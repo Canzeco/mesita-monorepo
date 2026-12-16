@@ -10,17 +10,17 @@ The one promise of reservations: **no ticket is left hanging and nobody cancels 
 | --- | --- |
 | no number to dial | a call that rang out |
 | Reservations switched off for the place | a call the phone provider refused to place |
-| the calling key is missing | a call answered by nobody who books (a machine, a menu) |
+| the calling key is missing | a call answered by nobody who books (a machine, a menu, a silent line, a hold nobody came back from) |
 | the run crashed | a call Mesita could not read (no verdict) |
 | a wrong number | our line or ElevenLabs down (the outage clock below) |
 | the table's time reached while still booking | |
 | the guest never picked one of the place's offered times | |
 
-The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; both read **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A booking whose older build asked for a call (`consumer_notify = call`) is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
+The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; the first reads **Cancelled**, because the place did not answer, and the second **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A booking whose older build asked for a call (`consumer_notify = call`) is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
 
 ## The give-up line
 
-A ticket still unconfirmed a set time before the table ends Expired and the guest is told. The lead is a live tunable on Admin › Configurations › Reservations › Retries (`retry.expireBeforeMinutes`). No try is parked past it, whatever parked it (a no-answer, the place's daily call cap, the outage clock, a platform kill): a try that would land past the line ends the ticket at once (`unresolved`, with the cause in the note), and that held call is not charged. As a backstop, the minute cron ends any pending ticket four hours past its time.
+After its first two calls, a ticket still unconfirmed a set time before the table ends and the guest is told. The lead is a live tunable on Admin › Configurations › Reservations › Retries (`retry.expireBeforeMinutes`). No try is parked past it, whatever parked it (a no-answer, the place's daily call cap, the outage clock, a platform kill): a try that would land past the line ends the ticket at once, with the cause in the note: `unreachable` when the call before it went unanswered, `unresolved` otherwise. A held call is not charged. As a backstop, the minute cron ends any pending ticket four hours past its time.
 
 ## Old calls can't overwrite new ones
 

@@ -11,7 +11,7 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, er
 ## Who and when
 
 - The owner, or Mesita staff, from Commerce: step 3 of the onboarding steps while the place is not onboarded, then the Credit card of the management view.
-- Stripe must charge (`stripe_not_charging`) and the Credit Account must be signed at the current version (`needs_contract`, [Sign the Credit Account](sign-the-credit-account.md)). Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
+- Stripe must charge (`stripe_not_charging`) and the Credit Account must be signed at the current version (`needs_contract`, [Sign the Credit Account](sign-the-credit-account.md)). A missing [guarantor](the-guarantor.md) does not stop a request; it stops the approval. Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
 - One request at a time per Commerce account per Stripe mode: a pending request (`pending_exists`), or an approved line the owner has not accepted yet (`accept_pending`). A pending request changes only by **Withdraw** (`business-credit-line-withdraw`, behind a confirm) and a new request.
 
 ## Sizes, in order

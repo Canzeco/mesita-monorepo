@@ -4,13 +4,14 @@
 // app_config.agents_config.agents still names but FLEET does not have, or a
 // workspace agent named "eleven-a<N> (…" whose key FLEET does not have (a4,
 // merged into a3 by MESITA-3974). It is deleted in ElevenLabs and any stored
-// key dropped from agents_config. Every other agent in the workspace is left
-// alone, and fleet tools are never deleted here. Run by hand.
+// key dropped from agents_config. Also deletes the tools named in RETIRED_TOOLS
+// (tools.ts, MESITA-7159). Every other agent and tool in the workspace is left
+// alone. Run by hand, after a sync no longer uses what it deletes.
 
 import type { WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
 import { json } from "../../../../core/http.ts";
-import { FLEET } from "../../index.ts";
+import { FLEET, RETIRED_TOOLS } from "../../index.ts";
 
 /** Workspace agents named like a fleet agent ("eleven-a4 (es-mx) · …") whose
  *  key the fleet does not have. `fleet` rewrites agents_config to the current
@@ -34,7 +35,7 @@ export function retiredKeys(configured: Record<string, unknown>, fleetKeys: stri
 }
 
 export async function prune(ctx: WorkspaceCtx): Promise<Response> {
-  const { key, mode, configuredAgents, agentsConfig, saveAgentsConfig, listedAgents } = ctx;
+  const { key, mode, configuredAgents, agentsConfig, saveAgentsConfig, listedAgents, toolIdByName } = ctx;
   const fleetKeys = FLEET.map((a) => a.key);
   const retired = retiredKeys(configuredAgents, fleetKeys);
   const targets = new Map<string, string>(); // id → key
@@ -61,10 +62,21 @@ export async function prune(ctx: WorkspaceCtx): Promise<Response> {
     const { error } = await saveAgentsConfig({ ...agentsConfig, agents });
     if (error) return json({ ok: false, error: `config_save: ${error.message}`, deleted }, 500);
   }
+  const tools: Array<{ name: string; id: string; action: string }> = [];
+  for (const name of RETIRED_TOOLS) {
+    const id = toolIdByName.get(name);
+    if (!id) continue;
+    // Not forced: ElevenLabs refuses while an agent still uses the tool.
+    const del = await elFetch(key, `/v1/convai/tools/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!del.ok && !/HTTP 404/.test(del.error)) {
+      return json({ ok: false, error: `delete tool ${name} (${id}): ${del.error}`, deleted, tools }, 502);
+    }
+    tools.push({ name, id, action: del.ok ? "deleted" : "already gone" });
+  }
   const afterList = await elFetch(key, "/v1/convai/agents?page_size=100");
   const remaining = afterList.ok
     ? ((afterList.body as { agents?: Array<{ agent_id?: string; name?: string }> } | null)?.agents ?? [])
       .map((a) => ({ id: a.agent_id, name: a.name }))
     : null;
-  return json({ ok: true, mode, deleted, remaining });
+  return json({ ok: true, mode, deleted, tools, remaining });
 }
