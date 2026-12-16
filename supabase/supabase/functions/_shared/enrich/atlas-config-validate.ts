@@ -7,25 +7,20 @@ export function intInRange(v: unknown, min: number, max: number): number | null 
 }
 
 /**
- * Image-funnel per-source lock: IG keep ≤ depth · analyze ≤ keep per source ·
- * save ≤ analyzed total. Returns an error string when a bound is violated.
+ * Image-funnel per-source lock: analyze ≤ what each source collects · save ≤ analyzed total. Returns an error string when a bound is violated.
  */
 export function funnelLockError(
   googleKeep: number,
   igDepth: number,
-  igKeep: number,
   googleAnalyze: number,
   igAnalyze: number,
   save: number,
 ): string | null {
-  if (igKeep > igDepth) {
-    return `Instagram keep (${igKeep}) can't exceed the download depth (${igDepth}).`;
-  }
   if (googleAnalyze > googleKeep) {
     return `Google analyze (${googleAnalyze}) can't exceed Google images kept (${googleKeep}).`;
   }
-  if (igAnalyze > igKeep) {
-    return `Instagram analyze (${igAnalyze}) can't exceed Instagram images kept (${igKeep}).`;
+  if (igAnalyze > igDepth) {
+    return `Instagram analyze (${igAnalyze}) can't exceed the download depth (${igDepth}).`;
   }
   if (save > googleAnalyze + igAnalyze) {
     return `Image selection (${save}) can't exceed the analysis total (${googleAnalyze + igAnalyze}).`;

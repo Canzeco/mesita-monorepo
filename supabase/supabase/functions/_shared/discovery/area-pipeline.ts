@@ -220,8 +220,6 @@ function mapDots(
   }
   return dots;
 }
-/** `map.catalogPageSize` when a caller's cfg predates it. */
-const CATALOG_PAGE_SIZE_FALLBACK = 20;
 
 /** A Premier place (tier 1, or 2 for old Max days): the only kind that wears
  *  the blue seal in an ad slot (MESITA-5150). */
@@ -259,7 +257,6 @@ export function selectAreaPool<T extends PoolRow>(
     recipe,
     ties: catalog ? "distance" : "id",
     growth: deps.growth,
-    growthWeightCap: mixFor(deps.cfg).growthWeightCap,
     premierMultiplier: mixFor(deps.cfg).premierMultiplier,
   });
   const items = deps.mesitaRows.map((row) => ({
@@ -351,7 +348,7 @@ export function selectAreaPool<T extends PoolRow>(
     surface: deps.surface,
     halfKm: organicRecipe.halfKm,
     placesShown: catalog ? null : shown,
-    pageSize: catalog ? catalogPageSize(deps.cfg.map) : null,
+    pageSize: null,
     ads: places.filter((p) => p.ad === true).length,
   };
   const laneById = new Map(lanes.map((l) => [l.item.candidate.id, l.item] as const));
@@ -378,12 +375,6 @@ export function weaveMap(
     { key: feed.inorganic, ids: [...inorganicIds], batch: laneBatch(recipeFor("map", "inorganic", cfg)) },
     mixFor(cfg).adEvery,
   );
-}
-
-/** The Catalog's page size: the operator's `map.catalogPageSize`. */
-export function catalogPageSize(map: { catalogPageSize?: number }): number {
-  const n = map.catalogPageSize;
-  return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : CATALOG_PAGE_SIZE_FALLBACK;
 }
 
 /** The log line's view of a pool: per-family counts. */
@@ -517,7 +508,6 @@ export async function selectMapPool<T extends PoolRow>(
       recipe,
       ties: "id",
       growth,
-      growthWeightCap: mixFor(deps.cfg).growthWeightCap,
       premierMultiplier: mixFor(deps.cfg).premierMultiplier,
     });
     const { visiting_hours: _v, ...rest } = card as T & { visiting_hours?: unknown };

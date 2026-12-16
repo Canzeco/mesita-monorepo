@@ -8,7 +8,6 @@ import {
   POPULARITY_HALF_REVIEWS_DEFAULT,
   POPULARITY_ROOT_DEFAULT,
   PROXIMITY_EXPONENT_DEFAULT,
-  PROXIMITY_HALF_KM_DEFAULT,
   proximityFromDistance,
   rootPopularity,
 } from "./pipeline-signals.ts";
@@ -29,7 +28,6 @@ const K = POPULARITY_HALF_REVIEWS_DEFAULT;
 const D = 10;
 
 Deno.test("proximity: 1 ÷ (1 + d ÷ D) — 1 at the point, ½ at D, ⅓ at 2D, never 0 (MESITA-3015)", () => {
-  assertEquals(PROXIMITY_HALF_KM_DEFAULT, 1);
   assertEquals(PROXIMITY_EXPONENT_DEFAULT, 1);
   assertEquals(proximityFromDistance(0, D), 1);
   assertAlmostEquals(proximityFromDistance(D, D), 0.5, 1e-12);
@@ -170,16 +168,6 @@ Deno.test("proximity: an unplaceable distance scores 0, never 1", () => {
   assertEquals(proximityFromDistance(0, 0), 1);
 });
 
-// ── MESITA-4153: stars weight and the shuffle after the sort ───────────────
-
-Deno.test("the stars weight lifts the better-rated place; 0 is today's Popularity", () => {
-  const a = { rating: 4.9, reviewCount: 1000 };
-  const b = { rating: 4.4, reviewCount: 1000 };
-  assertEquals(rootPopularity(a, 0.33, 0), rootPopularity(a, 0.33));
-  const ratio = rootPopularity(a, 0.33, 6) / rootPopularity(b, 0.33, 6);
-  assert(ratio > 1.9 && ratio < 2.1, `4.9★ vs 4.4★ at k 6 was ×${ratio}`);
-});
-
 // ── MESITA-4454: one formula, two lanes, three modes ────────────────────────
 //
 // The same six places and recipe rows as catalog_rank_lanes.test.sql (M-e):
@@ -266,7 +254,6 @@ Deno.test("growth blend keeps GoogleExp once, and cold start is the linear-stars
     { rating: 4, reviewCount: 100 },
     0.5,
     { elapsedDays: 30, growthBase: 3000, kind: "grow" },
-    0.5,
   );
   // Day 30 is 80% recent: 0.2 × 400 + 0.8 × 3000 = 2480. The exponent is applied once.
   assertAlmostEquals(grow, Math.sqrt(2480), 1e-9);
@@ -280,7 +267,6 @@ Deno.test("growth blend keeps GoogleExp once, and cold start is the linear-stars
     { rating: 4, reviewCount: 100 },
     0.25,
     { elapsedDays: null, growthBase: null, kind: "missing" },
-    0.8,
   );
   assertAlmostEquals(missing, Math.pow(400, 0.25), 1e-9);
 });
@@ -392,9 +378,9 @@ Deno.test("the Google Stars exponent is the power of stars inside Google (MESITA
   assert(busy > loved, `4.3★ × 8,000 (${busy}) should beat 4.8★ × 1,600 (${loved}) at S = 2`);
   // Growth is scaled by the same stars: (1 − w) × s^S × r + w × s^(S−1) × g.
   const term = { kind: "grow" as const, elapsedDays: 30, growthBase: 2000 };
-  const w = growthWeight(30, null, "grow");
+  const w = growthWeight(30, "grow");
   assertAlmostEquals(
-    googlePopularity({ rating: 4, reviewCount: 1000 }, 1, term, undefined, 2),
+    googlePopularity({ rating: 4, reviewCount: 1000 }, 1, term, 2),
     (1 - w) * 16 * 1000 + w * 4 * 2000,
     1e-6,
   );

@@ -7,7 +7,6 @@ import {
 import type { CrenupSettings } from "./crenup-guards";
 
 const base = {
-  quality: "efficient" as const,
   gCollect: 5,
   igCollect: 10,
   gAnalyze: 5,
@@ -22,7 +21,7 @@ const base = {
 };
 
 describe("computeEnrichmentCost", () => {
-  it("stays finite on the one tier (MESITA-3966)", () => {
+  it("stays finite", () => {
     const c = computeEnrichmentCost(base);
     for (const n of [c.perPlace, c.perPlaceSecs]) {
       expect(Number.isFinite(n)).toBe(true);
@@ -76,8 +75,6 @@ const settings: CrenupSettings = {
   analyzeInstagramImages: 10,
   imageAnalysisPrompt: "",
   imageSortingPrompt: "",
-  synthesisQuality: "efficient",
-  visionQuality: "efficient",
   perplexityPreset: "pro-search",
   discoverWebsiteN: 5,
   discoverInstagramN: 5,
@@ -88,7 +85,6 @@ const settings: CrenupSettings = {
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
   consumerCreatePaid: true,
-  consumerCreatePriceCents: 100,
   consumerCreateStartsPerIpHour: 10,
   allowAnyGoogleCategory: false,
   updateEveryViews: 10,

@@ -2,7 +2,6 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import type { SynthesisQuality } from "@/lib/synthesis-quality";
 
 // ─── Settings read ─────────────────────────────────────────────────────────
 
@@ -42,7 +41,6 @@ export type CrenupPrompt = {
 type AtlasConfigResponse = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
-  enrichGatherInstagramPosts: number;
   enrichImageVisionEnabled: boolean;
   enrichAnalyzeGoogleImages: number;
   enrichImageAnalysisPrompt: string;
@@ -50,8 +48,6 @@ type AtlasConfigResponse = {
   enrichAnalyzeInstagramImages: number;
   enrichSaveTotalImages: number;
   enrichSaveImagesToStorage: boolean;
-  enrichSynthesisQuality: SynthesisQuality;
-  enrichVisionQuality: SynthesisQuality;
   enrichPerplexityPreset: PerplexityPreset;
   enrichDiscoverWebsiteN: number;
   enrichDiscoverInstagramN: number;
@@ -75,7 +71,6 @@ type AtlasConfigResponse = {
   enrichAllowAnyGoogleCategory?: boolean;
   /** Paid Add (MESITA-5180). Optional: an older EF omits them. */
   enrichConsumerCreatePaid?: boolean;
-  enrichConsumerCreatePriceCents?: number;
   enrichConsumerCreateStartsPerIpHour?: number;
   updatedAt: string | null;
 };
@@ -103,7 +98,6 @@ type UpdateAtlasConfigResult = ActionResult<{ data: AtlasConfigResponse }>;
 export async function updateAtlasConfig(patch: {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
-  gatherInstagramPosts?: number;
   imageVisionEnabled?: boolean;
   analyzeGoogleImages?: number;
   analyzeInstagramImages?: number;
@@ -111,8 +105,6 @@ export async function updateAtlasConfig(patch: {
   saveImagesToStorage?: boolean;
   imageAnalysisPrompt?: string;
   imageSortingPrompt?: string;
-  synthesisQuality?: SynthesisQuality;
-  visionQuality?: SynthesisQuality;
   perplexityPreset?: PerplexityPreset;
   discoverWebsiteN?: number;
   discoverInstagramN?: number;
@@ -131,7 +123,6 @@ export async function updateAtlasConfig(patch: {
   consumerCreatesPerDay?: number;
   allowAnyGoogleCategory?: boolean;
   consumerCreatePaid?: boolean;
-  consumerCreatePriceCents?: number;
   consumerCreateStartsPerIpHour?: number;
 }, expectedUpdatedAt: string | null): Promise<UpdateAtlasConfigResult> {
   const r = await efInvoke<AtlasConfigResponse>(

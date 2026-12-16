@@ -7,7 +7,6 @@ import { PROXIMITY_EXPONENT_DEFAULT, proximityFromDistance } from "./pipeline-si
 import {
   blendPopularity,
   establishedBase,
-  GROWTH_CAP_DEFAULT,
   type GrowthTerm,
 } from "./review-growth.ts";
 
@@ -85,9 +84,6 @@ export const MIX_TEMPERATURE_MIN = 0;
 export const MIX_TEMPERATURE_MAX = 5;
 export const AD_EVERY_MIN = 0;
 export const AD_EVERY_MAX = 10;
-/** Growth's share of Popularity once a place has 30 days of review history. */
-export const GROWTH_WEIGHT_CAP_MIN = 0;
-export const GROWTH_WEIGHT_CAP_MAX = 0.8;
 /** Premier's rank multiplier (MESITA-6694): the premierFactor a Premier
  *  place (tier 1) earns, before the lane's Premier exponent. Pato sets it in
  *  Admin › Discovery › Feeds; 2 is the factor Pro had (MESITA-5150), so the
@@ -130,10 +126,9 @@ export function googlePopularity(
   candidate: { rating?: number | null; reviewCount?: number | null },
   googleExp: number,
   term?: GrowthTerm,
-  cap: number = GROWTH_CAP_DEFAULT,
   starsExp?: number | null,
 ): number {
-  const mix = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term, cap);
+  const mix = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term);
   if (!(mix > 0)) return 0;
   // MESITA-6911: ((1 − w) × stars^S × reviews + w × stars^(S−1) × growth).
   const base = mix * googleStarsFactor(candidate.rating, starsExp);
@@ -250,9 +245,9 @@ export function recipeScore(
   hasAnchor: boolean,
   premierFactor: number,
   recipe: Recipe,
-  growth?: { term?: GrowthTerm; cap?: number },
+  growth?: { term?: GrowthTerm },
 ): RecipeScore {
-  const google = googlePopularity(candidate, recipe.googleExp, growth?.term, growth?.cap, recipe.starsExp);
+  const google = googlePopularity(candidate, recipe.googleExp, growth?.term, recipe.starsExp);
   const popularity = google * foursquareBoost(
     candidate.foursquarePopularity,
     recipe.foursquareExponent ?? FOURSQUARE_EXPONENT_DEFAULT,

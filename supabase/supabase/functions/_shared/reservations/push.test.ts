@@ -75,7 +75,7 @@ Deno.test("each outcome answers to its switch", () => {
     change_proposed: "reservation_needs_answer",
   };
   for (const [outcome, type] of Object.entries(table)) assertEquals(reservationEventType(outcome), type, outcome);
-  assertEquals(reservationEventType("something new"), "other");
+  assertEquals(reservationEventType("something new"), "reservation_finished");
 });
 
 Deno.test("a new reservation's push says the place is being asked", () => {

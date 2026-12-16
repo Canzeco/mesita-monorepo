@@ -32,18 +32,14 @@ const clamp01 = (n: number) => (n <= 0 ? 0 : n >= 1 ? 1 : n);
 
 /** THE HALF DISTANCE D (km, MESITA-3015): the Catalog pipeline's Proximity
  *  is ½ at D, whatever the exponent. Each recipe row carries its own
- *  (`halfKm`, pipeline-signals-score.ts); `params.proximity.halfKm`, 0.1–100
- *  km, default 1 km (Pato, 2026-10-29: "e 1 and h as 1 too"), is UNREAD
- *  since MESITA-4454 (discovery-config.ts). Read it
+ *  (`halfKm`, pipeline-signals-score.ts); read it
  *  as the radius of "here", the distance that changes no decision: about
  *  half a kilometre on foot, two or three by car. */
-export const PROXIMITY_HALF_KM_DEFAULT = 1;
 export const PROXIMITY_HALF_KM_MIN = 0.1;
 export const PROXIMITY_HALF_KM_MAX = 100;
 
 /** THE DISTANCE EXPONENT e (MESITA-3083): a recipe row's `distanceExp`
- *  (absent reads this default, 1; the old `params.proximity.exponent` is
- *  UNREAD since MESITA-4454), 0–10 at one decimal (bounds below). At 1 the
+ *  (absent reads this default, 1), 0–10 at one decimal (bounds below). At 1 the
  *  curve is the plain reciprocal: past D the credit is D ÷ d, twice as far
  *  is half, and with Popularity's cube root the three factors speak one
  *  language (8× the reviews = a ×2 plan = twice as close). Under 1 the far
@@ -99,32 +95,9 @@ export const POPULARITY_ROOT_DEFAULT = 0.33;
 export const POPULARITY_ROOT_MIN = 0.1;
 export const POPULARITY_ROOT_MAX = 1;
 
-/** THE STARS WEIGHT k (MESITA-4153): the operator's
- *  `params.popularity.starsPower`, 0–12 at one decimal, default 6. UNREAD
- *  since MESITA-4454 (discovery-config.ts): no caller passes it to
- *  rootPopularity, and a recipe's Google Stars exponent (`starsExp`) weighs
- *  stars now. It multiplied the Catalog's and Chat's Popularity by
- *  (stars ÷ 5)^k, so the best places rose (Pato, 2026-11-16: "finding the best places even if
- *  those are a bit far"): at 6, 4.9★ beats 4.4★ ×1.9 and 4.0★ ×3.4. Under
- *  the root alone 4.0★ vs 4.9★ was ×1.07. 0 = no stars weight. The Map
- *  never reads it. */
-export const STARS_POWER_DEFAULT = 6;
-export const STARS_POWER_MIN = 0;
-export const STARS_POWER_MAX = 12;
-
 // The repeat penalty (`params.variety.repeat`, MESITA-4153) is gone
 // (MESITA-4463, Pato: "remove the variety in the backend too"): no list
 // lowers the n-th place of a kind any more.
-
-/** THE TEMPERATURE T (MESITA-4153): the operator's
- *  `params.shuffle.temperature`, 0–5 at two decimals, default 0.3. UNREAD
- *  since MESITA-4454: `params.mix.temperature` per mode (default 0.5) is the
- *  T Home reads now. After the sort Home's order is drawn again, each place weighted
- *  1 ÷ rank^(1/T) (`cutAndShuffle`). 0 = the sort exactly; 0.3 = neighbours
- *  swap; 1 = loose; 3+ = nearly random. */
-export const SHUFFLE_TEMPERATURE_DEFAULT = 0.3;
-export const SHUFFLE_TEMPERATURE_MIN = 0;
-export const SHUFFLE_TEMPERATURE_MAX = 5;
 
 /**
  * THE ROOT POPULARITY: (1 + reviews × stars)^root, read today only by the
@@ -140,17 +113,13 @@ export const SHUFFLE_TEMPERATURE_MAX = 5;
 export function rootPopularity(
   candidate: { rating?: number | null; reviewCount?: number | null },
   root: number = POPULARITY_ROOT_DEFAULT,
-  /** The stars weight k (MESITA-4153): × (stars ÷ 5)^k; 0 or absent = none. */
-  starsPower = 0,
 ): number {
   const r = candidate.rating;
   const n = candidate.reviewCount;
   if (typeof r !== "number" || typeof n !== "number") return 0;
   if (!Number.isFinite(r) || !Number.isFinite(n)) return 0;
   const a = Number.isFinite(root) && root > 0 ? root : POPULARITY_ROOT_DEFAULT;
-  const k = Number.isFinite(starsPower) && starsPower > 0 ? starsPower : 0;
-  const stars = k > 0 ? Math.pow(Math.max(0, r) / 5, k) : 1;
-  return Math.pow(1 + Math.max(0, n) * Math.max(0, r), a) * stars;
+  return Math.pow(1 + Math.max(0, n) * Math.max(0, r), a);
 }
 
 

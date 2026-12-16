@@ -19,8 +19,6 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
   const live = {
     enrichGatherGoogleImages: 10,
     enrichGatherInstagramDepth: 10,
-    enrichGatherInstagramPosts: 10,
-    enrichGatherReviews: 100,
     enrichImageVisionEnabled: true,
     enrichAnalyzeGoogleImages: 10,
     enrichAnalyzeInstagramImages: 10,
@@ -28,8 +26,6 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     enrichSaveImagesToStorage: true,
     enrichImageAnalysisPrompt: "Describe this.",
     enrichImageSortingPrompt: "Rank these.",
-    enrichSynthesisQuality: "efficient",
-    enrichVisionQuality: "efficient",
     enrichPerplexityPreset: "pro-search",
     enrichDiscoverWebsiteN: 5,
     enrichDiscoverInstagramN: 7,
@@ -48,7 +44,6 @@ Deno.test("normalizeEnrichmentConfig: live-shaped blob round-trips", () => {
     enrichConsumerCreatesPerDay: 250,
     enrichAllowAnyGoogleCategory: false,
     enrichConsumerCreatePaid: false,
-    enrichConsumerCreatePriceCents: 250,
     enrichConsumerCreateStartsPerIpHour: 20,
     createFamiliesMax: 3,
     enrichFamiliesMax: 6,
@@ -88,8 +83,6 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
   const out = normalizeEnrichmentConfig({
     enrichGatherGoogleImages: 99,
     enrichGatherInstagramDepth: 0,
-    enrichGatherInstagramPosts: -1,
-    enrichGatherReviews: 101,
     enrichAnalyzeGoogleImages: 11,
     enrichAnalyzeInstagramImages: 31,
     enrichSaveTotalImages: 20,
@@ -97,8 +90,6 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
   });
   assertEquals(out.enrichGatherGoogleImages, 10);
   assertEquals(out.enrichGatherInstagramDepth, 1);
-  assertEquals(out.enrichGatherInstagramPosts, 0);
-  assertEquals(out.enrichGatherReviews, 100);
   assertEquals(out.enrichAnalyzeGoogleImages, 10);
   assertEquals(out.enrichAnalyzeInstagramImages, 30);
   assertEquals(out.enrichSaveTotalImages, 10);
@@ -107,14 +98,10 @@ Deno.test("normalizeEnrichmentConfig: out-of-range ints clamp to the old CHECKs"
   assertEquals("enrichRequestThreshold" in normalizeEnrichmentConfig({ enrichRequestThreshold: 5 }), false);
 });
 
-Deno.test("normalizeEnrichmentConfig: quality/preset enums reject unknown strings", () => {
+Deno.test("normalizeEnrichmentConfig: the search preset rejects an unknown string", () => {
   const out = normalizeEnrichmentConfig({
-    enrichSynthesisQuality: "ultra",
-    enrichVisionQuality: "low",
     enrichPerplexityPreset: "sonar",
   });
-  assertEquals(out.enrichSynthesisQuality, "efficient");
-  assertEquals(out.enrichVisionQuality, "efficient");
   assertEquals(out.enrichPerplexityPreset, "pro-search");
 });
 
@@ -124,6 +111,12 @@ Deno.test("normalizeEnrichmentConfig: extra keys are dropped", () => {
     leftoverScalar: 1,
     // Retired by MESITA-2144; the live row still carries it until step 2.
     atlasPerRunCostCapUsd: 1,
+    // Retired by MESITA-7153: nothing read them.
+    enrichGatherInstagramPosts: 4,
+    enrichGatherReviews: 50,
+    enrichSynthesisQuality: "efficient",
+    enrichVisionQuality: "efficient",
+    enrichConsumerCreatePriceCents: 250,
   });
   assertEquals(out.enrichGatherGoogleImages, 4);
   assertEquals("leftoverScalar" in out, false);
@@ -156,14 +149,11 @@ Deno.test("field limits: defaults, clamped to the hard ceiling, one stage at a t
   assertEquals(stageFieldLimits(wild, "enrich"), { families: 1, presentation: 2000, tags: 20 });
 });
 
-Deno.test("normalizeEnrichmentConfig: paid adds default on at 1000 cents and 10 starts per IP hour, clamped (MESITA-5180)", () => {
+Deno.test("normalizeEnrichmentConfig: paid adds default on, at 10 starts per IP hour, clamped (MESITA-5180)", () => {
   const d = normalizeEnrichmentConfig({});
   assertEquals(d.enrichConsumerCreatePaid, true);
-  assertEquals(d.enrichConsumerCreatePriceCents, 1000);
   assertEquals(d.enrichConsumerCreateStartsPerIpHour, 10);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePaid: false }).enrichConsumerCreatePaid, false);
-  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 10 }).enrichConsumerCreatePriceCents, 50);
-  assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 999999 }).enrichConsumerCreatePriceCents, 10000);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 0 }).enrichConsumerCreateStartsPerIpHour, 1);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 500 }).enrichConsumerCreateStartsPerIpHour, 100);
 });
@@ -190,4 +180,20 @@ Deno.test("a failed enrichment_config read is an error, and the strict load thro
 Deno.test("a missing enrichment_config row reads as the defaults", async () => {
   const out = await readEnrichmentConfig(configClient({ data: null, error: null }));
   assertEquals(out, { ok: true, config: DEFAULT_ENRICHMENT_CONFIG });
+});
+
+// The database refuses a whole save when its CHECK demands a key the code no
+// longer stores (MESITA-7153: every Creation save was refused that way).
+Deno.test("the enrichment_config CHECK demands only keys a save writes", async () => {
+  const dir = new URL("../../../migrations/", import.meta.url);
+  const files: string[] = [];
+  for await (const f of Deno.readDir(dir)) if (f.name.endsWith(".sql")) files.push(f.name);
+  let check = "";
+  for (const name of files.sort()) {
+    const sql = await Deno.readTextFile(new URL(name, dir));
+    check = sql.match(/add constraint app_config_enrichment_config_check check \(([\s\S]*?)\n {2}\);/)?.[1] ?? check;
+  }
+  const demanded = [...new Set([...check.matchAll(/enrichment_config->>?'(\w+)'/g)].map((m) => m[1]))];
+  assertEquals(demanded.length > 10, true, "the CHECK was not found");
+  assertEquals(demanded.filter((k) => !(k in DEFAULT_ENRICHMENT_CONFIG)), []);
 });

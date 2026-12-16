@@ -28,7 +28,6 @@ export const DEFAULT_IMAGE_SORTING_PROMPT =
 // Two tiers since MESITA-2126. A legacy "high" (same gpt-4o as "standard") is
 // mapped explicitly: the generic fallback below is the cheap default, so an
 // unmapped "high" would silently downgrade the place to gpt-4o-mini.
-const QUALITY = new Set(["efficient"]);
 const PERPLEXITY = new Set([
   "fast-search",
   "pro-search",
@@ -39,8 +38,6 @@ const PERPLEXITY = new Set([
 export type EnrichmentConfig = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
-  enrichGatherInstagramPosts: number;
-  enrichGatherReviews: number;
   enrichImageVisionEnabled: boolean;
   enrichAnalyzeGoogleImages: number;
   enrichAnalyzeInstagramImages: number;
@@ -48,8 +45,6 @@ export type EnrichmentConfig = {
   enrichSaveImagesToStorage: boolean;
   enrichImageAnalysisPrompt: string;
   enrichImageSortingPrompt: string;
-  enrichSynthesisQuality: string;
-  enrichVisionQuality: string;
   enrichPerplexityPreset: string;
   enrichDiscoverWebsiteN: number;
   enrichDiscoverInstagramN: number;
@@ -110,15 +105,13 @@ export type EnrichmentConfig = {
   /**
    * ADDING A PLACE COSTS MONEY (MESITA-5180, Pato 2026-11-29: "it costs one
    * dollar to create or add new place"). On, a guest adds a NEW place only by
-   * paying `enrichConsumerCreatePriceCents` (USD) through Stripe Checkout
+   * paying Payments' price to add a place (USD) through Stripe Checkout
    * (consumer-place-create-start); consumer-place-create answers 402
    * `payment_required` for a new google_place_id, and the 24 h quota and the
    * monthly cap do not apply to paid adds. Off, the free create is back with
    * both caps. Code default on; the migration seeded the live row off.
    */
   enrichConsumerCreatePaid: boolean;
-  /** The price of one add, in US cents (50–10000, default 1000 = US$10 since MESITA-5326). */
-  enrichConsumerCreatePriceCents: number;
   /** Paid-add starts per hour from one IP address, across accounts (1–100, default 10). */
   enrichConsumerCreateStartsPerIpHour: number;
   /**
@@ -182,15 +175,11 @@ export function stageFieldLimits(
 
 export const CONSUMER_CREATES_PER_DAY_MAX = 10000;
 export const UPDATE_EVERY_VIEWS_MAX = 1000;
-export const CONSUMER_CREATE_PRICE_CENTS_MIN = 50;
-export const CONSUMER_CREATE_PRICE_CENTS_MAX = 10000;
 export const CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX = 100;
 
 export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichGatherGoogleImages: 10,
   enrichGatherInstagramDepth: 10,
-  enrichGatherInstagramPosts: 10,
-  enrichGatherReviews: ENRICH_FIELD_LIMITS.googleReviews.max,
   enrichImageVisionEnabled: true,
   enrichAnalyzeGoogleImages: 10,
   enrichAnalyzeInstagramImages: 10,
@@ -198,8 +187,6 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichSaveImagesToStorage: true,
   enrichImageAnalysisPrompt: DEFAULT_IMAGE_ANALYSIS_PROMPT,
   enrichImageSortingPrompt: DEFAULT_IMAGE_SORTING_PROMPT,
-  enrichSynthesisQuality: "efficient",
-  enrichVisionQuality: "efficient",
   enrichPerplexityPreset: "pro-search",
   enrichDiscoverWebsiteN: 5,
   enrichDiscoverInstagramN: 5,
@@ -218,7 +205,6 @@ export const DEFAULT_ENRICHMENT_CONFIG: EnrichmentConfig = {
   enrichConsumerCreatesPerDay: 1000,
   enrichAllowAnyGoogleCategory: false,
   enrichConsumerCreatePaid: true,
-  enrichConsumerCreatePriceCents: 1000, // US$10 since MESITA-5326
   enrichConsumerCreateStartsPerIpHour: 10,
   // MESITA-4581: Pato's example ("ON CREATE … 3, BUT ON ENRICH WE SAVE 5")
   // for families; Create's thin door writes a shorter text and fewer tags.
@@ -235,12 +221,6 @@ function intIn(v: unknown, min: number, max: number, fallback: number): number {
   if (n < min) return min;
   if (n > max) return max;
   return n;
-}
-
-// MESITA-3966: one tier. A legacy economy / standard / high is not an error, it
-// reads as the fallback (efficient).
-function quality(v: unknown, fallback: string): string {
-  return typeof v === "string" && QUALITY.has(v) ? v : fallback;
 }
 
 function preset(v: unknown, fallback: string): string {
@@ -260,8 +240,6 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
   return {
     enrichGatherGoogleImages: intIn(r.enrichGatherGoogleImages, 0, 10, d.enrichGatherGoogleImages),
     enrichGatherInstagramDepth: intIn(r.enrichGatherInstagramDepth, 1, 30, d.enrichGatherInstagramDepth),
-    enrichGatherInstagramPosts: intIn(r.enrichGatherInstagramPosts, 0, 30, d.enrichGatherInstagramPosts),
-    enrichGatherReviews: intIn(r.enrichGatherReviews, 0, 100, d.enrichGatherReviews),
     enrichImageVisionEnabled: r.enrichImageVisionEnabled !== false,
     enrichAnalyzeGoogleImages: intIn(r.enrichAnalyzeGoogleImages, 0, 10, d.enrichAnalyzeGoogleImages),
     enrichAnalyzeInstagramImages: intIn(
@@ -274,8 +252,6 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
     enrichSaveImagesToStorage: r.enrichSaveImagesToStorage !== false,
     enrichImageAnalysisPrompt: prompt(r.enrichImageAnalysisPrompt, d.enrichImageAnalysisPrompt),
     enrichImageSortingPrompt: prompt(r.enrichImageSortingPrompt, d.enrichImageSortingPrompt),
-    enrichSynthesisQuality: quality(r.enrichSynthesisQuality, d.enrichSynthesisQuality),
-    enrichVisionQuality: quality(r.enrichVisionQuality, d.enrichVisionQuality),
     enrichPerplexityPreset: preset(r.enrichPerplexityPreset, d.enrichPerplexityPreset),
     enrichDiscoverWebsiteN: intIn(r.enrichDiscoverWebsiteN, 0, 10, d.enrichDiscoverWebsiteN),
     enrichDiscoverInstagramN: intIn(r.enrichDiscoverInstagramN, 0, 10, d.enrichDiscoverInstagramN),
@@ -312,12 +288,6 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
     ),
     enrichAllowAnyGoogleCategory: r.enrichAllowAnyGoogleCategory === true,
     enrichConsumerCreatePaid: r.enrichConsumerCreatePaid !== false,
-    enrichConsumerCreatePriceCents: intIn(
-      r.enrichConsumerCreatePriceCents,
-      CONSUMER_CREATE_PRICE_CENTS_MIN,
-      CONSUMER_CREATE_PRICE_CENTS_MAX,
-      d.enrichConsumerCreatePriceCents,
-    ),
     enrichConsumerCreateStartsPerIpHour: intIn(
       r.enrichConsumerCreateStartsPerIpHour,
       1,

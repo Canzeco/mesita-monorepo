@@ -17,8 +17,6 @@ const seed: CrenupSettings = {
   analyzeInstagramImages: 10,
   imageAnalysisPrompt: "",
   imageSortingPrompt: "",
-  synthesisQuality: "efficient",
-  visionQuality: "efficient",
   perplexityPreset: "pro-search",
   discoverWebsiteN: 5,
   discoverInstagramN: 5,
@@ -29,7 +27,6 @@ const seed: CrenupSettings = {
   createOnOpenAdmin: true,
   consumerCreatesPerDay: 1000,
   consumerCreatePaid: true,
-  consumerCreatePriceCents: 100,
   consumerCreateStartsPerIpHour: 10,
   allowAnyGoogleCategory: false,
   updateEveryViews: 10,
@@ -41,15 +38,13 @@ const seed: CrenupSettings = {
   enrichEveryViews: 300,
 };
 
-// Paid Add is money (MESITA-5180): the price and the per-IP cap must land
+// Paid Add is money (MESITA-5180): the per-IP cap must land
 // inside the bounds the enricher section checks, or a Save 400s.
 describe("paid Add bounds", () => {
-  it("clamps the price to 50–10000 cents and starts per IP to 1–100", () => {
-    const lo = clampFunnel({ ...seed, consumerCreatePriceCents: 10, consumerCreateStartsPerIpHour: 0 });
-    expect(lo.consumerCreatePriceCents).toBe(50);
+  it("clamps starts per IP to 1–100", () => {
+    const lo = clampFunnel({ ...seed, consumerCreateStartsPerIpHour: 0 });
     expect(lo.consumerCreateStartsPerIpHour).toBe(1);
-    const hi = clampFunnel({ ...seed, consumerCreatePriceCents: 99999, consumerCreateStartsPerIpHour: 500 });
-    expect(hi.consumerCreatePriceCents).toBe(10000);
+    const hi = clampFunnel({ ...seed, consumerCreateStartsPerIpHour: 500 });
     expect(hi.consumerCreateStartsPerIpHour).toBe(100);
   });
 
@@ -113,8 +108,6 @@ describe("savePayload", () => {
     analyzeInstagramImages: 4,
     imageAnalysisPrompt: "analyse",
     imageSortingPrompt: "sort",
-    synthesisQuality: "efficient",
-    visionQuality: "efficient",
     perplexityPreset: "deep-research",
     discoverWebsiteN: 1,
     discoverInstagramN: 2,
@@ -125,7 +118,6 @@ describe("savePayload", () => {
     createOnOpenAdmin: true,
     consumerCreatesPerDay: 123,
     consumerCreatePaid: false,
-    consumerCreatePriceCents: 250,
     consumerCreateStartsPerIpHour: 17,
     allowAnyGoogleCategory: false,
     updateEveryViews: 12,
@@ -137,11 +129,10 @@ describe("savePayload", () => {
     reviewsUpdateEnabled: true,
   };
 
-  it("sends exactly these 30 keys and values", () => {
+  it("sends exactly these keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
-      gatherInstagramPosts: 4,
       imageVisionEnabled: false,
       saveImagesToStorage: false,
       saveTotalImages: 6,
@@ -175,7 +166,7 @@ describe("savePayload", () => {
       "createOnOpenAdmin", "createOnOpenConsumer", "discoverFacebookN",
       "discoverInstagramN", "discoverOpentableN", "discoverUbereatsN",
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",
-      "gatherInstagramDepth", "gatherInstagramPosts",
+      "gatherInstagramDepth",
       "imageAnalysisPrompt", "imageSortingPrompt", "imageVisionEnabled",
       "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
       "saveImagesToStorage", "saveTotalImages", "updateEnabled", "updateEveryViews", "updateFirstAfterViews",
@@ -193,7 +184,6 @@ describe("changedPayload", () => {
     expect(changedPayload({ ...seed, analyzeInstagramImages: 8 }, seed)).toEqual({
       gatherGoogleImages: 10,
       gatherInstagramDepth: 10,
-      gatherInstagramPosts: 8,
       analyzeGoogleImages: 10,
       analyzeInstagramImages: 8,
       saveTotalImages: 10,

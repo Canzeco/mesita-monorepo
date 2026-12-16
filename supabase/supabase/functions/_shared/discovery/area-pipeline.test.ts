@@ -1,7 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   type AreaPoolDeps,
-  catalogPageSize,
   parseAreaBounds,
   resolveAreaLocation,
   SCREEN_RADIUS_KM_MIN,
@@ -466,7 +465,7 @@ Deno.test("screen radius: the circle gates the Map's pool and never scores (MESI
 });
 
 
-Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all and sends its page size (MESITA-2713, MESITA-2909)", async () => {
+Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all (MESITA-2713, MESITA-2909)", async () => {
   const rows = Array.from({ length: 80 }, (_, i) => mrow(`m${String(i).padStart(2, "0")}`, { google_review_count: 10 + i }));
   const run = async (surface: "map" | "catalog", map: Partial<DiscoveryConfig["map"]> = {}) => {
     const { d } = deps({ mesitaRows: rows, surface, radiusKm: surface === "map" ? 50 : null });
@@ -479,11 +478,10 @@ Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all and send
   // The cut keeps the best: the five highest review counts.
   assertEquals(ids(top5.places), ["m79", "m78", "m77", "m76", "m75"]);
   assertEquals((await run("map")).places.length, 50);
-  const home = await run("catalog", { placesShown: 5, catalogPageSize: 12 });
+  const home = await run("catalog", { placesShown: 5 });
   assertEquals(home.places.length, 80);
-  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.pageSize, home.summary.placesShown], ["catalog", 3, 12, null]);
-  assertEquals([top5.summary.surface, top5.summary.halfKm, top5.summary.pageSize, top5.summary.placesShown], ["map", null, null, 5]);
-  assertEquals(catalogPageSize({}), 20);
+  assertEquals([home.summary.surface, home.summary.halfKm, home.summary.placesShown], ["catalog", 3, null]);
+  assertEquals([top5.summary.surface, top5.summary.halfKm, top5.summary.placesShown], ["map", null, 5]);
 });
 
 Deno.test("the Map's dots are ranks placesShown+1..dotsShown, bare coordinates; none on the Catalog or at dotsShown <= placesShown (MESITA-3980)", async () => {

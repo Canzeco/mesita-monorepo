@@ -1,4 +1,3 @@
-import type { SynthesisQuality } from "@/lib/synthesis-quality";
 import {
   apifyMapsUsd,
   FACEBOOK_PAGE_USD,
@@ -115,8 +114,6 @@ type CostLine = {
 };
 
 type CostParams = {
-  // Models box.
-  quality: SynthesisQuality; // profile text model
   // Images box — Collection (candidate pool per source) + Analysis (how many
   // of each pool the vision model reads; also what gets kept).
   gCollect: number; // Google collect (1–10) → Place Photo fetches
@@ -160,7 +157,6 @@ export type CostEstimate = {
 // Details call, which 0 · Seed and 1 · Details share. That is a mapping, not
 // a numbering: never renumber these to make them one-to-one.
 export function computeEnrichmentCost({
-  quality,
   gCollect,
   igCollect,
   gAnalyze,
@@ -172,7 +168,6 @@ export function computeEnrichmentCost({
   scrape = true,
   synth = true,
 }: CostParams): CostEstimate {
-  // One tier (MESITA-3966): efficient, gpt-6-luna.
   const synthCost = COST_RATES.synthEfficient;
   const synthSecs = TIME_RATES.synthEfficient;
   const visionImgs = gAnalyze + igAnalyze;
@@ -286,7 +281,7 @@ export function computeEnrichmentCost({
       active: visionActive,
     },
     {
-      label: `Presentation synthesis — ${quality}`,
+      label: "Presentation synthesis",
       cost: synthCost,
       secs: synthSecs,
       stage: "post",
@@ -325,7 +320,6 @@ export function computeEnrichmentCost({
 function costParamsFromSettings(s: CrenupSettings): CostParams {
   const vision = s.imageVisionEnabled;
   return {
-    quality: s.synthesisQuality,
     gCollect: s.gatherGoogleImages,
     igCollect: s.gatherInstagramDepth,
     gAnalyze: vision ? s.analyzeGoogleImages : 0,

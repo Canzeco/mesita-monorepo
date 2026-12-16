@@ -71,14 +71,14 @@ Deno.test("the admin EF asks for Word by Admin's caps; the lane returns idleSec"
 
 Deno.test("an old blob with no Area params reads the defaults (MESITA-2327, MESITA-2347)", () => {
   const cfg = normalizeDiscoveryConfig({
-    params: { proximity: { maxKm: 25, kneeKm: 1, missingGeo: 0.35 }, popularity: { confidence: 60 } },
+    params: { popularity: { confidence: 60 } },
     catalog: { ranking: { proximity: 1, popularity: 1 } },
   });
-  assertEquals(cfg.params, v2({ proximity: { halfKm: 1, exponent: 1 }, popularity: { root: 0.33, starsPower: 6 }, shuffle: { temperature: 0.3 } }));
+  assertEquals(cfg.params, v2({ popularity: { root: 0.33 } }));
   assertEquals("catalog" in cfg, false);
 });
 
-Deno.test("params clamp; the typed rebuild drops the reach, the divisor, Selected and the weights table, the half distance arrives (MESITA-2687, MESITA-2703, MESITA-2909)", () => {
+Deno.test("params clamp; the typed rebuild drops Selected and the weights table (MESITA-2687, MESITA-2703, MESITA-2909)", () => {
   const raw = {
     params: {
       proximity: { reachKm: 7, halfKm: 0.01, radiusDivisor: 3 },
@@ -88,29 +88,21 @@ Deno.test("params clamp; the typed rebuild drops the reach, the divisor, Selecte
       balance: { proximity: 7 },
     },
   };
-  assertEquals(normalizeSignalParams(raw.params), v2({ proximity: { halfKm: 0.1, exponent: 1 }, popularity: { root: 0.1, starsPower: 6 }, shuffle: { temperature: 0.3 } }));
+  assertEquals(normalizeSignalParams(raw.params), v2({ popularity: { root: 0.1 } }));
   // The blob keeps a key no build reads until a migration deletes it (H-2).
   const cfg = normalizeDiscoveryConfig(raw);
   assertEquals((cfg.params as unknown as Record<string, unknown>).selected, { otherFactor: 0.3 });
-  assertEquals(cfg.params.proximity, { halfKm: 0.1, exponent: 1 });
-  // The exponent and the root clamp at their own decimals (MESITA-3083); a
-  // stored `halfReviews` drops.
+  // The root clamps at two decimals (MESITA-3083); a stored `halfReviews` drops.
   assertEquals(
-    normalizeDiscoveryConfig({ params: { proximity: { exponent: 99 }, popularity: { root: 0.3333, starsPower: 6 }, shuffle: { temperature: 0.3 } } }).params,
-    v2({ proximity: { halfKm: 1, exponent: 10 }, popularity: { root: 0.33, starsPower: 6 }, shuffle: { temperature: 0.3 } }),
+    normalizeDiscoveryConfig({ params: { popularity: { root: 0.3333 } } }).params,
+    v2({ popularity: { root: 0.33 } }),
   );
-  assertEquals(normalizeDiscoveryConfig({ params: { proximity: { exponent: -1 } } }).params.proximity.exponent, 0);
-  // One decimal, clamped to 100; a stored row with only the retired divisor
-  // reads the default 1 km (MESITA-3015).
-  assertEquals(normalizeDiscoveryConfig({ params: { proximity: { halfKm: 2.34 } } }).params.proximity, { halfKm: 2.3, exponent: 1 });
-  assertEquals(normalizeDiscoveryConfig({ params: { proximity: { halfKm: 999 } } }).params.proximity, { halfKm: 100, exponent: 1 });
-  assertEquals(normalizeDiscoveryConfig({ params: { proximity: { radiusDivisor: 1 } } }).params.proximity, { halfKm: 1, exponent: 1 });
-  // Most pins 1..200 default 50; the Catalog page size 5..100 default 20,
-  // and the retired cut `catalogPlacesShown` drops (MESITA-2909).
+  // Most pins 1..200 default 50; the retired cut `catalogPlacesShown` drops
+  // (MESITA-2909).
   const m = normalizeMapConfig({ placesShown: 33, catalogPlacesShown: 40 });
-  assertEquals([m.placesShown, m.catalogPageSize, "catalogPlacesShown" in m], [33, 20, false]);
-  const n = normalizeDiscoveryConfig({ map: { placesShown: 900, catalogPageSize: 500 } }).map;
-  assertEquals([n.placesShown, n.catalogPageSize], [200, 100]);
+  assertEquals([m.placesShown, "catalogPlacesShown" in m], [33, false]);
+  const n = normalizeDiscoveryConfig({ map: { placesShown: 900 } }).map;
+  assertEquals(n.placesShown, 200);
   assertEquals(normalizeDiscoveryConfig({}).map.placesShown, 50);
 });
 
