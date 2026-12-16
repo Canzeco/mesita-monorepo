@@ -1198,6 +1198,17 @@ verify_jwt = true
 [functions.admin-partner-code-deactivate]
 verify_jwt = true
 
+# MESITA-7133: Admin › Payouts: who can be paid, Pay, and taking back a payout
+# that failed. Pay is dark behind `global_payouts`.
+[functions.admin-payouts-get]
+verify_jwt = true
+
+[functions.admin-payouts-pay]
+verify_jwt = true
+
+[functions.admin-payout-cancel]
+verify_jwt = true
+
 # MESITA-5736: Admin › Limits reads every limit with its recent hits and
 # changes one limit's number or switches it on or off.
 [functions.admin-limits-list]

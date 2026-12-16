@@ -14,6 +14,8 @@
 //   cancelPayout  takes back a payout Stripe has not sent, so what it paid
 //                 can be paid again.
 //   payoutState   the plain state a screen shows.
+//   payoutMoney   whether a kind of payout is open, and what its own Stripe
+//                 account holds.
 //
 // The money. `currency` is the currency Mesita owes the person in (a Refund
 // is in the place's, a commission in dollars). A Stripe financial account
@@ -111,7 +113,8 @@ export type PayoutRefusal =
 export type PayoutResult =
   | { ok: true; payout: PayoutRow; joined: boolean }
   // An opener of a later step may refuse with a code of its own.
-  | { ok: false; code: PayoutRefusal | (string & Record<never, never>); payout?: PayoutRow; payable_at?: string };
+  // `amount_cents`: with `changed`, what it is now.
+  | { ok: false; code: PayoutRefusal | (string & Record<never, never>); payout?: PayoutRow; payable_at?: string; amount_cents?: number };
 
 const refuse = (code: PayoutRefusal, payout?: PayoutRow): PayoutResult => ({ ok: false, code, ...(payout ? { payout } : {}) });
 
@@ -135,7 +138,8 @@ function answer(payout: PayoutRow, joined: boolean): PayoutResult {
  *    on_its_way  with Stripe
  *    paid        Stripe posted it
  *    problem     Mesita fixes it: `reason` is the code (not_confirmed: Stripe
- *                never answered, so staff press Pay again, which never sends twice) */
+ *                never answered, so staff press Pay again, which never sends
+ *                twice; check_stripe: past 29 days a person looks in Stripe) */
 export type PayoutState = { state: "needs_bank" | "ready" | "on_its_way" | "paid" | "problem"; reason: string | null };
 
 /** `payout` is the last one opened for the thing being shown, or null. */
@@ -147,8 +151,9 @@ export function payoutState(
   if (payout?.status === "posted") return { state: "paid", reason: null };
   if (payout?.status === "needs_staff") return { state: "problem", reason: payout.failure_code };
   if (payout?.status === "sending") {
-    const late = nowMs - Date.parse(payout.created_at) > ANSWER_LATE_MS;
-    return !payout.stripe_payout_id && (payout.failure_code || late) ? { state: "problem", reason: "not_confirmed" } : { state: "on_its_way", reason: null };
+    const age = nowMs - Date.parse(payout.created_at);
+    if (payout.stripe_payout_id || (!payout.failure_code && age <= ANSWER_LATE_MS)) return { state: "on_its_way", reason: null };
+    return { state: "problem", reason: age > KEY_WINDOW_MS ? "check_stripe" : "not_confirmed" };
   }
   // The bank account that failed is still the one in use.
   if (payout?.status === "needs_bank" && (!payee?.ready || payee.stripe_payout_method_id === payout.stripe_payout_method_id)) {
@@ -312,13 +317,40 @@ async function financialAccount(admin: SupabaseClient, kind: PayoutKind, livemod
   return (kind === "refund" ? row?.refund_account : row?.referral_account) ?? null;
 }
 
+/** What a financial account can send now, in its own currency. Null: it is not
+ *  this mode's, or it is closed. Throws on a failed Stripe call. */
+async function availableCents(stripe: StripeV2Call, account: string, livemode: boolean): Promise<number | null> {
+  const fa = await stripe("GET", `money_management/financial_accounts/${account}`);
+  if (fa.livemode !== livemode || fa.status !== "open") return null;
+  return Number(obj(obj(obj(fa.balance).available)[SOURCE_CURRENCY]).value ?? 0);
+}
+
+/** Whether a kind of payout can be paid at all, and the money its own account
+ *  holds. `available_usd_cents` is null when Stripe did not answer: the amount
+ *  is unknown, never zero. Throws when the database cannot be read. */
+export type PayoutMoney =
+  | { open: true; available_usd_cents: number | null }
+  | { open: false; why: "not_available" | "stripe_off" | "not_set_up" };
+export async function payoutMoney(deps: PayoutDeps, kind: PayoutKind): Promise<PayoutMoney> {
+  if (!(await flagOn(deps.admin, "global_payouts"))) return { open: false, why: "not_available" };
+  if (!deps.stripe) return { open: false, why: "stripe_off" };
+  const account = await financialAccount(deps.admin, kind, deps.livemode);
+  if (!account) return { open: false, why: "not_set_up" };
+  try {
+    const cents = await availableCents(deps.stripe, account, deps.livemode);
+    return cents === null ? { open: false, why: "not_set_up" } : { open: true, available_usd_cents: cents };
+  } catch (err) {
+    console.error(`[payouts] balance of ${kind}: ${errorMessage(err)}`);
+    return { open: true, available_usd_cents: null };
+  }
+}
+
 /** Whether the financial account can pay this. In its own currency the amounts
  *  are compared; in another one Stripe converts, so it only has to hold
  *  something, and Stripe refuses what it cannot cover. */
 async function checkMoney(stripe: StripeV2Call, account: string, livemode: boolean, amount: number, currency: string): Promise<"ok" | "not_set_up" | "not_enough_money"> {
-  const fa = await stripe("GET", `money_management/financial_accounts/${account}`);
-  if (fa.livemode !== livemode || fa.status !== "open") return "not_set_up";
-  const available = Number(obj(obj(obj(fa.balance).available)[SOURCE_CURRENCY]).value ?? 0);
+  const available = await availableCents(stripe, account, livemode);
+  if (available === null) return "not_set_up";
   return available >= (currency === SOURCE_CURRENCY ? amount : 1) ? "ok" : "not_enough_money";
 }
 

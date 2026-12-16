@@ -65,7 +65,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `PageErrorState`.
 - **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
 - **faq:** `FaqCard`. **save:** `SaveBar` (sticky, card surface, ink Save; states blocked, dirty, saved, clean).
-- **controls:** `Switch` (checked is ink), `SwitchRow`, `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
+- **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
 - **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow`.
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
 - **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).

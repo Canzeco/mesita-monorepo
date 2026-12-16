@@ -26,7 +26,7 @@ The `money` section of `admin-config-get` and `admin-config-update` (`_shared/ad
 
 ### Exchange rates
 
-The read also carries `fx`: the newest stored row of `fx_daily_rates` for each voucher currency other than the dollar (MXN, CAD), to 4 decimals, with its ECB date, whatever its age (`readMoneyFx`). The read calls no rate provider and writes nothing. A currency with no stored rate says "No exchange rate stored yet. One is stored when a credit line is previewed or signed." The only writer of `fx_daily_rates` is `usdRate()` in `_shared/business/fx.ts`, run when a credit line is previewed or signed and when a reservation call is costed; there is no cron.
+The read also carries `fx`: the newest stored row of `fx_daily_rates` for each voucher currency other than the dollar (MXN, CAD), to 4 decimals, with its ECB date, whatever its age (`readMoneyFx`). The read calls no rate provider and writes nothing. A currency with no stored rate says "No exchange rate stored yet. One is stored when a credit line is previewed or signed." The only writer of `fx_daily_rates` is `usdRate()` in `_shared/business/fx.ts`, run when a credit line is previewed or signed, when a reservation call is costed, and when [Payouts](payouts.md) compares pesos owed with the dollars its Stripe account holds; there is no cron.
 
 ### The Money card
 

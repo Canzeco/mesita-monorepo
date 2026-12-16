@@ -14,7 +14,7 @@ The page (route `/partners`) reads `admin-partners-list`: every referrer, newest
 
 **Commission kept** is every commission less what was taken back. The money by state is the same read the referrer's phone shows (`commission-ledger.ts`; [The commission](commission.md)). Only this server's Stripe mode counts.
 
-The page pays nobody. The Pay button belongs to Admin's Payouts pages, which are not built; the function it will call is `payCommissions`.
+The page pays nobody. Staff pay in Admin › [Payouts](../admins/payouts.md) › Referrals, which **Pay them** opens.
 
 ## Deactivate
 

@@ -1,4 +1,4 @@
-import { PageContainer, PageHeader } from "@/components/admin-ui";
+import { Button, PageContainer, PageHeader } from "@/components/admin-ui";
 import { listPartners } from "./actions";
 import { PartnersClient } from "./PartnersClient";
 
@@ -15,6 +15,11 @@ export default async function PartnersPage() {
       <PageHeader
         title="Referrals"
         description="Everyone who shares a code: whether they can be paid, each code with its status and expiry, what was bought with it and where each commission stands. Deactivate turns a code off for good."
+        right={
+          <Button href="/payouts/referrals" tone="secondary" size="sm">
+            Pay them
+          </Button>
+        }
       />
       <PartnersClient
         initial={res.ok ? { test_mode: res.test_mode, partners: res.partners } : null}

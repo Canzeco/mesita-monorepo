@@ -246,7 +246,12 @@ function world(
   };
   const fake = fakeAdmin({ table, rpc });
   const deps: CommissionPayoutDeps = { admin: fake.client, stripe: v2, livemode, wait: () => Promise.resolve(), charges: opts.noChargesKey ? null : v1 };
-  const pay = (n: number, currency = "usd") => payCommissions(deps, { request_id: press(n), consumer_id: ANA, currency, pressed_by: ADMIN });
+  // What staff see and confirm, unless the case says another amount.
+  const owed = (currency: string) =>
+    payouts.find((p) => p.currency === currency && p.status === "sending" && !p.stripe_payout_id)?.amount_cents ??
+      ledger(livemode).find((l) => l.currency === currency)?.amount_cents ?? 0;
+  const pay = (n: number, currency = "usd", expected_cents = owed(currency)) =>
+    payCommissions(deps, { request_id: press(n), consumer_id: ANA, currency, expected_cents, pressed_by: ADMIN });
   const sentTo = () => [...intents.values()].map((i) => (i.request as { amount: { value: number; currency: string } }).amount);
   const settle = (id: string, next: Json) => void Object.assign(intents.get(id)!, next);
   return {
@@ -310,7 +315,9 @@ Deno.test("a double press sends once: the same press twice at once, the same pre
 Deno.test("a refund before the payment makes the payout smaller, even when its event has not arrived; a whole one leaves nothing to pay", async () => {
   const w = world({ commissions: [commission("a", 20_000), commission("b", 16_000)] });
   w.charges.get("ch_a")!.refunded = 10_000;
-  const res = await w.pay(1);
+  // Staff confirmed 18,000: nothing is sent until they see what it is now.
+  assertEquals([await w.pay(1), w.intents.size], [{ ok: false, code: "changed", amount_cents: 13_000 }, 0]);
+  const res = await w.pay(1, "usd", 13_000);
   assert(res.ok);
   assertEquals([res.payout.amount_cents, w.commissions[0].taken_back_cents], [5_000 + 8_000, 5_000]);
 
@@ -336,6 +343,25 @@ Deno.test("a refund after the payment comes off the next payout, and a debt larg
   const next = await w.pay(3);
   assert(next.ok);
   assertEquals([next.payout.amount_cents, next.payout.pays], [6_000 + 7_000 - 10_000, ["b", "c"]]);
+});
+
+Deno.test("an amount staff did not confirm is never sent: one more commission, a payout Stripe never confirmed, another sum", async () => {
+  const w = world({ commissions: [commission("a", 20_000)] });
+  w.earn("b", 2_000);
+  for (const seen of [10_000, 12_000, 0]) {
+    assertEquals([await w.pay(1, "usd", seen), w.intents.size, w.payouts.length], [{ ok: false, code: "changed", amount_cents: 11_000 }, 0, 0]);
+  }
+  assert((await w.pay(1, "usd", 11_000)).ok);
+  // The same press again is the same payout, whatever amount it names.
+  const again = await w.pay(1, "usd", 5);
+  assert(again.ok && again.joined);
+  assertEquals(w.sentTo(), [{ value: 11_000, currency: "usd" }]);
+  // One Stripe never confirmed is finished only as the amount it carries.
+  w.payouts[0].stripe_payout_id = null;
+  w.earn("c", 2_000);
+  assertEquals(await w.pay(2, "usd", 1_000), { ok: false, code: "changed", amount_cents: 11_000 });
+  assert((await w.pay(2, "usd", 11_000)).ok);
+  assertEquals([w.intents.size, w.payouts.length], [1, 1]);
 });
 
 Deno.test("a payout the bank returned makes its commissions payable again, and they are sent once more", async () => {

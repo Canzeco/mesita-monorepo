@@ -19,6 +19,8 @@ import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
 import { PARTNERS_PARENT } from "@/app/(app)/partners/nav";
+import { REFERRAL_PAYOUTS_PARENT } from "@/app/(app)/payouts/referrals/nav";
+import { REFUND_PAYOUTS_PARENT } from "@/app/(app)/payouts/refunds/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
@@ -55,8 +57,8 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The rail (MESITA-6255): Places · People · Configurations · System ·
-// Activity, with Account at the foot (MESITA-3261). Alerts (Global Monitor, Credits Liability) are deleted, routes and
+// The rail (MESITA-6255): Places · People · Payouts · Configurations ·
+// System · Activity, with Account at the foot (MESITA-3261). Alerts (Global Monitor, Credits Liability) are deleted, routes and
 // all — Pato, 2026-10-10: "kill the stupid alerts". Testing › Billing went
 // with them and came back the same day (MESITA-2125).
 
@@ -87,6 +89,10 @@ export const PEOPLE_NAV: NavItem[] = [
   PARTNERS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
+
+// Payouts — where staff send people money (MESITA-7133): what a code earned,
+// and the credit of a restaurant whose Commerce account ended.
+export const PAYOUTS_NAV: NavItem[] = [REFERRAL_PAYOUTS_PARENT, REFUND_PAYOUTS_PARENT];
 
 // System — the backend itself: the database, which events send a push
 // (MESITA-5728) and the rate limits (MESITA-6252).
@@ -153,6 +159,7 @@ const SIDEBAR_SECTIONS: {
 }[] = [
   { id: "places", label: "Places", items: PLACES_NAV },
   { id: "people", label: "People", items: PEOPLE_NAV },
+  { id: "payouts", label: "Payouts", items: PAYOUTS_NAV },
   { id: "configurations", label: "Configurations", items: CONFIGURATIONS_NAV },
   { id: "system", label: "System", items: SYSTEM_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
