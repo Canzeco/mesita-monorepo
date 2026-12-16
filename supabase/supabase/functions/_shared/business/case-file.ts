@@ -82,7 +82,8 @@ const EN = {
   sameText: "The guarantor signed the same text as the owner, below.",
   text: "The text they signed",
   textNone: "The text is not stored.",
-  dispute: "dispute",
+  disputes: { watch: "the bank is asking", open: "dispute open", won: "dispute won", lost: "dispute lost", closed: "dispute closed" },
+  roles: { owner: "Owner", superadmin: "Mesita staff" },
   refunded: "refunded",
   statuses: { payment_due: "Payment due", in_collection: "In collection", clearing: "Payment clearing", settled: "Settled" } as Record<string, string>,
   paid: {
@@ -162,7 +163,8 @@ const ES: Words = {
   sameText: "Firmó el mismo texto que el dueño, abajo.",
   text: "El texto que firmaron",
   textNone: "El texto no está guardado.",
-  dispute: "disputa",
+  disputes: { watch: "el banco está preguntando", open: "disputa abierta", won: "disputa ganada", lost: "disputa perdida", closed: "disputa cerrada" },
+  roles: { owner: "Dueño", superadmin: "Personal de Mesita" },
   refunded: "reembolsado",
   statuses: { payment_due: "Pago pendiente", in_collection: "En cobranza", clearing: "Pago en camino", settled: "Pagada" },
   paid: {
@@ -243,7 +245,7 @@ export function caseFile(data: Row, lang: CaseFileLang): { filename: string; htm
   const payments = rows(data.payments).map((p) => {
     const more = [
       Number(p.refunded_cents ?? 0) > 0 && p.status !== "refunded" ? `${cash(p.refunded_cents)} ${escapeHtml(w.refunded)}` : "",
-      p.dispute_status ? `${escapeHtml(w.dispute)}: ${text(p.dispute_status)}` : "",
+      p.dispute_status ? text(w.disputes[p.dispute_status as keyof typeof w.disputes] ?? p.dispute_status) : "",
     ].filter(Boolean);
     const by = p.paid_by === "transfer" ? w.transfer : p.paid_by === "guarantor" ? w.guarantorWord : w.owner;
     const landed = p.paid_at ? `, ${when(p.paid_at)}` : "";
@@ -298,7 +300,7 @@ export function caseFile(data: Row, lang: CaseFileLang): { filename: string; htm
     section(w.payments, payments.length ? list([w.started, w.by, w.result, w.total], payments, 3) : say(w.paymentsNone)) +
     section(w.notices, ...(notices.length ? [say(w.noticesNote, true), list([w.on, w.to, w.how, w.by, w.note], notices)] : [say(w.noticesNone)])) +
     section(w.collection, collection.length ? list([w.on, w.result, w.by, w.note], collection) : say(w.collectionNone)) +
-    section(w.ownerSigned, contract ? pairs([[w.email, text(contract.email)], [w.signedAs, text(contract.role)], ...evidence(contract)]) : say(w.contractNone)) +
+    section(w.ownerSigned, contract ? pairs([[w.email, text(contract.email)], [w.signedAs, text(w.roles[contract.role as keyof typeof w.roles] ?? contract.role)], ...evidence(contract)]) : say(w.contractNone)) +
     section(
       w.guarantorSigned,
       ...(guarantor

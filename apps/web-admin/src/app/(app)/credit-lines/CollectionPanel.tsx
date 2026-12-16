@@ -159,7 +159,7 @@ function Log({ title, empty, rows }: { title: string; empty: string; rows: { at:
 const ASK: Record<Asking, { title: (place: string) => string; body: string; confirm: string }> = {
   send: {
     title: (p) => `Send ${p}'s debt to collection?`,
-    body: "Mesita sends nothing: give the agency the case file yourself. The owner and the guarantor can still pay here.",
+    body: "Mesita sends nothing: give the agency the case file yourself. The debt can still be paid in Mesita.",
     confirm: "Send to collection",
   },
   take_back: { title: (p) => `Take ${p}'s debt back from collection?`, body: "Its payment is due again. Tell the agency yourself.", confirm: "Take it back" },
