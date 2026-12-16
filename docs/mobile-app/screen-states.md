@@ -61,7 +61,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 - **Delete account** shows, before the guest confirms, the credits held at each place (one line per currency, never added across currencies) and the server's statement of what happens to them. It is busy while the request runs; a refusal shows "Your account wasn't deleted" with the server's message, or "No connection." offline. A guest Mesita still has to pay for locked credit is asked once more, with the amount, before the account closes.
 - **Instagram.** Tapping the code copies it. "Send my code" marks the code sent only after the link opens. Remove is busy while it runs.
 - **Phone number.** After a right code, a failed profile re-read says so and offers Try again. The dial code starts at the saved number's country.
-- **Payment methods.** A card row holds two sibling controls, Open and Make default, so a screen reader reaches the radio.
+- **Payment methods.** White, two boxes of rows (MESITA-7139): saved cards with Add card last, then Apple Pay and Google Pay, always both; the one this phone cannot use says why. A card row holds two sibling controls, its radio and Remove, so a screen reader reaches each. Add card needs the live publishable Stripe key: without it the server answers `payments_unavailable` and the page shows only that line and Retry.
 - **Plan.** The perk line reads the server's `cap`, never fixed numbers.
 - **Tickets** follows a new `?tab` link while open; a missing visit or saved card shows an empty state with the way back.
 - Block, Report and the Social feed: [Social](../social/README.md).

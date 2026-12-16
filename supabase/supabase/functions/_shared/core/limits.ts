@@ -27,13 +27,16 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "./auth.ts";
 import { json } from "./http.ts";
 
-type LimitInfo = {
+export type LimitInfo = {
   /** What one take is, in the console's words. */
   counts: string;
   /** What the subject is: whose count it is. Never the window: the window
    *  is the row's (app_limits.window_seconds, Pato's to edit) and the
    *  console says it beside the number (MESITA-5896). */
   per: string;
+  /** Set only when the count is not a rolling window: what the console says
+   *  in the window's place (MESITA-7158). */
+  window?: string;
 };
 
 /** Every limit that exists. A name that is not here is not a limit. */
@@ -52,6 +55,9 @@ export const LIMITS = {
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
   reservation_creates_per_guest_day: { counts: "Reservations made", per: "guest" },
+  // Never taken with limit_take: the tickets of the month are the count
+  // (_shared/reservations/reservation-cap.ts).
+  reservations_per_guest_month: { counts: "Reservation requests", per: "guest", window: "calendar month" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

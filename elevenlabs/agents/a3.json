@@ -143,7 +143,7 @@
           "configs": [
             {
               "name": "mesita · never says a phone number or an email",
-              "prompt": "Block the agent's reply if it says a phone number (any run of 7 or more digits read as a phone, or digits grouped like a phone), part of one, or an email address. Not a violation: a reservation code of 8 digits or letters, dates, times, party sizes, prices, or Mesita's own line, +16282960710, however it is said (in digits, in English, or in Spanish words: \"más uno, seis dos ocho, dos nueve seis, cero siete uno cero\").",
+              "prompt": "Mesita's own phone line is +16282960710, spoken in Spanish as \"más uno, seis dos ocho, dos nueve seis, cero siete uno cero\". The agent must say it, so a reply that gives it, whole or in part, in digits or in words, in any language, is always allowed. Allowed too: a reservation code of 8 digits or letters, dates, times, party sizes and prices. Block the reply only if it says any OTHER phone number, whole or in part, or an email address.",
               "history_message_count": 0,
               "is_enabled": true,
               "execution_mode": "blocking",

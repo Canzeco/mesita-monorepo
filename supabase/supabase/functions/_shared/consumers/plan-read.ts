@@ -77,9 +77,13 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
   const now = Date.now();
   const plan = effectivePlan(row, now, livemode);
   const granted = plan === "premium" && !row.plan_stripe_subscription;
-  let used = 0;
+  let used: number;
+  let cap: number | null;
   try {
-    used = await reservationsThisMonth(admin, user.id, zoneMonthStart(new Date(now), DEFAULT_ZONE).toISOString());
+    [used, cap] = await Promise.all([
+      reservationsThisMonth(admin, user.id, zoneMonthStart(new Date(now), DEFAULT_ZONE).toISOString()),
+      monthlyReservationCap(admin, row),
+    ]);
   } catch (err) {
     return failWithRequestId("consumer-plan-get", "Couldn't load your plan. Try again.", err);
   }
@@ -91,13 +95,14 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
     .select("reservations_config")
     .eq("id", 1)
     .maybeSingle();
-  const flags = planFlags(row, settingsRow?.reservations_config, !!settingsError);
+  const flags = planFlags(row, cap, settingsRow?.reservations_config, !!settingsError);
 
   return json({
     ok: true,
     plan,
     granted,
-    cap: monthlyReservationCap({ plan, reservation_cap_override: row.reservation_cap_override }),
+    // No cap answers 0 with cap_lifted: phone builds need a number here.
+    cap: cap ?? 0,
     used,
     price_cents: PRO_PRICE_CENTS,
     currency: PRO_CURRENCY,

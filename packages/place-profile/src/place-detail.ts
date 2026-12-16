@@ -118,10 +118,8 @@ export type PlaceDetail = {
   /** Reserve: the Reservations switch on AND a number to call (MESITA-3622). */
   reservations_enabled?: boolean;
   /** May this viewer buy an Upgrade here (MESITA-5694)? The server's
-   *  answer: true while nobody owns the place, then for its owner alone.
-   *  False hides the Upgrade tile and the Upgrade page says the owner
-   *  manages the plan (MESITA-5730). Absent (an older EF, a Google-only
-   *  card) is open, as before. */
+   *  answer, true for every viewer (MESITA-6931). It never hides the
+   *  Upgrade tile (MESITA-7144). */
   can_upgrade?: boolean;
   /** Does this place take bids (MESITA-6568)? The server's answer: true only
    *  with the `bids` flag on and the place taking bids (place_settings.bids).

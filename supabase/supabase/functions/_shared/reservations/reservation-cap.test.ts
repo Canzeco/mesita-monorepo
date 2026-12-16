@@ -1,39 +1,53 @@
 // Run: deno test --allow-read supabase/functions/_shared/reservations/reservation-cap.test.ts
 //
-// The monthly reservation cap. The web guest app typed its own copy of these
-// numbers and was pinned here; it was deleted (MESITA-6289), and the phone
-// app reads the cap from the server (view.cap), so only the lookup is pinned.
+// The monthly reservation cap: it gates every reservation a guest makes, and
+// each one is a paid call. The number is app_limits' (MESITA-7158); what
+// counts against it is pinned in reservation_insert_capped.test.sql.
 
-import { assert, assertEquals } from "jsr:@std/assert@1";
-import {
-  monthlyReservationCap,
-  readCapOverride,
-  RESERVATION_CAP_BY_PLAN,
-  RESERVATION_CAP_OVERRIDE_MAX,
-} from "./reservation-cap.ts";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { fakeAdmin } from "../testing/fake-admin.ts";
+import { monthlyReservationCap, readCapOverride, RESERVATION_CAP_OVERRIDE_MAX } from "./reservation-cap.ts";
+import { readCreateInput } from "./reservation-book-input.ts";
 
-// ── The cap lookup (MESITA-2555): it gates every reservation a guest makes. ──
+const limits = (row: { max: number; enabled: boolean } | null) =>
+  fakeAdmin({ table: (op) => ({ data: op.table === "app_limits" && op.filters.key === "reservations_per_guest_month" ? row : null }) }).client;
 
-Deno.test("the cap is the plan's: Free 10, Pro (stored 'premium') 10, anything else Free", () => {
-  assertEquals(monthlyReservationCap({ plan: "free" }), 10);
-  assertEquals(monthlyReservationCap({ plan: "premium" }), 10);
-  assertEquals(monthlyReservationCap({ plan: "pro" }), 10);
-  assertEquals(monthlyReservationCap({}), 10);
-  assertEquals(monthlyReservationCap(null), RESERVATION_CAP_BY_PLAN.free);
-  assert(RESERVATION_CAP_BY_PLAN.premium >= RESERVATION_CAP_BY_PLAN.free, "Pro never allows fewer than Free");
+Deno.test("the cap is the number on Admin › System › Limits; off or no row is no cap", async () => {
+  assertEquals(await monthlyReservationCap(limits({ max: 10, enabled: true }), {}), 10);
+  assertEquals(await monthlyReservationCap(limits({ max: 25, enabled: true }), null), 25);
+  assertEquals(await monthlyReservationCap(limits({ max: 10, enabled: false }), {}), null);
+  assertEquals(await monthlyReservationCap(limits(null), {}), null);
 });
 
-Deno.test("an operator's override wins over the plan, both ways, and 0 blocks", () => {
-  assertEquals(monthlyReservationCap({ plan: "free", reservation_cap_override: 50 }), 50);
-  assertEquals(monthlyReservationCap({ plan: "premium", reservation_cap_override: 2 }), 2);
-  assertEquals(monthlyReservationCap({ plan: "premium", reservation_cap_override: 0 }), 0);
-  assertEquals(monthlyReservationCap({ plan: "premium", reservation_cap_override: null }), 10);
+Deno.test("an operator's override wins both ways, and 0 blocks", async () => {
+  const admin = limits({ max: 10, enabled: true });
+  assertEquals(await monthlyReservationCap(admin, { reservation_cap_override: 50 }), 50);
+  assertEquals(await monthlyReservationCap(admin, { reservation_cap_override: 0 }), 0);
+  assertEquals(await monthlyReservationCap(admin, { reservation_cap_override: null }), 10);
 });
 
-Deno.test("a malformed override is ignored, never a bigger cap", () => {
+Deno.test("a malformed override is ignored, never a bigger cap", async () => {
   for (const bad of [-1, 1001, 2.5, "50", Number.NaN, Infinity]) {
-    assertEquals(monthlyReservationCap({ plan: "free", reservation_cap_override: bad }), 10);
+    assertEquals(await monthlyReservationCap(limits({ max: 10, enabled: true }), { reservation_cap_override: bad }), 10);
     assertEquals(readCapOverride(bad), null);
   }
   assertEquals(readCapOverride(RESERVATION_CAP_OVERRIDE_MAX), RESERVATION_CAP_OVERRIDE_MAX);
+});
+
+Deno.test("a number that cannot be read throws: no paid call past an unread cap", async () => {
+  const { client } = fakeAdmin({ table: () => ({ error: { message: "boom" } }) });
+  await assertRejects(() => monthlyReservationCap(client, {}));
+});
+
+// A call to the guest is paid too: only an older build that asks for one gets
+// it (MESITA-7158).
+Deno.test("a booking with no phone and no choice is app only; an older build's call still counts", () => {
+  const read = (over: Record<string, unknown>) => {
+    const r = readCreateInput({ project_id: "p", reserved_at: new Date(Date.now() + 86_400_000).toISOString(), party_size: 2, ...over });
+    if (r instanceof Response) throw new Error(`refused ${r.status}`);
+    return [r.guestNotify, r.confirmNotify, r.callbackPhone];
+  };
+  assertEquals(read({}), ["app", "app", undefined]);
+  assertEquals(read({ consumer_notify: "call", confirm_notify: "call" }), ["call", "call", undefined]);
+  assertEquals(read({ consumer_notify: "call", confirm_notify: "call", consumer_phone: "" }), ["app", "app", null]);
 });

@@ -31,6 +31,8 @@ export type PremierPurchase = {
 export type PremierView = {
   /** 0 Free, 1 Premier (2: old Max days). */
   level: number;
+  /** The place has an owner; never who. */
+  claimed: boolean;
   /** The running plan's end, carried through days queued right behind it. */
   until: string | null;
   pack: PremierPack | null;
@@ -73,6 +75,7 @@ export async function readPremier(client: SupabaseClient, placeId: string, sessi
   const status = STATUSES.find((s) => s === bought?.status);
   return {
     level: typeof res.level === "number" ? res.level : 0,
+    claimed: res.owner === "other",
     until: runningEnd(res.refill, Date.now()),
     pack,
     noRefund: sentenceOf(res.no_refund),

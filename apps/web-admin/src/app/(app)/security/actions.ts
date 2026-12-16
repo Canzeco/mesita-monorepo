@@ -18,6 +18,9 @@ export type AdminLimit = {
   name: string;
   max: number | null;
   window_seconds: number | null;
+  /** The window in words when it is not a rolling one ("calendar month",
+   *  MESITA-7158); absent from a server that does not send it yet. */
+  window?: string | null;
   enabled: boolean | null;
   updated_at: string | null;
   ceiling: number;

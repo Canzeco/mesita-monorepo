@@ -18,6 +18,7 @@ import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-c
 import {
   currentPlan,
   getBoost,
+  isAlreadyUpgraded,
   packPrice,
   placeNoRefund,
   planDate,
@@ -80,6 +81,8 @@ export function UpgradeScreen({
   const confirming = session !== null && failedSession !== session;
   const [starting, setStarting] = useState<TierRank | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  /** "Buy one more year" on the already-upgraded state: the plans again. */
+  const [more, setMore] = useState(false);
   const settledRef = useRef(onSettled);
   useEffect(() => {
     settledRef.current = onSettled;
@@ -145,6 +148,23 @@ export function UpgradeScreen({
   // server: say so plainly, never that the owner manages it.
   if (!canUpgrade) {
     return <Notice title={t("upgrade.unknownTitle")} line={t("upgrade.unknownLine")} action={t("upgrade.tryAgain")} onAction={() => void Promise.all([place.refetch(), boost.refetch()])} />;
+  }
+
+  // ALREADY UPGRADED (Pato, MESITA-7144): a claimed place with Premier running
+  // says so, short. One more year, where the server sells it, stays a link
+  // away. A payment being confirmed, or its error, keeps the full page.
+  if (data && isAlreadyUpgraded(data) && !more && !confirming && !startError) {
+    const ends = currentPlan(data)?.ends_at;
+    const until = ends ? `${t("upgrade.statusUntil", { plan: suitePlanName(data.level), date: planDate(ends, locale) })} ` : "";
+    const sells = data.signed_in && SOLD_TIERS.some((tier) => data.packs.some((p) => p.tier === tier && p.available));
+    return (
+      <Notice
+        title={t("upgrade.alreadyTitle")}
+        line={`${until}${t("upgrade.alreadyLine")}`}
+        action={sells ? t("upgrade.oneMoreYear") : undefined}
+        onAction={() => setMore(true)}
+      />
+    );
   }
 
   const start = async (tier: TierRank) => {

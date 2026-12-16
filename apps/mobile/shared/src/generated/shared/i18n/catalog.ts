@@ -49,10 +49,7 @@ export type PlaceProfileCatalogKey =
   | "offOffers"
   | "prepayPaused"
   | "createFailedTitle"
-  | "soonLead"
-  | "soonWhere"
-  | "soonMenu"
-  | "soonComing"
+  | "smartMenu"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -204,10 +201,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     offOffers: "This place has no offers right now.",
     prepayPaused: "Prepay is paused for a moment. Try again soon.",
     createFailedTitle: "Couldn't create this profile",
-    soonLead: "Order and pay from your phone.",
-    soonWhere: "At your table or for takeaway.",
-    soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
-    soonComing: "Coming soon",
+    smartMenu: "Order and pay from your phone, at your table or for takeaway. See photos and videos of every dish, and ask AI about ingredients, calories and more. Coming soon.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
@@ -350,10 +344,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     offOffers: "Este lugar no tiene ofertas por ahora.",
     prepayPaused: "Prepay está en pausa por un momento. Inténtalo de nuevo pronto.",
     createFailedTitle: "No se pudo crear este perfil",
-    soonLead: "Ordena y paga desde tu teléfono.",
-    soonWhere: "En tu mesa o para llevar.",
-    soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
-    soonComing: "Muy pronto",
+    smartMenu: "Ordena y paga desde tu teléfono, en tu mesa o para llevar. Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más. Muy pronto.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
@@ -496,10 +487,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     offOffers: "Este lugar não tem ofertas no momento.",
     prepayPaused: "Prepay está pausado por um momento. Tente de novo em breve.",
     createFailedTitle: "Não foi possível criar este perfil",
-    soonLead: "Peça e pague pelo celular.",
-    soonWhere: "Na sua mesa ou para viagem.",
-    soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
-    soonComing: "Em breve",
+    smartMenu: "Peça e pague pelo celular, na sua mesa ou para viagem. Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais. Em breve.",
     creditsHowTitle: "Como funcionam os créditos",
     creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
     prepayHowTitle: "Como funciona o Prepay",
