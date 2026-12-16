@@ -15,7 +15,7 @@ import { slotClock } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 
 import { rescheduleChanges, updateReservation } from "../api";
 import { Box } from "../components/box";
