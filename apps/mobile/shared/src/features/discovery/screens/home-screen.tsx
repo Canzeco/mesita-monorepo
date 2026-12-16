@@ -22,15 +22,11 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
+import { openAddPlace, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
-import {
-  GenerateSheet,
-  type GenerateTarget,
-} from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
 import { HomeBanner } from "../components/add-place-row";
@@ -109,7 +105,6 @@ export function HomeScreen(nav: Nav) {
   const saved = useSaved();
   const toggle = useToggleSaved();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
-  const [generate, setGenerate] = useState<GenerateTarget | null>(null);
   const share = useSharePlace();
 
   const state = (): HomeState => {
@@ -137,11 +132,6 @@ export function HomeScreen(nav: Nav) {
           if (drop) toggle.mutate({ place: drop, on: false });
           setDrop(null);
         }}
-      />
-      <GenerateSheet
-        target={generate}
-        onClose={() => setGenerate(null)}
-        onOpen={nav.onOpenPlace}
       />
       <HomeView
         {...nav}
@@ -179,7 +169,7 @@ export function HomeScreen(nav: Nav) {
         onShare={(place) => void share(place)}
         onGenerate={(place) =>
           place.googleId
-            ? setGenerate({
+            ? openAddPlace({
                 gid: place.googleId,
                 name: place.name,
                 address: null,

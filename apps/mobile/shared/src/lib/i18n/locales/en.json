@@ -497,7 +497,7 @@
     "factBought": "What it bought",
     "factPaid": "The place paid",
     "factCode": "Your code",
-    "factTakenBack": "Taken back by a refund",
+    "factTakenBack": "A refund took",
     "factYours": "You earn",
     "eventPaid": "A place paid with your code",
     "eventVoid": "The payment was refunded",
@@ -568,8 +568,6 @@
     },
     "social": {
       "unavailable": "Social is not available.",
-      "blockTitle": "Block this person?",
-      "blockLine": "They disappear from your feed.",
       "moreFailed": "Couldn't load more — try again",
       "reportNeedNote": "Tell us what's wrong",
       "reportNote": "Anything to add? (optional)",
@@ -597,8 +595,7 @@
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
-      },
-      "blockFailed": "Couldn't block this person"
+      }
     },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
@@ -1978,6 +1975,21 @@
     }
   },
   "create": {
+    "next": "Continue",
+    "addFree": "Add to Mesita",
+    "pay": "Pay {{price}}",
+    "total": "Total",
+    "reviews": "{{n}} Google reviews",
+    "plan": {
+      "0": {
+        "title": "Add",
+        "line": "An AI builds its profile and every guest can find it"
+      },
+      "1": {
+        "title": "Add with Premier",
+        "line": "Its profile, and a year showing up higher"
+      }
+    },
     "aiPill": "Built by AI",
     "title": "Add a place",
     "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.",

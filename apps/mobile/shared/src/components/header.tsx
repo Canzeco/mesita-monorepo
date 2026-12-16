@@ -41,7 +41,8 @@ export function HeaderButton({
   );
 }
 
-/** One header: back (or a spacer), the title, the right slot. */
+/** One header: back (or a spacer), the title, the right slot. A page that
+ *  says its own name (a person's) has an empty title, and no hairline. */
 export function Header({
   title,
   onBack,
@@ -54,7 +55,7 @@ export function Header({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + space.sm }, styles.rule]}>
+    <View style={[styles.header, { paddingTop: insets.top + space.sm }, title ? styles.rule : null]}>
       <View style={styles.side}>
         {onBack ? <HeaderButton icon="chevron-left" label="Back" onPress={onBack} /> : <View style={styles.spacer} />}
       </View>

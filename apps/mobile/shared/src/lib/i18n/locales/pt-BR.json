@@ -570,8 +570,6 @@
     },
     "social": {
       "unavailable": "O Social não está disponível.",
-      "blockTitle": "Bloquear esta pessoa?",
-      "blockLine": "Ela some do seu feed.",
       "moreFailed": "Não foi possível carregar mais; tente novamente",
       "reportNeedNote": "Conte o que está errado",
       "reportNote": "Algo a acrescentar? (opcional)",
@@ -599,8 +597,7 @@
       "row": {
         "saved": "<who>{{who}}</who> curtiu <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viu <place>{{place}}</place>"
-      },
-      "blockFailed": "Não foi possível bloquear esta pessoa"
+      }
     },
     "addPlace": {
       "aiBuilds": "Adicione e uma IA monta o perfil",
@@ -1989,6 +1986,21 @@
     }
   },
   "create": {
+    "next": "Continuar",
+    "addFree": "Adicionar à Mesita",
+    "pay": "Pay {{price}}",
+    "total": "Total",
+    "reviews": "{{n}} avaliações do Google",
+    "plan": {
+      "0": {
+        "title": "Adicionar",
+        "line": "Uma IA cria o perfil e todos encontram"
+      },
+      "1": {
+        "title": "Adicionar com Premier",
+        "line": "O perfil, e um ano aparecendo mais acima"
+      }
+    },
     "aiPill": "Feito com IA",
     "title": "Adicione um lugar",
     "lede": "Digite o nome. Uma IA procura em toda a web e monta o perfil para você, em segundos.",
