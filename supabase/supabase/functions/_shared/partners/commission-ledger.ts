@@ -48,7 +48,7 @@ export type CommissionTotals = {
 };
 
 /** A payout as the person and staff read it. */
-export type ReferralPayout = {
+type ReferralPayout = {
   id: string;
   created_at: string;
   amount_cents: number;
@@ -92,7 +92,7 @@ type Payout = Pick<
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 /** Folds the reads into the book. Pure. */
-export function foldBook(
+function foldBook(
   partners: ReadonlyArray<{ id: string; consumer_id: string | null }>,
   rows: Standing[],
   ledger: LedgerRow[],

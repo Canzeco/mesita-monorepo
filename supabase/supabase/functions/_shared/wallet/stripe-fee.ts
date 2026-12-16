@@ -52,7 +52,7 @@ export type StoredStripeFee = { cents: number; currency: string; payer: StripeFe
 
 /** How long the fee's Stripe reads may take together when the caller gives
  *  no signal of its own: the fee is a side line, never worth a slow answer. */
-export const STRIPE_FEE_READ_MS = 4_000;
+const STRIPE_FEE_READ_MS = 4_000;
 
 /** Stripe's fee from an expanded balance transaction: the sum of every fee
  *  line that is not Mesita's application fee, in the ledger's hundredths.

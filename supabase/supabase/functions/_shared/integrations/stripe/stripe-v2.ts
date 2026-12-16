@@ -7,7 +7,7 @@ import { StripeError } from "./stripe.ts";
 
 /** The version every v2 call names. Recipient bank accounts and payout
  *  intents as read here exist from 2026-10-28.endive on. */
-export const STRIPE_V2_VERSION = "2026-11-18.endive";
+const STRIPE_V2_VERSION = "2026-11-18.endive";
 
 /** GET sends `params` in the address (arrays as include[0]=…), POST as JSON.
  *  `context`: the recipient (acct_...) whose objects the call reads. */

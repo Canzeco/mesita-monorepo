@@ -327,7 +327,7 @@ export function cancelGate(state: string, reservedAt: string, nowMs: number): Ca
 
 /** The line an agent says on a refused cancel (MESITA-5945), never the raw
  *  error: a2 and a3 read it from the 409's `say`. */
-export const REFUSED_SAY: Record<"final" | "passed", string> = {
+const REFUSED_SAY: Record<"final" | "passed", string> = {
   final: "Esa reservación ya terminó, así que no hay nada que cancelar.",
   passed: "La hora de esa reservación ya pasó, así que ya no se puede cancelar.",
 };

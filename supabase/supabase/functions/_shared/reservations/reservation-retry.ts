@@ -44,7 +44,7 @@
 import { DAY_KEYS, isOpenAt, localClock, toMinutes, type WeeklyHours } from "../core/local-time.ts";
 
 /** The protocol's numbers this module reads (RetryConfig has them all). */
-export type RetryTiming = { betweenMinutes: number; afterOpeningMinutes: number };
+type RetryTiming = { betweenMinutes: number; afterOpeningMinutes: number };
 
 /**
  * Minutes from `at` until the place's next opening, scanning up to a week

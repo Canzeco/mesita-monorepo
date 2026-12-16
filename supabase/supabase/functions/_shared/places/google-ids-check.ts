@@ -17,7 +17,7 @@ const PARALLEL = 5;
 /** Stop starting work here; the rest waits for tomorrow. */
 const BUDGET_MS = 45_000;
 
-export type GoogleIdsReport = { due: number; confirmed: number; repaired: number; waiting: number; failed: number };
+type GoogleIdsReport = { due: number; confirmed: number; repaired: number; waiting: number; failed: number };
 
 export async function runGoogleIdsCheck(admin: SupabaseClient, apiKey: string, via: string, startMs = Date.now()): Promise<GoogleIdsReport> {
   const { data, error } = await admin.rpc("place_google_ids_due", {

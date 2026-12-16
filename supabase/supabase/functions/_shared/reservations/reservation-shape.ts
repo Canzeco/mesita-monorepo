@@ -144,7 +144,7 @@ export type ReservationAttempt = {
   earlier_round?: boolean;
 };
 
-export type ReservationDoc = {
+type ReservationDoc = {
   id: string;
   created_at: string;
   updated_at: string;

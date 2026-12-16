@@ -93,7 +93,7 @@ type PartnerCodeRow = {
 
 /** What the partner reads about their code. ended_at is when a code that
  *  does not work stopped working (its deactivation or its expiry). */
-export type PartnerCodeView = {
+type PartnerCodeView = {
   code: string;
   status: PartnerCodeStatus;
   created_at: string;
@@ -312,7 +312,7 @@ async function readPlaceNames(
 }
 
 /** Folds the commissions and their purchases into the list. Pure. */
-export function foldPurchases(
+function foldPurchases(
   rows: CommissionRow[],
   premier: Map<string, PremierPurchaseRow>,
   creations: Map<string, PlaceCreationRow>,
@@ -348,7 +348,7 @@ export function foldPurchases(
   });
 }
 
-export type PartnerReadDeps = {
+type PartnerReadDeps = {
   admin: SupabaseClient;
   /** The Stripe mode the buyers pay in: commissions, bank account and
    *  payouts of the other mode are not read. */

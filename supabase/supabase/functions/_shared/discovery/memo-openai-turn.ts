@@ -17,7 +17,7 @@ export const VISITOR_CHAR_BUDGET = 24_000;
 /** Fuse on a single turn so one paste cannot eat the whole budget. */
 export const TURN_CONTENT_MAX = 32_000;
 
-export type ChatTurn = { role: "user" | "assistant"; content: string };
+type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export function sanitizeChatHistory(raw: unknown, budget = CONTEXT_CHAR_BUDGET): ChatTurn[] {
   if (!Array.isArray(raw)) return [];
@@ -70,7 +70,7 @@ export type ChatToolSpec = { name: string; description: string; parameters: Reco
 /** Rounds of tools one turn may ask for; the call after them must answer. */
 export const TOOL_ROUNDS_MAX = 5;
 /** Tool calls one turn may run, across its rounds. */
-export const TOOL_CALLS_MAX = 12;
+const TOOL_CALLS_MAX = 12;
 /** The whole turn: past this the model is cut off. Under the app's own wait
  *  for an answer (apps/mobile lib/edge.ts SLOW_MS, 30 s). */
 const TURN_TIMEOUT_MS = 25_000;

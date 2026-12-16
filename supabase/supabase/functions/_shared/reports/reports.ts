@@ -23,7 +23,7 @@ const HOURLY_CAP = 20;
 /** Who sent it. A guest is `consumer_id`; someone who works the place, `member_id`. */
 type ReportSender = { sender: "guest"; consumer_id: string } | { sender: "business"; member_id: string };
 
-export type NewReport = ReportSender & {
+type NewReport = ReportSender & {
   category: ReportCategory;
   place_id?: string | null;
   reported_id?: string | null;

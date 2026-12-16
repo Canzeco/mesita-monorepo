@@ -132,7 +132,7 @@ export type PartnerCodeRefusal = "not_found" | "expired" | "own_code";
 type PartnerCodesOff = "partner_codes_off";
 
 /** The sentences the screens print, in the guest's language. */
-export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff | "limit", { en: string; es: string }> = {
+const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff | "limit", { en: string; es: string }> = {
   not_found: { en: "This code doesn't exist", es: "Este código no existe" },
   expired: { en: "This code has expired", es: "Este código ya expiró" },
   own_code: { en: "You can't use your own code", es: "No puedes usar tu propio código" },

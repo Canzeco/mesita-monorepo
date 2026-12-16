@@ -20,7 +20,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { LimitKey } from "../core/limits.ts";
 
-export const MONTHLY_LIMIT_KEY = "reservations_per_guest_month" as const satisfies LimitKey;
+const MONTHLY_LIMIT_KEY = "reservations_per_guest_month" as const satisfies LimitKey;
 
 /** The operator override's range; the database CHECK holds the same. */
 export const RESERVATION_CAP_OVERRIDE_MAX = 1000;

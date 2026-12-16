@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readRefunds, type RefundFacts, refundSent } from "../refunds/refund.ts";
 import type { Balance } from "./wallet.ts";
 
-export type LockedCredit = {
+type LockedCredit = {
   place_id: string;
   currency: string;
   amount_cents: number;

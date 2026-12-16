@@ -25,7 +25,7 @@ import { readRefunds, type RefundFacts, refundState } from "../refunds/refund.ts
 import { personName, readAllPages } from "./people.ts";
 
 export type PayoutsPage = "refunds" | "referrals";
-export const PAGE_KIND: Record<PayoutsPage, PayoutKind> = { refunds: "refund", referrals: "referral" };
+const PAGE_KIND: Record<PayoutsPage, PayoutKind> = { refunds: "refund", referrals: "referral" };
 
 export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
@@ -70,7 +70,7 @@ function bankWait(changedAt: string | null | undefined, days: number | null, now
 
 // ── Refunds ────────────────────────────────────────────────────────────────
 
-export type RefundReads = {
+type RefundReads = {
   refunds: RefundFacts[];
   people: Map<string, Person>;
   accounts: Map<string, { number: number; place_name: string }>;
@@ -138,7 +138,7 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
 
 // ── Referrals ──────────────────────────────────────────────────────────────
 
-export type ReferrerRow = { id: string; consumer_id: string | null; person: Person | null };
+type ReferrerRow = { id: string; consumer_id: string | null; person: Person | null };
 
 /** Every person's money, one row per person, currency and section, and one
  *  per payout sent. Pure. */
@@ -216,7 +216,7 @@ export function referralRows(partners: ReadonlyArray<ReferrerRow>, reads: Referr
 
 // ── The money at the top ───────────────────────────────────────────────────
 
-export type ReadyTotal = { currency: string; people: number; cents: number };
+type ReadyTotal = { currency: string; people: number; cents: number };
 
 /** What is ready, per currency. Pure. */
 export function readyTotals(rows: PayoutListRow[]): ReadyTotal[] {
@@ -226,7 +226,7 @@ export function readyTotals(rows: PayoutListRow[]): ReadyTotal[] {
 }
 
 /** Pesos (or another currency) per dollar, with its day, or null when unknown. */
-export type RateOf = (currency: string) => Promise<{ rate: string; rate_date: string } | null>;
+type RateOf = (currency: string) => Promise<{ rate: string; rate_date: string } | null>;
 
 /** The dollars everything ready needs. A Stripe financial account holds
  *  dollars only, so money owed in pesos is counted at the day's ECB rate:

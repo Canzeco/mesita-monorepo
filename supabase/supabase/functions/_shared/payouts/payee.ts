@@ -99,7 +99,7 @@ type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
 
 /** Whether Stripe's Account says this person may be paid in their bank. Pure. */
-export function canReceive(account: Json): boolean {
+function canReceive(account: Json): boolean {
   const caps = obj(obj(obj(account.configuration).recipient).capabilities);
   return obj(obj(caps.bank_accounts).local).status === "active";
 }
@@ -107,7 +107,7 @@ export function canReceive(account: Json): boolean {
 /** The bank account to pay: the person's own choice on Stripe's form (their
  *  default for pesos) when it can be paid, else the newest that can. Null when
  *  none can. Pure. */
-export function usableBank(account: Json, methods: Json[]): string | null {
+function usableBank(account: Json, methods: Json[]): string | null {
   const usable = methods.filter((m) => {
     const bank = obj(m.bank_account);
     const currencies = bank.supported_currencies;
@@ -158,12 +158,12 @@ export async function refreshPayee(deps: PayoutDeps, payee: PayeeRow): Promise<{
 // ── The bank form ──────────────────────────────────────────────────────────
 
 /** How long a second tap waits for the first one's Stripe call to finish. */
-export const STRIPE_BUSY_WAIT_MS = 1500;
+const STRIPE_BUSY_WAIT_MS = 1500;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The body of Stripe's recipient create. The person gives their legal name
  *  and bank account on Stripe's form; Mesita sends only an email. Pure. */
-export function recipientParams(payeeId: string, email: string): Json {
+function recipientParams(payeeId: string, email: string): Json {
   return {
     contact_email: email,
     display_name: `Mesita guest ${payeeId.slice(0, 8)}`,

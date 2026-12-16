@@ -13,7 +13,7 @@ import type { PayeeRow } from "../payouts/payee.ts";
 import { type PayoutRow, payoutState } from "../payouts/payout.ts";
 import type { TicketStatusKey } from "../tickets/catalog.ts";
 
-export type RefundState = TicketStatusKey<"refund">;
+type RefundState = TicketStatusKey<"refund">;
 
 /** One row of commerce_refund_facts. */
 export type RefundFacts = {
@@ -68,7 +68,7 @@ export function refundSent(r: Pick<RefundFacts, "payout">): boolean {
   return r.payout?.status === "sending" || r.payout?.status === "posted";
 }
 
-export type RefundQuery = { livemode: boolean; consumerId?: string; refundId?: string; limit?: number; offset?: number };
+type RefundQuery = { livemode: boolean; consumerId?: string; refundId?: string; limit?: number; offset?: number };
 
 /** The refunds above zero, newest end first: a guest's own (`consumerId`), one
  *  (`refundId`), or every one for staff, at most 1000 a page. Throws on a
@@ -86,7 +86,7 @@ export async function readRefunds(admin: SupabaseClient, q: RefundQuery): Promis
 }
 
 /** The Refund as its guest reads it: nothing of Stripe's, and no reason. */
-export type RefundTicket = {
+type RefundTicket = {
   refund_id: string;
   place_id: string;
   amount_cents: number;

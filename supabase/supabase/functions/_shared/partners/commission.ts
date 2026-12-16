@@ -56,7 +56,7 @@ const PLACE_TABLE = "place_creation_payments";
 const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status, plan_status";
 
 /** A purchase's commission row, or null (no code, or none recorded). */
-export async function readCommissionOf(admin: SupabaseClient, kind: PartnerPurchaseKind, purchaseId: string): Promise<CommissionRow | null> {
+async function readCommissionOf(admin: SupabaseClient, kind: PartnerPurchaseKind, purchaseId: string): Promise<CommissionRow | null> {
   const { data, error } = await admin
     .from("partner_commissions")
     .select(COMMISSION_COLUMNS)

@@ -30,7 +30,7 @@ const KEY_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 export const isGuarantorKey = (v: unknown): v is string => typeof v === "string" && KEY_SHAPE.test(v);
 
 /** The guarantor as the owner reads them: never their phone, email or address. */
-export type GuarantorState = {
+type GuarantorState = {
   required: boolean;
   state: "not_required" | "needs_contract" | "none" | "invited" | "signed";
   invited_at: string | null;
@@ -66,7 +66,7 @@ function noStore(res: Response): Response {
   return res;
 }
 
-export function guarantorState(raw: unknown): GuarantorState {
+function guarantorState(raw: unknown): GuarantorState {
   const r = (raw ?? {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   return {

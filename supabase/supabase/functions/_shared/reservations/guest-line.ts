@@ -49,7 +49,7 @@ import { guestCancelUntilOf } from "./reservation-guest-cancel.ts";
 
 // ── Who is calling ───────────────────────────────────────────────────────────
 
-export type LineGuest = { id: string; first_name: string; last_name: string; phone: string };
+type LineGuest = { id: string; first_name: string; last_name: string; phone: string };
 
 type GuestCandidate = {
   id: string;
@@ -99,7 +99,7 @@ async function guestCandidates(admin: SupabaseClient, tail: string): Promise<Gue
 }
 
 /** The guest behind `tail`, or null (none or shared). */
-export async function lineGuest(admin: SupabaseClient, tail: string): Promise<LineGuest | null> {
+async function lineGuest(admin: SupabaseClient, tail: string): Promise<LineGuest | null> {
   const picked = pickLineGuest(tail, await guestCandidates(admin, tail));
   return picked.kind === "guest" ? picked.guest : null;
 }
@@ -157,7 +157,7 @@ const NOT_A_GUEST = () =>
 // ── When ─────────────────────────────────────────────────────────────────────
 
 export type Slot = { date: string; time: string; date_es: string; time_es: string; iso: string };
-export type SlotProblem = { code: "no_day" | "no_hour" | "which_hour" | "passed" | "too_far" | "closed"; say: string; options?: string[] };
+type SlotProblem = { code: "no_day" | "no_hour" | "which_hour" | "passed" | "too_far" | "closed"; say: string; options?: string[] };
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
@@ -259,7 +259,7 @@ export async function lineRequestId(conversationId: string, placeId: string, iso
 }
 
 /** What the agent says for each refusal of the booking door. */
-export const BOOK_REFUSED_SAY: Record<string, string> = {
+const BOOK_REFUSED_SAY: Record<string, string> = {
   already_reserved: "Ya tiene una reservación en ese lugar. Puedo cancelarla si quiere pedir otra.",
   reservation_limit_reached: "Ya llegó al límite de reservaciones por ahora. Puede ver sus reservaciones en la app de Mesita.",
   reservations_off: "Ese lugar no recibe reservaciones por Mesita en este momento.",

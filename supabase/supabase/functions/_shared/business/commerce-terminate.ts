@@ -50,7 +50,7 @@ export function terminateRefusal(code: string, extra: Record<string, unknown> = 
 }
 
 /** The place's last Commerce account as a screen reads it. */
-export type CommerceView = {
+type CommerceView = {
   commerce_account_id: string;
   number: number;
   status: "open" | "payment_due" | "in_collection" | "clearing" | "settled";
@@ -71,7 +71,7 @@ export type CommerceView = {
 };
 
 /** commerce_account_state as a view. Pure. */
-export function commerceView(raw: Record<string, unknown>): CommerceView {
+function commerceView(raw: Record<string, unknown>): CommerceView {
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const status = raw.status as CommerceView["status"];
   const owed = Number(raw.owed_cents ?? 0);
@@ -115,7 +115,7 @@ async function settleFirst(admin: SupabaseClient, accountId: string): Promise<vo
   if (data?.length) await settleAll(admin, stripeClient(key), data as OpenPurchase[], Date.now(), SETTLE_BUDGET_MS);
 }
 
-export type TerminateResult = {
+type TerminateResult = {
   place_id: string;
   commerce_account_id: string;
   already: boolean;

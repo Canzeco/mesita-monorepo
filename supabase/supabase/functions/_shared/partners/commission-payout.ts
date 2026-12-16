@@ -38,7 +38,7 @@ export function commissionPayoutDeps(admin: SupabaseClient): CommissionPayoutDep
   return { ...deps, charges: key ? stripeClient(key) : null };
 }
 
-export type PayCommissionsRequest = {
+type PayCommissionsRequest = {
   /** One press of Pay: the same id again answers the same payout. */
   request_id: string;
   /** The person being paid. */
@@ -52,7 +52,7 @@ export type PayCommissionsRequest = {
 };
 
 /** The ledger's next payout for one person and currency. */
-export type NextPayout = { pays: string[]; amount_cents: number; below_minimum: boolean };
+type NextPayout = { pays: string[]; amount_cents: number; below_minimum: boolean };
 
 async function nextPayout(admin: SupabaseClient, partnerId: string, livemode: boolean, currency: string): Promise<NextPayout | null> {
   const { data, error } = await admin.rpc("referral_ledger", { p_livemode: livemode, p_partner: partnerId });

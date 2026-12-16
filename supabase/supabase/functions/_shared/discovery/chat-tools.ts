@@ -41,7 +41,7 @@ export const CHAT_PLACE_COLUMNS =
 /** One of the guest's tickets, as listGuestReservations answers it. */
 export type ChatTicket = Record<string, unknown> & { id: string };
 
-export type ChatProposal =
+type ChatProposal =
   | {
     kind: "book";
     place_id: string;
@@ -99,9 +99,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isPlaceId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
 /** How far from a named area a place may be and still be "near" it. */
-export const NEAR_AREA_KM = 5;
+const NEAR_AREA_KM = 5;
 /** Billed Google searches one turn may make. */
-export const GOOGLE_CALLS_MAX = 4;
+const GOOGLE_CALLS_MAX = 4;
 /** The largest table (readCreateInput and readRescheduleInput hold the same). */
 const MAX_PARTY = 10;
 const ABOUT_MAX = 400;

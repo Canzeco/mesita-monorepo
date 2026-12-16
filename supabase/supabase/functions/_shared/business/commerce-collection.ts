@@ -42,7 +42,7 @@ async function call(admin: SupabaseClient, name: string, args: Record<string, un
 }
 
 /** What was written, for the admin's event. */
-export type CollectionMove = { place_id: string; commerce_account_id: string; action: string; agency: string | null; note: string };
+type CollectionMove = { place_id: string; commerce_account_id: string; action: string; agency: string | null; note: string };
 
 /** One action on one ended account, then its history as it stands. The caller
  *  proved `by` is a super admin; `onMoved` runs after a write. */

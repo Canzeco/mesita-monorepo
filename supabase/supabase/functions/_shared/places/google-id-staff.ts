@@ -89,7 +89,7 @@ async function holdersOf(admin: SupabaseClient, ids: string[]): Promise<Map<stri
   return new Map(((data ?? []) as unknown as { google_place_id: string; places: Holder }[]).map((r) => [r.google_place_id, r.places]));
 }
 
-export type PlaceGoogleId = {
+type PlaceGoogleId = {
   /** IDs the place no longer has, newest first. */
   past: { id: string; retired_at: string }[];
   confirmed_at: string | null;

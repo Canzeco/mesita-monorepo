@@ -8,7 +8,7 @@ import type { CommissionPurchase } from "./commission-rules.ts";
 
 /** What a charge put in Mesita's balance and kept: `amountCents` in the
  *  ledger's hundredths, in `currency`, the charge's settlement currency. */
-export type ChargeFacts = {
+type ChargeFacts = {
   chargeId: string;
   amountCents: number;
   currency: string;
