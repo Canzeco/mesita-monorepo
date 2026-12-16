@@ -1,14 +1,14 @@
 # The three agents
 
-Mesita has three ElevenLabs agents on one phone number: a1 calls places, a2 calls guests, a3 answers places that call in. Only three kinds of call exist: Mesita calls the place, the place calls Mesita, and Mesita calls the guest, in exceptional cases. A guest never needs to call: everything theirs is in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
+Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, Mesita calls the guest, and anyone calls Mesita: a place from its saved number, or a guest from their account's verified number to book, hear or cancel a table ([Guest calls in](guest-calls-in.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
 
 ## Who does what
 
 | Agent | Direction | Errands (`call_context`) |
 | --- | --- | --- |
-| **a1** · `eleven-a1 (es-mx) · c2b outbound booker` | Mesita → place | `booking` (ask for a table) · `modification` (move a confirmed table) · `cancellation` (release a table) · `offer_release` (let go of the times the place offered) · `change_declined` (the guest kept the original table after the place asked to change it) · `offer_taken` (which offered time the guest took, under the name on the reservation, and that the other offered times can go) |
-| **a2** · `eleven-a2 (es-mx) · b2c outbound confirmer` | Mesita → guest | `confirmation` · `counter_offer` · `not_booked` (Mesita could not get the table) · `cancelled_by_venue` · `reminder` |
-| **a3** · `eleven-a3 (es-mx) · inbound · restaurants` | place → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then serves that place; any other number is told where to go ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md)) |
+| **a1** Outbound to Place · `eleven-a1 (es-mx) · outbound to place` | Mesita → place | `booking` (ask for a table) · `modification` (move a confirmed table) · `cancellation` (release a table) · `offer_release` (let go of the times the place offered) · `change_declined` (the guest kept the original table after the place asked to change it) · `offer_taken` (which offered time the guest took, under the name on the reservation, and that the other offered times can go) |
+| **a2** Outbound to Guest · `eleven-a2 (es-mx) · outbound to guest` | Mesita → guest | `confirmation` · `counter_offer` · `not_booked` (Mesita could not get the table) · `cancelled_by_venue` · `reminder` |
+| **a3** Inbound from Any · `eleven-a3 (es-mx) · inbound from any` | anyone → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then among the guests' verified phones, and serves that place or guest; any other number is told where to go ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md), [Guest calls in](guest-calls-in.md)) |
 
 a3 keeps the tool names `a4_find_reservation`, `a4_cancel_reservation` and `a4_change_reservation` from a fourth agent that was merged into it; there is no a4.
 

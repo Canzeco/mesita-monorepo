@@ -1,6 +1,6 @@
 # Who is calling
 
-When someone phones Mesita's number, a3 has to know who they are before it says anything about a reservation, because a reservation tells where a person will be and when. The line serves places only, and a3 never asks: it reads the caller id the phone network gives (`system__caller_id`) and looks it up among the places' saved numbers. This page covers the daily cap every inbound call takes first, the lookup, what any other number hears, a line several places share, and why a caller cannot pretend to be someone else.
+When someone phones Mesita's number, a3 (Inbound from Any) has to know who they are before it says anything about a reservation, because a reservation tells where a person will be and when. a3 never asks: it reads the caller id the phone network gives (`system__caller_id`) and looks it up among the places' saved numbers, then among the guests' verified numbers. This page covers the daily cap every inbound call takes first, the place lookup, what any other number hears, a line several places share, and why a caller cannot pretend to be someone else. The guest lookup is [Guest calls in](guest-calls-in.md).
 
 ## First: the daily cap
 
@@ -19,9 +19,10 @@ Pinned by `inbound-cap.test.ts` and `index.test.ts`.
 | Caller | What a3 does |
 | --- | --- |
 | **A place, from its saved number** | Reads its upcoming book, finds a table by a forgiving search, cancels one, proposes a new time or party size for one; Business › Reservations for anything else. The place notes are in hand ([Place calls in](place-calls-in.md)) |
-| **Any other number** | Reads nothing, cancels nothing, changes nothing, and neither confirms nor denies that a reservation exists, even with a name, a code or an urgent reason. Someone who says they are a restaurant hears that, for security, they must call from the phone Mesita has saved for it. A guest hears that their reservations are in the app |
+| **A guest's verified number** | `inbound_identify_place` answers 404, and `line_identify_guest` then finds the one account whose verified phone it is: the guest lane ([Guest calls in](guest-calls-in.md)) |
+| **Any other number** | Reads nothing, cancels nothing, changes nothing, books nothing, and neither confirms nor denies that a reservation exists, even with a name, a code or an urgent reason. Someone who says they are a restaurant hears that, for security, they must call from the phone Mesita has saved for it. A guest hears that phone booking needs their Mesita account's number, and that the app shows, changes and cancels their tables |
 
-The step for any other number (`unknown`) has no tool and no way on but the end of the call, so nothing said on that call can reach a reservation.
+The step for any other number (`unknown`), reached only when both lookups fail, has no tool and no way on but the end of the call, so nothing said on that call can reach a reservation.
 
 **A known limit.** A place whose outgoing line is not its saved one, such as a switchboard that shows another number, cannot change tables by phone. It saves the phone it calls from as its Reservations phone in Business › Reservations, if that phone also takes reservations.
 

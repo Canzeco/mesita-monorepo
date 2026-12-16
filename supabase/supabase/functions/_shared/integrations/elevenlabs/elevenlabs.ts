@@ -14,7 +14,7 @@ export const EL_BASE = "https://api.elevenlabs.io";
 /** How long one ElevenLabs request may take. */
 const EL_TIMEOUT_MS = 30_000;
 
-// Fallback agent = eleven-a1 (es-mx) · c2b outbound booker. The old single
+// Fallback agent = eleven-a1 (es-mx) · outbound to place. The old single
 // donor ("XD" / agent_2201kxsktw0me9rb2kdtqerrgzha) was deleted — the fleet
 // is the only agents in the workspace.
 const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";

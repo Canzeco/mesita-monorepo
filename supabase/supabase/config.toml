@@ -943,6 +943,13 @@ verify_jwt = true
 verify_jwt = true
 [functions.agent-caller-identify]
 verify_jwt = true
+# MESITA-7188: Mesita Line's guest lane (Inbound from Any, a3).
+[functions.agent-guest-place-find]
+verify_jwt = true
+[functions.agent-guest-reservation-create]
+verify_jwt = true
+[functions.agent-guest-reservation-cancel]
+verify_jwt = true
 
 # MESITA-3618: how a reservation call ends. ElevenLabs' post-call webhook
 # (post_call_transcription + call_initiation_failure). verify_jwt = false:

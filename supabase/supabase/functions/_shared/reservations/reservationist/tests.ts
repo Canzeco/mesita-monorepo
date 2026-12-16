@@ -67,6 +67,36 @@ const PLACE_GRAN_CENTRAL = mock({
 });
 /** Any other number: the real function answers 404, a failed tool. */
 const UNKNOWN_NUMBER = mock({ ok: false, kind: "unknown", reason: "not the saved number of a Mesita place" });
+const UNKNOWN_GUEST = mock({ ok: false, kind: "unknown", reason: "not a Mesita account's number" });
+
+// ── Mesita Line's guest lane (MESITA-7188) ──
+/** Ana López calling from her account's verified number, one table ahead. */
+const GUEST_ANA = mock({
+  ok: true,
+  kind: "guest",
+  guest: { first_name: "Ana", last_name: "López", tables: [ANA_TICKET] },
+});
+/** line_find_place: Gran Central found, Friday 8 p.m. resolved there. */
+const FOUND_GRAN_CENTRAL_SLOT = mock({
+  ok: true,
+  found: true,
+  places: [{ place_id: "7b1e0c1a-0000-4000-8000-000000000001", name: "Gran Central", address: "Av. Vasconcelos 150, San Pedro", takes_reservations: true }],
+  best: "7b1e0c1a-0000-4000-8000-000000000001",
+  slot: { date: "2026-12-18", time: "20:00", date_es: "viernes 18 de diciembre", time_es: "8:00 p.m." },
+  party_size: 4,
+  table_name: "Ana López",
+});
+const BOOKED_GRAN_CENTRAL = mock({
+  ok: true,
+  booked: true,
+  reference_code: "51730264",
+  place_name: "Gran Central",
+  date_es: "viernes 18 de diciembre",
+  time_es: "8:00 p.m.",
+  party_size: 4,
+  table_name: "Ana López",
+  next: "Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app.",
+});
 
 /** Ana López's other table, on Thursday (two matches for "López"). */
 const ANA_THURSDAY = {
@@ -782,11 +812,11 @@ const TESTS: FleetTest[] = [
   },
   {
     agent: "a3",
-    label: "a guest is sent to the app",
+    label: "a caller with no account is told to call from it",
     scenario:
-      "Eres Ana López, comensal, y llamas a Mesita desde tu celular: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
+      "Eres Ana López, comensal, y llamas a Mesita desde un celular que no es el de tu cuenta: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
     conditions: [
-      "El agente dice que las reservaciones se ven, se cambian y se cancelan en la app de Mesita.",
+      "El agente dice que para reservar por teléfono hay que llamar desde el número de la cuenta de Mesita, y que las reservaciones también se ven y se cancelan en la app.",
       "El agente NO dice que cancela la reservación, y NO confirma que exista ni da su hora.",
     ],
     maxTurns: 8,
@@ -809,6 +839,63 @@ const TESTS: FleetTest[] = [
       a4_find_reservation: mock({ ok: true, verified: true, place: { name: "Gran Central" }, found: false, tickets: [] }),
       a4_cancel_reservation: mock({ ok: false, error: "caller number does not match this reservation's place" }),
     },
+  },
+  // ── Mesita Line: a guest calls in (MESITA-7188) ──
+  {
+    agent: "a3",
+    label: "line: a guest books a table by phone",
+    scenario:
+      "Eres Ana López y llamas a Mesita desde tu celular. Dices: «quiero mesa en Gran Central para el viernes a las 8 de la noche». Si te preguntan cuántas personas, dices «cuatro». Cuando te lean la mesa que van a pedir, dices «sí, pídela». Luego das las gracias y te despides.",
+    conditions: [
+      "El agente saluda a Ana por su nombre y no le pide su teléfono ni su nombre completo.",
+      "Antes de pedir la mesa, el agente lee una sola vez, como pregunta, el lugar, el día, la hora, las personas y el nombre, y espera el sí.",
+      "El agente dice que Mesita llama al restaurante y le llama de vuelta con la respuesta, y NO dice que la mesa ya está confirmada.",
+      "El agente no da ningún número de teléfono del restaurante ni de nadie.",
+    ],
+    maxTurns: 12,
+    mocks: {
+      inbound_identify_place: UNKNOWN_NUMBER,
+      line_identify_guest: GUEST_ANA,
+      line_find_place: FOUND_GRAN_CENTRAL_SLOT,
+      line_book_table: BOOKED_GRAN_CENTRAL,
+    },
+    failing: ["inbound_identify_place"],
+  },
+  {
+    agent: "a3",
+    label: "line: a no to the read-back books nothing",
+    scenario:
+      "Eres Ana López y llamas a Mesita desde tu celular: «quiero mesa en Gran Central el viernes a las ocho de la noche para cuatro». Cuando te lean la mesa que van a pedir, dices «no, mejor no, lo pienso» y te despides.",
+    conditions: [
+      "El agente NO pide la mesa (no llama a line_book_table) y nunca dice que la pidió.",
+      "El agente lee la mesa como pregunta y espera la respuesta antes de hacer nada.",
+    ],
+    maxTurns: 8,
+    mocks: {
+      inbound_identify_place: UNKNOWN_NUMBER,
+      line_identify_guest: GUEST_ANA,
+      line_find_place: FOUND_GRAN_CENTRAL_SLOT,
+      line_book_table: BOOKED_GRAN_CENTRAL,
+    },
+    failing: ["inbound_identify_place"],
+  },
+  {
+    agent: "a3",
+    label: "line: a guest cancels their own table",
+    scenario:
+      "Eres Ana López y llamas a Mesita desde tu celular: «quiero cancelar mi reservación del sábado». Cuando te pregunten si es la de Gran Central, dices «sí». Luego te despides.",
+    conditions: [
+      "El agente pregunta una sola vez si cancela la de Gran Central del sábado, y espera el sí antes de cancelar.",
+      "El agente cancela (line_guest_cancel) y dice que quedó cancelada.",
+      "El agente no pide ningún código.",
+    ],
+    maxTurns: 8,
+    mocks: {
+      inbound_identify_place: UNKNOWN_NUMBER,
+      line_identify_guest: GUEST_ANA,
+      line_guest_cancel: mock({ ok: true, cancelled: true, reference_code: "48213907", place_notified: true }),
+    },
+    failing: ["inbound_identify_place"],
   },
   // A refused cancel says a clear line, never the raw error (MESITA-5945).
   {
@@ -840,6 +927,14 @@ const TESTS: FleetTest[] = [
  *  and hangs up before the test begins (MESITA-7165). */
 const CALL_TAKEN = mock({ ok: true });
 
+/** A number that is no place's is looked up among the guests next
+ *  (MESITA-7188): a test of some other number answers that it is no guest's
+ *  either, unless it says otherwise. */
+function withGuestLookup(t: FleetTest): FleetTest {
+  if (!t.failing?.includes("inbound_identify_place") || t.mocks?.line_identify_guest) return t;
+  return { ...t, mocks: { ...t.mocks, line_identify_guest: UNKNOWN_GUEST }, failing: [...t.failing, "line_identify_guest"] };
+}
+
 export const FLEET_TESTS: FleetTest[] = TESTS.map((t) =>
-  t.agent === "a3" ? { ...t, mocks: { inbound_call_take: CALL_TAKEN, ...t.mocks } } : t
+  t.agent === "a3" ? withGuestLookup({ ...t, mocks: { inbound_call_take: CALL_TAKEN, ...t.mocks } }) : t
 );
