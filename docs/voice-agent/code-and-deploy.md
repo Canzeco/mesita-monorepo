@@ -10,7 +10,7 @@ The agents are config-as-code: every prompt, setting, tool, workflow, guardrail 
 | --- | --- |
 | `facts.ts` | The one Spanish facts block every agent knows |
 | `closing.ts` | How to hang up (`CLOSING`), how to sound natural (`NATURAL`), what to say after a refused cancel |
-| `settings.ts` | Name, voice, model, speech recognition, turns, languages, call caps, system tools, guardrails |
+| `settings.ts` | Name, voice, Mesita's number as it is spoken, model, speech recognition, turns, languages, call caps, hold wait, system tools, guardrails, and what a call may override |
 | `tools.ts` | The webhook tools and the Edge Function behind each |
 | `graph.ts` | Workflow building blocks (talk steps, tool steps, edges) |
 | `a1.ts`, `a2.ts`, `a3.ts` | Each agent whole: name, first message, prompt, role lines, workflow |
@@ -29,7 +29,7 @@ A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc 
 
 | Mode | What it does |
 | --- | --- |
-| `fleet` | Upserts the tools, adds the voice if missing, pushes every agent's prompt, first message, tools, settings and guardrails, reads the guardrails back, and stores each agent's id and prompt hash in `app_config.agents_config` |
+| `fleet` | Upserts the tools, adds the voice if missing, pushes every agent's prompt, first message, tools, settings and guardrails, reads the guardrails and the call-length permission back, and stores each agent's id and prompt hash in `app_config.agents_config` |
 | `knowledge` | Pushes each agent's one knowledge doc, named with `KB_VERSION` |
 | `workflows` | Commits each agent's workflow graph, with tool steps wired to the live tool ids |
 | `phones` | Imports the lines and binds them to a3 ([ElevenLabs and Twilio](elevenlabs-and-twilio.md)) |
@@ -38,11 +38,11 @@ A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc 
 | `inspect` | Read-only check that the live agents match the repo (below) |
 | `version` | The spec hash of the deployed code, and whether it can run named tests (`tests_filter`) |
 | `calls` · `transcript` | Read-only: recent conversations, or one replayed, so prompts are never tuned blind |
-| `prune` | Run by hand: deletes agents that left the fleet (a key `agents_config` still names, or a workspace agent named like `eleven-a4 (…`) and drops their key. Tools are never deleted here |
+| `prune` | Run by hand: deletes agents that left the fleet (a key `agents_config` still names, or a workspace agent named like `eleven-a4 (…`) and drops their key, and the tools named in `RETIRED_TOOLS` (`tools.ts`). No other tool is ever deleted |
 
 ## Inspect
 
-`inspect` reads every agent back from ElevenLabs and compares it with the repo. Each agent gets six checks, and `in_sync` is true only when all pass for all three:
+`inspect` reads every agent back from ElevenLabs and compares it with the repo. Each agent gets eight checks, and `in_sync` is true only when all pass for all three:
 
 - **prompt_hash**: the live prompt and first message hash to the repo's (the stored hash is shown beside both).
 - **tools**: the attached tools are exactly the agent's own.
@@ -50,6 +50,8 @@ A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc 
 - **end_call**: the hang-up system tool is on.
 - **workflow**: a workflow starts at the start step.
 - **voice**: the live voice is Jess.
+- **call_length**: the live length limit is the repo's, and a call may set its own.
+- **hold_wait**: the live silent wait is the repo's.
 
 It also reports, without judging, what a person checks after changing `settings.ts`: the language and its presets, whether the first message is empty, the turn settings, the client events, every workspace tool's interruption mode, and every agent in the workspace.
 

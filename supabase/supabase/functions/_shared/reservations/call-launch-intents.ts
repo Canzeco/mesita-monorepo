@@ -120,7 +120,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
     intent,
     elevenKey,
     cfg,
-    place,
     placeId,
     placeTz,
     businessNumber,

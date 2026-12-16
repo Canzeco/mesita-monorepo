@@ -21,8 +21,8 @@ A status is a key, an English label, a colour, whether it is final, and the stat
 | Reservation | Calling | Blue | No | Pending · Confirmed · Declined · Cancelled · Expired | `pending` with the booking call `running` |
 | Reservation | Confirmed | Green | No | Pending · Cancelled · Completed | `confirmed` |
 | Reservation | Declined | Red | Yes | None | `declined` |
-| Reservation | Cancelled | Grey | Yes | None | `cancelled` |
-| Reservation | Expired | Grey | Yes | None | `unreachable`, `unresolved`, or `pending` past its time |
+| Reservation | Cancelled | Grey | Yes | None | `cancelled`, or `unreachable` (the place never answered) |
+| Reservation | Expired | Grey | Yes | None | `unresolved`, or `pending` past its time |
 | Reservation | Completed | Green | Yes | None | `confirmed`, 4 hours after its time |
 | Visit | In progress | Amber | No | Completed · Cancelled | `open`, `sent`, `declined`, `accepted` |
 | Visit | Completed | Green | Yes | None | `paid` |
