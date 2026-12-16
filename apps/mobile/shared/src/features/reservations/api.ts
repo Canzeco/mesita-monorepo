@@ -43,6 +43,8 @@ export type Reservation = {
   changeState: string | null;
   changeExpiresAt: string | null;
   cancelledBy: string | null;
+  /** Why it ended with no table (MESITA-7176); null when the server did not say. */
+  endReason: string | null;
   modificationOf: string | null;
   /** MESITA-5385: the place's offered times, to pick one in-app (the web's
    *  ReservationDetailBody showOffers). */
@@ -114,6 +116,7 @@ const rowSchema = z
     confirmed_at: text,
     cancelled_at: text,
     cancelled_by: text,
+    end_reason: text,
     modification_of: text,
     place: z
       .object({
@@ -148,6 +151,7 @@ const rowSchema = z
       changeState: row.change_state ?? null,
       changeExpiresAt: row.change_expires_at ?? null,
       cancelledBy: row.cancelled_by ?? null,
+      endReason: row.end_reason ?? null,
       modificationOf: row.modification_of ?? null,
       alternatives: normalizeAlternatives(row.alternatives),
       changeReservedAt: row.change_reserved_at ?? null,

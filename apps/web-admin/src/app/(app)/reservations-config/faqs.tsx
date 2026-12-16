@@ -30,7 +30,7 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     a: (
       <p>
         It depends on the mode under Testing. Test number: it calls the test number, never the place.
-        Guest&apos;s phone: it calls the guest who booked, never the place. Production: it calls the real
+        Guest&apos;s phone: it calls the guest who booked, or the test number if that guest has no phone, never the place. Production: it calls the real
         business. Stay on a test mode until a real run.
       </p>
     ),

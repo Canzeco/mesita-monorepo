@@ -86,6 +86,21 @@ export function isReservable(row: ReservableRow | null | undefined): boolean {
   return takesReservations(row) && reservationNumber(row) !== "";
 }
 
+/** The number test mode rings instead of the place, or null in Production.
+ *  Guest's phone rings the account's phone; an account with none rings the
+ *  console's test number, so a test always rings someone (Pato, MESITA-7176). */
+export function testTarget(
+  t: { enabled: boolean; target: "number" | "guest"; number: string },
+  guestPhone: string | null | undefined,
+): { number: string | null; via: string } {
+  if (!t.enabled) return { number: null, via: "" };
+  if (t.target !== "guest") return { number: clean(t.number), via: "test-mode number" };
+  const guest = clean(guestPhone);
+  return guest
+    ? { number: guest, via: "test mode: the guest's phone" }
+    : { number: clean(t.number), via: "test mode: the test number, the guest has no phone" };
+}
+
 /**
  * Who the Booker dials at the place: the ticket's pinned number only while
  * the test line is on (`usePinned` — a pin from a test dial must not outlive

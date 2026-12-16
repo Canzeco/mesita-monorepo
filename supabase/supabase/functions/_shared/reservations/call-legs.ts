@@ -337,6 +337,7 @@ export async function runIntents(input: {
           attempts_state: "exhausted",
           next_attempt_at: null,
           state: "unresolved",
+          end_reason: "unread",
           callback_state: "skipped",
           ...releaseOldHold,
           last_call_state: `intent ${n}: placed without a conversation id — ${

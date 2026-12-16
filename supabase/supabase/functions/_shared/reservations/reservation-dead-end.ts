@@ -6,6 +6,7 @@
 //   dead end      outcome      when
 //   ────────────  ───────────  ─────────────────────────────────────────────
 //   no_number     unresolved   the place has no number we can dial
+//   test_no_phone unresolved   test mode, with no guest phone and no test number
 //   no_line       unresolved   our calling line stayed unusable (outage clock spent)
 //   outage        unresolved   ElevenLabs stayed down (outage clock spent)
 //   no_key        unresolved   the calling key is missing
@@ -29,10 +30,12 @@
 // cancel) must not notify about it.
 
 import type { ReservationOutcome } from "./reservation-notification.ts";
+import type { EndReason } from "./reservation-shape.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
 
 export type DeadEnd =
   | "no_number"
+  | "test_no_phone"
   | "no_line"
   | "outage"
   | "no_key"
@@ -41,6 +44,20 @@ export type DeadEnd =
   | "closed"
   | "no_answer"
   | "offer_unanswered";
+
+/** What the guest is told about each dead end (MESITA-7176). */
+const DEAD_END_REASON: Readonly<Record<DeadEnd, EndReason>> = {
+  no_number: "no_number",
+  test_no_phone: "test_no_phone",
+  no_line: "our_side",
+  outage: "our_side",
+  no_key: "our_side",
+  crash: "our_side",
+  expired: "out_of_time",
+  closed: "closed",
+  no_answer: "no_answer",
+  offer_unanswered: "offer_unanswered",
+};
 
 export function deadEndOutcome(d: DeadEnd): Extract<ReservationOutcome, "unreachable" | "unresolved"> {
   return d === "no_answer" ? "unreachable" : "unresolved";
@@ -119,6 +136,7 @@ export function deadEndPatch(
 ): Record<string, unknown> {
   const patch: Record<string, unknown> = {
     state: deadEndOutcome(d),
+    end_reason: DEAD_END_REASON[d],
     attempts_state: "exhausted",
     next_attempt_at: null,
     callback_state: "skipped",

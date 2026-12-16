@@ -16,7 +16,7 @@ import { pendingUntil } from "./reservation-negotiation.ts";
 /** The flat columns the guest's list reads (call and change fields come from
  *  reservation_calls / reservation_changes, MESITA-5451). */
 const LIST_COLUMNS =
-  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of";
+  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of, end_reason";
 
 const TERMINAL_STATES = [
   "declined",
@@ -133,7 +133,8 @@ export async function listGuestReservations(
       // change_* is a change the place asked for, which
       // the guest accepts or declines on the reservation page (MESITA-4073).
       // cancelled_by and modification_of (MESITA-5282): "Place cancelled"
-      // and "Moving" in the guest's one status.
+      // and "Moving" in the guest's one status. end_reason (MESITA-7176): why
+      // a ticket ended with no table.
       ticketSelect(LIST_COLUMNS),
     )
     // A ticket booked in test mode (is_test, MESITA-5921) is the guest's own

@@ -5,6 +5,7 @@
 
 import { isNullableString } from "../core/doc-schema.ts";
 import {
+  END_REASONS,
   NOTICE_KINDS,
   RESERVATION_PATCH_KEYS,
   type ReservationAlternative,
@@ -93,6 +94,7 @@ const CLOSED_SET_FIELDS: ReadonlyArray<
   ["consumer_notify", CONSUMER_NOTIFY_VALUES, false],
   ["confirm_notify", CONSUMER_NOTIFY_VALUES, false],
   ["reported_verdict", REPORTED_VERDICT_VALUES, true],
+  ["end_reason", new Set<string>(END_REASONS), true],
   ["seating", new Set<string>(SEATING_VALUES), false],
   ["change_state", CHANGE_STATE_VALUES, false],
 ];
