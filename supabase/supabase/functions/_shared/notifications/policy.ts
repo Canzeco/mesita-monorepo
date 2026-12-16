@@ -16,8 +16,7 @@
 // admin-config-update (_shared/admin/config-section-notifications.ts).
 // Nothing is cached, so a saved switch decides the next push.
 //
-// Adding an event type: one entry in PUSH_EVENTS with its default. An event
-// with no entry of its own is `other`.
+// Adding an event type: one entry in PUSH_EVENTS with its default.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -93,22 +92,18 @@ export const PUSH_EVENTS = {
     label: "Refunds: the restaurant paid, the money was paid, it came back, the bank account changed",
     default: true,
   },
-  other: {
-    label: "Likes, feed activity and everything else",
-    default: false,
-  },
 } as const satisfies Record<string, PushEventInfo>;
 
 export type PushEventType = keyof typeof PUSH_EVENTS;
 
 export const PUSH_EVENT_TYPES = Object.keys(PUSH_EVENTS) as PushEventType[];
 
-export type PushSwitches = Record<PushEventType, boolean>;
-
 /** Whether a name is an event type with a switch of its own. */
 export function isPushEventType(name: string): name is PushEventType {
   return Object.hasOwn(PUSH_EVENTS, name);
 }
+
+export type PushSwitches = Record<PushEventType, boolean>;
 
 /** The stored blob as every event type's switch: the stored true or false,
  *  else the default. */
@@ -135,8 +130,8 @@ export async function readPushSwitches(admin: SupabaseClient): Promise<PushSwitc
 }
 
 /** Whether an event of this type sends a push, read now. THE one question a
- *  sender asks. A name with no switch of its own is `other`. */
+ *  sender asks. */
 export async function pushAllowed(admin: SupabaseClient, eventType: PushEventType): Promise<boolean> {
   const switches = await readPushSwitches(admin);
-  return switches[isPushEventType(eventType) ? eventType : "other"];
+  return switches[eventType] === true;
 }

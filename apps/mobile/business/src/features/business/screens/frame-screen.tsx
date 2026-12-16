@@ -162,7 +162,7 @@ function Frame({ children }: { children: ReactNode }) {
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
-        sections={menu.sections.map((sec) => ({ key: sec.key, label: sec.label, rows: sec.rows.map(item) }))}
+        rows={menu.rows.map(item)}
         account={item(menu.account)}
       />
     </View>

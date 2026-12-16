@@ -62,7 +62,7 @@
 //
 // RETIRED WITH THE MAP / CATALOG SPLIT (MESITA-2909): `map.mesitaPopular` and
 // `map.mesitaClosest` (the two 20-place source switches), `map.catalogPlacesShown`
-// (the Catalog returns the whole ranked list; `map.catalogPageSize` pages it)
+// (the Catalog returns the whole ranked list)
 // and `params.proximity.radiusDivisor` (the Distance penalty: the Map has no
 // Proximity, and the Catalog's is the log curve with `params.proximity.halfKm`,
 // the half distance in km). `radiusDivisor` is dropped on the next save
@@ -80,11 +80,10 @@
 // Premier · Map · Map Premier · Pay · Credits; a stored config without `credits` reads Pay's row for it) and `params.mix` (per-mode Temperature, ad floor,
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
-// replace (`params.proximity`, `params.popularity.starsPower`,
-// `params.shuffle.temperature`, `map.popularityRoot`) are UNREAD: MESITA-6531
-// stripped them from the stored row, and the normalizers still emit them, so
-// a save writes them back at their defaults.
-// `params.popularity.root` is NOT unread: the Name floor reads it
+// replaced (`params.proximity`, `params.popularity.starsPower`,
+// `params.shuffle`, `params.mix.growthWeightCap`, `map.popularityRoot`) and
+// `map.catalogPageSize` left with MESITA-7153.
+// `params.popularity.root` stays: the Name floor reads it
 // (name-lane.ts demoteGoogleUnderFloor), and the Search bars card edits
 // it (MESITA-6210); the Map, Home and Chat do not read it.
 //

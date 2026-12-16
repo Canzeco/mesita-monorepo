@@ -66,7 +66,7 @@ export function explainPlaceScores(input: {
   history: string;
 }): PlaceScoreCard {
   const established = establishedBase(input.rating, input.reviewCount);
-  const w = input.term ? growthWeight(input.term.elapsedDays, null, input.term.kind) : 0;
+  const w = input.term ? growthWeight(input.term.elapsedDays, input.term.kind) : 0;
   // MESITA-6911: stars act inside Google, stars^S × reviews.
   const starsIn = googleStarsFactor(input.rating, input.starsExp);
   const lifetime = established > 0 && starsIn > 0 ? Math.pow(established * starsIn, input.googleExp) : 0;
@@ -81,7 +81,6 @@ export function explainPlaceScores(input: {
     { rating: input.rating, reviewCount: input.reviewCount },
     input.googleExp,
     input.term,
-    undefined,
     input.starsExp,
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);

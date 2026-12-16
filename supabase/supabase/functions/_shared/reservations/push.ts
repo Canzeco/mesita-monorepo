@@ -69,8 +69,8 @@ export function reservationPushMessage(placeName: string | null, outcome: string
 /** Which switch an outcome's push answers to (policy.ts): the guest made it;
  *  it is over (confirmed, declined, not booked, cancelled by the place); or the
  *  place waits for the guest's answer. `unreachable` and `unresolved` are the
- *  two ways a booking ends with no table (reservation-dead-end.ts). Anything else is
- *  `other`. */
+ *  two ways a booking ends with no table (reservation-dead-end.ts). An outcome with
+ *  no case of its own answers to the same switch. */
 export function reservationEventType(outcome: string): PushEventType {
   switch (outcome) {
     case "made":
@@ -85,7 +85,7 @@ export function reservationEventType(outcome: string): PushEventType {
     case "change_proposed":
       return "reservation_needs_answer";
     default:
-      return "other";
+      return "reservation_finished";
   }
 }
 

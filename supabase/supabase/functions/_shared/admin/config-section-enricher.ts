@@ -9,9 +9,9 @@
 // The knobs arrive FLAT on the body, not under `config`.
 //
 //   gatherGoogleImages (1–10)
-//   gatherInstagramDepth (1–30, download) / gatherInstagramPosts (1–30, keep ≤ depth)
+//   gatherInstagramDepth (1–30, download)
 //   analyzeGoogleImages (1–10, ≤ gatherGoogleImages) /
-//     analyzeInstagramImages (1–30, ≤ gatherInstagramPosts)
+//     analyzeInstagramImages (1–30, ≤ gatherInstagramDepth)
 //   saveTotalImages (1–10, ≤ analyzeGoogle + analyzeInstagram)
 //   saveImagesToStorage (boolean)
 //   discover{Website,Instagram,Facebook,Opentable,Ubereats}N (0–10)
@@ -19,8 +19,7 @@
 //   createOnOpenConsumer / createOnOpenAdmin (boolean, MESITA-2298)
 //   consumerCreatesPerDay (1–10000, MESITA-2376): the Add sheet's previews per day
 //   allowAnyGoogleCategory (boolean, every app): the Create type gates (MESITA-4681)
-//   consumerCreatePaid (boolean), consumerCreatePriceCents (50–10000),
-//     consumerCreateStartsPerIpHour (1–100): paid adds (MESITA-5180)
+//   consumerCreatePaid (boolean), consumerCreateStartsPerIpHour (1–100): paid adds (MESITA-5180)
 //   createFamiliesMax / enrichFamiliesMax (1–7), createPresentationMaxChars /
 //     enrichPresentationMaxChars (200–2000), createTagsMax / enrichTagsMax
 //     (0–20): Atlas's field limits (MESITA-4581)
@@ -40,8 +39,6 @@ import type { ConfigSection, SectionWriteContext } from "./config-section-base.t
 import { normalizeEnrichmentTriggers } from "../enrich/enrich-triggers.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import {
-  CONSUMER_CREATE_PRICE_CENTS_MAX,
-  CONSUMER_CREATE_PRICE_CENTS_MIN,
   CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX,
   CONSUMER_CREATES_PER_DAY_MAX,
   PRESENTATION_LIMIT_MIN,
@@ -57,7 +54,6 @@ type Body = {
   enrichmentTriggers?: unknown;
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
-  gatherInstagramPosts?: number;
   imageVisionEnabled?: boolean;
   analyzeGoogleImages?: number;
   analyzeInstagramImages?: number;
@@ -65,8 +61,6 @@ type Body = {
   saveImagesToStorage?: boolean;
   imageAnalysisPrompt?: string;
   imageSortingPrompt?: string;
-  synthesisQuality?: string;
-  visionQuality?: string;
   perplexityPreset?: string;
   discoverWebsiteN?: number;
   discoverInstagramN?: number;
@@ -85,7 +79,6 @@ type Body = {
   consumerCreatesPerDay?: number;
   allowAnyGoogleCategory?: boolean;
   consumerCreatePaid?: boolean;
-  consumerCreatePriceCents?: number;
   consumerCreateStartsPerIpHour?: number;
   createFamiliesMax?: number;
   enrichFamiliesMax?: number;
@@ -105,10 +98,6 @@ const FIELD_LIMIT_KEYS = [
   ["enrichTagsMax", 0, ENRICH_FIELD_LIMITS.tagsPerPlace.max],
 ] as const;
 
-// One tier (MESITA-3966). Every quality name an older console may send is
-// still ACCEPTED on write and stored as "efficient", so the save never 400s.
-const QUALITY_VALUES = new Set(["efficient", "economy", "standard", "high"]);
-const storedQuality = (_q: string): string => "efficient";
 const PERPLEXITY_PRESETS = new Set([
   "fast-search",
   "pro-search",
@@ -150,16 +139,6 @@ export async function writeEnricherSection(
       return jsonError(`gatherInstagramDepth must be an integer 1-${INSTAGRAM_MAX}`, 400);
     }
     next.enrichGatherInstagramDepth = n;
-    funnelTouched = true;
-    blobTouched = true;
-  }
-
-  if (body.gatherInstagramPosts !== undefined) {
-    const n = intInRange(body.gatherInstagramPosts, 1, INSTAGRAM_MAX);
-    if (n === null) {
-      return jsonError(`gatherInstagramPosts must be an integer 1-${INSTAGRAM_MAX}`, 400);
-    }
-    next.enrichGatherInstagramPosts = n;
     funnelTouched = true;
     blobTouched = true;
   }
@@ -221,22 +200,6 @@ export async function writeEnricherSection(
     }
     next.enrichAnalyzeInstagramImages = n;
     funnelTouched = true;
-    blobTouched = true;
-  }
-
-  if (body.synthesisQuality !== undefined) {
-    if (typeof body.synthesisQuality !== "string" || !QUALITY_VALUES.has(body.synthesisQuality)) {
-      return jsonError("synthesisQuality must be efficient", 400);
-    }
-    next.enrichSynthesisQuality = storedQuality(body.synthesisQuality);
-    blobTouched = true;
-  }
-
-  if (body.visionQuality !== undefined) {
-    if (typeof body.visionQuality !== "string" || !QUALITY_VALUES.has(body.visionQuality)) {
-      return jsonError("visionQuality must be efficient", 400);
-    }
-    next.enrichVisionQuality = storedQuality(body.visionQuality);
     blobTouched = true;
   }
 
@@ -376,17 +339,6 @@ export async function writeEnricherSection(
     next.enrichConsumerCreatePaid = body.consumerCreatePaid;
     blobTouched = true;
   }
-  if (body.consumerCreatePriceCents !== undefined) {
-    const n = intInRange(body.consumerCreatePriceCents, CONSUMER_CREATE_PRICE_CENTS_MIN, CONSUMER_CREATE_PRICE_CENTS_MAX);
-    if (n === null) {
-      return jsonError(
-        `consumerCreatePriceCents must be an integer ${CONSUMER_CREATE_PRICE_CENTS_MIN}-${CONSUMER_CREATE_PRICE_CENTS_MAX}`,
-        400,
-      );
-    }
-    next.enrichConsumerCreatePriceCents = n;
-    blobTouched = true;
-  }
   if (body.consumerCreateStartsPerIpHour !== undefined) {
     const n = intInRange(body.consumerCreateStartsPerIpHour, 1, CONSUMER_CREATE_STARTS_PER_IP_HOUR_MAX);
     if (n === null) {
@@ -411,7 +363,6 @@ export async function writeEnricherSection(
     const lockErr = funnelLockError(
       next.enrichGatherGoogleImages,
       next.enrichGatherInstagramDepth,
-      next.enrichGatherInstagramPosts,
       next.enrichAnalyzeGoogleImages,
       next.enrichAnalyzeInstagramImages,
       next.enrichSaveTotalImages,

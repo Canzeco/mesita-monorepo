@@ -101,25 +101,21 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
     ...live,
     params: {
       ...live.params,
-      proximity: { halfKm: 8, exponent: 2 },
-      popularity: { root: 0.5, starsPower: 4 },
-      shuffle: { temperature: 1 },
+      popularity: { root: 0.5 },
       recipes: {
         ...live.params.recipes,
         nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
         popularPremier: { ...live.params.recipes.popularPremier, googleExp: 0.5, batch: 7 },
       },
-      mix: { temperature: { nearby: 2, popular: 2 }, adEvery: 3, growthWeightCap: 0.5, premierMultiplier: 2.5 },
+      mix: { temperature: { nearby: 2, popular: 2 }, adEvery: 3, premierMultiplier: 2.5 },
     },
     map: {
       ...live.map,
-      popularityRoot: 0.5,
       placesShown: 77,
       dotsShown: 300,
       reloadIdleSec: 3,
       reloadMinViewportPct: 20,
       minRating: 4,
-      catalogPageSize: 33,
     },
     name: {
       ...live.name,

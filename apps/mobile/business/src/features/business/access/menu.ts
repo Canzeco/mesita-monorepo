@@ -104,12 +104,9 @@ export type Face = { photo: string | null; initials: string };
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
 export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
 
-/** A titled group of rows; `label` null: the rows above it (live Bids, Activity). */
-export type MenuSection = { key: string; label: string | null; rows: MenuRow[] };
-
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; sections: MenuSection[] };
+export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: MenuRow[] };
 
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
@@ -184,35 +181,23 @@ export function menuOf(input: {
     account,
     switcher,
     add,
-    // The web's twin: live Bids, with its flag, then Activity, one row lit on
-    // all of its sub-pages (Pato, 2026-12-16, MESITA-7147), with no title over
-    // them; then Manage: Profile · Premier · Payments · General · Admin.
-    sections: [
+    // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
+    // live Bids, with its flag; Activity, one row lit on all of its sub-pages
+    // (MESITA-7147); then Profile · Premier · Payments · General · Admin.
+    rows: [
+      ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
+      { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
+      tab("profile"),
+      tab("premier"),
+      // One Payments row, onboarded or not (MESITA-6371). A credit decision's
+      // dot first, then the blue "Complete" box while the payments onboarding
+      // is unfinished (MESITA-6729), then Connect Stripe's dot.
       {
-        key: "records",
-        label: null,
-        rows: [
-          ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-          { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
-        ],
+        ...tab("payments"),
+        ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
       },
-      {
-        key: "manage",
-        label: "Manage",
-        rows: [
-          tab("profile"),
-          tab("premier"),
-          // One Payments row, onboarded or not (MESITA-6371). A credit decision's
-          // dot first, then the blue "Complete" box while the payments onboarding
-          // is unfinished (MESITA-6729), then Connect Stripe's dot.
-          {
-            ...tab("payments"),
-            ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
-          },
-          lit("general", UNDER_GENERAL),
-          ...(isStaff ? [tab("admin")] : []),
-        ],
-      },
+      lit("general", UNDER_GENERAL),
+      ...(isStaff ? [tab("admin")] : []),
     ],
   };
 }
@@ -235,8 +220,7 @@ export function titleOf(pathname: string, menu: Menu): string {
 
 /** The menu button's dot: live bids first, then a row's own news. */
 export function newsOf(menu: Menu): string | null {
-  const rows = menu.sections.flatMap((s) => s.rows);
-  const live = rows.find((r) => r.live)?.live;
+  const live = menu.rows.find((r) => r.live)?.live;
   if (live) return `${live} live ${live === 1 ? "bid" : "bids"}`;
-  return rows.find((r) => r.dot)?.dot ?? null;
+  return menu.rows.find((r) => r.dot)?.dot ?? null;
 }

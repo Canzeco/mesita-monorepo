@@ -21,7 +21,7 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 - **The test guest's** reports answer ok and are not stored.
 - **A closed account** takes the reports it sent with it; reports about it, and a place's reports, stay ([Closing an account](../consumers/closing-an-account.md)).
 
-`_shared/reports/reports.ts` is the one writer, except for the SQL `admin_close_place`, which answers a place's open closed reports when staff close it. `place_closed_reports` and `social_reports`, the two tables from before, are copied in, hold no link to a guest, and no function names them any more (MESITA-7175); MESITA-7154 drops them.
+`_shared/reports/reports.ts` is the one writer, except for the SQL `admin_close_place`, which answers a place's open closed reports when staff close it.
 
 ## Sending from a guest
 

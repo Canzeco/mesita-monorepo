@@ -8,7 +8,6 @@
 
 const GROWTH_MIN_SPAN_DAYS = 7;
 const GROWTH_FULL_SPAN_DAYS = 30;
-export const GROWTH_CAP_DEFAULT = 0.5;
 
 /** Why a place did or did not receive a growth base. */
 type GrowthKind = "missing" | "short" | "flat" | "grow" | "fallback";
@@ -28,12 +27,11 @@ const KINDS = new Set<GrowthKind>(["missing", "short", "flat", "grow", "fallback
 /**
  * Growth's share of Popularity once two snapshots are at least 7 days apart.
  * `0.20 + 0.60 × min(observedDays / 30, 1)`: 7 days is 34% recent, 30 days
- * is 80% recent, and it stays at 80%. The stored cap is ignored. Only a
+ * is 80% recent, and it stays at 80%. Only a
  * watched flat or growing place gets a share.
  */
 export function growthWeight(
   elapsedDays: number | null,
-  _cap: number | null | undefined,
   kind: GrowthKind,
 ): number {
   if (kind !== "flat" && kind !== "grow") return 0;
@@ -56,11 +54,10 @@ export function establishedBase(
 export function blendPopularity(
   established: number,
   term: GrowthTerm | undefined,
-  cap: number | null | undefined,
 ): number {
   if (!(established > 0)) return 0;
   if (!term) return established;
-  const w = growthWeight(term.elapsedDays, cap, term.kind);
+  const w = growthWeight(term.elapsedDays, term.kind);
   if (!(w > 0)) return established;
   const growth = term.kind === "flat" ? 0 : Math.max(0, term.growthBase ?? 0);
   return (1 - w) * established + w * growth;

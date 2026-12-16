@@ -89,8 +89,6 @@ export type EnrichConfig = {
   enricherModel: string;
   // The stored tier knobs (one tier, efficient, MESITA-3966). They pick
   // no model; the Models page's enricher model does (MESITA-6529).
-  synthesisQuality: string;
-  visionQuality: string;
   // Admin "Search model" knob — the Perplexity Agent PRESET used for S2 (SERP
   // summary) and S3 (channel discovery / link validation). Bundles model + step
   // budget + search depth; fast-search | pro-search | deep-research |
@@ -129,8 +127,6 @@ export async function loadEnrichConfig(admin: SupabaseClient): Promise<EnrichCon
 
   return {
     enricherModel: models.enricherModel,
-    synthesisQuality: blob.enrichSynthesisQuality,
-    visionQuality: blob.enrichVisionQuality,
     perplexityPreset: blob.enrichPerplexityPreset,
     gatherGoogleImages: blob.enrichGatherGoogleImages,
     gatherInstagramDepth: blob.enrichGatherInstagramDepth,

@@ -81,8 +81,6 @@ export type Recipes = Record<RecipeRow, Recipe>;
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
-  /** Growth's share of Popularity after 30 days of review history. 0.50 at launch. */
-  growthWeightCap: number;
   /** Premier's rank multiplier (MESITA-6694): the factor a Premier place
    *  scores in the Inorganic lanes, before the lane's Premier exponent. */
   premierMultiplier: number;
@@ -109,25 +107,14 @@ export const isPaymentRow = (row: RecipeRow) => row === "pay" || row === "credit
 export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offersExp", "batch"] as const;
 
 /**
- * The stored signal numbers (MESITA-3083): Proximity's half distance (km)
- * and exponent (the Catalog pipeline and Chat, MESITA-2909) and
- * Popularity's root (the Map, the Catalog and Chat). Mirrors SignalParams
- * in _shared/discovery/discovery-recipes.ts. `halfReviews` retired with MESITA-3083.
+ * The stored signal numbers: the recipe rows, the mix and Popularity's root.
+ * Mirrors SignalParams in _shared/discovery/discovery-recipes.ts.
  */
 export type SignalParams = {
-  /** Proximity is 1 ÷ (1 + (d ÷ D)^e): ½ at D km whatever e is
-   *  (MESITA-3015); e = 1 is the plain reciprocal (MESITA-3083). */
-  proximity: { halfKm: number; exponent: number };
-  /** Popularity is (1 + reviews × stars)^root; 0.33 is the cube root.
-   *  `starsPower`: × (stars ÷ 5)^k on the Catalog and Chat (MESITA-4153). */
-  popularity: { root: number; starsPower: number };
-  /** Home's shuffle after the sort; 0 = none (MESITA-4153). UNREAD since
-   *  MESITA-4454 (`mix.temperature` per mode replaces it); MESITA-6531
-   *  stripped it from the stored row, and a save writes it back at its
-   *  default. `proximity` and `popularity.starsPower` likewise. `popularity.root` is still read: the guest search bar's
-   *  Minimum Google compares each Google place at that exponent. The Search
-   *  bars card edits it (MESITA-6210). */
-  shuffle: { temperature: number };
+  /** Popularity is (1 + reviews × stars)^root; 0.33 is the cube root. The
+   *  guest search bar's Minimum Google compares each Google place at that
+   *  exponent. The Search bars card edits it (MESITA-6210). */
+  popularity: { root: number };
   /** The eight recipe rows (MESITA-4454): the Ranking card. */
   recipes: Recipes;
   /** Home's mix (MESITA-4454): the Mixing card. */
@@ -291,12 +278,6 @@ export const EXPONENT_MAX = 10;
 /** Mirrors the Popularity root bounds in _shared/discovery/pipeline-signals.ts (MESITA-3083). */
 export const POPULARITY_ROOT_MIN = 0.1;
 export const POPULARITY_ROOT_MAX = 1;
-/** Mirrors STARS_POWER_* and SHUFFLE_TEMPERATURE_* in
- *  _shared/discovery/pipeline-signals.ts (MESITA-4153). */
-export const STARS_POWER_MIN = 0;
-export const STARS_POWER_MAX = 12;
-export const SHUFFLE_TEMPERATURE_MIN = 0;
-export const SHUFFLE_TEMPERATURE_MAX = 5;
 /** Mirrors the recipe and mix bounds in _shared/discovery/pipeline-signals-score.ts
  *  (MESITA-4454). Half distance and Distance exponent are HALF_KM_* and
  *  EXPONENT_*. */
@@ -326,8 +307,6 @@ export const MIX_TEMPERATURE_MIN = 0;
 export const MIX_TEMPERATURE_MAX = 5;
 export const AD_EVERY_MIN = 0;
 export const AD_EVERY_MAX = 10;
-export const GROWTH_WEIGHT_CAP_MIN = 0;
-export const GROWTH_WEIGHT_CAP_MAX = 0.8;
 /** Mirrors PREMIER_MULTIPLIER_* in _shared/discovery/pipeline-signals-score.ts (MESITA-6694). */
 export const PREMIER_MULTIPLIER_MIN = 1;
 export const PREMIER_MULTIPLIER_MAX = 10;
@@ -348,7 +327,6 @@ export const RECIPE_BOUNDS = {
 export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
-  growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
   premierMultiplier: { min: PREMIER_MULTIPLIER_MIN, max: PREMIER_MULTIPLIER_MAX, decimals: 2 },
 } as const;
 
@@ -374,7 +352,6 @@ export const DEFAULT_RECIPES: Recipes = {
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.5, popular: 0.5 },
   adEvery: 1,
-  growthWeightCap: 0.5,
   premierMultiplier: 2,
 };
 
@@ -386,10 +363,6 @@ const MAP_PLACES_SHOWN_DEFAULT = 50;
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** Mirrors CATALOG_PAGE_SIZE_* in _shared/discovery/discovery-map-config.ts (MESITA-2909). */
-export const CATALOG_PAGE_SIZE_MIN = 5;
-export const CATALOG_PAGE_SIZE_MAX = 100;
-const CATALOG_PAGE_SIZE_DEFAULT = 20;
 /** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery/discovery-name-config.ts (MESITA-2714;
  *  root units since MESITA-3083; on Name since MESITA-3086). */
 export const NAME_POPULARITY_FLOOR_MIN = 0;
@@ -416,18 +389,12 @@ export type MapConfig = {
   reloadMinViewportPct: number;
   // The source switches `mesitaPopular` / `mesitaClosest` retired (MESITA-2909).
   // `radiusKm` retired (MESITA-3086): the Map's radius is the screen's.
-  /** The Map's Popularity root (MESITA-3086): on the Map it only sets how
-   *  much a Premier plan outweighs reviews. 0.1..1, two decimals, default 0.33. */
-  popularityRoot: number;
   // `proximityWeight` / `popularityWeight` retired (MESITA-2722).
   /** The Map's most pins, 1..200, default 50 (MESITA-2713, MESITA-2909). */
   placesShown: number;
   /** The Map's marks in all, 0..1000, default 200 (MESITA-3980): the top
    *  `placesShown` are pins with cards, the rest up to this many small dots. */
   dotsShown: number;
-  /** Home's Catalog page size, 5..100, default 20 (MESITA-2909; it
-   *  replaced `catalogPlacesShown`). */
-  catalogPageSize: number;
   // `popularityFloor` moved to `name.popularityFloor` (MESITA-3086).
   // `selectedFactor` (the Selected boost) retired with Selected (MESITA-2925):
   // Premier's factor is the paid tier, no knob; the next Save drops it.
@@ -450,10 +417,8 @@ export const DEFAULT_MAP: MapConfig = {
   minPopularity: 0,
   reloadIdleSec: MAP_RELOAD_IDLE_SEC_DEFAULT,
   reloadMinViewportPct: MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT,
-  popularityRoot: 0.33,
   placesShown: MAP_PLACES_SHOWN_DEFAULT,
   dotsShown: MAP_DOTS_SHOWN_DEFAULT,
-  catalogPageSize: CATALOG_PAGE_SIZE_DEFAULT,
 };
 
 const DEFAULT_NAME_FAST: NameFastConfig = {
@@ -494,9 +459,7 @@ export const DEFAULT_GENERAL: GeneralConfig = {
 
 /** Mirrors DEFAULT_SIGNAL_PARAMS. */
 const DEFAULT_SIGNAL_PARAMS: SignalParams = {
-  proximity: { halfKm: 1, exponent: 1 },
-  popularity: { root: 0.33, starsPower: 6 },
-  shuffle: { temperature: 0.3 },
+  popularity: { root: 0.33 },
   recipes: DEFAULT_RECIPES,
   mix: DEFAULT_MIX,
 };
@@ -587,7 +550,6 @@ export function coerceMix(raw: unknown): MixParams {
     // A stored `temperature.family` is not read; this save drops it (MESITA-5181).
     temperature: { nearby: temp("nearby"), popular: temp("popular") },
     adEvery: bounds(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery),
-    growthWeightCap: bounds(r.growthWeightCap, DEFAULT_MIX.growthWeightCap, MIX_BOUNDS.growthWeightCap),
     premierMultiplier: bounds(r.premierMultiplier, DEFAULT_MIX.premierMultiplier, MIX_BOUNDS.premierMultiplier),
   };
 }
@@ -597,37 +559,18 @@ export function coerceMix(raw: unknown): MixParams {
  * field by field, so the retired deck's bags (maxKm, timing, category,
  * priorRating, …), the retired calibration (halfDistanceKm,
  * referenceRating/Reviews, MESITA-2347), the linear `balance`
- * (MESITA-2428), the weights table `modes` (MESITA-2687), `proximity.reachKm`
- * and `selected` (MESITA-2703) are dropped on the next Save;
- * `proximity.halfKm` (the Catalog's half distance, MESITA-2909) and
- * `proximity.exponent` (MESITA-3083) are the proximity fields;
- * `radiusDivisor` (MESITA-2720) and `catalogRadiusDivisor` drop.
- * `popularity.root` is the one popularity field (MESITA-3083); the unread
- * `halfReviews` drops with it. A missing key reads its default.
+ * (MESITA-2428) and the weights table `modes` (MESITA-2687) are not read.
+ * `popularity.root` is the one popularity field (MESITA-3083; the stars
+ * weight, Proximity's pair and the shuffle left with MESITA-7153). A missing
+ * key reads its default.
  */
 function coerceParams(raw: unknown): SignalParams {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const prox = (r.proximity ?? {}) as Record<string, unknown>;
   const pop = (r.popularity ?? {}) as Record<string, unknown>;
-  const shuffle = (r.shuffle ?? {}) as Record<string, unknown>;
   const d = DEFAULT_SIGNAL_PARAMS;
   return {
-    proximity: {
-      halfKm: bounded(prox.halfKm, d.proximity.halfKm, HALF_KM_MIN, HALF_KM_MAX, 1),
-      exponent: bounded(prox.exponent, d.proximity.exponent, EXPONENT_MIN, EXPONENT_MAX, 1),
-    },
     popularity: {
       root: bounded(pop.root, d.popularity.root, POPULARITY_ROOT_MIN, POPULARITY_ROOT_MAX, 2),
-      starsPower: bounded(pop.starsPower, d.popularity.starsPower, STARS_POWER_MIN, STARS_POWER_MAX, 1),
-    },
-    shuffle: {
-      temperature: bounded(
-        shuffle.temperature,
-        d.shuffle.temperature,
-        SHUFFLE_TEMPERATURE_MIN,
-        SHUFFLE_TEMPERATURE_MAX,
-        2,
-      ),
     },
     recipes: coerceRecipes(r.recipes),
     mix: coerceMix(r.mix),
@@ -768,18 +711,11 @@ function coerceMap(raw: unknown): MapConfig {
     // the reload km/sec pair, the 20/40/60 stops, `googleFill`, the four
     // source switches, `catalogPlacesShown`, and since MESITA-3086 `radiusKm`
     // and `popularityFloor`) is dropped on the next save.
-    popularityRoot:
-      Math.round(
-        num(m.popularityRoot, DEFAULT_MAP.popularityRoot, POPULARITY_ROOT_MIN, POPULARITY_ROOT_MAX) * 100,
-      ) / 100,
     placesShown: Math.round(
       num(m.placesShown, DEFAULT_MAP.placesShown, MAP_PLACES_SHOWN_MIN, MAP_PLACES_SHOWN_MAX),
     ),
     dotsShown: Math.round(
       num(m.dotsShown, DEFAULT_MAP.dotsShown, MAP_DOTS_SHOWN_MIN, MAP_DOTS_SHOWN_MAX),
-    ),
-    catalogPageSize: Math.round(
-      num(m.catalogPageSize, DEFAULT_MAP.catalogPageSize, CATALOG_PAGE_SIZE_MIN, CATALOG_PAGE_SIZE_MAX),
     ),
   };
 }
@@ -793,7 +729,7 @@ export type DiscoverySlice =
   // `requireActive`.
   | "scoreOverlay"
   // The Map display card (MESITA-4454): the reload timing of `map`, never
-  // the Catalog's page size or the floors. The pin counts moved to
+  // the floors. The pin counts moved to
   // `mapSize` (MESITA-5267).
   | "mapDisplay"
   // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
@@ -804,7 +740,7 @@ export type DiscoverySlice =
   // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
   | "lanes"
   // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
-  // moved to Lanes, MESITA-5262). `map.catalogPageSize` stays unwritten (MESITA-4517).
+  // moved to Lanes, MESITA-5262).
   | "feeds"
   // The Social card (MESITA-4572): `social`, sent whole: the feed's length
   // and the three likes ranking parameters (MESITA-5693).
