@@ -13,3 +13,4 @@ Key words: **uncovered** (credit a refund could not take back), **needs_review**
 - [When Stripe reports a refund](refunds.md)
 - [Disputes](disputes.md)
 - [Money issues and the nightly check](money-issues.md)
+- [Paying people in their bank](paying-people.md)

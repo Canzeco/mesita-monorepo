@@ -6,7 +6,7 @@ A function's `index.ts` is its door, not its body. It names the method, opens it
 
 - **`core/`** — what every function needs and nothing domain-specific: serving and replies (`http.ts`, `cors.ts`, `errors.ts`), the doors (`request.ts`, `auth.ts`, `auth-super-admin.ts`, `internal.ts`, `agent-secrets.ts`, `test-guest.ts`), feature flags (`flags.ts`: `FLAGS`, read by `flagOn`), rate limits (`limits.ts`), models configuration, phone numbers, geography, local time, Realtime publishing, background work.
 - **`integrations/`** — one vendor client each: `apify`, `elevenlabs`, `email`, `google`, `openai`, `stripe`.
-- **Domain folders** — one per part of the product: `admin`, `bills`, `business`, `consumers`, `discovery`, `edition`, `enrich`, `notifications`, `partners`, `places`, `premier`, `pricing`, `reservations`, `social`, `tickets`, `wallet`. Each holds the logic and its tests; the folder's subject is documented in its own Docs folder.
+- **Domain folders** — one per part of the product: `admin`, `bills`, `business`, `consumers`, `discovery`, `edition`, `enrich`, `notifications`, `partners`, `payouts`, `places`, `premier`, `pricing`, `reservations`, `social`, `tickets`, `wallet`. Each holds the logic and its tests; the folder's subject is documented in its own Docs folder.
 - **`guards/`** — tests that read the whole tree and pin a convention CI would otherwise never see (below).
 - **`testing/`** — fixtures for tests (`fake-admin.ts`).
 

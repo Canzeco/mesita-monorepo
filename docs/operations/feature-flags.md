@@ -26,6 +26,7 @@ On in production: the four a migration in the repo leaves on. Every other flag i
 | `bids` | off (not live at launch; guests see Bid Credits as Coming soon on Pay, and on no place profile, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `credit_account_document` | off | The credits agreement document in the onboarding steps; nothing reads it yet. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
+| `global_payouts` | off | Payouts to people: a guest adds a bank account on Stripe's form and Mesita staff send them money ([Paying people in their bank](../disputes-and-refunds/paying-people.md)). Needs Stripe's approval and the setup listed there first. |
 | `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
