@@ -82,6 +82,7 @@ Deno.test("the list answers every limit in order, with its row, ceiling and hit 
     name: "Voucher purchases per guest",
     max: 10,
     window_seconds: 86400,
+    window: null,
     enabled: true,
     updated_at: STAMP,
     ceiling: LIMIT_CEILINGS[KEY],

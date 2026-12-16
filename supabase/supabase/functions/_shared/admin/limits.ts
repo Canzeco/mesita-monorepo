@@ -20,12 +20,13 @@
 //                        and the old and new number.
 //
 // limit_take reads app_limits on every take, so a number saved here is the
-// number the next take counts against.
+// number the next take counts against. reservations_per_guest_month is read by
+// the booking itself (_shared/reservations/reservation-cap.ts), as fresh.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { isLimitKey, LIMIT_KEYS, LIMITS, type LimitKey } from "../core/limits.ts";
+import { isLimitKey, LIMIT_KEYS, type LimitInfo, LIMITS, type LimitKey } from "../core/limits.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 import { configConflict, isIsoTimestamp } from "./write-config.ts";
 
@@ -49,6 +50,7 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   share_opens_per_caller_hour: 5000,
   inbound_calls_per_caller_day: 100,
   reservation_creates_per_guest_day: 100,
+  reservations_per_guest_month: 100,
 };
 
 /** How many of the newest hits the list carries. */
@@ -61,6 +63,12 @@ function limitName(key: LimitKey): string {
   return `${LIMITS[key].counts} per ${LIMITS[key].per}`;
 }
 
+/** The words for a window that is not a rolling one ("calendar month"). */
+function limitWindow(key: LimitKey): string | null {
+  const info: LimitInfo = LIMITS[key];
+  return info.window ?? null;
+}
+
 export type LimitRow = { key: string; max: number; window_seconds: number; enabled: boolean; updated_at: string };
 
 export type AdminLimit = {
@@ -69,6 +77,8 @@ export type AdminLimit = {
   /** null when the key has no row yet: limit_take then allows everything. */
   max: number | null;
   window_seconds: number | null;
+  /** Said in the window's place when the count is not a rolling one. */
+  window: string | null;
   enabled: boolean | null;
   updated_at: string | null;
   ceiling: number;
@@ -92,6 +102,7 @@ function foldLimits(
       name: limitName(key),
       max: row?.max ?? null,
       window_seconds: row?.window_seconds ?? null,
+      window: limitWindow(key),
       enabled: row?.enabled ?? null,
       updated_at: row?.updated_at ?? null,
       ceiling: LIMIT_CEILINGS[key],

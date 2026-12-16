@@ -173,7 +173,7 @@ export function TicketsScreen({
               <Text role="label">{t("pay.checkoutRetry")}</Text>
             </Pressable>
           ) : null}
-          {rows.length > 0 ? <TicketList rows={rows} onOpen={open} /> : null}
+          {rows.length > 0 ? <TicketList rows={rows} groups={{ open: t("tickets.now"), over: t("tickets.earlier") }} onOpen={open} /> : null}
           {more ? (
             <Pressable
               accessibilityRole="button"
