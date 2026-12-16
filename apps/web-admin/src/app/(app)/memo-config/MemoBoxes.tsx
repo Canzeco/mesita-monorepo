@@ -43,7 +43,6 @@ export function MemoVoiceBox({
           rows={10}
           maxLength={CHAT_PROMPT_MAX}
           disabled={off}
-          placeholder="Empty: Memo uses Mesita's own voice."
           hint={`Leave it empty to use Mesita's own voice. ${prompt.length.toLocaleString("en-US")} of ${CHAT_PROMPT_MAX.toLocaleString("en-US")} characters.`}
           onChange={set}
         />
