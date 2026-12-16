@@ -27,6 +27,8 @@ export type PayRefundRequest = {
   /** One press of Pay: the same id again answers the same payout. */
   request_id: string;
   refund_id: string;
+  /** What the admin saw and confirmed. Never what is paid: the row's amount is. */
+  expected_cents: number;
   /** The admin's account id. */
   pressed_by: string;
 };
@@ -37,7 +39,8 @@ export type PayRefundRequest = {
  *    gone           no such refund in this mode, nothing left of it, or nobody
  *                   to pay (the sender of an unclaimed gift is gone)
  *    not_settled    the place's money is not in Mesita's hands
- *    changed        the refund moved under the press: press again
+ *    changed        the refund is not the amount the admin confirmed, or moved
+ *                   under the press: `amount_cents` is what it is now
  *  The door checks that a super admin pressed it. Throws when the database
  *  cannot be read or written. */
 export async function payRefund(deps: PayoutDeps, req: PayRefundRequest): Promise<PayoutResult> {
@@ -47,6 +50,8 @@ export async function payRefund(deps: PayoutDeps, req: PayRefundRequest): Promis
   // Paid stays paid, whatever the place does later.
   if (refund.payout?.status === "posted") return { ok: false, code: "already_paid", payout: refund.payout };
   if (refund.account_status !== "settled") return { ok: false, code: "not_settled" };
+
+  if (refund.amount_cents !== req.expected_cents) return { ok: false, code: "changed", amount_cents: refund.amount_cents };
 
   const answer = await openPayout(deps, {
     request_id: req.request_id,
@@ -58,6 +63,10 @@ export async function payRefund(deps: PayoutDeps, req: PayRefundRequest): Promis
     pressed_by: req.pressed_by,
     opener: "refund_payout_open",
   });
+  if (!answer.ok && answer.code === "changed") {
+    const [now] = await readRefunds(deps.admin, { livemode: deps.livemode, refundId: req.refund_id });
+    return now ? { ...answer, amount_cents: now.amount_cents } : { ok: false, code: "gone" };
+  }
   if (answer.payout && answer.payout.status !== "sending") runInBackground(sendRefundNotices(deps.admin, { key: answer.payout.id }));
   return answer;
 }

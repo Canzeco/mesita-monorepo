@@ -157,7 +157,7 @@ function world(opts: { status?: string; flag?: boolean; amount?: number; guest?:
     payouts,
     intents,
     state,
-    pay: (n: number) => payRefund(deps, { request_id: press(n), refund_id: REFUND, pressed_by: ADMIN }),
+    pay: (n: number, expected_cents = refund.amount_cents) => payRefund(deps, { request_id: press(n), refund_id: REFUND, expected_cents, pressed_by: ADMIN }),
     at: () => refundState(facts())?.state ?? "gone",
     posted: (n: number) => stripeSays(n, { status: "posted", status_transitions: { posted_at: "2026-12-16T13:00:00Z" }, next_action: null }),
     returned: (n: number) => stripeSays(n, { status: "requires_action", status_transitions: { posted_at: "2026-12-16T13:00:00Z" }, next_action: { type: "handle_failure", handle_failure: { failure_reason: "payout_method_declined" } } }),
@@ -203,7 +203,10 @@ Deno.test("what moves between the read and the opening pays nothing: the place's
   assertEquals([code(await disputed.pay(1)), disputed.intents.size], ["not_settled", 0]);
   const smaller = world();
   smaller.state.beforeOpen = () => void (smaller.refund.amount_cents = 2_000);
-  assertEquals([code(await smaller.pay(1)), smaller.intents.size], ["changed", 0]);
+  assertEquals([await smaller.pay(1), smaller.intents.size], [{ ok: false, code: "changed", amount_cents: 2_000 }, 0]);
+  // Nor an amount staff did not confirm.
+  const other = world();
+  assertEquals([await other.pay(1, 21_999), other.payouts.length], [{ ok: false, code: "changed", amount_cents: 22_000 }, 0]);
 });
 
 Deno.test("a press after a lost answer finishes the same payout, and waits when the place's money went back", async () => {
