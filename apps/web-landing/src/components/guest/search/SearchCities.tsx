@@ -331,8 +331,18 @@ export function CityChips({
     const on = el?.querySelector<HTMLElement>(`[data-city="${id}"]`);
     if (el && on) el.scrollTo({ left: on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior });
   };
+  // Until the first pick, again each time the row's width settles: the places
+  // column docks after the first paint and narrows it (MESITA-7179).
   useEffect(() => {
-    if (activeId && !picked.current) centre(activeId, "instant");
+    const el = line.current;
+    if (!el || !activeId) return;
+    const seat = () => {
+      if (!picked.current) centre(activeId, "instant");
+    };
+    seat();
+    const width = new ResizeObserver(seat);
+    width.observe(el);
+    return () => width.disconnect();
   }, [activeId]);
   const pick = (c: City) => {
     picked.current = true;
