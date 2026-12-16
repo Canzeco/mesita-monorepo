@@ -43,7 +43,7 @@ These hang off a place by `place_id`, each behind its own Edge Functions:
 - **Team:** `place_members` (owner, editors and viewers), `place_invites` ([Managers](../managers/README.md)); `place_verification_requests` ([Verifications](../verifications/README.md)).
 - **Enrichment history:** `place_enrichment_runs` (one row per run), `place_enrichment_events` (one row per step; no screen reads it) ([Enrichment](../enrichment/README.md)).
 - **Guest activity:** `place_activity` (views and saves; a guest's saved places are its `saved` rows), `place_creation_attempts` (the add-a-place preview meter) ([Creation](../creation/README.md), [Social](../social/README.md)).
-- **Closing:** `place_closed_reports` (guests saying it closed) ([Closure](../closure/README.md)).
+- **Reports:** `reports` (guests saying it closed or refused credits, and what the place reports about a guest) ([Reports](../admins/reports.md)).
 - **Money:** `place_payment_accounts`, `place_payment_accounts_other` (the accounts being set up or replaced) and `stripe_connect_events` ([Stripe Connect](../stripe-connect/README.md)); `premier_subscriptions` and `place_manual_premier` ([Premier](../premier/README.md)).
 - **Audit:** `admin_operator_events`, one row per staff or owner edit, including the families re-pick's undo rows.
 - **Vocabularies:** `catalog_membership`, `place_families`, `place_tags` and the one-row `place_categories` ([Families](../families/README.md)).

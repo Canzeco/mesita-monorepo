@@ -62,6 +62,12 @@ export async function listCustomers(
   return { ok: true, data: { ...r.data, rows: r.data.rows ?? [], next: r.data.next ?? null } };
 }
 
+/** Reports one guest to Mesita (MESITA-7148), by the key Customers shows. */
+export async function reportGuest(placeId: string, customer: string, note: string): Promise<Result<null>> {
+  const r = await efInvoke<unknown>("business-guest-report", { place_id: placeId, customer, note });
+  return r.ok ? { ok: true, data: null } : fail(r);
+}
+
 /** Payouts to the place's bank, read live from Stripe. */
 export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<Result<PayoutsAnswer>> {
   const r = await efInvoke<PayoutsAnswer>("business-place-payouts-get", {

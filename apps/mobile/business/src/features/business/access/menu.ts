@@ -46,6 +46,9 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   admin: { label: "Admin", icon: "shield-check", line: "admin" },
 };
 
+/** Activity, the one menu row and page title over PERFORMANCE_TABS (MESITA-7147). */
+export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };
+
 export const PLACES = "/business/places";
 export const ADD_PLACE = "/business/add";
 export const ACCOUNT = "/business/account";
@@ -71,6 +74,14 @@ export function claimHref(placeId: string): string {
   return `/business/claim/${encodeURIComponent(placeId)}`;
 }
 
+/** A business.mesita.ai address of one of Activity's sub-pages
+ *  (`/places/<id>/activity/<tab>`, MESITA-7147), as the web named it before:
+ *  `/places/<id>/<tab>`, the name the link reader knows. `/activity` alone is
+ *  its first sub-page. Any other address comes back as it is. */
+export function flatActivityLink(address: string): string {
+  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab || "customers"}`);
+}
+
 export function placeIdOf(pathname: string): string | null {
   const m = pathname.match(/^\/business\/place\/([^/]+)/);
   if (!m) return null;
@@ -93,26 +104,34 @@ export type Face = { photo: string | null; initials: string };
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
 export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
 
-/** A titled group of rows; `label` null: rows above every group (live Bids). */
+/** A titled group of rows; `label` null: the rows above it (live Bids, Activity). */
 export type MenuSection = { key: string; label: string | null; rows: MenuRow[] };
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
 export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; sections: MenuSection[] };
 
-/** Activity's pages (the web's MONITOR_TABS): each is its own row under the
- *  Activity heading (MESITA-6846); they share the period picker. */
+/** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
+ *  (MESITA-7147); the select under its header moves between them, and they
+ *  share the period picker. */
 export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages locked until the place turns payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): all of Activity, and the
- *  live bids. Each wears a padlock in the menu and shows one "Set up
+ *  live bids. Their menu rows (one for Activity) wear a padlock and each page
+ *  shows one "Set up
  *  payments" panel in place of the page. One-way: Stripe or the credits going
  *  off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", ...PERFORMANCE_TABS];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
+}
+
+/** The sub-pages Activity's select offers (the web's ActivityTabs): past Bids
+ *  with its flag; Card payments, reached by links only, while it is open. */
+export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
+  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn)));
 }
 
 /** General lights on its own page and on All, which it opens. */
@@ -134,7 +153,7 @@ export function menuOf(input: {
   bidsOn?: boolean;
   liveBids?: number;
   /** Payments were never turned on here: Payments wears a blue "Complete"
-   *  box (MESITA-6729) and every Activity row a padlock (MESITA-7102). */
+   *  box (MESITA-6729) and Activity a padlock (MESITA-7102). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
@@ -165,24 +184,16 @@ export function menuOf(input: {
     account,
     switcher,
     add,
-    // Pato, 2026-12-13 (MESITA-6846, the web's twin): two titled groups.
-    // Activity: Customers · Views · Visits · Vouchers · Gifts · Payouts, one
-    // row each (Bids, the past ones, with its flag). Manage: Profile ·
-    // Premier · Payments · General · Admin. Live Bids, with its flag, above both.
+    // The web's twin: live Bids, with its flag, then Activity, one row lit on
+    // all of its sub-pages (Pato, 2026-12-16, MESITA-7147), with no title over
+    // them; then Manage: Profile · Premier · Payments · General · Admin.
     sections: [
-      ...(input.bidsOn ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: input.liveBids ?? 0 }] }] : []),
       {
-        key: "activity",
-        label: "Activity",
+        key: "records",
+        label: null,
         rows: [
-          tab("customers"),
-          tab("views"),
-          tab("visits"),
-          tab("vouchers"),
-          ...(input.bidsOn ? [tab("past-bids")] : []),
-          tab("gifts"),
-          // Card payments has no row; links reach it and Payouts lights.
-          lit("payouts", ["payouts", "card-payments"]),
+          ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
+          { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
         ],
       },
       {

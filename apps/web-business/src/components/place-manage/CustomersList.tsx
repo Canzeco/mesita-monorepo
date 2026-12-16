@@ -6,7 +6,8 @@
 // visited, paid, bought or holds credit here (gifted credit too): Saved ·
 // Visits · Spent · Credit · Vouchers · Last seen. A click on a guest opens
 // their modal (MESITA-5379): the same figures, and buttons to their Visits,
-// Vouchers, Views, Gifts and Payments. Since MESITA-6549 the card is the
+// Vouchers, Views, Gifts and Payments, and Report guest (MESITA-7148), whose
+// form takes the figures' place. Since MESITA-6549 the card is the
 // Monitor pattern: title and count on top, "Showing N of M" and Older at the
 // bottom; You owe is one of the page's four numbers. Below `lg` (MESITA-6550)
 // MonitorTable draws each guest as one
@@ -15,7 +16,7 @@
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
-import { ReceiptIcon, TicketIcon, EyeIcon, GiftIcon, CreditCardIcon } from "@phosphor-icons/react/dist/ssr";
+import { ReceiptIcon, TicketIcon, EyeIcon, GiftIcon, CreditCardIcon, FlagIcon } from "@phosphor-icons/react/dist/ssr";
 import { listCustomers } from "@/lib/api/monitor";
 import { customerLabel, customerListHref, money, when, type CustomerRow, type CustomersPage } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
@@ -23,35 +24,43 @@ import { MonitorTable } from "./MonitorTable";
 import { FilterBanner, GuestName, knownTotal, MonitorEmpty, monitorErrorText, TableFoot, TableHead } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
+import { placeTabHref } from "@/lib/routes";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { useLanguage, useT } from "@/i18n/useT";
+import { ReportGuest } from "./ReportGuest";
 import { Line, RowModal, useOpenRow } from "./RowModal";
 
 /** One guest's modal: their figures, then their lists filtered to them. */
 function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: CustomerRow; timezone: string; onClose: () => void }) {
   const t = useT();
   const { language } = useLanguage();
+  const [reporting, setReporting] = useState(false);
   const go = (page: "visits" | "vouchers" | "views" | "gifts" | "money") => customerListHref(placeId, page, c.customer);
   return (
     <RowModal
       face={<GuestAvatar face={c.face ?? null} size={40} />}
       title={c.guest}
       sub={`${customerLabel(c.customer)} · ${t("customers.lastSeen", { when: when(c.last_seen, timezone, language) })}`}
-      big={money(c.spent_cents, c.currency)}
-      actions={[
+      big={reporting ? null : money(c.spent_cents, c.currency)}
+      actions={reporting ? [] : [
         { key: "visits", href: go("visits"), label: "Visits", icon: ReceiptIcon },
         { key: "vouchers", href: go("vouchers"), label: "Vouchers", icon: TicketIcon },
         { key: "views", href: go("views"), label: "Views", icon: EyeIcon },
         { key: "gifts", href: go("gifts"), label: "Gifts", icon: GiftIcon },
         { key: "money", href: go("money"), label: "Card payments", icon: CreditCardIcon },
+        { key: "report", onClick: () => setReporting(true), label: t("customers.report"), icon: FlagIcon },
       ]}
       onClose={onClose}
     >
-      <dl className="flex flex-col">
-        {CUSTOMER_COLUMNS.filter((col) => col.label !== "Last seen").map((col) => (
-          <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(c, timezone)} />
-        ))}
-      </dl>
+      {reporting ? (
+        <ReportGuest placeId={placeId} customer={c.customer} onBack={() => setReporting(false)} />
+      ) : (
+        <dl className="flex flex-col">
+          {CUSTOMER_COLUMNS.filter((col) => col.label !== "Last seen").map((col) => (
+            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(c, timezone)} />
+          ))}
+        </dl>
+      )}
     </RowModal>
   );
 }
@@ -99,7 +108,7 @@ export function CustomersList({
       {customer ? (
         <FilterBanner
           text={t("customers.showing", { guest: page.rows[0]?.guest ?? t("customers.oneGuest") })}
-          clearHref={`/places/${encodeURIComponent(placeId)}/customers`}
+          clearHref={placeTabHref(placeId, "customers")}
         />
       ) : null}
       {page.rows.length === 0 ? (

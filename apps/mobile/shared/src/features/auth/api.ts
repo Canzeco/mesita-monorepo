@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { callEdge, EdgeError } from "@/lib/edge";
 import { isAppLanguage } from "@/lib/i18n/language";
 
 import type { Profile } from "./model";
@@ -124,6 +125,16 @@ export function readGiftPreview(token: string, signal?: AbortSignal): Promise<Si
 }
 
 /** A mutation with no request id: an account already closed answers 410. */
-export async function deleteMyAccount(): Promise<void> {
-  await callEdge("consumer-account-delete", {}, z.object({}), { mutation: true });
+/** `confirmed`: the guest read what Mesita still has to pay them (unpaidRefund). */
+export async function deleteMyAccount(confirmed = false): Promise<void> {
+  await callEdge("consumer-account-delete", confirmed ? { confirm_unpaid_refund: true } : {}, z.object({}), { mutation: true });
+}
+
+/** MESITA-7124: the refusal that says Mesita still has to pay this guest for
+ *  locked credit, as "MX$190"; null for every other failure. The screen says
+ *  so and asks again. */
+export function unpaidRefund(err: unknown): string | null {
+  if (!(err instanceof EdgeError) || err.code !== "unpaid_refund") return null;
+  const read = z.array(z.object({ currency: z.string(), amount_cents: z.number() })).safeParse(err.body.refunds);
+  return read.success && read.data.length > 0 ? read.data.map((r) => moneyLabel(r.amount_cents, r.currency)).join(" + ") : null;
 }

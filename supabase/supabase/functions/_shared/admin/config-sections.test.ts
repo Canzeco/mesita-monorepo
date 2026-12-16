@@ -51,6 +51,7 @@ const PUSH_DEFAULTS = {
   premier_billing: true,
   bid_team: true,
   bid_guest: true,
+  commerce_ended: true,
   other: false,
 };
 

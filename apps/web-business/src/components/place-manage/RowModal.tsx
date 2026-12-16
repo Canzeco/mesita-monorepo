@@ -56,7 +56,10 @@ export function useOpenRow(deepLink: string | null = null) {
 export const OPENS =
   "hover:bg-muted/40 focus-visible:bg-muted/40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
-export type ModalAction = { key: string; href: string; label: React.ReactNode; icon?: Icon };
+/** A link, or with `onClick` a button that acts inside the modal. */
+export type ModalAction = { key: string; label: React.ReactNode; icon?: Icon } & ({ href: string } | { onClick: () => void });
+
+const ACTION_CLASS = cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold", FOCUS_RING_CLASS);
 
 /** One line: a label on the left, the figure on the right. */
 export function Line({
@@ -204,16 +207,24 @@ export function RowModal({
         {children ? <div className="px-5 pt-2">{children}</div> : null}
         {actions.length || id ? (
           <div className="flex flex-wrap items-center gap-2 px-5 pt-3 pb-5">
-            {actions.map(({ key, href, label, icon: I }) => (
-              <Link
-                key={key}
-                href={href}
-                className={cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold", FOCUS_RING_CLASS)}
-              >
-                {I ? <I size={16} weight="bold" aria-hidden /> : null}
-                {label}
-              </Link>
-            ))}
+            {actions.map((a) => {
+              const I = a.icon;
+              const inside = (
+                <>
+                  {I ? <I size={16} weight="bold" aria-hidden /> : null}
+                  {a.label}
+                </>
+              );
+              return "href" in a ? (
+                <Link key={a.key} href={a.href} className={ACTION_CLASS}>
+                  {inside}
+                </Link>
+              ) : (
+                <button key={a.key} type="button" onClick={a.onClick} className={ACTION_CLASS}>
+                  {inside}
+                </button>
+              );
+            })}
             {id ? <span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">{id}</span> : null}
           </div>
         ) : (

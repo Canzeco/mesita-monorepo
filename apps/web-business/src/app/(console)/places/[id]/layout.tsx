@@ -45,7 +45,7 @@ export default async function PlaceLayout({
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}
       />
-      <PlaceTabTitle />
+      <PlaceTabTitle placeId={id} onboarded={placeOnboarded(manage.onboarding)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <PreviewButton />
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}

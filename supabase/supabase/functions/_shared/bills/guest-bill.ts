@@ -14,6 +14,7 @@ import { guestBillView } from "./pay-bill-view.ts";
 import { hashPayCode, mintPayCode } from "./pay-bill-input.ts";
 import { awayBill, endTicket, seeBill, tellGuest } from "./pay-bill-end.ts";
 import { billRefusal } from "./pay-bill-refusals.ts";
+import { COMMERCE_ENDED_GUEST, commerceEnded } from "../business/commerce-accounts.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
@@ -42,6 +43,9 @@ export async function answerBill(
       r = out.ok ? { ok: true, outcome: "cancelled" } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
     }
   } else if (action === "accept") {
+    // MESITA-7124: a bill sent before the place's Commerce account ended.
+    const bill = await readBill(admin, billId);
+    if (bill && await commerceEnded(admin, bill.place_id)) return json(COMMERCE_ENDED_GUEST, 409);
     r = await callTabRpc(admin, "pay_bill_accept", {
       p_bill_id: billId,
       p_consumer_id: user.id,
@@ -247,7 +251,8 @@ export async function answerBillCard(
   if (!bill || bill.consumer_id !== user.id) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
   const livemode = paymentsLivemode();
   if (bill.livemode !== livemode) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
-  const [settings, account] = await Promise.all([readSettings(admin, bill.place_id), readAccount(admin, bill.place_id)]);
+  const [settings, account, ended] = await Promise.all([readSettings(admin, bill.place_id), readAccount(admin, bill.place_id), commerceEnded(admin, bill.place_id)]);
+  if (ended) return json(COMMERCE_ENDED_GUEST, 409);
   const gate = billCardGate(settings, account, livemode);
   if (!gate.ok) return json({ ok: false, code: gate.code, error: gate.error }, gate.status);
   const key = paymentsStripeKey();

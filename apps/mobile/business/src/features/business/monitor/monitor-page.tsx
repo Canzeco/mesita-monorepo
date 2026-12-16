@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
@@ -9,15 +10,15 @@ import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META, type PlaceTab } from "../access/menu";
+import { ACTIVITY_META, TAB_META, type PlaceTab } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { PerformanceStrip } from "../components/performance-strip";
 import { CurrencyMissing } from "./api";
 
-/** An Activity page (MESITA-6782): the wine header, the page's own name
- *  (MESITA-6846) with its one line and its action; the period select; then the
- *  body; bones while it loads; the owner-only card, a currency still being
+/** One of Activity's sub-pages (MESITA-6782, MESITA-7147): the wine header,
+ *  Activity with the sub-page's one line and its action; the sub-page and
+ *  period selects; then the body; bones while it loads; the owner-only card, a currency still being
  *  updated, or "These didn't load." with Try again. Pulls to refresh. */
 export function MonitorPage({
   tab,
@@ -38,6 +39,7 @@ export function MonitorPage({
   onRefresh: () => void;
   children?: ReactNode;
 }) {
+  const { placeId } = useLocalSearchParams<{ placeId: string }>();
   const said = useErrorCopy(error instanceof CurrencyMissing ? null : error);
   let body: ReactNode = children;
   if (pending) {
@@ -59,8 +61,8 @@ export function MonitorPage({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <PageHead title={TAB_META[tab].label} sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
-      <PerformanceStrip />
+      <PageHead title={ACTIVITY_META.label} sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
+      <PerformanceStrip placeId={placeId} tab={tab} />
       {body}
     </ScrollView>
   );

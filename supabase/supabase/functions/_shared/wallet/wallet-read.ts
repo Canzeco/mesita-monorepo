@@ -12,6 +12,7 @@ import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
 import { cashbackOffer, listRowMoney } from "../business/payments-list-row.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { guestCheckoutCopy } from "./checkout-copy.ts";
+import { readLockedCredit, withLocked } from "./locked-credit.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
 import { MONEY_CURRENCY, voucherBonusBps } from "./money.ts";
 import {
@@ -169,7 +170,7 @@ export async function readWallet(
   const payMethodRead = input.withCards ? readPayMethod(admin, userId) : null;
 
   // ── Wave 1: everything that needs only the guest ──────────────────────
-  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults] = await Promise.all([
+  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, lockedRes] = await Promise.all([
     admin
       .from("wallet_purchases")
       .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id")
@@ -199,6 +200,8 @@ export async function readWallet(
       console.error("[consumer-wallet-get] cashback", errorMessage(err));
       return null;
     }),
+    // MESITA-7124: the credit locked at places whose Commerce account ended.
+    readLockedCredit(admin, userId, livemode).catch((err) => ({ error: errorMessage(err) })),
   ]);
 
   // ── Settle what is still open ──────────────────────────────────────────
@@ -252,7 +255,9 @@ export async function readWallet(
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
-  const balances = withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY);
+  // A failed read never hides money a guest is owed: the Wallet asks again.
+  if ("error" in lockedRes) return json({ ok: false, error: `locked: ${lockedRes.error}` }, 500);
+  const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY), lockedRes);
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The
   // open ones the guest sent are also the credit links (MESITA-3292), whose

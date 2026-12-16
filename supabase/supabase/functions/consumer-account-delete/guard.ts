@@ -4,6 +4,7 @@
 // Admin. Those accounts are refused here, before Stripe or the tombstone.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { moneyLabel } from "../_shared/core/money-label.ts";
 
 type Read = { ok: true; value: boolean } | { ok: false; error: string };
 
@@ -62,4 +63,20 @@ export async function closeGuard(deps: CloseGuardDeps): Promise<CloseGuard> {
   if (!place.ok) return readFailed("place_members_read", place.error);
   if (place.value) return { ok: false, status: 409, body: { ok: false, code: "runs_a_place", error: RUNS_A_PLACE_MESSAGE } };
   return { ok: true };
+}
+
+/** MESITA-7124: what a guest with unpaid locked credit is told before their
+ *  account closes. `refunds` names each amount; the app shows the sentence in
+ *  the guest's language and sends confirm_unpaid_refund: true to go on. Pure. */
+export function unpaidRefundWarning(locked: { amount_cents: number; currency: string }[]): Record<string, unknown> {
+  const totals = new Map<string, number>();
+  for (const l of locked) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.amount_cents);
+  const refunds = [...totals].map(([currency, amount_cents]) => ({ currency: currency.toUpperCase(), amount_cents }));
+  const amounts = refunds.map((r) => moneyLabel(r.amount_cents, r.currency)).join(" + ");
+  return {
+    ok: false,
+    code: "unpaid_refund",
+    error: `Mesita still has to pay you ${amounts} of locked credit. If you close your account, you can't add the bank account it is paid to.`,
+    refunds,
+  };
 }

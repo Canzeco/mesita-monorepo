@@ -9,6 +9,8 @@ The phone's Delete account page asks first, then calls `consumer-account-delete`
 - 409 `runs_a_place`: the account manages a place.
 - 409 `is_admin`: the account is a super admin.
 
+A guest Mesita still has to pay for locked credit ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) is warned once: 409 `unpaid_refund` with `refunds`, one `{ currency, amount_cents }` per currency. The phone says "Mesita still has to pay you" with the amounts, and that a deleted account cannot add the bank account the money is paid to. Deleting anyway sends `{ confirm_unpaid_refund: true }`. The refund rows stay (`commerce_refunds` is in `HISTORY`), so the place's debt does not change.
+
 ## Step 1: stop every charge
 
 In this order, before anything is cleared:
@@ -23,8 +25,8 @@ If a later step fails, the plan is already ended: the row says Free, the account
 
 The lists live in `delete-history-free.ts`, and a pgTAP test (`consumer_fk_classification`) classifies every foreign key to `consumers` or `auth.users` into one of them, with a Deno test pinning the two together.
 
-- **`HISTORY`** stays, because it records money or a visit: `reservations`, `pay_bills`, `consumer_bill_closures`, `premier_refill_purchases`, `premier_subscriptions` (payer), `place_creation_payments`, `wallet_entries`, `wallet_gifts` (sender and recipient), `wallet_loyalty_cards`, `wallet_payments`, `wallet_purchases`, `wallet_bids`, `payees` (the person [Mesita pays in their bank](../disputes-and-refunds/paying-people.md); their record at Stripe stays too, since money may still be owed). These reference the guest with ON DELETE RESTRICT.
-- **`PERSONAL`** rows are deleted: saved addresses, calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, Social blocks and reports, reports of closed places, business search attempts, owner emails, and `consumer_stripe_customers` (see below).
+- **`HISTORY`** stays, because it records money or a visit: `reservations`, `pay_bills`, `consumer_bill_closures`, `premier_refill_purchases`, `premier_subscriptions` (payer), `place_creation_payments`, `wallet_entries`, `wallet_gifts` (sender and recipient), `wallet_loyalty_cards`, `wallet_payments`, `wallet_purchases`, `wallet_bids`, `commerce_refunds`, `payees` (the person [Mesita pays in their bank](../disputes-and-refunds/paying-people.md); their record at Stripe stays too, since money may still be owed). These reference the guest with ON DELETE RESTRICT.
+- **`PERSONAL`** rows are deleted: saved addresses, calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, Social blocks, every report they sent ([Reports](../admins/reports.md)), business search attempts, owner emails, and `consumer_stripe_customers` (see below).
 - **`SCRUBBED`:** `place_verification_requests` keep the row but lose the name and contact.
 - **`NULLED`:** analytics, place-open and funnel events keep the count with a null person.
 - **History copies are scrubbed:** reservations lose `guest_first_name`, `guest_last_name` and `consumer_phone`; `pay_bills.guest_label` becomes "Guest".

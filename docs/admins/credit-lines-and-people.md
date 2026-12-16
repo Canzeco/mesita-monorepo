@@ -32,6 +32,7 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 - **Closure** holds **Close place**, **Reopen** and **Statement**:
   - **Close place** confirms first, naming the place and what it owes today (its outstanding, at face value), says what stops, and needs a note. It calls `admin-place-close`, which stamps the place closed, hides it and turns both switches off in one transaction. A closed place reads "Closed (date) by (email)" with the note.
   - While a place is closed, its switches cannot be turned on (the server refuses `place_closed`). **Reopen**, behind a confirm with a required note, calls `admin-place-reopen`: the closure is cleared; the place stays hidden and both switches stay off, to be turned back on by hand.
+  - **Terminate** (`CommerceAccountCell.tsx`, only while the `commerce_terminate` flag is on) shows on a place whose Commerce account is open. Its confirm reads from `admin-commerce-terminate` what the place will owe, how many guests hold credit and which gift links and bids close, needs a note, says it cannot be undone, and ends the account for good ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). An ended account reads "Commerce account 1: Payment due", when it ended and what it owes, from the list's `commerce_account`.
   - **Open a new account** shows only on a place whose last Commerce account is Settled. It confirms first, needs a note, and calls `admin-commerce-account-open`; the new account starts with no signature, no line and no debt.
   - **Statement**, on any place, open or closed, shows under the row what the place owes in its open Commerce account, from `admin-place-closure-statement-get`: each guest by name (or "No name yet", or "Deleted account"), their balance at the place and any open gifts in it, purchases still being paid shown apart, and "Total outstanding" once. A place that owes nothing reads "No guest holds credit here". **Download CSV** saves the same rows and total.
 
@@ -39,14 +40,14 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 
 `?tab=closures`, from one read (`admin-closures-list`), in the order the work happens:
 
-- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**.
+- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**. The guests' reports are the `place_closed` rows of [Reports](reports.md), where each can be answered too.
 - **Closed places**: each with the credit its guests still hold. Mesita refunds none of it, and nothing here moves money.
 
 What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Payments › Prices ([Configurations](configurations.md)).
 
 ## People
 
-All four pages are read-only lists except Referrals' Deactivate.
+Reports has its own page, [Reports](reports.md). The other four are read-only lists except Referrals' Deactivate.
 
 - **Consumers** (`/consumers`, `admin-consumers-list`): every guest account, closed accounts left out, newest first. Name and member number, email, phone, verified Instagram, plan, how many places they manage, and when they joined, with a search over the whole list. See [Consumers](../consumers/README.md).
 - **Managers** (`/managers`, `admin-members-list`): one block per person who runs a place on Mesita Business, with each place they run, their role, how they proved it and since when. Revoked seats are left out. A seat never expires, so every row reads Active. The subtitle counts people and distinct places. See [Managers](../managers/README.md).

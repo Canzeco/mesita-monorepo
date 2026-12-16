@@ -34,7 +34,7 @@ After sign-in you land on Multiple Places; the Mesita name at the top of the rai
 
 The five groups and their rows are code (`PLACES_NAV`, `PEOPLE_NAV`, `CONFIGURATIONS_NAV`, `SYSTEM_NAV`, `ACTIVITY_NAV` in `apps/web-admin/src/components/Sidebar.tsx`); the [README](README.md) maps every page. A rail label never repeats its group's heading, and renaming a label never renames its route, config section or Edge Function. That is why several routes keep older names: Referrals is `/partners`, Admins is `/admin-config`, Limits is `/security`, Discovery is `/filters-config`, Ping is `/billing-test`.
 
-Credit Lines carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route.
+Credit Lines carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route. [Reports](reports.md) carries how many reports are open, the same way, from `/api/reports-badge`.
 
 ## Off the rail
 
@@ -47,4 +47,4 @@ Some `admin-*` functions are called by Mesita Business, not by this console: the
 
 ## Retired pages
 
-Do not rebuild: the Guests, Money, Analytics, Premier, Story, Flags, Feedback and VIP pages. A feature flag changes by a migration on `app_config.feature_flags` (`_shared/core/flags.ts`), not in the console.
+Do not rebuild: the Guests, Money, Analytics, Premier, Story, Flags, Feedback and VIP pages (a guest's feedback is a category on [Reports](reports.md)). A feature flag changes by a migration on `app_config.feature_flags` (`_shared/core/flags.ts`), not in the console.

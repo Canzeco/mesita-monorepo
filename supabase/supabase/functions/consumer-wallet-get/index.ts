@@ -39,6 +39,9 @@
 //   Available. Null on an Available entry.
 //   spendable_cents (MESITA-3304) is Available minus credit held by open
 //   payments, from wallet_balances: what the Pay tab can spend there now.
+//   locked (MESITA-7124): { amount_cents, since } when this place's Commerce
+//   account ended holding the guest's credit and Mesita has not paid it yet,
+//   else null. It is in none of the balances and spends nowhere.
 //   place.boost_tier is Premier's stored tier and place.mesita_pay the
 //   green mark by moneyState's rule (MESITA-3514): the Wallet's marks and
 //   its filter come from here, never from a catalog read.

@@ -1,0 +1,28 @@
+// A place's last Commerce account as the server sends it (MESITA-7124):
+// business-payments-get's `commerce` and business-commerce-terminate.
+
+export type CommerceAccount = {
+  commerce_account_id: string;
+  number: number;
+  status: "open" | "payment_due" | "in_collection" | "clearing" | "settled";
+  currency: string;
+  /** What it owes, or would owe if it ended now. */
+  owed_cents: number;
+  guests: number;
+  gifts: number;
+  bids: number;
+  /** The money in flight an end waits for, or null. */
+  in_flight: string | null;
+  terminated_at: string | null;
+  settled_at: string | null;
+};
+
+/** On the Commerce page's read: also whether this person may end it. Null
+ *  while there is nothing to show (the flag off at an open account). */
+export type PlaceCommerce = CommerceAccount & { can_terminate: boolean };
+
+export function readPlaceCommerce(raw: unknown): PlaceCommerce | null {
+  const r = raw as Partial<PlaceCommerce> | null | undefined;
+  if (!r || typeof r !== "object" || typeof r.commerce_account_id !== "string" || typeof r.status !== "string") return null;
+  return { ...(r as PlaceCommerce), can_terminate: r.can_terminate === true };
+}

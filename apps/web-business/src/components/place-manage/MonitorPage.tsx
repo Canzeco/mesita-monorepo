@@ -8,6 +8,7 @@ import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/api/monitor";
 import { customerParam, monitorPageHref, uuidParam, type MonitorKind } from "@/lib/monitor";
 import { getPlacePayments } from "@/lib/api/payments";
+import { placeTabHref, type PlaceTab } from "@/lib/routes";
 import { MonitorCard, MonitorError, MonitorList } from "./MonitorList";
 import { OpenStripeButton } from "./OpenStripeButton";
 import { ExportButton, MonitorToolbar } from "./ExportButton";
@@ -28,7 +29,7 @@ export async function MonitorPage({
   placeId: string;
   kind: MonitorKind;
   /** The URL segment, for Show all. */
-  page: string;
+  page: PlaceTab;
   searchParams: SearchParams;
 }) {
   const sp = await searchParams;
@@ -74,7 +75,7 @@ export async function MonitorPage({
           kind={kind}
           initial={r.data}
           filter={filter}
-          clearHref={`/places/${encodeURIComponent(placeId)}/${page}`}
+          clearHref={placeTabHref(placeId, page)}
         />
       </MonitorCard>
     </div>

@@ -36,6 +36,8 @@ const CHECK_NAMES: Record<string, string> = {
   // MESITA-6205: credit on a purchase never paid; a cron call that failed.
   credit_on_unpaid_purchase: "A purchase that was never paid has credit on the ledger",
   cron_http_failed: "A scheduled job's call to its function failed",
+  // MESITA-7124: written by the ledger's trigger, not by the nightly run.
+  commerce_late_money: "Credit moved at a place after its ended account was paid",
   // MESITA-5839: written when Stripe's number is read, not by the nightly run.
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
 };

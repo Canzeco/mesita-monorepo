@@ -61,6 +61,8 @@ export const HISTORY = [
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.
   ["payees", "consumer_id"],
+  // MESITA-7124: what a restaurant whose Commerce account ended owes them.
+  ["commerce_refunds", "consumer_id"],
 ] as const;
 
 /**
@@ -93,6 +95,8 @@ export const PERSONAL = [
   ["social_blocks", "blocked_id"],
   ["social_reports", "consumer_id"],
   ["place_closed_reports", "consumer_id"],
+  // MESITA-7148: what the guest reported or wrote to Mesita.
+  ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
   // MESITA-6472: Mesita emails owed to a place's owner; none to a closed account.
   ["premier_owner_emails", "owner_id"],
@@ -116,6 +120,8 @@ export const KEPT: Record<string, string> = {
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "consumer_suspensions.consumer_id": "a moderation record outlives the close",
   "social_reports.reported_id": "a report about the guest is evidence, not their data",
+  "reports.reported_id": "a report about the guest is evidence, not their data",
+  "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",
   "partners.consumer_id": "partner commission money; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",
   "place_members.consumer_id": "the role audit; a close is refused while a role is active",

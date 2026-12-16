@@ -14,6 +14,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
+import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { readCents } from "../_shared/bills/pay-bill-input.ts";
@@ -41,6 +42,7 @@ serveJson("service-bill-send", async (req) => {
     // MESITA-6774: a guest never sends their own bill.
     const own = await ownBillRefusal(req, env, admin, { billId: body.bill_id });
     if (own) return own;
+    if (await commerceEnded(admin, staff.placeId)) return json(COMMERCE_ENDED, 409);
     const r = await callTabRpc(admin, "pay_bill_send", {
       p_bill_id: body.bill_id,
       p_place_id: staff.placeId,
