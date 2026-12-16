@@ -1,6 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import * as Linking from "expo-linking";
-import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
@@ -8,7 +6,6 @@ import { Field } from "@/components/field";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { webReturnUrl } from "@/lib/web-return";
 
 import {
   checkCodeFree,
@@ -17,19 +14,17 @@ import {
   createPartnerCode,
   typedCode,
   type CodeFree,
-  bankFormReturned,
   PARTNER_STANDING_KEY,
-  startBankForm,
   type PartnerAnswer,
   type PartnerCode,
   type PartnerStanding,
 } from "../partners";
 
-import { day, FailedLine, HERE, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
+import { day, FailedLine, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
 
 // REFERRALS › SETUP (MESITA-6341, MESITA-7132): Your code (To do, Active,
-// Ended, Turned off) and the bank account Mesita pays the guest in. Making a
-// code needs no bank account. Program off: both cards say what they will
+// Ended, Turned off). Making one needs no bank account; the card of the bank
+// account is components/bank-account-card.tsx. Program off: both cards say what they will
 // hold, with no button. A guest who left reads that they left.
 
 export function SetupTab({
@@ -191,88 +186,6 @@ export function CodeCard({ code, onChanged, onOff, step }: { code: PartnerCode |
           {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
         </>
       )}
-    </Panel>
-  );
-}
-
-/** The bank account Mesita pays the guest in (MESITA-7132). While bank
- *  payouts are closed there is no button: the card says the money is kept
- *  and paid once they open, with no date. Open, one button into Stripe's
- *  form: Add bank account, or Change account once one was added (never
- *  Remove). The form is an https page, so it opens in the browser sheet and
- *  comes back through the bounce page (@/lib/web-return); the bank account is
- *  read again when the sheet closes, however it closed. */
-export function BankCard({ standing, onReturn }: { standing: PartnerStanding; onReturn: () => void }) {
-  const t = useT();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Stripe asked for an email and the account has none.
-  const [askEmail, setAskEmail] = useState(false);
-  const [email, setEmail] = useState("");
-  const { payoutsOpen, bankAdded, bankReady } = standing;
-
-  const start = async () => {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    const end = await startBankForm(webReturnUrl(HERE), askEmail ? email.trim() : undefined);
-    if (end.kind === "url") {
-      await WebBrowser.openAuthSessionAsync(end.url, Linking.createURL(HERE)).catch(() => undefined);
-      await bankFormReturned();
-      onReturn();
-    } else if (end.kind === "email") setAskEmail(true);
-    // Closed since the page was read: the next read hides the button.
-    else if (end.kind === "closed") onReturn();
-    else setError(t(end.key));
-    setPending(false);
-  };
-
-  const state: { key: string; tone: StatusTone } = bankReady
-    ? { key: "mePartners.bankReady", tone: "green" }
-    : bankAdded
-      ? { key: "mePartners.bankCheck", tone: "amber" }
-      : { key: "mePartners.bankNone", tone: "grey" };
-
-  return (
-    <Panel
-      title={t("mePartners.bankTitle")}
-      action={payoutsOpen ? <StatusBox status={{ label: t(state.key), tone: state.tone }} /> : undefined}
-      testID="partners-bank-card"
-    >
-      {payoutsOpen ? (
-        <>
-          <Text role="small" tone="muted">
-            {t(bankReady ? "mePartners.bankReadyBody" : bankAdded ? "mePartners.bankCheckBody" : "mePartners.bankBody")}
-          </Text>
-          {askEmail ? (
-            <Field
-              testID="partners-bank-email"
-              label={t("mePartners.bankEmail")}
-              value={email}
-              onChangeText={(v) => {
-                setEmail(v);
-                setError(null);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              returnKeyType="done"
-              onSubmitEditing={() => void start()}
-            />
-          ) : null}
-          <Button
-            testID="partners-bank"
-            kind={bankAdded ? "secondary" : "primary"}
-            label={t(bankAdded ? "mePartners.changeAccount" : "mePartners.addBank")}
-            busy={pending}
-            disabled={askEmail && email.trim().length === 0}
-            onPress={() => void start()}
-          />
-        </>
-      ) : (
-        <Text role="small" testID="partners-kept">{t("mePartners.keptBody")}</Text>
-      )}
-      {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
     </Panel>
   );
 }

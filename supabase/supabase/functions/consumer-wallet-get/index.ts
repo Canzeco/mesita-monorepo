@@ -58,7 +58,7 @@
 //             refunds (MESITA-7131): the guest's Refund tickets, newest first,
 //               [{ refund_id, place_id, place, amount_cents, currency,
 //               ticket_status, ended_at, place_paid_at, available_on (only
-//               while clearing), sent_at, paid_at }]; ticket_status is the
+//               while clearing), bounced, sent_at, paid_at }]; ticket_status is the
 //               catalog's refund key, worked out now
 //               (_shared/refunds/refund.ts),
 //             can_send (MESITA-3292): sending credit is open in this

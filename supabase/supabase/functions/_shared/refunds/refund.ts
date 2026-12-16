@@ -92,25 +92,31 @@ export type RefundTicket = {
   place_paid_at: string | null;
   /** Only while clearing: a date is never said while waiting. */
   available_on: string | null;
+  /** The last payment did not reach their bank account. */
+  bounced: boolean;
   sent_at: string | null;
   paid_at: string | null;
 };
 
-/** A guest's refunds as tickets. Pure. */
-export function refundTickets(rows: RefundFacts[], nowMs: number = Date.now()): RefundTicket[] {
+/** A guest's refunds as tickets. While bank payouts are closed
+ *  (`payoutsOpen` false) nobody can add a bank account, so none is asked for:
+ *  the guest reads `ready`, and the app says Mesita keeps the money. Pure. */
+export function refundTickets(rows: RefundFacts[], payoutsOpen: boolean, nowMs: number = Date.now()): RefundTicket[] {
   return rows.flatMap((r) => {
     const at = refundState(r, nowMs);
     if (!at) return [];
+    const state = at.state === "needs_bank" && !payoutsOpen ? "ready" : at.state;
     const sent = refundSent(r) ? r.payout : null;
     return [{
       refund_id: r.refund_id,
       place_id: r.place_id,
       amount_cents: r.amount_cents,
       currency: r.currency.toUpperCase(),
-      ticket_status: at.state,
+      ticket_status: state,
       ended_at: r.ended_at,
       place_paid_at: at.state === "waiting" ? null : r.place_paid_at,
       available_on: at.state === "clearing" ? r.available_on : null,
+      bounced: state === "needs_bank" && r.payout?.status === "needs_bank",
       sent_at: sent?.created_at ?? null,
       paid_at: sent?.posted_at ?? null,
     }];

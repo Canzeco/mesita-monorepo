@@ -75,6 +75,9 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // Premier on the web, the normal subscription Checkout, in the sheet.
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.
   else if ("bidId" in view) router.push({ pathname: "/tickets/bid", params: { id: view.bidId } });
+  // Locked credit, and what happened to it since (MESITA-7131).
+  else if ("refundId" in view) router.push({ pathname: "/tickets/refund", params: { id: view.refundId } });
+  else if ("contact" in view) router.push("/me/contact");
   else if ("subscribePlaceId" in view) void openWebFlow(`https://business.mesita.ai/places/${encodeURIComponent(view.subscribePlaceId)}/premier`, () => undefined, { delaysMs: [] });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }

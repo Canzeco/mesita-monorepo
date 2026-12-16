@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
+import { flagOn } from "../core/flags.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
@@ -259,7 +260,7 @@ export async function readWallet(
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
   // A failed read never hides money a guest is owed: the Wallet asks again.
   if ("error" in refundsRes) return json({ ok: false, error: `owed: ${refundsRes.error}` }, 500);
-  const refunds = refundTickets(refundsRes, Date.now());
+  const refunds = refundsRes.length === 0 ? [] : refundTickets(refundsRes, await flagOn(admin, "global_payouts"));
   const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY), lockedByPlace(refundsRes));
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The

@@ -254,8 +254,10 @@ Deno.test("the state, and what the guest reads: no date while waiting, nothing o
     [at({}), at({ account_status: "in_collection", payee: ready }), at({ account_status: "clearing" }), at({ account_status: "settled" }), at({ account_status: "settled", payee: ready }), at({ amount_cents: 0 })],
     ["waiting", "waiting", "clearing", "needs_bank", "ready", null],
   );
-  assertEquals(refundTickets([base, { ...base, amount_cents: 0 }]).map((t) => [t.ticket_status, t.place_paid_at, t.available_on]), [["waiting", null, null]]);
-  assertEquals(refundTickets([{ ...base, account_status: "clearing" }])[0].available_on, "2026-12-20T00:00:00Z");
+  assertEquals(refundTickets([base, { ...base, amount_cents: 0 }], true).map((t) => [t.ticket_status, t.place_paid_at, t.available_on]), [["waiting", null, null]]);
+  assertEquals(refundTickets([{ ...base, account_status: "clearing" }], true)[0].available_on, "2026-12-20T00:00:00Z");
+  // No bank account is asked for while nobody can add one.
+  assertEquals([true, false].map((open) => refundTickets([{ ...base, account_status: "settled" }], open)[0].ticket_status), ["needs_bank", "ready"]);
 });
 
 Deno.test("a push opens the refund and says no amount", () => {

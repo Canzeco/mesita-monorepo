@@ -44,7 +44,16 @@ export type NoticeView =
   | { premierPlaceId: string }
   | { subscribePlaceId: string }
   | { commercePlaceId: string }
-  | { bidId: string };
+  | { bidId: string }
+  | { refundId: string }
+  | { contact: true };
+
+/** MESITA-7131: a Refund's notices, the pushes' own sentences. */
+const REFUND_LINE: Record<string, string> = {
+  refund_funded: "notifications.refundFunded",
+  refund_paid: "notifications.refundPaid",
+  refund_returned: "notifications.refundReturned",
+};
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -58,6 +67,11 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   // ticket.
   const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
   if (bidId) return { bidId };
+  // MESITA-7131: locked credit and everything after it open the Refund; a
+  // changed bank account, where a guest who did not change it writes.
+  const refundId = kind === "credit_locked" ? routeId(payload, "key") : kind in REFUND_LINE ? routeId(payload, "refund_id") : null;
+  if (refundId) return { refundId };
+  if (kind === "bank_changed") return { contact: true };
   // MESITA-7124: locked credit opens the place's card; an ended account, the
   // place's Commerce page in Business.
   if (kind === "commerce_ended") {
@@ -155,6 +169,8 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const held = kind === "credit_locked" && amount !== null && amount > 0 && currency ? `${i18n.t("pay.row.locked", { amount: moneyLabel(amount, currency) })} · ` : "";
     return `${place} · ${held}${i18n.t(kind === "credit_locked" ? "notifications.creditLocked" : "notifications.commerceEnded")}`;
   }
+  if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
+  if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
   if (kind === "premier_take_over") {
     // MESITA-6479, the push's own sentence: "{place} · The Premier a guest …".
     return `${place} · ${i18n.t("notifications.premierTakeOver")}`;
