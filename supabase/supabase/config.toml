@@ -848,6 +848,14 @@ verify_jwt = true
 [functions.admin-commerce-debt-transfer]
 verify_jwt = true
 
+# MESITA-7130: the debt nobody paid goes to an agency or a lawyer: staff send
+# it, take it back, log notices, and download its case file.
+[functions.admin-commerce-collection]
+verify_jwt = true
+
+[functions.admin-commerce-case-file]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 
@@ -1102,6 +1110,13 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.consumer-guarantor-sign]
+verify_jwt = true
+
+# MESITA-7130: the guarantor reads and pays what the place they signed for owes.
+[functions.consumer-guarantor-debt-get]
+verify_jwt = true
+
+[functions.consumer-guarantor-debt-start]
 verify_jwt = true
 
 [functions.business-place-monitor-list]

@@ -586,6 +586,7 @@
     "premierRenewsSoon": "Your Premier {{tier}} renews in seven days.",
     "creditLocked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
     "commerceEnded": "Your Commerce account ended. Nothing sells on it anymore.",
+    "guarantorDebt": "Its Commerce account ended and it owes Mesita. You signed as its guarantor.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",
     "bidExpired": "No place accepted your bid. Nothing was charged."
@@ -821,7 +822,25 @@
       "openFailed": "Couldn't open this link",
       "failed": "Couldn't sign. Try again.",
       "signed": "Signed on {{date}}",
-      "kept": "Keep this link: it opens your copy."
+      "kept": "Keep this link: it opens your copy.",
+      "debt": {
+        "owes": "{{place}} owes {{amount}}",
+        "why": "Its Commerce account ended on {{ended}}. You signed as its guarantor on {{signed}}, so you answer for this debt with the company.",
+        "collection": "This debt is in collection. You can still pay it here.",
+        "fee": "Card payment fee",
+        "late": "Late charge",
+        "total": "Total",
+        "payFailed": "Couldn't open the payment. Try again.",
+        "review": "Mesita got a payment and is checking it. Don't pay again.",
+        "ask": "This can't be paid by card yet. Ask Mesita how to pay it.",
+        "returned": "The last payment was sent back, so this is owed again.",
+        "clearing": "A payment of {{amount}} is on its way to Mesita",
+        "arrives": "It arrives on {{date}}. Nothing more to pay.",
+        "clearingNote": "Nothing more to pay.",
+        "settled": "{{place}} owes nothing",
+        "settledNote": "The debt you signed for is paid.",
+        "nothing": "There is nothing to pay here."
+      }
     },
     "spoken": {
       "unseen_one": "{{count}} unseen",

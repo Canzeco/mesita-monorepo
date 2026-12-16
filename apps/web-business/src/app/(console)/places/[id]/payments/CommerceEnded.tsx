@@ -32,6 +32,7 @@ export async function CommerceEnded({ placeId, account, timezone }: { placeId: s
             <p className="text-lg font-semibold tabular-nums">{t("commerce.owes", { amount })}</p>
             {account.guests > 0 ? <p className="text-muted-foreground mt-1 text-sm">{t("commerce.owesTo", { count: account.guests })}</p> : null}
             {note ? <p className="mt-1 text-sm">{note}</p> : null}
+            {account.status === "in_collection" && account.can_pay && debt?.quote ? <p className="mt-1 text-sm">{t("commerce.collection")}</p> : null}
           </div>
           {account.can_pay && debt?.quote ? (
             <PayDebt placeId={placeId} accountId={account.commerce_account_id} currency={account.currency} quote={debt.quote} />
