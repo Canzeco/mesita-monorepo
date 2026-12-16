@@ -74,7 +74,9 @@ export type ChatProposal =
 
 export type ChatToolDeps = {
   now: () => Date;
-  /** The guest's own point, when they shared it. */
+  /** No account (the guest web): only VISITOR_TOOLS run. */
+  visitor?: boolean;
+  /** The guest's own point, when they shared it; a visitor's map centre. */
   anchor: Point | null;
   guestName: { first: string; last: string };
   /** Places to hand the model at most (Admin › Deep). */
@@ -169,6 +171,11 @@ export const CHAT_TOOLS: readonly ChatToolSpec[] = [
   }),
 ];
 
+/** What a visitor with no account may use (MESITA-7170, the guest web): the
+ *  public looks. Nobody to book for, and no reservations to read. */
+const VISITOR_TOOL_NAMES: ReadonlySet<string> = new Set(["find_place", "search_places", "find_area", "read_place", "check_time"]);
+export const VISITOR_TOOLS: readonly ChatToolSpec[] = CHAT_TOOLS.filter((t) => VISITOR_TOOL_NAMES.has(t.name));
+
 const zoneOf = (row: ChatPlaceRow) => placeZone(row as { timezone?: unknown; lng?: unknown });
 
 /** Whether Mesita can ask this place for a table, as createReservation judges it. */
@@ -259,7 +266,7 @@ export async function runChatTool(
   args: Record<string, unknown>,
 ): Promise<unknown> {
   try {
-    const run = RUNNERS[name];
+    const run = deps.visitor && !VISITOR_TOOL_NAMES.has(name) ? undefined : RUNNERS[name];
     return run ? await run(deps, state, args) : refuse("There is no such tool.");
   } catch (err) {
     console.error(`[chat-tools] ${name}:`, errorMessage(err));

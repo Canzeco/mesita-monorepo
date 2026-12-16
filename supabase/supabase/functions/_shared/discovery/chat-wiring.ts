@@ -73,13 +73,15 @@ function chatPipelines(
 
 export async function chatToolDeps(
   admin: SupabaseClient,
-  userId: string,
+  /** Null: a visitor with no account (MESITA-7170). */
+  userId: string | null,
   anchor: Point | null,
   openaiKey: string,
 ): Promise<ChatToolDeps> {
-  const [discovery, name] = await Promise.all([loadDiscoveryConfig(admin), readConsumerName(admin, userId)]);
+  const [discovery, name] = await Promise.all([loadDiscoveryConfig(admin), userId ? readConsumerName(admin, userId) : { first: "", last: "" }]);
   return {
     now: () => new Date(),
+    visitor: userId === null,
     anchor,
     guestName: name,
     limit: discovery.deep.limit,
@@ -95,6 +97,7 @@ export async function chatToolDeps(
     },
     // The guest's own rows: the read is keyed on this user, whatever the model asks.
     readTickets: async (scope, id) => {
+      if (userId === null) return [];
       const res = await listGuestReservations(admin, userId, scope, TICKETS_MAX, id);
       const body = await res.json() as { ok?: boolean; error?: string; reservations?: ChatTicket[] };
       if (!body.ok) throw new Error(body.error ?? "reservations unread");
@@ -123,11 +126,14 @@ export async function chatFacts(deps: ChatToolDeps, state: ChatToolState, seen: 
   for (const r of rows) state.places.set(r.id, r);
   return JSON.stringify({
     now: { weekday: localClock(zone, now)?.weekday, date: zoneDay(now, zone), time: zoneTime(now, zone), time_zone: zone },
-    guest: {
-      first_name: deps.guestName.first || null,
-      last_name: deps.guestName.last || null,
-      shared_location: deps.anchor !== null,
-    },
+    guest: deps.visitor
+      // The map's centre, never the visitor's own spot: the web does not ask for it.
+      ? { signed_in: false, map_on_screen: deps.anchor !== null, shared_location: false }
+      : {
+        first_name: deps.guestName.first || null,
+        last_name: deps.guestName.last || null,
+        shared_location: deps.anchor !== null,
+      },
     places_named_earlier: rows.map((r) => placeFacts(r, now, deps.anchor, false)),
   });
 }

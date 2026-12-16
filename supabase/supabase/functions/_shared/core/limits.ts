@@ -50,6 +50,8 @@ export const LIMITS = {
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
   ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
+  ask_turns_per_visitor_day: { counts: "Memo turns on the guest web", per: "visitor address" },
+  ask_turns_visitors_day: { counts: "Memo turns on the guest web", per: "every visitor together" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },

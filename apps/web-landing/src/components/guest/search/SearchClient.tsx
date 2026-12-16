@@ -90,6 +90,7 @@ import {
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
 import { CityChips, SearchCities } from "./SearchCities";
+import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
@@ -419,6 +420,22 @@ export function SearchClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogKey, railShown]);
 
+  // MEMO (MESITA-7170): the chat in the places column's spot from md, over
+  // the whole screen on a phone. "Here" is where the map last loaded.
+  const [memoOpen, setMemoOpen] = useState(false);
+  const memoButton = useRef<HTMLButtonElement | null>(null);
+  const memoPanel = (
+    <MemoPanel
+      open={memoOpen}
+      at={distanceCenter}
+      onClose={() => {
+        setMemoOpen(false);
+        memoButton.current?.focus({ preventScroll: true });
+      }}
+      onOpenPlace={(href) => router.push(href, { scroll: false })}
+    />
+  );
+
   const mapFrameRef = useClearWindow(searchMode, catalogLoading);
 
   return (
@@ -452,6 +469,7 @@ export function SearchClient({
             data-search-left
           >
             <SearchHeader
+              memo={<MemoButton ref={memoButton} open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />}
               chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
               bar={
                 <SearchBar
@@ -550,7 +568,9 @@ export function SearchClient({
             className="border-hairline flex min-h-0 w-[clamp(340px,36%,480px)] shrink-0 flex-col border-l bg-[#fafafa]"
             data-search-places-column
           >
-            <SearchListPanel
+            {memoPanel}
+            <div className={memoOpen ? "hidden" : "contents"}>
+              <SearchListPanel
                 places={catalog}
                 loading={catalogLoading}
                 failed={fetchFailed}
@@ -558,8 +578,10 @@ export function SearchClient({
                 selectedId={shownSelectedId}
                 onSelect={(p) => setSelectedId(p.id)}
               />
+            </div>
           </aside>
         )}
+        {!wide && memoPanel}
       </div>
     </div>
   );
