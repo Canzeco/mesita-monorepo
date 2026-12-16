@@ -49,7 +49,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 
 ## Mesita Business
 
-Directories under `apps/web-business/src/app/`. A place's pages live at `/places/[id]/<tab>`; Activity is one menu row and one page whose sub-pages live at `/places/[id]/activity/<tab>`, and the rest are the Manage group ([the console kits](console-kits.md#the-frame)). Every place page asks the server for access, and a stranger gets 404.
+Directories under `apps/web-business/src/app/`. A place's pages live at `/places/[id]/<tab>`; Activity is one menu row and one page whose sub-pages live at `/places/[id]/activity/<tab>`, and each other row is one page ([the console kits](console-kits.md#the-frame)). Every place page asks the server for access, and a stranger gets 404.
 
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
