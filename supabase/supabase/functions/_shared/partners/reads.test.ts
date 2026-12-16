@@ -29,7 +29,7 @@ import {
   PARTNER_CODE_LENGTH,
   partnerCodeExpiry,
 } from "./code.ts";
-import { answerPartnerGet, boughtOf, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
+import { answerPartnerGet, boughtOf, earnsToday, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ANA = "11111111-1111-4111-8111-111111111111";
@@ -407,6 +407,14 @@ Deno.test("get: the live code with its expiry, else the last one with why it end
   assertEquals(body.partner_code.code, "MESA2026");
   assertEquals(body.partner_code.status, "active");
   assertEquals(body.partner_code.expires_at, "2027-12-05T12:00:00.000Z");
+});
+
+Deno.test("what a code earns is counted from the live prices: 20% off, then half of what is paid", () => {
+  const prices = { place_create_cents: { default: 20_00 }, premier_pro_cents: { default: 200_00 }, premier_max_cents: { default: 1_000_00 } };
+  assertEquals(earnsToday(prices), [
+    { bought: "place_create", pays_cents: 16_00, earns_cents: 8_00, currency: "usd" },
+    { bought: "pro", pays_cents: 160_00, earns_cents: 80_00, currency: "usd" },
+  ]);
 });
 
 // ── The money ──────────────────────────────────────────────────────────────

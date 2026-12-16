@@ -66,12 +66,11 @@ test.each(me)("Me: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-// Referrals (MESITA-6341; one page since MESITA-6740; MESITA-7132): with the
+// Referrals (MESITA-6341; in steps since MESITA-7142; MESITA-7132): with the
 // program off, or for a guest who left, nothing offers Create. On, Create
-// shows. The bank account shows once a place paid with the code or one was
-// added, and its button only while bank payouts are open: closed, the page
-// says the money is kept and offers nothing to tap.
-const referrer = { partner: true, deactivated: false, code: null, payoutsOpen: false, bankAdded: false, bankReady: false, totals: [] };
+// shows. The bank account's button shows only while bank payouts are open:
+// closed, Setup says the money is kept and offers nothing to tap.
+const referrer = { partner: true, deactivated: false, code: null, payoutsOpen: false, bankAdded: false, bankReady: false, totals: [], earns: [] };
 const earned = { ...referrer, totals: [{ currency: "usd", clearing_cents: 0, on_hold_cents: 0, needs_bank_cents: 4000, ready_cents: 0, problem_cents: 0, on_its_way_cents: 0, paid_cents: 0, owed_back_cents: 0 }] };
 const unread = { data: undefined, failed: false };
 const ready = { data: { kind: "ready" as const, data: { testMode: false, purchases: [] } }, failed: false };
@@ -79,8 +78,8 @@ const moved = { data: { kind: "ready" as const, data: { testMode: false, payouts
 const referrals = [
   { name: "off by the standing", standing: { on: false as const }, off: false, purchases: unread, taps: false },
   { name: "off by a list", standing: { on: true as const, standing: referrer }, off: true, purchases: ready, taps: false },
-  { name: "left", standing: { on: true as const, standing: { ...referrer, deactivated: true } }, off: false, purchases: ready, taps: false },
-  { name: "on, nothing earned", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true },
+  { name: "left", standing: { on: true as const, standing: { ...referrer, deactivated: true } }, off: false, purchases: ready, taps: false, kept: true },
+  { name: "on, nothing earned", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true, kept: true },
   { name: "earned, bank payouts closed", standing: { on: true as const, standing: earned }, off: false, purchases: ready, taps: true, kept: true },
   { name: "earned, bank payouts open", standing: { on: true as const, standing: { ...earned, payoutsOpen: true } }, off: false, purchases: ready, taps: true, bank: true },
   { name: "left with money owed, bank payouts open", standing: { on: true as const, standing: { ...earned, deactivated: true, payoutsOpen: true } }, off: false, purchases: ready, taps: false, bank: true },
@@ -89,7 +88,7 @@ test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps
   const view = await render(
     <QueryClientProvider client={queryClient}>
       <PartnersView standing={standing} standingFailed={false} purchases={purchases} payouts={moved} off={off}
-        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} />
+        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} onOpen={() => {}} />
     </QueryClientProvider>,
   );
   const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;

@@ -10,7 +10,7 @@ import { colors, radius, space } from "@/theme";
 
 import { displayPartnerCode, referralLink, type PartnerCode } from "../partners";
 
-// The pieces the three Referrals tabs share (MESITA-6341).
+// The pieces the Referrals tabs share (MESITA-6341).
 
 /** Where the screen lives in the app; Stripe's bank form returns here. */
 export const HERE = "/me/partners";
@@ -24,15 +24,18 @@ export function day(iso: string | null | undefined, month: "short" | "long"): st
   return at.toLocaleDateString(guestTag(), { day: "numeric", month, year: "numeric" });
 }
 
-/** One tab's own scroll, pulled to read everything again. */
+/** One tab's own scroll, pulled to read everything again. `bare`: the rows
+ *  inside pad themselves, as on Tickets. */
 export function TabScroll({
   shown,
+  bare = false,
   refreshing,
   onRefresh,
   testID,
   children,
 }: {
   shown: boolean;
+  bare?: boolean;
   refreshing: boolean;
   onRefresh: () => void;
   testID: string;
@@ -42,7 +45,8 @@ export function TabScroll({
   return (
     <View style={shown ? parts.tab : parts.hidden} testID={testID}>
       <ScrollView
-        contentContainerStyle={parts.content}
+        contentContainerStyle={bare ? parts.bare : parts.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.muted} />}
       >
         {children}
@@ -108,6 +112,12 @@ export function FailedLine({ text, onRetry }: { text: string; onRetry: () => voi
   );
 }
 
+/** The phone's share sheet with one line: the code and its link. Closed, it is
+ *  the guest's choice: silent. */
+export function shareCode(t: ReturnType<typeof useT>, code: PartnerCode): void {
+  void Share.share({ message: t("mePartners.shareText", { code: code.code, link: referralLink(code.code) }) }).catch(() => undefined);
+}
+
 /** The live code with Copy and Share: large with how long it works (Setup),
  *  or one compact row (Payouts). Copy sends the code itself; Share sends a
  *  line with the code and its link, mesita.ai/r/<CODE> (MESITA-6283), which
@@ -129,8 +139,6 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
       () => setCopied(true),
       () => undefined,
     );
-  // A closed share sheet is the guest's choice: silent.
-  const share = () => void Share.share({ message: t("mePartners.shareText", { code: code.code, link: referralLink(code.code) }) }).catch(() => undefined);
   // In its renewal grace a code still works, but its old end is past: no date.
   const showExpiry = !compact && Date.parse(code.expires_at) > shownAt;
 
@@ -147,7 +155,7 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
           <Button kind="secondary" pill icon={copied ? "check" : "copy"} label={copied ? t("mePartners.copied") : t("mePartners.copy")} onPress={copy} />
         </View>
         <View style={parts.grow}>
-          <Button kind="secondary" pill icon="share-2" label={t("mePartners.share")} onPress={share} />
+          <Button kind="secondary" pill icon="share-2" label={t("mePartners.share")} onPress={() => shareCode(t, code)} />
         </View>
       </View>
     </>
@@ -157,6 +165,7 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
 export const parts = StyleSheet.create({
   tab: { flex: 1 },
   hidden: { display: "none" },
+  bare: { flexGrow: 1, paddingBottom: space.xl },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xl },
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },

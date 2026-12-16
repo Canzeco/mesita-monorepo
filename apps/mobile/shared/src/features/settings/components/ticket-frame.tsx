@@ -6,7 +6,6 @@ import { Text } from "@/components/text";
 import { TicketPage } from "@/components/ticket-page";
 import { copy } from "@/lib/copied";
 import { useErrorCopy } from "@/lib/error-copy";
-import { space } from "@/theme";
 
 /** A ticket that cannot be drawn yet, under the same header as the ticket
  *  (MESITA-6794): its read is on the way, failed, or holds no such ticket. */
@@ -39,7 +38,7 @@ export function TicketGone({ title, icon, what, line, action, onBack }: { title:
  *  a guest writes. One tap copies it whole. */
 export function TicketNumber({ id, label, spoken }: { id: string; label: string; spoken: string }) {
   return (
-    <Text role="caption" tone="muted" accessibilityRole="button" accessibilityLabel={spoken} onPress={() => copy(id)} suppressHighlighting style={{ paddingHorizontal: space.lg }}>
+    <Text role="caption" tone="muted" accessibilityRole="button" accessibilityLabel={spoken} onPress={() => copy(id)} suppressHighlighting>
       {`${label} ${id.slice(0, 8).toUpperCase()}`}
     </Text>
   );

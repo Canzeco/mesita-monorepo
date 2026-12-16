@@ -9,44 +9,39 @@ import { space } from "@/theme";
 
 import {
   moneyLines,
-  stateKey,
-  type PartnerCommissionState,
   type PartnerList,
   type PartnerPayout,
   type PartnerPayouts,
-  type PartnerPurchase,
-  type PartnerPurchases,
   type PartnerStanding,
 } from "../partners";
 
 import { day, FailedLine, Panel, parts } from "./partners-parts";
 
-// REFERRALS › THE MONEY (MESITA-6341, MESITA-7132): what the guest earned by
-// where it stands, every purchase that used the code, and every payout to
-// their bank account. Every amount and every sum is the server's.
+// REFERRALS › PAYOUTS (MESITA-6341, MESITA-7132, MESITA-7142), the last step:
+// what the guest earned by where it stands, and every payout to their bank
+// account. While bank payouts are closed it says the money is kept, with no
+// date. Every amount and every sum is the server's.
 
 /** One list read as the view receives it: unread, failed, or answered. */
 export type ListRead<T> = { data: PartnerList<T> | undefined; failed: boolean };
 
 export function PayoutsTab({
   standing,
-  purchases,
   payouts,
   onReload,
 }: {
   standing: PartnerStanding;
-  purchases: ListRead<PartnerPurchases>;
   payouts: ListRead<PartnerPayouts>;
   onReload: () => void;
 }) {
   const t = useT();
   const open = standing.payoutsOpen;
-  const bought = purchases.data?.kind === "ready" ? purchases.data.data.purchases : null;
   const sent = payouts.data?.kind === "ready" ? payouts.data.data.payouts : null;
   const summary = standing.totals.map((totals) => ({ currency: totals.currency, lines: moneyLines(totals, open) })).filter((s) => s.lines.length > 0);
 
   return (
     <>
+      {open ? null : <Text role="small">{t("mePartners.keptBody")}</Text>}
       {summary.length > 0 ? (
         <Panel title={t("mePartners.summaryTitle")} testID="partners-summary">
           {summary.map((s) => (
@@ -60,21 +55,11 @@ export function PayoutsTab({
             </View>
           ))}
         </Panel>
-      ) : null}
-
-      <Panel title={t("mePartners.purchasesTitle")} testID="partners-activity">
-        {bought ? (
-          bought.length > 0 ? (
-            bought.map((p) => <PurchaseLine key={p.id} purchase={p} open={open} />)
-          ) : (
-            <Text role="small" tone="muted">{t(standing.deactivated ? "mePartners.emptyLeft" : "mePartners.activityEmpty")}</Text>
-          )
-        ) : purchases.failed ? (
-          <FailedLine text={t("mePartners.loadFailed")} onRetry={onReload} />
-        ) : (
-          <Skeleton style={parts.listBone} />
-        )}
-      </Panel>
+      ) : (
+        <Panel title={t("mePartners.summaryTitle")} testID="partners-summary">
+          <Text role="small" tone="muted">{t("mePartners.summaryEmpty")}</Text>
+        </Panel>
+      )}
 
       {/* Nothing was ever sent while bank payouts are closed: no empty list. */}
       {open || (sent ?? []).length > 0 ? (
@@ -94,57 +79,6 @@ export function PayoutsTab({
       ) : null}
     </>
   );
-}
-
-const STATE_TONE: Record<PartnerCommissionState, StatusTone> = {
-  clearing: "amber",
-  on_hold: "amber",
-  needs_bank: "amber",
-  ready: "green",
-  problem: "amber",
-  on_its_way: "green",
-  paid: "green",
-  void: "grey",
-};
-
-function PurchaseLine({ purchase: p, open }: { purchase: PartnerPurchase; open: boolean }) {
-  const t = useT();
-  const kept = p.state !== "void";
-  return (
-    <View style={parts.line}>
-      <View style={parts.between}>
-        <View style={parts.grow}>
-          <Text role="label">{boughtWords(t, p)}</Text>
-          <Text role="caption" tone="muted" numberOfLines={1}>
-            {[p.place_name, day(p.created_at, "short")].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-        <Text role="numeric" tone={kept ? "ink" : "muted"}>{moneyLabel(p.commission_cents, p.currency)}</Text>
-      </View>
-      <View style={parts.between}>
-        <Text role="caption" tone="muted">{t("mePartners.paid", { amount: moneyLabel(p.amount_paid_cents, p.currency) })}</Text>
-        <StatusBox status={{ label: t(stateKey(p.state, open)), tone: STATE_TONE[p.state] }} />
-      </View>
-    </View>
-  );
-}
-
-/** What was bought, in the reader's words: "Place added with Max", "Pro",
- *  "Upgrade to Max", "Renewal of Pro". */
-function boughtWords(t: ReturnType<typeof useT>, p: PartnerPurchase): string {
-  const plan = p.plan === "max" ? "Max" : p.plan === "pro" ? "Pro" : null;
-  switch (p.bought) {
-    case "place_create":
-      return plan ? t("mePartners.boughtPlaceWith", { plan }) : t("mePartners.boughtPlace");
-    case "upgrade":
-      return t("mePartners.boughtUpgrade");
-    case "renewal":
-      return plan ? t("mePartners.boughtRenewalOf", { plan }) : t("mePartners.boughtRenewal");
-    case "max":
-      return "Max";
-    case "pro":
-      return "Pro";
-  }
 }
 
 const PAYOUT_STATE: Record<PartnerPayout["state"], { key: string; tone: StatusTone }> = {
