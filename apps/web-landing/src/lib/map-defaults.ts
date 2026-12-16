@@ -120,7 +120,7 @@ export const MAP_PLACE_PIN_RADIUS = 7;
 // drew it at r 10): it reads by colour alone.
 export const MAP_PIN_HIT_SIZE = 44;
 export const MAP_PIN_CURSOR = "default";
-export const MAP_PIN_STROKE_WEIGHT = 1.25;
+const MAP_PIN_STROKE_WEIGHT = 1.25;
 /** SVG for the Search pin: near-invisible full pad + the coloured disk.
  *  Boost's ⚡ badge is gone (MESITA-2925): the disk's colour says it alone. */
 function mapPinSvg(
