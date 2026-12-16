@@ -22,6 +22,7 @@ import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payo
 import { day, knownTotal, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
+import { accountLines, accountRowLine } from "../monitor/row-account";
 import { ExportButton } from "../monitor/export-button";
 
 /** A payout has no guest: Export reads every payout. */
@@ -75,6 +76,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const [openError, setOpenError] = useState<string | null>(null);
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => (p.state === "ok" ? p.payouts : [])) ?? [];
+  const incomplete = list.data?.pages.some((p) => p.state === "ok" && p.incomplete) ?? false;
   const open = openId ? rows.find((p) => p.id === openId) : undefined;
   // The count is every payout Stripe lists, from the first answer (web Payouts).
   const total = first?.state === "ok" ? knownTotal(first.analytics?.listed, rows.length, Boolean(list.hasNextPage)) : null;
@@ -135,23 +137,11 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
         void list.refetch();
       }}
     >
-      {off && !hasAccount ? (
-        <MonitorCard>
-          <View style={styles.offFrame}>
-            <Text role="label" style={styles.center}>
-              {t("monitor.offStripe")}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.business, pressed && styles.dim]}>
-              <Icon name="dollar-sign" size={16} color={colors.onBusiness} />
-              <Text role="button" style={styles.onStripe}>
-                Turn on in Commerce
-              </Text>
-            </Pressable>
-          </View>
-        </MonitorCard>
-      ) : door.isSuccess ? (
+      {door.isSuccess ? (
         <>
-          {off ? (
+          {/* MESITA-7160: with no Stripe account now the list says so itself, and
+              the payouts of the ones before still show. */}
+          {off && hasAccount ? (
             <Text role="small" tone="muted">
               {t("monitor.offStripe")}.{" "}
               <Text role="small" style={styles.link} onPress={toPayments} accessibilityRole="link">
@@ -202,8 +192,14 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             ) : rows.length === 0 ? (
               <MonitorEmpty text={t("payouts.empty")} />
             ) : (
-              <PhoneRows rows={rows} describe={(p) => payoutRow(p, t, tz, lng)} onOpen={(p) => setOpenId(p.id)} />
+              <PhoneRows rows={rows} describe={(p) => payoutRow(p, t, tz, lng, first?.state === "ok" ? first.accounts : undefined)} onOpen={(p) => setOpenId(p.id)} />
             )}
+            {/* MESITA-7160: one of the place's Stripe accounts did not answer. */}
+            {incomplete ? (
+              <Text role="small" tone="muted" style={styles.incomplete} accessibilityRole="alert">
+                {t("payouts.incomplete")}
+              </Text>
+            ) : null}
             {first?.state === "ok" ? (
               <TableFoot
                 t={t}
@@ -232,6 +228,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             ...(open.created ? [{ label: "Started", value: when(open.created, tz, lng) }] : []),
             ...(open.arrival_date ? [{ label: open.status === "paid" ? "Arrived" : "Arrives", value: day(open.arrival_date, "UTC", lng) }] : []),
             ...(open.failure_message ? [{ label: "Why", value: open.failure_message }] : []),
+            ...accountLines(open.account),
           ]}
           id={open.id}
         />
@@ -253,7 +250,7 @@ function payoutSub(p: Payout, t: BusinessT, tz: string, lng: string): string | n
 
 /** One payout as the web's phone row (MESITA-6550/6551): the bank and its
  *  dates on the left, the amount and the status box on the right. */
-function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string): PhoneRow {
+function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string, accounts: number | undefined): PhoneRow {
   return {
     key: p.id,
     face: <Bank size={28} />,
@@ -262,6 +259,7 @@ function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string): PhoneRow {
     // Struck only in its sheet, as the web (MESITA-6550).
     main: money(p.amount_cents, p.currency),
     status: { label: payoutStatus(p.status), tone: PAYOUT_TONE[p.status] ?? "grey" },
+    lines: accountRowLine(p, accounts),
   };
 }
 
@@ -276,6 +274,7 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   link: { color: colors.ink, textDecorationLine: "underline" },
   pad: { padding: space.lg },
+  incomplete: { borderTopWidth: 1, borderTopColor: colors.hairline, paddingHorizontal: space.lg, paddingVertical: space.md },
   /** The loading bones' rows. */
   row: { flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

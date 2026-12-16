@@ -16,6 +16,7 @@ import { cents, count, monitorHref, money, rowStatus, rowTicket, shortId, when, 
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
+import { accountLines, accountRowLine } from "../monitor/row-account";
 import { noteIn, VOUCHER_INVOICE_LINE, voucherName, voucherTicket } from "../monitor/voucher";
 
 const dash = (c: number, currency: string) => (c > 0 ? money(c, currency) : "—");
@@ -80,7 +81,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
             <MonitorCard>
               {m.head}
               {m.banner}
-              {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => voucherRow(r, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
+              {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => voucherRow(r, timezone, lng, m.accounts)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
               {m.foot}
             </MonitorCard>
           </>
@@ -104,6 +105,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
                   { label: "Bonus", value: dash(cents(open, "bonus_cents"), open.currency) },
                   { label: "Refunded", value: dash(cents(open, "refunded_cents"), open.currency) },
                   { label: "Status", value: rowStatus("vouchers", open) },
+                  ...accountLines(open.account),
                 ]
           }
           actions={m.actions(open)}
@@ -127,6 +129,16 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
                   )}
                 </View>
               ))}
+              {accountLines(open.account).map((l) => (
+                <View key={l.label} style={[styles.field, l.rule && styles.ruled]}>
+                  <Text role="small" tone="muted">
+                    {l.label}
+                  </Text>
+                  <Text role="small" tone="muted" style={styles.value}>
+                    {l.value}
+                  </Text>
+                </View>
+              ))}
             </View>
           ) : null}
           {refund ? (
@@ -148,7 +160,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
 /** One voucher as the web's phone row (MESITA-6550/6551): "#code · when"
  *  under the name, Paid and the status box on the right, then Voucher,
  *  Bonus, Refunded and ID. */
-function voucherRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
+function voucherRow(r: MonitorRow, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   return {
     key: r.id,
     face: <RowFace face={r.face} customer={r.customer} />,
@@ -161,6 +173,7 @@ function voucherRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
       { label: "Voucher", value: voucherName(r.payload.voucher) },
       { label: "Bonus", value: dash(cents(r, "bonus_cents"), r.currency), numeric: true },
       { label: "Refunded", value: dash(cents(r, "refunded_cents"), r.currency), numeric: true },
+      ...accountRowLine(r, accounts),
       { label: "ID", value: shortId(r.id), mono: true },
     ],
   };
