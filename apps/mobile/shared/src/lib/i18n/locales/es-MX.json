@@ -315,7 +315,6 @@
       "otherWay": "Pagar de otra forma",
       "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
-    "seeAll": "Ver todo",
     "myCredits": "Credits",
     "emptyTitle": "Aún no tienes créditos",
     "emptyLine": "Usa Buy Credits en un lugar y aparecen aquí",
@@ -325,8 +324,7 @@
     "addPlaceSay": "Para agregar un lugar aquí, compra créditos ahí o recíbelos de regalo de un amigo.",
     "landing": "{{amount}} en {{time}}",
     "method": {
-      "title": "Método",
-      "add": "Agregar método"
+      "title": "Método"
     },
     "bill": {
       "creditsHere": "Tus créditos aquí: {{amount}}",
