@@ -42,13 +42,13 @@ business/
     profile · premier · payments · general
     all                                                      from General's All products
     admin                                                    Mesita staff only
-    onboard                                                  old links: opens Payments
+    onboard                                                  old links: opens Commerce
 ```
 
 - `business` opens for any signed-in account, onboarding owed or not; signed out, the app is Sign in.
 - A menu row replaces the page; Back never walks menu history.
 - A row's detail is the web's `?open=<id>`; filters are the web's `?id=` and `?customer=`; a web anchor (`#credits-account`) is a `section` param that scrolls to that box.
-- The web's redirects hold: reservations and settings open General at that section, credits and onboard open Payments, reviews opens Profile.
+- The web's redirects hold: reservations and settings open General at that section, credits and onboard open Commerce, reviews opens Profile.
 - `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>` in `features/auth/links.ts` (`readBusinessLink`); today such a link arrives only through `mesita-business://`, since `business.mesita.ai` is not an app-link host.
 
 ## The frame
@@ -58,8 +58,8 @@ The web's phone layout, drawn natively, never the system drawer. `features/busin
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
 - **Period picker** (MESITA-6754, the web's; `components/performance-strip.tsx`): a white pill under the header of every Activity page, Last 7 days · Last 30 days · Last 90 days · All time (MESITA-6863; `components/period-picker.tsx`). One pick for every Activity page, remembered on the device, Last 30 days until the first pick; every read and its query key carries it, and Export reads it too ([Activity](../business-app/monitor.md)).
-- **Activity is locked until payments are turned on** (MESITA-7102, the web's rule in [Overview](../business-app/overview.md#the-console-grows-with-the-place)): while the place has never held a credit line its owner accepted (`onboarded` from business-place-get), every Activity row and live Bids wear a padlock, and the frame draws one **Set up payments** panel (`components/set-up-payments.tsx`) in place of the page, with a button to Payments. Profile, Premier and General open on day one, and Payments wears a blue **Complete** box. One-way: Stripe or the credits going off later locks nothing.
-- **Side menu,** 288pt from the left over a 40% scrim, ink `#141414` for everyone: the wordmark; the place as one card that is itself the switch (photo, name, role and an up-down chevron; MESITA-6852, no Switch place pill), which opens the Add screen, listing your places under its search; then two titled groups, the web's (Pato, 2026-12-13, MESITA-6846): **Activity** (Customers · Views · Visits · Vouchers · Bids, past ones, with its flag · Gifts · Payouts; Card payments lights Payouts) and **Manage** (Profile · Premier · Payments · General · Admin, staff only), with live **Bids** above both while the flag is on (a wine count while bids are live); a pinned **Account** row under a hairline, wearing the Google photo or the initials; Account holds your places, **Open Mesita** and **Delete account** (MESITA-6720, MESITA-6832).
+- **Activity is locked until payments are turned on** (MESITA-7102, the web's rule in [Overview](../business-app/overview.md#the-console-grows-with-the-place)): while the place has never held a credit line its owner accepted (`onboarded` from business-place-get), every Activity row and live Bids wear a padlock, and the frame draws one **Set up Commerce** panel, its button **Start selling**, (`components/set-up-payments.tsx`) in place of the page, with a button to Commerce. Profile, Premier and General open on day one, and Commerce wears a blue **Complete** box. One-way: Stripe or the credits going off later locks nothing.
+- **Side menu,** 288pt from the left over a 40% scrim, ink `#141414` for everyone: the wordmark; the place as one card that is itself the switch (photo, name, role and an up-down chevron; MESITA-6852, no Switch place pill), which opens the Add screen, listing your places under its search; then two titled groups, the web's (Pato, 2026-12-13, MESITA-6846): **Activity** (Customers · Views · Visits · Vouchers · Bids, past ones, with its flag · Gifts · Payouts; Card payments lights Payouts) and **Manage** (Profile · Premier · Commerce · General · Admin, staff only), with live **Bids** above both while the flag is on (a wine count while bids are live); a pinned **Account** row under a hairline, wearing the Google photo or the initials; Account holds your places, **Open Mesita** and **Delete account** (MESITA-6720, MESITA-6832).
 - **Page header** under the bar: a wine band with the page's English label and its one line, then its actions (Export, Open Stripe, All products, Preview) in a wrapping row, each 44pt and white on wine (`features/business/components/page-head.tsx`).
 - **Shared states:** page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, which forgets the remembered place. Lists pull to refresh.
 
@@ -79,7 +79,7 @@ business/src/features/business/
 - **Realtime:** one Business topic, `place:<id>` (event `change`), open only while a live Monitor list is on screen, the app is in front and the `realtime` flag is on (`useLivePlace` in `lib/realtime/`).
 - **Words and rules are generated, never retyped.** `deno task sync-shared` copies the place-states rules with the guest's shared rules, and the web console's catalogs into `business/src/generated/business/i18n/`. `access/words.ts` reads them in the app's language while `business_language` is on, else English ([Languages](../languages/README.md)). The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/`; money and statuses stay generated. Menu, button and column labels stay English, as on the web.
 - Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app needs no return rule of its own.
-- Tests cover the door (auth), Profile's patch (unwanted writes) and Payments' money rules.
+- Tests cover the door (auth), Profile's patch (unwanted writes) and Commerce's money rules.
 
 ## Where the phone's control differs
 

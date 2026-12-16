@@ -4,7 +4,7 @@ The Credit Account is the credits agreement between a place and Mesita. Its owne
 
 ## Who signs, and when
 
-- The place's owner signs, or Mesita staff on the owner's behalf. It is step 2 of the onboarding steps on Business › Payments ([Business app](../business-app/README.md)).
+- The place's owner signs, or Mesita staff on the owner's behalf. It is step 2 of the onboarding steps on Business › Commerce ([Business app](../business-app/README.md)).
 - Stripe comes first. A new signature answers 409 `needs_stripe` until the place's Stripe account charges in the payments mode (`stripe_ready`, [Stripe Connect](../stripe-connect/README.md)). Stripe is asked fresh, so an owner who has just finished Stripe's onboarding can sign at once.
 - A place already signed at the current version answers `already_signed` before Stripe is read.
 - Signing never turns any offer on. That is the owner's next switch.

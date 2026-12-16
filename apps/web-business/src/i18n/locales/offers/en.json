@@ -29,7 +29,7 @@
   "testBand": "Stripe sandbox: guests pay with test cards.",
   "inCredits": "{{amount}} in credits",
   "markReceived": "Mark {{amount}} received?",
-  "loadError": "Payments didn't load.",
+  "loadError": "Commerce didn't load.",
   "stripeOtherMode": "Your Stripe account is a test account and can't take real payments. Connect your live account to sell offers.",
   "switchesTitle": "Switches",
   "accountsTitle": "Accounts",

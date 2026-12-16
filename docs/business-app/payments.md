@@ -1,12 +1,12 @@
-# Payments
+# Commerce
 
-Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Commerce (`/places/<id>/payments`, the menu's Commerce row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
 ## Two views
 
 The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two views on every read:
 
-- **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
+- **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Commerce](onboarding-payments.md).
 - **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When the owner accepts the first line Mesita approved, the steps view swaps to the management view without a reload.
 
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).

@@ -79,7 +79,7 @@
   "answerWhole": "\"{{label}}\" deve ser um número inteiro",
   "sizeOpensOnce": "{{amount}} abre quando a Mesita aprovar uma linha de {{needs}}",
   "linesUnread": "Não conseguimos ler suas linhas de crédito. Recarregue a página.",
-  "decisionAccept": "Aceite-a em Pagamentos para ativá-la: o valor é fixado na sua moeda pelo câmbio desse dia.",
+  "decisionAccept": "Aceite-a em Commerce para ativá-la: o valor é fixado na sua moeda pelo câmbio desse dia.",
   "accept": {
     "title": "Aceite sua linha de crédito",
     "body": "A Mesita aprovou {{usd}}. Pelo câmbio de hoje, {{rate}} {{currency}} por USD (BCE, {{date}}), são {{amount}}, fixos por toda a vida da linha. Ela fica ativa assim que você aceitar.",

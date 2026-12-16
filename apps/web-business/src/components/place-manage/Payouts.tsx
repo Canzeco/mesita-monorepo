@@ -139,7 +139,7 @@ function PayoutsNoAccount({ placeId }: { placeId: string }) {
           FOCUS_RING_CLASS,
         )}
       >
-        Payments
+        Commerce
       </Link>
     </div>
   );

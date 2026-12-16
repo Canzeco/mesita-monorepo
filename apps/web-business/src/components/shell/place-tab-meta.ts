@@ -40,7 +40,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   "past-bids": { label: "Bids", icon: HandCoinsIcon },
   gifts: { label: "Gifts", icon: GiftIcon },
   // Card payments and Payouts are two pages (MESITA-4679). Its URL stays
-  // /money: the Payments page owns /payments, and two pages never share a
+  // /money: the Commerce page owns /payments, and two pages never share a
   // name (MESITA-6275). Stripe card charges only (MESITA-4682, Pato: "just
   // mention the Stripe Payments events"); cash and credit are on Visits.
   money: { label: "Card payments", icon: CreditCardIcon },
@@ -48,10 +48,11 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   customers: { label: "Customers", icon: UsersThreeIcon },
   profile: { label: "Profile", icon: StorefrontIcon },
   premier: { label: "Premier", icon: MegaphoneIcon },
-  // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
+  // Commerce (Pato, MESITA-7111: "Rename to Commerce"; its address and code
+  // keep the name payments). Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
   // page called Payments"): Stripe, the Credit Account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
-  payments: { label: "Payments", icon: TagIcon },
+  payments: { label: "Commerce", icon: TagIcon },
   general: { label: "General", icon: GearIcon },
   reservations: { label: "Reservations", icon: CalendarCheckIcon },
   // Every product, current and future (MESITA-3238). The

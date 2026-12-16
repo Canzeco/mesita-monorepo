@@ -2,7 +2,7 @@
 
 Mesita Business is where a restaurant's own people run their place on Mesita. It has two faces that do the same things: the web console `apps/web-business` at business.mesita.ai, and the Business side of the phone app `apps/mobile` (its build is described in [Mobile app](../mobile-app/README.md)). Both are optional for a place; guests never see them. Everyone who uses them signs in with Google and is either the place's **owner**, one of its **editors**, or **Mesita staff**, who can open any place. Every page reads and writes through a `business-*` Edge Function, and each of those asks the server who you are at that place before it answers; hiding a menu row is never the lock.
 
-**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Payments** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Payments turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
+**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Commerce** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Commerce turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
 
 **Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held an approved credit line. *Activity* is the group of read-only record pages (Monitor in the code).
 
@@ -27,7 +27,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/money` | Card payments | owner, staff | Stripe card charges (no menu row) |
 | `/places/<id>/profile` | Profile | team | The place editor and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
-| `/places/<id>/payments` | Payments | team | Onboarding steps, then Stripe, credit and offers |
+| `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/general` | General | team | Reservations, notifications, team, Leave place |
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
@@ -41,10 +41,10 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 - [Finding and adding a place](finding-and-adding-a-place.md)
 - [Onboarding](onboarding.md)
 - [Onboarding: the claim](onboarding-claim.md)
-- [Onboarding: Payments](onboarding-payments.md)
+- [Onboarding: Commerce](onboarding-payments.md)
 - [Activity](monitor.md)
 - [Profile](profile.md)
-- [Payments](payments.md)
+- [Commerce](payments.md)
 - [Premier](premier.md)
 - [General](general.md)
 - [Admin](admin.md)

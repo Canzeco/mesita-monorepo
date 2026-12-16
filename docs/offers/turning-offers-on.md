@@ -1,10 +1,10 @@
 # Turning offers on
 
-How a place's offers go on and off: the owner's switches in Business › Payments, the gates each switch passes, the panel that shows how a sale divides, and Mesita's override above the owner. The page itself, card by card, is [Business app › Payments](../business-app/payments.md); the owner's first pass through it is [Business app › Onboarding: Payments](../business-app/onboarding-payments.md).
+How a place's offers go on and off: the owner's switches in Business › Commerce, the gates each switch passes, the panel that shows how a sale divides, and Mesita's override above the owner. The page itself, card by card, is [Business app › Commerce](../business-app/payments.md); the owner's first pass through it is [Business app › Onboarding: Commerce](../business-app/onboarding-payments.md).
 
 ## From steps to switches
 
-Business › Payments (`/places/<id>/payments`, `payments/page.tsx` in `apps/web-business`, and the phone's Business side) shows one of two views, chosen on the server on every read:
+Business › Commerce (`/places/<id>/payments`, `payments/page.tsx` in `apps/web-business`, and the phone's Business side) shows one of two views, chosen on the server on every read:
 
 - **The steps**, until the place is onboarded (`OnboardingView.tsx`): a "How it works" card that shows the vouchers as the server's catalog prices them in the place's currency, Mesita's fee and the bonus wait, then three steps: Connect Stripe, Open the Credit Account, Request your first credit line. Each step's state and lock is the server's (`onboarding` in `business-place-get`).
 - **The management view**, once it is (`PaymentsPanel.tsx`), one column: the Switches table, then one Accounts card (`AccountsCard.tsx`: the Stripe account, the Credit Account, the credit line and its lines table, and the bid fee card with the `bids` flag on), then an Activity banner that links to Activity and Payouts (`ActivityBanner.tsx`). The page draws no numbers: the fee breakdown has no screen ([Credits › The fee breakdown](../credits/fee-breakdown.md)).
@@ -31,7 +31,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 
 ## The Switches table
 
-In the management view the two vouchers are rows of Payments › Switches (`SwitchesTable.tsx`), between Bill and Bid: Voucher - Small and Voucher - Big, each with its green mark, the bonus as a green chip by the name, one paragraph built from the server's split (catalog `fee_cents` / `place_cents`): "The guest pays MX$2,000 now. You receive MX$1,900 now, after Mesita's 5% (MX$100). Mesita pays the card fee. You owe them MX$2,400 to spend at your place. The credit never expires." (without the split, the shorter "The guest pays MX$2,000 now. You owe them MX$2,400 to spend at your place. The credit never expires."), Mesita's fee from the server (`fee_rates`) and the switch. Bill and Bid say the same of their own fee. A voucher that is off is never hidden.
+In the management view the two vouchers are rows of Commerce › Switches (`SwitchesTable.tsx`), between Bill and Bid: Voucher - Small and Voucher - Big, each with its green mark, the bonus as a green chip by the name, one paragraph built from the server's split (catalog `fee_cents` / `place_cents`): "The guest pays MX$2,000 now. You receive MX$1,900 now, after Mesita's 5% (MX$100). Mesita pays the card fee. You owe them MX$2,400 to spend at your place. The credit never expires." (without the split, the shorter "The guest pays MX$2,000 now. You owe them MX$2,400 to spend at your place. The credit never expires."), Mesita's fee from the server (`fee_rates`) and the switch. Bill and Bid say the same of their own fee. A voucher that is off is never hidden.
 
 When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once Mesita approves a credit line for this place." with a link to request one; with `limit`, the used-up line. The page's sentences read in English, Spanish and Portuguese (`offers.*` in the web-business catalogs).
 
