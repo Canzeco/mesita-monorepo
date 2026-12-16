@@ -8,7 +8,7 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 
 ## The commission
 
-**Diagram:** [referral-commission.mmd](referral-commission.mmd). The referrer's money, from the purchase to their bank account, and what a refund or a dispute takes back. Nothing moves by itself: staff press Pay.
+**Diagram:** [referral-commission.mmd](referral-commission.mmd). The referrer's money, from the purchase to their bank account, and what a refund or a dispute takes back. Nothing moves by itself: staff press Pay in Admin › Payouts › Referrals.
 
 | Stored word | What people read |
 | --- | --- |
@@ -47,4 +47,4 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 - A code works on the add and on the place's first Premier only, never on a later year, a voucher or a bill.
 - An owner may use their own code.
 
-Docs: [Referrals](../docs/referrals/README.md) · [The commission](../docs/referrals/commission.md) · [Taking a commission back](../docs/referrals/taking-a-commission-back.md) · [The bank account](../docs/referrals/bank-account.md)
+Docs: [Referrals](../docs/referrals/README.md) · [The commission](../docs/referrals/commission.md) · [Taking a commission back](../docs/referrals/taking-a-commission-back.md) · [The bank account](../docs/referrals/bank-account.md) · [Payouts in Admin](../docs/admins/payouts.md)

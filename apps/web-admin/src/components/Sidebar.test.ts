@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_NAV, CONFIGURATIONS_NAV, PEOPLE_NAV, PLACES_NAV, SYSTEM_NAV } from "./Sidebar";
+import { ACTIVITY_NAV, CONFIGURATIONS_NAV, PAYOUTS_NAV, PEOPLE_NAV, PLACES_NAV, SYSTEM_NAV } from "./Sidebar";
 
 const APP = join(__dirname, "..", "app", "(app)");
 
@@ -10,6 +10,7 @@ const APP = join(__dirname, "..", "app", "(app)");
 const RAILS = {
   Places: PLACES_NAV,
   People: PEOPLE_NAV,
+  Payouts: PAYOUTS_NAV,
   Configurations: CONFIGURATIONS_NAV,
   System: SYSTEM_NAV,
   Activity: ACTIVITY_NAV,

@@ -1,6 +1,6 @@
 # Add a place on the web
 
-Add a place is one of the two things a visitor can finish on mesita.ai without the app (the other is buying Premier for a place, [A place](place.md#the-upgrade-page)): a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/add` page, the menus' Add (a Referrals pill sits on top of it), which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from Discover. Both use the calls in `src/lib/api/add-place.ts`.
+Add a place is one of the two things a visitor can finish on mesita.ai without the app (the other is buying Premier for a place, [A place](place.md#the-upgrade-page)): a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It is the `/add` page, which every Add on the site opens (Pato, 2026-12-16, MESITA-7174: "if i click add, directly redirect to add page") and which finds and pays on the page itself (a Referrals pill sits on top of it). A modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, waits for the place after Stripe. Both make the calls in `src/lib/api/add-place.ts`.
 
 ## The Add page, `/add`
 
@@ -20,30 +20,23 @@ From two letters, 250ms after the last key, the field asks `consumer-places-sugg
 
 **The pre-checkout** shows the listing's photo (no credit line), name, kind and address (`previewToAdd`), then two cards side by side, stacked on a phone: **Add** (the place, US$20: an AI builds its profile, visible to all users on Mesita, in plain lines) and **Add + Premier** (the place and a year of Premier, US$200: the add is included, and the card says "The place and one year of Premier"), picked first. The options and prices are the pricing read's, from `consumer-place-create-anonymous-get`; with no options the cards are hidden. Under them, while the read says `partner_codes: true`, **Have a referral code?** in bold over an open field (`CodeField.tsx`, always open), Apply inside its right edge; Enter applies too. The same function checks the code and answers each total with 20% off: the field becomes a green chip with the code, the percent and what the guest saves, and **Remove**, and both cards strike their list price. A refused code turns the field's border red and says why under it. A code typed but not applied is checked when Continue is pressed. `/add?code=<CODE>`, the **Add a place with this code** button on `/r/<CODE>`, opens with the code already applied; a code `/r/<CODE>` or `?code=` left in the browser in the last 30 days is applied the same way (`codeFromLink`). A link's code that the server refuses shows open, with its reason. The chosen card wears a 2px black border on grey, the other a hairline; each line is a black check. Last, a 52px black **Continue · US$total** over the Stripe line, which calls `consumer-place-create-anonymous-start` with `plan` 0 or 1 and the code, and opens Checkout in the same tab, returning to `/add`. No sign-in.
 
-Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or type the city too." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
+Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or type the city too." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over (below).
 
-## Where the modal opens
+## Back from Stripe
 
-`openAddPlace()` (`add/open-add-place.ts`) fires a window event the one dialog in the shell listens to. Its one caller is Discover's Add card in an area with no places (`search/AddPlaceButton.tsx`).
+- **Paid.** Stripe returns to `/add` with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "An AI is building its profile from the web. Its page opens here when it is ready.", and polls `consumer-place-create-anonymous-get` with `row_id` every 3 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
+- **Cancelled.** Coming back with `cancel=1` tells the server to end the unpaid Checkout (`cancel: true`) and shows nothing.
 
-## The modal's steps
+Escape or Close leaves at any time.
 
-1. **Find.** "Add a place to Mesita", the line "Find it, pay once, and an AI builds its profile from the web.", and a field for the place's name. From two letters, 250ms after the last key, it asks `consumer-places-suggest` for Google places matching the words (cities left out); only the newest answer lands. A row Mesita already has is marked **On Mesita**.
-2. **Already on Mesita.** Picking a marked row shows "{name} is on Mesita" with **Open its page** (the place) and Back.
-3. **Pay.** Picking a new place reads the price from `consumer-place-create-anonymous-get`. The step reads "Add {name}", says the guest pays on Stripe's own page and gets the receipt by email, and offers **Continue · US$X**. Continue calls `consumer-place-create-anonymous-start` with the Google place id, the name and the page to return to; the answer's Checkout address opens in the same tab.
-4. **Back from Stripe.** Stripe returns to the page Add a place was opened from with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "An AI is building its profile from the web. Its page opens here when it is ready.", and polls `consumer-place-create-anonymous-get` with `row_id` every 2.5 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
-5. **Cancelled.** Coming back with `cancel=1` tells the server to end the unpaid Checkout (`cancel: true`) and shows nothing.
-
-Escape or Close leaves at any step.
-
-The look is the frame's modal sheet ([The frame](frame.md#the-modals-look)): a white sheet over a darker blurred window, a bottom sheet on a phone and 460px across from `md`. Each step opens with a tile: a grey sparkle to find and pay, a green check when the place is on Mesita or paid, a red alert when it was not added. The field is 52px with a grey 2px border that turns black on focus; a row is a pin tile, the name and address, and a green **On Mesita** or a black **Add** chip. Pay shows the price large in a grey box. The step forward is a 52px black button, back or close a grey one.
+The look is the frame's modal sheet ([The frame](frame.md#the-modals-look)): a white sheet over a darker blurred window, a bottom sheet on a phone and 460px across from `md`. It opens with a tile: a green check when the place is paid, a red alert when it was not added.
 
 ## Refusals and edge cases
 
-- **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so the dialog opens the `/app` page instead.
-- **Already added meanwhile.** If the start answers that the place exists, the dialog opens it.
+- **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so `/add` opens the `/app` page instead.
+- **Already added meanwhile.** If the start answers that the place exists, `/add` opens it.
 - **Refused.** Any other refusal shows the server's message, else "Couldn't add this place. Try again."
-- **The modal sells the place only.** Premier and the referral code are on `/add`. How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).
+- **How it works underneath.** How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).
 
 ## Why these calls skip the gate
 

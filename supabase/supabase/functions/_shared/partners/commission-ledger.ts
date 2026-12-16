@@ -72,16 +72,18 @@ export type ReferralBook = {
   bankAdded: Set<string>;
 };
 
-type Standing = {
+export type Standing = {
   commission_id: string;
   partner_id: string;
   currency: string;
   kept_cents: number;
   payout_id: string | null;
+  /** When Stripe's money and Mesita's wait are over. Null: no date yet. */
+  payable_at: string | null;
   standing: "void" | "on_hold" | "clearing" | "payable" | "in_payout";
 };
-type LedgerRow = { partner_id: string; currency: string; debt_cents: number; amount_cents: number; below_minimum: boolean };
-type Payee = Pick<PayeeRow, "id" | "consumer_id" | "ready" | "stripe_payout_method_id">;
+export type LedgerRow = { partner_id: string; currency: string; payable_cents: number; debt_cents: number; amount_cents: number; below_minimum: boolean };
+type Payee = Pick<PayeeRow, "id" | "consumer_id" | "ready" | "stripe_payout_method_id" | "bank_changed_at">;
 type Payout = Pick<
   PayoutRow,
   "id" | "payee_id" | "amount_cents" | "currency" | "status" | "failure_code" | "stripe_payout_id" | "stripe_payout_method_id" | "created_at" | "posted_at"
@@ -178,13 +180,24 @@ export async function readReferralBook(
   livemode: boolean,
   nowMs: number = Date.now(),
 ): Promise<ReferralBook> {
-  if (partners.length === 0) return foldBook([], [], [], [], [], nowMs);
+  const r = await readReferralRows(admin, partners, livemode);
+  return foldBook(partners, r.standings, r.ledger, r.payees, r.payouts, nowMs);
+}
+
+/** What the book is folded from, for Admin's Payouts, which pays from it. */
+export type ReferralRows = { standings: Standing[]; ledger: LedgerRow[]; payees: Payee[]; payouts: Payout[] };
+export async function readReferralRows(
+  admin: SupabaseClient,
+  partners: ReadonlyArray<{ id: string; consumer_id: string | null }>,
+  livemode: boolean,
+): Promise<ReferralRows> {
+  if (partners.length === 0) return { standings: [], ledger: [], payees: [], payouts: [] };
   const args = { p_livemode: livemode, p_partner: partners.length === 1 ? partners[0].id : null };
   const consumers = partners.map((p) => p.consumer_id).filter((id): id is string => !!id);
   const payeesOf = async (): Promise<Payee[]> => {
     const out: Payee[] = [];
     for (const chunk of chunked(consumers, ID_CHUNK)) {
-      const { data, error } = await admin.from("payees").select("id, consumer_id, ready, stripe_payout_method_id").eq("livemode", livemode).in("consumer_id", chunk);
+      const { data, error } = await admin.from("payees").select("id, consumer_id, ready, stripe_payout_method_id, bank_changed_at").eq("livemode", livemode).in("consumer_id", chunk);
       if (error) throw new Error(`payees: ${error.message}`);
       out.push(...((data ?? []) as Payee[]));
     }
@@ -204,12 +217,12 @@ export async function readReferralBook(
     }
     return out;
   };
-  const [rows, ledger, payees] = await Promise.all([
+  const [standings, ledger, payees] = await Promise.all([
     readAllPages<Standing>((from, to) => admin.rpc("partner_commission_standing", args).order("commission_id").range(from, to) as unknown as Page<Standing>),
     readAllPages<LedgerRow>((from, to) =>
       admin.rpc("referral_ledger", args).order("partner_id").order("currency").range(from, to) as unknown as Page<LedgerRow>
     ),
     payeesOf(),
   ]);
-  return foldBook(partners, rows, ledger, payees, await payoutsOf(payees), nowMs);
+  return { standings, ledger, payees, payouts: await payoutsOf(payees) };
 }

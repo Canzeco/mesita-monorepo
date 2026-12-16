@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronRight, Plus } from "lucide-react";
+import Link from "next/link";
 import { Trans } from "react-i18next";
 
 import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { openAddPlace } from "../add/open-add-place";
 import { Skeleton } from "../home/Skeleton";
 import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
@@ -23,13 +23,12 @@ import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 /** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
 const COUNT_LINE = "text-muted-foreground px-1 pt-5 pb-3 text-sm leading-5";
 
-/** "Your place isn't on Mesita? Add it": opens Add a place. */
+/** "Your place isn't on Mesita? Add it": opens the Add page (MESITA-7174). */
 function AddYours() {
   const t = useT();
   return (
-    <button
-      type="button"
-      onClick={() => openAddPlace()}
+    <Link
+      href="/add"
       className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[#ebebeb] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
       data-search-add-yours
     >
@@ -41,7 +40,7 @@ function AddYours() {
         <span className="text-foreground font-bold">{t("guest.addYours.act")}</span>
       </span>
       <ChevronRight className="text-muted-foreground size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-    </button>
+    </Link>
   );
 }
 
