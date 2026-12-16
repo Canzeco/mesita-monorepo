@@ -63,7 +63,7 @@ export type Credit = {
   legal: { copy: ReturnType<typeof checkoutCopyFrom> } | null;
 };
 
-/** The line a /me/credit link names: its ledger id, else (a link made
+/** The line a /tickets/credit link names: its ledger id, else (a link made
  *  before MESITA-5989) its kind and millisecond, the biggest on a tie; else
  *  the purchase whose id it is. */
 function findEntry(entries: WalletEntry[], key: string): WalletEntry | undefined {

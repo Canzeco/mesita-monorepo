@@ -14,7 +14,7 @@ export const ROUTE_GROUPS = {
   suspended: ["suspended"],
   signedOut: ["sign-in"],
   onboarding: ["onboarding"],
-  member: ["(tabs)", "categories", "location", "place", "reserve", "reservations", "social", "wallet"],
+  member: ["(tabs)", "categories", "location", "pay", "place", "reserve", "reservations", "social", "tickets", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
@@ -28,15 +28,6 @@ export const ME_PAGES: readonly string[] = [
   // A redirect to Reservations (MESITA-6795, MESITA-6959).
   "bookings",
   "notifications",
-  "tickets",
-  "visit",
-  "gift",
-  "credit",
-  // A bid's ticket (MESITA-6543).
-  "bid",
-  "card",
-  "add-card",
-  "saved-card",
   "plan",
   "share",
   "settings",
@@ -74,7 +65,7 @@ const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google
  *  instagram stays — it's the live Instagram-claim screen, not VIP (its
  *  route file was named vip-instagram until MESITA-5400, to match the
  *  web's live /me/instagram). */
-const PATHS = [/^\/$/, /^\/search$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/bid$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|add-card|saved-card)$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 /** A path this app (`thisApp`) has a screen for. */
 export function isAppPath(path: string): boolean {

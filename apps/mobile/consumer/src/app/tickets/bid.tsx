@@ -11,12 +11,12 @@ export default function Route() {
   return (
     <BidTicketScreen
       bidId={typeof id === "string" ? id : ""}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace({ pathname: "/me/tickets", params: { tab: "bids" } }))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace({ pathname: "/tickets", params: { tab: "bids" } }))}
       onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
       onPayBill={(placeId) => router.push({ pathname: "/pay/code", params: { placeId } })}
       onBid={() => router.push("/pay/bid")}
       onAgain={(again) => router.push({ pathname: "/pay/bid", params: { again } })}
-      onCards={() => router.push("/me/card")}
+      onCards={() => router.push("/pay/methods")}
       onHelp={() => router.push("/me/contact")}
     />
   );
