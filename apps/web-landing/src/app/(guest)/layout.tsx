@@ -3,7 +3,7 @@ import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuestShell } from "@/components/guest/GuestShell";
-import { GUEST_PINK } from "@/components/guest/chrome";
+import { GUEST_THEME_COLOR } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage } from "@/i18n/language";
 import { guestWebOn } from "@/lib/guest-web";
@@ -16,11 +16,11 @@ import { guestWebOn } from "@/lib/guest-web";
 // GUEST_WEB is read at request time; Vercel still binds env vars to a
 // deployment, so switching it on or off takes a redeploy.
 // `place` is the @place slot (MESITA-6437): a selected place, else nothing.
-// The browser's chrome takes the header's wine (GUEST_PINK).
+// The browser's chrome is white, never the menus' wine (MESITA-7155).
 // No page zoom on a phone (MESITA-6849): the map zooms, the page does not.
 // iOS ignores user-scalable for a pinch; NoPageZoom cancels it there.
 export const viewport: Viewport = {
-  themeColor: GUEST_PINK,
+  themeColor: GUEST_THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

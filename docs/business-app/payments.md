@@ -9,6 +9,8 @@ The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two 
 - **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Commerce](onboarding-payments.md).
 - **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When the owner accepts the first line Mesita approved, the steps view swaps to the management view without a reload.
 
+A place whose Commerce account ended shows neither: `CommerceEnded.tsx` is the whole page, one card with "This Commerce account ended", the date and what the place owes (paying it there is MESITA-7128, not built). While the `commerce_terminate` flag is on, the owner sees a quiet **Terminate** at the bottom of either view (`TerminateCommerce.tsx`): one dialog of three steps, what it does, what the place will owe, and a typed word, saying it cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). Both read `commerce` from `business-payments-get`.
+
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
 
 ## The management view
@@ -22,7 +24,7 @@ One full-width column, top to bottom (MESITA-6713, restyled on Pato's canvas in 
 
    The Mesita fee column reads `fee_rates` from `business-payments-get` (bill, voucher and bid basis points; the voucher rate is the place's own when its credit line fixed one), never a number typed in the page: 5% for bills and vouchers, 10% for bids, each taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)). Above the table an amber strip says why a switch can't turn on (Connect Stripe, sign the Credit Account) and why vouchers that are On aren't selling (no credit line, the line is used up, Mesita paused sales, Stripe stopped charging), or that the place has a new owner, who resumes sales by settling Stripe and signing; each with a link to the Accounts row that fixes it. A cash payment still waiting for **Received** (`business-cash-receive`) shows under the table only if one exists; the page has no cash switch.
 2. **Accounts** (`AccountsCard.tsx`): one box, its rows in this order: the **Stripe account** (`StripeRow.tsx`, `#stripe-account`: its stage and its button, Connect Stripe, Continue setup, Finish setup or Open Stripe, with Change account beside it once connected; after a handover, Connect my Stripe and Keep this account, [A new owner](../stripe-connect/connect-stripe.md#a-new-owner)), the **Credit Account** agreement row (`#loyalty-cards-agreement`), the **Credit line** row (`#credit-lines`; the limit is the sum of the live lines, and sales use the oldest line first) with the lines table and the request dialog. There is no Mesita fee card: the fee is taken at each charge, never billed (MESITA-6768).
-3. **Activity and payouts** (`ActivityBanner.tsx`, MESITA-6807): a banner with one line and two buttons, **See activity** (Customers, the first Activity page) and **See payouts**. No numbers.
+3. **Activity and payouts** (`ActivityBanner.tsx`, MESITA-6807): a banner with one line and two buttons, **See activity** (Customers, Activity's first sub-page) and **See payouts**. No numbers.
 
 ## How the switches behave
 
@@ -41,6 +43,7 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 | `business-loyalty-cards-contract-sign` | Signs the Credit Account |
 | `business-credit-line-request`, `-withdraw`, `-accept`, `-seen` | Request, withdraw, accept an approved line, mark a decision read |
 | `business-payment-set` | One switch |
+| `business-commerce-terminate` | The owner's preview and end of the Commerce account |
 | `business-cash-receive` | Marks a cash payment received |
 
 The page's read and its Stripe account are fresh from Stripe; when they disagree with the layout's older read, the place is asked once more so the menu's "Connect Stripe" dot matches. `/places/<id>/credits` redirects to `#credits-account`, and `/onboard` to this page.

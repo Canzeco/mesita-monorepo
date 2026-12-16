@@ -116,6 +116,14 @@ export const FLAGS = {
     reader:
       "consumer-payout-account-start and consumer-payout-account-get (_shared/payouts/payee.ts): off, both answer 404 not_available before any read of payees or Stripe call; openPayout and cancelPayout (_shared/payouts/payout.ts): off, not_available, and no payout is opened or sent; payout_open in the database refuses again in its own transaction; webhook-stripe-payout-event (_shared/payouts/events.ts): off, a signed event answers 404 not_available, so Stripe delivers it again later (MESITA-7129)",
   },
+  // MESITA-7124: the owner or staff end a place's Commerce account for good.
+  // Turning it on is Pato's (needs-human): the lawyer's contract text comes
+  // first (MESITA-7127). docs/credit-lines/commerce-accounts.md.
+  commerce_terminate: {
+    about: "Terminate a Commerce account: the owner in Business and staff in Admin end it, each guest's credit locks and the place owes it.",
+    reader:
+      "business-commerce-terminate and admin-commerce-terminate (_shared/business/commerce-terminate.ts): off, both answer 404 not_available before any read; commerce_account_terminate in the database refuses again in its own transaction; business-payments-get (_shared/business/payments-page.ts): on, commerce.can_terminate is true for the owner and Commerce shows Terminate; admin-credit-lines-list (_shared/admin/credit-lines-list.ts): on, can_terminate is true and All places shows Terminate. What an account that already ended shows does not read the flag",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

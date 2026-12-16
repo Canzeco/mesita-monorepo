@@ -23,6 +23,7 @@ import { MonitorTable } from "./MonitorTable";
 import { FilterBanner, GuestName, knownTotal, MonitorEmpty, monitorErrorText, TableFoot, TableHead } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
+import { placeTabHref } from "@/lib/routes";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { useLanguage, useT } from "@/i18n/useT";
 import { Line, RowModal, useOpenRow } from "./RowModal";
@@ -99,7 +100,7 @@ export function CustomersList({
       {customer ? (
         <FilterBanner
           text={t("customers.showing", { guest: page.rows[0]?.guest ?? t("customers.oneGuest") })}
-          clearHref={`/places/${encodeURIComponent(placeId)}/customers`}
+          clearHref={placeTabHref(placeId, "customers")}
         />
       ) : null}
       {page.rows.length === 0 ? (

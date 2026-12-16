@@ -197,6 +197,12 @@ export const colors = {
   googleRed: "#ea4335",
   googleGreen: "#34a853",
   googleBlue: "#4285f4",
+  // The card networks' own marks (card-mark.tsx, MESITA-7134).
+  visa: "#1434cb",
+  mastercardRed: "#eb001b",
+  mastercardYellow: "#f79e1b",
+  mastercardOrange: "#ff5f00",
+  amex: "#006fcf",
 
   /** Sign-up's one action colour (MESITA-6333, Pato: "not black and green
    *  but the actual color of mesita"): Mesita pink-600 (assets/brand/brand.json

@@ -28,6 +28,7 @@ The checks:
 | `duplicate_intent` | One PaymentIntent on two rows |
 | `refund_over_charge` | Refunded more than was charged |
 | `stripe_event_unfinished` | A Stripe event received but never finished |
+| `commerce_late_money` | Credit moved in a terminated Commerce account after the place paid its debt; written when the ledger line lands, not by the nightly run ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) |
 | `credit_on_unpaid_purchase` | Credit on the ledger for a purchase that was never paid |
 | `partner_debt_other_currency`, `partner_commission_held` | Referral money that needs a person ([Taking a commission back](../referrals/taking-a-commission-back.md)) |
 

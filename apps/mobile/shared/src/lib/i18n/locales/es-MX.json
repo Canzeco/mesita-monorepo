@@ -201,6 +201,7 @@
     "row": {
       "sendGift": "Envía un regalo de {{place}}",
       "askSupport": "Pide ayuda al soporte de Mesita para usarla.",
+      "locked": "{{amount}} bloqueado",
       "pending": "{{amount}} pendiente"
     },
     "tile": {
@@ -230,6 +231,9 @@
       "label": "Credits, {{place}}, {{amount}} disponibles",
       "pendingPlus": "+{{amount}} pendiente",
       "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
+      "locked": "Bloqueado",
+      "lockedLabel": "Credits bloqueados, {{place}}, {{amount}}",
+      "lockedLine": "La cuenta del restaurante terminó, así que este crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
       "removeBody": "Puedes agregarla de nuevo cuando quieras.",
       "removeTitle": "¿Quitar {{place}} de Wallet?",
       "held": "Parte del crédito está apartada por un pago abierto. Vuelve cuando ese pago termine o expire.",
@@ -311,7 +315,6 @@
       "otherWay": "Pagar de otra forma",
       "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
-    "seeAll": "Ver todo",
     "myCredits": "Credits",
     "emptyTitle": "Aún no tienes créditos",
     "emptyLine": "Usa Buy Credits en un lugar y aparecen aquí",
@@ -321,8 +324,7 @@
     "addPlaceSay": "Para agregar un lugar aquí, compra créditos ahí o recíbelos de regalo de un amigo.",
     "landing": "{{amount}} en {{time}}",
     "method": {
-      "title": "Método",
-      "add": "Agregar método"
+      "title": "Método"
     },
     "bill": {
       "creditsHere": "Tus créditos aquí: {{amount}}",
@@ -582,6 +584,8 @@
     "premierTakeOver": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
     "premierRenews": "Tu Premier {{tier}} se renueva el {{date}} por {{amount}}.",
     "premierRenewsSoon": "Tu Premier {{tier}} se renueva en siete días.",
+    "creditLocked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
+    "commerceEnded": "Tu cuenta de Commerce terminó. Ya no vende nada.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada."
@@ -1037,7 +1041,9 @@
       "askTitle": "¿Eliminar tu cuenta?",
       "askBody": "Tienes {{amount}} en créditos. Esto no se puede deshacer.",
       "body": "Este es el crédito que aún tienes en tu cuenta. Eliminar la cuenta no te lo paga.",
-      "failedTitle": "Tu cuenta no se eliminó"
+      "failedTitle": "Tu cuenta no se eliminó",
+      "unpaidTitle": "Mesita todavía tiene que pagarte",
+      "unpaidBody": "{{amount}} de tu crédito está bloqueado. Si eliminas tu cuenta, no podrás agregar la cuenta de banco donde se paga."
     },
     "share": {
       "message": "Deja de preguntarme dónde comer. Usa esto. 🙄",

@@ -7,12 +7,11 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { signOut } from "@/features/auth";
+import { deleteMyAccount, signOut, unpaidRefund } from "@/features/auth";
 import { heldByCurrency, walletQuery } from "@/features/wallet";
 import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { space } from "@/theme";
 
-import { deleteAccount } from "../account";
 import { useT } from "@/lib/i18n/useT";
 
 /** Shows the credits still held, one line per currency, then asks, then
@@ -26,12 +25,21 @@ export function DeleteScreen() {
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   const labels = query.data.length > 0 ? query.data.map((held) => moneyLabel(held.cents, held.currency)) : [moneyLabel(0, DEFAULT_CURRENCY)];
-  const close = () => {
+  const close = (confirmed = false) => {
     setBusy(true);
-    deleteAccount().then(
+    deleteMyAccount(confirmed).then(
       () => void signOut(),
       (err: unknown) => {
         setBusy(false);
+        // MESITA-7124: Mesita still has to pay this guest; they choose again.
+        const unpaid = unpaidRefund(err);
+        if (unpaid) {
+          Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid }), [
+            { text: "Keep my account", style: "cancel" },
+            { text: "Delete account", style: "destructive", onPress: () => close(true) },
+          ]);
+          return;
+        }
         const failed = errorCopy(err, false);
         Alert.alert(t("me.delete.failedTitle"), failed.offline ? t("app.error.offline") : failed.message);
       },
@@ -40,7 +48,7 @@ export function DeleteScreen() {
   const ask = () =>
     Alert.alert(t("me.delete.askTitle"), t("me.delete.askBody", { amount: labels.join(" + ") }), [
       { text: "Keep my account", style: "cancel" },
-      { text: "Delete account", style: "destructive", onPress: close },
+      { text: "Delete account", style: "destructive", onPress: () => close() },
     ]);
   return (
     <ScrollView contentContainerStyle={styles.page}>

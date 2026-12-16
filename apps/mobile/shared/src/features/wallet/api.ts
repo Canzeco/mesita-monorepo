@@ -69,6 +69,9 @@ const balanceSchema = z.object({
   pinned: z.boolean().optional().catch(undefined),
   /** The balance's newest movement (or when it was pinned): Pay's order. */
   last_at: z.string().optional().catch(undefined),
+  /** MESITA-7124: credit the place owes since its Commerce account ended. It
+   *  spends nowhere and is in no other amount here. */
+  locked: z.object({ amount_cents: z.number(), since: z.string().catch("") }).nullish().catch(null),
 });
 export type WalletBalance = z.infer<typeof balanceSchema>;
 
@@ -145,7 +148,7 @@ export function readWallet(signal?: AbortSignal): Promise<WalletRead> {
 // pinned it or the place takes Mesita Pay. Money first, then the $0 cards,
 // each part newest movement first. Pay's Loyalty Cards and Send Gift's picker.
 function hasMoney(b: WalletBalance): boolean {
-  return b.available_cents > 0 || b.pending_cents > 0;
+  return b.available_cents > 0 || b.pending_cents > 0 || (b.locked?.amount_cents ?? 0) > 0;
 }
 const newestFirst = (a: WalletBalance, b: WalletBalance) => (b.last_at ?? "").localeCompare(a.last_at ?? "");
 
@@ -177,6 +180,8 @@ export type LoyaltyCard = {
   sells: boolean;
   gone: boolean;
   pinned: boolean;
+  /** Credit locked since the place's Commerce account ended (MESITA-7124). */
+  lockedCents: number;
   entries: WalletEntry[];
 };
 
@@ -205,6 +210,7 @@ export function toWallet(answer: WalletRead): Wallet {
       sells: (b.offers?.sell.length ?? 0) > 0,
       gone: b.place === null,
       pinned: b.pinned === true,
+      lockedCents: b.locked?.amount_cents ?? 0,
       entries: b.entries,
     })),
   };
@@ -222,6 +228,12 @@ export function heldByCurrency(answer: Pick<WalletRead, "balances">): { currency
   return [...totals].map(([currency, cents]) => ({ currency, cents }));
 }
 
+/** The card holds locked credit and nothing else (MESITA-7124): it shows
+ *  the locked amount. */
+export function onlyLocked(c: Pick<LoyaltyCard, "lockedCents" | "availableCents" | "pendingCents">): boolean {
+  return c.lockedCents > 0 && c.availableCents <= 0 && c.pendingCents <= 0;
+}
+
 /** The web's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned
  *  that holds nothing and has no history. The server checks again. */
 export function canRemoveCard(card: LoyaltyCard): boolean {
@@ -231,6 +243,7 @@ export function canRemoveCard(card: LoyaltyCard): boolean {
     card.availableCents === 0 &&
     card.pendingCents === 0 &&
     card.spendableCents === 0 &&
+    card.lockedCents === 0 &&
     card.entries.length === 0
   );
 }
@@ -250,6 +263,8 @@ const GIFT_EMPTY = "pay.gift.emptyHere";
 export function giftAction(canSend: boolean, card: LoyaltyCard): null | "open" | { blocked: string } {
   if (!canSend || card.gone) return null;
   if (card.spendableCents > 0) return "open";
+  // MESITA-7124: nothing to send while all of it is locked.
+  if (onlyLocked(card)) return null;
   return { blocked: card.availableCents + card.pendingCents > 0 ? GIFT_PENDING : GIFT_EMPTY };
 }
 

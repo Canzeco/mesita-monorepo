@@ -1,13 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 
 import { useSession } from "@/features/auth";
-import { callEdge } from "@/lib/edge";
 import { supabase } from "@/lib/supabase";
-
-export async function deleteAccount(): Promise<void> {
-  await callEdge("consumer-account-delete", {}, z.object({}), { mutation: true });
-}
 
 /** How a guest with no phone signs in (the web's PhoneRow, MESITA-3777;
  *  ported MESITA-6292): Google or an email code, with that address, read

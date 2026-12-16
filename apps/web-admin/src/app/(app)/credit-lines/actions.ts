@@ -82,7 +82,14 @@ export type AdminCreditPlace = {
   closed?: PlaceClosed | null;
   /** MESITA-7123: the place's newest Commerce account. Absent from a server
    *  older than this read. */
-  commerce_account?: { number: number; status: CommerceAccountStatus } | null;
+  commerce_account?: {
+    number: number;
+    status: CommerceAccountStatus;
+    /** MESITA-7124: once it ended, what it owes and when it ended. */
+    owed_cents?: number | null;
+    owed_currency?: string | null;
+    terminated_at?: string | null;
+  } | null;
 };
 
 export type PlaceClosed = { at: string; by_email: string | null; note: string | null };
@@ -126,6 +133,20 @@ export type CreditLinesData = {
   pending: { count: number; oldest_signed_at: string | null };
   lines: AdminCreditLine[];
   places: AdminCreditPlace[];
+  /** MESITA-7124: staff may end an account (the commerce_terminate flag). */
+  can_terminate: boolean;
+};
+
+/** MESITA-7124: what ending a place's account would do now. */
+export type CommerceEnd = {
+  commerce_account_id: string;
+  currency: string;
+  owed_cents: number;
+  guests: number;
+  gifts: number;
+  bids: number;
+  /** The money in flight an end waits for, or null. */
+  in_flight: string | null;
 };
 
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string | null };
@@ -139,6 +160,7 @@ export async function listCreditLines(): Promise<Result<CreditLinesData>> {
     pending: r.data.pending ?? { count: 0, oldest_signed_at: null },
     lines: r.data.lines ?? [],
     places: r.data.places ?? [],
+    can_terminate: r.data.can_terminate === true,
   };
 }
 
@@ -203,6 +225,31 @@ export async function reopenPlace(placeId: string, note: string): Promise<Result
 export async function openCommerceAccount(placeId: string, note: string): Promise<Result<{ number: number }>> {
   const r = await efInvoke<{ number: number }>("admin-commerce-account-open", { place_id: placeId, note });
   return r.ok ? { ok: true, number: r.data.number } : { ok: false, error: r.error, code: r.code };
+}
+
+/** What ending the place's Commerce account would do now (MESITA-7124),
+ *  through admin-commerce-terminate. Read only. */
+export async function previewCommerceEnd(placeId: string): Promise<Result<{ account: CommerceEnd }>> {
+  const r = await efInvoke<{ account: CommerceEnd }>("admin-commerce-terminate", { place_id: placeId, action: "preview" });
+  return r.ok ? { ok: true, account: r.data.account } : { ok: false, error: r.error, code: r.code };
+}
+
+/** Ends the account for good (MESITA-7124): a note required, and the amount
+ *  staff read; amount_changed when it is no longer the one. */
+export async function terminateCommerce(
+  placeId: string,
+  commerceAccountId: string,
+  expectedCents: number,
+  note: string,
+): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-commerce-terminate", {
+    place_id: placeId,
+    action: "terminate",
+    commerce_account_id: commerceAccountId,
+    expected_cents: expectedCents,
+    note,
+  });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
 /** The statement of what a place owes, guest by guest, through

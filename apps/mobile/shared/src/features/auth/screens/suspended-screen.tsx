@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { colors, pressedStyle } from "@/theme";
 import { openExternal } from "@/lib/open-external";
 
+import { unpaidRefund } from "../api";
 import { deleteAccount, signOut } from "../session";
 
 const SUPPORT = "support@mesita.ai";
@@ -18,11 +19,20 @@ export function SuspendedScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const remove = async () => {
+  const remove = async (confirmed = false) => {
     setBusy(true);
     setError(null);
-    await deleteAccount().catch((err: Error) => {
+    await deleteAccount(confirmed).catch((err: Error) => {
       setBusy(false);
+      // MESITA-7124: Mesita still has to pay this guest; they choose again.
+      const unpaid = unpaidRefund(err);
+      if (unpaid) {
+        Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid }), [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: () => void remove(true) },
+        ]);
+        return;
+      }
       setError(err.message);
     });
   };

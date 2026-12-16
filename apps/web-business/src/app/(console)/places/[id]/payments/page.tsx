@@ -8,6 +8,8 @@ import { LoadFailed } from "@/components/shell/Page";
 import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
 import { OnboardingView } from "./OnboardingView";
+import { CommerceEnded } from "./CommerceEnded";
+import { TerminateCommerce } from "./TerminateCommerce";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
 
 export const dynamic = "force-dynamic";
@@ -53,12 +55,16 @@ export default async function PaymentsPage({
       {!payments.ok ? (
         // A failed read: the kit's LoadFailed (MESITA-5795).
         <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
+      ) : payments.data.commerce && payments.data.commerce.status !== "open" ? (
+        // MESITA-7124: the account ended; nothing here works until the next one.
+        <CommerceEnded account={payments.data.commerce} timezone={payments.data.timezone} />
       ) : onboarded === false && stripeView ? (
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (
         // MESITA-6713: Switches, Analytics, Accounts (./PaymentsPanel).
         <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} />
       )}
+      {payments.ok && payments.data.commerce?.can_terminate ? <TerminateCommerce placeId={id} /> : null}
     </div>
   );
 }

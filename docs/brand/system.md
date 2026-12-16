@@ -4,11 +4,11 @@ How the brand is stored, generated and used in code: one source file, one script
 
 ## One source, one script
 
-`assets/brand/brand.json` is hand-edited and validated against `assets/brand/brand.schema.json`, which requires every key the script reads, so a missing key stops the run and names its path. Its sections: `color` (the pink ramp, its roles, the action and status colours, the gradients), `type` (families, scale, weights), `art` (the mark, the wordmark, the lockups, the Beta tag, clear space, minimum sizes), `targets` (which apps it writes) and `appIcons`.
+`assets/brand/brand.json` is hand-edited and validated against `assets/brand/brand.schema.json`, which requires every key the script reads, so a missing key stops the run and names its path. Its sections: `color` (the pink ramp, its roles, the action and status colours, the gradients), `type` (families, scale, weights), `art` (the mark, the wordmark, the lockups, the Beta tag, clear space, minimum sizes), `targets` (which apps it writes), `appIcons` and `phoneIcons`.
 
 `deno task sync-brand` runs `scripts/sync-brand.ts` from the repo root and writes:
 
-- `assets/brand/svg/*.svg`: every logo asset in four fills (no suffix is `currentColor`, then `-color`, `-black`, `-white`), plus `mark-badge.svg`.
+- `assets/brand/svg/*.svg`: every logo asset in four fills (no suffix is `currentColor`, then `-color`, `-black`, `-white`), plus `mark-badge.svg` and the phone icons' sources (`phone-icon-consumer`, `phone-icon-business`, `phone-android-foreground`).
 - `assets/brand/tokens.css`: the whole token layer, the readable original.
 - Each web app's `src/app/globals.css`, only between `BRAND-TOKENS:START` and `BRAND-TOKENS:END`. Everything outside the markers is the app's own.
 - Each web app's `src/components/brand/*`: the logo components, the Beta tag and `brand-data.ts`.
@@ -16,15 +16,15 @@ How the brand is stored, generated and used in code: one source file, one script
 - Each web app's icons: `src/app/icon.svg`, `src/app/apple-icon.tsx` and `src/app/favicon.ico/route.tsx`.
 - The phone's `apps/mobile/shared/src/generated/brand.ts`.
 
-`deno task sync-brand:check` writes nothing and exits 1 on any drift; the `brand.yml` workflow runs it. `node scripts/render-brand-raster.mjs` rebuilds the PNG and PDF copies under `assets/brand/png` and `assets/brand/pdf` (it needs a local Chrome), and `deno task sync-brand:raster:check` checks them. `deno task test:brand` runs the script's tests. A merge conflict on a generated file is solved by regenerating, never by hand.
+`deno task sync-brand:check` writes nothing and exits 1 on any drift; the `brand.yml` workflow runs it. `node scripts/render-brand-raster.mjs` rebuilds the PNG and PDF copies under `assets/brand/png` and `assets/brand/pdf` and the phone apps' icons and splash (it needs a local Chrome), and `deno task sync-brand:raster:check` checks them. `deno task test:brand` runs the script's tests. A merge conflict on a generated file is solved by regenerating, never by hand.
 
 ## The guidelines page
 
 [admin.mesita.ai/brand](https://admin.mesita.ai/brand) (`apps/web-admin/src/app/(app)/brand/`: `page.tsx` lays out the sections, drawn from the `Brand*Sections.tsx` files beside it, `brand-parts.tsx` and `brand-values.ts`; unlisted, read-only) is the brand's visual guide. Its sections are Lockups, Mark and wordmark, Beta tag, Mesita Pink, Action colours, Status colours, Gradients, Typography, Type scale, Rules, Logo misuse and Voice. It reads only generated values: its status boxes are the kit's `StatusChip` over the ticket catalog, its amounts come from `moneyLabel`, its English words from `assets/i18n/glossary.json`. Change the brand and the page follows by itself.
 
-## The mark is undecided
+## The mark is the table
 
-`brand.json` holds a table-shaped M, and it ships in the generated assets, favicons and app icons, but Pato has not chosen a logo. Until he does, the products mostly write the word "Mesita" as type ([type](type-and-voice.md)) instead of drawing a lockup. The drawn lockup appears on the landing kit's nav and footer and the Admin sign-in; the guest web's menus draw the white mark from `public/brand/mark-white.svg` beside the word.
+The mark is the table-shaped M in `brand.json` `art` (Pato, 2026-12-16, MESITA-7146). It is in the generated assets, the favicons, every web and phone app icon, and the phone's Home tab. The products mostly write the word "Mesita" as type ([type](type-and-voice.md)) instead of drawing a lockup. The drawn lockup appears on the landing kit's nav and footer and the Admin sign-in; the guest web's menus draw the white mark from `public/brand/mark-white.svg` beside the word.
 
 ## The logo assets
 
@@ -42,6 +42,8 @@ How the brand is stored, generated and used in code: one source file, one script
 ## The app icons
 
 `brand.json` `appIcons` gives each web app one tile colour, all in the Mesita pink family and each its menu's colour, with the white M on top: Mesita Guest (web-landing) wine `#940543`, Mesita Business plum `#47071f`, Admin ink `#141414`, Mesita Service (web-service) hot pink `#e10069`. The tiles let tabs, home screens and the Vercel dashboard tell the apps apart. An app already installed from Chrome can keep its old icon until Chrome refreshes it or it is installed again.
+
+`phoneIcons` does the same for the two phone apps, with the same white mark (Pato, 2026-12-16, MESITA-7146: the table mark on both, never the old flame): Mesita pink `#fb2b7b`, Mesita Business wine `#940543`. `scripts/render-brand-raster.mjs` draws each app's `assets/icon.png`, the Android foreground (the white mark, also the themed icon) and the splash (the pink mark on white) in `apps/mobile/shared/assets/`; `apps/mobile/shared/app-config.js` names them and repeats the two colours as Android's background. They are native files: a change reaches a phone only with a new build of the app, never with an update.
 
 ## In code
 

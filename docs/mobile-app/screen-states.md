@@ -58,7 +58,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 ## How the phone says something failed
 
 - **Outbound links** go through one helper, `openExternal(url)` in `shared/src/lib/open-external.ts`; no screen calls `Linking.openURL` itself. It alerts when nothing on the phone can open the link and returns whether it opened.
-- **Delete account** shows, before the guest confirms, the credits held at each place (one line per currency, never added across currencies) and the server's statement of what happens to them. It is busy while the request runs; a refusal shows "Your account wasn't deleted" with the server's message, or "No connection." offline.
+- **Delete account** shows, before the guest confirms, the credits held at each place (one line per currency, never added across currencies) and the server's statement of what happens to them. It is busy while the request runs; a refusal shows "Your account wasn't deleted" with the server's message, or "No connection." offline. A guest Mesita still has to pay for locked credit is asked once more, with the amount, before the account closes.
 - **Instagram.** Tapping the code copies it. "Send my code" marks the code sent only after the link opens. Remove is busy while it runs.
 - **Phone number.** After a right code, a failed profile re-read says so and offers Try again. The dial code starts at the saved number's country.
 - **Payment methods.** A card row holds two sibling controls, Open and Make default, so a screen reader reaches the radio.

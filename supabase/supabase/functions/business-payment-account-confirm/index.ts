@@ -13,6 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { confirmPaymentAccount } from "../_shared/business/connect-onboarding.ts";
 
@@ -28,5 +29,6 @@ serveJson("business-payment-account-confirm", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
+  if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
   return await confirmPaymentAccount(admin, { placeId, user, role: access.role });
 });

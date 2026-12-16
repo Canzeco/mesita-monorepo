@@ -1,14 +1,14 @@
 # Bids on the Business side
 
-Where a place sees the bids guests send it and accepts one: two pages, the same on the web (business.mesita.ai, `apps/web-business`) and on the phone's Business side (`apps/mobile`): **Bids** (`/bids`) holds the live bids, **Activity › Bids** (`/past-bids`) the four numbers and every bid sent. Any team member sees the list; the owner and editors accept, a viewer cannot. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/past-bids` are a 404 and the phone goes to Activity › Customers. The place switches bids on or off in Commerce › Bids (`place_settings.bids`, on by default).
+Where a place sees the bids guests send it and accepts one: two pages, the same on the web (business.mesita.ai, `apps/web-business`) and on the phone's Business side (`apps/mobile`): **Bids** (`/bids`) holds the live bids, **Activity › Bids** (`/activity/past-bids` on the web, `past-bids` on the phone) the four numbers and every bid sent. Any team member sees the list; the owner and editors accept, a viewer cannot. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/places/<id>/activity/past-bids` are a 404 and the phone goes to Activity › Customers. The place switches bids on or off in Commerce › Bids (`place_settings.bids`, on by default).
 
 ## Where it sits
 
-Bids is the first menu row, where a place opens; past bids are a choice of Activity, after Vouchers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
+Bids is the first menu row, where a place opens; past bids are a sub-page of Activity, after Vouchers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
 
 ## The pages
 
-Live now is `/bids`, with "How it works" under it; the rest is `/past-bids`:
+Live now is `/bids`, with "How it works" under it; the rest is Activity › Bids:
 
 - **Header.** "Settings in Commerce" (to Commerce › Bids) and, on past bids, Export: a CSV of both lists, paged through the History cursor, every cell passed through `safeCell`.
 - **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after Mesita's 10% fee": the price less Mesita's 10%, before Stripe's fee); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase.
@@ -43,6 +43,6 @@ Each bid carries `place_cents`, `give_cents` (credit − place cents), `credit_c
 
 ## Files
 
-- Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`) and `…/past-bids/` (`PastBidsPanel`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Bid row of Commerce › Switches (`places/[id]/payments/SwitchesTable.tsx`, drawn by `PaymentsPanel.tsx`).
+- Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`) and `…/activity/past-bids/` (`PastBidsPanel`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Bid row of Commerce › Switches (`places/[id]/payments/SwitchesTable.tsx`, drawn by `PaymentsPanel.tsx`).
 - Phone: `apps/mobile/business/src/features/business/bids/` (`accept-sheet`, `bid-pie`, `bid-ticket-sheet`, `live-bid-block`, `api`) and `features/business/screens/` (`bids-screen.tsx`, `past-bids-screen.tsx`).
 - Server: `_shared/wallet/bids.ts` (`listPlaceBids`, `placeBidStats`, `parseBidListBody`) and `_shared/wallet/bid-view.ts` (`bidTimeline`).

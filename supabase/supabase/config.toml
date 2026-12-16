@@ -816,6 +816,14 @@ verify_jwt = true
 [functions.admin-commerce-account-open]
 verify_jwt = true
 
+# MESITA-7124: a place's Commerce account ends for good: staff with a note,
+# or its owner (business-commerce-terminate). Dark behind commerce_terminate.
+[functions.admin-commerce-terminate]
+verify_jwt = true
+
+[functions.business-commerce-terminate]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 

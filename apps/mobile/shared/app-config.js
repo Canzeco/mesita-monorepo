@@ -143,7 +143,7 @@ function appConfig(own) {
           }
         : {}),
       adaptiveIcon: {
-        // The brand pink for Mesita, the console's wine for Mesita Business.
+        // The brand pink for Mesita, the console's wine for Mesita Business: brand.json phoneIcons.
         backgroundColor: business ? "#940543" : "#fb2b7b",
         foregroundImage: "../shared/assets/android-foreground.png",
         monochromeImage: "../shared/assets/android-foreground.png",
