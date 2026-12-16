@@ -94,7 +94,7 @@ test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps
   );
   const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;
   expect(shown("partners-page")).toBe(true);
-  expect([shown("partners-generate"), shown("partners-bank"), shown("partners-kept")]).toEqual([taps, bank, kept]);
+  expect([shown("partners-generate"), shown("bank-button"), shown("bank-closed")]).toEqual([taps, bank, kept]);
 });
 
 test.each(["downloading", "failed", "store"] as const)("Update: %s", async (state) => {

@@ -20,10 +20,12 @@
 // unhandled | replay | not_mesita | unknown_payee} · 200 {ok, kind, …} · 409
 // replay_in_progress · 500 settle_failed (Stripe delivers again).
 
+import { runInBackground } from "../core/background.ts";
 import { flagOn } from "../core/flags.ts";
 import { ignored } from "../premier/platform-event-deps.ts";
 import { oncePerPlatformEvent } from "../premier/platform-event-once.ts";
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
+import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
 import { type PayoutDeps, readPayeeByRecipient, refreshPayee } from "./payee.ts";
 import { readPayout, readPayoutByStripeId, syncPayout } from "./payout.ts";
@@ -104,6 +106,7 @@ async function payoutEvent(deps: PayoutDeps, stripeId: string): Promise<EventAns
   }
   if (!payoutId) return ignored("not_mesita");
   const payout = await syncPayout(deps, payoutId, stripeId);
+  if (payout.kind === "refund") runInBackground(sendRefundNotices(deps.admin, { key: payout.id }));
   return { status: 200, body: { ok: true, kind: "payout", payout_id: payout.id, outcome: payout.status } };
 }
 

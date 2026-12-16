@@ -16,18 +16,21 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { TicketList, TicketListWait } from "../components/ticket-list";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
-import { bidTicketRows, giftTicketRows, inOrder, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
+import { refundTickets, type Refund } from "../refund";
+import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 
-// VOUCHERS · BIDS · VISITS · GIFTS (Pato, 2026-12-14, MESITA-6959: no All,
-// and Reservations is Me's own page): Vouchers opens first; Bids shows only
-// while the `bids` flag is on.
+// VOUCHERS · BIDS · VISITS · REFUNDS · GIFTS (Pato, 2026-12-14, MESITA-6959: no
+// All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
+// while the `bids` flag is on, Refunds only to a guest who has one
+// (MESITA-7131).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
   { id: "vouchers", label: "Vouchers", icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
+  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: null, line: null, action: null },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
-] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string }[];
+] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string | null; line: string | null; action: string | null }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
 type Tab = TicketsTab;
@@ -45,6 +48,7 @@ export function TicketsScreen({
   onGift,
   onVoucher,
   onBid,
+  onRefund,
   onEmpty,
   initialTab = "vouchers",
 }: {
@@ -57,6 +61,7 @@ export function TicketsScreen({
   onVoucher: (placeId: string, entryKey: string) => void;
   /** A bid's ticket (MESITA-6543). */
   onBid: (bidId: string) => void;
+  onRefund: (id: string) => void;
   onEmpty: (tab: Tab) => void;
   initialTab?: Tab;
 }) {
@@ -82,14 +87,16 @@ export function TicketsScreen({
   // through its own select.
   const vouchers = useQuery(walletQuery(voucherTickets));
   const gifts = useQuery(walletQuery(giftTickets));
+  const refunds = useQuery(walletQuery(refundTickets));
   const payments = useQuery(walletQuery(paymentTickets));
   // The guest's bids (MESITA-6543): null while the `bids` flag is off, and
   // then no Bids tab.
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
   const bidsOn = !!bids.data;
   // A ?tab=bids link while the flag is off (the read answered null) opens
-  // Vouchers: the Bids tab is not on the bar then.
-  const tab: Tab = chosen === "bids" && bids.isSuccess && !bids.data ? "vouchers" : chosen;
+  // Vouchers: the Bids tab is not on the bar then. Refunds too, with none.
+  const gone = (chosen === "bids" && bids.isSuccess && !bids.data) || (chosen === "refunds" && refunds.isSuccess && refunds.data.length === 0);
+  const tab: Tab = gone ? "vouchers" : chosen;
   // ONE MEAL, ONE TICKET (MESITA-6292): a payment that paid a visit is
   // written on it; every other payment is a row beside them.
   const pages = visits.data?.pages ?? [];
@@ -99,13 +106,14 @@ export function TicketsScreen({
     visits: visitRows,
     vouchers: voucherTicketRows(vouchers.data ?? []),
     bids: bids.data ? bidTicketRows(bids.data) : [],
+    refunds: refundTicketRows(refunds.data ?? []),
     gifts: giftTicketRows(gifts.data ?? []),
   };
   const rows = inOrder(lists[tab]);
   // What this tab is made of. It waits for all of them, so no row pops in
   // late; it fails only when every one of them failed, else it shows what it
   // has and says some are missing.
-  const parts = { visits: [visits, payments], vouchers: [vouchers], bids: [bids], gifts: [gifts] }[tab];
+  const parts = { visits: [visits, payments], vouchers: [vouchers], bids: [bids], refunds: [refunds], gifts: [gifts] }[tab];
   const pending = parts.some((q) => q.isPending);
   const failed = parts.filter((q) => q.isError);
   const broken = !pending && (failed.length === parts.length || parts[0].isError);
@@ -115,6 +123,7 @@ export function TicketsScreen({
   const emptyTab = TABS.find((row) => row.id === tab);
   const open = (row: TicketRow) => {
     if (row.kind === "gifts") return onGift((row.from as GiftLine).id);
+    if (row.kind === "refunds") return onRefund((row.from as Refund).id);
     if (row.kind === "bids") return onBid((row.from as Bid).id);
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
@@ -131,7 +140,7 @@ export function TicketsScreen({
       {/* Person's and Referrals' tabs, one look for every page's own tabs
           (Pato, MESITA-7141): equal widths, the icon, a line under the lit one. */}
       <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
+        {TABS.filter((row) => (row.id === "bids" ? bidsOn : row.id !== "refunds" || (refunds.data?.length ?? 0) > 0)).map((row) => {
           const on = row.id === tab;
           return (
             <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(row.id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
@@ -145,7 +154,7 @@ export function TicketsScreen({
         <TicketListWait />
       ) : broken ? (
         <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={retry} />
-      ) : rows.length === 0 && !more && failed.length === 0 && emptyTab ? (
+      ) : rows.length === 0 && !more && failed.length === 0 && emptyTab?.empty ? (
         // Liked's empty page (MESITA-6344), with the tab's one way to fill it.
         <EmptyState
           icon={emptyTab.icon}

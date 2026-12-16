@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
@@ -8,7 +9,7 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
 import { deleteMyAccount, signOut, unpaidRefund } from "@/features/auth";
-import { heldByCurrency, walletQuery } from "@/features/wallet";
+import { heldByCurrency, refundPath, walletQuery } from "@/features/wallet";
 import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { space } from "@/theme";
 
@@ -19,6 +20,7 @@ import { useT } from "@/lib/i18n/useT";
  *  the account stays; the button waits while the request runs. */
 export function DeleteScreen() {
   const t = useT();
+  const router = useRouter();
   const query = useQuery(walletQuery(heldByCurrency));
   const copy = useErrorCopy(query.error);
   const [busy, setBusy] = useState(false);
@@ -34,8 +36,9 @@ export function DeleteScreen() {
         // MESITA-7124: Mesita still has to pay this guest; they choose again.
         const unpaid = unpaidRefund(err);
         if (unpaid) {
-          Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid }), [
+          Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid.amount }), [
             { text: "Keep my account", style: "cancel" },
+            ...(unpaid.refundIds.length > 0 ? [{ text: "See my Refund", onPress: () => router.push(refundPath(unpaid.refundIds) as Href) }] : []),
             { text: "Delete account", style: "destructive", onPress: () => close(true) },
           ]);
           return;

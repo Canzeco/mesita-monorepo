@@ -9,7 +9,7 @@ The phone's Delete account page asks first, then calls `consumer-account-delete`
 - 409 `runs_a_place`: the account manages a place.
 - 409 `is_admin`: the account is a super admin.
 
-A guest Mesita still has to pay for locked credit ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) is warned once: 409 `unpaid_refund` with `refunds`, one `{ currency, amount_cents }` per currency. The phone says "Mesita still has to pay you" with the amounts, and that a deleted account cannot add the bank account the money is paid to. Deleting anyway sends `{ confirm_unpaid_refund: true }`. The refund rows stay (`commerce_refunds` is in `HISTORY`), so the place's debt does not change.
+A guest Mesita still has to pay for locked credit ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) is warned once: 409 `unpaid_refund` with `refunds`, one `{ currency, amount_cents }` per currency, and `refund_ids`. The phone says "Mesita still has to pay you" with the amounts, and that a deleted account cannot add the bank account the money is paid to; **See my Refund** opens [the ticket](../tickets/refund.md). Deleting anyway sends `{ confirm_unpaid_refund: true }`. The refund rows stay (`commerce_refunds` is in `HISTORY`), so the place's debt does not change.
 
 ## Step 1: stop every charge
 

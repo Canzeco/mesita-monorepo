@@ -12,8 +12,10 @@
 // Stripe gave back.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.ts";
+import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
 
 /** metadata.mesita_kind of a debt's Checkout, PaymentIntent and charge;
@@ -181,7 +183,11 @@ export async function syncDebtPayment(
   }
   const { drop_session, ...result } = await write(admin, row.id, facts);
   if (drop_session) await endCheckout(stripe, drop_session);
-  if (result.changed) console.log("[commerce-debt] synced", JSON.stringify({ payment_id: row.id, ...result }));
+  if (result.changed) {
+    console.log("[commerce-debt] synced", JSON.stringify({ payment_id: row.id, ...result }));
+    // MESITA-7131: the guests hear that the restaurant paid.
+    if (["clearing", "settled"].includes(result.account_status)) runInBackground(sendRefundNotices(admin, { debtPaymentId: row.id }));
+  }
   return result;
 }
 

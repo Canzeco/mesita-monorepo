@@ -199,6 +199,7 @@ const MOVES: Record<string, string[]> = {
   visit: [`${F}_shared/bills/pay-bill.ts`, `${F}service-sign-in/index.ts`, "sql:+create or replace function public.pay_bill_pay("],
   voucher: [`${F}consumer-voucher-buy/index.ts`, "sql:+alter table public.wallet_purchases"],
   bid: [`${F}_shared/wallet/bids.ts`, "sql:+alter table public.wallet_bids"],
+  refund: [`${F}_shared/refunds/pay-refund.ts`, "sql:+alter table public.commerce_refunds add column x int;"],
   referral: [`${F}_shared/partners/commission.ts`, "sql:+alter table public.partner_commissions"],
 };
 

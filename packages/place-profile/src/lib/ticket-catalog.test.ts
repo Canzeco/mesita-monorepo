@@ -30,9 +30,9 @@ const hours = (n: number) => new Date(NOW + n * 3600_000).toISOString();
 const keysOf = (type: TicketType) => ticketStatuses(type).map((s) => s.key);
 
 describe("the catalog", () => {
-  it("holds the five ticket types", () => {
+  it("holds the four tickets, the gift and the reservation", () => {
     expect(Object.keys(TICKET_CATALOG)).toEqual([...TICKET_TYPES]);
-    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid"]);
+    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid", "refund"]);
   });
 
   it("gives every status one key, one of the five colours, and moves inside its own type", () => {
@@ -48,10 +48,11 @@ describe("the catalog", () => {
     }
   });
 
-  it("calls a status final exactly when nothing leaves it, and every type can end", () => {
+  it("calls a status final exactly when nothing leaves it, and every type but a refund can end", () => {
     for (const type of TICKET_TYPES) {
       for (const s of ticketStatuses(type)) expect(s.final, `${type}.${s.key}`).toBe(s.to.length === 0);
-      expect(ticketStatuses(type).some((s) => s.final), type).toBe(true);
+      // A bank can send a paid refund back.
+      expect(ticketStatuses(type).some((s) => s.final), type).toBe(type !== "refund");
     }
   });
 });
@@ -340,6 +341,8 @@ describe("today's stored values", () => {
       voucher: (status) => voucherTicketStatus({ status }, NOW),
       gift: (status) => giftTicketStatus({ status }),
       bid: (status) => bidTicketStatus({ status, expires_at: hours(1) }, NOW),
+      // Stores no status: the server works it out (refundState).
+      refund: () => null,
     };
     for (const type of TICKET_TYPES) {
       for (const stored of STORED_STATUSES[type]) {
