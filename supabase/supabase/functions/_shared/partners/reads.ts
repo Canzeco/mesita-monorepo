@@ -9,7 +9,8 @@
 //   answerPartnerGet    consumer-partner-get: whether the guest is in
 //                       Referrals, their code, whether bank payouts are
 //                       open, whether Stripe can pay them, and their money by
-//                       state (commission-ledger.ts)
+//                       state (commission-ledger.ts), and what a code earns
+//                       today (earnsToday, MESITA-7142)
 //   listPartnerPurchases
 //                       consumer-partner-purchases-list: one line per
 //                       purchase that used their code, newest first: what was
@@ -38,6 +39,7 @@ import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { readAllPages } from "../admin/people.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { boostLivemode, paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { PLATFORM_PRICE_CURRENCY, type PlatformPrices, readPlatformPrices } from "../pricing/platform-prices.ts";
 import {
   asRenewed,
   partnerCodeOf,
@@ -46,7 +48,9 @@ import {
   type PartnerPurchaseKind,
   readRenewingCodes,
 } from "./admin.ts";
+import { partnerDiscountCents } from "./code.ts";
 import { type CommissionStanding, type CommissionState, readReferralBook } from "./commission-ledger.ts";
+import { commissionCents } from "./commission-rules.ts";
 
 // ── The partner row ────────────────────────────────────────────────────────
 
@@ -359,6 +363,17 @@ export const partnerReadDeps = (admin: SupabaseClient): PartnerReadDeps => ({
   payoutsLivemode: paymentsLivemode(),
 });
 
+/** What a code earns on each thing a place can buy with it, worked out from
+ *  the live prices: what the place pays after the discount, and the
+ *  referrer's part of it (MESITA-7142). Premier's price holds the add. Pure. */
+export function earnsToday(prices: PlatformPrices) {
+  const line = (bought: "place_create" | "pro", listCents: number) => {
+    const pays_cents = listCents - partnerDiscountCents(listCents);
+    return { bought, pays_cents, earns_cents: commissionCents(pays_cents), currency: PLATFORM_PRICE_CURRENCY };
+  };
+  return [line("place_create", prices.place_create_cents.default), line("pro", prices.premier_pro_cents.default)];
+}
+
 /** consumer-partner-get's whole reply, after its door.
  *
  *  partner is true while the guest is in the program; deactivated is true
@@ -377,8 +392,9 @@ export async function answerPartnerGet(deps: PartnerReadDeps, user: AuthedUser, 
   if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
   try {
     const partner = await readPartner(admin, user.id);
-    const [payoutsOn, code, book] = await Promise.all([
+    const [payoutsOn, { prices }, code, book] = await Promise.all([
       flagOn(admin, "global_payouts"),
+      readPlatformPrices(admin),
       partner ? readPartnerCodeView(admin, partner.id, now, partner.deactivated_at) : null,
       partner ? readReferralBook(admin, [partner], livemode, now) : null,
     ]);
@@ -392,6 +408,7 @@ export async function answerPartnerGet(deps: PartnerReadDeps, user: AuthedUser, 
       bank_added: !!partner && !!book?.bankAdded.has(partner.id),
       bank_ready: !!partner && !!book?.bankReady.has(partner.id),
       totals: partner ? book?.totals.get(partner.id) ?? [] : [],
+      earns: earnsToday(prices),
     });
   } catch (err) {
     console.error(`[consumer-partner-get] ${user.id}: ${errorMessage(err)}`);

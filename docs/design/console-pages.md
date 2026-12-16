@@ -24,6 +24,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
 | `/edition-config` | Edition (Configurations) | `(app)/edition-config` | page | The rules for what a person changes by hand: safety checks on uploaded photos and typed text, the kinds they refuse, the limits |
 | `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
+| `/memo-config` | Memo (Configurations) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries, call cost |
 | `/payments` | Payments (Configurations) | `(app)/payments` | page | Every price on the platform, the offers every place sells and the money rules |
 | `/manage-database` | Database (System) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
@@ -44,7 +45,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
 | `/money-issues` | — | `next.config.ts` | redirect | to `/payments#money-issues` |
 | `/central` | — | `next.config.ts` | redirect | to `/manage-multiple` |
-| `/memo-config`, `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |
+| `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |
 
 ## Mesita Business
 

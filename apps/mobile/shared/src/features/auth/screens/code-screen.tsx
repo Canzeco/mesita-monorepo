@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   back: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
   field: { gap: 6 },
-  input: { ...type.code, height: 52, color: colors.ink, textAlign: "center", borderRadius: radius["3xl"], backgroundColor: colors.paper },
+  input: { ...type.code, lineHeight: undefined, height: 52, color: colors.ink, textAlign: "center", borderRadius: radius["3xl"], backgroundColor: colors.paper },
   resend: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

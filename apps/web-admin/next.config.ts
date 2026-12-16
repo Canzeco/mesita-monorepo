@@ -71,10 +71,9 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    // Discovery is ONE page (MESITA-2327). Every old subpage URL, and the Memo
-    // editor's, lands on it in one hop so bookmarks keep working.
+    // Discovery is ONE page (MESITA-2327). Every old subpage URL
+    // lands on it in one hop so bookmarks keep working.
     const retired = [
-      "/memo-config",
       "/filters-config/modes",
       "/filters-config/signals",
       "/filters-config/sources",

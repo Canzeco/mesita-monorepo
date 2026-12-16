@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
@@ -16,7 +16,7 @@ export function MenuScreen({ id, index, onOpen }: { id: string; index: number | 
   const t = useT();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const place = query.data;
   const menus = place?.products.menu ?? [];

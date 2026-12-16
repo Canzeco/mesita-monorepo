@@ -38,6 +38,16 @@ const totalsSchema = z.object({
 });
 export type PartnerTotals = z.infer<typeof totalsSchema>;
 
+/** What a code earns on one purchase at today's prices: what the place pays
+ *  with the code, and the guest's half. The server's count. */
+const earnSchema = z.object({
+  bought: z.enum(["place_create", "pro"]),
+  pays_cents: z.number(),
+  earns_cents: z.number(),
+  currency: z.string(),
+});
+export type PartnerEarn = z.infer<typeof earnSchema>;
+
 const standingSchema = z.object({
   partner: z.boolean().catch(false),
   deactivated: z.boolean().catch(false),
@@ -46,6 +56,7 @@ const standingSchema = z.object({
   bank_added: z.boolean().catch(false),
   bank_ready: z.boolean().catch(false),
   totals: z.array(totalsSchema).catch([]),
+  earns: z.array(earnSchema).catch([]),
 });
 
 export type PartnerStanding = {
@@ -61,6 +72,7 @@ export type PartnerStanding = {
   /** Stripe can pay that bank account. */
   bankReady: boolean;
   totals: PartnerTotals[];
+  earns: PartnerEarn[];
 };
 
 /** The read, with "off" as an answer rather than a failure. */
@@ -78,6 +90,7 @@ export function readPartnerStanding(signal?: AbortSignal): Promise<PartnerAnswer
         bankAdded: answer.bank_added,
         bankReady: answer.bank_ready,
         totals: answer.totals,
+        earns: answer.earns,
       },
     }),
     (err: unknown): PartnerAnswer => {
@@ -199,12 +212,18 @@ export type PartnerCommissionState = z.infer<typeof commissionState>;
 export const purchaseSchema = z.object({
   id: z.string(),
   created_at: z.string().catch(""),
+  /** The code the place used. */
+  code: z.string().catch(""),
   bought: z.enum(["place_create", "pro", "max", "upgrade", "renewal"]).catch("place_create"),
   plan: z.enum(["pro", "max"]).nullish().catch(null),
   place_name: z.string().nullish().catch(null),
   amount_paid_cents: z.number(),
   /** What the guest keeps of it: already less what a refund took back. */
   commission_cents: z.number(),
+  /** What a refund or a lost dispute took back; 0 when nothing. */
+  taken_back_cents: z.number().catch(0),
+  /** When the payout that holds it reached the bank. */
+  paid_at: z.string().nullish().catch(null),
   currency: z.string(),
   state: commissionState,
 });

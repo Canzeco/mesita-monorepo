@@ -5,10 +5,10 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
@@ -91,7 +91,7 @@ export function NoticesScreen() {
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
   const copy = useErrorCopy(query.error);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) {
     return (
       <ErrorState
@@ -144,7 +144,6 @@ export function NoticesScreen() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   // White, as every web Me page was (MESITA-4000).
   white: { flex: 1, backgroundColor: colors.paper },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },

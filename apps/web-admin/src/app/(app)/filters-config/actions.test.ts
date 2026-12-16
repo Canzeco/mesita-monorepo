@@ -184,6 +184,16 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     });
   });
 
+  it("Memo's cards write the voice or the search, never each other's or Discovery's (MESITA-7173)", async () => {
+    for (const [box, key] of [["memoVoice", "chat"], ["memoSearch", "deep"]] as const) {
+      const srv = server(storedBlob());
+      const before = coerceConfig(srv.stored);
+      const edited = editedEverywhere(before);
+      expect((await updateDiscoveryConfig(edited, [...BOX_SLICES[box]], srv.updatedAt)).ok).toBe(true);
+      expect(coerceConfig(srv.stored)).toEqual({ ...before, [key]: edited[key] });
+    }
+  });
+
   it("Search bars writes the Popularity root, never the stars power or a recipe key (MESITA-6210)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
@@ -448,7 +458,7 @@ describe("the Name boxes", () => {
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "scoreOverlay"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "scoreOverlay", "memoVoice", "memoSearch"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");

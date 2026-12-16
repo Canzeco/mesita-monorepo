@@ -1,7 +1,8 @@
 import * as Crypto from "expo-crypto";
 import { useState } from "react";
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
@@ -78,7 +79,7 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
         {search.isFetching || search.waiting ? <Spinner /> : null}
       </View>
       {hit ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheet}>
+        <FormScroll contentContainerStyle={styles.sheet}>
           <View style={styles.sheetHead}>
             <Text role="strong">{t("home.location.nameIt")}</Text>
             <Text role="caption" tone="muted" numberOfLines={2}>
@@ -111,9 +112,9 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
             </Text>
           ) : null}
           <Button label={t("home.location.saveAndUse")} pill busy={busy} onPress={() => void save()} testID="save-address" />
-        </ScrollView>
+        </FormScroll>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>
+        <FormScroll style={styles.results}>
           {rows.map((row) => (
             <Pressable
               key={row.placeId}
@@ -146,7 +147,7 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
           <Text role="caption" tone="muted" style={styles.note}>
             {t("home.location.addressHint")}
           </Text>
-        </ScrollView>
+        </FormScroll>
       )}
     </View>
   );

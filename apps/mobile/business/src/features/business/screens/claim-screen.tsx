@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useRouter, type Href } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
+import { FormScroll } from "@/components/form-scroll";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -43,7 +44,7 @@ export function ClaimScreen({ placeId, added, flowId = null }: { placeId: string
   if (place.mine === "owner") return <Redirect href={placeHref(place.id, "profile") as Href} />;
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.page} contentContainerStyle={styles.body}>
       <PageHead title={place.name ?? t("places.unnamed")} sub={place.address} />
       <Pressable accessibilityRole="link" onPress={() => router.replace(PLACES as Href)} style={styles.back}>
         <Icon name="arrow-left" size={16} color={colors.muted} />
@@ -58,7 +59,7 @@ export function ClaimScreen({ placeId, added, flowId = null }: { placeId: string
         </View>
       ) : null}
       <ClaimForm key={place.id} place={place} t={t} flowId={flowId} />
-    </ScrollView>
+    </FormScroll>
   );
 }
 

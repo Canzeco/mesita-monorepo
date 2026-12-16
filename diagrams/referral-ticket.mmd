@@ -1,0 +1,18 @@
+---
+title: "Referral: the ticket"
+---
+flowchart LR
+  accTitle: Referral: the ticket
+  accDescr: The referrer's ticket, created when a place pays a checkout with their code, then the money clears, then the payout reaches their bank. A refund or a dispute takes it off that road.
+
+  START(("A checkout with the code")) -->|"the place pays"| PAID["Place paid: clearing"]
+  PAID -->|"the purchase is final and Stripe frees the money"| CLEARED["Cleared: kept, or ready to pay"]
+  CLEARED -->|"staff press Pay"| SENT["Payout: on its way"]
+  SENT -->|"the bank receives it"| DONE(("Payout: paid"))
+  PAID -.->|"the purchase is refunded whole"| VOID(("No commission"))
+  CLEARED -.->|"the buyer disputes the charge"| HOLD["On hold"]
+  HOLD -.->|"Mesita wins"| CLEARED
+  HOLD -.->|"Mesita loses"| VOID
+  SENT -.->|"Stripe refuses it"| FIX["We're fixing it"]
+  FIX -.->|"staff fix it"| CLEARED
+  DONE -.->|"the bank sends it back"| CLEARED

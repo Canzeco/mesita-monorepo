@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { ErrorState } from "@/components/error-state";
 import { Field } from "@/components/field";
 import { Skeleton } from "@/components/skeleton";
@@ -49,7 +50,7 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
   const said = useErrorCopy(read.error);
   const meta = TAB_META.general;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
+    <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} right={<Pill head label="All products" onPress={() => router.push(placeHref(placeId, "all") as Href)} />} />
       {read.isPending ? (
         <>
@@ -67,7 +68,7 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           {read.data.staff ? null : <LeaveCard placeId={placeId} owner={read.data.manager?.role === "owner"} t={t} />}
         </>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 
