@@ -33,7 +33,7 @@ No agent command may stop at a prompt: Pato stores the App Store Connect API key
 
 ## CI
 
-The required check `mobile · lint · typecheck · test · export` (`.github/workflows/mobile.yml`) runs when a PR touches `apps/mobile/**`: `expo lint` and the app's lint checks, `tsc`, jest, `expo export` for iOS and Android (it bundles the JavaScript, which catches what `tsc` cannot) and `expo install --check`. `expo-doctor` runs too but never blocks, because it calls the network.
+The required check `mobile · lint · typecheck · test · export` (`.github/workflows/mobile.yml`) runs when a PR touches `apps/mobile/**`: ESLint and the app's lint checks, `tsc`, jest, `expo export` for iOS and Android, for both apps (it bundles the JavaScript, which catches what `tsc` cannot) and `expo install --check`. `expo-doctor` runs too but never blocks, because it calls the network.
 
 ## The Expo Workflows
 
@@ -48,7 +48,7 @@ Four workflows live in `apps/mobile/consumer/.eas/workflows/`. All run by hand (
 
 ## Seeing it break
 
-Sentry starts only when the build has a DSN (`shared/src/lib/report.ts`). It sends no default personal data, no screenshots, no breadcrumbs and no failed-request capture, and every event is scrubbed to an allowlist before it leaves. A failed call is reported with its function name, kind, code, status and request id, and the route's pattern (`/wallet/gift/[token]`), never its path. So a phone number, a name, a session token, a pay code, a gift or join token and a Stripe client secret cannot appear. Each event is tagged with the contract, the update id and the variant. Source-map auto-upload is switched off in every profile (`SENTRY_DISABLE_AUTO_UPLOAD`), and no workflow uploads them yet, so a crash's stack is not yet symbolicated. Settings shows the contract number at its foot ("Mesita · 2"), and `serveJson` logs the contract it saw, so a backend log line says which client called.
+Sentry starts only when the build has a DSN (`shared/src/lib/report.ts`). It sends no default personal data, no screenshots, no breadcrumbs and no failed-request capture, and every event is scrubbed to an allowlist before it leaves. A failed call is reported with its function name, kind, code, status and request id, and the route's pattern (`/pay/gift/[token]`), never its path. So a phone number, a name, a session token, a pay code, a gift or join token and a Stripe client secret cannot appear. Each event is tagged with the contract, the update id and the variant. Source-map auto-upload is switched off in every profile (`SENTRY_DISABLE_AUTO_UPLOAD`), and no workflow uploads them yet, so a crash's stack is not yet symbolicated. Settings shows the contract number at its foot ("Mesita · 2"), and `serveJson` logs the contract it saw, so a backend log line says which client called.
 
 ## Rolling back
 
