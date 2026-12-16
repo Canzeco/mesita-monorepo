@@ -27,7 +27,7 @@ One column that copies the phone app. From `md` to `lg` the pages keep their tab
 
 ## Wine bands
 
-The side bar, the phone's Mesita header, the two app pages' phone headers and the bottom bar are all wine `#940543` with white words, each set by its own classes beside `.guest-web` (there is no shared band class). The guest layout sets the browser's `theme-color` to the same wine (`GUEST_PINK` in `chrome.ts`), so a phone browser's chrome and an installed app's title bar run into the wine header and menus. `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their white themselves.
+The side bar, the phone's Mesita header, the two app pages' phone headers and the bottom bar are all wine `#940543` with white words, each set by its own classes beside `.guest-web` (there is no shared band class). The browser's `theme-color` is white (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their white themselves.
 
 ## The modals' look
 
