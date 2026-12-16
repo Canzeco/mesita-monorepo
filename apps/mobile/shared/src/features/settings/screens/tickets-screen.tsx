@@ -1,13 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useRef, useState, type ComponentRef } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import type { IconName } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
 import { walletQuery } from "@/features/wallet";
@@ -15,14 +14,14 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { TicketList } from "../components/ticket-list";
+import { TicketList, TicketListWait } from "../components/ticket-list";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
 import { bidTicketRows, giftTicketRows, inOrder, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 
 // VOUCHERS · BIDS · VISITS · GIFTS (Pato, 2026-12-14, MESITA-6959: no All,
 // and Reservations is Me's own page): Vouchers opens first; Bids shows only
 // while the `bids` flag is on.
-// Each filter wears its icon on its empty page.
+// Each tab wears its icon, also on its empty page.
 const TABS = [
   { id: "vouchers", label: "Vouchers", icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
@@ -64,10 +63,6 @@ export function TicketsScreen({
   const t = useT();
   const router = useRouter();
   const [chosen, setTab] = useState<Tab>(initialTab);
-  const filters = useRef<ComponentRef<typeof ScrollView>>(null);
-  const firstX = useRef(0);
-  // After the pills are measured, so the last one can come fully into view.
-  const showFirst = () => requestAnimationFrame(() => filters.current?.scrollTo({ x: firstX.current, animated: false }));
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
   const [linked, setLinked] = useState<Tab>(initialTab);
@@ -133,28 +128,21 @@ export function TicketsScreen({
   return (
     <View style={styles.fill}>
       <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-      <View>
-        <ScrollView ref={filters} onContentSizeChange={showFirst} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
-          {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
-            const on = row.id === tab;
-            return (
-              <Pressable
-                key={row.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => setTab(row.id)}
-                // A link may pick a filter past the edge.
-                onLayout={row.id === initialTab ? (e) => { firstX.current = Math.max(0, e.nativeEvent.layout.x - space.xl); } : undefined}
-                style={({ pressed }) => [styles.filter, on && styles.filterOn, pressed && pressedStyle]}
-              >
-                <Text role="label" tone={on ? "onInk" : "ink"}>{row.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+      {/* Person's and Referrals' tabs, one look for every page's own tabs
+          (Pato, MESITA-7141): equal widths, the icon, a line under the lit one. */}
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
+          const on = row.id === tab;
+          return (
+            <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(row.id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
+              <Icon name={row.icon} size={18} strokeWidth={2.25} color={on ? colors.ink : colors.muted} />
+              <Text role="label" tone={on ? "ink" : "muted"} numberOfLines={1}>{row.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       {pending ? (
-        <Skeleton style={styles.bone} />
+        <TicketListWait />
       ) : broken ? (
         <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={retry} />
       ) : rows.length === 0 && !more && failed.length === 0 && emptyTab ? (
@@ -192,12 +180,11 @@ export function TicketsScreen({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page, gap: space.sm },
-  filters: { gap: 6, paddingHorizontal: space.sm },
-  filter: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
-  filterOn: { backgroundColor: colors.meHero, borderColor: colors.meHero },
-  bone: { flex: 1, marginHorizontal: space.sm, marginBottom: space.sm, borderRadius: radius.panel },
-  body: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.sm },
-  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md },
-  more: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  fill: { flex: 1, backgroundColor: colors.paper },
+  tabs: { flexDirection: "row", paddingHorizontal: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
+  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "center", gap: space.xs, borderBottomWidth: 2, borderBottomColor: "transparent" },
+  tabOn: { borderBottomColor: colors.ink },
+  body: { paddingBottom: space.xl, gap: space.md },
+  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
+  more: { height: 44, alignItems: "center", justifyContent: "center", marginHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },
 });

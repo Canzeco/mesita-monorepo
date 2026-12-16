@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { colors, space } from "@/theme";
 
 export type TicketEvent = {
   what: string;
@@ -39,7 +39,7 @@ export function Happened({ title, events }: { title: string; events: readonly Ti
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 10, gap: space.xs },
+  box: { paddingTop: space.md, paddingBottom: 10, gap: space.xs },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.ink },
   next: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.ringRest },

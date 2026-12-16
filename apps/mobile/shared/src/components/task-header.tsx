@@ -23,8 +23,10 @@ export type TaskHeaderProps = {
   right?: ReactNode;
   /** A TASK's steps, in order, drawn as short segments with no words; `at` is
    *  the current one, from 1. `spoken` is what a screen reader hears: "Step 2
-   *  of 4: Bill". Not a control, and never on a ticket (MESITA-6805). */
+   *  of 4: Bill". Not a control. A ticket wears `progress` instead. */
   steps?: { names: readonly string[]; at: number; spoken: string } | null;
+  /** A TICKET's bar, with its words (ticket-progress.tsx, MESITA-7141). */
+  progress?: ReactNode;
   /** Inside a <Sheet>, which already starts under the status bar. */
   inSheet?: boolean;
 };
@@ -38,7 +40,7 @@ export type TaskHeaderProps = {
  *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" leave={{ label: "Cancel", onPress }}
  *      right={<Text role="taskClock">8:52</Text>} steps={{ names, at: 3, spoken }} />
  */
-export function TaskHeader({ title, line, onLine, back, leave, right, steps, inSheet }: TaskHeaderProps) {
+export function TaskHeader({ title, line, onLine, back, leave, right, steps, progress, inSheet }: TaskHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }]}>
@@ -74,6 +76,7 @@ export function TaskHeader({ title, line, onLine, back, leave, right, steps, inS
           ))}
         </View>
       ) : null}
+      {progress}
     </View>
   );
 }

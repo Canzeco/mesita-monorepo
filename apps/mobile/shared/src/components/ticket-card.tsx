@@ -28,6 +28,8 @@ export type TicketCardProps = {
   /** What it means now, one sentence a line: a "\n" in the words breaks it. */
   lines: readonly string[];
   facts: readonly TicketFact[];
+  /** On a grey page (Reserve's) the paper is white and the bites are grey. */
+  onGrey?: boolean;
 };
 
 const BAND = {
@@ -48,11 +50,11 @@ const MARK: Record<string, IconName> = { calling: "phone", disputed: "exclamatio
  *    <TicketCard status={bid.state} big="MX$500" lines={["No place accepted in time."]}
  *      facts={[{ label: "You paid", value: "MX$0" }]} />
  */
-export function TicketCard({ status, big, lines, facts }: TicketCardProps) {
+export function TicketCard({ status, big, lines, facts, onGrey = false }: TicketCardProps) {
   const band = BAND[status?.tone ?? "grey"];
   const said = lines.flatMap((line) => line.split("\n"));
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, onGrey && styles.white]}>
       <View style={[styles.band, { backgroundColor: band.ground }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={[status?.label, big, ...said].filter(Boolean).join(". ")}>
         {status ? <View style={styles.status}>
           <View style={[styles.mark, { backgroundColor: band.fill }]}>
@@ -70,8 +72,8 @@ export function TicketCard({ status, big, lines, facts }: TicketCardProps) {
         ) : null}
       </View>
       <View style={[styles.facts, facts.length === 0 && styles.none]}>
-        <View style={[styles.notch, styles.left]} />
-        <View style={[styles.notch, styles.right]} />
+        <View style={[styles.notch, styles.left, onGrey && styles.grey]} />
+        <View style={[styles.notch, styles.right, onGrey && styles.grey]} />
         {facts.map((fact) => (
           <Fact key={fact.label} fact={fact} />
         ))}
@@ -101,15 +103,17 @@ function Fact({ fact }: { fact: TicketFact }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.paper },
+  card: { borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.page },
   band: { alignItems: "center", gap: space.xs, paddingHorizontal: space.lg, paddingTop: 18, paddingBottom: 22 },
   status: { flexDirection: "row", alignItems: "center", gap: space.sm },
   mark: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   center: { textAlign: "center" },
   facts: { paddingHorizontal: space.lg, paddingTop: 18, paddingBottom: 14, gap: space.sm },
   none: { paddingTop: 0 },
-  // Two bites out of the paper, in the page's own grey.
-  notch: { position: "absolute", top: -10, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.page },
+  // Two bites out of the paper, in the page's own white.
+  notch: { position: "absolute", top: -10, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.paper },
+  white: { backgroundColor: colors.paper },
+  grey: { backgroundColor: colors.page },
   left: { left: -10 },
   right: { right: -10 },
   fact: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
