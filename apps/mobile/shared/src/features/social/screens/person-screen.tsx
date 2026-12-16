@@ -6,13 +6,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
 import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { openExternal } from "@/lib/open-external";
-import { colors, space } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { blockPerson, getPerson, getPersonCards, HISTORY_BATCH } from "../api";
 import { historyEntries, historyPage, type FilledCards } from "../history";
@@ -50,14 +51,14 @@ export function PersonScreen({
   const fill = fillState.key === eventKey ? fillState : emptyFill;
   if (fillState.key !== eventKey) setFillState(emptyFill);
   const width = useWindowDimensions().width;
-  const tile = Math.floor((width - space.lg * 2 - 4) / 3);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  const tile = Math.floor((width - space.lg * 2 - space.sm * 2) / 3);
+  if (query.isPending) return <PersonWait tile={tile} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   if (!query.data) {
     return (
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">{t("home.social.profileGone")}</Text>
-      </ScrollView>
+      <View style={[styles.fill, styles.gone]}>
+        <EmptyState icon="user" title={t("home.social.profileGone")} />
+      </View>
     );
   }
   const person = query.data;
@@ -84,38 +85,41 @@ export function PersonScreen({
     ]);
   };
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+      {/* WHO, CENTRED ON WHITE (Pato, MESITA-7140), as the Me card: the face,
+          the name, the handle as one grey pill that opens Instagram. */}
       <View style={styles.who}>
         {person.avatarUrl ? (
-          <Image source={person.avatarUrl} style={styles.face} contentFit="cover" />
-        ) : person.age != null ? (
-          <View style={[styles.face, { backgroundColor: SEX[person.sex ?? "other"] }]}>
-            <Text role="label" tone="onInk">{person.age}</Text>
-          </View>
+          <Image source={person.avatarUrl} style={styles.face} contentFit="cover" accessible={false} />
         ) : (
-          <View style={[styles.face, { backgroundColor: colors.fill }]} />
+          <View style={[styles.face, { backgroundColor: person.age != null ? SEX[person.sex ?? "other"] : colors.fill }]}>
+            {person.age != null ? (
+              <Text role="hero" tone="onInk">{person.age}</Text>
+            ) : (
+              <Icon name="user" size={40} strokeWidth={1.75} color={colors.muted} />
+            )}
+          </View>
         )}
-        <View style={styles.names}>
-          <Text role="title">{person.name}</Text>
-          {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
-          {person.handle ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
-              style={styles.handleRow}
-              onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
-            >
-              <Text role="small" tone="muted">@{person.handle}</Text>
-              <InstagramMark verified={person.verified} size="md" />
-            </Pressable>
-          ) : null}
-        </View>
+        <Text role="title" accessibilityRole="header" style={styles.center}>{person.name}</Text>
+        {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
+        {person.handle ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
+            style={({ pressed }) => [styles.handle, pressed && pressedStyle]}
+            onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
+          >
+            <Icon name="instagram" size={16} strokeWidth={2.25} />
+            <Text role="strong" numberOfLines={1} style={styles.shrink}>@{person.handle}</Text>
+            <InstagramMark verified={person.verified} size="md" />
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.tabs}>
         {(["viewed", "saved"] as const).map((id) => (
-          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={styles.tab}>
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabOn]}>
+            <Icon name={id === "viewed" ? "eye" : "heart"} size={16} strokeWidth={2.25} color={tab === id ? colors.ink : colors.muted} />
             <Text role="label" tone={tab === id ? "ink" : "muted"}>{id === "viewed" ? "Views" : "Likes"}</Text>
-            {tab === id ? <View style={styles.bar} /> : null}
           </Pressable>
         ))}
       </View>
@@ -141,46 +145,71 @@ export function PersonScreen({
                 <EmptyState icon={tab === "viewed" ? "eye" : "heart"} title={tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")} />
               ) : (
                 tiles.map((item) => (
-                  <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={{ width: tile, height: tile }}>
-                    {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, styles.tileEmpty]} />}
-                    <Text role="caption" tone="onInk" numberOfLines={1} style={styles.tileName}>{item.placeName}</Text>
+                  <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={({ pressed }) => [{ width: tile }, styles.tile, pressed && pressedStyle]}>
+                    <View style={[styles.photo, { height: tile }]}>
+                      {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : <Icon name="store" size={24} strokeWidth={1.75} color={colors.muted} />}
+                    </View>
+                    <Text role="caption" numberOfLines={1}>{item.placeName}</Text>
                   </Pressable>
                 ))
               )}
             </View>
             {more ? (
-              <Pressable accessibilityRole="button" disabled={fill.filling} onPress={loadMore} style={styles.more}>
-                <Text role="label">{fill.filling ? t("bookings.reschedule.loading") : fill.failed ? t("home.social.moreFailed") : "Show more"}</Text>
-              </Pressable>
+              <Button label={fill.failed ? t("home.social.moreFailed") : "Show more"} kind="grey" pill busy={fill.filling} onPress={loadMore} />
             ) : null}
           </>
         );
       })()}
-      {member ? <Button label="Report" kind="secondary" onPress={onReport} /> : null}
-      {member ? <Button label="Block" kind="danger" onPress={block} /> : null}
+      {/* Two quiet words at the foot, never the page's loudest thing. */}
+      {member ? (
+        <View style={styles.foot}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Report" onPress={onReport} style={({ pressed }) => [styles.quiet, pressed && pressedStyle]}>
+            <Text role="label" tone="muted">Report</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Block" onPress={block} style={({ pressed }) => [styles.quiet, pressed && pressedStyle]}>
+            <Text role="label" tone="danger">Block</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
+/** The page while it reads: its own shape, grey. */
+function PersonWait({ tile }: { tile: number }) {
+  return (
+    <View style={[styles.fill, styles.page]}>
+      <View style={styles.who}>
+        <Skeleton style={styles.face} />
+        <Skeleton style={styles.nameWait} />
+      </View>
+      <View style={styles.grid}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} style={[styles.photo, { width: tile, height: tile }]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const FACE = 112;
+
 const styles = StyleSheet.create({
-  handleRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  fill: { flex: 1 },
-  page: { padding: space.lg, gap: space.md },
-  who: { flexDirection: "row", alignItems: "center", gap: space.md },
-  names: { flex: 1, gap: 2 },
-  face: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  tabs: { flexDirection: "row" },
-  tab: { flex: 1, alignItems: "center", paddingVertical: space.sm, gap: space.xs },
-  bar: { height: 2, alignSelf: "stretch", backgroundColor: colors.ink },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 2 },
-  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  tileEmpty: { backgroundColor: colors.fill },
-  tileName: { position: "absolute", left: 4, right: 4, bottom: 4 },
+  fill: { flex: 1, backgroundColor: colors.paper },
+  gone: { justifyContent: "center", padding: space.lg },
+  page: { padding: space.lg, gap: space.lg },
+  who: { alignItems: "center", gap: space.sm, paddingTop: space.sm },
+  face: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  center: { textAlign: "center" },
+  shrink: { flexShrink: 1 },
+  handle: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44, maxWidth: "100%", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },
+  nameWait: { width: 140, height: 28, borderRadius: radius.md },
+  tabs: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
+  tab: { flex: 1, flexDirection: "row", minHeight: 44, alignItems: "center", justifyContent: "center", gap: space.sm, borderBottomWidth: 2, borderBottomColor: "transparent" },
+  tabOn: { borderBottomColor: colors.ink },
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: space.sm, rowGap: space.md },
+  tile: { gap: space.xs },
+  photo: { borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  foot: { flexDirection: "row", justifyContent: "center", gap: space.xl, marginTop: space.md },
+  quiet: { minHeight: 44, minWidth: 72, alignItems: "center", justifyContent: "center" },
 });

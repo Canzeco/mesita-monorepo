@@ -6,10 +6,10 @@ The route is `/social/person` (`apps/mobile/consumer/src/app/social/person.tsx`)
 
 ## What it shows
 
-- **Who:** a 64pt face beside the first name. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** with its mark, Verified ✓ or Not verified ?, as a link that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
-- **Their history:** two tabs, **Views** and **Likes**; the lit tab is ink with a thin bar under it, and the page opens on Views. Below, square tiles three to a row, 2pt apart. Each tile is a place: its photo (grey for a Google-only place or one without a photo), its name at the foot, and a tap opens it. There is **one tile per place per tab**, at its newest time, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest, newest first.
+- **Who:** centred on a white page (MESITA-7140), a 112pt face over the first name. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** with its mark, Verified ✓ or Not verified ?, as one grey pill that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
+- **Their history:** two tabs, **Views** and **Likes**; the lit tab is ink with a thin bar under it, and the page opens on Views. Below, rounded square photos three to a row. Each is a place: its photo (a grey store mark for a Google-only place or one without a photo), its name under it, and a tap opens it. There is **one tile per place per tab**, at its newest time, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest, newest first.
 - **Empty tabs** read "No views yet" or "No likes yet".
-- **Report** and **Block** sit at the foot ([Block and report](block-and-report.md)).
+- **Report** and **Block**, two quiet words, sit at the foot ([Block and report](block-and-report.md)).
 
 ## Paging
 

@@ -153,7 +153,7 @@ const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/explore\/place\/([^/]+)$/, (m) => `/place/${segment(m[1])}`],
   [/^\/explore(\/.*)?$/, () => "/?lens=nearby"],
   [/^\/discover(\/.*)?$/, () => "/?lens=nearby"],
-  [/^\/place\/open\/([^/]+)$/, (m) => `/search?gid=${segment(m[1])}`],
+  [/^\/place\/open\/([^/]+)$/, (m) => `/place/add-place?gid=${segment(m[1])}`],
   [/^\/place\/([^/]+)\/story$/, (m) => `/place/${segment(m[1])}/offers`],
   // One menu by a name, not a number: the place's menus.
   [/^\/place\/([^/]+)\/menu\/[^/]+$/, (m) => `/place/${segment(m[1])}/menu`],
@@ -248,11 +248,10 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // one gift's ticket (MOVED).
   if (bare === "/me/gift" && !url.searchParams.has("id")) return { kind: "path", path: "/wallet/send" };
   if (MOVED[bare]) return { kind: "path", path: MOVED[bare] + url.search };
-  // A Google-only place, by its Google id (MESITA-5400): Search already
-  // generates one from a tap on a googleOnly result (GenerateSheet), so the
-  // address hands it the id and Search opens the same sheet on mount.
+  // A Google-only place, by its Google id (MESITA-5400): its own
+  // Add page, the one a tap on a Google-only result opens (MESITA-7138).
   const placeGoogle = bare.match(/^\/place\/google\/([^/]+)$/);
-  if (placeGoogle) return { kind: "path", path: `/search?gid=${segment(placeGoogle[1])}` };
+  if (placeGoogle) return { kind: "path", path: `/place/add-place?gid=${segment(placeGoogle[1])}` };
   // The web's singular reservation detail (MESITA-5400): mobile's own
   // address is the plural list's /reservations/<id>.
   const reservationSingular = bare.match(/^\/reservation\/([^/]+?)(\/reschedule)?\/?$/);
@@ -337,7 +336,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (bare === "/search/add") return { kind: "path", path: `/place/add${url.search}` };
   if (bare === "/search/generate") {
     const gid = url.searchParams.get("gid");
-    return { kind: "path", path: gid ? `/search?gid=${encodeURIComponent(gid)}` : "/search" };
+    return { kind: "path", path: gid ? `/place/add-place?gid=${encodeURIComponent(gid)}` : "/search" };
   }
   // Home's lenses and a Social member card (MESITA-6289): Home on that lens;
   // the card's event (the web's ?person=&kind=&at=) on the native card.

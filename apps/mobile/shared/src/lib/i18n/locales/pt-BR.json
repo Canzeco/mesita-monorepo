@@ -1901,6 +1901,21 @@
     }
   },
   "create": {
+    "next": "Continuar",
+    "addFree": "Adicionar à Mesita",
+    "pay": "Pagar {{price}}",
+    "total": "Total",
+    "reviews": "{{n}} avaliações do Google",
+    "plan": {
+      "0": {
+        "title": "Adicionar",
+        "line": "Uma IA cria o perfil e todos encontram"
+      },
+      "1": {
+        "title": "Adicionar com Premier",
+        "line": "O perfil, e um ano aparecendo mais acima"
+      }
+    },
     "aiPill": "Feito com IA",
     "title": "Adicione um lugar",
     "lede": "Digite o nome. Uma IA procura em toda a web e monta o perfil para você, em segundos.",

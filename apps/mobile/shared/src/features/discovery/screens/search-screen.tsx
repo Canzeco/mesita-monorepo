@@ -10,13 +10,13 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
+import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
 import { notePremierAd } from "@/lib/track";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
 import { cityCircleBox, cityOf } from "../cities";
-import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
@@ -63,10 +63,6 @@ type Nav = {
   onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
-  /** A Google place opened by its id (MESITA-5400, /place/google/<gid>):
-   *  the same Generate sheet a tap on a googleOnly result opens, shown on
-   *  mount instead of from the results list. */
-  initialGid?: string | null;
 };
 
 /** `red`: Premier, or it sells credits (Pato, MESITA-7136). A dot has no card, so only Premier reddens it. */
@@ -82,7 +78,7 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, initialGid = null }: Nav) {
+export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
@@ -102,16 +98,6 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const [chosen, setChosen] = useState<string | null>(null);
   // A bar pick: card one until a load lands 0.4 km from it.
   const [anchor, setAnchor] = useState<{ id: string; point: Point; card: CatalogPlace | null } | null>(null);
-  const [generate, setGenerate] = useState<GenerateTarget | null>(
-    initialGid ? { gid: initialGid, name: "", address: null } : null,
-  );
-  // A later /place/google/<gid> link on the mounted screen opens its sheet
-  // too (React's state-from-props step, during render, not an effect).
-  const [linked, setLinked] = useState(initialGid);
-  if (linked !== initialGid) {
-    setLinked(initialGid);
-    if (initialGid) setGenerate({ gid: initialGid, name: "", address: null });
-  }
   const [you, setYou] = useState<Point | null>(null);
   const [locate, setLocate] = useState<Locate>("idle");
   const [mapReady, setMapReady] = useState(false);
@@ -410,7 +396,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
     flyTo(pin);
   };
 
-  // Every bar pick anchors the map; a Google-only place opens Generate at once.
+  // Every bar pick anchors the map; a Google-only place opens its Add page at once.
   const pickRow = (row: Suggestion) => {
     if (row.kind === "location") {
       const typed = term;
@@ -443,7 +429,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
       return;
     }
     if (!row.onMesita) {
-      setGenerate({ gid: row.placeId, name: row.mainText, address: row.secondaryText });
+      openAddPlace({ gid: row.placeId, name: row.mainText, address: row.secondaryText });
       return;
     }
     const own = row.mesitaId ? raw.find((p) => p.id === row.mesitaId) : undefined;
@@ -467,7 +453,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const actRow = (row: Suggestion) => {
     renew();
     if (row.onMesita && row.mesitaId) onOpen(row.mesitaId);
-    else setGenerate({ gid: row.placeId, name: row.mainText, address: row.secondaryText });
+    else openAddPlace({ gid: row.placeId, name: row.mainText, address: row.secondaryText });
   };
 
   const searchError = resolve.isError
@@ -598,7 +584,6 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           ) : null}
         </SearchHeader>
       </View>
-      <GenerateSheet target={generate} onClose={() => setGenerate(null)} onOpen={onOpen} />
       <RemoveSaved
         name={drop?.name ?? null}
         onCancel={() => setDrop(null)}
@@ -666,7 +651,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
                     selected={place.id === picked.id}
                     saved={savedIds.includes(place.id)}
                     onOpen={() =>
-                      place.googleOnly && place.googleId ? setGenerate({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
+                      place.googleOnly && place.googleId ? openAddPlace({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
                     }
                     onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
                     onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}

@@ -8,19 +8,19 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, space } from "@/theme";
 
-import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { Gap, listPadding } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
 import type { CatalogPlace } from "../model";
 import { useSaved, useToggleSaved } from "../queries";
 import { useSharePlace } from "../share-place";
+import { openAddPlace } from "@/features/place";
 import { useT } from "@/lib/i18n/useT";
 
 // ME › SAVED, ITS OWN PAGE (the web's /me/saved, SavedPage, MESITA-5373;
 // mobile MESITA-5431). The same list Home's Saved filter drew: the hearts,
 // newest first, as Home's cards, with no rank, no ad and no score. Removing
 // asks first (MESITA-4676). As on Home (the web's SavedPage, MESITA-6292):
-// a Google-only heart opens the Generate sheet, and a card with the guest's
+// a Google-only heart opens its Add page, and a card with the guest's
 // live table there says so on its Reserve.
 
 type Nav = {
@@ -35,10 +35,9 @@ export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<st
   const toggle = useToggleSaved();
   const share = useSharePlace();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
-  const [generate, setGenerate] = useState<GenerateTarget | null>(null);
   const generateOf = (place: CatalogPlace) => {
     const gid = place.googleId;
-    return gid ? () => setGenerate({ gid, name: place.name, address: null }) : undefined;
+    return gid ? () => openAddPlace({ gid, name: place.name, address: null }) : undefined;
   };
 
   let body;
@@ -91,7 +90,6 @@ export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<st
           setDrop(null);
         }}
       />
-      <GenerateSheet target={generate} onClose={() => setGenerate(null)} onOpen={nav.onOpenPlace} />
       {body}
     </View>
   );

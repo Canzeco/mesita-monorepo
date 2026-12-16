@@ -111,7 +111,7 @@ describe("links", () => {
     ["mesita://guarantor/Jc0mYgQ5m3l9xw2Zr8uYHk7TqB1vNfE4sAoPdLiXbCw", "/me/guarantor?key=Jc0mYgQ5m3l9xw2Zr8uYHk7TqB1vNfE4sAoPdLiXbCw"],
     // Deep link gaps closed (MESITA-5400): each old or singular shape opens
     // mobile's own address for the same screen, never the browser bounce.
-    ["https://mesita.ai/place/google/abc123", "/search?gid=abc123"],
+    ["https://mesita.ai/place/google/abc123", "/place/add-place?gid=abc123"],
     ["https://mesita.ai/reservation/9", "/reservations/9"],
     ["https://mesita.ai/reservation/9/reschedule", "/reservations/9/reschedule"],
     ["https://mesita.ai/pay/receipt/pay_1", "/tickets/receipt?id=pay_1"],
@@ -176,7 +176,7 @@ describe("links", () => {
     ["https://mesita.ai/place/pinto?rewards=prepayment", "/place/pinto/offers?rewards=prepayment"],
     ["https://mesita.ai/place/pinto?rewards=special", "/place/pinto/offers?rewards=special"],
     ["https://mesita.ai/place/pinto/story", "/place/pinto/offers"],
-    ["https://mesita.ai/place/open/gid_1", "/search?gid=gid_1"],
+    ["https://mesita.ai/place/open/gid_1", "/place/add-place?gid=gid_1"],
     ["https://mesita.ai/place/pinto/menu/2", "/place/pinto/menu?index=2"],
     ["https://mesita.ai/place/pinto/menu/drinks", "/place/pinto/menu"],
     ["https://mesita.ai/saved", "/me/saved"],
@@ -268,7 +268,7 @@ describe("links", () => {
     ["https://mesita.ai/search/add?lat=25.6&lng=-100.3", "/place/add?lat=25.6&lng=-100.3"],
     ["https://mesita.ai/search/add/done?place_create=row_1&cancel=1", "/place/add-done?place_create=row_1&cancel=1"],
     ["mesita://place/add-done?place_create=row_1", "/place/add-done?place_create=row_1"],
-    ["https://mesita.ai/search/generate?gid=abc", "/search?gid=abc"],
+    ["https://mesita.ai/search/generate?gid=abc", "/place/add-place?gid=abc"],
     ["https://mesita.ai/me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
     ["mesita://me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
   ])("%s opens %s", (address, to) => {
