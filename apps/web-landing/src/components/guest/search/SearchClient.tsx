@@ -36,16 +36,8 @@
 // map, which fills the rest; pins are dots, as on the phone; the city picker is the
 // only thing on the map, at its top left.
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RotateCw } from "lucide-react";
 
 import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
@@ -56,14 +48,12 @@ import { CONTINENTS } from "@/lib/cities";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { useMapFilters } from "@/lib/use-map-filters";
 import {
   useOnUserFix,
   useUserLocation,
   type Coords,
 } from "@/lib/use-user-location";
-import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 import {
@@ -73,26 +63,19 @@ import {
   type CameraIntent,
   type SelectionSource,
 } from "./camera-intent";
-import {
-  RAIL_LEAD_PAGES,
-  RAIL_PAGE_SIZE,
-  railPageWidth,
-  SearchRailOverlay,
-} from "./search-catalog-overlays";
+import { SearchRailOverlay } from "./search-catalog-overlays";
 import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
 import {
   boxAtSight,
   boxBounds,
   catalogIsStale,
-  defaultRailSelection,
-  railCenterIndex,
-  shouldCenterRailCard,
   withDistances,
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
 import { CityChips, SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
+import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
@@ -102,6 +85,7 @@ import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
 import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
+import { useRailPager } from "./use-rail-pager";
 import { useSearchQuery } from "./use-search-query";
 
 /** Omit over each member of a union, keeping it a union. */
@@ -122,12 +106,8 @@ export function SearchClient({
   const router = useRouter();
   const supabase = useMemo(() => browserSupabase(), []);
   const userLocation = useUserLocation();
-  const railRefs = useRef(new Map<string, HTMLElement | null>());
-  const railScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // 0-based position of the card nearest the rail's scroll start.
-  const [railIndex, setRailIndex] = useState(0);
   // The family chips (none, or one family) ride this store and the catalog
   // call. How many is the operator's; the server ranks best first and this
   // component never recuts the catalog.
@@ -300,11 +280,17 @@ export function SearchClient({
     askCamera({ kind: "reveal", lat: at.lat, lng: at.lng });
   };
 
-  // The centre page is selected before a tap or flick writes state.
-  const railSelectedId = defaultRailSelection(
-    catalog.map((p) => p.id),
-    selectedId,
-  );
+  // THE RAIL'S PAGER (use-rail-pager.ts): the selected card, the page the
+  // carousel rests on, and its scroll.
+  const { railRefs, railScrollRef, railSelectedId, handleRailScroll } =
+    useRailPager({
+      catalog,
+      selectedId,
+      setSelectedId,
+      searchMode,
+      centerOnSelect,
+      arrivedRef,
+    });
   // FROM md NOTHING IS PRE-SELECTED (MESITA-6690, as MESITA-6571): the
   // carousel's default page is a phone idea; beside the places column only a
   // tap selects, so no card is ringed until the guest picks one.
@@ -364,63 +350,6 @@ export function SearchClient({
       askCamera({ kind: "center", lat: place.lat, lng: place.lng });
     }
   };
-
-  const handleRailScroll = () => {
-    const el = railScrollRef.current;
-    if (!el || catalog.length === 0) return;
-    const page = railPageWidth(el.clientWidth);
-    if (page <= 0) return;
-    // The Add card is scroll page 0 (MESITA-2886): place page n is scroll page n + 1.
-    const placePages = Math.ceil(catalog.length / RAIL_PAGE_SIZE);
-    const scrolled = railCenterIndex(
-      el.scrollLeft,
-      page,
-      placePages + RAIL_LEAD_PAGES,
-    );
-    if (scrolled < RAIL_LEAD_PAGES) return;
-    const next = scrolled - RAIL_LEAD_PAGES;
-    setRailIndex(next);
-    const first = next * RAIL_PAGE_SIZE;
-    const onPage = catalog.slice(first, first + RAIL_PAGE_SIZE);
-    if (onPage.some((p) => p.id === railSelectedId)) return;
-    const id = onPage[0]?.id;
-    // A SCROLL RINGS THE PIN, IT NEVER PANS (MESITA-2440).
-    if (id) setSelectedId(id);
-  };
-
-  // A fly counts only while its pin stays selected.
-  useEffect(() => {
-    if (arrivedRef.current !== railSelectedId) arrivedRef.current = null;
-  }, [railSelectedId]);
-
-  // Centre the rail card for the selected place once the rail is on screen.
-  useEffect(() => {
-    if (!railSelectedId) return;
-    const idx = catalog.findIndex((p) => p.id === railSelectedId);
-    const pageIdx = idx < 0 ? idx : Math.floor(idx / RAIL_PAGE_SIZE);
-    if (!shouldCenterRailCard(pageIdx, railIndex, centerOnSelect.current))
-      return;
-    centerOnSelect.current = false;
-    railRefs.current.get(railSelectedId)?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
-  }, [railSelectedId, catalog, railIndex]);
-
-  // THE RAIL RESTS ON THE SELECTED CARD'S PAGE before paint, on a new set or
-  // the rail coming back after the bar.
-  const catalogKey = catalog.map((p) => p.id).join("|");
-  const railShown = !searchMode && catalog.length > 0;
-  useLayoutEffect(() => {
-    const el = railScrollRef.current;
-    if (!el || !railShown) return;
-    const idx = catalog.findIndex((p) => p.id === railSelectedId);
-    const page = idx < 0 ? 0 : Math.floor(idx / RAIL_PAGE_SIZE);
-    el.scrollLeft = (page + RAIL_LEAD_PAGES) * railPageWidth(el.clientWidth);
-    // Only a new set or the rail's return re-rests it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalogKey, railShown]);
 
   // MEMO (MESITA-7170): the chat in the places column's spot from md, over
   // the whole screen on a phone. "Here" is where the map last loaded.
@@ -506,27 +435,7 @@ export function SearchClient({
                 </div>
               )}
 
-              {fetchFailed && (
-                <div className="flex flex-col items-center gap-2">
-                  <p
-                    role="alert"
-                    className={cn(
-                      ERROR_BOX_CLASS,
-                      "w-full rounded-xl backdrop-blur",
-                    )}
-                  >
-                    {t("guest.search.areaFailed")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={retryCatalog}
-                    className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden />
-                    {t("guest.search.tryAgain")}
-                  </button>
-                </div>
-              )}
+              {fetchFailed && <SearchAreaFailed onRetry={retryCatalog} />}
             </SearchHeader>
           </div>
           <SearchMap
