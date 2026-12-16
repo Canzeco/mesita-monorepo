@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
-import { isMesitaPlaceId } from "@/lib/place-route";
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
 
 import { PlaceFlash } from "./Dialog";
@@ -18,8 +17,7 @@ import { ShareModal } from "./ShareModal";
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
 // Share, Maps, Contact, Upgrade and a menu work on the web; Like, Reserve,
 // Buy Credits and Credits open the Get the app modal. Upgrade is the fifth
-// tile on every Mesita place, owned or not, and a row of the dots menu too
-// (MESITA-7101). Bid Credits is off the profile while bids are off. No voucher or reservation read, no Social, no Pay, no
+// tile, always drawn (MESITA-7144), and a row of the dots menu too. Bid Credits is off the profile while bids are off. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
 /** The tiles the web hands to the app. */
@@ -87,7 +85,7 @@ export function useGuestPlaceActions(
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
-    onUpgrade: isMesitaPlaceId(place.id) ? () => router.push(placeUpgradePath(placeRef)) : null,
+    onUpgrade: () => router.push(placeUpgradePath(placeRef)),
     onReserve: () => openAppDialog("reserve", place.name ?? undefined),
     onBidCredits: () => openAppDialog("discounts", place.name ?? undefined),
     // Reserve and Buy Credits are black on the guest web (MESITA-6918).

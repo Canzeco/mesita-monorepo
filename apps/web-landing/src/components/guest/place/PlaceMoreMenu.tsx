@@ -17,8 +17,8 @@ import { businessClaimHref, placeUpgradePath } from "./place-links";
 // (MESITA-6904, Pato 2026-12-14: the profile already exists, so upgrading and
 // claiming are two different things): the web has no session, so the place
 // read's `can_upgrade` says nothing here. Upgrade opens the place's Upgrade
-// page, which sells a year of Premier with no sign-in, or says the owner
-// manages the plan when the place is claimed. Claim opens Mesita Business.
+// page, which sells a year of Premier with no sign-in, or says the
+// place is already upgraded (claimed and Premier, MESITA-7144). Claim opens Mesita Business.
 // Mesita places only: a Google-only place has nothing to claim or upgrade yet.
 // The look is the Design canvas's (MESITA-6948): the place's name on top, a
 // row per action with its tile and chevron, a grey Cancel.
