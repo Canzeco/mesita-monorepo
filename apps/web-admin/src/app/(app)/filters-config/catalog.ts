@@ -20,6 +20,15 @@
 // Save, like the deck's keys.
 
 import { asRecord, num } from "@/lib/config-coerce";
+import {
+  DEFAULT_SOCIAL,
+  SOCIAL_FEED_BOUNDS,
+  SOCIAL_LATEST_EVENTS_MAX,
+  SOCIAL_LATEST_EVENTS_MIN,
+  SOCIAL_LIKES_BOUNDS,
+  type SocialConfig,
+  type SocialLikesKey,
+} from "./catalog-social";
 
 /** Home's two modes (MESITA-5176): Nearby and Popular; Family is gone
  *  (MESITA-5181). Mirrors RankMode in _shared/discovery/pipeline-signals-weave.ts. */
@@ -182,86 +191,9 @@ export type DiscoveryConfig = {
   social: SocialConfig;
 };
 
-/** Mirrors SocialConfig and its bounds in _shared/discovery/discovery-social-config.ts.
- *  `latestEvents` is the Social feed's length. The other three rank who shows
- *  in a place's likes preview (MESITA-5588, edited here since MESITA-5693):
- *  score = (1/2)^(ageHours / halfLifeHours) × log10(1 + min(followers, followerCap)),
- *  and a liker whose follower count was never read counts as `unknownFollowers`. */
-export type SocialConfig = {
-  latestEvents: number;
-  halfLifeHours: number;
-  followerCap: number;
-  unknownFollowers: number;
-  /** Home › Social's ranking at a point (MESITA-6938):
-   *  score = (1/2)^(age hours / feedHalfLifeHours) × Proximity. */
-  feedHalfKm: number;
-  feedDistanceExp: number;
-  feedHalfLifeHours: number;
-};
-export const SOCIAL_LATEST_EVENTS_MIN = 1;
-export const SOCIAL_LATEST_EVENTS_MAX = 500;
-/** Whole numbers; the server's `SOCIAL_LIKES_BOUNDS`. */
-export const SOCIAL_LIKES_BOUNDS = {
-  halfLifeHours: { min: 1, max: 8760 },
-  followerCap: { min: 1, max: 10_000_000 },
-  unknownFollowers: { min: 0, max: 100_000 },
-} as const;
-export type SocialLikesKey = keyof typeof SOCIAL_LIKES_BOUNDS;
-export const SOCIAL_LIKES_KEYS = Object.keys(SOCIAL_LIKES_BOUNDS) as SocialLikesKey[];
-/** The Social box's field labels, and the names its refusals use. */
-export const SOCIAL_LIKES_LABELS: Record<SocialLikesKey, string> = {
-  halfLifeHours: "Half-life (hours)",
-  followerCap: "Follower cap",
-  unknownFollowers: "Followers when unknown",
-};
-/** The server's `SOCIAL_FEED_BOUNDS` (MESITA-6938): the lanes' Proximity
- *  bounds and a whole number of hours. */
-export const SOCIAL_FEED_BOUNDS = {
-  feedHalfKm: { min: 0.1, max: 100, decimals: 2 },
-  feedDistanceExp: { min: 0, max: 10, decimals: 1 },
-  feedHalfLifeHours: { min: 1, max: 8760, decimals: 0 },
-} as const;
-export type SocialFeedKey = keyof typeof SOCIAL_FEED_BOUNDS;
-export const SOCIAL_FEED_KEYS = Object.keys(SOCIAL_FEED_BOUNDS) as SocialFeedKey[];
-export const SOCIAL_FEED_LABELS: Record<SocialFeedKey, string> = {
-  feedHalfKm: "Half distance (km)",
-  feedDistanceExp: "Distance exponent",
-  feedHalfLifeHours: "Recency half-life (h)",
-};
-export const DEFAULT_SOCIAL: SocialConfig = {
-  latestEvents: 100,
-  halfLifeHours: 48,
-  followerCap: 10_000,
-  unknownFollowers: 100,
-  feedHalfKm: 10,
-  feedDistanceExp: 3,
-  feedHalfLifeHours: 24,
-};
-
-/** Why a Social save is refused before it is sent, or null: each likes
- *  parameter must be a whole number inside its bounds. The server refuses
- *  the same values (`socialLikesError`); this one names the field as the
- *  box does. A loaded value is clamped by `coerceConfig` instead. */
-export function socialLikesError(social: SocialConfig): string | null {
-  for (const k of SOCIAL_LIKES_KEYS) {
-    const { min, max } = SOCIAL_LIKES_BOUNDS[k];
-    const v: unknown = social?.[k];
-    if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
-      return `${SOCIAL_LIKES_LABELS[k]} must be a whole number from ${min} to ${max}`;
-    }
-  }
-  for (const k of SOCIAL_FEED_KEYS) {
-    const { min, max, decimals } = SOCIAL_FEED_BOUNDS[k];
-    const v: unknown = social?.[k];
-    const f = 10 ** decimals;
-    if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max || Math.round(v * f) / f !== v) {
-      return decimals === 0
-        ? `${SOCIAL_FEED_LABELS[k]} must be a whole number from ${min} to ${max}`
-        : `${SOCIAL_FEED_LABELS[k]} must be from ${min} to ${max}, at most ${decimals} decimal${decimals === 1 ? "" : "s"}`;
-    }
-  }
-  return null;
-}
+// Home › Social's config, bounds, labels and defaults live in
+// catalog-social.ts (MESITA-7206); importers still read them here.
+export * from "./catalog-social";
 
 /** Mirrors DeepConfig in _shared/discovery/discovery-config.ts (MESITA-2327). */
 export type DeepConfig = { limit: number; minSimilarity: number };
@@ -721,123 +653,5 @@ function coerceMap(raw: unknown): MapConfig {
 }
 
 // ── What each card saves (MESITA-4454) ─────────────────────────────────────
-
-/** A card's share of the blob. Each Discovery card names its own in
- *  PipelineBoxes.tsx's BOX_SLICES; no two cards share one. */
-export type DiscoverySlice =
-  // The Score overlay card (MESITA-4757): `general.showScores` alone, never
-  // `requireActive`.
-  | "scoreOverlay"
-  // The Map display card (MESITA-4454): the reload timing of `map`, never
-  // the floors. The pin counts moved to
-  // `mapSize` (MESITA-5267).
-  | "mapDisplay"
-  // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
-  // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
-  | "mapSize"
-  | "nameDeep"
-  // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
-  // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
-  | "lanes"
-  // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
-  // moved to Lanes, MESITA-5262).
-  | "feeds"
-  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
-  // and the three likes ranking parameters (MESITA-5693).
-  | "social"
-  // Configurations › Memo's two cards (MESITA-7173): `chat` and `deep`.
-  | "memoVoice"
-  | "memoSearch"
-  // Name's Locations switch (MESITA-2319).
-  | "nameLocations"
-  // Name's idle seconds and Name by Admin's caps (MESITA-2322).
-  | "nameIdle"
-  | "nameAdmin"
-  // Name's Minimum Popularity (MESITA-3086): only the Search bars card writes it.
-  | "nameFloor"
-  // `params.popularity.root` (MESITA-6210): only the Search bars card writes it.
-  | "popularityRoot";
-
-/** The `map` keys the Map display card owns (MESITA-4454): reload timing
- *  since MESITA-5267. */
-const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
-/** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
-const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
-
-function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
-  const out = {} as Pick<T, K>;
-  for (const k of keys) out[k] = o[k];
-  return out;
-}
-
-/** `keys` of every row in `sent`, laid over `live` row by row, over the
- *  union of both row sets so no row is dropped (MESITA-5151). */
-function layRecipes(live: Recipes, sent: Recipes, keys: readonly (keyof Recipe)[]): Recipes {
-  const out = { ...live } as Recipes;
-  const rows = new Set<RecipeRow>([...(Object.keys(live) as RecipeRow[]), ...(Object.keys(sent) as RecipeRow[])]);
-  for (const row of rows) {
-    const from = sent[row];
-    const base = live[row] ?? from;
-    if (!base) continue;
-    const next = { ...base };
-    if (from) for (const k of keys) (next as Record<string, unknown>)[k] = from[k];
-    out[row] = next;
-  }
-  return out;
-}
-
-/** `live` with the `slices` of `edited` laid over it, and nothing else of
- *  `edited`. A save lays a card's edits over a fresh read this way, and a card
- *  lays its own edits over another card's saved answer the same way
- *  (MESITA-6015), so the numbers it shows from other cards are never stale. */
-export function laySlices(
-  live: DiscoveryConfig,
-  edited: DiscoveryConfig,
-  slices: readonly DiscoverySlice[],
-): DiscoveryConfig {
-  const keys = new Set(slices);
-  return {
-    ...live,
-    general: {
-      ...live.general,
-      ...(keys.has("scoreOverlay") ? { showScores: edited.general.showScores } : null),
-    },
-    map: {
-      ...live.map,
-      ...(keys.has("mapDisplay") ? pick(edited.map, MAP_DISPLAY_KEYS) : null),
-      ...(keys.has("mapSize") ? pick(edited.map, MAP_SIZE_KEYS) : null),
-    },
-    name: {
-      ...live.name,
-      deep: keys.has("nameDeep") ? edited.name.deep : live.name.deep,
-      locations: keys.has("nameLocations") ? edited.name.locations : live.name.locations,
-      idleSec: keys.has("nameIdle") ? edited.name.idleSec : live.name.idleSec,
-      admin: keys.has("nameAdmin") ? edited.name.admin : live.name.admin,
-      popularityFloor: keys.has("nameFloor") ? edited.name.popularityFloor : live.name.popularityFloor,
-    },
-    params: {
-      ...live.params,
-      popularity: keys.has("popularityRoot")
-        ? { ...live.params.popularity, root: edited.params.popularity.root }
-        : live.params.popularity,
-      recipes: keys.has("lanes")
-        ? layRecipes(live.params.recipes, edited.params.recipes, LANE_KEYS)
-        : live.params.recipes,
-      ...(keys.has("feeds") ? { mix: edited.params.mix } : null),
-    },
-    chat: keys.has("memoVoice") ? edited.chat : live.chat,
-    deep: keys.has("memoSearch") ? edited.deep : live.deep,
-    social: keys.has("social") ? edited.social : live.social,
-  };
-}
-
-/** True when the `slices` read the same in `loaded` and `fresh`: what a card
- *  loaded still stands, so a 409 caused by another card's or another
- *  section's save is safe to resend on the fresh stamp (MESITA-6015). */
-export function sameSlices(
-  loaded: DiscoveryConfig,
-  fresh: DiscoveryConfig,
-  slices: readonly DiscoverySlice[],
-): boolean {
-  return JSON.stringify(laySlices(fresh, loaded, slices)) === JSON.stringify(fresh);
-}
+// The slices and how they are laid live in catalog-slices.ts (MESITA-7206).
+export { type DiscoverySlice, laySlices, sameSlices } from "./catalog-slices";
