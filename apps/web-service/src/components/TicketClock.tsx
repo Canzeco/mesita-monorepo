@@ -101,7 +101,7 @@ export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | 
  *  assistive tech) and the dialog portalled into <body> stays live; on close
  *  the inert marks come off and focus returns to the element that opened it.
  *  Call it before any effect that moves focus into the dialog. */
-export function useModalFocus(active = true) {
+function useModalFocus(active = true) {
   useEffect(() => {
     if (!active) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -119,7 +119,7 @@ export function useModalFocus(active = true) {
 }
 
 /** Escape calls `onEscape` while `active`: a modal's way out. */
-export function useEscape(onEscape: () => void, active = true) {
+function useEscape(onEscape: () => void, active = true) {
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
