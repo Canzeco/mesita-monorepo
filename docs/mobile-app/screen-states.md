@@ -48,7 +48,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 
 - **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`shared/src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
 - **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
-- **Add a place** waits 250 ms before looking a name up, drops answers older than the latest, and disables its rows while an add runs.
+- **Add a place** waits 250 ms before looking a name up and drops answers older than the latest; its place page draws grey shapes while Google answers, and still sells when Google does not.
 - **The menu viewer** lays the image out at zoom size inside scroll views in both directions, so a zoomed menu pans on both platforms.
 - **Contact links** open https only, and each service row opens only its own domain or a subdomain. The phone row opens `tel:` with digits only.
 - **Reservations**, on Me › Reservations and on a reservation's page, read a live clock (`useNow`) that updates on focus, on return to the front and every 60 s. A failed action shows as a danger alert.

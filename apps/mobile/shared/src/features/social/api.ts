@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { placeSchema, type CatalogPlace } from "@/features/discovery";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { callEdge } from "@/lib/edge";
 
@@ -108,10 +109,10 @@ export function listFeed(
  *  the guest taps "Show more". */
 export const HISTORY_BATCH = 12;
 
-/** One event in the person's history. `placeName` is null when the server
- *  has not sent that place's card yet (MESITA-3212's paging, consumer-web-get-
- *  person's `first`): the screen asks for it with `getPersonCards`. */
-export type HistoryEvent = { placeId: string; kind: string; at: string; placeName: string | null; photo: string | null };
+/** One event in the person's history. `place` is null when the server has not
+ *  sent that place's card yet (MESITA-3212's paging, consumer-web-get-person's
+ *  `first`): the screen asks for it with `getPersonCards`. */
+export type HistoryEvent = { placeId: string; kind: string; at: string; place: CatalogPlace | null };
 
 export type Person = {
   name: string;
@@ -124,24 +125,12 @@ export type Person = {
   history: HistoryEvent[];
 };
 
-const placeCard = z
-  .object({
-    name: text,
-    photos: z.array(z.string()).catch([]),
-    googleOnly: z.boolean().nullish().catch(null),
-    from_google: z.boolean().nullish().catch(null),
-  })
-  .nullish()
-  .catch(null);
-
-function cardFields(place: z.infer<typeof placeCard>): { placeName: string; photo: string | null } {
-  const google = place?.googleOnly === true || place?.from_google === true;
-  return { placeName: place?.name ?? "A place", photo: google ? null : (place?.photos[0] ?? null) };
-}
+/** The same card Home and Me › Liked draw (readCards on the server). */
+const placeCard = placeSchema.nullish().catch(null);
 
 /** The member behind one feed event and the first page of their history
  *  (MESITA-2609): every event comes back, newest first, but only the first
- *  `first` places of each verb carry a card — the rest have `placeName: null`
+ *  `first` places of each verb carry a card — the rest have `place: null`
  *  until `getPersonCards` fills them in. */
 export function getPerson(
   event: { placeId: string; kind: string; at: string },
@@ -188,7 +177,7 @@ export function getPerson(
             placeId: item.placeId,
             kind: item.kind ?? "",
             at: item.at ?? "",
-            ...(item.place === null ? { placeName: null, photo: null } : cardFields(item.place)),
+            place: item.place ?? null,
           })),
         }
       : null,
@@ -198,16 +187,11 @@ export function getPerson(
 /** The history's next page: place cards by id (MESITA-3212's "fill"). A
  *  place missing from the answer is no longer listed, so the screen drops
  *  it rather than asking again. */
-export function getPersonCards(placeIds: string[], signal?: AbortSignal): Promise<Map<string, { placeName: string; photo: string | null }>> {
+export function getPersonCards(placeIds: string[], signal?: AbortSignal): Promise<Map<string, CatalogPlace>> {
   if (placeIds.length === 0) return Promise.resolve(new Map());
-  return callEdge(
-    "consumer-person-get",
-    { fill: placeIds },
-    z.object({
-      places: z.array(z.object({ id: z.string(), name: text, photos: z.array(z.string()).catch([]), googleOnly: z.boolean().nullish().catch(null), from_google: z.boolean().nullish().catch(null) })).catch([]),
-    }),
-    { signal },
-  ).then((answer) => new Map(answer.places.map((place) => [place.id, cardFields(place)])));
+  return callEdge("consumer-person-get", { fill: placeIds }, z.object({ places: z.array(placeCard).catch([]) }), { signal }).then(
+    (answer) => new Map(answer.places.flatMap((place) => (place ? [[place.id, place] as const] : []))),
+  );
 }
 
 export const REPORT_REASONS = [
@@ -224,15 +208,6 @@ export async function reportPerson(event: { placeId: string; kind: string; at: s
   await callEdge(
     "consumer-person-report",
     { place_id: event.placeId, kind: event.kind, at: event.at, reason, ...(trimmed ? { note: trimmed } : {}) },
-    z.object({}),
-    { mutation: true },
-  );
-}
-
-export async function blockPerson(event: { placeId: string; kind: string; at: string }): Promise<void> {
-  await callEdge(
-    "consumer-person-block",
-    { place_id: event.placeId, kind: event.kind, at: event.at },
     z.object({}),
     { mutation: true },
   );

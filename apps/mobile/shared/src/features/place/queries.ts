@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useGate } from "@/features/auth";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 
+import { previewGooglePlace } from "./preview";
 import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
 import type { MoneyRead } from "./money-merge";
 import { getPlaceCreatePricing, type PlaceCreatePricing } from "./place-create";
@@ -59,6 +60,18 @@ export function usePlaceMoney(placeId: string): MoneyRead {
 /** What adding a new place costs now (MESITA-5180), or null while it is
  *  unknown (loading, or a failed read: a member's free Add, and a 402 from
  *  the create turns the add paid). */
+/** Google's facts for a place not on Mesita yet, read once per place: the
+ *  guest's previews of a day are counted (create-quota.ts). */
+export function useAddPreview(gid: string) {
+  return useQuery({
+    queryKey: ["place-preview", gid],
+    queryFn: ({ signal }) => previewGooglePlace(gid, signal),
+    enabled: gid !== "",
+    staleTime: 60 * 60_000,
+    retry: false,
+  });
+}
+
 export function useAddPricing(): PlaceCreatePricing | null {
   // MESITA-6405: one price in every country, so one read serves every place.
   const pricing = useQuery({

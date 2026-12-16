@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -113,11 +114,12 @@ export function MeView({
   onRetry?: () => void;
 }) {
   const t = useT();
+  const insets = useSafeAreaInsets();
   const addPhoto = useAvatarUpload();
   const name = state.kind === "profile" ? state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback") : "";
   const handle = state.kind === "profile" ? state.profile.instagramHandle?.trim() ?? "" : "";
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.page, { paddingTop: insets.top }]} contentContainerStyle={styles.content}>
       {state.kind === "loading" ? <Skeleton style={styles.loading} /> : null}
       {state.kind === "error" ? (
         <ErrorState message={state.message} offline={state.offline} requestId={state.requestId} onRetry={onRetry ?? (() => undefined)} />
