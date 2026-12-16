@@ -8,6 +8,7 @@ import { cancelNote, cancelReason, cents, collectedCents, count, isSplit, money,
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
+import { accountLines, accountRowLine } from "../monitor/row-account";
 
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
@@ -48,7 +49,7 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
             {rows.length === 0 ? (
               <MonitorEmpty text={m.emptyText} />
             ) : (
-              <PhoneRows rows={rows} describe={(row) => visitRow(row, timezone, lng)} fresh={(row) => m.fresh.has(row.id)} onOpen={m.openRow} />
+              <PhoneRows rows={rows} describe={(row) => visitRow(row, timezone, lng, m.accounts)} fresh={(row) => m.fresh.has(row.id)} onOpen={m.openRow} />
             )}
             {m.foot}
           </MonitorCard>
@@ -64,7 +65,7 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
           sub={[when(open.at, timezone, lng), open.payload.ticket ? `Ticket ${String(open.payload.ticket)}` : null].filter(Boolean).join(" · ")}
           figure={total(open, t)}
           struck={cancelReason(open, t) !== null}
-          lines={breakdown(open, t)}
+          lines={[...breakdown(open, t), ...accountLines(open.account)]}
           actions={m.actions(open)}
           id={`Visit ${shortId(open.id)}`}
         />
@@ -112,7 +113,7 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
 /** One visit as the web's phone row (MESITA-6550/6551): the face, the name
  *  and "#code · when"; the total and the status box on the right; Bill ·
  *  Cash, Bill · Credit, Tip and ID as lines under it. */
-function visitRow(row: MonitorRow, timezone: string, lng: string): PhoneRow {
+function visitRow(row: MonitorRow, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   const split = isSplit(row);
   const dash = (k: string) => (split || cents(row, k) <= 0 ? "—" : money(cents(row, k), row.currency));
   return {
@@ -127,6 +128,7 @@ function visitRow(row: MonitorRow, timezone: string, lng: string): PhoneRow {
       { label: "Bill · Cash", value: dash("outside_cents"), numeric: true },
       { label: "Bill · Credit", value: dash("credit_cents"), numeric: true },
       { label: "Tip", value: cents(row, "tip_cents") > 0 ? money(cents(row, "tip_cents"), row.currency) : "—", numeric: true },
+      ...accountRowLine(row, accounts),
       { label: "ID", value: shortId(row.id), mono: true },
     ],
   };

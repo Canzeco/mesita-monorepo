@@ -25,6 +25,7 @@ import {
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 
 const MAX = 5000;
@@ -95,7 +96,7 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
  *  Started is ISO-8601 in the place's time, Arrives Stripe's own date, the
  *  amount in its minor unit with its currency, as Stripe holds it. */
 async function payoutRows(placeId: string, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
+  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID", COMMERCE_ACCOUNT.label, STRIPE_ACCOUNT.label]];
   let before: string | null = null;
   do {
     const r = await getPayouts(placeId, before, period);
@@ -111,6 +112,8 @@ async function payoutRows(placeId: string, timezone: string, period: MonitorPeri
         payoutStatus(p.status),
         p.failure_message ?? "",
         p.id,
+        csvText(COMMERCE_ACCOUNT, p, timezone),
+        csvText(STRIPE_ACCOUNT, p, timezone),
       ]);
     }
     before = r.data.next;

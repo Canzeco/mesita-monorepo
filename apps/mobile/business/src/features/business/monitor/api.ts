@@ -4,6 +4,7 @@ import { z } from "zod";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
 import type { MonitorKind, MonitorLink, MonitorRow } from "./model";
+import { accountCount, rowAccount } from "./row-account";
 
 // Monitor's reads (web-business lib/business-api.ts). A list that does not
 // name its currency is refused, as on the web: no screen guesses one.
@@ -111,6 +112,7 @@ const monitorRow = z.object({
     .array(monitorLink)
     .catch([])
     .transform((ls) => ls.filter((l): l is MonitorLink => (LINK_KINDS as readonly string[]).includes(l.kind))),
+  account: rowAccount,
 });
 
 const monitorCursor = z.object({ rank: z.number(), at: z.string(), id: z.string() }).nullish().catch(null);
@@ -125,6 +127,7 @@ const monitorPage = z.object({
   currency: named,
   rows: z.array(monitorRow).catch([]),
   next: monitorCursor,
+  accounts: accountCount,
   analytics: z.record(z.string(), z.unknown()).nullish().catch(null),
   refund_note: lineNote,
   invoice_note: lineNote,
@@ -284,6 +287,7 @@ const payout = z.object({
   created: z.string().nullish().catch(null).transform((v) => v ?? null),
   bank: z.string().nullish().catch(null).transform((v) => v ?? null),
   failure_message: z.string().nullish().catch(null).transform((v) => v ?? null),
+  account: rowAccount,
 });
 export type Payout = z.infer<typeof payout>;
 const totals = z.array(currencyTotal).catch([]);
@@ -300,7 +304,15 @@ const payoutsAnalytics = z.object({
   listed: z.number().nullish().catch(null),
 });
 const payoutsAnswer = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("ok"), payouts: z.array(payout).catch([]), next: z.string().nullish().catch(null), analytics: payoutsAnalytics.nullish().catch(null) }),
+  z.object({
+    state: z.literal("ok"),
+    payouts: z.array(payout).catch([]),
+    next: z.string().nullish().catch(null),
+    analytics: payoutsAnalytics.nullish().catch(null),
+    accounts: accountCount,
+    /** Stripe did not answer for one of the place's accounts (MESITA-7160). */
+    incomplete: z.boolean().optional().catch(undefined),
+  }),
   z.object({ state: z.literal("no_account") }),
   z.object({ state: z.literal("stripe_error") }),
 ]);

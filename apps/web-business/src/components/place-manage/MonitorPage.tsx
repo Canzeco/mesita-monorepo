@@ -90,16 +90,10 @@ export async function PayoutsPage({ placeId, period }: { placeId: string; period
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(placeId, "payouts")} />;
   // Open Stripe only with a connected account (the dashboard needs one).
   const stripe = payments.ok && payments.data.account.state !== "none";
-  // MESITA-4732: no Stripe account that can charge. With no account at all
-  // there are no payouts, so the empty frame; otherwise past payouts show.
-  const off = payments.ok ? monitorCapabilityOff("payouts", payments.data) : null;
-  if (off && !stripe) {
-    return (
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <CapabilityOff placeId={placeId} off={off} />
-      </div>
-    );
-  }
+  // MESITA-4732: no Stripe account that can charge. With no account at all the
+  // list says so itself, and the payouts of the ones before it still show
+  // (MESITA-7160).
+  const off = payments.ok && stripe ? monitorCapabilityOff("payouts", payments.data) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-6549: Export on every Monitor page; Payouts adds Open Stripe. */}

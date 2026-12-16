@@ -6,6 +6,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { STATUS_COLORS, ticketStatus, VISIT_CANCEL_REASONS, voucherRefundedLabel, type StatusColor, type TicketType } from "@/generated/shared/lib/ticket-catalog";
 
 import type { BusinessT } from "../access/words";
+import type { RowAccount } from "./row-account";
 
 export type { StatusColor };
 export type CurrencyTotal = { currency: string; cents: number };
@@ -110,6 +111,8 @@ export type MonitorRow = {
   currency: string;
   payload: Record<string, unknown>;
   links: MonitorLink[];
+  /** The Commerce account and the Stripe account it happened on (MESITA-7160). */
+  account?: RowAccount;
 };
 
 const TICKET_TYPE: Partial<Record<MonitorKind, TicketType>> = { visits: "visit", vouchers: "voucher", gifts: "gift" };

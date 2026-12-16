@@ -62,6 +62,8 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     filtered,
     fresh,
     timezone: first?.timezone ?? "America/Mexico_City",
+    /** MESITA-7160: how many Commerce accounts the place has had. */
+    accounts: first?.accounts,
     openRow: (row: MonitorRow) => setOpenId(row.id),
     close: () => {
       setOpenId(null);
