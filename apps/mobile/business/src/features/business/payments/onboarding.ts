@@ -1,4 +1,5 @@
 import type { CreditLineView } from "./credit";
+import type { Guarantor } from "./guarantor";
 
 // THE THREE ONBOARDING STEPS: a cited port of web-business lib/onboarding.ts
 // (MESITA-5683, MESITA-5865, MESITA-6353). Each step is null when the
@@ -46,17 +47,21 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
 }
 
 export const SETUP_STEPS = [
-  { n: 1, key: "stripe", title: "Create Stripe account" },
-  { n: 2, key: "credits", title: "Open your Credits account" },
-  { n: 3, key: "payments", title: "Turn on payments" },
+  { key: "stripe", title: "Create Stripe account" },
+  { key: "credits", title: "Open your Credits account" },
+  // MESITA-7125: shown only while the Credit Account's text asks for one.
+  { key: "guarantor", title: "Your guarantor signs" },
+  { key: "payments", title: "Turn on payments" },
 ] as const;
 export type StepKey = (typeof SETUP_STEPS)[number]["key"];
 export type Three = Record<StepKey, StepStatus>;
 
+const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
+
 /** The three steps from the server's facts (web OnboardingView, MESITA-6736):
  *  step 2 is the Credit Account and the credit line together, done when a
  *  line is approved; step 3 has nothing to do here. */
-export function threeSteps(steps: OnboardSteps): Three {
+export function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
   const credits: StepStatus =
     steps.line === "done"
       ? "done"
@@ -69,11 +74,14 @@ export function threeSteps(steps: OnboardSteps): Three {
           : steps.account === "open"
             ? "open"
             : steps.line;
-  return { stripe: steps.stripe, credits, payments: steps.complete ? "done" : "locked" };
+  return { stripe: steps.stripe, credits, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", payments: steps.complete ? "done" : "locked" };
 }
 
 /** The step that asks for something now, or null. */
 export function currentStep(three: Three): StepKey | null {
+  // While Mesita reviews, or before an Accept the server would refuse, the
+  // guarantor's signature is what is left to do (web OnboardingView).
+  if ((three.credits === "review" || three.credits === "accept") && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
   for (const s of SETUP_STEPS) {
     const status = three[s.key];
     if (status === "done") continue;

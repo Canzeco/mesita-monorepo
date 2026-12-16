@@ -7,10 +7,10 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 | Category | Who sends it | From where | Function |
 |---|---|---|---|
 | `place_closed` | a guest | **Report as closed**, a place's three dots ([Finding out a place closed](../closure/finding-out.md)) | `consumer-place-report` |
-| `credits_not_accepted` | a guest | one of their visits or vouchers, or a place; no screen sends it yet | `consumer-report-send` |
+| `credits_not_accepted` | a guest | **The place didn't take my credits**, under a closed visit or a paid voucher in Tickets (`/tickets/report`) | `consumer-report-send` |
 | `person_reported` | a guest | Report on a person in Social ([Block and report](../social/block-and-report.md)) | `consumer-person-report` |
 | `guest_reported_by_business` | an owner, editor or Mesita staff | **Report guest**, on one guest's card on Customers in Mesita Business, web and phone ([Monitor](../business-app/monitor.md)) | `business-guest-report` |
-| `feedback` | a guest | no screen sends it yet | `consumer-report-send` |
+| `feedback` | a guest | **Feedback** on Me (`/me/feedback`, [Me](../consumers/me.md)) | `consumer-report-send` |
 
 ## The table
 

@@ -5,6 +5,7 @@ import { callBusiness } from "@/lib/edge";
 import { readCatalog as readCreditCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
 import { commerceSchema, type CommerceAccount } from "./commerce";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
+import { guarantorSchema, type Guarantor } from "./guarantor";
 import { readLedger, type Ledger } from "./ledger";
 
 // PAYMENTS' READ AND ITS DOORS (web-business lib/business-api.ts:
@@ -92,6 +93,7 @@ const read = z.object({
   settings: settings.catch({}),
   currency: z.string().catch("MXN"),
   contract: contractSchema.nullish().catch(null),
+  guarantor: guarantorSchema,
   stock: z.object({ room_cents: z.number(), left: z.record(z.string(), z.number()).catch({}) }).nullish().catch(null),
   cash_due: z.array(cashRow).catch([]),
   cashback: pkg.nullish().catch(null),
@@ -100,7 +102,7 @@ const read = z.object({
   /** MESITA-6713/6726: Mesita's fee on each switch, the server's. */
   fee_rates: z.object({ bill_bps: z.number().min(0), voucher_bps: z.number().min(0), bid_bps: z.number().min(0) }).nullish().catch(null),
   vouchers_on_sale: z.boolean().optional().catch(undefined),
-  vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit", "new_owner"]).nullish().catch(undefined),
+  vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit", "new_owner", "guarantor"]).nullish().catch(undefined),
   credit_limit: creditLimit.nullish().catch(null),
   credit_lines: z.unknown().optional(),
   credit_line_catalog: z.unknown().optional(),
@@ -119,6 +121,8 @@ export type PlacePayments = {
   /** Signed at the current terms version. */
   signed: boolean;
   contract: LoyaltyCardsContract;
+  /** MESITA-7125: null while no guarantor is asked for. */
+  guarantor: Guarantor | null;
   stock: { room_cents: number; left: Record<string, number> } | null;
   cashDue: CashDue[];
   package: OffersPackage | null;
@@ -127,7 +131,7 @@ export type PlacePayments = {
   /** Mesita's fee per switch (MESITA-6726, the web's FeeRates); null from an older server. */
   feeRates: { bill_bps: number; voucher_bps: number; bid_bps: number } | null;
   onSale: boolean | undefined;
-  paused: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | null | undefined;
+  paused: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | "guarantor" | null | undefined;
   creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string; fee_bps: number | null } | null;
   /** The credit lines' states: whether one is live or pending. */
   lineStates: string[];
@@ -174,6 +178,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     currency: d.currency.toUpperCase(),
     signed: d.contract?.signed === true,
     contract: d.contract ?? { signed: false, signed_at: null, terms_version: null },
+    guarantor: d.guarantor ?? null,
     stock: d.stock ?? null,
     cashDue: d.cash_due,
     package: d.cashback ?? null,

@@ -6,9 +6,9 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 
 | State | What it means | Stored in `commerce_accounts.status` |
 | --- | --- | --- |
-| Setting up | Stripe, the signature or the first credit line is missing | `open` |
+| Setting up | Stripe, the signature, the guarantor once the text asks for one, or the first credit line is missing | `open` |
 | Active | It sells | `open` |
-| Paused | It sold before and cannot now: a Stripe problem, a new owner, or Mesita stopped its sales | `open` |
+| Paused | It sold before and cannot now: a Stripe problem, a new owner, a guarantor who has not signed yet, or Mesita stopped its sales | `open` |
 | Payment due | Terminated; the restaurant owes what its guests held | `payment_due` |
 | In collection | Terminated; it did not pay and staff took the case further | `in_collection` |
 | Clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |
@@ -20,10 +20,11 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 - **Settled can go back to Payment due,** only when the payment that settled it was refunded or disputed: a card can be disputed after the money was released. A dispute won brings it back.
 - **Designed, not built yet:** In collection, and Mesita paying each guest their refund (MESITA-7131).
 - While the debt is unpaid it follows the guests' credit: a card refund or a lost dispute lowers it, and at zero the account is Settled.
+- **The guarantor** is built and waits for the approved text: one person who signs the same Credit Account and answers with the company. Until that text is published no account needs one. Once its owner signs that text, no credit line is approved and no credit is sold until the guarantor signs. Another account, or a new owner, needs the signature again.
 - Setting up, Active and Paused are read from Stripe, the signature and the credit lines, and never stored.
 - An account that owes nothing when it ends is Settled at once.
 - A terminated account never opens again. The database refuses it.
 - Another account opens only when the last one is Settled, Google says the place is operating, the place is not closed, and a person at Mesita opens it with a note.
 - A new owner is not a new account: they confirm Stripe and sign the same one ([Place](place.md)).
 
-Docs: [Commerce accounts](../docs/credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../docs/credit-lines/terminate-a-commerce-account.md) · [Pay the debt](../docs/credit-lines/pay-the-debt.md) · [Credit lines](../docs/credit-lines/README.md) · [Stripe Connect](../docs/stripe-connect/README.md)
+Docs: [The guarantor](../docs/credit-lines/the-guarantor.md) · [Commerce accounts](../docs/credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../docs/credit-lines/terminate-a-commerce-account.md) · [Pay the debt](../docs/credit-lines/pay-the-debt.md) · [Credit lines](../docs/credit-lines/README.md) · [Stripe Connect](../docs/stripe-connect/README.md)

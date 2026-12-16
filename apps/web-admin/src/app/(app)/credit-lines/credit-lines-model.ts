@@ -92,6 +92,8 @@ export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" |
 export function approveBlock(l: AdminCreditLine): string | null {
   if (!l.stripe_charging) return "Stripe doesn't charge in this mode";
   if (l.place_currency !== l.currency) return `The place's currency is ${l.place_currency} now`;
+  // MESITA-7125: both sign before Mesita approves; the server refuses too.
+  if (l.guarantors?.some((g) => g.live && g.state === "invited")) return "The guarantor has not signed yet";
   return null;
 }
 

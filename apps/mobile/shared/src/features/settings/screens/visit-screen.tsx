@@ -153,6 +153,8 @@ export function VisitScreen({ id }: { id: string }) {
       onBack={onBack}
       onLine={placeId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}
       buttons={buttons}
+      // Never on an open bill: it can still be paid with them.
+      links={live ? [] : [{ label: t("me.feedback.creditsLink"), onPress: () => router.push({ pathname: "/tickets/report", params: { type: "visit", id: visit.id } }) }]}
     >
       {visit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={visit.state} big={empty ? t("tickets.visit.noBill") : m(wholeCents)} lines={lines.filter((line): line is string => !!line)} facts={facts} />

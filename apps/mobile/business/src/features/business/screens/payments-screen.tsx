@@ -29,6 +29,8 @@ import { when } from "../monitor/model";
 import { AccountRow } from "../payments/account-row";
 import { CommerceEnded, TerminateCommerce } from "../payments/commerce-end";
 import { CreditBox, CreditDecisionNotice } from "../payments/credit-box";
+import { guarantorSays } from "../payments/guarantor";
+import { GuarantorBox } from "../payments/guarantor-box";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
 import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "../payments/onboarding";
 import { SetupSteps } from "../payments/onboarding-view";
@@ -179,6 +181,7 @@ function Panel({
   const why = anyVoucherOn ? pausedWhy(data, saleRule) : null;
   const live = data.lineStates.includes("live");
   const pendingLine = data.lineStates.includes("pending");
+  const waiting = pendingLine || data.guarantor?.state === "invited";
   const limit = data.creditLimit;
   const payBill = payBillSwitch(settings);
   // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
@@ -310,10 +313,10 @@ function Panel({
   // request waits the page reads again once a minute; a live line reads the
   // frame again, whose onboarding state then draws the management view.
   useEffect(() => {
-    if (!onboardingView || !pendingLine) return;
+    if (!onboardingView || !waiting) return;
     const timer = setInterval(() => void refetch(), 60_000);
     return () => clearInterval(timer);
-  }, [onboardingView, pendingLine, refetch]);
+  }, [onboardingView, waiting, refetch]);
   useEffect(() => {
     if (onboardingView && live) void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
   }, [onboardingView, live, client, guestId, placeId]);
@@ -442,6 +445,8 @@ function Panel({
         <>
           {t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })} {step(t("offers.pausedLimitLink"), "credit")}.
         </>
+      ) : why === "guarantor" ? (
+        step(t("guarantor.paused"), "credit")
       ) : why === "paused" ? (
         t("offers.pausedMesita")
       ) : (
@@ -454,7 +459,7 @@ function Panel({
 
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
-    const three = threeSteps(steps);
+    const three = threeSteps(steps, data.guarantor);
     const current = currentStep(three);
     const toAccept = data.lines.find((l) => l.state === "to_accept") ?? null;
     // A signature or a request moves the frame's onboarding state too.
@@ -491,6 +496,7 @@ function Panel({
                     : !data.contract.signed && data.lines.some((l) => l.state === "pending" || l.state === "to_accept")
                       ? t(data.contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
                       : t("onboard.v5.creditsOpen"),
+      guarantor: data.guarantor ? guarantorSays(data.guarantor, t, lng) : "",
       payments: t("onboard.v5.payOn"),
     };
     return (
@@ -505,7 +511,8 @@ function Panel({
           </View>
         ) : null}
         <SetupSteps
-          title={t("offers.setupTitle")}
+          title={t(data.guarantor ? "guarantor.setupTitle" : "offers.setupTitle")}
+          guarantor={data.guarantor !== null}
           three={three}
           current={current}
           say={say}
@@ -517,6 +524,7 @@ function Panel({
               </>
             ),
             credits: <CreditBox input={creditInput} setup={three.credits} refetch={reread} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} />,
+            guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
           }}
         />
         {errorBox}
@@ -562,7 +570,7 @@ function Panel({
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
           </AccountRow>
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} />
+            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} guarantor={data.guarantor ? <GuarantorBox setup={false} placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null} />
           </View>
           <FreeRow>
             <Text role="voucherNote" tone="muted">

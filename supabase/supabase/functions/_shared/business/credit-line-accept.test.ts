@@ -149,3 +149,8 @@ Deno.test("accept body: line_id uuid, optional fx_date and terms_version", () =>
   assertEquals("code" in parseCreditLineAccept({ line_id: "x" }), true);
   assertEquals("code" in parseCreditLineAccept({ line_id: LINE, fx_date: "11/12/2026" }), true);
 });
+
+Deno.test("accept: the database's needs_guarantor reaches the owner as its own code (MESITA-7125)", async () => {
+  const r = await acceptCreditLine(deps({ write: () => Promise.resolve({ ok: false, code: "needs_guarantor" }) }), ask);
+  assertEquals(r.ok ? "ok" : r.code, "needs_guarantor");
+});

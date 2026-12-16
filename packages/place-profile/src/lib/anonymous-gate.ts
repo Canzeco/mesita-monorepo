@@ -38,6 +38,7 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-premier-ad-record",
   "consumer-vouchers-list",
   "consumer-gift-preview-get",
+  "consumer-guarantor-link-get",
   "consumer-pay-place-name-get",
   "consumer-activity-list",
   // MESITA-5060: a friend opening a share link usually has no account.

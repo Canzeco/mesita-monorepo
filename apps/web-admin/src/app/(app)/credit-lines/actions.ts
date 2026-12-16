@@ -58,6 +58,30 @@ export type AdminCreditLine = {
    *  is not open is history. Absent from a server older than this read. */
   commerce_account_number?: number;
   commerce_account_status?: CommerceAccountStatus;
+  /** MESITA-7125: the guarantors asked on that account, the live one first;
+   *  empty until a Credit Account text asks for one. Absent from a server
+   *  older than this read. */
+  guarantors?: GuarantorEvidence[];
+};
+
+/** MESITA-7125: a guarantor's link and, once signed, what proves who signed
+ *  (internal.commerce_guarantors_evidence). `live`: the owner's signature
+ *  beside it still stands. */
+export type GuarantorEvidence = {
+  id: string;
+  state: "invited" | "signed";
+  live: boolean;
+  invited_at: string;
+  invited_by_name: string | null;
+  consumer_id: string | null;
+  legal_name: string | null;
+  phone: string | null;
+  email: string | null;
+  terms_version: string | null;
+  text_sha256: string | null;
+  signed_at: string | null;
+  ip: string | null;
+  user_agent: string | null;
 };
 
 /** MESITA-7123: a place's Commerce account, as stored. */

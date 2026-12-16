@@ -43,7 +43,7 @@ consumer/src/app/
       _layout.tsx             Me's stack
       index.tsx               Me; Reservations is a tile (MESITA-6716)
       profile plan instagram phone notifications reservations saved settings partners
-      contact integrations share delete
+      contact integrations share delete guarantor
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)

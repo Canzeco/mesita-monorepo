@@ -8,6 +8,8 @@ Admin › Places › Credit Lines (`/credit-lines`, read by `admin-credit-lines-
 
 A row's **Details** opens the place's earlier lines: each line's size ("—" for a granted or carried-over line, which has no US-dollar size), its amount in the place's currency, and what it holds now (`place_credit_line_chain`). When the place owes credit that no live line holds (an ended line's balance), one more row reads "Held by no live line" with `unlined_cents`. Used plus that row equals the place's outstanding.
 
+**Guarantor**, in the same Details, appears once a text has asked for one: Signed or Waiting, and for a signature the legal name, verified phone, email, account, version, text hash, time, IP and device. One whose owner's signature no longer stands reads Former.
+
 The page's **All places** tab is where staff close and reopen a place ([Closure](../closure/README.md)), and where they open another Commerce account for a place whose last one is Settled ([Commerce accounts](commerce-accounts.md#opening-another-account)).
 
 ## The actions
@@ -20,7 +22,7 @@ The page's **All places** tab is where staff close and reopen a place ([Closure]
 
 `admin-credit-line-grant` writes an approved line of any amount in the place's own currency: `fx_source manual`, no US-dollar size, no rate, note required. A granted line is Mesita's own and is accepted when it is granted (the insert trigger `place_credit_lines_born_accepted`), so it is live at once. It copies the fee terms of the place's newest signed line and never moves the place's fee. It is the manual path for anything the catalog does not cover.
 
-Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
+Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `needs_guarantor` (the Credit Account asks for a guarantor who has not signed), `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
 
 ## How staff decide
 
@@ -31,7 +33,9 @@ By hand, a few minutes a request, from what the page already shows. The limit it
 - **US$100,000.** The same as US$10,000, on the US$10,000 line's record: months of guests buying and spending there with nothing refused at the table, and a call with the owner about what the line is for.
 - **Reject or wait** for a new place asking for US$10,000 at once, near-zero sales on the first line, or an owner who does not answer.
 
-Not used: financial statements, credit-bureau checks, deposits, personal guarantees.
+Not used: financial statements, credit-bureau checks, deposits.
+
+A personal guarantee is part of the plan, not of the decision: once the Credit Account text asks for a [guarantor](the-guarantor.md), no line is approved or granted until that person signs, and staff judge the request as above. The text in force asks for none.
 
 ## The notice in the console
 

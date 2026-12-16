@@ -1,0 +1,69 @@
+# The guarantor
+
+A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Credit Account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Credit Account text in force does not require it, and everything below is built and waiting for the text the lawyer approves ([the draft](../credits/draft-credit-account.md), MESITA-3274).
+
+## The text decides
+
+The requirement travels with the text. Each row of `credit_account_terms` has `requires_guarantor`, false for every row so far. A place whose owner signed a text with it false behaves as if guarantors did not exist. Under a text with it true, one guarantor signs beside the owner.
+
+## What waits for the signature
+
+While the guarantor has not signed, the database refuses, whoever asks:
+
+- approving a request or granting a line (Admin), and accepting an approved one (the owner): `needs_guarantor`, 409;
+- any line going live (trigger `place_credit_lines_need_guarantor`);
+- selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-credit-account.md#a-new-owner)). Credit guests already hold works.
+
+A request can be sent before the guarantor signs, so both can go on at once.
+
+## The owner's side
+
+Commerce, on the web and in Mesita Business on the phone, shows one more step while the live text requires it: **Your guarantor signs**, after Open your Credits account. Once the place is onboarded, the same thing is a row of the Accounts box.
+
+| State | What it shows |
+| --- | --- |
+| Not asked | Who a guarantor is, and **Share link** |
+| Waiting | "Waiting for their signature", when the link was made, and **New link** |
+| Signed | Their legal name and the date |
+
+Only the owner makes the link (`business-guarantor-link-create`); an editor and Mesita staff cannot. The owner sends it themselves: Mesita messages nobody. The link is shown once, when it is made. **New link** makes another and the old one stops at once. It has no other expiry.
+
+The owner may be their own guarantor: they then sign twice, once for the company and once as a person. Whether that is worth anything is the lawyer's question 29.
+
+## The guarantor's side
+
+The link is `mesita.ai/guarantor/<key>`, 43 characters. It is a secret: the database keeps only its SHA-256.
+
+1. **On the web** they read who asks, for which place, what signing means and the whole text. Nothing is signed there. One button gets the app; "Have the app? Open it there" opens the same link in it.
+2. **In the Mesita app** (`/me/guarantor`) they sign in with their phone's code, read the same page, type their full legal name and, if they want, an email, and press **Agree and sign**.
+
+The phone must be proved by a code. An account that came in with Google or Apple and has no verified phone is sent to add one (`needs_phone`). After signing, the link keeps opening their copy of the text, with the date, and never says who signed.
+
+`consumer-guarantor-link-get` reads the link and `consumer-guarantor-sign` signs. A dead or replaced link is `gone`, 404. Another person on a used link gets `already_signed`. A text that changed since the page was read is `terms_changed`: they read the new one first. A repeat by the same person answers the same signature.
+
+## What is kept
+
+`commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**; whether more is needed is question 28.
+
+Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list for the case of an account that does not pay (MESITA-7130).
+
+## When it is needed again
+
+The signature belongs to one owner's signature, in one Commerce account, under one text. So a guarantor signs again when:
+
+- **the place opens another Commerce account;**
+- **a new owner signs.** They bring their own guarantor; the former one's signature stays as record (question 31);
+- **a new text is signed** and requires one.
+
+If a guarantor closes their Mesita account, the signature stays, like the owner's. Nothing lets a guarantor withdraw (question 32).
+
+## Publishing the text
+
+One reviewed migration inserts the approved text in `credit_account_terms` with `requires_guarantor` true. Nothing else changes. From then on:
+
+- a place signed at the older text keeps selling on its live lines, and a new request asks its owner to sign the new text;
+- once its owner signs the new text, the guarantor is required, and **its sales pause until they sign**. Tell owners first.
+
+## Paying the debt
+
+The payment itself is ready for a guarantor ([Pay the debt](pay-the-debt.md#for-the-guarantor)). The page and the door where they press Pay are not built.

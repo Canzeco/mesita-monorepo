@@ -13,10 +13,11 @@ import { json } from "./http.ts";
 
 /** open        the test guest is like anyone
  *  buy · pay · credit   refused at the door
+ *  sign        refused: it is no one, so it signs nothing
  *  account     refused: a deleted account would sign in again unflagged
  *  reserve     the handler asks refuseOutsideTestPlace
  *  uncounted   the handler writes nothing a place or another guest sees */
-export type TestGuestRule = "open" | "buy" | "pay" | "credit" | "account" | "reserve" | "uncounted";
+export type TestGuestRule = "open" | "buy" | "pay" | "credit" | "sign" | "account" | "reserve" | "uncounted";
 
 export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-card-add": "buy",
@@ -37,6 +38,9 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-bid-cancel": "open",
   "consumer-bids-list": "open",
   "consumer-gift-claim": "credit",
+  // MESITA-7125: the test guest is nobody's guarantor; reading a link is harmless.
+  "consumer-guarantor-link-get": "open",
+  "consumer-guarantor-sign": "sign",
   "consumer-instagram-claim": "open",
   "consumer-reservation-confirm": "reserve",
   // MESITA-5180: a paid place add (platform Checkout); the test guest pays
@@ -132,6 +136,7 @@ const REFUSALS: Partial<Record<TestGuestRule, string>> = {
   buy: "This is a test account. It can't buy.",
   pay: "This is a test account. It can't pay.",
   credit: "This is a test account. It can't send or receive credit.",
+  sign: "This is a test account. It can't sign.",
   account: "This is a test account. It can't be deleted.",
 };
 

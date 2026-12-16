@@ -18,7 +18,9 @@
 // rate is rate_changed with the new amount so the owner reads it before the
 // click. Pure over its deps, so every guard is tested without a database
 // (credit-line-accept.test.ts). The write is place_credit_line_accept, under
-// the row lock, which re-checks the state, the currency and Stripe.
+// the row lock, which re-checks the state, the currency and Stripe, and refuses
+// needs_guarantor when the Credit Account asks for one who has not signed
+// (MESITA-7125).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -38,6 +40,7 @@ import {
   type CreditLineErrorCode,
   creditLineError,
   type CreditLineRow,
+  NEEDS_GUARANTOR,
 } from "./credit-lines.ts";
 import type { CreditLineAccept } from "./credit-lines-parse.ts";
 import { lineState, lineViews } from "./credit-lines-views.ts";
@@ -116,6 +119,7 @@ export async function acceptCreditLine(deps: AcceptDeps, req: CreditLineAccept):
     if (written.code === "not_approved") return fail("not_approved", NOT_APPROVED, written.status ? { status: written.status } : undefined);
     if (written.code === "currency_mismatch") return fail("currency_mismatch", "Your place's currency is no longer this line's");
     if (written.code === "stripe_not_charging") return fail("stripe_not_charging", "Connect Stripe first");
+    if (written.code === "needs_guarantor") return fail("needs_guarantor", NEEDS_GUARANTOR);
     if (written.code === "commerce_account_terminated") return fail("commerce_account_terminated", COMMERCE_ACCOUNT_TERMINATED);
     if (written.code === "not_found") return fail("not_found", "No such credit line");
     throw new Error(`place_credit_line_accept: ${written.code}`);

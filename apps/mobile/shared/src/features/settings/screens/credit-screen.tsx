@@ -40,9 +40,14 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
     refunded: buy(t("tickets.look.buyAgain")),
     line: [...payBill, ...gift],
   }[kind];
+  const { purchaseId } = credit;
+  const links =
+    purchaseId && kind === "ready"
+      ? [{ label: t("me.feedback.creditsLink"), onPress: () => router.push({ pathname: "/tickets/report", params: { type: "voucher", id: purchaseId } }) }]
+      : [];
   const legal = credit.legal ? checkoutLines(credit.legal.copy, locale) : null;
   return (
-    <TicketPage title={credit.title} line={credit.place} onBack={onBack} buttons={buttons} onLine={credit.placeLinkId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}>
+    <TicketPage title={credit.title} line={credit.place} onBack={onBack} buttons={buttons} links={links} onLine={credit.placeLinkId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}>
       {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={credit.facts} />
       <Happened title={t("tickets.look.happened")} events={credit.events} />

@@ -83,6 +83,8 @@ const GUEST_ROOTS = new Set([
   "g",
   // A Referrals link (MESITA-6283): the app opens Add a place with the code.
   "r",
+  // A guarantor's link (MESITA-7125): the app signs it.
+  "guarantor",
   "place",
   "pay",
   "wallet",
@@ -102,7 +104,8 @@ const GUEST_ROOTS = new Set([
 // `search` (the proxy sends both to `/`, Discover), `place` (/place/<id> is
 // the place's own page; a bare /place is this site's 404). `g` stays: the
 // gift's page still offers its mesita://g/<token> to a phone that has the
-// app; so does `r`, a Referrals link's page, its mesita://r/<CODE>.
+// app; so does `r`, a Referrals link's page, its mesita://r/<CODE>, and
+// `guarantor` its mesita://guarantor/<key>.
 // Each other root leaves in the issue that builds its page.
 const GUEST_WEB_ROOTS = new Set(["sign", "home", "place", "search"]);
 

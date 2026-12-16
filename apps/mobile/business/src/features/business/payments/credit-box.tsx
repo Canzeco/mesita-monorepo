@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -75,7 +75,7 @@ const CURRENCY_NAME: Record<string, string> = {
   JPY: "Japanese yen",
 };
 const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch", "needs_guarantor"]);
 
 /** Signed at an older terms version: a new one to sign. */
 export const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
@@ -89,6 +89,7 @@ export function CreditBox({
   t,
   lng,
   setup = null,
+  guarantor = null,
 }: {
   input: CreditInput;
   /** Reads the page again; false when the read failed. */
@@ -101,6 +102,8 @@ export function CreditBox({
   /** Setup's step 2 (web OnboardingView): its state, and only its one button
    *  and sheets; null draws the Accounts card's rows. */
   setup?: StepStatus | null;
+  /** The Guarantor row, between the Credit Account and the credit line. */
+  guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
   const [openedAt] = useState(() => Date.now());
@@ -288,6 +291,8 @@ export function CreditBox({
           </Text>
         ) : null}
       </AccountRow>
+
+      {guarantor}
 
       <AccountRow
         label="Credit line"
