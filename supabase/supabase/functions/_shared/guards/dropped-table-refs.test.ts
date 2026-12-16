@@ -133,6 +133,7 @@ const DROPPED_TABLES = [
   "place_visit_codes",
   "place_visits",
   "place_waiter_codes", // MESITA-6306: waiter codes are gone
+  "place_waiter_phones", // MESITA-7119: any phone that scans the QR takes the payment
   "place_waiters",
   "plans",
   "playground_reservations",
