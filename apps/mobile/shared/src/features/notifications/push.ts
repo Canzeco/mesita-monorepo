@@ -201,7 +201,7 @@ export function tappedPushPath(data: unknown): string {
     return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
   }
   if ((d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
-    return `/me/bid?id=${d.bid_id}`;
+    return `/tickets/bid?id=${d.bid_id}`;
   }
   return "/me/notifications";
 }

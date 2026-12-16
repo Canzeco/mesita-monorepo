@@ -25,7 +25,7 @@ The title is the place's name where there is one; an expiry has none. When the b
 
 **The switch.** The console's `bid_guest` turns them all off, the won bid's credit push included ([Admin notifications](../admins/money-and-notifications.md)); it is on by default. The rows show in Me › Notifications either way.
 
-**A tap.** The push's `data` is `{ kind: "bid_ended", bid_id }`, or the credit's `{ kind: "credit_arrived", place_name, bid_id }`: never an amount. On the phone `tappedPushPath` opens the bid's ticket, `/me/bid?id=<bid>`, and so does the row in Me › Notifications.
+**A tap.** The push's `data` is `{ kind: "bid_ended", bid_id }`, or the credit's `{ kind: "credit_arrived", place_name, bid_id }`: never an amount. On the phone `tappedPushPath` opens the bid's ticket, `/tickets/bid?id=<bid>`, and so does the row in Me › Notifications.
 
 ## The team: a bid while it is live
 

@@ -93,10 +93,10 @@ Where a route's feature is not obvious:
 
 | Route | Feature |
 | --- | --- |
-| `(tabs)/pay/*`, `wallet/place/[id]/buy`, `me/bid` | `pay` |
+| `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
-| `(tabs)/me/tickets` | `settings`, reading `wallet` and `pay` through their index |
+| `tickets` | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |
 | `(tabs)/me` | `settings`' Me screen |
 | `me/profile`, `onboarding` | `identity` |

@@ -32,7 +32,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Suspended | The suspended gate | `suspended` |
 | Signed out | The open gate with no session | `sign-in` |
 | Onboarding | A session that owes its profile | `onboarding` |
-| Member | An account past onboarding | `(tabs)`, `categories`, `location`, `place`, `reserve`, `reservations`, `social`, `wallet` |
+| Member | An account past onboarding | `(tabs)`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `social`, `tickets`, `wallet` |
 
 ```ts
 <Stack>

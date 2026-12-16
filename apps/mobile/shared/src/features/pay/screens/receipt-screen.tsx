@@ -19,7 +19,7 @@ import { colors, radius, space } from "@/theme";
 import { getReceipt } from "../api";
 import { notOnAccount, partRefund, proofPhase, proofWatches } from "../proof";
 
-// A PAID BILL'S PROOF, /pay/receipt?id=<paymentId> (the web's
+// A PAID BILL'S PROOF, /tickets/receipt?id=<paymentId> (the web's
 // PayReceiptScreen + ProofView, MESITA-3459): the total and the tip under
 // it, the place and its seal, "Paid · HH:mm" turning "Seen · HH:mm" when
 // staff scan, a live clock, the ticket, and the QR staff scan last. While
