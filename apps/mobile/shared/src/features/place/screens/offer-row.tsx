@@ -30,16 +30,19 @@ export function OfferRow({
   onOffers,
   onCredits,
   onBid,
+  onPayBill,
 }: {
   place: PlaceDetail;
   /** The first money read is out: Offers says "…" and does nothing. */
   loading: boolean;
-  table: { when: string; confirmed: boolean } | null;
+  table: { when: string; confirmed: boolean; label: string } | null;
   onReserve: () => void;
   onOffers: () => void;
   onCredits: () => void;
   /** Bid Credits (MESITA-6566): the Bid screen. */
   onBid: () => void;
+  /** Pay Bill (MESITA-7157), where the place takes it; null draws none. */
+  onPayBill: (() => void) | null;
 }) {
   const t = useT();
   const pt = usePlaceT();
@@ -72,10 +75,6 @@ export function OfferRow({
   const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
   const creditsBonus = credits?.bonus ? pt(credits.bonus.key, credits.bonus.values) : null;
-  const tableParts = table ? table.when.split(" · ") : [];
-  const tableSlide: OfferSlide | null = table
-    ? { key: "table", lead: tableParts[0]?.split(" ")[0] ?? "", pill: tableParts[1] ?? tableParts[0] ?? "", pillShort: tableParts[1] ?? tableParts[0] ?? "", short: "", spoken: "", section: null, tone: "" }
-    : null;
 
   return (
     <View style={styles.rows}>
@@ -98,19 +97,21 @@ export function OfferRow({
       ) : null}
       {/* RESERVE · BUY CREDITS · BID CREDITS (MESITA-6566, the web's
           MesitaActions since MESITA-6565): solid buttons, equal parts of the
-          row. Reserve only where the place takes bookings (or a table here:
-          Booking/Booked and the time); Buy Credits only while vouchers sell;
+          row. Reserve only where the place takes bookings; with a live table
+          here it says the table's state in one word and opens its ticket
+          (Pato, MESITA-7157); Buy Credits only while vouchers sell;
           Bid Credits only where the place read's `bids` is true (the `bids`
           flag on and the place taking bids, MESITA-6568), to the Bid screen.
-          With none of the three there is no row. */}
-      {reserveLive || offersLive || bidLive ? (
+          Pay Bill only where the place takes bills (MESITA-7157). With none of
+          the four there is no row. */}
+      {reserveLive || offersLive || bidLive || onPayBill ? (
       <View style={styles.split}>
         {reserveLive ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
               table
-                ? t("place.spoken.yourTable", { state: table.confirmed ? "Booked" : "Booking", when: table.when })
+                ? t("place.spoken.yourTable", { state: table.label, when: table.when })
                 : times.length > 0
                   ? t("place.spoken.reserveFrom", { count: times.length, day: times[0].lead, time: times[0].pill })
                   : t("place.spoken.reserve")
@@ -120,7 +121,7 @@ export function OfferRow({
           >
             <Icon strokeWidth={2.25} name={table?.confirmed ? "check" : "calendar-check"} size={18} color={colors.onInk} />
             <Text role="button" tone="onInk" numberOfLines={1}>
-              {table ? `${table.confirmed ? "Booked" : "Booking"} ${tableSlide?.pill ?? ""}`.trim() : "Reserve"}
+              {table ? table.label : "Reserve"}
             </Text>
           </Pressable>
         ) : null}
@@ -133,6 +134,12 @@ export function OfferRow({
           >
             <Icon strokeWidth={2.25} name="tag" size={18} color={colors.onPrepay} />
             <Text role="button" style={{ color: colors.onPrepay }} numberOfLines={1}>Buy Credits</Text>
+          </Pressable>
+        ) : null}
+        {onPayBill ? (
+          <Pressable accessibilityRole="button" onPress={onPayBill} style={({ pressed }) => [styles.button, styles.payButton, pressed && pressedSoft]}>
+            <Icon strokeWidth={2.25} name="qr" size={18} color={colors.onPayBill} />
+            <Text role="button" tone="onPayBill" numberOfLines={1}>{t("pay.payBill")}</Text>
           </Pressable>
         ) : null}
         {bidLive ? (
@@ -161,6 +168,7 @@ const styles = StyleSheet.create({
   button: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: tileHeight, borderRadius: radius.lg, paddingHorizontal: space.xs },
   reserveButton: { backgroundColor: colors.reserve },
   buyButton: { backgroundColor: colors.prepay },
+  payButton: { backgroundColor: colors.payBill },
   bidButton: { backgroundColor: colors.bid },
   // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
   creditsRow: { backgroundColor: colors.credits, alignItems: "center", paddingHorizontal: space.md, gap: space.md },

@@ -189,6 +189,8 @@
       "noMatch": "Nenhum lugar corresponde a “{{query}}”",
       "notOn": "Fora do",
       "notSold": "Não é vendido aqui",
+      "tip": "Compre créditos antes de pagar a conta para ganhar um bônus.",
+      "tipWord": "Dica:",
       "nearYou": "Perto de você",
       "credits": "{{amount}} em créditos"
     },
@@ -1518,8 +1520,8 @@
       "unfavorite": "Remover {{place}} dos favoritos",
       "reserveAt": "Reservar em {{place}}",
       "wordsAt": "{{words}} em {{place}}",
-      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la.",
-      "tableAt": "{{label}} em {{place}}, {{when}}. Altere ou cancele.",
+      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre o ticket dela.",
+      "tableAt": "{{label}} em {{place}}, {{when}}. Abre o ticket dela.",
       "directions": "Como chegar no Google Maps",
       "reserveFrom_one": "Reservar uma mesa: {{count}} horário, a partir de {{day}} {{time}}",
       "reserveFrom_other": "Reservar uma mesa: {{count}} horários, a partir de {{day}} {{time}}"

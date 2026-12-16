@@ -4,7 +4,7 @@ export { CALENDARS_KEY, loadCalendars, ROWS, subscribeUrl, synced } from "./cale
 export type { Feed, Kind } from "./calendar";
 export { useReservationsLive } from "./live";
 export { changeWaits, offerWaits } from "./notes";
-export { RESERVATIONS_PAGE, useLiveTables, useReservationHalf } from "./queries";
+export { reserveHref, RESERVATIONS_PAGE, useLiveTables, useReservationHalf } from "./queries";
 export type { LiveTable } from "./queries";
 export { isOver, reservationStatus } from "./status";
 export { useNow } from "./use-now";
