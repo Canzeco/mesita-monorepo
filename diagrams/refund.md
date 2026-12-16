@@ -2,7 +2,7 @@
 
 When a place's Commerce account ends, the credit its guests hold there locks. The place owes it to Mesita, and Mesita pays it on to each guest: one **Refund** per guest per ended account. It is not a refund of the sale.
 
-**Diagram:** [refund.mmd](refund.mmd). From the locked card to the money in the guest's bank account. The ticket is built. Nothing is paid while the flag `global_payouts` is off, and staff's Pay button is not built yet.
+**Diagram:** [refund.mmd](refund.mmd). From the locked card to the money in the guest's bank account. The ticket is built. Staff pay in Admin › Payouts › Refunds. Nothing is paid while the flag `global_payouts` is off.
 
 | The guest reads | What it means |
 | --- | --- |
@@ -20,4 +20,4 @@ When a place's Commerce account ends, the credit its guests hold there locks. Th
 - While bank payouts are closed nobody is asked for a bank account: the ticket reads Processing and says Mesita keeps the money.
 - The locked credit is never spendable, in any state, nor under the place's next account.
 
-Docs: [The Refund ticket](../docs/tickets/refund.md) · [Commerce account](commerce-account.md) · [Paying people in their bank](../docs/disputes-and-refunds/paying-people.md)
+Docs: [The Refund ticket](../docs/tickets/refund.md) · [Commerce account](commerce-account.md) · [Payouts in Admin](../docs/admins/payouts.md) · [Paying people in their bank](../docs/disputes-and-refunds/paying-people.md)

@@ -23,7 +23,7 @@ export { Spinner, Skeleton, PageSkeleton, EmptyState } from "./states";
 export { ConfirmDialog } from "./dialog";
 export { FaqCard, type Faq } from "./faq";
 export { SaveBar } from "./save";
-export { Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
+export { Checkbox, Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
 export {
   FOCUS_RING_CLASS,
   FOCUS_RING_ON_DARK_CLASS,

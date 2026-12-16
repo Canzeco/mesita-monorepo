@@ -75,6 +75,36 @@ export function SwitchRow({
   );
 }
 
+/** Picks one row of a list. The box is 16px; its label is the 44px hit area. */
+export function Checkbox({
+  checked,
+  onCheckedChange,
+  disabled = false,
+  label,
+  className,
+}: {
+  checked: boolean;
+  onCheckedChange: (next: boolean) => void;
+  disabled?: boolean;
+  /** Accessible name; the box has no visible text of its own. */
+  label: string;
+  /** Layout only (margin). */
+  className?: string;
+}) {
+  return (
+    <label className={cn("inline-flex h-4 w-4 shrink-0 align-middle", TOUCH_TARGET_CLASS, disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer", className)}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-label={label}
+        onChange={(e) => onCheckedChange(e.target.checked)}
+        className={cn("accent-foreground h-4 w-4 cursor-[inherit] rounded", FOCUS_RING_CLASS)}
+      />
+    </label>
+  );
+}
+
 /** One stop in a row of mutually exclusive choices; `aria-pressed` marks the pick. */
 export function ChoicePill({
   active,

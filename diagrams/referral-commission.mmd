@@ -14,7 +14,8 @@ stateDiagram-v2
   on_its_way --> paid: the payout reaches the bank
   on_its_way --> problem: Stripe refuses it
   paid --> needs_bank: the bank sends it back
-  problem --> ready: staff fix it and the payout is canceled
+  problem --> ready: staff cancel the failed payout in Admin
+  problem --> on_its_way: staff try again
   clearing --> on_hold: the buyer disputes the charge
   needs_bank --> on_hold: the buyer disputes the charge
   ready --> on_hold: the buyer disputes the charge

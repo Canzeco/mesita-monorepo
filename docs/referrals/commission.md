@@ -73,9 +73,9 @@ A coded purchase gets its row once, and the amount always comes from Stripe, nev
 
 ## The payout
 
-All of one person's payable commissions in one currency and one Stripe mode go in **one payout**. `payCommissions` in `commission-payout.ts` is the one function a press of Pay calls; the Admin button is not built.
+All of one person's payable commissions in one currency and one Stripe mode go in **one payout**. `payCommissions` in `commission-payout.ts` is the one function a press of Pay calls, in Admin › [Payouts](../admins/payouts.md).
 
-- **The amount is counted from the rows, never taken from a screen.** The commissions are read again at Stripe, then the SQL function `referral_ledger` says which commissions the payout pays and how much it sends, and `referral_payout_open` counts once more while it holds the rows. When the caller counted something else it answers `changed`, and the press counts again, up to three times.
+- **The amount is counted from the rows, never taken from a screen.** The commissions are read again at Stripe, then the SQL function `referral_ledger` says which commissions the payout pays and how much it sends, and `referral_payout_open` counts once more while it holds the rows. When the caller counted something else it answers `changed`, and the press counts again, up to three times. An amount that is not the one staff confirmed (`expected_cents`) sends nothing: `changed`, with the new amount.
 - **What is owed back comes off first** ([Taking a commission back](taking-a-commission-back.md)). When it takes everything, the press answers `nothing_ready`.
 - **One press, one payout.** The person's `payees` row is the lock. The same press again answers the same payout; a press for commissions a payout already holds answers that payout. `referral_payout_open` links the commissions to the payout in the same transaction that opens it.
 - **Returned or failed.** A payout the bank sent back, or one Stripe refused, is canceled first, and its commissions go in the next payout.
