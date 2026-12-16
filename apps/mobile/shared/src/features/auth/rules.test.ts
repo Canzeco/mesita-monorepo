@@ -155,7 +155,7 @@ describe("links", () => {
     ["https://mesita.ai/wallet?gift=abc_1", "/pay/gift/abc_1"],
     ["https://mesita.ai/wallet/buy", "/pay?tab=prepay"],
     ["https://mesita.ai/wallet/methods", "/pay/methods"],
-    ["https://mesita.ai/wallet/cards/new", "/pay/add-card"],
+    ["https://mesita.ai/wallet/cards/new", "/add-card"],
     ["https://mesita.ai/wallet/cards/card_1", "/pay/saved-card?id=card_1"],
     ["https://mesita.ai/wallet/balance/1", "/pay"],
     ["https://mesita.ai/wallet/gift", "/pay"],

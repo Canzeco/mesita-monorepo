@@ -5,15 +5,15 @@ import { AddCardScreen } from "@/features/settings/screens/add-card-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** Add card over a bid (MESITA-6763) or a bill (MESITA-6785): Me's own Add
- *  card screen, in Pay's stack, so Back and a saved card return there. Me's
- *  copy is in another tab, and Back from another tab goes Home. Opened from a
- *  bill, the new card is the one that bill uses. */
+/** Add card (MESITA-7181): Stripe's card sheet over the page that asked, Payment
+ *  methods, a bid, a bill or Buy Credits, which stays in view behind it. Opened
+ *  from a bill, the new card is the one that bill uses (MESITA-6785). */
 export default function Route() {
   const router = useRouter();
   const { billId } = useLocalSearchParams<{ billId?: string }>();
   return (
     <AddCardScreen
+      onClose={() => router.back()}
       onSaved={(cardId) => {
         if (billId) addedCards.put(billId, cardId);
         router.back();

@@ -325,7 +325,7 @@ export function setPayMethod(payMethod: PayMethod): Promise<void> {
 }
 
 /** A SetupIntent for one new card (the web's apiStartCardSetup, MESITA-4065):
- *  the add-card screen confirms it with Stripe's native CardField. Refusals
+ *  the add-card screen confirms it in Stripe's card sheet. Refusals
  *  arrive as EdgeError with a code from CARD_REFUSAL (too_many, setup_failed,
  *  payments_unavailable, update_app). */
 export function startCardSetup(): Promise<{ clientSecret: string; publishableKey: string; testMode: boolean }> {

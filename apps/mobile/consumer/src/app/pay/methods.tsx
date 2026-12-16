@@ -6,5 +6,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  return <CardScreen onAddCard={() => router.push("/pay/add-card")} />;
+  return <CardScreen onAddCard={() => router.push("/add-card")} />;
 }
