@@ -11,7 +11,7 @@ The guards live in one file, `consumer/src/app/_layout.tsx`. It reads `gate`, `s
 | Starting | Fonts, the stored session and the persisted reads still loading from the device. Nothing here waits for the network | The splash; the navigator is not rendered |
 | Update required | Any call answered `update_app` ([Surviving a backend that changes daily](surviving-backend-changes.md)) | Only `update` |
 | Suspended | Any call answered 403 `suspended` (the backend's `refuseSuspended`) | Only `suspended` |
-| Onboarding | A profile read that succeeded and lacks first name, last name, sex or year of birth, or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
+| Onboarding | A profile read that succeeded and lacks a first name, sex or year of birth (a last name is not required), or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
 | Open | Everything else, including a signed-in guest whose profile could not be read | Signed out: only `sign-in`. A member: the app |
 
 When two gates apply, the higher row wins. Each gate has one way out. Update required ends when an update is applied. Suspended ends on sign-out or account deletion, both on that screen (a suspended guest can still call `consumer-profile-get` and `consumer-account-delete`). Onboarding ends when the profile saves, or by Sign out on that screen, so a guest who typed the wrong number is not trapped.
@@ -32,7 +32,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Suspended | The suspended gate | `suspended` |
 | Signed out | The open gate with no session | `sign-in` |
 | Onboarding | A session that owes its profile | `onboarding` |
-| Member | An account past onboarding | `(tabs)`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `social`, `tickets`, `wallet` |
+| Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `social`, `tickets`, `wallet` |
 
 ```ts
 <Stack>
@@ -54,6 +54,7 @@ Its own layout (`business/src/app/_layout.tsx`) has the same gates and renders f
 
 | Group | Routes |
 | --- | --- |
+| Update, Suspended | `update`, `suspended`, as in Mesita |
 | Everyone | `index` (a redirect to the frame or to Sign in), `kit` |
 | Anonymous only | `sign-in` |
 | Signed in | `business`, `delete-account` |

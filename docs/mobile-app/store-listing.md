@@ -56,7 +56,7 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Descubre: Home y Search te muestran los restaurantes cerca de ti, con sus fotos, horarios y ofertas.
 >
-> ¿Tienes un restaurante? Cambia a Mesita Business en la misma app para ver tus visitas, tus vouchers y tu equipo.
+> ¿Tienes un restaurante? Descarga Mesita Business para ver tus visitas, tus vouchers y tu equipo.
 >
 > Los créditos se pagan con tarjeta a través de Stripe y se gastan en persona, en comida y bebida en el restaurante que los vendió.
 
@@ -64,6 +64,6 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 
 What the store forms ask, answered as [What the stores let the phone app sell](store-rules.md) records:
 
-- **App Store, in-app purchases:** none. Credits are goods and services consumed outside the app, paid by Stripe (guideline 3.1.3(e)). Review notes say so in one line: "Credits are spent in person on food at the restaurant that sold them; they are paid by card through Stripe under 3.1.3(e). The app sells no digital content or subscription." **That last sentence does not match the app:** it opens Stripe Checkout for Mesita One, Premier's Upgrade and a paid Add a place. Pato decides before submitting: move those three out of the app, sell them by in-app purchase, or change the note.
+- **App Store, in-app purchases:** none. Credits are goods and services consumed outside the app, paid by Stripe (guideline 3.1.3(e)). Review notes say so in one line: "Credits are spent in person on food at the restaurant that sold them; they are paid by card through Stripe under 3.1.3(e). The app sells no digital content or subscription." **That last sentence does not match the app:** it opens Stripe Checkout for Premier's Upgrade and a paid Add a place, and for Mesita One once it is turned on. Pato decides before submitting: move those three out of the app, sell them by in-app purchase, or change the note.
 - **Google Play, Payments policy:** credits are physical goods and services, outside Google Play billing (section 3). The app offers no digital feature for sale, so no Play billing product exists.
-- **Both:** these answers cover credits only. The app also offers Mesita One, Premier's Upgrade and a paid Add a place through Stripe Checkout, which the answers above do not match; that is the open risk in [What the stores let the phone app sell](store-rules.md), to settle before submitting.
+- **Both:** these answers cover credits only. The app also offers Premier's Upgrade and a paid Add a place (and Mesita One, once on) through Stripe Checkout, which the answers above do not match; that is the open risk in [What the stores let the phone app sell](store-rules.md), to settle before submitting.

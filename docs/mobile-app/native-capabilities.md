@@ -12,7 +12,7 @@ What the app asks of the phone, and where. Every permission is asked at the mome
 | Photos | `identity`, `business` | The profile photo; a place's photos on the Business side, resized before upload |
 | Push | `notifications` | The device token is saved by `consumer-push-register` and dropped by `consumer-push-unregister`; Admin › Notifications picks which events push. A token follows the account: it is unbound on sign-out, so the next person on that phone gets nothing of the last one's. No amount shows on a locked screen ([Notifications](../notifications/README.md)) |
 | Calendar | `reservations` | Calendar links (Google, Apple, Outlook) opened in the calendar app; no calendar permission |
-| Links | root | The scheme `mesita://` (`mesita-dev://` for the development client) and universal links on `mesita.ai` for a place, a ticket and Me › Referrals ([Routing](routing.md)) |
+| Links | root | The scheme `mesita://` (`mesita-dev://` for the development client) and, on Android only for now, app links on `mesita.ai` for a place, a gift, a ticket and Me › Referrals ([Routing](routing.md)) |
 | Haptics | `components` | Confirmations, refusals and chips, inside `Button` and the money screens |
 | Clipboard | `settings` | Copying the Instagram code |
 | Files and share sheet | `business` | Monitor's Export writes the CSV to the cache (`expo-file-system`) and opens the share sheet (`expo-sharing`); the button is drawn only when both native modules are in the build |

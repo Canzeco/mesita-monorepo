@@ -12,7 +12,7 @@ Expo Simulators and Expo Workflows' Maestro jobs need a paid Expo plan.
 
 ## Commands
 
-The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `icons`, `start` (Metro, development variant), `sim`, `shot`, `pair`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
+The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:business` (Mesita Business's), `sim`, `shot`, `pair`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
 
 ## Pairs: phone beside web
 
@@ -46,6 +46,6 @@ The package's `CLAUDE.md` holds law only (the layers, the commands, the nevers).
 - The `mobile` job (`.github/workflows/mobile.yml`) and its name in `.github/required-checks.json`.
 - `apps/mobile` in `.github/dependabot.yml`.
 - `apps/mobile` in the package table of `scripts/sync-rules.ts`, which budgets its `CLAUDE.md`.
-- `apps/mobile/shared/src/generated/**` in the paths of `shared.yml`, and `brand.ts` in those of `brand.yml`.
+- `apps/mobile/shared/src/generated/**` and `apps/mobile/business/src/generated/**` in the paths of `shared.yml`, and `brand.ts` and the app icons in those of `brand.yml`.
 - `mobile` in `ef-caller-acl.test.ts` and in the `APPS` list of `app-ef-calls-exist.test.ts`.
 - The contract check in `supabase/supabase/functions/_shared/core/http.ts`.

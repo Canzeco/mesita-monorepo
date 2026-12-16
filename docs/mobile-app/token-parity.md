@@ -2,7 +2,7 @@
 
 `scripts/token-parity.ts` reads the phone's place screen and the web's (`packages/place-profile`) and prints every difference in colours, radii, shadows, type and words, so drift between the two is caught by CI, not by eye. What each part of the screen should match is [The place screen](place-screen.md).
 
-**Run it:** `deno task token-parity`. With `--strict` it runs in `deno task verify checks` and in a required job of `.github/workflows/rules.yml`, whose path filter covers `apps/*/src/**`, `packages/*/src/**` and `scripts/**`.
+**Run it:** `deno task token-parity`. With `--strict` it runs in `deno task verify checks` and in a required job of `.github/workflows/rules.yml`, whose path filter covers `apps/*/src/**`, `apps/*/*/src/**` (the phone apps), `packages/*/src/**` and `scripts/**`.
 
 ## What it compares
 

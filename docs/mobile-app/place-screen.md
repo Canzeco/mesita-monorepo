@@ -28,7 +28,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 | `offers-how.tsx` | "How it works" | An offer selector (the middle one first), the in-person box, the steps with the picked offer's numbers, the wait from the server's `bonus_after_sec` |
 | pay bar | the sticky pay bar | Green "Pay X · Get Y" (`pay-pick.ts`, tested: the button and the checkout name one offer), or grey "Select an offer"; the fine print under it |
 | `place-contact.tsx` | the contact sheet | WhatsApp, Call, Instagram, Website first with the web's sub-lines; every row through the place's one link opener |
-| brand marks | `channel-icons.ts` (generated) | Google, Instagram, Facebook, Uber, OpenTable and Uber Eats are the web's SVGs; tab bodies keep 16pt side margins; the photo counter reads "n / m" |
+| brand marks (`components/channel-marks.tsx`) | `channel-icons.ts`, its paths copied by hand | Google, Instagram, Facebook, Uber, OpenTable and Uber Eats are the web's SVGs; tab bodies keep 16pt side margins; the photo counter reads "n / m" |
 
 ## Kept apart on purpose
 

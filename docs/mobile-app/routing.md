@@ -8,7 +8,7 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 1. **A tab's stack holds what stays under the tab bar.** The tab's screen and the pages browsed with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to its first page, from that tab or another: Me opens Me, never the Referrals page left open (`Bar` in `app/(tabs)/_layout.tsx`). The bar also puts a tab's own page beneath a nested page that a link or a push opened alone, so both the tap and Back reach it (MESITA-7172).
 2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR, Bid Credits) and every ticket (`tickets/`). Pay opens these from its tab and so do a place, a push and Me, so they belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Referrals › Back returns to Me (MESITA-6724).
 3. **A folder is one root screen.** Each root folder has its own `_layout.tsx` stack, so the root Stack's screen name exists and its guard applies once to the whole folder (`pay`, `tickets`, `reserve`, sign-in). Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
-4. **A passing choice is a window or a sheet.** Categories and Location are root routes drawn as a `Window` (a `transparentModal` fading in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: Location writes to `discovery`'s.
+4. **A passing choice is a window or a sheet.** Categories and Add card are root routes drawn as a window (a `transparentModal` fading in over the dimmed screen). Location is not one: its two pages, Location and Save an address, carry the drawn header and Back ([Home, Search and the cards](home-search-cards.md)). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A screen that changes another writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `pay/gift/[token]`).
 7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md); every shared link, with the app and without it, is [Links](../links/README.md).
@@ -43,16 +43,18 @@ consumer/src/app/
       _layout.tsx             Me's stack
       index.tsx               Me; Reservations is a tile (MESITA-6716)
       profile plan instagram phone notifications reservations saved settings partners
-      contact integrations share delete guarantor
+      contact integrations share delete guarantor feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx  suspended.tsx
-  categories.tsx  location.tsx                windows
+  categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
+  location/                                   index (Location), save (Save an address)
+  ask.tsx                                     Memo
   pay/                                        everything Pay opens, over the bar
     places.tsx                                the list of places: ?door=pay (Pay Bill) or prepay (Buy Credits)
     code.tsx                                  the guest's QR, and the bill it opens
-    methods.tsx  add-card.tsx  saved-card.tsx Payment methods
+    methods.tsx  saved-card.tsx               Payment methods
     bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
     bid-soon.tsx                              Bid Credits while bids are off (MESITA-6959)
     gift/[token].tsx                          a gift link
