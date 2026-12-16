@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
 import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { deleteMyAccount, signOut, unpaidRefund } from "@/features/auth";
 import { heldByCurrency, refundPath, walletQuery } from "@/features/wallet";
@@ -24,7 +24,7 @@ export function DeleteScreen() {
   const query = useQuery(walletQuery(heldByCurrency));
   const copy = useErrorCopy(query.error);
   const [busy, setBusy] = useState(false);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   const labels = query.data.length > 0 ? query.data.map((held) => moneyLabel(held.cents, held.currency)) : [moneyLabel(0, DEFAULT_CURRENCY)];
   const close = (confirmed = false) => {
@@ -65,6 +65,5 @@ export function DeleteScreen() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md },
 });

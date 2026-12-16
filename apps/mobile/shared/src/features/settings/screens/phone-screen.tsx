@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
@@ -57,7 +58,7 @@ function countryFromPhone(phone: string | null): CountryCode {
 export function PhoneScreen() {
   const profile = useMyProfile().data;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.page} contentContainerStyle={styles.content}>
       {profile ? (
         <PhoneCard profile={profile} />
       ) : (
@@ -65,7 +66,7 @@ export function PhoneScreen() {
           <Skeleton style={styles.loading} />
         </Hero>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
   under: { paddingHorizontal: space.xs },
   panel: { gap: space.md, paddingTop: space.xs },
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.fill },
-  input: { letterSpacing: 0, ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
+  input: { letterSpacing: 0, ...type.body, lineHeight: undefined, flex: 1, paddingHorizontal: 12, color: colors.ink },
   verify: { gap: space.md, paddingTop: space.xs },
-  code: { ...type.title, height: 56, borderRadius: radius.lg, backgroundColor: colors.fill, textAlign: "center", letterSpacing: 8, color: colors.ink },
+  code: { ...type.title, lineHeight: undefined, height: 56, borderRadius: radius.lg, backgroundColor: colors.fill, textAlign: "center", letterSpacing: 8, color: colors.ink },
 });

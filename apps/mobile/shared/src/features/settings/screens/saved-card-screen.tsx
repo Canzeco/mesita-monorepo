@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
@@ -21,7 +21,7 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   const copy = useErrorCopy(query.error);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const card = query.data.cards.find((row) => row.id === id);
   // A card already gone: say so, with the way back to the card list.

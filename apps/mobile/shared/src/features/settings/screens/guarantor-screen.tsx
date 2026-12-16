@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Field, FieldError } from "@/components/field";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { guestTag } from "@/lib/i18n/date-tag";
@@ -23,9 +24,9 @@ import { guarantorRefusal, readGuarantorLink, signAsGuarantor, type GuarantorLin
  *  their notice opens that alone, by its account. */
 export function GuarantorScreen({ linkKey, accountId }: { linkKey: string; accountId?: string }) {
   return accountId ? (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+    <FormScroll style={styles.fill} contentContainerStyle={styles.page}>
       <GuarantorDebtCard of={{ commerce_account_id: accountId }} alone />
-    </ScrollView>
+    </FormScroll>
   ) : (
     <GuarantorLinkScreen linkKey={linkKey} />
   );
@@ -35,7 +36,7 @@ function GuarantorLinkScreen({ linkKey }: { linkKey: string }) {
   const t = useT();
   const read = useQuery({ queryKey: ["guarantor-link", linkKey], queryFn: ({ signal }) => readGuarantorLink(linkKey, signal) });
   const copy = useErrorCopy(read.error);
-  if (read.isPending) return <Skeleton style={styles.fill} />;
+  if (read.isPending) return <PageLoading />;
   if (read.isError) {
     const gone = ["gone", "bad_request"].includes(guarantorRefusal(read.error));
     return gone ? (
@@ -74,7 +75,7 @@ export function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorL
   };
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <FormScroll style={styles.fill} contentContainerStyle={styles.page}>
       {debt}
       <Text role="title">
         {signed
@@ -107,7 +108,7 @@ export function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorL
           <Button label="Agree and sign" busy={busy} disabled={name.trim().length < 5 || !name.trim().includes(" ")} onPress={sign} />
         </>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 

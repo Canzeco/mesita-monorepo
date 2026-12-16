@@ -228,7 +228,7 @@ export function CreditBox({
 
   const agreeSheet = (
     <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
-      <ScrollView contentContainerStyle={styles.sheet}>
+      <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
         <Text role="boxTitle" accessibilityRole="header">
           Credit Account
         </Text>
@@ -345,7 +345,7 @@ export function CreditBox({
       {agreeSheet}
 
       <Sheet open={viewing} onClose={() => setViewing(false)}>
-        <ScrollView contentContainerStyle={styles.sheet}>
+        <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
           <Text role="boxTitle" accessibilityRole="header">
             Credit Account
           </Text>
@@ -906,7 +906,7 @@ const styles = StyleSheet.create({
   question: { gap: 6 },
   input: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   inputBad: { borderColor: colors.danger },
-  bare: { flex: 1, ...type.body, color: colors.ink, paddingVertical: 10 },
+  bare: { flex: 1, ...type.body, lineHeight: undefined, color: colors.ink, paddingVertical: 10 },
   amber: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.statusAmber },
   terms: { padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft },
   sheetError: { paddingTop: space.sm },

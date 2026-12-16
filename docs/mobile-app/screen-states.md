@@ -6,11 +6,12 @@ Every screen draws the same small set of states: a skeleton while it first loads
 
 | State | What the guest sees | Owner |
 | --- | --- | --- |
-| First load | A skeleton in the screen's shape; never a full-screen spinner. A spinner lives only inside a pressed button | `Skeleton` |
+| First load | A skeleton in the screen's shape. A page with no shape to show yet draws one spinner in its middle, never one blank grey block (Pato, MESITA-7143) | `Skeleton`, `PageLoading` |
 | Empty | Icon square, title, one line, at most one action, on white | `EmptyState` |
 | Error on first read | What failed, and Try again | `ErrorState` |
 | Offline on first read | "No connection", Try again | `ErrorState`, offline variant |
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries and says "No connection" if it fails | The screen |
+| Typing | The keyboard never covers the field being typed in nor its button; a tap on a button works with the keyboard up (MESITA-7143) | `Screen`, `FormScroll`, `Sheet` |
 | Refresh | Pull to refresh on every list; a failed refresh keeps the list | The system control |
 | A status the app does not know | A neutral badge with the server's label if it sent one, no actions, "Update Mesita to see this" | `Badge` |
 | Gone (a deleted place, a claimed or expired gift, an expired join link, someone else's receipt) | "This is no longer available" and a way Home | The screen |
@@ -46,6 +47,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 
 ## Small behaviours worth knowing
 
+- **Reserve waits for the hours.** Until the place's hours are read, the date and time step shows a spinner and its button says Checking…: it never offers a time from no hours, nor says No times left too early (MESITA-7143).
 - **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`shared/src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
 - **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
 - **Add a place** waits 250 ms before looking a name up and drops answers older than the latest; its place page draws grey shapes while Google answers, and still sells when Google does not.

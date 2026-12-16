@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
     letterSpacing: 1,
     ...type.strong,
+    lineHeight: undefined,
   },
   fieldBad: { borderColor: colors.danger },
   status: { flexDirection: "row", alignItems: "center", gap: 4 },

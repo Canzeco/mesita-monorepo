@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Linking, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { ErrorState } from "@/components/error-state";
 import { Field } from "@/components/field";
 import { Icon } from "@/components/icon";
@@ -51,7 +52,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const meta = TAB_META.admin;
   if (read.data && !read.data.staff) return <Redirect href={placeHref(placeId, "profile") as Href} />;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
+    <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
       {read.isPending ? (
         <>
@@ -83,7 +84,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           <Metadata place={read.data.place} />
         </>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 

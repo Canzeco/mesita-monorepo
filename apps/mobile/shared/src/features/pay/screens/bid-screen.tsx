@@ -5,9 +5,9 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PageLoading } from "@/components/page-loading";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
@@ -65,7 +65,7 @@ export function BidScreen({ againId, onAddCard, onHow, onTicket }: { againId?: s
     navigation.setOptions({ title });
   }, [navigation, title]);
 
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   if (!data) {
     return (

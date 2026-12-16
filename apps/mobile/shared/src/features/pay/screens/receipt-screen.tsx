@@ -5,10 +5,10 @@ import { AppState, ScrollView, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, PremierSeal } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { moment } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
@@ -89,7 +89,7 @@ export function ReceiptScreen({ id }: { id: string }) {
     if (query.isError) {
       return <EmptyState icon="receipt" title={t("pay.proof.openFailed")} message={t("pay.checkConnection")} action={{ label: "Try again", onPress: () => void query.refetch() }} />;
     }
-    return <Skeleton style={styles.fill} />;
+    return <PageLoading />;
   }
 
   const m = (cents: number) => moneyLabel(cents, proof.currency);

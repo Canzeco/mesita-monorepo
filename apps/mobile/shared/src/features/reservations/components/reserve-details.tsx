@@ -36,5 +36,5 @@ function Field({ label, value, onChangeText }: { label: string; value: string; o
 const styles = StyleSheet.create({
   names: { flexDirection: "row", gap: space.sm },
   field: { gap: space.xs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
-  input: { ...type.body, letterSpacing: 0, height: 48, paddingHorizontal: space.md, borderWidth: 1, borderColor: colors.ringRest, borderRadius: radius.lg, color: colors.ink },
+  input: { ...type.body, lineHeight: undefined, letterSpacing: 0, height: 48, paddingHorizontal: space.md, borderWidth: 1, borderColor: colors.ringRest, borderRadius: radius.lg, color: colors.ink },
 });

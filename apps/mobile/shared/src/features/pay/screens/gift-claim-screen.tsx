@@ -4,11 +4,11 @@ import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
@@ -54,7 +54,7 @@ function MemberClaim({ token }: { token: string }) {
   });
   const copy = useErrorCopy(look.error);
 
-  if (look.isPending) return <Skeleton style={styles.fill} />;
+  if (look.isPending) return <PageLoading />;
   if (look.isError) {
     const code = look.error instanceof EdgeError ? look.error.code : "";
     if (FINAL_REFUSALS.has(code) && GIFT_LINK_REFUSAL[code]) {

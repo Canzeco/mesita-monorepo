@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   // letterSpacing 0 on purpose: iOS reuses a text field's native view, and one
   // that last held the sign-in code (type.code, spaced 9) keeps that spacing
   // unless this field sets its own, spreading "Search places" across the bar (MESITA-6335).
-  field: { flex: 1, minWidth: 0, height: 50, paddingHorizontal: 10, color: colors.ink, ...text.sm, fontWeight: weight.semibold, letterSpacing: 0 },
+  field: { flex: 1, minWidth: 0, height: 50, paddingHorizontal: 10, color: colors.ink, ...text.sm, lineHeight: undefined, fontWeight: weight.semibold, letterSpacing: 0 },
   clear: { width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
   // pt-1 pl-3, every gap 8; the chips' own row py-2 pr-3 so the shadows show.
   chipRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 4, paddingLeft: 12 },

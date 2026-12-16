@@ -3,10 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { isPlatformPaySupported } from "@stripe/stripe-react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { CardMark } from "@/components/card-mark";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "@/features/pay";
@@ -59,7 +59,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
   // The card whose remove is in flight.
   const [removing, setRemoving] = useState<string | null>(null);
 
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState title={t("me.methods.cardsFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
 
   const { cards, testMode, payMethod } = query.data;

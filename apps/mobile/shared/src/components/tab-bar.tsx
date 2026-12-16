@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { Component, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
@@ -47,7 +47,10 @@ type Props = {
 export function TabBar(props: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  if (keyboard > 0) return null;
+  // Android only: iPhone's keyboard lies over the bar, and a bar that left would
+  // make the page taller after its scroller measured the keyboard, hiding the
+  // last button by the bar's own height (MESITA-7143).
+  if (keyboard > 0 && Platform.OS !== "ios") return null;
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.xs) }]} role="tablist">
       <View style={styles.row}>

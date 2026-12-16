@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
@@ -31,7 +32,7 @@ export function FeedbackScreen({ ticket = null, onDone }: { ticket?: CreditsTick
     );
   }
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <FormScroll style={styles.page} contentContainerStyle={styles.content} keyboardDismissMode="on-drag">
       {ticket ? <Text role="title">{t("me.feedback.creditsTitle")}</Text> : null}
       <Text role="body" tone="muted">{t(ticket ? "me.feedback.creditsLine" : "me.feedback.line")}</Text>
       <TextArea
@@ -50,7 +51,7 @@ export function FeedbackScreen({ ticket = null, onDone }: { ticket?: CreditsTick
         </Text>
       ) : null}
       <Button label={t("me.feedback.send")} pill busy={send.isPending} disabled={!ticket && !note.trim()} onPress={() => send.mutate()} testID="send-feedback" />
-    </ScrollView>
+    </FormScroll>
   );
 }
 
