@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { CirclePlus, Compass, Gift } from "lucide-react";
-import { PhoneStore, PhoneYum } from "./icons/phone-apps";
+import { PhoneB, PhoneC } from "./icons/phone-apps";
 import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S FIVE ITEMS (MESITA-6826, MESITA-7099): Discover · Add ·
@@ -25,7 +25,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
   { href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" },
   // Consumers and Businesses (MESITA-6984): the two apps' pages, each icon a
-  // phone.
-  { href: routeHref("app"), Icon: PhoneYum, labelKey: "guest.nav.consumerApp", tab: "app" },
-  { href: routeHref("business"), Icon: PhoneStore, labelKey: "guest.nav.businessApp", tab: "business" },
+  // phone with the app's letter inside (MESITA-7185).
+  { href: routeHref("app"), Icon: PhoneC, labelKey: "guest.nav.consumerApp", tab: "app" },
+  { href: routeHref("business"), Icon: PhoneB, labelKey: "guest.nav.businessApp", tab: "business" },
 ];
