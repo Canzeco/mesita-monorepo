@@ -10,7 +10,7 @@
 // Body: {}
 // Response: 200 { ok: true, test_mode, partner: boolean, deactivated: boolean,
 //                 partner_code: { code, status, created_at, expires_at, ended_at } | null,
-//                 payouts_open: boolean, bank_ready: boolean,
+//                 payouts_open: boolean, bank_added: boolean, bank_ready: boolean,
 //                 totals: [{ currency, clearing_cents, on_hold_cents, needs_bank_cents, ready_cents,
 //                            problem_cents, on_its_way_cents, paid_cents, owed_back_cents,
 //                            next_payout_cents, below_minimum }] }

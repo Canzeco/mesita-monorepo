@@ -29,7 +29,7 @@ const partner = (id: string, codes: AdminPartner["codes"]): AdminPartner => ({
   id,
   consumer_id: null,
   name: id,
-  stripe_status: "ready",
+  bank_ready: true,
   deactivated_at: null,
   created_at: "2026-11-01T00:00:00Z",
   codes,

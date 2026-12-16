@@ -84,7 +84,7 @@ Deno.test("both functions open with requireAdminRequest before any work", async 
 // ── the list ────────────────────────────────────────────────────────────────
 
 type CommissionRow = Parameters<typeof foldPartners>[2][number];
-const NO_MONEY: ReferralBook = { commissions: new Map(), totals: new Map(), payouts: new Map(), bankReady: new Set() };
+const NO_MONEY: ReferralBook = { commissions: new Map(), totals: new Map(), payouts: new Map(), bankReady: new Set(), bankAdded: new Set() };
 let nextCommission = 0;
 const commission = (over: Partial<CommissionRow> = {}): CommissionRow => ({
   id: `c${++nextCommission}`,

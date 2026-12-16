@@ -21,17 +21,19 @@ import {
 
 import { TabScroll, type TabMode } from "./partners-parts";
 import { PayoutsTab, type ListRead } from "./partners-payouts";
-import { CodeCard, SetupTab, StripeCard } from "./partners-setup";
+import { BankCard, CodeCard, SetupTab } from "./partners-setup";
 
 // ME › REFERRALS (MESITA-6341; one page since MESITA-6740, Pato
 // 2026-12-11: "too complex … no one will onboard"). No tabs:
 //
 //   how it works, in one line, saying it works best for influencers
 //   your code: the guest types their own, 3 to 6 letters; Copy, Share
-//   Get paid (Stripe): only once a place paid with the code, or once started
+//   bank account: only once a place paid with the code, or once one was
+//     added; while bank payouts are closed it says the money is kept
 //   what you earned and each payout: only once there is something
 //
-// Only what a tab holds follows the guest. While genesis_partners is off (or
+// A guest who left keeps the last two: what they earned stays owed
+// (MESITA-7132). Only what a tab holds follows the guest. While genesis_partners is off (or
 // turns off mid-session, a 404 not_available on a tap or a list) every tab
 // shows its Opening soon state, with nothing to tap. PartnersScreen owns the
 // reads; PartnersView draws what it is given.
@@ -47,7 +49,7 @@ export function PartnersScreen() {
   const purchases = useQuery({ queryKey: PARTNER_PURCHASES_KEY, queryFn: ({ signal }) => listPartnerPurchases(signal), enabled: on });
   const payouts = useQuery({ queryKey: PARTNER_PAYOUTS_KEY, queryFn: ({ signal }) => listPartnerPayouts(signal), enabled: on });
 
-  /** A code was made, the guest left, or Stripe's setup closed: read again. */
+  /** A code was made, the guest left, or Stripe's form closed: read again. */
   const reload = () =>
     Promise.allSettled([
       client.invalidateQueries({ queryKey: PARTNER_STANDING_KEY }),
@@ -112,11 +114,10 @@ export function PartnersView({
 
   const testMode =
     !isOff && ((purchases.data?.kind === "ready" && purchases.data.data.testMode) || (payouts.data?.kind === "ready" && payouts.data.data.testMode));
-  const bought = purchases.data?.kind === "ready" ? purchases.data.data.purchases : null;
-  // MESITA-6740: payout setup shows only once there is money to pay, or once
-  // the influencer already started it.
-  const earned = (bought ?? []).length > 0;
-  const askStripe = !!live && !live.deactivated && (earned || live.stripeStatus !== "none");
+  // MESITA-6740: the money shows only once a place paid with the code, the
+  // bank account then or once the guest already added one.
+  const earned = !!live && (live.totals.length > 0 || (purchases.data?.kind === "ready" && purchases.data.data.purchases.length > 0));
+  const askBank = !!live && (earned || live.bankAdded);
 
   return (
     <View style={styles.page}>
@@ -131,16 +132,14 @@ export function PartnersView({
           <View testID="partners-loading">
             <Skeleton style={styles.bone} />
           </View>
-        ) : mode === "on" && live && !live.deactivated ? (
+        ) : mode === "on" && live ? (
           <>
-            <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />
-            {askStripe ? <StripeCard status={live.stripeStatus} purchases={bought} onReturn={onReload} onOff={onOff} /> : null}
-            {earned ? (
-              <PayoutsTab mode={mode} standing={live} purchases={purchases} payouts={payouts} onRetry={onRefresh} onReload={onReload} onSetup={() => undefined} embedded />
-            ) : null}
+            {live.deactivated ? <SetupTab mode={mode} standing={live} onRetry={onRefresh} /> : <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />}
+            {askBank ? <BankCard standing={live} onReturn={onReload} /> : null}
+            {earned ? <PayoutsTab standing={live} purchases={purchases} payouts={payouts} onReload={onReload} /> : null}
           </>
         ) : (
-          <SetupTab mode={mode} standing={live} purchases={bought} onRetry={onRefresh} onReload={onReload} onOff={onOff} onPayouts={() => undefined} />
+          <SetupTab mode={mode} standing={live} onRetry={onRefresh} />
         )}
       </TabScroll>
     </View>

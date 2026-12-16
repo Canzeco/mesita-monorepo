@@ -440,13 +440,13 @@ Deno.test("get: what is kept for a person with no bank account, and the same mon
   const world = { partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], commissions: COMMISSIONS };
   const off = await (await answerPartnerGet(reads(db(world).fake.client), user(ANA), NOW)).json();
   const usd = (b: { totals: Array<Record<string, unknown>> }) => b.totals.find((t) => t.currency === "usd")!;
-  assertEquals([off.partner, off.payouts_open, off.bank_ready], [true, false, false]);
+  assertEquals([off.partner, off.payouts_open, off.bank_added, off.bank_ready], [true, false, false, false]);
   assertEquals([usd(off).clearing_cents, usd(off).needs_bank_cents, usd(off).ready_cents], [25_73, 26_73, 0]);
   assertEquals([usd(off).owed_back_cents, usd(off).next_payout_cents], [5_00, 10_00]);
 
   const paid = { ...world, payoutsFlag: true, payees: [BANK], payouts: [payout({ id: "po-1", amount_cents: 30_00 })] };
   const on = await (await answerPartnerGet(reads(db(paid).fake.client), user(ANA), NOW)).json();
-  assertEquals([on.payouts_open, on.bank_ready], [true, true]);
+  assertEquals([on.payouts_open, on.bank_added, on.bank_ready], [true, true, true]);
   assertEquals([usd(on).needs_bank_cents, usd(on).ready_cents, usd(on).paid_cents], [0, 26_73, 30_00]);
 
   // Payouts run in the other Stripe mode: nobody can add a bank account for this money yet.

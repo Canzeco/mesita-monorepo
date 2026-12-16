@@ -365,10 +365,11 @@ export const partnerReadDeps = (admin: SupabaseClient): PartnerReadDeps => ({
  *  when they were in it and left (or were removed). partner_code is the live
  *  code, or else the last one with why it ended; null when there never was
  *  one. payouts_open: a person can add a bank account and be paid now; false,
- *  what they earn is kept. totals: one entry per currency.
+ *  what they earn is kept. bank_added: they added one; bank_ready: Stripe can
+ *  pay it. totals: one entry per currency.
  *
  *  200 { ok: true, test_mode, partner, deactivated, partner_code,
- *        payouts_open, bank_ready, totals: CommissionTotals[] }
+ *        payouts_open, bank_added, bank_ready, totals: CommissionTotals[] }
  *  404 not_available   genesis_partners off
  *  500                 a read failed */
 export async function answerPartnerGet(deps: PartnerReadDeps, user: AuthedUser, now: number = Date.now()): Promise<Response> {
@@ -388,6 +389,7 @@ export async function answerPartnerGet(deps: PartnerReadDeps, user: AuthedUser, 
       deactivated: !!partner?.deactivated_at,
       partner_code: code,
       payouts_open: payoutsOn && deps.payoutsLivemode === livemode,
+      bank_added: !!partner && !!book?.bankAdded.has(partner.id),
       bank_ready: !!partner && !!book?.bankReady.has(partner.id),
       totals: partner ? book?.totals.get(partner.id) ?? [] : [],
     });

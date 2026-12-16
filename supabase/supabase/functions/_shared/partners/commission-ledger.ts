@@ -68,6 +68,8 @@ export type ReferralBook = {
   payouts: Map<string, ReferralPayout[]>;
   /** Partners Stripe can pay now. */
   bankReady: Set<string>;
+  /** Partners who added a bank account, whether or not Stripe can pay it. */
+  bankAdded: Set<string>;
 };
 
 type Standing = {
@@ -101,11 +103,12 @@ export function foldBook(
   const rowsOf = Map.groupBy(rows, (r) => r.partner_id);
   const ledgerOf = Map.groupBy(ledger, (l) => l.partner_id);
   const payoutsOf = Map.groupBy(payouts, (p) => p.payee_id);
-  const book: ReferralBook = { commissions: new Map(), totals: new Map(), payouts: new Map(), bankReady: new Set() };
+  const book: ReferralBook = { commissions: new Map(), totals: new Map(), payouts: new Map(), bankReady: new Set(), bankAdded: new Set() };
 
   for (const partner of partners) {
     const payee = (partner.consumer_id ? payeeOf.get(partner.consumer_id) : null) ?? null;
     if (payee?.ready) book.bankReady.add(partner.id);
+    if (payee?.stripe_payout_method_id) book.bankAdded.add(partner.id);
 
     const by = new Map<string, CommissionTotals>();
     const totals = (currency: string): CommissionTotals => {

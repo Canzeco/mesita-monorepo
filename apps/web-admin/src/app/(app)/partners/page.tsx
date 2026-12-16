@@ -14,7 +14,7 @@ export default async function PartnersPage() {
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         title="Referrals"
-        description="Everyone who shares a code: where their Stripe account stands, each code with its status and expiry, and what was bought with it. Deactivate turns a code off for good."
+        description="Everyone who shares a code: whether they can be paid, each code with its status and expiry, what was bought with it and where each commission stands. Deactivate turns a code off for good."
       />
       <PartnersClient
         initial={res.ok ? { test_mode: res.test_mode, partners: res.partners } : null}

@@ -141,7 +141,7 @@ function fakeStripe() {
       const amount = paid.amount_total as number;
       return {
         status: "succeeded",
-        latest_charge: { id: `ch_${pi[1]}`, paid: true, status: "succeeded", amount, amount_refunded: 0, balance_transaction: { amount, currency: "usd" } },
+        latest_charge: { id: `ch_${pi[1]}`, paid: true, status: "succeeded", amount, amount_refunded: 0, balance_transaction: { amount, currency: "usd", available_on: 1800000000 } },
       };
     }
     if (method === "POST" && path === "checkout/sessions") {

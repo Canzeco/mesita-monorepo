@@ -28,11 +28,9 @@ const CHECK_NAMES: Record<string, string> = {
   duplicate_intent: "One Stripe charge on two rows",
   refund_over_charge: "Refunded more than was charged",
   stripe_event_unfinished: "A Stripe event never finished",
-  // MESITA-5935: Partners.
-  partner_debt_other_currency: "A partner owes a take-back in a currency their later commissions aren't in",
-  partner_commission_held: "A commission waits for a partner who left the program",
-  // MESITA-5952: Stripe keeps rejecting the reversal; the sweep retries it.
-  partner_take_back_stuck: "A partner's commission take-back hasn't settled for over a day",
+  // MESITA-5935, MESITA-7132: Referrals.
+  partner_debt_other_currency: "A referrer was paid more than they kept, and what they still earn is in another currency",
+  partner_commission_held: "Commissions are owed to a referrer that no payout can send",
   // MESITA-6205: credit on a purchase never paid; a cron call that failed.
   credit_on_unpaid_purchase: "A purchase that was never paid has credit on the ledger",
   cron_http_failed: "A scheduled job's call to its function failed",
