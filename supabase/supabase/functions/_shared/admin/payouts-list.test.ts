@@ -107,12 +107,12 @@ Deno.test("a person is one row per currency with what they owe back taken off, a
 
 Deno.test("the totals are what is ready, and dollars are guessed for no currency without a rate", async () => {
   const row = (over: Partial<PayoutListRow>): PayoutListRow => ({
-    key: crypto.randomUUID(), section: "ready", consumer_id: "ana", name: "Ana", code: null, amount_cents: 1_000, currency: "usd",
+    key: crypto.randomUUID(), stands: "ready", consumer_id: "ana", name: "Ana", code: null, amount_cents: 1_000, currency: "usd",
     owed_back_cents: 0, at: null, why: null, can: ["pay"], payout_id: null, refund_id: null, account: null, ...over,
   });
-  const ready = readyTotals([row({}), row({ consumer_id: "beto" }), row({ currency: "mxn", amount_cents: 18_001 }), row({ currency: "mxn", amount_cents: 1 }), row({ section: "problem", amount_cents: 9 })]);
+  const ready = readyTotals([row({}), row({ consumer_id: "beto" }), row({ currency: "mxn", amount_cents: 18_001 }), row({ currency: "mxn", amount_cents: 1 }), row({ stands: "problem", amount_cents: 9 })]);
   assertEquals(ready, [{ currency: "mxn", people: 1, cents: 18_002 }, { currency: "usd", people: 2, cents: 2_000 }]);
   assertEquals(await readyInUsd(ready, () => Promise.resolve({ rate: "18", rate_date: "2026-12-15" })), { usd_cents: 3_001, rate_date: "2026-12-15" });
   assertEquals(await readyInUsd(ready, () => Promise.resolve(null)), null);
-  assertEquals(sortRows([row({ key: "a", section: "paid", at: BEFORE }), row({ key: "b", section: "paid", at: LATER }), row({ key: "c" })]).map((r) => r.key), ["c", "b", "a"]);
+  assertEquals(sortRows([row({ key: "a", stands: "paid", at: BEFORE }), row({ key: "b", stands: "paid", at: LATER }), row({ key: "c" })]).map((r) => r.key), ["c", "b", "a"]);
 });

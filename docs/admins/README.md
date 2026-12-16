@@ -4,7 +4,7 @@ The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita'
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. A control that is saved but not read by any code says so beside itself ("Not wired"); one that the server obeys says "Enforced".
 
-The rail has five groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Configurations**, **System** and **Activity**, with Account at the foot. Design rules every console page follows live in [Design](../design/README.md).
+The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Payouts**, **Configurations**, **System** and **Activity**, with Account at the foot. Design rules every console page follows live in [Design](../design/README.md).
 
 ## Page map
 
@@ -23,6 +23,11 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
 - Referrals (`/partners`): partners, their codes and commissions. [Credit Lines and People](credit-lines-and-people.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
+
+**Payouts**
+
+- Referrals (`/payouts/referrals`): pay people what their codes earned. [Payouts](payouts.md)
+- Refunds (`/payouts/refunds`): pay guests the credit of a restaurant whose Commerce account ended. [Payouts](payouts.md)
 
 **Configurations**
 
@@ -53,6 +58,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - [Places: Multiple Places, Single Place and Reservations](places.md)
 - [Credit Lines and the People pages](credit-lines-and-people.md)
 - [Reports](reports.md)
+- [Payouts](payouts.md)
 - [Configurations](configurations.md)
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)

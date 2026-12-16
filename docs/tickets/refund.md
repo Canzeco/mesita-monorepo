@@ -4,7 +4,7 @@ A guest gets a **Refund** when a place ends its Commerce account while the guest
 
 **It is not a refund of the sale.** Mesita sold nothing and makes no refunds ([Disputes and refunds](../disputes-and-refunds/README.md)). When the account ends, its contract makes the place owe Mesita the credit its guests hold. The place pays Mesita that debt, and Mesita passes each guest their part. So Mesita pays when the place pays, never before, and no screen promises a date or a guarantee.
 
-**Where it stands.** The ticket, its page, its notices and the function that pays are built. No Refund exists until an account ends, which waits for the flag `commerce_terminate`; nothing is paid while `global_payouts` is off; and the Admin button that pays is not built yet. The lifecycle is drawn in [Refund](../../diagrams/refund.md).
+**Where it stands.** The ticket, its page, its notices and the function that pays are built. No Refund exists until an account ends, which waits for the flag `commerce_terminate`; and nothing is paid while `global_payouts` is off. Staff pay it in Admin › [Payouts](../admins/payouts.md). The lifecycle is drawn in [Refund](../../diagrams/refund.md).
 
 ## One per guest, per ended account
 
@@ -45,7 +45,7 @@ Each is a Me › Notifications row and a push, once ([What Mesita sends](../noti
 
 ## Paying one
 
-`payRefund` (`_shared/refunds/pay-refund.ts`) takes one press: `request_id`, `refund_id` and `pressed_by`. The amount, the currency and the guest come from the row, never from a screen. `refund_payout_open` decides in the database, holding the account's and the refund's rows, and links the payout to the refund in the same transaction.
+`payRefund` (`_shared/refunds/pay-refund.ts`) takes one press: `request_id`, `refund_id`, `expected_cents` and `pressed_by`. The amount, the currency and the guest come from the row, never from a screen; when the row's amount is not the one staff confirmed, nothing is sent (`changed`, with the new amount). `refund_payout_open` decides in the database, holding the account's and the refund's rows, and links the payout to the refund in the same transaction.
 
 - **Only while the account is `settled`,** which is when the place's money is in Mesita's hands. A dispute that lands between ready and the press is seen, and nothing is sent (`not_settled`).
 - **Once.** Two presses, or a press after a lost answer, are one payout. While a payout is on its way or paid the database refuses to change the refund's amount or to unlink it.

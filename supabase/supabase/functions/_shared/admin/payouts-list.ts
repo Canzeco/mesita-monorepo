@@ -31,7 +31,7 @@ export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "w
 
 export type PayoutListRow = {
   key: string;
-  section: PayoutSection;
+  stands: PayoutSection;
   consumer_id: string | null;
   name: string;
   /** The guest's number in Mesita. */
@@ -87,7 +87,7 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
     const account = r.accounts.get(f.commerce_account_id);
     const row: PayoutListRow = {
       key: `refund:${f.refund_id}`,
-      section: at.state,
+      stands: at.state,
       consumer_id: f.consumer_id,
       name: who.name,
       code: who.code,
@@ -110,11 +110,11 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
     switch (at.state) {
       case "ready": {
         const wait = bankWait(f.consumer_id ? r.bankChangedAt.get(f.consumer_id) : null, r.waitDays, nowMs);
-        return [wait ? { ...row, section: "clearing", at: wait, why: "bank_changed" } : { ...row, can: ["pay"] }];
+        return [wait ? { ...row, stands: "clearing", at: wait, why: "bank_changed" } : { ...row, can: ["pay"] }];
       }
       case "needs_bank":
         // An unclaimed gift whose sender is gone: no press can ever pay it.
-        if (!f.consumer_id) return [{ ...row, section: "problem", why: "no_account" }];
+        if (!f.consumer_id) return [{ ...row, stands: "problem", why: "no_account" }];
         return [{ ...row, why: at.reason ?? (who.closed ? "account_closed" : null) }];
       case "clearing":
         return [{ ...row, at: f.available_on }];
@@ -154,7 +154,7 @@ export function referralRows(partners: ReadonlyArray<ReferrerRow>, reads: Referr
     const add = (currency: string, section: PayoutSection, amount_cents: number, over: Partial<PayoutListRow> = {}) =>
       out.push({
         key: `${over.payout_id && section !== "ready" ? `payout:${over.payout_id}` : partner.id}:${currency}:${section}:${over.why ?? ""}`,
-        section,
+        stands: section,
         consumer_id: partner.consumer_id,
         name: who.name,
         code: who.code,
