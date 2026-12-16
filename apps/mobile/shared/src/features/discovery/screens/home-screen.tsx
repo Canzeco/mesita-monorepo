@@ -7,7 +7,6 @@ import {
 } from "react";
 import {
   LayoutAnimation,
-  Pressable,
   RefreshControl,
   StyleSheet,
   View,
@@ -21,13 +20,14 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
-import { Text } from "@/components/text";
 import { openAddPlace, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
-import { colors, pressedStyle, radius, text } from "@/theme";
+import { colors, radius } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
 import { HomeHeader } from "../components/home-header";
+import { MoreFailed, RefreshFailed, Sentinel } from "../components/home-list-rows";
+import { RowsSkeleton, StripSkeleton } from "../components/home-skeletons";
 import { LensBar } from "../components/lens-bar";
 import { HomeBanner } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
@@ -47,9 +47,10 @@ import {
   type ChipKey,
   type Segment,
 } from "../families";
+import { NO_PROMOS, promosOf, roundsOf } from "../home-batches";
 import { useActiveLocation } from "../location-context";
 import { useSharePlace } from "../share-place";
-import { PAGE, roundAt, type ActiveLocation, type CatalogPlace, type Point } from "../model";
+import { type ActiveLocation, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import {
   useCatalog,
@@ -513,135 +514,8 @@ function withCreated(places: CatalogPlace[], made: CreatedPlaceIds): CatalogPlac
   });
 }
 
-/** Each ranked id's batch round, once per rank (MESITA-5429). */
-function roundsOf(rank: CatalogRank | null): Map<string, number> {
-  const rounds = new Map<string, number>();
-  if (!rank || rank.weaves.length === 0) return rounds;
-  rank.order.forEach((id, at) => {
-    const round = roundAt(at, rank.weaves);
-    if (round !== null && !rounds.has(id)) rounds.set(id, round);
-  });
-  return rounds;
-}
-
-const NO_PROMOS: ReadonlySet<number> = new Set();
-
-/** The rows that close a batch, each followed by the banner. */
-function promosOf(
-  rank: CatalogRank,
-  rounds: ReadonlyMap<string, number>,
-  places: readonly CatalogPlace[],
-  more: boolean,
-): Set<number> {
-  const promos = new Set<number>();
-  for (let i = 0; i < places.length; i++) {
-    if (closesBatch(rank, rounds, places, i, more)) promos.add(i);
-  }
-  return promos;
-}
-
-/** Whether row `i` closes a batch round (MESITA-5429, the web's
- *  closesBatch): the next row sits in a later round, or it is the last row
- *  loaded. An older EF with no rounds: every PAGE rows, and the last row
- *  once nothing is left. */
-function closesBatch(
-  rank: CatalogRank,
-  rounds: ReadonlyMap<string, number>,
-  places: readonly CatalogPlace[],
-  i: number,
-  more: boolean,
-): boolean {
-  const woven = rank.weaves.length > 0;
-  if (i + 1 === places.length) return !more || woven;
-  if (!woven) return (i + 1) % PAGE === 0;
-  const here = rounds.get(places[i].id);
-  const next = rounds.get(places[i + 1].id);
-  return here !== undefined && next !== undefined && here !== next;
-}
-
-/** A failed pull keeps the old list; this line says so (MESITA-5170). */
-function RefreshFailed() {
-  const t = useT();
-  return (
-    <Text style={styles.refreshFailed} testID="refresh-failed">
-      {t("home.catalog.refreshFailed")}
-    </Text>
-  );
-}
-
-/** The next batch's room (MESITA-5289) with the web's ring in it (MESITA-5351). */
-function Sentinel() {
-  const t = useT();
-  return (
-    <View style={styles.sentinel}>
-      <Spinner size="md" label={t("home.catalog.loadingMore")} />
-    </View>
-  );
-}
-
-/** A failed next page: the list stays, and a tap asks for that page again. */
-function MoreFailed({ onPress }: { onPress: () => void }) {
-  const t = useT();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      testID="more-failed"
-      style={({ pressed }) => [styles.sentinel, pressed && pressedStyle]}
-    >
-      <Text role="label" tone="muted">
-        {t("home.social.moreFailed")}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** The web's strip silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
-function StripSkeleton() {
-  return (
-    <View style={styles.strip} testID="strip-skeleton">
-      {Array.from({ length: 7 }, (_, i) => (
-        <View key={i} style={styles.stripColumn}>
-          <Skeleton style={styles.stripCircle} />
-          <Skeleton style={styles.stripName} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** The web's RowFallback: four rows, block for block, so nothing moves when the places land. */
-function RowsSkeleton() {
-  return (
-    <View style={styles.list} testID="home-skeleton">
-      {Array.from({ length: 4 }, (_, i) => (
-        <View key={i} style={[styles.row, i > 0 && styles.rowGap]}>
-          <View style={styles.photo}>
-            <View style={styles.square} />
-            <Skeleton style={styles.photoFill} />
-          </View>
-          <View style={styles.info}>
-            <Skeleton style={[styles.bar16, { width: "80%" }]} />
-            <Skeleton style={[styles.bar12, { width: "50%" }]} />
-            <Skeleton style={[styles.bar12, { width: "40%" }]} />
-            <Skeleton style={[styles.bar12, { width: "60%" }]} />
-            <View style={styles.bottom}>
-              <Skeleton style={styles.button} />
-              <View style={styles.pair}>
-                <Skeleton style={[styles.button, styles.flex]} />
-                <Skeleton style={[styles.button, styles.flex]} />
-              </View>
-            </View>
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  flex: { flex: 1 },
   // The deleted web guest app's LocationGate: the grey, 24 in, the button min(320, the width).
   none: {
     flex: 1,
@@ -655,15 +529,6 @@ const styles = StyleSheet.create({
   // The reload's ring over the old cards (MESITA-5351), the web's 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },
   addRow: { marginTop: 8 },
-  refreshFailed: {
-    ...text.body,
-    color: colors.muted,
-    textAlign: "center",
-    paddingBottom: 8,
-  },
-  // Room for the next batch (MESITA-5289, the web's aspect-[4/1] sentinel):
-  // half a place card under the last row while places are left.
-  sentinel: { aspectRatio: 4, alignItems: "center", justifyContent: "center" },
   // The top bar's silhouette: one 36-high band, 8 in, 8 above.
   lensSkeleton: {
     height: 56,
@@ -674,52 +539,4 @@ const styles = StyleSheet.create({
   lensBar: { height: 40, borderRadius: radius.xl },
   // The families row folded away while the cards scroll down (MESITA-6684).
   folded: { height: 0, overflow: "hidden" },
-  strip: {
-    flexDirection: "row",
-    gap: 2,
-    height: 84,
-    alignItems: "center",
-    paddingHorizontal: 8,
-    overflow: "hidden",
-    backgroundColor: colors.paper,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-  },
-  stripColumn: { width: 56, alignItems: "center", gap: 2, paddingBottom: 4 },
-  stripCircle: { width: 44, height: 44, borderRadius: radius.full },
-  stripName: { width: 32, height: 10 },
-  row: { flexDirection: "row" },
-  rowGap: { marginTop: 8 },
-  photo: {
-    flex: 1,
-    overflow: "hidden",
-    backgroundColor: colors.fill,
-    borderTopLeftRadius: radius["2xl"],
-    borderBottomLeftRadius: radius["2xl"],
-  },
-  square: { width: "100%", aspectRatio: 1 },
-  photoFill: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 0,
-  },
-  info: {
-    flex: 1,
-    gap: 8,
-    padding: 8,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderLeftWidth: 0,
-    borderColor: colors.border,
-    borderTopRightRadius: radius["2xl"],
-    borderBottomRightRadius: radius["2xl"],
-  },
-  bar16: { height: 16 },
-  bar12: { height: 12 },
-  bottom: { marginTop: "auto", gap: 8 },
-  pair: { flexDirection: "row", gap: 8 },
-  button: { height: 32 },
 });

@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, KeyboardAvoidingView, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
+import type { IconName } from "@/components/icon";
 import { SaveBar } from "@/components/save-bar";
 import { Skeleton } from "@/components/skeleton";
-import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { TextArea } from "@/components/text-area";
 import { useSession } from "@/features/auth";
@@ -24,14 +23,13 @@ import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
 import { SelectPill } from "../components/select-pill";
-import { ErrorLine, FreeRow, FromNote, PlainCard, SettingsRow } from "../components/settings-card";
+import { ErrorLine, FromNote, PlainCard, SettingsRow } from "../components/settings-card";
 import { getProfile, updatePlace, type ProfileData, type ProfilePlace } from "../profile/api";
 import { getDraft, setDraft, useDraft } from "../profile/draft";
 import { unsavedWords } from "../profile/leave";
 import {
   buildPatch,
   CHANNELS,
-  compactCount,
   DAYS,
   dirtyNames,
   googleAddress,
@@ -39,7 +37,6 @@ import {
   MAX_PRICE_LEVEL,
   placeToForm,
   priceParts,
-  statNum,
   verifiedAction,
   weekdayName,
   zoneLabel,
@@ -49,12 +46,13 @@ import {
   type Form,
   type OperatorField,
 } from "../profile/model";
+import { DayRow } from "../profile/day-row";
+import { ChannelStat, Foot, IconLabel, OpenPill } from "../profile/editor-parts";
 import { PhoneField } from "../profile/phone-field";
 import { PhotosBox } from "../profile/photos-box";
 import { PictureBox } from "../profile/picture-box";
 import { ReviewsBox } from "../profile/reviews-box";
 import { Chips, ChipsField, FamiliesSheet, tagLabel, TagsSheet } from "../profile/pickers";
-import { TimeField } from "../profile/time-field";
 
 const CHANNEL_ICON: Record<ChannelKey, IconName> = {
   website_url: "globe",
@@ -461,167 +459,17 @@ function Editor({
   );
 }
 
-/** One day: its name and its switch, then an Opens and a Closes per shift. */
-function DayRow({ day, hours: h, disabled, onChange }: { day: Day; hours: DayHours; disabled: boolean; onChange: (patch: Partial<DayHours>) => void }) {
-  const name = weekdayName(day, "en");
-  const setRange = (i: number, patch: Partial<{ open: string; close: string }>) =>
-    i === 0 ? onChange(patch) : onChange({ more: h.more.map((x, j) => (j === i - 1 ? { ...x, ...patch } : x)) });
-  return (
-    <FreeRow style={styles.day}>
-      <View style={styles.dayHead}>
-        <Text role="rowStrong" style={styles.flex}>
-          {name}
-        </Text>
-        <Switch
-          on={!h.closed}
-          pending={disabled}
-          label={`${name} open`}
-          // Opening a day never shows empty times: 9 to 9 when it kept none.
-          onPress={() => onChange(h.closed ? { closed: false, open: h.open || "09:00", close: h.close || "21:00" } : { closed: true })}
-        />
-      </View>
-      {h.closed ? (
-        <Text role="small" tone="muted">
-          Closed
-        </Text>
-      ) : (
-        [{ open: h.open, close: h.close }, ...h.more].map((r, i) => {
-          const shift = i > 0 ? `, shift ${i + 1}` : "";
-          return (
-            <View key={i} style={styles.times}>
-              <TimeField label={`${name} opens${shift}`} value={r.open} disabled={disabled} onChange={(v) => setRange(i, { open: v })} />
-              <TimeField label={`${name} closes${shift}`} value={r.close} disabled={disabled} onChange={(v) => setRange(i, { close: v })} />
-              {i > 0 ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name} shift ${i + 1}`} hitSlop={10} disabled={disabled} onPress={() => onChange({ more: h.more.filter((_, j) => j !== i - 1) })}>
-                  <Text role="caption" tone="muted" style={styles.bold}>
-                    Remove
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })
-      )}
-    </FreeRow>
-  );
-}
-
-/** The grey line under a field: how much of it is used, then its Reset. */
-function Foot({ text, children }: { text: string; children?: ReactNode }) {
-  return (
-    <View style={styles.foot}>
-      <Text role="voucherNote" tone="muted" style={styles.num}>
-        {text}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-function IconLabel({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.inline}>
-      <Icon name={icon} size={16} color={colors.muted} />
-      <Text role="small" tone="muted">
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-/** "Open": a web address, a phone; a bare host gets https://. */
-function OpenPill({ href }: { href: string }) {
-  const url = /^(https?|tel|mailto|sms):/i.test(href.trim()) ? href.trim() : `https://${href.trim()}`;
-  return <Pill label="Open" hint={`Open ${href}`} onPress={() => void Linking.openURL(url).catch(() => undefined)} />;
-}
-
-/** The number a link earns, on a quiet line under it; nothing with none. */
-function ChannelStat({ channel, place, t, lng }: { channel: ChannelKey; place: ProfilePlace; t: BusinessT; lng: string }) {
-  const dec = (x: number, d: number) => x.toLocaleString(lng === "en" ? "en-US" : lng, { minimumFractionDigits: d, maximumFractionDigits: d });
-  let body: ReactNode = null;
-  let spoken = "";
-  if (channel === "google_maps_url") {
-    const stars = statNum(place.google_stars_overall);
-    const n = statNum(place.google_review_count);
-    if (stars != null || n != null) {
-      spoken = [stars != null ? t("profile.googleRating", { stars: dec(stars, 1) }) : null, n != null ? t("profile.reviewCount", { count: n, n: n.toLocaleString() }) : null].filter(Boolean).join(", ");
-      body = (
-        <>
-          {stars != null ? (
-            <View style={styles.inline}>
-              <Text role="voucherNote" style={styles.bold}>
-                {dec(stars, 1)}
-              </Text>
-              <Icon name="star-filled" size={12} color={colors.ink} />
-            </View>
-          ) : null}
-          {n != null ? (
-            <Text role="voucherNote" tone="muted" numberOfLines={1}>
-              {t("profile.reviewsShort", { count: n, n: compactCount(n, lng) })}
-            </Text>
-          ) : null}
-        </>
-      );
-    }
-  } else if (channel === "foursquare_url") {
-    const score = statNum(place.foursquare_popularity);
-    if (score != null) {
-      spoken = t("profile.foursquareScore", { score: dec(score, 3) });
-      body = (
-        <>
-          <Text role="voucherNote" style={styles.bold}>
-            {dec(score, 3)}
-          </Text>
-          <Text role="voucherNote" tone="muted">
-            {t("profile.scoreWord")}
-          </Text>
-        </>
-      );
-    }
-  } else if (channel === "instagram_url" || channel === "facebook_url") {
-    const n = statNum(channel === "instagram_url" ? place.instagram_followers_count : place.facebook_followers);
-    if (n != null) {
-      spoken = t("profile.followersSpoken", { network: channel === "instagram_url" ? "Instagram" : "Facebook", n: n.toLocaleString() });
-      body = (
-        <>
-          <Text role="voucherNote" style={styles.bold}>
-            {compactCount(n, lng)}
-          </Text>
-          <Text role="voucherNote" tone="muted" numberOfLines={1}>
-            {t("profile.followersWord", { count: n })}
-          </Text>
-        </>
-      );
-    }
-  } else {
-    return null;
-  }
-  if (!body) return null;
-  return (
-    <View accessible accessibilityLabel={spoken} style={styles.stat}>
-      {body}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
-  flex: { flex: 1, minWidth: 0 },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: 120, gap: space.lg },
   sections: { gap: space.lg },
   viewerNote: { backgroundColor: colors.fill, borderRadius: radius.xl, padding: space.md },
   bone: { height: 320, borderRadius: radius["2xl"] },
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
   inlineWrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm },
-  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, paddingTop: 6 },
   reset: { color: colors.wine, fontWeight: "600" },
   bold: { fontWeight: "600" },
-  num: { fontVariant: ["tabular-nums"] },
   input: { height: 44, paddingHorizontal: 14, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, color: colors.ink },
   mapBox: { height: 320, borderTopWidth: 1, borderTopColor: colors.hairline },
   map: { flex: 1 },
-  day: { gap: space.sm, paddingVertical: 14 },
-  dayHead: { flexDirection: "row", alignItems: "center", gap: space.md },
-  times: { flexDirection: "row", alignItems: "center", gap: space.md },
-  stat: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 6 },
 });

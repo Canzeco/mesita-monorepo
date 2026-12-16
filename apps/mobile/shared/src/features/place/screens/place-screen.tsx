@@ -7,24 +7,25 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-nat
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
-import { FacebookTile, GoogleTile, InstagramTile, WhatsAppChannelMark } from "@/components/channel-marks";
-import { Icon, PremierSeal, type IconName } from "@/components/icon";
+import { Icon, PremierSeal } from "@/components/icon";
 import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
-import { barSidePad, colors, pressedSoft, pressedStyle, radius, space, tileHeight, type as textRoles } from "@/theme";
+import { barSidePad, colors, pressedStyle, radius, space, tileHeight } from "@/theme";
 import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
-import { profileChannelStats, type ChannelStat } from "@/generated/shared/components/place-detail/channel-stats";
+import { profileChannelStats } from "@/generated/shared/components/place-detail/channel-stats";
 import { isPremierPlace } from "@/generated/shared/premier";
 import { toast } from "@/lib/toast";
 
 import { getPlaceDetail, isMesitaPlaceId, reportPlaceClosed } from "../api";
+import { Black, Fact, Stat } from "../components/place-band";
+import { BONE_FACTS, BONE_TAGS, BoneCard, BoneLines } from "../components/place-bones";
 import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
 import { usePlaceMoney, useRecordView } from "../queries";
@@ -377,38 +378,6 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** The facts' usual widths (category · price · hours · zone · distance)
- *  and the tags' (skeleton.tsx: w-36 w-20 w-32 w-24 w-16; w-20 w-24 w-16 w-28). */
-const BONE_FACTS = [144, 80, 128, 96, 64];
-const BONE_TAGS = [80, 96, 64, 112];
-
-/** A Box while it loads: the 16pt title bone on its 24pt line, and at the
- *  far end Location's 12pt distance bone. */
-function BoneCard({ title, meta = false, children }: { title: number; meta?: boolean; children: ReactNode }) {
-  return (
-    <View style={styles.boneCard}>
-      <View style={styles.boneHead}>
-        <Skeleton style={[styles.boneHeadTitle, { width: title }]} />
-        {meta ? <Skeleton style={styles.boneMeta} /> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** Lines of prose not yet here: a 12pt bar on each of the prose's lines. */
-function BoneLines({ widths }: { widths: `${number}%`[] }) {
-  return (
-    <View>
-      {widths.map((width, i) => (
-        <View key={i} style={styles.boneLine}>
-          <Skeleton style={[styles.boneBar, { width }]} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** The dots' menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
  *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
  *  Report as closed asks once and tells Mesita (MESITA-7097), Cancel
@@ -503,72 +472,6 @@ function kmBetween(center: { lat: number; lng: number } | null, place: PlaceDeta
   return km > 0 ? Math.round(km * 10) / 10 : null;
 }
 
-/** One of the web's three counts (profile-summary-parts.tsx's
- *  ProfileStat, from channel-stats.ts): the network's 24pt tile, 6pt over
- *  one bold 16pt line, the unit glyph hugging the number on its left
- *  (MESITA-3447). No number: the mark fades and the line is a muted "-"; a
- *  screen reader hears why. */
-function Stat({ stat }: { stat: ChannelStat }) {
-  const t = useT();
-  const none = stat.mention === true;
-  const unit = stat.key === "google" ? "user-star" : "users";
-  // The web's ProfileStat aria-label: "8.6K Google reviews", "115K
-  // Instagram followers"; no number, "Google, not connected" (MESITA-6373).
-  const why = stat.spoken === "not connected" ? "place.stat.notConnected" : stat.spoken === "no reviews" ? "place.stat.noReviews" : "place.stat.noCount";
-  const spoken = none
-    ? t("place.stat.none", { channel: stat.name, why: t(why) })
-    : t(stat.key === "google" ? "place.stat.reviews" : "place.stat.followers", { value: stat.value, channel: stat.label });
-  return (
-    <View accessible accessibilityLabel={spoken} style={styles.stat}>
-      {stat.key === "google" ? <GoogleTile faded={none} /> : stat.key === "instagram" ? <InstagramTile faded={none} /> : <FacebookTile faded={none} />}
-      <View style={styles.statLine}>
-        <Icon name={unit} size={16} strokeWidth={2.5} color={none ? colors.muted : colors.ink} />
-        <Text role="statValue" tone={none ? "muted" : "ink"} numberOfLines={1}>{stat.value}</Text>
-      </View>
-    </View>
-  );
-}
-
-/** An outlined fact (PLACE_OUTLINE_CHIP_CLASS): 30pt, an 8pt corner, a
- *  16pt glyph, 13pt semibold ink. `narrow`: the zone's 180pt cap. */
-function Fact({ icon, iconColor, label, narrow = false }: { icon: IconName; iconColor?: string; label: string; narrow?: boolean }) {
-  return (
-    <View style={styles.fact}>
-      <Icon name={icon} size={16} strokeWidth={2} color={iconColor ?? colors.muted} />
-      <Text role="chip" numberOfLines={1} style={[styles.factLabel, narrow && styles.factNarrow]}>{label}</Text>
-    </View>
-  );
-}
-
-/** A grey tile. Without `onPress` it is off: faded, and a tap does nothing. */
-function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "rocket"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
-  const off = !onPress;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken ?? label}
-      accessibilityState={icon === "heart" ? { selected: liked } : off ? { disabled: true } : undefined}
-      disabled={off}
-      onPress={onPress}
-      style={({ pressed }) => [styles.black, off && styles.blackOff, pressed && pressedSoft]}
-    >
-      {whatsapp ? (
-        <WhatsAppChannelMark size={18} />
-      ) : liked ? (
-        <View>
-          <Icon name="heart" size={18} strokeWidth={2.25} color={colors.danger} fill />
-          <View style={StyleSheet.absoluteFill}>
-            <Icon name="heart" size={18} strokeWidth={2.25} color={colors.onInk} />
-          </View>
-        </View>
-      ) : (
-        <Icon strokeWidth={2.25} name={icon} size={18} color={colors.onInk} />
-      )}
-      <Text role="button" tone="onInk" numberOfLines={1}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   // The grey page, a white band and white cards sit on it (MESITA-5111).
   screen: { flex: 1, backgroundColor: colors.page },
@@ -598,13 +501,8 @@ const styles = StyleSheet.create({
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   fact: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10, maxWidth: "100%" },
-  factLabel: { flexShrink: 1 },
-  factNarrow: { maxWidth: 180 },
   premierFact: { backgroundColor: colors.premierGold, borderColor: colors.premierInk },
   actions: { flexDirection: "row", gap: space.sm },
-  // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).
-  black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
-  blackOff: { opacity: 0.5 },
   // The loading bones, in the page's own sizes (skeleton.tsx).
   boneTitle: { width: 160, height: 16 },
   boneAvatar: { width: 88, height: 88, borderRadius: 44 },
@@ -613,14 +511,8 @@ const styles = StyleSheet.create({
   boneFact: { height: 30 },
   boneTile: { flex: 1, height: tileHeight },
   boneRow: { flexDirection: "row" },
-  boneCard: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: space.lg, gap: space.md },
-  boneHead: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  boneHeadTitle: { height: 16 },
-  boneMeta: { width: 40, height: 12 },
   boneSquare: { width: "100%", aspectRatio: 1 },
   boneMap: { height: 144, backgroundColor: colors.mapLoading },
-  boneLine: { height: textRoles.prose.lineHeight, justifyContent: "center" },
-  boneBar: { height: 12 },
   bonePair: { flexDirection: "row", gap: space.sm },
   boneButton: { flex: 1, height: 44 },
   boneHours: { backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md },

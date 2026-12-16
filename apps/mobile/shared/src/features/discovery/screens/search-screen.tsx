@@ -1,26 +1,27 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { RemoveSaved } from "@/components/remove-saved";
-import { Pulse, Skeleton } from "@/components/skeleton";
-import { Icon } from "@/components/icon";
+import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
 import { notePremierAd } from "@/lib/track";
-import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
+import { colors, radius, searchMapStyle, shadow } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
 import { cityCircleBox, cityOf } from "../cities";
 import { isRed, pinsOf, PinName, PlaceMarker, pinStyles, type Pin } from "../components/map-pins";
+import { RailStepper } from "../components/rail-stepper";
 import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
+import { SearchLoading } from "../components/search-loading";
 import { chipsFor, type ChipKey } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
@@ -36,7 +37,9 @@ import {
   isVisible,
   km,
   movedShare,
+  PAGE_INSET,
   PIN_NAME_MIN_ZOOM,
+  RAIL_BOTTOM,
   regionAt,
   reloadIdleSec,
   reloadMinViewportPct,
@@ -65,11 +68,6 @@ type Nav = {
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
 };
-
-/** The rail rests 8 + 4 above the map's foot (the web's bottom-2 and pb-1). */
-const RAIL_BOTTOM = 12;
-/** One card page is the screen less 48; each card 3 in from its page (the web's RAIL_PAGE). */
-const PAGE_INSET = 48;
 
 // Catalog keys (MESITA-5833).
 const SEARCH_FAILED = "search.failed";
@@ -668,41 +666,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   );
 }
 
-/** The deleted web guest app's search/loading.tsx: the green veil, the bar, the chip placeholders, two skeleton cards. */
-function SearchLoading({ width, insetTop }: { width: number; insetTop: number }) {
-  const page = width - PAGE_INSET;
-  return (
-    <View style={styles.page} testID="search-loading">
-      <View style={[styles.chrome, styles.loadingChrome, { paddingTop: insetTop + 12 }]}>
-        <View style={styles.barBlock} />
-        <View style={styles.chipsBlock}>
-          {["Menu", "All", "Coffee", "Breakfast", "Brunch", "Bakery"].map((w) => (
-            // The real chip's own width: an invisible copy over a white pulse.
-            <View key={w} style={styles.chipBlock}>
-              <Skeleton style={styles.chipPulse} />
-              <View style={styles.chipCopy}>
-                <View style={styles.chipMarkSpace} />
-                <Text role="label" style={styles.invisible}>
-                  {w}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={styles.rail}>
-        <View style={styles.pages}>
-          {[0, 1].map((i) => (
-            <View key={i} style={[styles.pageBox, { width: page }]}>
-              <SearchCardSkeleton width={page - 6} />
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
 /** A pick the server sent no card for: the deleted web guest app's anchorPlaceFromPrediction stub. */
 function stubOf(row: Suggestion, point: Point): CatalogPlace {
   return {
@@ -740,8 +703,6 @@ const styles = StyleSheet.create({
     boxShadow: shadow.ring,
   },
   chrome: { position: "absolute", top: 0, left: 0, right: 0 },
-  // The chips' row sits 4 + 8 under the bar, as the real one.
-  loadingChrome: { paddingHorizontal: 12, gap: 4 },
   failed: { alignItems: "center", gap: 8 },
   errorBox: { alignSelf: "stretch", paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.xl, backgroundColor: colors.dangerSoft },
   rail: { position: "absolute", left: 0, right: 0, bottom: RAIL_BOTTOM },
@@ -750,50 +711,6 @@ const styles = StyleSheet.create({
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: 3 },
-  // Floats above the card, out of the rail's measured box, so the map's
-  // circle never shrinks for it (MESITA-5352).
-  stepper: {
-    position: "absolute",
-    bottom: "100%",
-    left: PAGE_INSET / 2 + 3,
-    zIndex: 1,
-    marginBottom: 6,
-    height: 28,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 2,
-    borderRadius: radius.full,
-    // White glass like the bar and chips (Pato, MESITA-6977: "light/white too").
-    backgroundColor: colors.mapGlass,
-    borderWidth: 1,
-    borderColor: colors.border,
-    boxShadow: shadow.float,
-  },
-  stepArrow: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  stepOff: { opacity: 0.35 },
-  stepCount: { ...text.xs, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
   dimmed: { opacity: 0.55 },
   you: { backgroundColor: colors.mapYou },
-  barBlock: { height: 48, borderRadius: radius.full, backgroundColor: colors.paper, boxShadow: shadow.float },
-  chipsBlock: { flexDirection: "row", gap: 8, overflow: "hidden", paddingVertical: 8 },
-  chipBlock: { height: 32, borderRadius: radius.full, boxShadow: shadow.float },
-  chipPulse: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, backgroundColor: colors.paper },
-  chipCopy: { height: 32, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 13 },
-  chipMarkSpace: { width: 16, height: 16 },
-  invisible: { opacity: 0 },
 });
-
-/** The web's RailStepper (MESITA-5325): a small white glass box above the card (MESITA-5329, white since MESITA-6977). */
-function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
-  return (
-    <View style={styles.stepper} testID="rail-stepper">
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous place" disabled={at <= 1} onPress={() => onStep(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
-        <Icon strokeWidth={2.5} name="chevron-left" size={14} color={colors.ink} />
-      </Pressable>
-      <Text style={styles.stepCount}>{`${at}/${of}`}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next place" disabled={at >= of} onPress={() => onStep(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
-        <Icon strokeWidth={2.5} name="chevron-right" size={14} color={colors.ink} />
-      </Pressable>
-    </View>
-  );
-}
