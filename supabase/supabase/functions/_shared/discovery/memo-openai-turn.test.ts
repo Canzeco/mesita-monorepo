@@ -3,7 +3,9 @@ import {
   CONTEXT_CHAR_BUDGET,
   TURN_CONTENT_MAX,
   buildChatMessages,
+  completeChatTurn,
   sanitizeChatHistory,
+  TOOL_ROUNDS_MAX,
 } from "./memo-openai-turn.ts";
 
 Deno.test("sanitizeChatHistory: drops garbage, keeps user/assistant text", () => {
@@ -67,4 +69,30 @@ Deno.test("buildChatMessages: system + full history + latest user, every turn", 
     { role: "assistant", content: "¿dónde?" },
     { role: "user", content: "centro" },
   ]);
+});
+
+Deno.test("a model that only ever asks for tools is stopped", async () => {
+  const bodies: { tool_choice: string; messages: { role: string; content: unknown }[] }[] = [];
+  const fetchImpl = ((_url: string, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(Response.json({
+      choices: [{ message: { content: null, tool_calls: [{ id: "c", type: "function", function: { name: "t", arguments: "{bad" } }] } }],
+    }));
+  }) as typeof fetch;
+  let ran = 0;
+  const answer = await completeChatTurn({
+    openaiKey: "k",
+    model: "gpt-6-luna",
+    system: "s",
+    history: [],
+    query: "q",
+    tools: [{ name: "t", description: "t", parameters: {} }],
+    runTool: () => Promise.resolve({ n: ++ran }),
+    fetchImpl,
+  });
+  assertEquals(answer, null);
+  assertEquals(ran, TOOL_ROUNDS_MAX);
+  assertEquals(bodies.length, TOOL_ROUNDS_MAX + 1);
+  assertEquals(bodies.at(-1)?.tool_choice, "none");
+  assertEquals(bodies[1].messages.at(-1), { role: "tool", tool_call_id: "c", content: '{"n":1}' } as never);
 });
