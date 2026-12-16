@@ -66,9 +66,6 @@ export function needsGuest(bill: GuestBill | null): bill is GuestBill {
 
 // THE TEN-MINUTE TICKET (MESITA-5236), the web's pay-bill.ts helpers.
 
-/** Every ticket's whole life, the server's TICKET_MIN. */
-export const TICKET_MINUTES = 10;
-
 /** Still running: the clock counts and a poll can end it. */
 export function isLive(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "open" || bill.state === "sent" || bill.state === "declined" || bill.state === "accepted" || bill.state === "confirming");

@@ -41,12 +41,6 @@ export function defaultMethod(o: {
 
 const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "Amex", discover: "Discover", diners: "Diners", jcb: "JCB", unionpay: "UnionPay" };
 
-/** "Visa •••• 4242": the card as Me › Method names it. */
-export function cardTitle(card: Pick<MethodCard, "brand" | "last4">): string {
-  const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";
-  return card.last4 ? `${brand} •••• ${card.last4}` : brand;
-}
-
 /** "Visa •• 4242": the card everywhere but Me › Method (MESITA-6779). */
 export function cardDots(card: Pick<MethodCard, "brand" | "last4">): string {
   const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";

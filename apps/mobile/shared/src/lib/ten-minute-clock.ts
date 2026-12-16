@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo } from "react-native";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -37,24 +36,4 @@ export function useLiveOpenState(place: Pick<PlaceDetail, "hours" | "timezone" |
     const live = computeOpenState(hours, timezone);
     return live.open_now === null ? fallback : live;
   }, [clock, hours, timezone, open_now, opens_at, closes_at]);
-}
-
-/** The phone's Reduce Motion and screen reader, kept current (the web's
- *  prefers-reduced-motion). A moving box holds still under either. */
-export function useMotionPrefs(): { reduce: boolean; reader: boolean } {
-  const [prefs, setPrefs] = useState({ reduce: false, reader: false });
-  useEffect(() => {
-    let live = true;
-    void Promise.all([AccessibilityInfo.isReduceMotionEnabled(), AccessibilityInfo.isScreenReaderEnabled()]).then(([reduce, reader]) => {
-      if (live) setPrefs({ reduce, reader });
-    });
-    const a = AccessibilityInfo.addEventListener("reduceMotionChanged", (reduce) => setPrefs((p) => ({ ...p, reduce })));
-    const b = AccessibilityInfo.addEventListener("screenReaderChanged", (reader) => setPrefs((p) => ({ ...p, reader })));
-    return () => {
-      live = false;
-      a.remove();
-      b.remove();
-    };
-  }, []);
-  return prefs;
 }

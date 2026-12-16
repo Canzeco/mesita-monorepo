@@ -382,35 +382,7 @@ export function isRefusal(err: unknown): boolean {
   return err instanceof EdgeError && err.kind === "refusal";
 }
 
-// ── A card's history (the web's ENTRY_LABEL) ─────────────────────────────────
-
-// The names that stay English (product and status words, Genesis L2) and the
-// ones that explain, from the catalog in the guest's language (MESITA-5954).
-const ENTRY_WORD: Record<string, string> = {
-  voucher: "Voucher",
-  spend: "Paid",
-  gift_back: "Taken back",
-};
-
-const ENTRY_KEY: Record<string, string> = {
-  prepay: "tickets.entry.prepay",
-  bonus: "tickets.entry.bonus",
-  // A retired cashback row (MESITA-5145) reads as the bonus it was (MESITA-6823).
-  cashback: "tickets.entry.bonus",
-  story: "tickets.entry.story",
-  reversal: "tickets.entry.refund",
-  refund: "tickets.entry.refund",
-  gift_out: "tickets.entry.giftOut",
-  gift_in: "tickets.entry.giftIn",
-};
-
-export function entryLabel(e: WalletEntry): string {
-  if (e.kind === "reversal") {
-    return i18n.t(e.purchase_id ? "tickets.entry.purchaseRefunded" : e.payment_id ? "tickets.credit.takenBack" : "tickets.entry.refund");
-  }
-  const key = ENTRY_KEY[e.kind];
-  return key ? i18n.t(key) : (ENTRY_WORD[e.kind] ?? e.kind);
-}
+// ── A card's history ─────────────────────────────────────────────────────────
 
 /** A credit line's key in a /tickets/credit link: its ledger id, else (an older
  *  server) its kind and millisecond. */

@@ -105,7 +105,3 @@ export const PREPAY_TILE_NAMES = ["Small", "Big"] as const;
 export function acceptsCredits(p: PayPlace): boolean {
   return p.credits_ok === true;
 }
-
-export function sellsVoucher(p: PayPlace): boolean {
-  return prepayBonuses(p).some((pct) => pct !== null);
-}

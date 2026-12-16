@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { clock, day } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
@@ -570,15 +569,4 @@ export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStat
 
 export function disconnectInstagram(): Promise<void> {
   return callEdge("consumer-instagram-claim", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
-}
-
-/** The VIP line under Instagram, in the guest's language (MESITA-5954). */
-export function instagramVipLine(status: string | null, followers: number | null): string | null {
-  const count =
-    typeof followers === "number" ? `${i18n.t("me.instagram.vip.followers", { count: followers, n: followers.toLocaleString(guestTag()) })} ` : "";
-  if (status === "eligible") return i18n.t("me.instagram.vip.eligible");
-  if (status === "not_enough") return `${count}${i18n.t("me.instagram.vip.notEnough", { min: (5000).toLocaleString(guestTag()) })}`;
-  if (status === "not_public") return `${count}${i18n.t("me.instagram.vip.notPublic")}`;
-  if (status === "unconfirmed") return `${count}${i18n.t("me.instagram.vip.unconfirmed")}`;
-  return null;
 }

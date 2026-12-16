@@ -238,43 +238,6 @@ export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftL
   ).then((answer) => readGiftLink(answer.gift));
 }
 
-/** A friend's link before sign-in (consumer-gift-preview-get, MESITA-4229):
- *  open or claimed, the amount, the place and who sent it. A taken-back link
- *  answers its status alone (MESITA-6455), read here as "unknown" with no
- *  amount; anything else answers 404 `gone`. Callable without an account. */
-export type GiftPreview = {
-  status: "open" | "claimed" | "unknown";
-  amountCents: number;
-  currency: string;
-  placeName: string | null;
-  placePhoto: string | null;
-  senderName: string | null;
-};
-
-export function previewGiftLink(token: string, signal?: AbortSignal): Promise<GiftPreview> {
-  return callEdge(
-    "consumer-gift-preview-get",
-    { token },
-    z.object({
-      gift: z.object({
-        status: z.enum(["open", "claimed", "unknown"]).catch("unknown"),
-        amount_cents: z.number().catch(0),
-        currency: z.string().catch("mxn"),
-        place: z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
-        sender: z.object({ firstName: z.string().nullish().catch(null) }).nullish().catch(null),
-      }),
-    }),
-    { signal },
-  ).then(({ gift }) => ({
-    status: gift.status,
-    amountCents: gift.amount_cents,
-    currency: gift.currency,
-    placeName: gift.place?.name ?? null,
-    placePhoto: gift.place?.photo ?? null,
-    senderName: gift.sender?.firstName ?? null,
-  }));
-}
-
 /** Takes a credit link. An outcome this build does not know is a failure,
  *  never "claimed": the guest tries again and the server says where it stands. */
 export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "already_claimed"; placeId: string; amountCents: number; currency: string }> {

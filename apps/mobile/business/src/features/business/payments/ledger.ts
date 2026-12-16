@@ -5,10 +5,7 @@ import { z } from "zod";
 // is the server's: the phone adds nothing up and never works out a fee. A
 // Stripe fee Stripe has not reported yet is null and reads "—".
 
-export type LedgerKind = "bill" | "voucher" | "bid";
 export type LedgerPeriod = "day" | "week" | "month";
-export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
-export const LEDGER_KINDS: readonly LedgerKind[] = ["bill", "voucher", "bid"];
 
 const n = z.number().catch(0);
 const sum = z
@@ -56,10 +53,4 @@ export function readLedger(raw: unknown): Ledger | null {
     if (p.success) rows.push({ ...p.data, voucher: p.data.voucher ?? null });
   }
   return { currency: l.data.currency.toUpperCase(), periods: l.data.periods, rows, rowsTotal: l.data.rows_total };
-}
-
-/** The rows paid in a period, of one kind or all: the list's filter. */
-export function ledgerRowsOf(l: Ledger, p: LedgerPeriod, kind: LedgerKind | "all"): LedgerRow[] {
-  const from = Date.parse(l.periods[p].from);
-  return l.rows.filter((r) => Date.parse(r.at) >= from && (kind === "all" || r.kind === kind));
 }

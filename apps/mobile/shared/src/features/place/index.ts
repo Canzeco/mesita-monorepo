@@ -1,5 +1,5 @@
-export { getPlace, getPlaceDetail, createPlace, waitPlaceBuilt } from "./api";
-export type { CreatePlaceResult, Place } from "./api";
+export { getPlaceDetail, createPlace, waitPlaceBuilt } from "./api";
+export type { CreatePlaceResult } from "./api";
 export type { PlaceCreatePricing } from "./place-create";
 export { placeCreatePrice } from "./place-create";
 export { useAddPricing } from "./queries";
