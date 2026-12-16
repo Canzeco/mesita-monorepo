@@ -24,7 +24,7 @@ The menus are the one exception: each app's menu is a dark band with white words
 | --- | --- | --- |
 | Admin | The rail (`components/Sidebar.tsx`) | `bg-foreground`, the console's near-black ink |
 | Mesita Business | The side menu, `.business-rail` in `globals.css` | ink `#141414` |
-| Guest web | The top menu from `md` (`shell/TopBar.tsx`); the phone header and the bottom bar below it | wine `#940543`, written `bg-[#940543]` |
+| Guest web | The side bar from `lg` (`shell/SideBar.tsx`); the phone header and the bottom bar below it | wine `#940543`, written `bg-[#940543]` |
 | Phone app | Home's header band and the side menu | ink (`colors.ink`) |
 | Phone app, Business side | Every page's header band | wine `#940543` (`businessColors.wine`) |
 

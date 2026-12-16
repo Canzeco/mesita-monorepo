@@ -4,7 +4,7 @@ A refund the place makes in Stripe or a lost card dispute comes off the place's 
 
 ## The account Mesita creates
 
-`business-payment-onboarding-start` creates every place's account with `CONNECT_CONTROLLER` (`_shared/business/payments-connect.ts`): an Express dashboard, `fees.payer = account`, `losses.payments = stripe`, `requirement_collection = stripe`. The fallback with no dashboard changes only the dashboard; `losses.payments` is `stripe` on both paths ([Connect Stripe](../stripe-connect/connect-stripe.md)). Referral partners' accounts (`_shared/partners/connect.ts`) use `losses.payments = application` and are not part of this.
+`business-payment-onboarding-start` creates every place's account with `CONNECT_CONTROLLER` (`_shared/business/payments-connect.ts`): an Express dashboard, `fees.payer = account`, `losses.payments = stripe`, `requirement_collection = stripe`. The fallback with no dashboard changes only the dashboard; `losses.payments` is `stripe` on both paths ([Connect Stripe](../stripe-connect/connect-stripe.md)). Referral partners have no Connect account: they are paid to a bank account through Stripe Global Payouts (`_shared/payouts/payee.ts`), so they are not part of this.
 
 ## Stripe's rule
 

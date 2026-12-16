@@ -79,7 +79,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 `components/AppShell.tsx` and `components/Sidebar.tsx`:
 
 - From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
-- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Places, People, Configurations, System, Activity, with Account at the foot. Only the groups scroll. There is no collapse.
+- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Places, People, Payouts, Configurations, System, Activity, with Account at the foot. Only the groups scroll. There is no collapse.
 - On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
 - Other shared pieces: `PlacesMap`, `GoogleSignInButton`.
 

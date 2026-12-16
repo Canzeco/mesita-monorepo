@@ -32,7 +32,7 @@ The owner sees, on Business › Commerce (web and the Mesita Business app), what
 - **If the debt changed,** the old Checkout is ended at Stripe first and a new one opens at the new amount.
 - **If the debt changes while somebody is paying,** what arrives is compared with the debt of that moment. Enough: it settles the debt, and anything over is the finding `commerce_debt_overpaid`. Less: the payment waits for staff and the account stays unpaid.
 
-Codes: `return_url_invalid`, `stripe_not_configured`, `not_available`, `owner_only`, `no_account`, `not_ended`, `other_mode`, `already_paid`, `payment_in_review`, `in_progress`, `fee_not_set`, `fx_unavailable`, `below_minimum`, `above_maximum`.
+Codes: `bad_request`, `return_url_invalid`, `not_available`, `owner_only`, `no_account`, `not_ended`, `other_mode`, `already_paid`, `payment_in_review`, `in_progress`, `fee_not_set`, `below_minimum`, `above_maximum`, `fx_unavailable`, `stripe_unavailable`, `checkout_failed`.
 
 ## What Stripe says
 

@@ -25,7 +25,7 @@ A replay of the same `request_id` answers `already_sent` with no key. Refusals:
 
 ## Take
 
-A friend opens the link. Signed out, the phone and the web show a read-only preview ([Gift links](gift-links.md)). Signed in, the app's gift screen (`app/(tabs)/pay/gift/[token].tsx`) first looks, then takes:
+A friend opens the link. Signed out, the phone and the web show a read-only preview ([Gift links](gift-links.md)). Signed in, the app's gift screen (`app/pay/gift/[token].tsx`) first looks, then takes:
 
 - **Look** (`consumer-gift-claim` with `look: true`): how much, at which place, whether it is still open, whether it is the caller's own link (`mine`) or already theirs (`yours`).
 - **Take** (`consumer-gift-claim`): `wallet_claim_gift` writes `gift_in` for the friend, Available at once at that place only, and marks the gift `claimed`. A gift is taken once, never by its sender, never across test and live mode.
