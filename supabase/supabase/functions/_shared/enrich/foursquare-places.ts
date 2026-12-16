@@ -12,15 +12,14 @@
 // stored score alone. Fast Update and Discovery never call this.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { haversineKm } from "../core/geo.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { openaiChat } from "./enrich-config.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { type ListingFacts, NAME_STOP, nameTokens, samePlace } from "../places/same-place.ts";
 
 const API = "https://places-api.foursquare.com";
 const VERSION = "2025-06-17";
-const MATCH_KM = 0.15;
 /** MESITA-4552: wider, so a branch whose Foursquare pin sits a block away
  *  is still a candidate; the picker decides. */
 const SEARCH_RADIUS_M = 600;
@@ -57,49 +56,7 @@ export function foursquareIdFromUrl(url: string | null | undefined): string | nu
   return match?.[1] ?? null;
 }
 
-type FoursquareCandidate = {
-  id: string;
-  name: string;
-  lat: number | null;
-  lng: number | null;
-  address: string | null;
-};
-
-const NAME_STOP = new Set(["the", "a", "an", "de", "del", "la", "el", "los", "las", "y", "and"]);
-
-function nameTokens(name: string): string[] {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .filter((token) => token.length > 0 && !NAME_STOP.has(token));
-}
-
-function namesAgree(left: string, right: string): boolean {
-  const a = nameTokens(left);
-  const b = nameTokens(right);
-  if (a.length === 0 || b.length === 0) return false;
-  const setA = new Set(a);
-  const setB = new Set(b);
-  const shared = a.filter((token) => setB.has(token)).length;
-  const smaller = Math.min(setA.size, setB.size);
-  if (smaller > 0 && shared === smaller) return true;
-  const union = new Set([...a, ...b]).size;
-  return union > 0 && shared / union >= 0.6;
-}
-
-/** The first street number in an address. A 5-digit number is a postal
- *  code, never a street number (MESITA-4557: "64700 Monterrey" read as
- *  64700 ≠ 221 rejected Taquería Orinoco TEC). */
-function streetNumber(address: string | null): string | null {
-  for (const m of address?.matchAll(/\b(\d+[a-zA-Z]?)\b/g) ?? []) {
-    if (/^\d{5,}$/.test(m[1])) continue;
-    return m[1].toLowerCase();
-  }
-  return null;
-}
+type FoursquareCandidate = ListingFacts;
 
 /**
  * The one candidate that is the same branch. Two plausible branches close
@@ -109,18 +66,9 @@ export function pickFoursquareMatch(
   place: { name: string; lat: number; lng: number; address: string | null },
   candidates: readonly FoursquareCandidate[],
 ): FoursquareCandidate | null {
-  const placeNumber = streetNumber(place.address);
   const passing = candidates
-    .map((candidate) => {
-      if (candidate.lat === null || candidate.lng === null) return null;
-      if (!namesAgree(place.name, candidate.name)) return null;
-      const km = haversineKm(place.lat, place.lng, candidate.lat, candidate.lng);
-      if (!Number.isFinite(km) || km > MATCH_KM) return null;
-      const candidateNumber = streetNumber(candidate.address);
-      if (placeNumber && candidateNumber && placeNumber !== candidateNumber) return null;
-      return { candidate, km };
-    })
-    .filter((row): row is { candidate: FoursquareCandidate; km: number } => row !== null)
+    .map((candidate) => ({ candidate, ...samePlace(place, candidate) }))
+    .filter((row): row is typeof row & { km: number } => row.same && row.km !== null)
     .sort((a, b) => a.km - b.km);
   if (passing.length === 0) return null;
   if (passing.length > 1 && passing[1].km < 0.08 && passing[0].km > passing[1].km * 0.5) return null;
@@ -150,22 +98,6 @@ function foursquareQueries(name: string): string[] {
   ]);
   const core = nameTokens(bare).filter((t) => !GENERIC.has(t)).join(" ");
   return [...new Set([full, bare, core].filter((q) => q.length >= 2))];
-}
-
-/** Each candidate's verdict under the strict rule (the same rule as
- *  `pickFoursquareMatch`), for the trace and the model's shortlist. */
-function verdictOf(
-  place: { name: string; lat: number; lng: number; address: string | null },
-  c: FoursquareCandidate,
-): { km: number | null; verdict: string } {
-  if (c.lat === null || c.lng === null) return { km: null, verdict: "no coordinates" };
-  const km = haversineKm(place.lat, place.lng, c.lat, c.lng);
-  if (!namesAgree(place.name, c.name)) return { km, verdict: "name differs" };
-  if (!Number.isFinite(km) || km > MATCH_KM) return { km, verdict: `too far for the rule (${Math.round(km * 1000)} m)` };
-  const a = streetNumber(place.address);
-  const b = streetNumber(c.address);
-  if (a && b && a !== b) return { km, verdict: `street number ${b} ≠ ${a}` };
-  return { km, verdict: "passes the rule" };
 }
 
 /** The model's pick among plausible candidates (MESITA-4552): the strict
@@ -343,7 +275,7 @@ export async function planFoursquare(
   }
   if (byId.size === 0 && searchError) return { action: "preserve", error: searchError };
   const candidates = [...byId.values()];
-  const judged = candidates.map((c) => ({ c, ...verdictOf(place, c) }));
+  const judged = candidates.map((c) => ({ c, ...samePlace(place, c) }));
   if (trace) {
     trace.candidates = judged.map(({ c, km, verdict }) => ({
       id: c.id,

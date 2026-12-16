@@ -1,0 +1,134 @@
+"use client";
+
+// Google ID (MESITA-7107): the Google listing this place is tied to, what
+// staff must look at when Google changed it, and the IDs it had before. Staff
+// set the right one here (business-place-google-id-set); Mesita changes it by
+// itself only when there is no doubt (docs/updation/fast-update.md). The
+// phone's twin: apps/mobile/business/src/features/business/admin/google-id-card.tsx.
+
+import { useState } from "react";
+import { FingerprintIcon } from "@phosphor-icons/react/dist/ssr";
+import { Loader2 } from "lucide-react";
+import { getPlaceAndRole, setPlaceGoogleId, type AdminPlace } from "../actions";
+import { usePlaceContext } from "../PlaceContext";
+import { CopyIdButton, INPUT_BASE, OpenLink, ReadField, SectionCard } from "@/components/ui/manage";
+import { attempt } from "@/lib/attempt";
+import { formatAbsoluteUtc } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type GoogleId = {
+  past?: { id: string; retired_at: string }[];
+  confirmed_at?: string | null;
+  problem?: "gone" | "moved" | "taken" | null;
+  problem_at?: string | null;
+  candidate?: string | null;
+  held_by?: { id: string; name: string } | null;
+};
+
+const mapsHref = (id: string) => `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(id)}`;
+
+function problemWords(g: GoogleId): string | null {
+  switch (g.problem) {
+    case "gone":
+      return "Google no longer knows this ID, and no single listing matches this place. Find it on Google and set its new ID.";
+    case "moved":
+      return "Google says this business moved to another listing. If it is the same business, use the new ID.";
+    case "taken":
+      return `Google's new ID for this place already belongs to ${g.held_by?.name ?? "another Mesita place"}. They are probably the same place twice: disable one.`;
+    default:
+      return null;
+  }
+}
+
+export function GoogleIdCard({ place }: { place: AdminPlace }) {
+  const { setPlace } = usePlaceContext();
+  const raw = (place as Record<string, unknown>).google_id;
+  const read = raw && typeof raw === "object" ? (raw as GoogleId) : null;
+  const g = read ?? {};
+  const current = typeof place.google_place_id === "string" ? place.google_place_id : "";
+  const [typed, setTyped] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const next = (typed ?? (g.problem === "moved" ? (g.candidate ?? "") : "")).trim();
+  const problem = problemWords(g);
+
+  async function save() {
+    setBusy(true);
+    setNote(null);
+    const r = await attempt(setPlaceGoogleId(place.id, next));
+    if (r.ok) {
+      setTyped("");
+      const fresh = await attempt(getPlaceAndRole(place.id));
+      if (fresh.ok) setPlace(fresh.data.place);
+    }
+    setBusy(false);
+    setNote(
+      !r.ok
+        ? { ok: false, text: r.error ?? "Something went wrong" }
+        : r.data.updated
+          ? { ok: true, text: "Saved, and updated from Google." }
+          : { ok: false, text: `Saved, but the update from Google failed: ${r.data.updateError ?? "try Fast Update"}` },
+    );
+  }
+
+  return (
+    <SectionCard
+      icon={<FingerprintIcon size={20} />}
+      title="Google ID"
+      subtitle={g.confirmed_at ? `Google confirmed it ${formatAbsoluteUtc(g.confirmed_at)}.` : "The Google listing this place is tied to."}
+    >
+      <div className="mt-5 flex flex-col gap-4">
+        {problem ? <p className="text-destructive type-body font-medium">{problem}</p> : null}
+        {!read ? <p className="text-destructive type-body">The ID&apos;s history didn&apos;t load.</p> : null}
+        <ReadField label="Current" trailing={current ? <><CopyIdButton id={current} /><OpenLink href={mapsHref(current)} /></> : null}>
+          <span className="min-w-0 font-mono text-xs break-all">{current || "None"}</span>
+        </ReadField>
+        <form
+          className="flex flex-col gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && next) void save();
+          }}
+        >
+          <label htmlFor="google-id-new" className="text-foreground/90 type-body font-medium">New ID</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="google-id-new"
+              value={typed ?? next}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="ChIJ…"
+              autoComplete="off"
+              spellCheck={false}
+              className={cn(INPUT_BASE, "h-11 min-w-48 flex-1 px-3.5 font-mono text-base sm:text-sm")}
+            />
+            {next && next !== current ? <OpenLink href={mapsHref(next)} /> : null}
+            <button
+              type="submit"
+              disabled={busy || !next || next === current}
+              className="bg-action-business text-action-business-foreground inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+              {busy ? "Saving…" : "Use this ID"}
+            </button>
+          </div>
+          {note ? (
+            <p className={cn("type-label", note.ok ? "text-muted-foreground" : "text-destructive")} aria-live="polite">
+              {note.text}
+            </p>
+          ) : null}
+        </form>
+        {g.past?.length ? (
+          <ReadField label="Before">
+            <ul className="flex min-w-0 flex-col gap-1">
+              {g.past.map((p) => (
+                <li key={p.id} className="text-muted-foreground font-mono text-xs break-all">
+                  {p.id} · until {formatAbsoluteUtc(p.retired_at)}
+                </li>
+              ))}
+            </ul>
+          </ReadField>
+        ) : null}
+      </div>
+    </SectionCard>
+  );
+}

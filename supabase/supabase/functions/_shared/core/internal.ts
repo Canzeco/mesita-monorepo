@@ -16,6 +16,7 @@
 //   cron-adds-alarm
 //   cron-bid-pushes
 //   cron-bills-sweep
+//   cron-google-ids-check
 //   cron-wallet-reconcile
 //   cron-instagram-token-refresh
 //   cron-reservations-retry

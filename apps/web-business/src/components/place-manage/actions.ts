@@ -487,6 +487,14 @@ export async function updatePlaceGoogle(placeId: string): Promise<Result<{ updat
   return { ok: true, data: { updatedAt: r.data.updatedAt ?? null } };
 }
 
+/** Give this place its right Google Place ID (business-place-google-id-set,
+ *  MESITA-7107): staff only; Fast Update then runs under it. */
+export async function setPlaceGoogleId(placeId: string, googlePlaceId: string): Promise<Result<{ updated: boolean; updateError: string | null }>> {
+  const r = await efInvoke<{ updated?: boolean; updateError?: string }>("business-place-google-id-set", { placeId, googlePlaceId });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code };
+  return { ok: true, data: { updated: r.data.updated === true, updateError: r.data.updateError ?? null } };
+}
+
 // ── Per-place Enricher inspector (admin-only) ────────────────────────────
 // The place's enrichment state, for the Admin tab. Super-admin gated EF.
 

@@ -110,7 +110,8 @@ import { type CatalogPrice, type CatalogRead, keyNotConfigured } from "../pricin
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { toStripeAmount } from "../wallet/money.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { createMinimalPlace, findPlaceByGooglePlaceId } from "./create-place.ts";
+import { createMinimalPlace } from "./create-place.ts";
+import { findPlaceByGooglePlaceId } from "./google-ids.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { isPlaceBuilding, isPlaceOpenable } from "./place-state.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
@@ -656,6 +657,18 @@ function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
 const refuse = (code: string, error: string, status = 200): StartAnswer => ({ status, body: { ok: false, code, error } });
 const STRIPE_DOWN = "Payments are not available right now.";
 
+/** A place Mesita holds opens: no Checkout and no row. One it does not list
+ *  (paused, archived) is not opened (MESITA-6182), and the guest is told why. */
+export function heldPlaceAnswer(found: { id: string; slug: string; state?: string }): StartAnswer {
+  if (found.state !== undefined && !isPlaceOpenable(found.state)) {
+    return refuse("place_not_listed", "This place isn't available on Mesita right now.");
+  }
+  const place = isPlaceBuilding(found.state)
+    ? { id: found.id, slug: found.slug, building: true }
+    : { id: found.id, slug: found.slug };
+  return { status: 200, body: { ok: true, exists: true, place } };
+}
+
 /** consumer-place-create-start, past auth and parsing. */
 export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promise<StartAnswer> {
   const { config } = deps;
@@ -664,17 +677,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
 
   // F4: a place Mesita holds opens, no Checkout and no row.
   const found = await deps.places.findPlace(input.googlePlaceId);
-  // A held place Mesita does not list (paused, archived) is not opened
-  // (MESITA-6182): no Checkout, and the guest is told why.
-  if (found && found.state !== undefined && !isPlaceOpenable(found.state)) {
-    return refuse("place_not_listed", "This place isn't available on Mesita right now.");
-  }
-  if (found) {
-    const place = isPlaceBuilding(found.state)
-      ? { id: found.id, slug: found.slug, building: true }
-      : { id: found.id, slug: found.slug };
-    return { status: 200, body: { ok: true, exists: true, place } };
-  }
+  if (found) return heldPlaceAnswer(found);
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
   // MESITA-6612: an anonymous add (the guest web, no sign-in) names no payer.

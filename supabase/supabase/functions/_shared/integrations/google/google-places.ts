@@ -45,6 +45,16 @@ export function stripPlacesPrefix(id: string): string {
   return id.startsWith("places/") ? id.slice("places/".length) : id;
 }
 
+/** The code of a Google answer that the Place ID no longer exists (MESITA-7107). */
+export const GOOGLE_ID_GONE = "google_id_gone";
+
+/** Did Google say this Place ID no longer exists? A 404, or its 400 that names
+ *  the Place ID; a 400 about the key or the request is not that. */
+export function googleIdGone(status: number, text: string): boolean {
+  return status === 404 ||
+    (status === 400 && /place id[^.]*(no longer valid|not valid|invalid)|invalid[^.]*place id/i.test(text));
+}
+
 // Reads GMP_KEY (SUPA_GMP_KEY fallback), returning a typed error envelope when
 // missing so the EF can early-return. Wire status is always 200 — supabase-js's
 // invoke helper swallows non-2xx bodies and surfaces a generic message, hiding
@@ -163,11 +173,17 @@ export type PlacePreview = {
   country?: string | null;
 };
 
+/** What tells two listings apart (places/same-place.ts). Never sent to a client. */
+export type PreviewListing = { id: string; name: string; lat: number | null; lng: number | null; address: string | null; phone: string | null };
+
 type PlacePreviewResult =
-  | { ok: true; preview: PlacePreview }
+  | { ok: true; preview: PlacePreview; listing: PreviewListing }
   | { ok: false; reason: "not_found" | "upstream" };
 
 const PREVIEW_FIELD_MASK = [
+  "id",
+  "location",
+  "internationalPhoneNumber",
   "displayName",
   "formattedAddress",
   "shortFormattedAddress",
@@ -194,6 +210,9 @@ export async function fetchPlacePreview(
       return { ok: false, reason: r.status === 400 || r.status === 404 ? "not_found" : "upstream" };
     }
     const d = (await r.json()) as {
+      id?: string;
+      location?: { latitude?: number; longitude?: number };
+      internationalPhoneNumber?: string;
       displayName?: { text?: string };
       formattedAddress?: string;
       shortFormattedAddress?: string;
@@ -243,6 +262,14 @@ export async function fetchPlacePreview(
         primaryType: d.primaryType ?? null,
         types: Array.isArray(d.types) ? d.types : [],
         country: d.addressComponents?.find((c) => c.types?.includes("country"))?.shortText?.toUpperCase() ?? null,
+      },
+      listing: {
+        id: d.id?.trim() || placeId,
+        name,
+        lat: d.location?.latitude ?? null,
+        lng: d.location?.longitude ?? null,
+        address: d.formattedAddress ?? null,
+        phone: d.internationalPhoneNumber ?? null,
       },
     };
   } catch (err) {

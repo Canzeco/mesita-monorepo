@@ -8,9 +8,11 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchGoogleBasics, type GoogleBasics } from "../enrich/enrich-google-basics.ts";
 import { writePlace } from "./place-doc.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
-import { googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
+import { GOOGLE_ID_GONE, googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "../enrich/enrich-corrections.ts";
 import { readPlaces } from "./place-read.ts";
+import { errorMessage } from "../core/errors.ts";
+import { changeGoogleId, confirmGoogleId, factsOf, findNewGoogleId, flagGoogleId } from "./google-ids.ts";
 
 const BUSINESS_STATES = new Set(["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"]);
 
@@ -177,6 +179,19 @@ function lastGoogleUpdateAt(sourceSync: unknown): string | null {
   return typeof at === "string" && at.trim() ? at : null;
 }
 
+const LOST_ID = "Google no longer knows this place's ID, and no single listing matches it. Set the new ID on the place's Admin tab.";
+export const TAKEN_ID = "That Google ID already belongs to another Mesita place.";
+const LOST_RETRY_DAYS = 30;
+
+/** Was the search for this place's lost ID last run long enough ago? */
+async function lostIdMayRetry(admin: SupabaseClient, placeId: string, now: string): Promise<boolean> {
+  const { data, error } = await admin.from("place_google_checks").select("problem, problem_at").eq("place_id", placeId).maybeSingle();
+  if (error) return false;
+  const row = data as { problem: string | null; problem_at: string | null } | null;
+  if (row?.problem !== "gone" || !row.problem_at) return true;
+  return Date.parse(now) - Date.parse(row.problem_at) > LOST_RETRY_DAYS * 86_400_000;
+}
+
 type GooglePlaceUpdateResult =
   | { ok: false; status: number; error: string; code?: string }
   | {
@@ -192,19 +207,26 @@ export async function runGooglePlaceUpdate(
   opts: {
     /** The caller's name, stamped as source_sync.lastGoogleUpdateVia. */
     via: string;
+    /** Staff and the daily check search again for a lost ID every time; a
+     *  guest's view does it once in LOST_RETRY_DAYS (MESITA-7107). */
+    searchAgain?: boolean;
     env?: { get(name: string): string | undefined };
     now?: string;
   },
 ): Promise<GooglePlaceUpdateResult> {
   const now = opts.now ?? new Date().toISOString();
 
-  const { data: profile, error: profileErr } = await readPlaces(admin, "google_place_id, enrichment_sources, source_sync", { raw: true })
+  const { data: profile, error: profileErr } = await readPlaces(
+    admin,
+    "google_place_id, enrichment_sources, source_sync, google_name, name, lat, lng, address, phone",
+    { raw: true },
+  )
     .eq("id", placeId)
     .maybeSingle();
   if (profileErr) return { ok: false, status: 500, error: profileErr.message };
   if (!profile) return { ok: false, status: 404, error: "Place not found" };
 
-  const googlePlaceId = typeof profile.google_place_id === "string"
+  let googlePlaceId = typeof profile.google_place_id === "string"
     ? profile.google_place_id.trim()
     : "";
   if (!googlePlaceId) {
@@ -232,9 +254,39 @@ export async function runGooglePlaceUpdate(
   }
 
   // No photos: Update never touches the gallery (MESITA-3931).
-  const google = await fetchGoogleBasics(googlePlaceId, key, { maxPhotos: 0 });
+  let google = await fetchGoogleBasics(googlePlaceId, key, { maxPhotos: 0 });
+  // Google no longer knows the ID (MESITA-7107): search the place again, and
+  // go on under its new ID when exactly one listing is it.
+  if (!google.ok && google.code === GOOGLE_ID_GONE && (opts.searchAgain || await lostIdMayRetry(admin, placeId, now))) {
+    const found = await findNewGoogleId(admin, { id: placeId, googlePlaceId, facts: factsOf(profile) }, key);
+    if ("error" in found) return { ok: false, status: 503, code: "google_unavailable", error: found.error };
+    if (found.id) {
+      googlePlaceId = found.id;
+      google = await fetchGoogleBasics(googlePlaceId, key, { maxPhotos: 0 });
+    }
+  }
   if (!google.ok) {
-    return { ok: false, status: google.status, code: google.code, error: google.error };
+    return { ok: false, status: google.status, code: google.code, error: google.code === GOOGLE_ID_GONE ? LOST_ID : google.error };
+  }
+  // Google answered a newer ID for the one asked: the same listing.
+  const answeredId = google.basics.google_place_id;
+  if (answeredId !== googlePlaceId) {
+    let outcome: Awaited<ReturnType<typeof changeGoogleId>>;
+    try {
+      outcome = await changeGoogleId(admin, { placeId, from: googlePlaceId, to: answeredId, source: "google" });
+    } catch (err) {
+      return { ok: false, status: 500, error: errorMessage(err) };
+    }
+    if (outcome === "taken") return { ok: false, status: 409, code: "google_id_taken", error: TAKEN_ID };
+    if (outcome !== "changed" && outcome !== "same") {
+      return { ok: false, status: 409, code: "google_id_stale", error: "This place's Google ID changed meanwhile. Try again." };
+    }
+    googlePlaceId = answeredId;
+  }
+  if (google.movedPlaceId && google.movedPlaceId !== googlePlaceId) {
+    await flagGoogleId(admin, placeId, "moved", google.movedPlaceId, now);
+  } else {
+    await confirmGoogleId(admin, placeId, now);
   }
 
   const { patch, pinned } = keepFilledAndPinned(

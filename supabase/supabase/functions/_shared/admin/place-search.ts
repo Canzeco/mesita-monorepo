@@ -29,6 +29,7 @@ import {
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readByGoogleIds } from "../places/google-ids.ts";
 
 // ALL mode. PostgREST caps one response at db.max_rows (1000), so a batch
 // is walked in pages rather than asked for in a single limit. ALL_MAX_ROWS
@@ -95,9 +96,11 @@ export async function searchPlaces(
       })
     );
   } else {
-    const { data, error } = await readPlaces(admin, cols)
-      .in("google_place_id", googlePlaceIds)
-      .limit(limit);
+    const { data, error } = await readByGoogleIds<{ id: string; google_place_id: string | null }>(
+      admin,
+      googlePlaceIds,
+      (column, values) => readPlaces(admin, cols).in(column, values).limit(limit),
+    );
     if (error) return json({ ok: false, error: `search_failed: ${error.message}` }, 500);
     rows = (data ?? []) as Record<string, unknown>[];
   }

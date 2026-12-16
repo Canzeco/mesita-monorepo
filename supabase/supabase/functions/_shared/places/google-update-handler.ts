@@ -21,7 +21,7 @@ export async function handleGooglePlaceUpdate(req: Request, source: string): Pro
   const placeId = readPlaceIdAlias(bodyRes.body);
   if (!placeId) return json({ ok: false, error: "placeId is required" }, 400);
 
-  const result = await runGooglePlaceUpdate(admin, placeId, { via: source });
+  const result = await runGooglePlaceUpdate(admin, placeId, { via: source, searchAgain: true });
   if (!result.ok) {
     await recordAdminOperatorEvent(admin, {
       verb: "update",

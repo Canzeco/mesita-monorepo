@@ -1,6 +1,6 @@
 # Admin
 
-Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu's Manage group, shown to Mesita staff only. Staff also reach it from the admin console's Single Place and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx`) with the same words.
+Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu's Manage group, shown to Mesita staff only. Staff also reach it from the admin console's Single Place and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx` and `admin/google-id-card.tsx`) with the same words.
 
 ## Who sees it
 
@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-One full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/page.tsx`), cards in this order: Scores, Profile States, Place States, Special actions, Links Found, Foursquare, Rush table, Verification, Team, Vectors, Metadata. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+One full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/page.tsx`), cards in this order: Scores, Profile States, Place States, Special actions, Links Found, Google ID, Foursquare, Rush table, Verification, Team, Vectors, Metadata. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 
@@ -51,6 +51,10 @@ Fast and Deep Update also run by themselves every N views, Deep far less often, 
 ## Links Found
 
 One row per source, true when the place has it (`LinksFoundCard.tsx`): **Google, Instagram, Facebook** read the resolved flags (`google_found`, `instagram_found`, `facebook_found`); **Foursquare** is true once the place is linked to a venue by Foursquare's own search; **Uber Eats, OpenTable, Website, WhatsApp** are true when the link is stored. Stars and follower counts are not here.
+
+## Google ID
+
+The Google listing the place is tied to (`GoogleIdCard.tsx`; `google-id-card.tsx` on the phone): the current Google Place ID with a link to Google Maps, when Google last confirmed it, and the IDs it had before. When Google changed the ID and Mesita could not tell by itself, a red line says why: Google no longer knows it, the business moved to another listing, or the new ID already belongs to another Mesita place. **New ID** (filled in with Google's when it moved) and **Use this ID** set it (`business-place-google-id-set`): Google must know the ID and not call it permanently closed, no other place may have it, and no Rebuild may be running. A Fast Update then runs under the new ID. Each try is recorded in `admin_operator_events`. How Mesita changes an ID by itself is [Fast Update](../updation/fast-update.md#when-google-changes-the-id).
 
 ## Foursquare
 

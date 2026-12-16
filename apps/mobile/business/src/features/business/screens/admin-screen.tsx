@@ -23,6 +23,7 @@ import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
 import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
+import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
 import { FoursquareCard, LinksFoundCard, PlaceStatesCard, ProfileStatesCard, ScoresCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
@@ -32,7 +33,7 @@ import { attempt } from "../payments/rules";
 // 6301; the phone's MESITA-6378 and 6393): Mesita staff only; anyone else
 // lands on Profile, as on the web. The web's order (AdminSection.tsx):
 // Scores, Profile States, Place States, Special actions (Enrich, Fast
-// Update, Deep Update, Enable · Disable), Links Found, Foursquare, the Rush
+// Update, Deep Update, Enable · Disable), Links Found, Google ID, Foursquare, the Rush
 // table, then the page's own Verification (the claim requests, Approve asks
 // first, Reject carries a note) and Team with the staff-only Revoke on the
 // owner, then Vectors and Metadata.
@@ -66,6 +67,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           <PlaceStatesCard key={`place-states-${placeId}`} place={read.data.place} lng={lng} />
           <SpecialActions place={read.data.place} refetch={async () => void (await read.refetch())} />
           <LinksFoundCard place={read.data.place} />
+          <GoogleIdCard key={`google-id-${placeId}`} place={read.data.place} refetch={async () => void (await read.refetch())} />
           <FoursquareCard place={read.data.place} />
           <RushTableCard place={read.data.place} onRetry={() => void read.refetch()} />
           <Verification placeId={placeId} lng={lng} />

@@ -47,3 +47,20 @@ export async function listLogs(): Promise<ListLogsResult> {
     cap: typeof r.data.cap === "number" && Number.isInteger(r.data.cap) && r.data.cap > 0 ? r.data.cap : null,
   };
 }
+
+export type GoogleIdRow = {
+  place_id: string;
+  name: string;
+  problem: "gone" | "moved" | "taken";
+  problem_at: string;
+  held_by: { id: string; name: string } | null;
+};
+export type GoogleIdsResult = ActionResult<{ places: GoogleIdRow[]; more: boolean; cap: number }>;
+
+/** The places whose Google ID waits for staff (admin-place-google-ids-list, MESITA-7107). */
+export async function listGoogleIds(): Promise<GoogleIdsResult> {
+  const r = await efInvoke<{ places?: GoogleIdRow[]; more?: boolean; cap?: number }>("admin-place-google-ids-list", {});
+  if (!r.ok) return { ok: false, error: r.error };
+  const places = r.data.places ?? [];
+  return { ok: true, places, more: r.data.more === true, cap: r.data.cap ?? places.length };
+}
