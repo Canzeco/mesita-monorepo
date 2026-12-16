@@ -16,6 +16,7 @@ export default function Route() {
     <SearchScreen
       initialGid={gid ?? null}
       onChooseLocation={() => router.push("/location")}
+      onAsk={() => router.push("/ask")}
       onMenu={() => router.push({ pathname: "/categories", params: { from: "search" } })}
       onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
       onReserve={(id) => router.push(reserveHref(live, id))}

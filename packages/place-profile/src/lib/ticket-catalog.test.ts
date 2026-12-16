@@ -341,6 +341,8 @@ describe("today's stored values", () => {
       voucher: (status) => voucherTicketStatus({ status }, NOW),
       gift: (status) => giftTicketStatus({ status }),
       bid: (status) => bidTicketStatus({ status, expires_at: hours(1) }, NOW),
+      // Stores no status: the server works it out (refundState).
+      refund: () => null,
     };
     for (const type of TICKET_TYPES) {
       for (const stored of STORED_STATUSES[type]) {

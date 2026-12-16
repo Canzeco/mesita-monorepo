@@ -93,7 +93,8 @@ Deno.test("the call sites match the model", async () => {
   const feed = await text("functions/consumer-catalog-list/index.ts") +
     await text("functions/_shared/discovery/catalog-list.ts");
   const chat = await text("functions/consumer-memo-ask/index.ts") +
-    await text("functions/_shared/discovery/memo-ask.ts");
+    await text("functions/_shared/discovery/memo-ask.ts") +
+    await text("functions/_shared/discovery/chat-wiring.ts");
 
   // Name: Autocomplete · Text Search, Google's order; no Mesita name lane
   // (MESITA-2896).

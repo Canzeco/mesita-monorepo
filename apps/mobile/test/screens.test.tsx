@@ -112,7 +112,7 @@ test("sign-in, suspended and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onChooseLocation={nothing} onMenu={nothing} onOpen={nothing} />
+        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

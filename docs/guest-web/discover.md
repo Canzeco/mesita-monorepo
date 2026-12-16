@@ -85,7 +85,7 @@ The web has neither: Discover is the map, ranked by the Map and City lanes, so a
 
 ## No filters
 
-Discover has no family chips or family menu (the city line's **Menu** lists cities), no locate button and no Ask AI. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
+Discover has no family chips or family menu (the city line's **Menu** lists cities), no locate button and no Memo. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
 
 ## Home and the Social feed
 

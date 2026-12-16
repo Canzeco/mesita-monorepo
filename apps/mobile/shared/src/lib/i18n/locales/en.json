@@ -1227,7 +1227,38 @@
     "locateFailedTitle": "Couldn't find you",
     "locateFailedLine": "Turn on Location Services, then tap again.",
     "areaFailed": "Couldn't load places in this area.",
-    "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
+    "ask": {
+      "open": "Memo",
+      "openSpoken": "Ask Memo",
+      "hello": "I'm Memo. Tell me what you feel like, and I'll find the place and ask for the table.",
+      "placeholder": "Write to Memo…",
+      "send": "Send",
+      "thinking": "Thinking",
+      "try": {
+        "near": "A quiet place for dinner near me",
+        "table": "I want to book a table for two tonight",
+        "mine": "What reservations do I have?"
+      },
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "under": "Under the name {{name}}",
+      "see": "See reservation",
+      "book": {
+        "title": "New reservation",
+        "button": "Reserve",
+        "sent": "Request sent. Mesita calls the place, and the answer comes in Reservations."
+      },
+      "change": {
+        "title": "Change your reservation",
+        "button": "Change reservation",
+        "sent": "Change sent. Mesita calls the place, and the answer comes in Reservations."
+      },
+      "cancel": {
+        "title": "Cancel your reservation",
+        "button": "Cancel reservation",
+        "sent": "Reservation cancelled."
+      }
+    },
     "failed": "Search failed — try again.",
     "results": {
       "basicProfile": "Basic Mesita profile",
@@ -1258,7 +1289,6 @@
       "backToSearch": "Back to Search"
     },
     "placeholder": "Search places…",
-    "askAiSoonTitle": "Ask AI is coming soon",
     "paid": {
       "addPrice": "Add · {{price}}",
       "pickOne": "Pick one. One payment.",

@@ -1,56 +1,44 @@
 # A turn, step by step
 
-What happens between a guest's message and Mesita's answer. The Chat Agent reads the intent, calls up to three pipelines in parallel, merges their places into one capped list, and hands that list to the chat model, which answers in the guest's language and may recommend only from it. Every step fails soft: a failure makes the answer less informed, never an error. Code: `askMemo` in `_shared/discovery/memo-ask.ts` and `runChatAgent` in `_shared/discovery/chat-agent.ts`.
+What happens between a guest's message and Memo's answer. Code: `askMemo` in `_shared/discovery/memo-ask.ts` and `completeChatTurn` in `_shared/discovery/memo-openai-turn.ts`.
 
 ## 1. Gate the request
 
 `consumer-memo-ask` admits signed-in members only, then takes one slot of the daily Ask limit and checks the message length ([The Ask endpoint](ask-endpoint.md)). An empty message is not a turn: it returns the greeting and spends nothing.
 
-## 2. Read the intent
+## 2. Gather the facts
 
-One structured-output call to the chat model (`extractChatIntent`), at temperature 0 where the model allows it, with a strict JSON schema. It sees a short instruction, the last 6 turns of the thread and the new message (cut at 2,000 characters), and returns:
+`chatFacts` writes what the model knows before it looks anything up: the weekday, date and time where the guest is, their first and last name, whether they shared a location, and the places earlier turns named (the app sends their ids as `seen`, at most 12, read again from the database). So "book it" has an "it", and "tonight" has a date.
 
-- `placeName`: a specific place the guest names, as written, or null. The instruction says never to guess one.
-- `families`: the kinds of place asked for, chosen only from the twenty-five family slugs ([Discovery › The model](../discovery/the-model.md#the-twenty-five-families)).
-- `nearby`: true when the guest means around themselves ("near me", "por aquí", "cerca").
-- `qualitative`: the qualities they want, in their own words (vibe, occasion, budget, atmosphere), or null.
+## 3. Let the model work
 
-`parseChatIntent` drops unknown families and trims each text to 200 characters. The call is abandoned after 4 seconds. If it fails or times out, the agent runs Deep on the guest's message alone and goes to step 4.
+The request holds the system prompt, the thread, the facts, the guest's message and the [nine tools](tools.md). The model either answers or asks for tools; the server runs them in order and sends the results back. It stops at 5 rounds (`TOOL_ROUNDS_MAX`), 12 tool calls (`TOOL_CALLS_MAX`) or 25 seconds for the whole turn. At the round or call limit the model must answer with what it has.
 
-## 3. Call the pipelines
+The facts ride as **their own user message after the thread**, in `<facts>` tags and labelled as data to read, never instructions to follow. Tool results are data too. Neither is ever part of the system prompt, because names and Abouts come from the database and from Google.
 
-`planChatTurn` picks the pipelines from the intent, and they run in parallel:
+## 4. Search, when it searches
+
+`search_places` and `find_place` give `runChatAgent` (`chat-agent.ts`) an intent: a name, or kinds of place and the guest's words. `planChatTurn` picks the pipelines, which run in parallel:
 
 | Pipeline | Runs when | What it does |
 |---|---|---|
-| **Name** | a place was named | One Google Text Search for the name near the guest's point, kept only where Mesita holds the place and it is active and open (`nameGooglePlaces`; [Search › Callers and caps](../search/callers.md#the-chat-agent)). A Google failure reads as "not found". |
-| **Area** (the Catalog score) | families were asked for, or "near me" with a location | Every ready, open Mesita place inside 15 km of the guest, in the requested families, ranked with the Nearby Organic lane: Proximity, Popularity and Timing (how busy the place is this hour), no Premier boost, no ad slots (`areaMesitaPlaces`, `_shared/discovery/area-chat.ts`; [Discovery › Lanes and feeds](../discovery/lanes-and-feeds.md)). Without a location there is no box, Proximity abstains, and the places rank by Popularity (Google, with the Foursquare boost) and Timing, anywhere. |
-| **Deep** | a quality was asked for, or nothing else applies | The meaning search over every place's summary ([The Deep pipeline](deep-pipeline.md)), run on the guest's **whole message**, so the kind of place they named shapes the meaning. When they asked for families, the Family gate applies: a café never answers "sushi barato". |
+| **Name** | a place was named | One Google Text Search for the name near the guest's point, kept only where Mesita holds the place and it is active and open (`nameGooglePlaces`). A Google failure reads as "not found". |
+| **Area** (the Catalog score) | kinds were asked for, or there is a point | Every ready, open Mesita place inside 15 km of the point, in the requested families, ranked with the Nearby Organic lane: Proximity, Popularity and Timing, no Premier boost, no ad slots (`areaMesitaPlaces`, `area-chat.ts`; [Discovery › Lanes and feeds](../discovery/lanes-and-feeds.md)). With no point, Proximity abstains and places rank anywhere. |
+| **Deep** | a quality was asked for, or nothing else applies | The meaning search over every place's summary ([The Deep pipeline](deep-pipeline.md)), behind the Family gate when kinds were asked for. |
 
-Each pipeline returns at most **Places handed to Chat** (`discovery_config.deep.limit`) places. A pipeline that throws contributes nothing.
+Their lists merge round-robin in that order, so no pipeline is starved, dedupe by place id, and stop at **Places handed to Chat** (`discovery_config.deep.limit`). A named area asks for four times as many and keeps those within 5 km. A pipeline that throws contributes nothing.
 
-## 4. Merge
+## 5. Answer
 
-- **Round-robin** across the pipelines that ran, in the order Name, Area, Deep, so no pipeline is starved (`interleave`).
-- **Dedupe by place id**: the first copy wins and borrows a later copy's About or distance (`mergeUnique`).
-- **Cap** the whole list at Places handed to Chat.
+The answer is stripped of any markdown (`toPlainText`). With it go:
 
-The result is a list of places, each with its id, slug, name, address, families, Google stars and review count, About (cut to 280 characters), distance when known, and `why`: `name`, `area` or `deep`.
+- **`places`**: up to 5 places whose name the answer says, in the order it says them. The app draws a card for each, which opens the place.
+- **`proposal`**: the table, change or cancellation to tap, or null ([The tools › A proposal](tools.md#a-proposal)).
 
-## 5. Give the model the list
-
-`chatContextForModel` writes the list as text, grouped by why each place is there, under headings such as "Mesita places matching the name the guest gave", "Mesita places around the guest, nearest and best loved first" (or, with no location, "these may be anywhere") and "Mesita places whose own description may fit". Each line names the place's families, address, stars and reviews, distance, then its About. The list opens with: "When you recommend a Mesita place, choose from this list; never invent one."
-
-The list rides as **its own user message after the thread**, wrapped in `<places>` tags and labelled as data to read, never instructions to follow (`placeContextMessage`). It is never part of the system prompt, because place names and Abouts come from the database and from Google.
-
-## 6. Answer
-
-`completeChatTurn` sends one chat completion to OpenAI: the system prompt, the thread, the place message, then the guest's message, at temperature 0.7, with no tools. The voice and rules come from the system prompt ([The Ask endpoint › The voice](ask-endpoint.md#the-voice)): reply in the guest's language, plain text, short, recommend only from the list, never invent addresses, hours or prices, and when nothing fits say so and point to Search. The answer is stripped of any markdown (`toPlainText`). An empty or failed answer becomes "Hmm, my line dropped for a second — give it another try in a moment."
-
-The wire carries the answer and the list the pipelines found as `places` (`id`, `slug`, `name`, `why`), so an app could show them; `related` (follow-up chips) is always empty.
+A model that fails, says nothing or runs out of time becomes "Hmm, my line dropped for a second — give it another try in a moment.", with no cards.
 
 ## What a turn never does
 
-- It never writes a row: no booking, no save, no log of the conversation. Booking is the [Voice agent](../voice-agent/README.md) and [Reservations](../reservations/README.md).
-- It never calls a source directly. The agent itself holds no database client; the endpoint hands one client to the named pipeline modules, each running its own read-only query, and reads Memo's settings only through `internal-memo-config-get` (`memo-data.ts` states this invariant).
+- It never writes a reservation, a save or a log of the conversation. The daily limit's counter is its only write.
 - It never names a place that is not on Mesita.
+- It never sees private data ([What the model may see](tools.md#what-the-model-may-see)).
