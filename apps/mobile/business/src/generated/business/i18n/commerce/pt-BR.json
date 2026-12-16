@@ -30,6 +30,7 @@
   "owes": "Seu restaurante deve {{amount}}",
   "owesTo_one": "A {{count}} cliente. O crédito dele fica bloqueado até ser pago.",
   "owesTo_other": "A {{count}} clientes. O crédito deles fica bloqueado até ser pago.",
+  "collection": "Esta dívida está em cobrança. Você ainda pode pagar aqui.",
   "clearing": "O pagamento de {{amount}} está a caminho da Mesita.",
   "arrives": "Chega em {{date}}.",
   "settled": "Nada é devido.",
