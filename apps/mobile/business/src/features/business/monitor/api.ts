@@ -40,7 +40,6 @@ const customersAnalytics = z.object({
   average_spent_cents: z.number(),
   owed_cents: z.number(),
 });
-export type CustomersAnalytics = z.infer<typeof customersAnalytics>;
 
 const customersPage = z.object({
   test_mode: z.boolean().catch(false),

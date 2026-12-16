@@ -26,7 +26,6 @@ const identitySchema = z.object({
 });
 
 export type BusinessIdentity = z.infer<typeof identitySchema>;
-export type IdentityPlace = BusinessIdentity["places"][number];
 
 /** business-identity-get: also makes the account on a first Google sign-in
  *  and takes the caller's open team invites. */

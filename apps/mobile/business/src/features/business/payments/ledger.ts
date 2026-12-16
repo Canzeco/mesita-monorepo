@@ -11,7 +11,6 @@ const n = z.number().catch(0);
 const sum = z
   .object({ count: n, sales_cents: n, stripe_fee_cents: n, stripe_fee_missing: n, mesita_fee_cents: n, net_cents: n, free_count: n })
   .catch({ count: 0, sales_cents: 0, stripe_fee_cents: 0, stripe_fee_missing: 0, mesita_fee_cents: 0, net_cents: 0, free_count: 0 });
-export type LedgerSum = z.infer<typeof sum>;
 
 const period = z.object({ from: z.string().catch(new Date(0).toISOString()), bill: sum, voucher: sum, bid: sum, total: sum });
 export type LedgerPeriodView = z.infer<typeof period>;
