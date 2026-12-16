@@ -50,9 +50,9 @@ export type PlaceActions = {
   onContact?: () => void;
   onShare?: () => void;
   /** Upgrade, the fifth tile (MESITA-7101): the place's Upgrade page, where
-   *  anyone buys it a year of Premier. Null hides the tile (a Google-only
-   *  place has no Upgrade page); absent, it is drawn and inert. */
-  onUpgrade?: (() => void) | null;
+   *  anyone buys it a year of Premier. The tile is never hidden
+   *  (MESITA-7144); absent, it is drawn and inert. */
+  onUpgrade?: () => void;
   /** The top bar's three dots: a menu of the place's actions, Report last
    *  (MESITA-2692; they opened Report alone, MESITA-2684). */
   onMore?: () => void;

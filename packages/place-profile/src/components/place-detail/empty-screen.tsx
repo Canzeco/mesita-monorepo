@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn";
 import {
@@ -12,15 +11,12 @@ type PlaceEmptyScreenProps = {
   icon: LucideIcon;
   title: string;
   line?: string;
-  /** Short lines under the title, one per row (MESITA-4182: the Smart Menu
-   *  Soon screen lists its features instead of a paragraph). */
-  items?: readonly ReactNode[];
 };
 
-// A tab with nothing to show draws this one screen: the Soon tab (Products)
-// and a place with no reviews yet (MESITA-2682). The place scale (MESITA-2636): a grey
+// A tab with nothing to show draws this one screen: a place with no
+// reviews yet (MESITA-2682) and an empty Social. The place scale (MESITA-2636): a grey
 // chip with an ink glyph, an Inter title, a 14px muted line. No next step.
-export function PlaceEmptyScreen({ icon: Icon, title, line, items }: PlaceEmptyScreenProps) {
+export function PlaceEmptyScreen({ icon: Icon, title, line }: PlaceEmptyScreenProps) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
       <span className={PLACE_EMPTY_ICON_CLASS}>
@@ -31,13 +27,6 @@ export function PlaceEmptyScreen({ icon: Icon, title, line, items }: PlaceEmptyS
         <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
           {line}
         </p>
-      ) : null}
-      {items?.length ? (
-        <ul className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
-          {items.map((item, i) => (
-            <li key={i}>{item}</li>
-          ))}
-        </ul>
       ) : null}
     </div>
   );

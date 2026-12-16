@@ -4,9 +4,13 @@ The Upgrade page is the guest app's door to Premier: a place's page where a sign
 
 ## Who reaches it
 
-- The place screen has **Upgrade** twice, for every viewer, on every Mesita place, claimed or not: the fifth tile, beside Share, and a row of the ⋯ menu, above Claim this business. The place read's `can_upgrade` is always true. A Google-only place has neither.
+- The place screen has **Upgrade** twice, for every viewer, on every Mesita place, claimed or not: the fifth tile, beside Share, and a row of the ⋯ menu, above Claim this business. The tile is never hidden and never says Claim.
 - Signed out, the buttons are off and the page says to sign in to upgrade this place.
 - Home's **Upgrade your place** reaches it through Find your place: with the one-time sale (`premier_subscriptions` off) everyone lands here; with subscriptions on, an owner lands here with `?flow=` and anyone else goes to the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
+
+## A place already upgraded
+
+A claimed place (`owner` you or other) with Premier running (`level` above 0) opens on one short state, `isAlreadyUpgraded`: "This place is already upgraded", until when, and what Premier gives. While the server sells one more year to a signed-in reader, a **Buy one more year** link opens the plans below; nothing about the purchase changes. While a payment is being confirmed, or after an error, the full page shows. A Premier place nobody owns shows the plans. mesita.ai does the same.
 
 ## What it shows
 
