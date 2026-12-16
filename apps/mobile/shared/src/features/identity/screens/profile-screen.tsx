@@ -3,8 +3,9 @@ import { Picker } from "@expo/ui/community/picker";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { FieldError } from "@/components/field";
 import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
@@ -105,7 +106,7 @@ export function ProfileScreen() {
   const saved = now < savedUntil && !dirty;
   const avatarUrl = addPhoto.previewUrl ?? profile?.avatarUrl;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.page} contentContainerStyle={styles.content}>
       {/* THE PHOTO IS A DOOR TOO (MESITA-5149): 96px in a hairline ring,
           the camera badge, and "Change photo" under it (MESITA-5382's
           upload hook). */}
@@ -281,7 +282,7 @@ export function ProfileScreen() {
           ))
         )}
       </Choices>
-    </ScrollView>
+    </FormScroll>
   );
 }
 

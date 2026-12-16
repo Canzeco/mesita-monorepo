@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { colors, space } from "@/theme";
 
 /** The stack's own push takes about this long. */
@@ -28,6 +29,9 @@ type Props = {
 export function Sheet({ open, onClose, children, flush = false }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // A field in the sheet: its list, its error and its buttons stay above the
+  // keyboard (MESITA-7143), so what is inside needs no keyboard code.
+  const keyboard = useKeyboardHeight();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
   const [shown, setShown] = useState(open);
@@ -41,7 +45,7 @@ export function Sheet({ open, onClose, children, flush = false }: Props) {
     <Modal visible={shown} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.page, { paddingTop: insets.top, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }]}
+        style={[styles.page, { paddingTop: insets.top, paddingBottom: keyboard, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }]}
       >
         {flush ? children : <View style={styles.body}>{children}</View>}
       </Animated.View>

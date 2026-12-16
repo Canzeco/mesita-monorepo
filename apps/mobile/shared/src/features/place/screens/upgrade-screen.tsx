@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
+import { PageLoading } from "@/components/page-loading";
 import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
@@ -141,7 +142,7 @@ export function UpgradeScreen({
     savedCode: data?.savedCode ?? null,
   });
 
-  if (place.isPending || (boost.isPending && !boost.isError)) return <Skeleton style={styles.fill} />;
+  if (place.isPending || (boost.isPending && !boost.isError)) return <PageLoading />;
 
   // Anyone may buy for any place, claimed or not (MESITA-6931): the server
   // answers can_upgrade true for every viewer. False only from an older
@@ -221,7 +222,7 @@ export function UpgradeScreen({
   const busy = confirming || starting !== null;
 
   return (
-    <ScrollView contentContainerStyle={styles.page} testID="upgrade">
+    <FormScroll contentContainerStyle={styles.page} testID="upgrade">
       <Text role="small" tone="muted">{`${t("upgrade.lead")} ${t("upgrade.anyone")}`}</Text>
       {confirming ? (
         <View style={styles.info}>
@@ -252,7 +253,7 @@ export function UpgradeScreen({
         )
       ) : null}
       {data ? <OwnerBox placeId={placeId} owner={data.owner} /> : null}
-    </ScrollView>
+    </FormScroll>
   );
 }
 
@@ -454,7 +455,6 @@ function Notice({ title, line, action, onAction }: { title: string; line: string
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md, backgroundColor: colors.paper, flexGrow: 1 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },

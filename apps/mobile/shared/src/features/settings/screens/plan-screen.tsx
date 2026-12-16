@@ -3,9 +3,9 @@ import { useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import {
   cancelPlan,
@@ -87,7 +87,7 @@ export function PlanScreen({
       </ScrollView>
     );
   }
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const view = query.data;
   const read = planReturn(view, sessionId);

@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: "underline" },
   num: { fontVariant: ["tabular-nums"] },
   sheet: { gap: space.md, paddingBottom: space.xl },
-  input: { height: 48, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, ...type.body, color: colors.ink },
+  input: { height: 48, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, ...type.body, lineHeight: undefined, color: colors.ink },
   foot: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, paddingTop: space.sm },
 });

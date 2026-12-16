@@ -2,11 +2,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Happened } from "@/components/happened";
 import { Sheet } from "@/components/sheet";
-import { Skeleton } from "@/components/skeleton";
 import type { FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
@@ -52,7 +52,7 @@ export function ReservationScreen({ id, ...doors }: { id: string } & Reservation
   return (
     <TicketPage title="Reservation" onBack={doors.onBack} whole>
       {query.isPending ? (
-        <Skeleton style={styles.fill} />
+        <PageLoading />
       ) : query.isError ? (
         // A failed first read: nothing is known about it, so never "not found".
         <ErrorState title={t("bookings.detail.loadFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} onRetry={() => void query.refetch()} />
@@ -207,6 +207,5 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   sheet: { padding: space.lg },
 });

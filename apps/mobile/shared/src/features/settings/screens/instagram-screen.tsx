@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
@@ -146,7 +147,7 @@ export function InstagramScreen() {
 
   if (!current || editing) {
     return (
-      <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScroll style={styles.page} contentContainerStyle={styles.content}>
         <Hero title={current ? `@${current}` : t("me.onboarding.instagramTitle")}>
           {current ? null : <Text role="small" tone="muted" style={styles.center}>{t(ADD_LINE)}</Text>}
         </Hero>
@@ -178,7 +179,7 @@ export function InstagramScreen() {
           </View>
         </SettingsGroup>
         <Text role="small" tone="muted" style={styles.under}>{t("me.instagram.noPassword")}</Text>
-      </ScrollView>
+      </FormScroll>
     );
   }
 
@@ -198,7 +199,7 @@ export function InstagramScreen() {
   // Instagram, red), then a grey note; verifying follows.
   const photo = profile && !profile.socialLock ? profile : null;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+    <FormScroll style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.ink}>
         <View style={styles.markBox}>
           <Icon name="instagram" size={26} strokeWidth={2} color={colors.onInk} />
@@ -264,7 +265,7 @@ export function InstagramScreen() {
       ) : null}
       {problemLine ? <Text role="small" tone="danger" style={styles.under}>{problemLine}</Text> : null}
       {said ? <Text role="small" tone="muted" style={styles.under}>{said}</Text> : null}
-    </ScrollView>
+    </FormScroll>
   );
 }
 

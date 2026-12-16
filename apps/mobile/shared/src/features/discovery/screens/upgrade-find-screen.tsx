@@ -1,7 +1,8 @@
 import * as Crypto from "expo-crypto";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
@@ -48,7 +49,7 @@ export function UpgradeFindScreen({ onAdd }: { onAdd: (term: string) => void }) 
   };
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" testID="upgrade-find">
+    <FormScroll style={styles.page} contentContainerStyle={styles.body} testID="upgrade-find">
       <View style={styles.words}>
         <Text role="heading">{t("home.upgradeFind.title")}</Text>
         <Text role="small" tone="muted">
@@ -120,7 +121,7 @@ export function UpgradeFindScreen({ onAdd }: { onAdd: (term: string) => void }) 
           <Button label={t("home.addPlace.cta")} icon="plus" kind="secondary" onPress={() => onAdd(term.trim())} />
         </View>
       ) : null}
-    </ScrollView>
+    </FormScroll>
   );
 }
 

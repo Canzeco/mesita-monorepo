@@ -124,6 +124,7 @@ export function PlacesScreen({
       ) : null}
       {loading ? <Text role="body" tone="muted" style={styles.note}>{t("pay.pick.loading")}</Text> : null}
       <FlatList
+        automaticallyAdjustKeyboardInsets
         data={shown}
         onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
         onEndReachedThreshold={0.5}

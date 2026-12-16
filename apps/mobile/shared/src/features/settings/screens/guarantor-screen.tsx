@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Field, FieldError } from "@/components/field";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { guestTag } from "@/lib/i18n/date-tag";
@@ -22,7 +23,7 @@ export function GuarantorScreen({ linkKey }: { linkKey: string }) {
   const t = useT();
   const read = useQuery({ queryKey: ["guarantor-link", linkKey], queryFn: ({ signal }) => readGuarantorLink(linkKey, signal) });
   const copy = useErrorCopy(read.error);
-  if (read.isPending) return <Skeleton style={styles.fill} />;
+  if (read.isPending) return <PageLoading />;
   if (read.isError) {
     const gone = ["gone", "bad_request"].includes(guarantorRefusal(read.error));
     return gone ? (
@@ -61,7 +62,7 @@ export function GuarantorView({ link, onSign, reread }: { link: GuarantorLink; o
   };
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <FormScroll style={styles.fill} contentContainerStyle={styles.page}>
       <Text role="title">
         {signed
           ? t("me.guarantor.signed", { date: link.signed_at ? new Date(link.signed_at).toLocaleDateString(guestTag(), { dateStyle: "long" }) : "" })
@@ -93,7 +94,7 @@ export function GuarantorView({ link, onSign, reread }: { link: GuarantorLink; o
           <Button label="Agree and sign" busy={busy} disabled={name.trim().length < 5 || !name.trim().includes(" ")} onPress={sign} />
         </>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 

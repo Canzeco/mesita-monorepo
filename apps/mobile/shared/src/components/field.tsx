@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   // letterSpacing 0: a reused native text field keeps the last field's spacing
   // (the sign-in code's 9) unless this one sets its own (MESITA-6335).
   input: {
-    ...type.small,
+    ...type.small, lineHeight: undefined,
     letterSpacing: 0,
     minHeight: 44,
     paddingHorizontal: space.md,
@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 2 },
-  bare: { ...type.small, letterSpacing: 0, flex: 1, minHeight: 44 },
+  bare: { ...type.small, lineHeight: undefined, letterSpacing: 0, flex: 1, minHeight: 44 },
 });

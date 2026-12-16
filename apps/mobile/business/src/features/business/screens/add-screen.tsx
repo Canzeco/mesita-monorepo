@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
+import { FormScroll } from "@/components/form-scroll";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
@@ -249,7 +250,7 @@ export function AddScreen() {
   const unnamed = t("places.unnamed");
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.page} contentContainerStyle={styles.body}>
       <PageHead title="Switch place" sub={t("places.sub")} />
       <Box>
         <View style={styles.words}>
@@ -402,7 +403,7 @@ export function AddScreen() {
           </ScrollView>
         ) : null}
       </Sheet>
-    </ScrollView>
+    </FormScroll>
   );
 }
 

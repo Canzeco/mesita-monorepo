@@ -5,11 +5,11 @@ import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
+import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { cityOf, cityRadiusKm, useActiveLocation } from "@/features/discovery";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
@@ -232,7 +232,7 @@ export function FeedScreen({
   return (
     <View style={styles.page}>
       {onPlaces ? <Switch onPlaces={onPlaces} social /> : null}
-      {location === undefined || query.isPending ? <Skeleton style={styles.fill} /> : null}
+      {location === undefined || query.isPending ? <PageLoading /> : null}
       {/* Over a list already on screen, a failed re-read keeps the list. */}
       {query.isError && !query.data ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
       {notice ? (
@@ -290,7 +290,6 @@ export function Switch({ onPlaces, social }: { onPlaces: () => void; social: boo
 const styles = StyleSheet.create({
   handle: { flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper },
-  fill: { flex: 1 },
   pad: { padding: space.lg, gap: space.sm },
   list: { paddingBottom: space.lg },
   strip: {
