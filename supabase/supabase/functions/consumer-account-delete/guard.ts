@@ -66,9 +66,9 @@ export async function closeGuard(deps: CloseGuardDeps): Promise<CloseGuard> {
 }
 
 /** MESITA-7124: what a guest with unpaid locked credit is told before their
- *  account closes. `refunds` names each amount; the app shows the sentence in
+ *  account closes. `refunds` names each amount, `refund_ids` their tickets; the app shows the sentence in
  *  the guest's language and sends confirm_unpaid_refund: true to go on. Pure. */
-export function unpaidRefundWarning(locked: { amount_cents: number; currency: string }[]): Record<string, unknown> {
+export function unpaidRefundWarning(locked: { amount_cents: number; currency: string; refund_ids: string[] }[]): Record<string, unknown> {
   const totals = new Map<string, number>();
   for (const l of locked) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.amount_cents);
   const refunds = [...totals].map(([currency, amount_cents]) => ({ currency: currency.toUpperCase(), amount_cents }));
@@ -78,5 +78,6 @@ export function unpaidRefundWarning(locked: { amount_cents: number; currency: st
     code: "unpaid_refund",
     error: `Mesita still has to pay you ${amounts} of locked credit. If you close your account, you can't add the bank account it is paid to.`,
     refunds,
+    refund_ids: locked.flatMap((l) => l.refund_ids),
   };
 }

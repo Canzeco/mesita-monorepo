@@ -30,15 +30,17 @@ export function commerceNoticeEvent(row: Record<string, unknown>): PushEvent | n
   const placeId = trimmedText(payload.place_id);
   if (!KINDS.includes(kind) || !isUuid(id) || !isUuid(consumerId) || !isUuid(placeId)) return null;
   const name = trimmedText(payload.place_name).slice(0, 80);
+  const key = trimmedText(payload.key);
   return {
     notificationId: id,
     consumerId,
     eventType: "commerce_ended",
-    subjectId: trimmedText(payload.key) || placeId,
+    subjectId: key || placeId,
     message: (locale) => ({
       title: name || "Mesita",
       body: pushText(locale, kind === "credit_locked" ? "commerce.credit_locked" : "commerce.ended"),
-      data: { kind, place_id: placeId },
+      // MESITA-7131: locked credit opens its Refund, whose id is the key.
+      data: { kind, place_id: placeId, ...(kind === "credit_locked" && isUuid(key) ? { refund_id: key } : {}) },
     }),
   };
 }

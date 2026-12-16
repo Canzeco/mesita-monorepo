@@ -14,7 +14,7 @@
 // the service role. Does NOT call any other Edge Function.
 //
 // Body: {} or { confirm_unpaid_refund: true }. A guest Mesita still has to pay
-// for locked credit (MESITA-7124) is answered unpaid_refund 409 { refunds }
+// for locked credit (MESITA-7124) is answered unpaid_refund 409 { refunds, refund_ids }
 // until the body confirms it.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

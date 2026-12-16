@@ -7,6 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 import { commerceNoticeEvent } from "./commerce-notices.ts";
 import { type CommerceActor, handleCommerceTerminate } from "./commerce-terminate.ts";
+import type { PayoutRow } from "../payouts/payout.ts";
 import { lockedByPlace, withLocked } from "../wallet/locked-credit.ts";
 import { balancesOf } from "../wallet/wallet.ts";
 import { withPins } from "../wallet/loyalty-cards.ts";
@@ -67,17 +68,33 @@ Deno.test("a moved amount is refused with the new one; a deadlock is tried once 
 });
 
 Deno.test("locked credit sits beside the balances, never in them", () => {
-  const row = (place: string, amount_cents: number, at = "2026-12-16T00:00:00Z") => ({ amount_cents, currency: "mxn", commerce_accounts: { place_id: place, terminated_at: at } });
-  const locked = lockedByPlace([row(PLACE, 19000), row(PLACE, 1000, "2026-12-15T00:00:00Z"), row(id(5), 500), row(id(6), 0)]);
+  const row = (n: number, place: string, amount_cents: number, at = "2026-12-16T00:00:00Z", status: PayoutRow["status"] | null = null) => ({
+    refund_id: id(n),
+    place_id: place,
+    amount_cents,
+    currency: "mxn",
+    ended_at: at,
+    payout: status ? { status } as PayoutRow : null,
+  });
+  const locked = lockedByPlace([
+    row(91, PLACE, 19000),
+    row(92, PLACE, 1000, "2026-12-15T00:00:00Z", "needs_bank"),
+    row(93, id(5), 500),
+    row(94, id(6), 0),
+    // Money on its way or paid is not locked any more.
+    row(95, id(6), 700, undefined, "sending"),
+    row(96, id(6), 700, undefined, "posted"),
+  ]);
   const balances = withPins(
     balancesOf([{ place_id: PLACE, kind: "prepay", amount_cents: 19000, currency: "mxn", created_at: "2026-12-01T00:00:00Z" }], Date.now(), new Map(), new Map(), new Map([[`${PLACE}:mxn`, { available_cents: 0, pending_cents: 0 }]])),
     [],
     "mxn",
   );
   assertEquals(withLocked(balances, locked).map((b) => [b.place_id, b.balance_cents, b.locked]), [
-    [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z" }],
-    [id(5), 0, { amount_cents: 500, since: "2026-12-16T00:00:00Z" }],
+    [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z", refund_ids: [id(91), id(92)] }],
+    [id(5), 0, { amount_cents: 500, since: "2026-12-16T00:00:00Z", refund_ids: [id(93)] }],
   ]);
+  assertEquals(unpaidRefundWarning(locked).refund_ids, [id(91), id(92), id(93)]);
   assertEquals(unpaidRefundWarning(locked).refunds, [{ currency: "MXN", amount_cents: 20500 }]);
 });
 
@@ -87,7 +104,7 @@ Deno.test("a notice is a push only for a kind it knows, and carries no amount", 
   assertEquals(event?.message("en"), {
     title: "Probe",
     body: "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
-    data: { kind: "credit_locked", place_id: PLACE },
+    data: { kind: "credit_locked", place_id: PLACE, refund_id: id(9) },
   });
   assertEquals(commerceNoticeEvent({ ...row, kind: "credit_arrived" }), null);
 });

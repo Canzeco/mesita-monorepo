@@ -39,7 +39,7 @@
 //   Available. Null on an Available entry.
 //   spendable_cents (MESITA-3304) is Available minus credit held by open
 //   payments, from wallet_balances: what the Pay tab can spend there now.
-//   locked (MESITA-7124): { amount_cents, since } when this place's Commerce
+//   locked (MESITA-7124): { amount_cents, since, refund_ids } when this place's Commerce
 //   account ended holding the guest's credit and Mesita has not paid it yet,
 //   else null. It is in none of the balances and spends nowhere.
 //   place.boost_tier is Premier's stored tier and place.mesita_pay the
@@ -55,6 +55,12 @@
 //               newest first, _shared/wallet/wallet-gifts.ts's GiftTicket + place:
 //               status open|claimed|taken_back, role, sender and recipient
 //               ({ name, photo, you }; recipient null until taken), entry,
+//             refunds (MESITA-7131): the guest's Refund tickets, newest first,
+//               [{ refund_id, place_id, place, amount_cents, currency,
+//               ticket_status, ended_at, place_paid_at, available_on (only
+//               while clearing), sent_at, paid_at }]; ticket_status is the
+//               catalog's refund key, worked out now
+//               (_shared/refunds/refund.ts),
 //             can_send (MESITA-3292): sending credit is open in this
 //               universe (always in test; live once money_config.sending_live),
 //             checkout_copy (MESITA-5655): { no_refund: { en, es }, invoice:

@@ -34,6 +34,7 @@ import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credi
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 import { bidEndedCatchUp } from "../_shared/wallet/bid-guest-push.ts";
 import { commerceEndedCatchUp, creditLockedCatchUp } from "../_shared/business/commerce-notices.ts";
+import { refundCatchUps } from "../_shared/refunds/refund-notices.ts";
 import { premierRenewalCatchUp } from "../_shared/premier/renewal-reminder.ts";
 import { premierEndedCatchUp, premierRenewalFailedCatchUp, premierTakeOverCatchUp } from "../_shared/premier/subscription-notices.ts";
 
@@ -77,6 +78,7 @@ serveJson("consumer-push-register", async (req) => {
     bidEndedCatchUp,
     creditLockedCatchUp,
     commerceEndedCatchUp,
+    ...refundCatchUps,
   ]));
   return json({ ok: true });
 });

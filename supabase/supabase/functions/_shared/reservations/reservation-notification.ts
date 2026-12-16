@@ -50,6 +50,9 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // no take-over; premier_take_over_notice.
 // credit_locked · commerce_ended (MESITA-7124): a place's Commerce account
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
+// refund_funded · refund_paid · refund_returned · bank_changed (MESITA-7131):
+// the restaurant paid for a guest's Refund, it was paid, it did not arrive,
+// and their bank account changed; triggers of 20270203000000.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -62,6 +65,10 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "premier_take_over",
   "credit_locked",
   "commerce_ended",
+  "refund_funded",
+  "refund_paid",
+  "refund_returned",
+  "bank_changed",
 ] as const;
 
 export type ReservationOutcome =
