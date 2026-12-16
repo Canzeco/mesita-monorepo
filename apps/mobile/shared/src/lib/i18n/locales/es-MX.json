@@ -220,7 +220,8 @@
       "hasCredit": "Esta tarjeta tiene crédito, así que se queda en tu Wallet.",
       "noCards": "Aún no tienes Credits",
       "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
-      "sendingClosed": "El envío de crédito aún no está abierto",
+      "sendingClosed": "Gift Credits llega muy pronto",
+      "sendingClosedLine": "Pronto podrás enviar a un amigo tus créditos en un lugar, con un enlace.",
       "walletFailed": "No pudimos cargar tu Wallet"
     },
     "gift": {

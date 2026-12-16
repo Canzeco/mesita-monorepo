@@ -77,7 +77,8 @@ export function PayScreen({
   const bidsOn = BIDS_SOON || !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
-  const giftOn = !bill && (credits.data?.canSend ?? false);
+  // Coming soon until the server opens sending (MESITA-7151, Pato).
+  const giftLine = t(credits.data?.canSend ? "pay.tile.gift" : "bids.soon.soon");
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
   const ticking = focused && (!!bill || !!live || landing);
   useEffect(() => {
@@ -115,8 +116,8 @@ export function PayScreen({
         ) : null}
         {/* TWO BY TWO (MESITA-7151, Pato): what goes out on top, Pay Bill and
             Gift Credits; what comes in below, Buy Credits and Bid Credits.
-            Gift Credits shows only while sending is open, and steps aside
-            for an open bill, whose lines need the whole row. */}
+            Gift Credits steps aside for an open bill, whose lines need the
+            whole row. */}
         <View style={styles.pair}>
           <Pressable
             accessibilityRole="button"
@@ -129,18 +130,18 @@ export function PayScreen({
               <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
             </View>
             <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
-            <Text role="small" style={styles.billLine} numberOfLines={giftOn ? 2 : 1}>
+            <Text role="small" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
               {bill
                 ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
                 : t("pay.tile.pay")}
             </Text>
             {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
           </Pressable>
-          {giftOn ? (
+          {!bill ? (
             <Pressable
               accessibilityRole="button"
               testID="gift-credits"
-              accessibilityLabel={`Gift Credits. ${t("pay.tile.gift")}`}
+              accessibilityLabel={`Gift Credits. ${giftLine}`}
               onPress={onGift}
               style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.giftWash }, pressed && pressedStyle]}
             >
@@ -148,7 +149,7 @@ export function PayScreen({
                 <Icon strokeWidth={2.25} name="gift" size={26} color={colors.paper} />
               </View>
               <Text role="payTitle" tone="giftInk" numberOfLines={1}>Gift Credits</Text>
-              <Text role="small" tone="giftInkSoft" numberOfLines={2} style={styles.centered}>{t("pay.tile.gift")}</Text>
+              <Text role="small" tone="giftInkSoft" numberOfLines={2} style={styles.centered}>{giftLine}</Text>
             </Pressable>
           ) : null}
         </View>
