@@ -26,6 +26,10 @@
 // decision: a guest's booking and cancel wait for the guest's yes to a
 // read-back in a wait_for_user step, the same structural wait as the place
 // lane (MESITA-4120).
+// decision: the cancel is asked, never announced (MESITA-7189). A simulated
+// call heard «voy a cancelar su reservación» from the guest triage: now that
+// step says nothing about cancelling, and the pick step's only line is the
+// question.
 //
 // Known limit (Pato, MESITA-7159): a place whose outgoing line is not its
 // saved one cannot change tables by phone.
@@ -323,7 +327,7 @@ export const A3: FleetAgent = {
         prompt: [
           "Llama un comensal de Mesita: el flujo lo reconoció por el número verificado de su cuenta (line_identify_guest). Salúdalo por su nombre (guest.first_name), por ejemplo «¡Hola, Ana! ¿En qué le puedo ayudar?».",
           "Si quiere mesa: necesitas el lugar, el día, la hora y cuántas personas. Pregunta solo lo que falte, una cosa a la vez y breve. No preguntes a nombre de quién: va a nombre de su cuenta (guest.first_name y guest.last_name) salvo que diga otro. No digas si hay lugar: eso lo dice el restaurante.",
-          "Si pregunta por sus reservaciones o quiere cancelar una, toma esa rama. Sus reservaciones están en guest.tables.",
+          "Si pregunta por sus reservaciones o quiere cancelar una, toma esa rama sin decir nada sobre cancelar: en este paso nunca digas que la vas a cancelar ni que quedó cancelada; la pregunta se hace en el paso siguiente. Sus reservaciones están en guest.tables.",
           "Nunca digas el teléfono de nadie. No cobras ni hablas de montos.",
         ].join("\n"),
         edgeOrder: ["e_tg_book", "e_tg_upcoming", "e_tg_cancel", "e_tg_end"],
@@ -391,7 +395,7 @@ export const A3: FleetAgent = {
         label: "Guest · which one to cancel",
         position: pos(1280, 960),
         prompt:
-          "Pregunta una sola vez cuál cancela, con los datos de sus reservaciones (guest.tables): el lugar, el día y la hora («¿Cancelo la de Gran Central del sábado a las 8:30?»). Si solo tiene una, pregunta por esa. Si no tiene reservaciones próximas, dilo y despídete. Después de la pregunta no digas nada más: espera su respuesta.",
+          "Tu única frase en este paso es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de la reservación que quiere cancelar (de guest.tables; si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo» aquí: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo y despídete. Después de la pregunta no digas nada más: espera su respuesta.",
         edgeOrder: ["e_gcp_ask", "e_gcp_end"],
       }),
       guest_cancel_answer: talkNode({

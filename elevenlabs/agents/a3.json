@@ -601,7 +601,7 @@
           "x": 600,
           "y": 640
         },
-        "additional_prompt": "Llama un comensal de Mesita: el flujo lo reconoció por el número verificado de su cuenta (line_identify_guest). Salúdalo por su nombre (guest.first_name), por ejemplo «¡Hola, Ana! ¿En qué le puedo ayudar?».\nSi quiere mesa: necesitas el lugar, el día, la hora y cuántas personas. Pregunta solo lo que falte, una cosa a la vez y breve. No preguntes a nombre de quién: va a nombre de su cuenta (guest.first_name y guest.last_name) salvo que diga otro. No digas si hay lugar: eso lo dice el restaurante.\nSi pregunta por sus reservaciones o quiere cancelar una, toma esa rama. Sus reservaciones están en guest.tables.\nNunca digas el teléfono de nadie. No cobras ni hablas de montos.",
+        "additional_prompt": "Llama un comensal de Mesita: el flujo lo reconoció por el número verificado de su cuenta (line_identify_guest). Salúdalo por su nombre (guest.first_name), por ejemplo «¡Hola, Ana! ¿En qué le puedo ayudar?».\nSi quiere mesa: necesitas el lugar, el día, la hora y cuántas personas. Pregunta solo lo que falte, una cosa a la vez y breve. No preguntes a nombre de quién: va a nombre de su cuenta (guest.first_name y guest.last_name) salvo que diga otro. No digas si hay lugar: eso lo dice el restaurante.\nSi pregunta por sus reservaciones o quiere cancelar una, toma esa rama sin decir nada sobre cancelar: en este paso nunca digas que la vas a cancelar ni que quedó cancelada; la pregunta se hace en el paso siguiente. Sus reservaciones están en guest.tables.\nNunca digas el teléfono de nadie. No cobras ni hablas de montos.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -819,7 +819,7 @@
           "x": 1280,
           "y": 960
         },
-        "additional_prompt": "Pregunta una sola vez cuál cancela, con los datos de sus reservaciones (guest.tables): el lugar, el día y la hora («¿Cancelo la de Gran Central del sábado a las 8:30?»). Si solo tiene una, pregunta por esa. Si no tiene reservaciones próximas, dilo y despídete. Después de la pregunta no digas nada más: espera su respuesta.",
+        "additional_prompt": "Tu única frase en este paso es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de la reservación que quiere cancelar (de guest.tables; si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo» aquí: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo y despídete. Después de la pregunta no digas nada más: espera su respuesta.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
