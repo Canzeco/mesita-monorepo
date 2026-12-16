@@ -8,5 +8,6 @@
   "yourBank": "Your bank",
   "started": "Started {{date}}",
   "arrivesLower": "arrives {{date}}",
-  "arrivedLower": "arrived {{date}}"
+  "arrivedLower": "arrived {{date}}",
+  "incomplete": "Stripe didn't answer for one of this place's Stripe accounts, so its payouts are missing here."
 }

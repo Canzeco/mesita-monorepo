@@ -16,6 +16,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
 import type { SplitBar, SplitTone } from "@/lib/monitor";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, type RowAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 
 /** Which row is open: ?open=<id>, else the ?id= deep link's row until closed. */
@@ -81,6 +82,20 @@ export function Line({
       <dt className={cn("text-muted-foreground", strong && "text-foreground font-semibold")}>{label}</dt>
       <dd className={cn("text-right tabular-nums", strong && "font-semibold", muted && "text-muted-foreground")}>{value}</dd>
     </div>
+  );
+}
+
+/** The Commerce account and the Stripe account the row belongs to
+ *  (MESITA-7160), under its details; nothing for a row with neither. */
+export function AccountLines({ account }: { account?: RowAccount | null }) {
+  const lines = [COMMERCE_ACCOUNT, STRIPE_ACCOUNT].map((c) => [c.label, c.text({ account }, "")]).filter(([, v]) => v !== "—");
+  if (!lines.length) return null;
+  return (
+    <dl className="border-border mt-2 flex flex-col border-t pt-2">
+      {lines.map(([label, value]) => (
+        <Line key={label} label={label} value={<span className="break-all">{value}</span>} muted />
+      ))}
+    </dl>
   );
 }
 

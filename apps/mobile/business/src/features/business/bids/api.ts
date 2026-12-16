@@ -1,4 +1,5 @@
 import type { MonitorPeriod } from "../monitor/period";
+import { accountCount, rowAccount } from "../monitor/row-account";
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
@@ -49,6 +50,8 @@ const bid = z.object({
   places_count: z.number().catch(0),
   timeline: z.array(step).catch([]),
   guest,
+  /** The Commerce account and the Stripe account it was sent on (MESITA-7160). */
+  account: rowAccount,
 });
 export type PlaceBid = z.infer<typeof bid>;
 
@@ -75,6 +78,7 @@ const liveRead = z.object({
 const fullRead = liveRead.extend({
   history: z.array(bid).catch([]),
   next: cursor,
+  accounts: accountCount,
   stats: stats.catch({ live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 }),
 });
 export type PlaceBidsLive = z.infer<typeof liveRead> & { readAt: number };

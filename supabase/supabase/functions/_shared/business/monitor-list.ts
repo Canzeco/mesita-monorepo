@@ -9,7 +9,8 @@ import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
-import { maskMonitorRow, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
+import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
+import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
 import { usableTimezone } from "./place-views.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
@@ -75,6 +76,7 @@ export async function listMonitor(
     if ("error" in money) console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
     else rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
   }
+  const accounts = await readActivityAccounts(admin, b.place_id, b.kind as MonitorKind, rows.map((r) => String(r.id)));
   return json({
     ok: true,
     test_mode: !livemode,
@@ -82,7 +84,9 @@ export async function listMonitor(
     timezone: usableTimezone(placeRes.place?.timezone),
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
-    rows: withRowCurrency(rows.map(maskMonitorRow), currency),
+    rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, account: accounts.of(r.id) })),
+    // MESITA-7160: how many Commerce accounts the place has had.
+    accounts: accounts.accounts,
     next: period.cut ? null : (s.next ?? null),
     ...(analytics ? { analytics: analytics.value } : {}),
     // MESITA-5649: a voucher row has no refund; this line says who makes one.

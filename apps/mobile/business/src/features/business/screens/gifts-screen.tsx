@@ -12,6 +12,7 @@ import { cents, count, money, rowStatus, rowTicket, shortId, when, type MonitorR
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
+import { accountLines, accountRowLine } from "../monitor/row-account";
 
 /** MONITOR › GIFTS (web gifts/page.tsx): credit one guest sent another,
  *  who took it, what it was worth. */
@@ -36,7 +37,7 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
           <MonitorCard>
             {m.head}
             {m.banner}
-            {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => giftRow(r, t, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
+            {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => giftRow(r, t, timezone, lng, m.accounts)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
             {m.foot}
           </MonitorCard>
         </>
@@ -53,6 +54,7 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
           lines={[
             { label: "Amount", value: money(cents(open, "amount_cents"), open.currency) },
             { label: "Status", value: rowStatus("gifts", open) },
+            ...accountLines(open.account),
           ]}
           actions={m.actions(open)}
           id={shortId(open.id)}
@@ -69,7 +71,7 @@ const PAIR = FACE + 20;
 /** One gift as the web's phone row (MESITA-6550/6551): both faces and "Ana
  *  to Luis Mora"; an open link shows a dashed empty face and "not taken
  *  yet" on the grey line; the amount and the status box on the right. */
-function giftRow(r: MonitorRow, t: BusinessT, timezone: string, lng: string): PhoneRow {
+function giftRow(r: MonitorRow, t: BusinessT, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   const from = r.guest ?? "Deleted guest";
   const open = !r.other && r.payload.status === "open";
   return {
@@ -88,7 +90,7 @@ function giftRow(r: MonitorRow, t: BusinessT, timezone: string, lng: string): Ph
     sub: guestLine(r.customer, open ? t("monitor.notTakenYet") : null, when(r.at, timezone, lng)),
     main: money(cents(r, "amount_cents"), r.currency),
     status: { label: rowStatus("gifts", r), tone: rowTicket("gifts", r)?.color ?? "grey" },
-    lines: [{ label: "ID", value: shortId(r.id), mono: true }],
+    lines: [...accountRowLine(r, accounts), { label: "ID", value: shortId(r.id), mono: true }],
   };
 }
 

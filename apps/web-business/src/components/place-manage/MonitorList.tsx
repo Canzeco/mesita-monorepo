@@ -47,8 +47,9 @@ import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
-import { Line, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
+import { AccountLines, Line, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
+import { withAccount } from "@/lib/row-account";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
@@ -158,7 +159,7 @@ function MonitorRowModal({
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
       ))
     : MONITOR_COLUMNS[kind]
-        .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
+        .filter((c) => !c.csvOnly && c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
         .map((c) => {
           const color = c.tone?.(row) ?? null;
           const text = c.text(row, timezone, language);
@@ -178,6 +179,7 @@ function MonitorRowModal({
       {voucher?.paid ? <SplitBarView bar={voucher.paid} /> : null}
       {voucher?.credits ? <SplitBarView bar={voucher.credits} /> : null}
       <dl className={cn("flex flex-col", (voucher?.paid || voucher?.credits) && "border-border mt-1 border-t pt-1")}>{lines}</dl>
+      <AccountLines account={row.account} />
       {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
       {voucher ? <p className="text-muted-foreground pt-2 text-sm">{invoice}</p> : null}
     </RowModal>
@@ -391,7 +393,7 @@ export function MonitorList({
     setBusy(false);
     if (!r.ok) return setError(monitorErrorText(t, r));
     // A later page carries no numbers: keep the first page's, for the count.
-    setPage({ ...r.data, analytics: page.analytics, rows: [...page.rows, ...r.data.rows] });
+    setPage({ ...r.data, analytics: page.analytics, accounts: page.accounts, rows: [...page.rows, ...r.data.rows] });
   }
 
   return (
@@ -412,7 +414,7 @@ export function MonitorList({
           rowId={(row) => row.id}
           guestLabel={kind === "gifts" ? "From" : "Guest"}
           guest={(row, sub) => (kind === "gifts" && sub !== undefined ? <GiftCell row={row} sub={sub} /> : <GuestCell row={row} sub={sub} />)}
-          columns={MONITOR_COLUMNS[kind]}
+          columns={withAccount(MONITOR_COLUMNS[kind], page.accounts)}
           // A gift's two faces overlap: 28 + 20 px, then the gap.
           indent={kind === "gifts" ? 58 : undefined}
           timezone={page.timezone}

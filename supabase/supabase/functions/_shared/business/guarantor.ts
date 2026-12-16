@@ -1,6 +1,6 @@
 // The guarantor of a place's Commerce account (MESITA-7125): the person who
 // answers for what the company owes. The rule and every write are in the
-// database (20270202500000_commerce_guarantors.sql); this holds the link's key
+// database (20270202700000_commerce_guarantors.sql); this holds the link's key
 // and the words.
 //
 //   createGuarantorLink  the owner makes the link, or replaces it

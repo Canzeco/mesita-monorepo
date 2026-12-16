@@ -20,6 +20,7 @@ import { count, isoLocal, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { currentPeriod, usePeriod, type MonitorPeriod } from "../monitor/period";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
+import { ACCOUNT_CSV, accountRowLine } from "../monitor/row-account";
 
 // PERFORMANCE › BIDS ON A PHONE (MESITA-6782, the web's PastBidsPanel): four
 // numbers, then every bid sent here in the period, the live ones first, 50
@@ -28,7 +29,7 @@ import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
-function describe(b: PlaceBid, lng: string): PhoneRow {
+function describe(b: PlaceBid, lng: string, accounts: number | undefined): PhoneRow {
   const box = bidBox(b.status);
   return {
     key: b.id,
@@ -41,11 +42,12 @@ function describe(b: PlaceBid, lng: string): PhoneRow {
     lines: [
       { label: "Bonus", value: `${money(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}`, numeric: true },
       { label: "You owe in food", value: money(b.credit_cents, b.currency), numeric: true, ink: "red" },
+      ...accountRowLine(b, accounts),
     ],
   };
 }
 
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID"];
+const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID", ...ACCOUNT_CSV.map((c) => c.label)];
 const exportRow = (b: PlaceBid): string[] => [
   guestName(b.guest),
   isoLocal(b.created_at, BID_TIMEZONE),
@@ -57,6 +59,7 @@ const exportRow = (b: PlaceBid): string[] => [
   String(b.places_count),
   bidBox(b.status)?.label ?? "",
   b.id,
+  ...ACCOUNT_CSV.map((c) => c.cell(b)),
 ];
 
 /** Both lists in one file, every page of the period. */
@@ -136,7 +139,7 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
       ) : null}
       <MonitorCard>
         <TableHead title="Bids" total={total} />
-        {rows.length === 0 ? <MonitorEmpty text={t("bids.historyEmpty")} /> : <PhoneRows rows={rows} describe={(b) => describe(b, lng)} onOpen={(b) => setOpenId(b.id)} />}
+        {rows.length === 0 ? <MonitorEmpty text={t("bids.historyEmpty")} /> : <PhoneRows rows={rows} describe={(b) => describe(b, lng, data?.accounts)} onOpen={(b) => setOpenId(b.id)} />}
         <TableFoot t={t} shown={rows.length} total={total} more={next !== null} busy={older?.loading ?? false} error={older?.failed ? t("bids.stale") : null} onOlder={() => void loadOlder()} />
       </MonitorCard>
       {openBid ? <BidTicketSheet bid={openBid} secondsLeft={null} t={t} lng={lng} onClose={() => setOpenId(null)} /> : null}

@@ -46,7 +46,7 @@ The modals are described in [The frame](frame.md#the-app-modals). Buying credits
 
 ## Picking a city
 
-The list is fixed in `lib/cities.ts`, each city a centre and a radius: 56 cities under five continents (North America, South America, Europe, Africa, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
+The list is fixed in `lib/cities.ts`, each city a centre and a radius: the phone app's 20 cities (MESITA-7137) under three continents (North America, Europe, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
 
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, a white sheet (24px corners) over a darker blurred window, with the title "Jump to a city", the line "A shortcut: the map flies there." and a round close (MESITA-6949). A pill per continent (black when chosen), then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
 

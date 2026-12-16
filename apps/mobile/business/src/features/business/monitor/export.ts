@@ -12,6 +12,7 @@
 import { currentPeriod } from "./period";
 import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
 import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { ACCOUNT_CSV } from "./row-account";
 import { voucherName } from "./voucher";
 
 /** The most rows a file holds (the web's MAX). */
@@ -44,6 +45,7 @@ export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     { label: "Cashback", cell: (r) => dash(n(r, "cashback_cents"), r.currency) },
     { label: "Ticket", cell: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     { label: "ID", cell: (r) => shortId(r.id) },
+    ...ACCOUNT_CSV,
   ],
   vouchers: [
     { label: "Voucher", cell: (r) => voucherName(r.payload.voucher) },
@@ -53,6 +55,7 @@ export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     { label: "Refunded", cell: (r) => dash(n(r, "refunded_cents"), r.currency) },
     { label: "Status", cell: (r) => rowStatus("vouchers", r) },
     { label: "ID", cell: (r) => shortId(r.id) },
+    ...ACCOUNT_CSV,
   ],
   gifts: [
     { label: "To", cell: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
@@ -60,6 +63,7 @@ export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     { label: "Amount", cell: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Status", cell: (r) => rowStatus("gifts", r) },
     { label: "ID", cell: (r) => shortId(r.id) },
+    ...ACCOUNT_CSV,
   ],
   payments: [
     at("When"),
@@ -67,6 +71,7 @@ export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     { label: "Status", cell: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
     { label: "Visit", cell: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { label: "ID", cell: (r) => shortId(r.id) },
+    ...ACCOUNT_CSV,
   ],
 };
 
@@ -144,7 +149,7 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
  *  Customer no.; Started is ISO-8601 in the place's time, Arrives Stripe's
  *  own date, the amount in its minor unit with its currency. */
 async function payoutRows(placeId: string, timezone: string): Promise<string[][]> {
-  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
+  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID", ...ACCOUNT_CSV.map((c) => c.label)]];
   let before: string | null = null;
   do {
     const r = await getPayouts(placeId, before, currentPeriod());
@@ -159,6 +164,7 @@ async function payoutRows(placeId: string, timezone: string): Promise<string[][]
         payoutStatus(p.status),
         p.failure_message ?? "",
         p.id,
+        ...ACCOUNT_CSV.map((c) => c.cell(p)),
       ]);
     }
     before = r.next ?? null;

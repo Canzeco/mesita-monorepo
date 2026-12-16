@@ -13,7 +13,7 @@ The life of one account is drawn in [Commerce account](../../diagrams/commerce-a
 
 The Stripe connection is one per place (`place_payment_accounts`), not one per Commerce account, because a place may keep the same Stripe account when it opens another Commerce account. The owner confirms it again each time.
 
-Cash bills, reservations and everything else that moves no credit name no Commerce account.
+Cash bills, reservations and everything else that moves no credit store no Commerce account. Activity still says which one a bill belongs to (below).
 
 ## The record
 
@@ -40,6 +40,19 @@ Six tables carry `commerce_account_id`: `loyalty_cards_contracts` (the signature
 3. If the last account is terminated, the row is refused with `commerce_account_terminated`.
 
 A row that names another place's account, or one that disagrees with its source, is refused with `commerce_account_mismatch`. A row never moves to another account.
+
+## Every row of Activity says its account
+
+A place keeps all its [Activity](../business-app/monitor.md) when an account ends: nothing is deleted, moved or hidden, and the rows of the next account join the same lists. Each bill, voucher, gift, card payment, bid and payout comes with the Commerce account it happened on (its number) and the Stripe account behind it (`acct_…`).
+
+`place_activity_accounts(place, kind, ids)` answers it when the page is read, in this order:
+
+1. **What the row stores.** A voucher, a card payment and an accepted bid name both accounts. A paid bill takes them from its payment.
+2. **The dates, for what it does not store.** A cash bill, a bill nobody paid, a bid nobody took and the Stripe side of a gift take the last Commerce account opened by then and the Stripe account the place had then. Both histories are write-once (`opened_at`, and `archived_at` of a Stripe account that was replaced), so the answer never changes, and no money row is rewritten to hold it.
+
+A row from before the place's first Commerce account, or its first Stripe account, names none.
+
+**Payouts** are Stripe's, so they are read live on every Stripe account the owner may read (`place_payout_accounts`). One belongs to the last Commerce account that had charged a card there when Stripe made it. A former owner's Stripe accounts are left out: their payouts went to their bank.
 
 ## Only the open account counts
 
