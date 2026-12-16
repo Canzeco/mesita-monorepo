@@ -423,11 +423,15 @@ export function SearchClient({
   // MEMO (MESITA-7170): the chat in the places column's spot from md, over
   // the whole screen on a phone. "Here" is where the map last loaded.
   const [memoOpen, setMemoOpen] = useState(false);
+  const memoButton = useRef<HTMLButtonElement | null>(null);
   const memoPanel = (
     <MemoPanel
       open={memoOpen}
       at={distanceCenter}
-      onClose={() => setMemoOpen(false)}
+      onClose={() => {
+        setMemoOpen(false);
+        memoButton.current?.focus({ preventScroll: true });
+      }}
       onOpenPlace={(href) => router.push(href, { scroll: false })}
     />
   );
@@ -465,7 +469,7 @@ export function SearchClient({
             data-search-left
           >
             <SearchHeader
-              memo={<MemoButton open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />}
+              memo={<MemoButton ref={memoButton} open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />}
               chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
               bar={
                 <SearchBar

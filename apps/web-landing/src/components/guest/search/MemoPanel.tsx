@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { ArrowUp, CalendarCheck, Loader2, Sparkles, X } from "lucide-react";
 
 import { useT } from "@/i18n/useT";
@@ -23,10 +23,19 @@ type Line = MemoTurn & { places: MemoPlace[] };
 const TRY = ["near", "date", "open"] as const;
 
 /** The black pill at the right of the search field. */
-export function MemoButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+export function MemoButton({
+  open,
+  onClick,
+  ref,
+}: {
+  open: boolean;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+}) {
   const t = useT();
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={t("guest.memo.openSpoken")}

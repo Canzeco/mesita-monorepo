@@ -11,7 +11,7 @@ import { chatFacts, chatToolDeps, namedPlaces, seenPlaceIds } from "./chat-wirin
 import { resolveMemoSystemPrompt } from "./memo-prompt.ts";
 import { createMemoData } from "./memo-data.ts";
 import { DEFAULT_MODELS_CONFIG } from "../core/models-config.ts";
-import { completeChatTurn, sanitizeChatHistory } from "./memo-openai-turn.ts";
+import { completeChatTurn, sanitizeChatHistory, VISITOR_CHAR_BUDGET } from "./memo-openai-turn.ts";
 import { toPlainText } from "./memo-text.ts";
 
 export type MemoBody = {
@@ -99,7 +99,7 @@ export async function askMemo(
   }
 
   const openaiKey = Deno.env.get("OPENAI_KEY") ?? "";
-  const history = sanitizeChatHistory(body.history);
+  const history = sanitizeChatHistory(body.history, user ? undefined : VISITOR_CHAR_BUDGET);
   const anchor = anchorOf(body.latitude, body.longitude);
   const state = newToolState();
   const [cfg, deps] = await Promise.all([

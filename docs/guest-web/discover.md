@@ -1,6 +1,6 @@
 # Discover
 
-Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita's places, a search field that filters the places the map loaded, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's two buttons ask for the app. Tapping a card opens the place as a modal over the map. It reads one Edge Function, `consumer-places-list`, and makes no Google call of its own beyond the map itself.
+Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita's places, a search field that filters the places the map loaded, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's two buttons ask for the app. Tapping a card opens the place as a modal over the map. A **Memo** button at the right of the search field opens the chat. The map reads one Edge Function, `consumer-places-list`, and makes no Google call of its own beyond the map itself.
 
 ## Where it lives
 
@@ -12,7 +12,7 @@ The map fills the space between the left edge (from `lg` the side bar) and a **p
 
 Over the map's top float:
 
-- **The search field**, white, 48px tall, reading "Search places in {city}".
+- **The search field**, white, 48px tall, reading "Search places in {city}", and at its right the black **Memo** button ([Memo](#memo)).
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city; after that only the visitor scrolls it, a pick never does. **Menu** drops a list of every city with its country, under a heading per continent (MESITA-6746) (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
 **The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
@@ -28,7 +28,7 @@ Nothing is selected until a pin or a card is tapped. The selected place's card w
 
 ## Below `md`: the map and the carousel
 
-Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a dark pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`). Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
+Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a dark pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) with the **Memo** button at its right. Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
 
 - The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
 - An area with no places shows the **Add card** alone; its tap opens Add a place ([Add a place](add-a-place.md)). One place shows no ‹ 1/1 › counter.
@@ -43,6 +43,14 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 - Neither is ever locked: a place that takes no reservations or sells no credits still shows both in colour, and the modal says the rest.
 
 The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
+
+## Memo
+
+The black **Memo** button right of the search field, at every width, opens a chat with [Memo](../chat-agent/README.md) (`MemoPanel.tsx`, MESITA-7170). From `md` the chat takes the places column's spot, so the map stays in view; below `md` it covers the screen. The button, the ✕ and Escape close it; the conversation stays until the page is left or reloaded, and nothing is saved.
+
+- It opens with Memo's hello and three questions to tap. Enter sends; Shift+Enter starts a new line. The question goes out with the map's centre, which is what "around here" means: the web never asks where the visitor is.
+- **What a visitor can do:** find places and check a day and time against a place's hours. Memo never books here and has no reservations to read: each place it names comes as a card that opens the place, with a **Reserve** button that opens the app's modal.
+- **The limits** are a visitor's own, smaller than a member's ([The Ask endpoint](../chat-agent/ask-endpoint.md)). Past one, the chat says so and offers the app. Any failure puts the words back in the field to send again.
 
 ## Picking a city
 
@@ -85,7 +93,7 @@ The web has neither: Discover is the map, ranked by the Map and City lanes, so a
 
 ## No filters
 
-Discover has no family chips or family menu (the city line's **Menu** lists cities), no locate button and no Memo. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
+Discover has no family chips, no family menu (the city line's **Menu** lists cities) and no locate button. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
 
 ## Home and the Social feed
 
