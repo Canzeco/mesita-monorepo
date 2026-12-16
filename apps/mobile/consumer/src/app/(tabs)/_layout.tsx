@@ -56,8 +56,9 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
     for (const route of state.routes) {
       const inner = innerOf(route);
       if (!inner?.key || !inner.routes?.length || inner.routes[0].name === "index") continue;
-      const routes = [{ name: "index" }, ...inner.routes.filter((page) => page.name !== "index")];
-      descriptors[route.key]?.navigation.dispatch({ type: "RESET", target: inner.key, payload: { index: routes.length - 1, routes } });
+      // The router takes only a whole state: every page with its key.
+      const routes = [{ key: `index:${inner.key}`, name: "index" }, ...inner.routes.filter((page) => page.name !== "index")];
+      descriptors[route.key]?.navigation.dispatch({ type: "RESET", target: inner.key, payload: { ...inner, index: routes.length - 1, routes } });
     }
   }, [state, descriptors]);
   const press = (route: { key: string; name: string }, isFocused: boolean) => {
