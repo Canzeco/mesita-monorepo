@@ -914,15 +914,11 @@ verify_jwt = true
 verify_jwt = true
 [functions.agent-confirmer-reservation-confirm]
 verify_jwt = true
-[functions.agent-guest-reservation-cancel]
-verify_jwt = true
 [functions.agent-place-reservation-cancel]
 verify_jwt = true
 [functions.agent-place-reservation-change]
 verify_jwt = true
 [functions.agent-place-reservation-find]
-verify_jwt = true
-[functions.agent-reservation-get]
 verify_jwt = true
 [functions.agent-caller-identify]
 verify_jwt = true

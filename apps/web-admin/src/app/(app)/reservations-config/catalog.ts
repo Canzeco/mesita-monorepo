@@ -50,14 +50,22 @@ export type ReservationsConfig = {
    */
   reminder: { enabled: boolean };
   /**
-   * The retry protocol's two numbers (MESITA-5563). The schedule is fixed in
-   * supabase/functions/_shared/reservations/reservation-retry.ts: a call now,
-   * one 5 minutes later, one 30 minutes after the place next opens, then
-   * every 30 minutes while it is open. `maxAttempts` caps the calls;
-   * a reservation still unconfirmed `expireBeforeMinutes` before its time
-   * ends as expired and the guest is told.
+   * The retry protocol's numbers (MESITA-5563, MESITA-7159), read by
+   * supabase/functions/_shared/reservations/reservation-retry.ts: a call now;
+   * with no answer, another `betweenMinutes` later. A place that was closed at
+   * the first call is called again `afterOpeningMinutes` after it opens, then
+   * `betweenMinutes` later. `maxAttempts` is the most calls one reservation
+   * gets (closed at the first call); a place that was open gets one fewer.
+   * A reservation still waiting `expireBeforeMinutes` before its time ends.
+   * `maxCallMinutes`: the longest a call Mesita places may last.
    */
-  retry: { maxAttempts: number; expireBeforeMinutes: number };
+  retry: {
+    maxAttempts: number;
+    betweenMinutes: number;
+    afterOpeningMinutes: number;
+    expireBeforeMinutes: number;
+    maxCallMinutes: number;
+  };
 };
 
 /**
@@ -65,13 +73,23 @@ export type ReservationsConfig = {
  * Held equal by a test on each side (MESITA-5641): a copy that drifted would
  * read a valid stored number as out of range and save the seed over it.
  */
-export const RETRY_SEED = { maxAttempts: 6, expireBeforeMinutes: 120 };
+export const RETRY_SEED = {
+  maxAttempts: 3,
+  betweenMinutes: 15,
+  afterOpeningMinutes: 30,
+  expireBeforeMinutes: 120,
+  maxCallMinutes: 5,
+};
 export const RETRY_BOUNDS = {
-  maxAttempts: { min: 1, max: 20 },
+  maxAttempts: { min: 1, max: 10 },
+  betweenMinutes: { min: 5, max: 240 },
+  afterOpeningMinutes: { min: 0, max: 240 },
   expireBeforeMinutes: { min: 0, max: 1440 },
+  maxCallMinutes: { min: 2, max: 15 },
 } as const;
 
 export type RetryKey = keyof ReservationsConfig["retry"];
+const RETRY_KEYS = Object.keys(RETRY_BOUNDS) as RetryKey[];
 
 /** Why a retry number cannot be saved, or null. The save EF refuses the same
  *  numbers (normalizeConfig); the page says so before the request. */
@@ -82,12 +100,9 @@ export function retryError(key: RetryKey, value: number): string | null {
     : `Enter a whole number from ${b.min} to ${b.max}.`;
 }
 
-/** True while either retry number is one the save EF would refuse. */
+/** True while any retry number is one the save EF would refuse. */
 export function retryInvalid(retry: ReservationsConfig["retry"]): boolean {
-  return (
-    retryError("maxAttempts", retry.maxAttempts) !== null ||
-    retryError("expireBeforeMinutes", retry.expireBeforeMinutes) !== null
-  );
+  return RETRY_KEYS.some((key) => retryError(key, retry[key]) !== null);
 }
 
 /**
@@ -220,22 +235,12 @@ export function coerceConfig(raw: unknown): ReservationsConfig {
  *  as the seed, as the calling EF reads it. */
 function coerceRetry(raw: unknown): ReservationsConfig["retry"] {
   const r = asRecord(raw);
-  const within = (v: unknown, b: { min: number; max: number }, seed: number) =>
-    typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max
-      ? v
-      : seed;
-  return {
-    maxAttempts: within(
-      r.maxAttempts,
-      RETRY_BOUNDS.maxAttempts,
-      RETRY_SEED.maxAttempts,
-    ),
-    expireBeforeMinutes: within(
-      r.expireBeforeMinutes,
-      RETRY_BOUNDS.expireBeforeMinutes,
-      RETRY_SEED.expireBeforeMinutes,
-    ),
-  };
+  const out = { ...RETRY_SEED };
+  for (const key of RETRY_KEYS) {
+    const v = r[key];
+    if (typeof v === "number" && retryError(key, v) === null) out[key] = v;
+  }
+  return out;
 }
 
 function coerceReminder(raw: unknown): ReservationsConfig["reminder"] {

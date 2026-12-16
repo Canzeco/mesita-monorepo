@@ -3,7 +3,7 @@
 // end — and whether a retry is still worth placing. decideLegOutcome
 // (reservation-call-outcome.ts) calls it for the book leg.
 
-import { RETRY_SEED } from "./reservations-config.ts";
+import { type RetryConfig, RETRY_SEED } from "./reservations-config.ts";
 import { lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { placeZone } from "../core/local-time.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
@@ -46,18 +46,19 @@ export function decideBooking(
   place: OutcomePlace | null,
   platformKill: boolean,
   now: Date,
-  expireBeforeMinutes: number,
+  retry: RetryConfig,
 ): LegDecision {
+  const { expireBeforeMinutes } = retry;
   const zone = placeZone(place);
   const n = num(t.call_attempts);
-  // What the launch stamped from Admin › Reservations (retry.maxAttempts).
+  // How many calls this round gets, as the launch stamped it (callsAllowed).
   const planned = num(t.attempts_planned) || RETRY_SEED.maxAttempts;
   // The next try, when one is left AND it can still ring: before the table's
-  // time (MESITA-3958) and, from try 3 on, before the line where the sweep
+  // time (MESITA-3958) and, from the third call on, before the line where the sweep
   // stops trying (MESITA-5640). Otherwise the ticket ends with this call, so
   // the guest is told now and no try is parked that would never ring.
   const planNext = n < planned
-    ? nextAttemptAt(place?.hours ?? null, zone, n, now)
+    ? nextAttemptAt(place?.hours ?? null, zone, retry, now)
     : null;
   const next =
     planNext && tryInTime(planNext.at, t.reserved_at, n, expireBeforeMinutes)
@@ -406,8 +407,8 @@ export function decideBooking(
     `answered, a1 reported no verdict (status ${r.status}, call_successful ${
       r.callSuccessful ?? "none"
     })`;
-  const retry = retryUnread("no_verdict", silent);
-  if (retry) return retry;
+  const unread = retryUnread("no_verdict", silent);
+  if (unread) return unread;
   // The spent end: the ticket ends unresolved, and so does this call's row.
   // retryUnread wrote no_verdict on it; that result only matters to a next
   // call's "already noted?" opening, and there is no next call.

@@ -7,9 +7,10 @@
 //
 // MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
 // clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
-// stuff"). THREE boxes: Calls (the stop switch, MESITA-6303), Testing, and
-// Retries (the retry protocol's two numbers, MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs on a
-// Configurations page). No Calls card, no fleet strip, no workflow diagram.
+// stuff"). THREE boxes: Calls (the stop switch, MESITA-6303, and
+// the longest call, MESITA-7159), Testing, and Retries (the retry protocol's
+// numbers, MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs
+// on a Configurations page). No Calls card, no fleet strip, no workflow diagram.
 //
 // STOP RENDERING, NEVER STOP CARRYING: `limits.killSwitch` is the Calls
 // card's switch (MESITA-6303); the rest of `limits` (daily caps) and

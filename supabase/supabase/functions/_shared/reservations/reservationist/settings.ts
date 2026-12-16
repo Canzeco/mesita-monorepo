@@ -4,7 +4,23 @@
 // ElevenLabs console and were copied from a1 at agent creation.
 // internal-reservationist-sync mode "fleet" pushes them on every run.
 
+import { MESITA_LINE } from "../../integrations/elevenlabs/elevenlabs.ts";
+import { RETRY_SEED } from "../reservations-config.ts";
+
 export const LANGUAGE = "es";
+
+const DIGITS_ES = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
+
+/** A phone the way a person says it: "más uno, seis dos ocho, …". */
+export function spokenPhone(e164: string): string {
+  const m = /^\+(1|\d{2})(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  if (!m) throw new Error(`spokenPhone: not a 10-digit line with its country code: ${e164}`);
+  const say = (group: string) => [...group].map((d) => DIGITS_ES[Number(d)]).join(" ");
+  return `más ${m.slice(1).map(say).join(", ")}`;
+}
+
+/** Mesita's one line as a1 leaves it with a place (MESITA-7159). */
+export const MESITA_LINE_SPOKEN = spokenPhone(MESITA_LINE);
 
 /**
  * The agent has no name of its own: it presents itself as Mesita (MESITA-4927,
@@ -54,8 +70,8 @@ export const TURN = {
   turn_timeout: 7,
   turn_eagerness: "normal",
   // A dead line hangs up after 30 s of silence instead of running to the
-  // 360 s cap (metered minutes; MESITA-6303, Pato: no long call may run up
-  // a scary invoice).
+  // call's own limit (metered minutes; MESITA-6303, Pato: no long call may
+  // run up a scary invoice). skip_turn pauses this clock while it waits.
   silence_end_call_timeout: 30,
 };
 
@@ -76,10 +92,13 @@ export const LANGUAGE_PRESETS: Record<string, unknown> = {
   en: { overrides: { agent: { language: "en" } } },
 };
 
-// Every call ends at 6 minutes (MESITA-6303). Real calls average under a
-// minute (35 calls, ~54 s, Sep–Dec 2026), so this never cuts a booking short.
+// The agents' own limit: every call ends at 5 minutes (MESITA-6303,
+// MESITA-7159). Real calls average under a minute (35 calls, ~54 s, Sep–Dec
+// 2026), so this never cuts a booking short. The admin's "Longest call" is
+// this same number until someone changes it; then each call Mesita places
+// carries the new one (reservation-legs.ts callLengthOverride).
 export const CONVERSATION = {
-  max_duration_seconds: 360,
+  max_duration_seconds: RETRY_SEED.maxCallMinutes * 60,
   client_events: [
     "audio",
     "interruption",
@@ -90,10 +109,24 @@ export const CONVERSATION = {
   ],
 };
 
+/**
+ * What a call may change about its agent: only how long it may last. The
+ * sync writes it to platform_settings.overrides; ElevenLabs drops a call that
+ * overrides anything else (MESITA-757).
+ */
+export const CLIENT_OVERRIDES = {
+  conversation_config_override: { conversation: { max_duration_seconds: true } },
+};
+
+/** How long an agent waits, silent, when it is asked to (MESITA-7159). */
+export const HOLD_WAIT_SECONDS = 60;
+
 // System tools. HARD-LEARNED 2026-08-02: built-ins are auto-enabled only for
 // agents created in the dashboard; API-created agents came back with every
 // built-in null (= off), so they could not hang up. An object means on.
 // voicemail_detection lets the platform, not the LLM, decide "machine".
+// skip_turn is how an agent waits on hold: silent, off the 30 s silence clock,
+// and for HOLD_WAIT_SECONDS at most, after which it must speak.
 export const BUILT_IN_TOOLS: Record<string, unknown> = {
   end_call: {
     name: "end_call",
@@ -115,6 +148,14 @@ export const BUILT_IN_TOOLS: Record<string, unknown> = {
     type: "system",
     description: "Detecta que contestó un buzón de voz o una grabadora en lugar de una persona.",
     params: { system_tool_type: "voicemail_detection" },
+    response_timeout_secs: 20,
+  },
+  skip_turn: {
+    name: "skip_turn",
+    type: "system",
+    description:
+      "Quédate en la línea sin hablar. Úsala cuando una persona te pida esperar («permítame», «un momento», «le comunico») o mientras habla una grabación o suena música de espera.",
+    params: { system_tool_type: "skip_turn", wait_timeout_secs: HOLD_WAIT_SECONDS },
     response_timeout_secs: 20,
   },
 };
@@ -159,7 +200,7 @@ export const CUSTOM_GUARDRAILS = [
   {
     name: "mesita · never says a phone number or an email",
     prompt:
-      "Block the agent's reply if it says a phone number (any run of 7 or more digits read as a phone, or digits grouped like a phone), part of one, or an email address. Not a violation: a reservation code of 8 digits or letters, dates, times, party sizes, prices, or saying that the other side can call back this same number without saying its digits.",
+      `Block the agent's reply if it says a phone number (any run of 7 or more digits read as a phone, or digits grouped like a phone), part of one, or an email address. Not a violation: a reservation code of 8 digits or letters, dates, times, party sizes, prices, or Mesita's own line, ${MESITA_LINE}, however it is said (in digits, in English, or in Spanish words: "${MESITA_LINE_SPOKEN}").`,
     history_message_count: 0,
   },
   {

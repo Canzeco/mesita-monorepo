@@ -22,6 +22,7 @@ import { type OutcomePlace, type OutcomeTicket } from "./call-outcome-legs.ts";
 import { inFlightStep, owedCallStep, reaperTakes } from "./call-outcome-sweep.ts";
 import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
+import { RETRY_SEED } from "./reservations-config.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
 import { noticeGate } from "./call-launch-gates.ts";
@@ -148,7 +149,7 @@ function memoryStore(
       );
     },
     place: () => Promise.resolve(place),
-    expireBeforeMinutes: () => Promise.resolve(lead),
+    retry: () => Promise.resolve({ ...RETRY_SEED, expireBeforeMinutes: lead }),
     write(id, patch, match) {
       // The production store goes through writeReservation: every patch the
       // door decides must pass the same validator.

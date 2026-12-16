@@ -2,14 +2,14 @@
 //
 // Read-only: each fleet agent read back from ElevenLabs and compared with
 // _shared/reservations/reservationist/ — prompt hash (repo, stored, live), attached tools,
-// knowledge doc, system tools and workflow shape. `in_sync` is true only when
+// knowledge doc, system tools, voice, call and hold length, and workflow shape. `in_sync` is true only when
 // all of them match.
 
 import type { WorkspaceCtx } from "./context.ts";
 import { type AgentShape, elFetch, readWorkflow, summarizeWorkflow, type VersionedAgentShape } from "../el-client.ts";
 import { json } from "../../../../core/http.ts";
-import { agentHash, FLEET, kbDocName } from "../../index.ts";
-import { TTS } from "../../settings.ts";
+import { agentHash, allowsCallLength, FLEET, kbDocName } from "../../index.ts";
+import { CONVERSATION, HOLD_WAIT_SECONDS, TTS } from "../../settings.ts";
 
 export async function inspect(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, configuredAgents, listedAgents, toolRows, toolIdByName } = ctx;
@@ -59,6 +59,12 @@ export async function inspect(ctx: WorkspaceCtx): Promise<Response> {
       workflow: Object.values(wf?.edges ?? {}).some((e) => e.source === "start_node"),
       // Mesita's voice is live (MESITA-4620): the prompt hash never covered TTS.
       voice: liveSettings.voice_id === TTS.voice_id,
+      // How long a call and a hold may last (MESITA-7159).
+      call_length: (cc.conversation as { max_duration_seconds?: unknown } | undefined)?.max_duration_seconds ===
+          CONVERSATION.max_duration_seconds &&
+        allowsCallLength((body as { platform_settings?: unknown }).platform_settings),
+      hold_wait: (builtIn.skip_turn as { params?: { wait_timeout_secs?: unknown } } | null | undefined)?.params
+        ?.wait_timeout_secs === HOLD_WAIT_SECONDS,
     };
     agents.push({
       key: spec.key,

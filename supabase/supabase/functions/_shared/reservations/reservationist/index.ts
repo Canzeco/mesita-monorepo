@@ -2,9 +2,9 @@
 //
 //   a1 (es-mx) · outbound to places   books, moves or cancels a table
 //   a2 (es-mx) · outbound to guests   what the place said, reminders
-//   a3 (es-mx) · inbound              anyone calling Mesita's one number:
-//                                     the caller id says place, guest or
-//                                     both, and the workflow branches
+//   a3 (es-mx) · inbound              a place calling Mesita's one number
+//                                     from its saved phone; any other
+//                                     number is told where to go
 //   (a4, the places' inbound agent, merged into a3: MESITA-3974)
 //
 // One file per thing: facts.ts (what every agent knows), closing.ts (how to
@@ -24,6 +24,7 @@ import type { FleetAgent, FleetAgentKey, FleetWorkflow } from "./graph.ts";
 import {
   ASR,
   BUILT_IN_TOOLS,
+  CLIENT_OVERRIDES,
   CONTENT_BLOCKED,
   CONVERSATION,
   CUSTOM_GUARDRAILS,
@@ -36,11 +37,11 @@ import {
   TURN_OUTBOUND,
 } from "./settings.ts";
 
-export { GUARDRAILS } from "./settings.ts";
+export { CLIENT_OVERRIDES, GUARDRAILS } from "./settings.ts";
 import type { ToolName } from "./tools.ts";
 
 export type { FleetAgent, FleetAgentKey, FleetWorkflow } from "./graph.ts";
-export { TOOL_NAMES, toolConfigs, type ToolName } from "./tools.ts";
+export { RETIRED_TOOLS, TOOL_NAMES, toolConfigs, type ToolName } from "./tools.ts";
 import { TOOL_NAMES, toolConfigs } from "./tools.ts";
 import { FLEET_TESTS } from "./tests.ts";
 import { POST_CALL_DOOR_VERSION, POST_CALL_WEBHOOK } from "./post-call-webhook.ts";
@@ -48,7 +49,7 @@ import { POST_CALL_DOOR_VERSION, POST_CALL_WEBHOOK } from "./post-call-webhook.t
 export const FLEET: FleetAgent[] = [A1, A2, A3];
 
 /** Knowledge content version — rides in every doc name (a1-kb-v9 …). */
-export const KB_VERSION = 17;
+export const KB_VERSION = 18;
 
 export function kbDocName(key: FleetAgentKey): string {
   return `${key}-kb-v${KB_VERSION}`;
@@ -115,6 +116,15 @@ export function guardrailsDrift(live: unknown): string[] {
   return out;
 }
 
+/** The live agent lets a call set its own length (settings.ts
+ *  CLIENT_OVERRIDES). Off, a call that carries one is dropped. */
+export function allowsCallLength(platformSettings: unknown): boolean {
+  const p = platformSettings as {
+    overrides?: { conversation_config_override?: { conversation?: { max_duration_seconds?: unknown } } };
+  } | null | undefined;
+  return p?.overrides?.conversation_config_override?.conversation?.max_duration_seconds === true;
+}
+
 /**
  * sha256 of what an agent says: prompt + first message. The sync stores the
  * repo's hash in agents_config.agents.<key>.hash and inspect recomputes it
@@ -144,6 +154,7 @@ export async function specHash(): Promise<string> {
       knowledge: knowledgeFor(a),
     })),
     guardrails: GUARDRAILS,
+    overrides: CLIENT_OVERRIDES,
     workflows: fleetWorkflows(toolIds),
     tools: toolConfigs("SUPABASE_URL", "ANON_KEY", "TOOL_SECRET"),
     tests: FLEET_TESTS,

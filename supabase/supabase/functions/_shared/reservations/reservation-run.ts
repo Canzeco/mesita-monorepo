@@ -10,12 +10,13 @@
 // failure parks on ITS OWN backoff (outage_retries) and the protocol
 // ladder resumes untouched once the platform recovers.
 
-import { nextAttemptAt } from "./reservation-retry.ts";
 import { nextGuestCallAt } from "./reservation-callback.ts";
 import { zoneDay } from "../core/local-time.ts";
 
 /** Attempts a1 gets to deliver a place-release notice (leg 5). */
 export const PLACE_NOTICE_ATTEMPTS = 2;
+/** The second one rings this long after the first. */
+const PLACE_NOTICE_RETRY_MIN = 5;
 
 /** Outage backoff: 15 min doubling to a 4 h ceiling, capped at 8 parks. */
 export const OUTAGE_MAX_RETRIES = 8;
@@ -82,16 +83,18 @@ export function outageRetryAt(
 export function noticeNextAt(
   kind: "place_cancel" | "guest_cancel",
   attemptsDone: number,
-  placeHours: unknown,
   placeZone: string | null,
   reservedAt: Date | null,
   now: Date = new Date(),
 ): { at: Date; reason: string } | null {
   if (kind === "place_cancel") {
     if (attemptsDone >= PLACE_NOTICE_ATTEMPTS) return null;
-    // Attempt 1 done → the protocol's five-minute step, whatever the hours:
-    // only the booking retries wait for the place to open (MESITA-5563).
-    return nextAttemptAt(placeHours, placeZone, 1, now);
+    // Whatever the hours: only the booking retries wait for the place to
+    // open (reservation-retry.ts).
+    return {
+      at: new Date(now.getTime() + PLACE_NOTICE_RETRY_MIN * 60_000),
+      reason: `retrying in ${PLACE_NOTICE_RETRY_MIN} min`,
+    };
   }
   return nextGuestCallAt(attemptsDone, placeZone, reservedAt, now);
 }

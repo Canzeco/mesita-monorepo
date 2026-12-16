@@ -26,7 +26,7 @@
 //              with every tool call.
 //   phones     Import Mesita's reservations number (and the old guest line, if
 //              any) into ElevenLabs and bind every line to the one inbound
-//              agent, a3, which answers places and guests alike (MESITA-3974).
+//              agent, a3, which serves places only (MESITA-3974, MESITA-7159).
 //              Idempotent: imports what is missing, re-binds what is pointed at
 //              the wrong agent, leaves correct rows untouched.
 //   tests      Create or update the simulated-call tests of
