@@ -1,6 +1,6 @@
 import type { HistoryEvent } from "./api";
 
-export type HistoryTile = { placeId: string; placeName: string; photo: string | null };
+export type HistoryTile = { placeId: string; placeName: string; photo: string | null; at: string };
 
 /** A card the fill page named, or found unlisted (null), keyed by place id. */
 export type FilledCards = Map<string, { placeName: string; photo: string | null } | null>;
@@ -35,7 +35,7 @@ export function historyPage(
   for (const entry of entries) {
     const card = entry.placeName != null ? { placeName: entry.placeName, photo: entry.photo } : filled.get(entry.placeId);
     if (card === undefined) break;
-    if (card) tiles.push({ placeId: entry.placeId, placeName: card.placeName, photo: card.photo });
+    if (card) tiles.push({ placeId: entry.placeId, placeName: card.placeName, photo: card.photo, at: entry.at });
     reached += 1;
   }
   const nextIds = entries

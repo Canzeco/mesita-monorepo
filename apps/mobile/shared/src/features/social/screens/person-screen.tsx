@@ -1,16 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { Stack } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { HeaderButton } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
+import { ago } from "@/lib/when";
 import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { openExternal } from "@/lib/open-external";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -51,7 +54,7 @@ export function PersonScreen({
   const fill = fillState.key === eventKey ? fillState : emptyFill;
   if (fillState.key !== eventKey) setFillState(emptyFill);
   const width = useWindowDimensions().width;
-  const tile = Math.floor((width - space.lg * 2 - space.sm * 2) / 3);
+  const tile = Math.floor((width - space.lg * 2 - GAP) / 2);
   if (query.isPending) return <PersonWait tile={tile} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   if (!query.data) {
@@ -84,44 +87,52 @@ export function PersonScreen({
       },
     ]);
   };
+  // Report and Block live behind the dots, never on the page (Pato, MESITA-7140).
+  const menu = () =>
+    Alert.alert(person.name, undefined, [
+      { text: "Report", onPress: onReport },
+      { text: "Block", style: "destructive", onPress: block },
+      { text: "Cancel", style: "cancel" },
+    ]);
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {/* WHO, CENTRED ON WHITE (Pato, MESITA-7140), as the Me card: the face,
-          the name, the handle as one grey pill that opens Instagram. */}
+      <Stack.Screen options={{ headerRight: member ? () => <HeaderButton icon="more-horizontal" label={`Report or block ${person.name}`} onPress={menu} /> : undefined }} />
       <View style={styles.who}>
         {person.avatarUrl ? (
           <Image source={person.avatarUrl} style={styles.face} contentFit="cover" accessible={false} />
         ) : (
           <View style={[styles.face, { backgroundColor: person.age != null ? SEX[person.sex ?? "other"] : colors.fill }]}>
-            {person.age != null ? (
-              <Text role="hero" tone="onInk">{person.age}</Text>
-            ) : (
-              <Icon name="user" size={40} strokeWidth={1.75} color={colors.muted} />
-            )}
+            {person.age != null ? <Text role="hero" tone="onInk">{person.age}</Text> : <Icon name="user" size={32} strokeWidth={1.75} color={colors.muted} />}
           </View>
         )}
-        <Text role="title" accessibilityRole="header" style={styles.center}>{person.name}</Text>
-        {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
-        {person.handle ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
-            style={({ pressed }) => [styles.handle, pressed && pressedStyle]}
-            onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
-          >
-            <Icon name="instagram" size={16} strokeWidth={2.25} />
-            <Text role="strong" numberOfLines={1} style={styles.shrink}>@{person.handle}</Text>
-            <InstagramMark verified={person.verified} size="md" />
-          </Pressable>
-        ) : null}
+        <View style={styles.names}>
+          <Text role="hero" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{person.name}</Text>
+          {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
+          {person.handle ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
+              hitSlop={{ top: space.sm, bottom: space.sm }}
+              style={({ pressed }) => [styles.handle, pressed && pressedStyle]}
+              onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
+            >
+              <Icon name="instagram" size={18} strokeWidth={2.25} color={colors.muted} />
+              <Text role="strong" tone="muted" numberOfLines={1} style={styles.shrink}>@{person.handle}</Text>
+              <InstagramMark verified={person.verified} size="md" />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-      <View style={styles.tabs}>
-        {(["viewed", "saved"] as const).map((id) => (
-          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabOn]}>
-            <Icon name={id === "viewed" ? "eye" : "heart"} size={16} strokeWidth={2.25} color={tab === id ? colors.ink : colors.muted} />
-            <Text role="label" tone={tab === id ? "ink" : "muted"}>{id === "viewed" ? "Views" : "Likes"}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {(["viewed", "saved"] as const).map((id) => {
+          const on = tab === id;
+          return (
+            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
+              <Icon name={id === "viewed" ? "eye" : "heart"} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.ink} />
+              <Text role="strong" tone={on ? "onInk" : "ink"}>{`${historyEntries(person.history, id).length} ${id === "viewed" ? "Views" : "Likes"}`}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       {(() => {
         const { tiles, nextIds } = historyPage(historyEntries(person.history, tab), fill.filled, HISTORY_BATCH);
@@ -144,12 +155,21 @@ export function PersonScreen({
               {tiles.length === 0 && !more ? (
                 <EmptyState icon={tab === "viewed" ? "eye" : "heart"} title={tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")} />
               ) : (
-                tiles.map((item) => (
-                  <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={({ pressed }) => [{ width: tile }, styles.tile, pressed && pressedStyle]}>
-                    <View style={[styles.photo, { height: tile }]}>
-                      {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : <Icon name="store" size={24} strokeWidth={1.75} color={colors.muted} />}
+                // The newest place leads, the page wide; the rest two by two.
+                tiles.map((item, i) => (
+                  <Pressable
+                    key={item.placeId}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.placeName}
+                    onPress={() => onOpenPlace(item.placeId)}
+                    style={({ pressed }) => [styles.photo, i === 0 ? styles.lead : { width: tile, height: tile * 1.15 }, pressed && pressedStyle]}
+                  >
+                    {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : <Icon name="store" size={32} strokeWidth={1.75} color={colors.muted} />}
+                    {item.photo ? <View style={styles.shade} /> : null}
+                    <View style={styles.caption}>
+                      <Text role={i === 0 ? "title" : "strong"} tone={item.photo ? "onInk" : "ink"} numberOfLines={i === 0 ? 1 : 2}>{item.placeName}</Text>
+                      <Text role="caption" tone={item.photo ? "onInk" : "muted"}>{ago(item.at)}</Text>
                     </View>
-                    <Text role="caption" numberOfLines={1}>{item.placeName}</Text>
                   </Pressable>
                 ))
               )}
@@ -160,17 +180,6 @@ export function PersonScreen({
           </>
         );
       })()}
-      {/* Two quiet words at the foot, never the page's loudest thing. */}
-      {member ? (
-        <View style={styles.foot}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Report" onPress={onReport} style={({ pressed }) => [styles.quiet, pressed && pressedStyle]}>
-            <Text role="label" tone="muted">Report</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Block" onPress={block} style={({ pressed }) => [styles.quiet, pressed && pressedStyle]}>
-            <Text role="label" tone="danger">Block</Text>
-          </Pressable>
-        </View>
-      ) : null}
     </ScrollView>
   );
 }
@@ -183,33 +192,37 @@ function PersonWait({ tile }: { tile: number }) {
         <Skeleton style={styles.face} />
         <Skeleton style={styles.nameWait} />
       </View>
+      <Skeleton style={styles.tabsWait} />
       <View style={styles.grid}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} style={[styles.photo, { width: tile, height: tile }]} />
+        <Skeleton style={styles.lead} />
+        {[0, 1].map((i) => (
+          <Skeleton key={i} style={{ width: tile, height: tile * 1.15, borderRadius: radius.panel }} />
         ))}
       </View>
     </View>
   );
 }
 
-const FACE = 112;
+const FACE = 84;
+const GAP = 10;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
   gone: { justifyContent: "center", padding: space.lg },
-  page: { padding: space.lg, gap: space.lg },
-  who: { alignItems: "center", gap: space.sm, paddingTop: space.sm },
+  page: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxl, gap: space.lg },
+  who: { flexDirection: "row", alignItems: "center", gap: space.lg },
   face: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  center: { textAlign: "center" },
+  names: { flex: 1, minWidth: 0, gap: space.xs },
   shrink: { flexShrink: 1 },
-  handle: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44, maxWidth: "100%", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },
-  nameWait: { width: 140, height: 28, borderRadius: radius.md },
-  tabs: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
-  tab: { flex: 1, flexDirection: "row", minHeight: 44, alignItems: "center", justifyContent: "center", gap: space.sm, borderBottomWidth: 2, borderBottomColor: "transparent" },
-  tabOn: { borderBottomColor: colors.ink },
-  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: space.sm, rowGap: space.md },
-  tile: { gap: space.xs },
-  photo: { borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  foot: { flexDirection: "row", justifyContent: "center", gap: space.xl, marginTop: space.md },
-  quiet: { minHeight: 44, minWidth: 72, alignItems: "center", justifyContent: "center" },
+  handle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  nameWait: { flex: 1, height: 36 },
+  tabs: { flexDirection: "row", gap: GAP },
+  tab: { flex: 1, flexDirection: "row", height: 48, alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full, backgroundColor: colors.fill },
+  tabOn: { backgroundColor: colors.ink },
+  tabsWait: { height: 48, borderRadius: radius.full },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP, marginTop: -space.xs },
+  photo: { borderRadius: radius.panel, overflow: "hidden", backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  lead: { width: "100%", aspectRatio: 1.45, borderRadius: radius.panel },
+  shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", experimental_backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.76))" },
+  caption: { position: "absolute", left: 14, right: 14, bottom: 12, gap: 2 },
 });

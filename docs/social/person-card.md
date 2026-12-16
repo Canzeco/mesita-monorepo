@@ -6,10 +6,12 @@ The route is `/social/person` (`apps/mobile/consumer/src/app/social/person.tsx`)
 
 ## What it shows
 
-- **Who:** centred on a white page (MESITA-7140), a 112pt face over the first name. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** with its mark, Verified ✓ or Not verified ?, as one grey pill that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
-- **Their history:** two tabs, **Views** and **Likes**; the lit tab is ink with a thin bar under it, and the page opens on Views. Below, rounded square photos three to a row. Each is a place: its photo (a grey store mark for a Google-only place or one without a photo), its name under it, and a tap opens it. There is **one tile per place per tab**, at its newest time, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest, newest first.
+The page is white and the places carry it (Pato, MESITA-7140). The header has Back and, for a member, three dots; it says no title, because the name is on the page.
+
+- **Who:** an 84pt face beside the first name in large type. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** under the name with its mark, Verified ✓ or Not verified ?, as a link that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
+- **Their history:** two pills, **Views** and **Likes**, each with its number of places; the lit one is black, and the page opens on Views. Below, the newest place is one wide photo and the rest go two by two, each with its name and how long ago on the photo (a grey store mark for a Google-only place or one without a photo). A tap opens the place. There is **one photo per place per tab**, at its newest time, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest, newest first.
 - **Empty tabs** read "No views yet" or "No likes yet".
-- **Report** and **Block**, two quiet words, sit at the foot ([Block and report](block-and-report.md)).
+- **Report** and **Block** are behind the three dots ([Block and report](block-and-report.md)).
 
 ## Paging
 
