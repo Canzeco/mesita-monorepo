@@ -12,6 +12,8 @@
   "ownerOnly": "Solo el dueño puede firmar o pedir crédito.",
   "agreementAbout": "Tu acuerdo con Mesita para manejar créditos.",
   "agreementNewVersion": "Hay una nueva versión lista para firmar.",
+  "agreementNewOwner": "Este lugar tiene un nuevo dueño. Firma para volver a vender vouchers y bids.",
+  "agreementOwes": "Los clientes tienen {{amount}} de crédito en este lugar. Este lugar lo sigue respetando.",
   "linesOldestFirst": "Las ventas usan primero la línea más antigua.",
   "pickAmount": "Elige un monto.",
   "rateFrozen": "{{rate}} {{currency}} por USD (BCE, {{date}}) hoy. El monto se fija al tipo de cambio del día en que aceptes la línea aprobada.",

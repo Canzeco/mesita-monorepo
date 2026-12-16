@@ -619,7 +619,7 @@ const LEAD = "00000000-0000-4000-8000-0000000e5839";
 const FOLLOWER = "00000000-0000-4000-8000-0000000f5839";
 
 function feeWorld(
-  opts: { marked?: boolean; knownAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean; chargeError?: Error; feeReadError?: Error } = {},
+  opts: { marked?: boolean; knownAccount?: boolean; archivedAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean; chargeError?: Error; feeReadError?: Error } = {},
 ) {
   const marked = opts.marked ?? true;
   const purchases: Array<Record<string, unknown> & { id: string }> = [
@@ -635,6 +635,9 @@ function feeWorld(
     if (op.table === "stripe_platform_events") return eventTable(events, op);
     if (op.table === "place_payment_accounts" && op.kind === "select") {
       return { data: (opts.knownAccount ?? true) && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT } : null };
+    }
+    if (op.table === "place_payment_accounts_other" && op.kind === "select") {
+      return { data: opts.archivedAccount && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT, place_id: "p", livemode: false, status: "archived", owner_id: null } : null };
     }
     if (op.table === "wallet_purchases" && op.kind === "select") {
       return { data: op.filters.stripe_payment_intent_id === "pi_fee" ? purchases.map((p) => ({ stripe_fee_cents: null, ...p })) : [] };
@@ -764,6 +767,11 @@ Deno.test("fee refunded: a fee of a charge whose rows are not marked, of an unkn
   const s = await handlePlatformEvent(stranger.deps, feeEvent());
   assertEquals(s.body, { ok: true, ignored: "unknown_account" });
   assertEquals(stranger.stripeCalls, []);
+
+  // MESITA-7108: an account the place had before is still the place's.
+  const archived = feeWorld({ knownAccount: false, archivedAccount: true });
+  const a = await handlePlatformEvent(archived.deps, feeEvent());
+  assertEquals(a.body.outcome, "fee_returned");
 
   const odd = feeWorld();
   const o = await handlePlatformEvent(odd.deps, feeEvent({}, { charge: null }));

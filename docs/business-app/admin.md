@@ -31,7 +31,7 @@ Created, Pulsing and Disabled are defined in [Place states](../atlas/place-state
 What the business decides (`PlaceStatesCard.tsx`). Read-only. The names and the calculation are `PLACE_STATE_ROWS` and `moneyPlaceStates` in `@mesita/place-profile`, so this card and the admin console's tables never differ. Each word is defined in [Place states](../atlas/place-states.md).
 
 - **Owned**: Owned (a live owner seat, named in the line), Claim pending (a claim Mesita has not decided) or Unclaimed.
-- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused or Restricted, each with its line. Pay Bill and Vouchers need one; see [Stripe Connect](../stripe-connect/README.md).
+- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, each with its line. Pay Bill and Vouchers need one; see [Stripe Connect](../stripe-connect/README.md).
 - **Reservations**: On when the place takes bookings through Mesita.
 - **Credit Account**: Signed or Not signed: the owner's agreement with Mesita to sell credits, separate from Stripe; see [Credit lines](../credit-lines/README.md).
 - **Pay Bill**: On when guests can pay their bill here with Mesita: the owner's switch is on and Mesita has not paused it. How a bill is paid is [Pay bill](../pay-bill/README.md).

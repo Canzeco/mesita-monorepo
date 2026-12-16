@@ -31,7 +31,8 @@ import { useRef, useState } from "react";
 import { TestBand } from "@mesita/place-profile";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { ACTION, QUIET, WAITING } from "./rows";
-import { openStripe, StripeRow } from "./StripeRow";
+import { useRouter } from "next/navigation";
+import { openStripe, type StripeAct, stripeAsks, StripeRow } from "./StripeRow";
 import { AccountsCard } from "./AccountsCard";
 import { ActivityBanner } from "./ActivityBanner";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
@@ -109,6 +110,7 @@ export function PaymentsPanel({
 }) {
   const t = useT();
   const { language } = useLanguage();
+  const router = useRouter();
   const [settings, setSettings] = useState<PaymentSettings>(initial.settings);
   const [cashDue, setCashDue] = useState(initial.cash_due ?? []);
   const currency = initial.currency ?? "MXN";
@@ -176,15 +178,21 @@ export function PaymentsPanel({
     }
   }
 
-  async function stripe() {
+  async function stripe(act: StripeAct) {
+    const asks = stripeAsks(account, act);
+    if (asks && !window.confirm(t(asks))) return;
     setBusy("stripe");
     setError(null);
-    const r = await openStripe(placeId, account, "payments");
+    const r = await openStripe(placeId, act, "payments");
     if (!r.ok) {
       setBusy(null);
       return setError(r.error);
     }
-    window.location.assign(r.data.url);
+    if (r.data.url) return window.location.assign(r.data.url);
+    // Kept (MESITA-7108): the server's answer redraws the page.
+    await refetch();
+    router.refresh();
+    setBusy(null);
   }
 
   /** A link to the row that fixes a lock (Accounts, below). */
@@ -240,10 +248,13 @@ export function PaymentsPanel({
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.
   const notes: React.ReactNode[] = [];
-  if (!takesCards) notes.push(step(t("offers.needStripe"), "#stripe-account"));
+  // MESITA-7108: after a handover one line says what pauses and who resumes it.
+  const handover = account.state === "confirm" ? "stripe" : takesCards && contract.new_owner ? "sign" : null;
+  if (handover) notes.push(handover === "stripe" ? step(t("offers.newOwnerStripe"), "#stripe-account") : step(t("offers.newOwnerSign"), "#loyalty-cards-agreement"));
+  else if (!takesCards) notes.push(step(t("offers.needStripe"), "#stripe-account"));
   else if (!contract.signed) notes.push(step(t("offers.needAgreement"), "#loyalty-cards-agreement"));
   if (payBill.byMesita) notes.push(t("offers.payBillByMesita"));
-  if (anyVoucherOn && !onSale) {
+  if (anyVoucherOn && !onSale && !handover) {
     notes.push(
       noLine ? (
         <span data-offers-no-line>
@@ -331,7 +342,7 @@ export function PaymentsPanel({
         placeId={placeId}
         initial={initial}
         onChange={() => void refetch()}
-        stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />}
+        stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onAct={(act) => void stripe(act)} />}
       />
 
       {/* ACTIVITY */}

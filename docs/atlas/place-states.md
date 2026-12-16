@@ -29,7 +29,7 @@ Six facts, in any combination: **Building, Pulsing, Rebuilding, Built, Premier, 
 What the business decides, shown read-only beside Profile States, in this order (`PLACE_STATE_ROWS`):
 
 - **Owned**: Owned (a live owner), Claim pending (a verification request waits) or Unclaimed.
-- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused or Restricted, from what Stripe last reported ([Stripe Connect](../stripe-connect/README.md)).
+- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, from what Stripe last reported ([Stripe Connect](../stripe-connect/README.md)).
 - **Reservations**: the place's switch, `place_settings.reservations_enabled`. The switch itself is on Business › Reservations.
 - **Credit Account**: Signed or Not signed ([Credit lines](../credit-lines/README.md)).
 - **Pay Bill**: the owner's switch for paying the bill at the table ([Pay bill](../pay-bill/README.md)).

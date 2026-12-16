@@ -222,6 +222,7 @@ Deno.test("only the steps asked for are read; rows the caller holds are not read
       signed_by_mesita: false,
       signed_text: null,
       current_version: LOYALTY_CARDS_TERMS_VERSION,
+      new_owner: false,
     }),
   });
   assertEquals(state, { stripe_ready: true, credit_account_signed: false });

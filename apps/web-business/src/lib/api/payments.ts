@@ -47,6 +47,8 @@ export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: b
 export type LoyaltyCardsContract = {
   signed: boolean;
   outdated?: boolean;
+  /** MESITA-7108: the place has a new owner, who has not signed. */
+  new_owner?: boolean;
   signed_at: string | null;
   terms_version: string | null;
   /** The text to sign: the current version. */
@@ -60,13 +62,18 @@ export type LoyaltyCardsContract = {
   signed_by_mesita?: boolean;
 };
 /** The Stripe Account's seven values (docs/atlas/place-states.md). */
-export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
+export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
+/** MESITA-7108: another Stripe account being set up beside the current one. */
+export type PendingAccount = { state: string; stage: string; requirements_due: number };
 export type PaymentAccount = {
   /** The stored account is from the other Stripe mode (a test account while
    *  payments run live, MESITA-6246): `state` reads none, and Connect Stripe
    *  replaces it. Older servers lack it. */
   other_mode?: boolean;
-  state: "none" | "onboarding" | "ready" | "restricted";
+  /** `confirm` (MESITA-7108): a new owner keeps this account or connects
+   *  another before cards work again. */
+  state: "none" | "onboarding" | "ready" | "restricted" | "confirm";
+  pending?: PendingAccount | null;
   /** docs/atlas/place-states.md's seven values; older servers lack it. */
   stage?: StripeStage;
   livemode: boolean;
@@ -121,7 +128,7 @@ export type PlacePayments = {
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
-  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | null;
   /** MESITA-5409: the limit (Σ live credit lines), what guests hold and
    *  Mesita's fee today; null when the read failed (the box hides). */
   credit_limit: CreditLimit | null;
@@ -250,7 +257,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
       fee_rates: readFeeRates((r.data as { fee_rates?: unknown }).fee_rates),
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
-      ...(["off", "stripe", "paused", "no_line", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
+      ...(["off", "stripe", "paused", "no_line", "limit", "new_owner", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),
@@ -301,11 +308,18 @@ export async function signLoyaltyCardsContract(placeId: string): Promise<Result<
   return { ok: true, data: r.data.contract };
 }
 
-/** Creates the place's Stripe account if it has none and answers Stripe's hosted setup. */
-export async function startPaymentOnboarding(placeId: string, returnUrl: string): Promise<Result<{ url: string }>> {
-  const r = await efInvoke<{ url: string }>("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl });
+/** Creates the place's Stripe account if it has none and answers Stripe's
+ *  hosted setup; with `replace`, another account's, beside the current one. */
+export async function startPaymentOnboarding(placeId: string, returnUrl: string, replace = false): Promise<Result<{ url: string }>> {
+  const r = await efInvoke<{ url: string }>("business-payment-onboarding-start", { place_id: placeId, return_url: returnUrl, ...(replace ? { replace: true } : {}) });
   if (!r.ok) return fail(r);
   return { ok: true, data: { url: r.data.url } };
+}
+
+/** The new owner keeps the connected Stripe account (MESITA-7108). */
+export async function confirmPaymentAccount(placeId: string): Promise<Result<null>> {
+  const r = await efInvoke<Record<string, never>>("business-payment-account-confirm", { place_id: placeId });
+  return r.ok ? { ok: true, data: null } : fail(r);
 }
 
 /** A one-time link into the place's Stripe dashboard. */

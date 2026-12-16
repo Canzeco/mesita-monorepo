@@ -23,10 +23,16 @@
 // a signature is in flight leaves this one at the version it read; the place
 // then reads outdated and is asked to sign the new one.
 
+//
+// MESITA-7108: a signature is its owner's. After a handover the live one is
+// the former owner's (readContract `new_owner`): the new owner signs through
+// the same resign call, which ends the old row and keeps it as the record. The
+// database refuses a signature by anyone who just lost the seat.
+
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import type { PlaceRole } from "./place-access.ts";
+import { ownerOnly, type PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readContract, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
@@ -42,6 +48,9 @@ export function signerIp(headers: Headers): string | null {
   const hops = (headers.get("x-forwarded-for") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
   return hops.length > 0 ? hops[hops.length - 1] : null;
 }
+
+/** The database's refusal of a signer who is not the owner any more. */
+const NOT_THE_OWNER = "not_the_owner";
 
 /** Signs (or re-signs an outdated) agreement for a place the caller manages. */
 export async function signLoyaltyCardsContract(
@@ -86,8 +95,8 @@ export async function signLoyaltyCardsContract(
     user_agent: (headers.get("user-agent") ?? "").slice(0, 400) || null,
   };
 
-  if (existing.outdated) {
-    // An older version is live: end it and sign this one in one statement,
+  if (existing.outdated || existing.new_owner) {
+    // An older version, or a former owner's signature, is live: end it and sign this one in one statement,
     // the offer switches kept (MESITA-5134).
     const { error: resignErr } = await admin.rpc("loyalty_cards_contract_resign", {
       p_place_id: placeId,
@@ -100,6 +109,7 @@ export async function signLoyaltyCardsContract(
       p_ip: signature.ip,
       p_user_agent: signature.user_agent,
     });
+    if (resignErr?.message?.includes(NOT_THE_OWNER)) return ownerOnly();
     if (resignErr && resignErr.code !== "23505") {
       return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
     }
@@ -109,6 +119,7 @@ export async function signLoyaltyCardsContract(
   }
 
   const { error } = await admin.from("loyalty_cards_contracts").insert({ place_id: placeId, ...signature });
+  if (error?.message?.includes(NOT_THE_OWNER)) return ownerOnly();
   // Two taps at once: the unique live-contract index lets one through.
   if (error && error.code !== "23505") {
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);

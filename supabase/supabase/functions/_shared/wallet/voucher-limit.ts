@@ -3,6 +3,7 @@
 // settles (MESITA-3947, MESITA-5134, MESITA-5409). Split from vouchers.ts
 // (MESITA-7043).
 
+import { readAccount } from "../business/payments.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { placeFeeBps } from "./fee.ts";
 
@@ -22,6 +23,24 @@ export async function readPlaceCreditTerms(
     limitCents: limit === null || limit === undefined ? null : Number(limit),
     feeBps: placeFeeBps(info?.fee_bps),
   };
+}
+
+/** MESITA-7108: which of these places have a new owner who has not signed the
+ *  Credit Account yet. They sell no credit (wallet_open_purchase refuses it);
+ *  a place with no signature at all is not one of them. */
+export async function placesAwaitingOwnerSignature(admin: SupabaseClient, placeIds: readonly string[]): Promise<Set<string>> {
+  if (placeIds.length === 0) return new Set();
+  const { data, error } = await admin.from("loyalty_cards_contracts").select("place_id")
+    .in("place_id", [...placeIds]).eq("owner_current", false).is("ended_at", null);
+  if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
+  return new Set(((data ?? []) as { place_id: string }[]).map((r) => r.place_id));
+}
+
+/** MESITA-7108: the Stripe account the place sells credit on now; null when it
+ *  has none or a new owner has not confirmed it or signed. */
+export async function sellingAccount(admin: SupabaseClient, placeId: string): Promise<string | null> {
+  const [account, awaiting] = await Promise.all([readAccount(admin, placeId), placesAwaitingOwnerSignature(admin, [placeId])]);
+  return account && account.owner_confirmed !== false && !awaiting.has(placeId) ? account.stripe_account_id : null;
 }
 
 /** The place's outstanding credit, Available plus Pending, every guest. */

@@ -12,6 +12,8 @@
   "ownerOnly": "Only the owner can sign or request credit.",
   "agreementAbout": "Your agreement with Mesita to run credits.",
   "agreementNewVersion": "A new version is ready to sign.",
+  "agreementNewOwner": "This place has a new owner. Sign to sell vouchers and bids again.",
+  "agreementOwes": "Guests hold {{amount}} of credit at this place. This place keeps honoring it.",
   "linesOldestFirst": "Sales use the oldest line first.",
   "pickAmount": "Pick an amount.",
   "rateFrozen": "{{rate}} {{currency}} per USD (ECB, {{date}}) today. The amount is fixed at the rate of the day you accept the approved line.",

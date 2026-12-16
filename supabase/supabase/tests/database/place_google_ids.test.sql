@@ -2,6 +2,9 @@
 -- What would lose data: an old ID forgotten, an ID moved to another place, a
 -- change made on old facts, or two places merged.
 begin;
+
+create extension if not exists pgtap with schema public;
+
 select plan(13);
 
 insert into public.places (id, slug, name) values
