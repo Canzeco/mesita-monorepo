@@ -182,6 +182,8 @@ select results_eq(
   $$values
     ('anonymous_views_per_address_place_hour'::text, 60,   3600, true),
     ('ask_turns_per_member_day'::text,             60,   86400, true),
+    ('ask_turns_per_visitor_day',                  15,   86400, true),
+    ('ask_turns_visitors_day',                    500,   86400, true),
     ('credit_requests_per_place_month'::text,       3, 2592000, true),
     ('google_suggests_per_caller_hour',           600,    3600, true),
     ('inbound_calls_per_caller_day',                5,   86400, true),

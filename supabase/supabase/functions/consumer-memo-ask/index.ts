@@ -11,11 +11,14 @@
 // consumer-reservation-create, -update or -cancel. Prompt and model come from
 // internal-memo-config-get (which reads discovery_config.chat).
 //
-// Members only, through the consumer door: no
-// session (or the project key) is a 401 `sign_in`, a broken session a 401
-// `session_invalid`, a suspended guest a 403 `suspended`. Each turn takes one
-// slot of ask_turns_per_member_day (Admin › Limits) before OpenAI or Google
-// is asked: over it, a 429 `limit`.
+// A guest, or a visitor with no account (the guest web, MESITA-7170): no
+// session (or the project key) is a visitor, a broken session a 401
+// `session_invalid`, a suspended guest a 403 `suspended`. A visitor gets the
+// tools that look places up and no other, and `proposal` is always null. Each
+// turn takes a slot before OpenAI or Google is asked: a guest's of
+// ask_turns_per_member_day; a visitor's of ask_turns_per_visitor_day (their
+// address, hashed) and of ask_turns_visitors_day (all of them together).
+// Over one, a 429 `limit` (Admin › Limits).
 //
 // Body: { query?, history?, latitude?, longitude?, seen?: place ids }. An empty query is the
 // greeting (no slot taken): { ok: true, greeting, answer: "", predictions: [],
@@ -29,12 +32,12 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
-import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { askMemo, askTurnRefusal, type MemoBody } from "../_shared/discovery/memo-ask.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
+import { callerLimitSubject } from "../_shared/core/limits.ts";
+import { askMemo, askTurnRefusal, askVisitorRefusal, type MemoBody } from "../_shared/discovery/memo-ask.ts";
 
 serveJson("consumer-memo-ask", async (req) => {
-  // Members only (MESITA-4246): every answer is a paid model call.
-  const ctx = await requireConsumerRequest(req, { signIn: "Sign in to use Ask" });
+  const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin, user } = ctx;
 
@@ -42,7 +45,10 @@ serveJson("consumer-memo-ask", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
 
-  const refused = await askTurnRefusal(admin, user.id, body);
+  // Every answer is a paid model call.
+  const refused = user
+    ? await askTurnRefusal(admin, user.id, body)
+    : await askVisitorRefusal(admin, await callerLimitSubject(req, env, null), body);
   if (refused) return refused;
 
   return await askMemo({ env, admin, user }, body);

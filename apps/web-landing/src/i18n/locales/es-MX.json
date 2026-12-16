@@ -62,6 +62,22 @@
       "open": "¿Ya tienes la app? Ábrelo ahí",
       "create": "Agrega un lugar con este código"
     },
+    "memo": {
+      "openSpoken": "Pregúntale a Memo",
+      "hello": "Soy Memo. Dime qué se te antoja y te busco el lugar.",
+      "placeholder": "Escríbele a Memo…",
+      "send": "Enviar",
+      "close": "Cerrar Memo",
+      "thinking": "Pensando",
+      "limit": "Hasta aquí te puedo contestar hoy. En la app de Mesita le seguimos.",
+      "getApp": "Descargar la app",
+      "failed": "Memo no pudo contestar. Inténtalo de nuevo.",
+      "try": {
+        "near": "Un lugar para cenar por aquí",
+        "date": "Algo tranquilo para una primera cita",
+        "open": "¿Qué está abierto ahorita?"
+      }
+    },
     "search": {
       "placeholder": "Buscar lugares…",
       "placeholderIn": "Busca lugares en {{city}}",
@@ -78,7 +94,6 @@
       "menu": "Menú",
       "menuFiltered": "Menú, hay una familia elegida",
       "families": "Familias",
-      "askAiInApp": "Pregúntale a la IA, en la app de Mesita",
       "previous": "Lugar anterior",
       "next": "Lugar siguiente",
       "add": {
