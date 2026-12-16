@@ -15,7 +15,7 @@ When a rule can be a structural test, write it here before spending a call.
 
 ## The simulated calls
 
-`tests.ts` holds the scenarios, each with a scripted caller, call variables and success conditions. Sync mode `tests` pushes them by name (prefix `mesita ·`). Every tool is mocked, so a run writes nothing. A simulation is text: it does not hear the pause before the greeting, a spoken interruption, or how many seconds a hold lasts.
+`tests.ts` holds the scenarios, each with a scripted caller, call variables and success conditions. Sync mode `tests` pushes them by name (prefix `mesita ·`). Every tool is mocked, so a run writes nothing; a tool the test gives no answer for fails, and every a3 call is let past the daily cap. A simulation is text: it does not hear the pause before the greeting, a spoken interruption, or how many seconds a hold lasts.
 
 They cover, by agent:
 
