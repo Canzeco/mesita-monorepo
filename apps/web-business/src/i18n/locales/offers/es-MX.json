@@ -29,7 +29,7 @@
   "testBand": "Sandbox de Stripe: los clientes pagan con tarjetas de prueba.",
   "inCredits": "{{amount}} en crédito",
   "markReceived": "¿Marcar {{amount}} como recibido?",
-  "loadError": "Payments no cargó.",
+  "loadError": "Commerce no cargó.",
   "stripeOtherMode": "Tu cuenta de Stripe es de prueba y no recibe pagos reales. Conecta tu cuenta real para vender ofertas.",
   "switchesTitle": "Interruptores",
   "accountsTitle": "Cuentas",

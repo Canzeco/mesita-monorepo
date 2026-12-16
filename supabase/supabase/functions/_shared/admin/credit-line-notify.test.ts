@@ -73,7 +73,7 @@ Deno.test("approved: one email to the signer, in Spanish for a peso place, with 
   // MESITA-6751: the US$ size, today's amount as an estimate, and the step left: accept it.
   assertStringIncludes(body.text, "línea de crédito de US$1,000");
   assertStringIncludes(body.text, "(unos MX$18,000 hoy)");
-  assertStringIncludes(body.text, "acéptala en Pagos");
+  assertStringIncludes(body.text, "acéptala en Commerce");
   assertStringIncludes(body.text, "Taquería Uno");
   assertStringIncludes(body.text, `https://business.mesita.ai/places/${PLACE}/payments`);
 });

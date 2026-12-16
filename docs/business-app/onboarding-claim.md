@@ -29,7 +29,7 @@ The `claim_calls_live` flag decides whether the call is real. **Off:** Call the 
 
 ## Outcomes
 
-- **Verified**: "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Two buttons: **Open the profile** and **Set up payments** (`/places/<id>/payments`, which shows a place that is not yet onboarded its steps). The first approved claim takes the owner seat; a later one joins as an editor.
+- **Verified**: "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Two buttons: **Open the profile** and **Start selling** (`/places/<id>/payments`, which shows a place that is not yet onboarded its steps). The first approved claim takes the owner seat; a later one joins as an editor.
 - **Waiting on Mesita**: "Mesita is checking your claim". A person at Mesita reviews it and writes on WhatsApp, usually within a day; the owner needs to do nothing else. The claim waits on Places with View, and the owner can look for another place meanwhile. Nothing notifies the owner when Mesita decides: the WhatsApp note is written by hand.
 - **Rejected or expired**: seen only as a row on Places, with Claim again.
 
@@ -45,4 +45,4 @@ The `claim_calls_live` flag decides whether the call is real. **Off:** Call the 
 
 ## Stop 6: the place, after the claim
 
-**Open the profile** goes to `/places/<id>/profile`, inside the place layout, which reads the place once with `business-place-get` (404 for anyone who does not run it and is not staff). The side menu is now the place's navigation ([The console](overview.md)). The only pointer to selling credit is the menu's Payments row, which wears a blue **Complete** box until payments are on and the place is onboarded (MESITA-6729). Nothing on Profile says what to do next; the owner finds Payments in the menu, which is stop 7 in [Onboarding: Payments](onboarding-payments.md).
+**Open the profile** goes to `/places/<id>/profile`, inside the place layout, which reads the place once with `business-place-get` (404 for anyone who does not run it and is not staff). The side menu is now the place's navigation ([The console](overview.md)). The only pointer to selling credit is the menu's Commerce row, which wears a blue **Complete** box until payments are on and the place is onboarded (MESITA-6729). Nothing on Profile says what to do next; the owner finds Commerce in the menu, which is stop 7 in [Onboarding: Commerce](onboarding-payments.md).

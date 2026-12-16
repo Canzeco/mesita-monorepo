@@ -1,6 +1,6 @@
 # Connect Stripe
 
-The owner presses Connect Stripe on Business › Payments; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
+The owner presses Connect Stripe on Business › Commerce; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
 
 ## Starting onboarding
 
@@ -37,7 +37,7 @@ In Stripe's words the account is neither Standard, Express nor Custom: Standard'
 
 `stripe_ready` is true when the place's account charges cards in the payments mode. It is read from the stored snapshot in `place_payment_accounts` (`charges_enabled`, `details_submitted`, `payouts_enabled`, `requirements_due`, `disabled_reason`), through one reader, `_shared/business/onboarding-state.ts`.
 
-The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Payments opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (signing the Credit Account, requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
+The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Commerce opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (signing the Credit Account, requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
 
 ## The dashboard
 

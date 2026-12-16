@@ -93,10 +93,10 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
           <Link href={placeTabHref(place.id, "profile")} className={flowId ? SECONDARY : PRIMARY}>
             Open the profile
           </Link>
-          {/* Payments shows the onboarding steps until the place is
+          {/* Commerce shows the onboarding steps until the place is
               onboarded (MESITA-6353). */}
           <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
-            Set up payments
+            Start selling
           </Link>
         </div>
       </Panel>

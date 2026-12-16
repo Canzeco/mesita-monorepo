@@ -1,6 +1,6 @@
 # Paying by card through Mesita
 
-Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record. Mesita's fee is 5% of the card part of the bill, never of the tip (card pay was built so a guest can tip by card, and the tip carries no fee): `pay_bill_accept_card` stores it on the row (`application_fee_cents`) and the card charge carries it to Mesita as Stripe's application fee when `money_config.collect_fee` is on, never billed later ([Mesita's fee](../pricing/mesitas-fee.md)). It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
+Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record. Mesita's fee is 5% of the card part of the bill, never of the tip (card pay was built so a guest can tip by card, and the tip carries no fee): `pay_bill_accept_card` stores it on the row (`application_fee_cents`) and the card charge carries it to Mesita as Stripe's application fee when `money_config.collect_fee` is on, never billed later ([Mesita's fee](../pricing/mesitas-fee.md)). It is dormant: off at every place until its owner turns it on in Business › Commerce › Pay Bill (web and phone).
 
 ## When a place takes cards
 
@@ -56,7 +56,7 @@ The whole screen, state by state, is [The money screens](../mobile-app/buy-and-p
   - **Add a card** opens over the bill and the new card is the one that bill uses.
   - **Reads in order** (`read-order.ts`). Each read is numbered when it starts and one older than the last applied is dropped; "Not my bill" starts over, and Paid is final.
 - **The waiter.** `service-bill-get` answers `tender` (`credits` · `card` · `cash`) and, on a card bill, `card_cents` with nothing to collect. The page says "{name} is paying by card. Nothing to collect." with nothing to tap, then turns to Paid by itself; the receipt lists the card line instead of "At the table". The waiter's Receive on a card bill answers `confirming` and pays nothing: Stripe paid is paid.
-- **The place.** Business › Payments' Bill row counts the card part plus the tip. Stripe's fee is stored on the bill's `wallet_payments` row by `recordStripeFee` when the receiver settles it, or on the ledger's next read.
+- **The place.** Business › Commerce's Bill row counts the card part plus the tip. Stripe's fee is stored on the bill's `wallet_payments` row by `recordStripeFee` when the receiver settles it, or on the ledger's next read.
 
 Refunds go through `admin-payment-refund` on the place's account; on a charge that carried Mesita's fee the refund returns its share too (`refund_application_fee`), so a full refund returns the whole 5%. Disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
 

@@ -71,7 +71,7 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
         <Line>{t("claim.verifiedBody")}</Line>
         {flowId ? <Big label="Choose a plan" onPress={() => go(upgradeHref(place.id, flowId))} /> : null}
         <Big secondary={!!flowId} label="Open the profile" onPress={() => go(placeHref(place.id, "profile"))} />
-        <Big secondary label="Set up payments" onPress={() => go(placeHref(place.id, "payments"))} />
+        <Big secondary label="Start selling" onPress={() => go(placeHref(place.id, "payments"))} />
       </Panel>
     );
   }

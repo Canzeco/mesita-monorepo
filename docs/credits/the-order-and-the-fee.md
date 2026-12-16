@@ -17,7 +17,7 @@ Then the owner switches the vouchers on ([Offers](../offers/README.md)).
 - With switches on but no live line, the vouchers stay paused with reason `no_line`, and the guest reads "No offers" (`vouchersOnSale` in `_shared/wallet/vouchers.ts`, `roomPause` in `_shared/wallet/credit-room.ts`).
 - At the buy door the place's room is checked again inside one database call (`wallet_open_purchase`, under the place's advisory lock): a basket that would pass the limit is refused 409 `place_cap`.
 
-Business › Payments draws these steps as an onboarding checklist until the place has held an approved line; [Business app › Onboarding: Payments](../business-app/onboarding-payments.md).
+Business › Commerce draws these steps as an onboarding checklist until the place has held an approved line; [Business app › Onboarding: Commerce](../business-app/onboarding-payments.md).
 
 ## Who pays what
 
