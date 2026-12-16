@@ -149,3 +149,13 @@ Deno.test("a named area keeps only the places near it", async () => {
   const far = await run("search_places", { query: "bar", families: [], latitude: 19.43, longitude: -99.13 });
   assertEquals(far.places, []);
 });
+
+Deno.test("a visitor with no account reaches no reservation, whatever the model asks", async () => {
+  let reads = 0;
+  const { state, run } = setup({ visitor: true, readTickets: () => (reads++, Promise.resolve([ticket])) });
+  for (const [name, args] of [["my_reservations", { scope: "upcoming" }], ["propose_reservation", book], ["propose_cancel", { reservation_id: TICKET }]] as const) {
+    assertEquals(await run(name, args), { error: "There is no such tool." });
+  }
+  assertEquals([reads, state.proposal], [0, null]);
+  assert((await run("read_place", { place_id: PLACE })).name);
+});

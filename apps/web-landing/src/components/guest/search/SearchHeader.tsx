@@ -3,7 +3,8 @@
 // DISCOVER'S HEADER (MESITA-6686, Pato 2026-12-11: "It must only have
 // Searchbar. Location to transport to city (map) MAP VIEW Carrousel below"):
 // on every width it floats over the map's top, the search field and the city
-// button in one row. The family chips, Menu, locate and Ask AI are gone.
+// button in one row. The family chips, Menu and locate are gone. Memo, the
+// chat, is the black pill at the bar's right (MESITA-7170).
 
 import { Children, useEffect, type ReactNode } from "react";
 import { clearMapFamilies, useMapFilters } from "@/lib/use-map-filters";
@@ -12,6 +13,7 @@ import { SEARCH_BAR } from "./header-classes";
 
 export function SearchHeader({
   bar,
+  memo,
   city,
   chips,
   under,
@@ -19,6 +21,8 @@ export function SearchHeader({
 }: {
   /** The query field. */
   bar: ReactNode;
+  /** Memo's button, at the bar's right on every width (MESITA-7170). */
+  memo?: ReactNode;
   /** The city button, at the bar's right, below md. Since MESITA-6847 the
    *  phone's Mesita header holds it, so Discover passes none. */
   city?: ReactNode;
@@ -57,6 +61,7 @@ export function SearchHeader({
         >
           <div className="flex min-w-0 flex-1 pr-1 pl-3.5">{bar}</div>
         </div>
+        {memo}
         {city ? <div className="contents md:hidden">{city}</div> : null}
       </div>
       {under ? <div className="flex min-w-0 [&>*]:pointer-events-auto [&>*]:flex-1">{under}</div> : null}
