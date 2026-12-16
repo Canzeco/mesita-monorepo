@@ -7,7 +7,8 @@
 // that arrived a second ago is seen), then the database counts what the next
 // payout is (referral_ledger, what is owed back taken off), and
 // referral_payout_open counts it once more while it holds the rows. When the
-// two counts differ it answers `changed` and this counts again.
+// two counts differ it answers `changed` and this counts again. A count that
+// is not what the admin confirmed pays nothing: they see the new amount first.
 //
 // Two presses at once, or a press after a lost answer, send one payout: the
 // person's row is the lock, and a payout Stripe never confirmed is finished
@@ -44,6 +45,8 @@ export type PayCommissionsRequest = {
   consumer_id: string;
   /** Lowercase. One payout is one currency. */
   currency: string;
+  /** What the admin saw and confirmed. Never what is paid: the rows' sum is. */
+  expected_cents: number;
   /** The admin's account id. */
   pressed_by: string;
 };
@@ -66,7 +69,8 @@ const COUNTS = 3;
  *  or a refusal code, openPayout's or one of
  *    nothing_ready   nothing can be paid, or what is owed back takes it all
  *    below_minimum   under payout_config.referral_min_usd_cents
- *    changed         the commissions kept moving: press again
+ *    changed         not the amount the admin confirmed, or the commissions
+ *                    kept moving: `amount_cents` is what it is now
  *  The door checks that a super admin pressed it. Throws when the database
  *  cannot be read or written. */
 export async function payCommissions(deps: CommissionPayoutDeps, req: PayCommissionsRequest): Promise<PayoutResult> {
@@ -87,7 +91,9 @@ export async function payCommissions(deps: CommissionPayoutDeps, req: PayCommiss
     const earlier = (data ?? []) as PayoutRow[];
     // This press again, or a payout Stripe never confirmed: that one is
     // answered or finished, and nothing new is opened.
-    const same = earlier.find((p) => p.request_id === req.request_id) ?? earlier.find((p) => p.status === "sending" && !p.stripe_payout_id);
+    const mine = earlier.find((p) => p.request_id === req.request_id);
+    const same = mine ?? earlier.find((p) => p.status === "sending" && !p.stripe_payout_id);
+    if (same && !mine && same.amount_cents !== req.expected_cents) return { ok: false, code: "changed", amount_cents: same.amount_cents };
     if (same) return await press(same.pays, same.amount_cents, same.request_id);
     // One that failed still holds its commissions until it is canceled.
     for (const failed of earlier.filter((p) => p.status === "needs_bank" || p.status === "needs_staff")) {
@@ -96,6 +102,7 @@ export async function payCommissions(deps: CommissionPayoutDeps, req: PayCommiss
     }
   }
 
+  let counted = 0;
   for (let n = 0; n < COUNTS; n++) {
     const before = await nextPayout(admin, partner.id, livemode, req.currency);
     if (!before) return { ok: false, code: "nothing_ready" };
@@ -103,10 +110,12 @@ export async function payCommissions(deps: CommissionPayoutDeps, req: PayCommiss
     const next = n === 0 ? await nextPayout(admin, partner.id, livemode, req.currency) : before;
     if (!next) return { ok: false, code: "nothing_ready" };
     if (next.below_minimum) return { ok: false, code: "below_minimum" };
+    counted = next.amount_cents;
+    if (counted !== req.expected_cents) return { ok: false, code: "changed", amount_cents: counted };
     const answer = await press(next.pays, next.amount_cents);
     if (answer.ok || answer.code !== "changed") return answer;
   }
-  return { ok: false, code: "changed" };
+  return { ok: false, code: "changed", amount_cents: counted };
 }
 
 /** Reads the charges of the commissions about to be paid again at Stripe.

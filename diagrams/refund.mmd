@@ -20,12 +20,13 @@ stateDiagram-v2
   clearing --> needs_bank: Stripe releases the money, no bank account yet
   clearing --> ready: Stripe releases the money, the bank account is there
   needs_bank --> ready: the guest adds a bank account
-  ready --> on_its_way: staff press Pay (Admin, not built yet)
+  ready --> on_its_way: staff press Pay in Admin
   on_its_way --> paid: the payout reaches the bank
   on_its_way --> needs_bank: the bank refuses it
   on_its_way --> problem: Stripe cannot send it
   paid --> needs_bank: the bank sends it back
-  problem --> ready: staff fix it
+  problem --> ready: staff fix it, or cancel the failed payment
+  problem --> on_its_way: staff try again
   waiting --> [*]: the guest's own bank gave the money back, nothing is owed
   clearing --> waiting: the place's payment is refunded or disputed
   needs_bank --> waiting: the place's payment is refunded or disputed

@@ -96,8 +96,6 @@ export const PERSONAL = [
   ["place_verification_sends", "consumer_id"],
   ["social_blocks", "consumer_id"],
   ["social_blocks", "blocked_id"],
-  ["social_reports", "consumer_id"],
-  ["place_closed_reports", "consumer_id"],
   // MESITA-7148: what the guest reported or wrote to Mesita.
   ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
@@ -122,7 +120,6 @@ export const NULLED = [
 export const KEPT: Record<string, string> = {
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "consumer_suspensions.consumer_id": "a moderation record outlives the close",
-  "social_reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",

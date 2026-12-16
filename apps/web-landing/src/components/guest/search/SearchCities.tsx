@@ -321,18 +321,22 @@ export function CityChips({
       window.removeEventListener("pointerdown", down);
     };
   }, [open]);
-  // The page's opening places the line on its city (a stored one arrives a
-  // moment late); from the first pick on, only the visitor scrolls it
-  // (MESITA-6801).
+  // The line centres its city: the page's opening one at once (a stored one
+  // arrives a moment late), then each pick, sliding (MESITA-7174, Pato: "when
+  // i select a city, automatically center that horizontally"). Moving the map
+  // never scrolls it.
   const picked = useRef(false);
-  useEffect(() => {
-    if (picked.current) return;
+  const centre = (id: string, behavior: ScrollBehavior) => {
     const el = line.current;
-    const on = el?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (el && on) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - 8);
+    const on = el?.querySelector<HTMLElement>(`[data-city="${id}"]`);
+    if (el && on) el.scrollTo({ left: on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior });
+  };
+  useEffect(() => {
+    if (activeId && !picked.current) centre(activeId, "instant");
   }, [activeId]);
   const pick = (c: City) => {
     picked.current = true;
+    centre(c.id, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
     onPick(c);
   };
   const pill =
@@ -360,6 +364,7 @@ export function CityChips({
               key={c.id}
               type="button"
               onClick={() => pick(c)}
+              data-city={c.id}
               aria-current={on || undefined}
               className={cn(pill, "pr-4 pl-1.5", on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft")}
             >

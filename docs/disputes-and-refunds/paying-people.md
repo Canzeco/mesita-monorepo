@@ -39,7 +39,7 @@ One `payouts` row per payout, opened by a staff press of Pay and never by itself
 | Problem | Mesita has to act; the reason is Stripe's code |
 
 - **Once.** Two taps, two admins at once, or a press after a lost answer send one payout. `payout_open`, in the database, locks the person and refuses a second payout for something already being paid; Stripe gets the payout's own id as the idempotency key.
-- **A lost answer** shows as Problem, `not_confirmed`. Pressing Pay again finds out, and never sends twice. Stripe remembers the key for 30 days; after 29, Mesita stops asking and a person looks in Stripe (`check_stripe`).
+- **A lost answer** shows as Problem, `not_confirmed`. Pressing Pay again finds out, and never sends twice. Stripe remembers the key for 30 days; after 29, Mesita stops asking and the Problem reads `check_stripe` and a person looks in Stripe.
 - **Returned.** A bank can send back a payout that was already Paid. It stops being Paid at once, and becomes Needs bank account or Problem.
 - **Failed, then paid again.** The failed payout is canceled at Stripe first, and only then a new one opens.
 - **Enough money.** A press is refused when the financial account is short (`not_enough_money`). Stripe also refuses to overdraw it.
@@ -54,6 +54,6 @@ Turning the flag off stops new payouts, not those already with Stripe. Their eve
 
 ## The code
 
-`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. No admin button exists: a door that pays must check for a super admin and take the amount from its own rows, never from the screen. For commissions that counting is `payCommissions` (`_shared/partners/commission-payout.ts`), which opens the payout through its own SQL function, `referral_payout_open`, so the commissions are linked to the payout in the same transaction. For a Refund it is `payRefund` (`_shared/refunds/pay-refund.ts`), through `refund_payout_open`, which also refuses while the place's account is not settled.
+`supabase/supabase/functions/_shared/payouts/`: `payee.ts` (the person), `payout.ts` (Pay, cancel, the plain state) and `events.ts` (Stripe's events). Every answer code is listed beside the function that gives it. Staff press Pay in Admin › [Payouts](../admins/payouts.md). Its door checks for a super admin and takes the amount from its own rows, never from the screen: what the admin confirmed only has to match it, and `changed` carries the amount as it is now. For commissions that counting is `payCommissions` (`_shared/partners/commission-payout.ts`), which opens the payout through its own SQL function, `referral_payout_open`, so the commissions are linked to the payout in the same transaction. For a Refund it is `payRefund` (`_shared/refunds/pay-refund.ts`), through `refund_payout_open`, which also refuses while the place's account is not settled.
 
 Not proven against Stripe, because Mesita is not approved yet: the whole path has run only on fakes built from Stripe's documentation. Before the flag goes on, one test-mode payout has to run end to end.

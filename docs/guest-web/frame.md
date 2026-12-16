@@ -1,6 +1,6 @@
 # The frame: menus, bands and modals
 
-Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Get the app, Reserve, Discounts, Like, and Add a place. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
+Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Get the app, Reserve, Discounts, Like, and the one that waits for a place just paid for. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
 
 ## From `lg`: the side bar
 
@@ -17,9 +17,9 @@ It is 232px wide, each icon beside its word. There is no narrower side bar.
 
 The page you are on is bold on a faint white pill with a thicker icon (`use-lit-tab.ts`, reading `routes.ts`). Terms and Privacy are on the photo pages, not in the menu.
 
-**Referrals on Add:** one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens the Add a place modal.
+**Referrals on Add:** one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens `/add`.
 
-The Add a place modal opens from Discover's empty-area card and the last row of its places column. A page that fills the window (Discover, also behind a pasted place) takes the window's whole height from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-dvh`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
+A page that fills the window (Discover, also behind a pasted place) takes the window's whole height from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-dvh`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
 
 ## Below `lg`: the bottom bar
 
@@ -31,7 +31,7 @@ The side bar, the phone's Mesita header, the two app pages' phone headers and th
 
 ## The modals' look
 
-Every modal of the frame but the place modal shares one look: `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). The Add a place modal draws the same sheet itself, as a bottom sheet on a phone. Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine: actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed.
+Every modal of the frame but the place modal shares one look: `home/LocalDialog` is a white sheet with 24px corners, up to 460px across (760px for the wide Add checkout), over a darker blurred backdrop (`rgba(23,23,23,0.55)`, 6px blur). Add a place's waiting modal draws the same sheet itself, as a bottom sheet on a phone. Its parts live in `components/guest/modal/parts.tsx`: a round close top right (white on a black top), the grey icon tile, the head (tile, optional tag, a 24px extrabold title, one grey line), the main action (52px, black, or black where the action only closes), the grey second action, black **store pills** (App Store, Google Play, with the Apple and Android marks), the **QR row** (the QR to `mesita.ai/app` and "On a computer? Scan this with your phone.", from `md` only) and numbered steps on grey discs. Escape or a click outside closes any of them. No modal wears wine: actions, dark tops, chosen tabs and cards and checks are black `#171717`, tiles grey `#f2f2f0`; green says done and red says failed.
 
 ## The app modals
 
@@ -52,4 +52,4 @@ A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain wh
 
 ## Add a place
 
-`components/guest/add/AddPlaceDialog.tsx` is the frame's other modal, opened by `openAddPlace()` (`add/open-add-place.ts`); its callers are Discover's empty-area card (`search/AddPlaceButton.tsx`) and the last row of its places column (`search/SearchListPanel.tsx`). It also takes the way back from Stripe on any guest page, `/add` included. Its flow is [Add a place on the web](add-a-place.md).
+Every Add opens the `/add` page (Pato, 2026-12-16, MESITA-7174): the menus', Discover's empty-area card (`search/AddPlaceButton.tsx`) and the last row of its places column (`search/SearchListPanel.tsx`). `components/guest/add/AddPlaceDialog.tsx`, the frame's other modal, only takes the way back from Stripe, on any guest page. The flow is [Add a place on the web](add-a-place.md).

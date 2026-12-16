@@ -9,6 +9,7 @@
 --     guest's credit again when that payout failed;
 --   · a returned payout can be paid again;
 --   · locked credit is spendable in no state, nor under the next account;
+--   · one restaurant's payment never pays the guest of another one;
 --   · a guest reads only their own; test and live never mix;
 --   · each notice is written once.
 -- One transaction that rolls back.
@@ -17,7 +18,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(36);
+select plan(39);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -209,6 +210,43 @@ select is(
   (select concat_ws('|', public.wallet_place_outstanding(pg_temp.p1(), 'mxn', false),
                     (select count(*) from public.wallet_balances(pg_temp.beto(), false) where place_id = pg_temp.p1()))),
   '0|0', 'and shows in no balance there');
+
+-- ━━━ Another restaurant ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- Ana also held MX$220 at a second place, whose account ended and owes it.
+create function pg_temp.p2() returns uuid language sql immutable as $$ select pg_temp.id('27131'); $$;
+insert into public.places (id, slug, status, content_status, currency, name, business_status) values
+  (pg_temp.p2(), 'mesita-7131-two', 'active', 'generating', 'MXN', 'Refund Probe Two', 'OPERATIONAL');
+insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.p2(), pg_temp.owner(), 'owner', 'review');
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled) values
+  (pg_temp.p2(), 'acct_test_7131b', false, true);
+insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
+                                       fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
+                                       terms_version, text_sha256, status, signed_at, decided_at)
+select pg_temp.p2(), livemode, gen_random_uuid(), usd_cents, currency, fx_rate, fx_date, fx_source, local_cents,
+       fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, signed_at, decided_at
+  from public.place_credit_lines where place_id = pg_temp.p1() order by created_at limit 1;
+select public.loyalty_cards_contract_resign(pg_temp.p2(), 'mxn', pg_temp.owner(), 'x@example.com', 'owner',
+  (select version from public.credit_account_terms order by seq desc limit 1),
+  (select sha256 from public.credit_account_terms order by seq desc limit 1), null, null);
+update public.place_settings set voucher_200 = true, prepayments = true where place_id = pg_temp.p2();
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
+values (pg_temp.id('3c7131'), pg_temp.ana(), pg_temp.p2(), 20000, 'mxn', 'open', 'acct_test_7131b', 'voucher_200', 2000, 0, 'cs_test_3c7131');
+select public.wallet_credit_purchase(pg_temp.id('3c7131'), 'pi_test_3c7131', now() - interval '200 days', now() - interval '200 days');
+create function pg_temp.account2() returns uuid language sql as $$
+  select id from public.commerce_accounts where place_id = pg_temp.p2() and number = 1; $$;
+select public.commerce_account_terminate(pg_temp.p2(), pg_temp.account2(), 22000, false, pg_temp.owner(), 'owner', null);
+create function pg_temp.pay2(p_press integer) returns text language sql as $$
+  select coalesce(r ->> 'code', concat_ws('|', r ->> 'result', r -> 'payout' ->> 'status', r -> 'payout' ->> 'amount_cents'))
+    from (select public.refund_payout_open(pg_temp.id('d00' || p_press), pg_temp.ana(), false, 'refund',
+            array(select id from public.commerce_refunds where commerce_account_id = pg_temp.account2()), 22000, 'mxn', pg_temp.staff()) r) x; $$;
+select is((select concat_ws('|', a.status, b.status) from public.commerce_accounts a, public.commerce_accounts b
+            where a.id = pg_temp.account() and b.id = pg_temp.account2()), 'settled|payment_due', 'one restaurant has paid, the other owes');
+select is(pg_temp.pay2(7), 'not_settled', 'what the first one paid never pays the guest of the second');
+update public.commerce_accounts set status = 'clearing' where id = pg_temp.account2();
+update public.commerce_accounts set status = 'settled', settled_at = now() where id = pg_temp.account2();
+select is(pg_temp.pay2(7), 'opened|sending|22000', 'its own payment does');
 
 select * from finish();
 rollback;
