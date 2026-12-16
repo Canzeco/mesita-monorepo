@@ -137,7 +137,7 @@ export function PartnersView({
   const hasCode = live?.code?.status === "active";
 
   return (
-    <View style={styles.page}>
+    <View style={styles.page} testID="partners-page">
       {testMode ? (
         <View style={styles.test}>
           <Text role="status" tone="testBannerInk">{t("mePartners.testMode")}</Text>
@@ -164,7 +164,7 @@ export function PartnersView({
           </TabScroll>
         </>
       ) : (
-        <TabScroll shown refreshing={refreshing} onRefresh={onRefresh} testID="partners-page">
+        <TabScroll shown refreshing={refreshing} onRefresh={onRefresh} testID="partners-body">
           {loading ? (
             <View testID="partners-loading" accessibilityLabel={t("mePartners.loading")}>
               <Skeleton style={styles.bone} />
