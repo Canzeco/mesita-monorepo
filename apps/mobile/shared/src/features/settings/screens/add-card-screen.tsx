@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { CardField, confirmSetupIntent, type CardFieldInput } from "@stripe/stripe-react-native";
 
 import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { startStripe } from "@/lib/stripe";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, type } from "@/theme";
 
 import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
 import { useT } from "@/lib/i18n/useT";
@@ -77,45 +78,62 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
     }
   };
 
-  return (
-    <ScrollView contentContainerStyle={styles.page}>
-      {phase.kind === "loading" ? <Skeleton style={styles.field} /> : null}
-      {phase.kind === "failed" ? (
-        <>
-          <Text role="body">{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
-          <Button
-            label="Retry"
-            kind="secondary"
-            onPress={() => {
-              setPhase({ kind: "loading" });
-              setInlineError(null);
-              setAttempt((n) => n + 1);
-            }}
-          />
-        </>
-      ) : null}
-      {phase.kind === "ready" || phase.kind === "saving" ? (
-        <CardField
-          postalCodeEnabled={false}
-          style={styles.cardField}
-          onCardChange={(card: CardFieldInput.Details) => setComplete(card.complete)}
-          disabled={phase.kind === "saving"}
+  if (phase.kind === "failed") {
+    return (
+      <View style={[styles.fill, styles.failed]} accessibilityLiveRegion="polite">
+        <View style={styles.disc}>
+          <Icon name="card" size={28} strokeWidth={2} color={colors.muted} />
+        </View>
+        <Text role="strong" style={styles.center}>{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
+        <Button
+          label="Retry"
+          pill
+          onPress={() => {
+            setPhase({ kind: "loading" });
+            setInlineError(null);
+            setAttempt((n) => n + 1);
+          }}
         />
-      ) : null}
-      {inlineError ? <Text role="small" tone="danger">{inlineError}</Text> : null}
+      </View>
+    );
+  }
+  return (
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      {phase.kind === "loading" ? (
+        <Skeleton style={styles.field} />
+      ) : (
+        // The frame is ours: Stripe's field draws no border of its own.
+        <View style={[styles.field, styles.frame]}>
+          <CardField
+            autofocus
+            postalCodeEnabled={false}
+            cardStyle={{ backgroundColor: colors.paper, textColor: colors.ink, placeholderColor: colors.muted, textErrorColor: colors.danger, fontSize: type.body.fontSize }}
+            style={styles.cardField}
+            onCardChange={(card: CardFieldInput.Details) => setComplete(card.complete)}
+            disabled={phase.kind === "saving"}
+          />
+        </View>
+      )}
+      {inlineError ? <Text role="small" tone="danger" accessibilityLiveRegion="polite">{inlineError}</Text> : null}
       <Button
-        label={phase.kind === "saving" ? "Saving…" : "Save card"}
+        label="Save card"
+        pill
         onPress={() => void save()}
         busy={phase.kind === "saving"}
         disabled={phase.kind !== "ready" || !complete}
       />
-      <Text role="small" tone="muted">{t("me.methods.keptByStripe")}</Text>
+      <Text role="small" tone="muted" style={styles.center}>{t("me.methods.keptByStripe")}</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space.lg, gap: space.md },
-  field: { height: 50, borderRadius: radius.lg },
-  cardField: { height: 50, borderRadius: radius.lg, backgroundColor: colors.fill },
+  fill: { flex: 1, backgroundColor: colors.paper },
+  page: { padding: space.lg, gap: space.lg },
+  field: { height: 56, borderRadius: radius.xl },
+  frame: { borderWidth: 1, borderColor: colors.border, justifyContent: "center", paddingHorizontal: space.xs, overflow: "hidden" },
+  cardField: { height: 50 },
+  failed: { alignItems: "center", justifyContent: "center", gap: space.lg, padding: space.xl },
+  disc: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  center: { textAlign: "center" },
 });

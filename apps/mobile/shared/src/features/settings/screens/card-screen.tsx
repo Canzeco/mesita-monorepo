@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { isPlatformPaySupported } from "@stripe/stripe-react-native";
 
+import { CardMark } from "@/components/card-mark";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
@@ -13,14 +14,16 @@ import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useErrorCopy } from "@/lib/error-copy";
 import { toast } from "@/lib/toast";
-import { colors, pressedStyle, space } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, removeCard, setPayMethod, type PayMethod } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
-// PAYMENT METHODS (MESITA-5399, the web's PaymentMethodsPage, MESITA-4526):
-// one list of rows — the saved card(s), Apple Pay, Google Pay — each with a
-// radio for the guest's default way to pay. Apple Pay needs the build's
+// PAYMENT METHODS (MESITA-5399; redesigned white, MESITA-7139): two boxes of
+// rows. Cards: each saved card with its network's mark and a trash button,
+// then Add card. Wallets: Apple Pay and Google Pay, always both, so the page
+// says what Mesita takes; the one this phone cannot use says why. Tapping a
+// row makes it the guest's default, shown by a filled check. Apple Pay needs the build's
 // merchant id (EXPO_PUBLIC_APPLE_MERCHANT_ID, MESITA-5842; Pato creates it in
 // MESITA-5914): without it the row reads "Not available yet" and the phone is
 // never asked. With it, as Google Pay, the SDK's own isPlatformPaySupported
@@ -39,7 +42,7 @@ function useWalletSupport(testMode: boolean) {
   });
 }
 
-export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void; onAddCard: () => void }) {
+export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
   const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
@@ -120,127 +123,140 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
     ]);
   };
 
+  const cardDefault = checked !== "apple_pay" && checked !== "google_pay";
+  const full = cards.length >= MAX_SAVED_CARDS;
+  const ios = Platform.OS === "ios";
+  const wallet = (key: "apple_pay" | "google_pay"): { line: string; usable: boolean } => {
+    const here = ios === (key === "apple_pay");
+    if (!here) return { line: t(key === "apple_pay" ? "me.methods.onIphone" : "me.methods.onAndroid"), usable: false };
+    if (ios && !env.appleMerchantId) return { line: t("me.methods.notYet"), usable: false };
+    return walletReady.data ? { line: t("me.methods.onPhone"), usable: true } : { line: t("me.methods.notOnPhone"), usable: false };
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
-      {cards.length === 0 ? <Text role="body">{t("me.methods.noCard")}</Text> : null}
-      {cards.map((card) => {
-        const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
-        const exp = card.expired
-          ? t("me.methods.expired")
-          : card.exp
-            ? t("me.methods.expires", { date: card.exp })
-            : "";
-        const on = checked !== "apple_pay" && checked !== "google_pay" && !card.expired && card.id === defaultCard;
-        return (
-          // Open and Make default are two sibling controls, so VoiceOver and
-          // TalkBack reach each one; the row itself is not a button.
-          <View key={card.id} style={styles.cardRow}>
-            <View style={[styles.row, styles.grow]}>
-              <Row
-                title={`${brand} ···· ${card.last4}`}
-                line={exp}
-                radio={card.expired ? null : { on, onPick: () => choose("card", card.id) }}
-                saving={saving}
-                onOpen={() => onOpen(card.id)}
-              />
+      <View style={styles.box}>
+        {cards.map((card, at) => {
+          const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
+          const title = `${brand} ···· ${card.last4}`;
+          const exp = card.expired ? t("me.methods.expired") : card.exp ? t("me.methods.expires", { date: card.exp }) : "";
+          return (
+            <Row
+              key={card.id}
+              first={at === 0}
+              mark={{ brand: card.brand ?? "" }}
+              title={title}
+              line={exp}
+              on={cardDefault && !card.expired && card.id === defaultCard}
+              onPick={card.expired ? null : () => choose("card", card.id)}
+              saving={saving}
+              // Its own button beside the row's, so a screen reader reaches both.
+              trailing={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${title}`}
+                  accessibilityState={{ busy: removing === card.id, disabled: removing !== null }}
+                  disabled={removing !== null}
+                  onPress={() => askRemove(card.id, title)}
+                  style={({ pressed }) => [styles.remove, pressed && pressedStyle]}
+                >
+                  {removing === card.id ? <Spinner /> : <Icon name="trash-2" size={18} strokeWidth={2} color={colors.muted} />}
+                </Pressable>
+              }
+            />
+          );
+        })}
+        {full ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add card"
+            onPress={onAddCard}
+            style={({ pressed }) => [styles.row, styles.pad, cards.length > 0 && styles.line, pressed && pressedStyle]}
+            testID="add-card"
+          >
+            <View style={[styles.mark, styles.plus]}>
+              <Icon name="plus" size={18} strokeWidth={2.25} color={colors.onInk} />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${brand} ···· ${card.last4}`}
-              accessibilityState={{ busy: removing === card.id, disabled: removing !== null }}
-              disabled={removing !== null}
-              onPress={() => askRemove(card.id, `${brand} ···· ${card.last4}`)}
-              style={({ pressed }) => [styles.remove, pressed && pressedStyle]}
-            >
-              {removing === card.id ? <Spinner /> : <Icon name="trash-2" size={20} strokeWidth={2} color={colors.muted} />}
-            </Pressable>
-          </View>
-        );
-      })}
-      {Platform.OS === "ios" ? (
-        <Row
-          title="Apple Pay"
-          line={!env.appleMerchantId ? t("me.methods.notYet") : walletReady.data ? t("me.methods.onPhone") : t("me.methods.notOnPhone")}
-          radio={env.appleMerchantId && walletReady.data ? { on: checked === "apple_pay", onPick: () => choose("apple_pay") } : null}
-          saving={saving}
-        />
-      ) : null}
-      {Platform.OS === "android" ? (
-        <Row
-          title="Google Pay"
-          line={walletReady.data ? t("me.methods.onPhone") : t("me.methods.notOnPhone")}
-          radio={walletReady.data ? { on: checked === "google_pay", onPick: () => choose("google_pay") } : null}
-          saving={saving}
-        />
-      ) : null}
-      {said ? <Text role="small" tone="danger">{said}</Text> : null}
-      {cards.length < MAX_SAVED_CARDS ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Add card" onPress={onAddCard} style={styles.addRow}>
-          <Icon name="plus" size={16} strokeWidth={2.25} color={colors.ink} />
-          <Text role="strong">Add card</Text>
-        </Pressable>
-      ) : null}
-      <Text role="small" tone="muted">{t("me.methods.explain")}</Text>
+            <Text role="strong" style={styles.grow}>Add card</Text>
+            <Icon name="chevron-right" size={18} strokeWidth={2} color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.box}>
+        {(["apple_pay", "google_pay"] as const).map((key, at) => {
+          const { line, usable } = wallet(key);
+          return (
+            <Row
+              key={key}
+              first={at === 0}
+              mark={key}
+              title={key === "apple_pay" ? "Apple Pay" : "Google Pay"}
+              line={line}
+              on={usable && checked === key}
+              onPick={usable ? () => choose(key) : null}
+              saving={saving}
+            />
+          );
+        })}
+      </View>
+      {said ? <Text role="small" tone="danger" accessibilityLiveRegion="polite">{said}</Text> : null}
+      <Text role="small" tone="muted" style={styles.foot}>{t("me.methods.explain")}</Text>
     </ScrollView>
   );
 }
 
-function Row({
-  title,
-  line,
-  radio,
-  saving,
-  onOpen,
-}: {
+/** One way to pay. With `onPick` the row is the radio; without, it only reads. */
+function Row({ first, mark, title, line, on, onPick, saving, trailing }: {
+  first: boolean;
+  mark: "apple_pay" | "google_pay" | { brand: string };
   title: string;
   line: string;
-  radio: { on: boolean; onPick: () => void } | null;
+  on: boolean;
+  onPick: (() => void) | null;
   saving: boolean;
-  /** A saved card opens its own page; a wallet row opens nothing. */
-  onOpen?: () => void;
+  trailing?: ReactNode;
 }) {
-  const head = (
-    <>
-      <Text role="body">{title}</Text>
-      <Text role="caption" tone={radio?.on ? "ink" : "muted"}>
-        {radio?.on ? "Default · " : ""}
-        {line}
-      </Text>
-    </>
-  );
   return (
-    <>
-      {onOpen ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title}`} accessibilityHint={line || undefined} onPress={onOpen} style={styles.row}>
-          {head}
-        </Pressable>
-      ) : (
-        head
-      )}
-      {radio ? (
-        <Pressable
-          accessibilityRole="radio"
-          accessibilityState={{ checked: radio.on, disabled: saving }}
-          accessibilityLabel={`Make ${title} your default`}
-          disabled={saving}
-          onPress={radio.onPick}
-        >
-          <Text role="body" tone={radio.on ? "ink" : "muted"}>
-            {radio.on ? "● Default" : "○ Make default"}
-          </Text>
-        </Pressable>
-      ) : null}
-    </>
+    <View style={[styles.row, !first && styles.line]}>
+      <Pressable
+        accessibilityRole={onPick ? "radio" : undefined}
+        accessibilityLabel={line ? `${title}, ${line}` : title}
+        accessibilityState={onPick ? { checked: on, disabled: saving } : undefined}
+        disabled={!onPick || saving}
+        onPress={onPick ?? undefined}
+        style={({ pressed }) => [styles.row, styles.pad, styles.grow, pressed && pressedStyle]}
+      >
+        <View style={styles.mark}>
+          <CardMark of={mark} />
+        </View>
+        <View style={styles.grow}>
+          <Text role="strong" tone={onPick ? "ink" : "muted"} numberOfLines={1}>{title}</Text>
+          {line ? <Text role="caption" tone="muted" numberOfLines={1}>{line}</Text> : null}
+        </View>
+        {onPick ? (
+          <View style={[styles.radio, on && styles.radioOn]}>
+            {on ? <Icon name="check" size={14} strokeWidth={3} color={colors.onInk} /> : null}
+          </View>
+        ) : null}
+      </Pressable>
+      {trailing}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  page: { padding: space.lg, gap: space.md },
-  row: { gap: space.xs },
-  cardRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  fill: { flex: 1, backgroundColor: colors.paper },
+  page: { padding: space.lg, gap: space.lg },
+  box: { borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center" },
+  pad: { minHeight: 72, gap: space.md, paddingHorizontal: space.lg },
+  line: { borderTopWidth: 1, borderTopColor: colors.border },
   grow: { flex: 1 },
-  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  addRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  mark: { width: 48, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  plus: { backgroundColor: colors.ink, borderColor: colors.ink },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  radioOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  remove: { width: 44, height: 72, marginRight: space.xs, alignItems: "center", justifyContent: "center" },
+  foot: { textAlign: "center" },
 });
