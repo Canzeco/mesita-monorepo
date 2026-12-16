@@ -1,4 +1,5 @@
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
+import { useEffect } from "react";
 
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
 import { useGate, useMyProfile } from "@/features/auth";
@@ -35,6 +36,10 @@ for (const tab of CONSUMER_TABS) {
 // One bar: the tabs are a member's (MESITA-6842, no guest mode on the phone).
 const ITEMS: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
 
+/** A tab's own stack, once it is mounted. */
+type Inner = { key?: string; index?: number; routes?: readonly { key?: string; name: string; params?: object }[] };
+const innerOf = (route: object) => (route as { state?: Inner }).state;
+
 function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
   const items = ITEMS;
@@ -43,6 +48,18 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
   const t = useT();
   const { openHome, lens } = useActiveLocation();
   const focused = state.routes[state.index];
+  // A TAB'S OWN PAGE IS ALWAYS UNDER ITS PAGES (MESITA-7172, Pato: "when i
+  // click me, open the me page, not a nested page"). A link or a push that
+  // opens a tab straight on a nested page leaves it alone in the stack: the
+  // pop below then ended on it, with no Back. Its own page goes beneath it.
+  useEffect(() => {
+    for (const route of state.routes) {
+      const inner = innerOf(route);
+      if (!inner?.key || !inner.routes?.length || inner.routes[0].name === "index") continue;
+      const routes = [{ name: "index" }, ...inner.routes.filter((page) => page.name !== "index")];
+      descriptors[route.key]?.navigation.dispatch({ type: "RESET", target: inner.key, payload: { index: routes.length - 1, routes } });
+    }
+  }, [state, descriptors]);
   const press = (route: { key: string; name: string }, isFocused: boolean) => {
     const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (event.defaultPrevented) return;
@@ -53,7 +70,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
     // A TAP OPENS THE TAB'S FIRST PAGE (MESITA-6532, Pato: "when i click me,
     // i get redirected to referrals, not me"): a tab whose stack has pages
     // pushed pops back to its first page, from that tab or another one.
-    const inner = (route as { state?: { key?: string; index?: number } }).state;
+    const inner = innerOf(route);
     const deep = inner?.key !== undefined && (inner.index ?? 0) > 0;
     if (deep) descriptors[route.key]?.navigation.dispatch({ type: "POP_TO_TOP", target: inner.key });
     if (isFocused && !deep && !(home && lens !== "nearby")) return;
