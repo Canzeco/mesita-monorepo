@@ -11,7 +11,8 @@
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are pills under its header (ActivityTabs)
-//   MANAGE    Profile · Premier · Payments · General · Admin
+//   Profile · Premier · Payments · General · Admin — the same list, no title
+//            over them (Pato, 2026-12-16, MESITA-7177)
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then;
 //     Activity wears a padlock until then too (MESITA-7102).
@@ -23,8 +24,7 @@
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
-// MESITA-3148's "no colour"): a small-caps soft-white label over
-// Manage, white rows, the open page a white-20% pill. Profile's sections and
+// MESITA-3148's "no colour"): white rows, the open page a white-20% pill. Profile's sections and
 // Activity's sub-pages are pills on the page, never menu rows; Preview is a
 // button on Profile.
 //
@@ -59,7 +59,7 @@ import { AppBar } from "./AppBar";
 import { PlaceCard } from "./PlaceCard";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
-import { MENU_ID, type AccountFace, type Row, type Section, type ShellPlace, type Switcher } from "./shell-menu";
+import { MENU_ID, type AccountFace, type Row, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
@@ -79,8 +79,6 @@ import { roleLabel } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 
-type PlaceMenu = { sections: Section[] };
-
 /** The pages General gathers (MESITA-4528): its row lights on any of them. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings", "all"];
 
@@ -99,7 +97,7 @@ function menu(
   locked = false,
   /** The Account row's face (MESITA-6846). */
   face: AccountFace | null = null,
-): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
+): { account: Row; switcher: Switcher; add: Row; rows: Row[] } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT, ...(face ? { face } : {}) };
   const role = roleLabel(place?.role) ?? (isSuperAdmin ? "Mesita staff" : null);
@@ -126,41 +124,28 @@ function menu(
     account,
     switcher,
     add,
-    place: {
-      // Activity is one row (MESITA-7147, the phone's twin), lit on all of its
-      // sub-pages, with no title over it; Manage is titled. Every page shows
-      // even when its capability is off (MESITA-4732). Reviews lives inside
-      // Profile (MESITA-3393).
-      sections: [
-        {
-          key: "records",
-          label: null,
-          rows: [
-            ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-            { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
-          ],
-        },
-        {
-          key: "manage",
-          label: "Manage",
-          rows: [
-            tab("profile"),
-            tab("premier"),
-            // Payments, one row whether or not the place is onboarded
-            // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
-            // blue "Complete" box while onboarding is unfinished (MESITA-6729),
-            // else Connect Stripe's dot (MESITA-3384).
-            {
-              ...tab("payments"),
-              ...(creditDot ? { dot: creditDot } : locked ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
-            },
-            lit("general", UNDER_GENERAL),
-            // Mesita staff only (MESITA-4534); the page 404s for anyone else.
-            ...(isSuperAdmin ? [tab("admin")] : []),
-          ],
-        },
-      ],
-    },
+    // One list, no titles (Pato, 2026-12-16, MESITA-7177: "don't separate
+    // sections in sidebar menu, all in the same list"). Activity is one row
+    // (MESITA-7147, the phone's twin), lit on all of its sub-pages. Every page
+    // shows even when its capability is off (MESITA-4732). Reviews lives inside
+    // Profile (MESITA-3393).
+    rows: [
+      ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
+      { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
+      tab("profile"),
+      tab("premier"),
+      // Payments, one row whether or not the place is onboarded
+      // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
+      // blue "Complete" box while onboarding is unfinished (MESITA-6729),
+      // else Connect Stripe's dot (MESITA-3384).
+      {
+        ...tab("payments"),
+        ...(creditDot ? { dot: creditDot } : locked ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+      },
+      lit("general", UNDER_GENERAL),
+      // Mesita staff only (MESITA-4534); the page 404s for anyone else.
+      ...(isSuperAdmin ? [tab("admin")] : []),
+    ],
   };
 }
 export function BusinessShell({
@@ -196,7 +181,7 @@ export function BusinessShell({
   const onBidsPage = placeTabFromPathname(pathname, flags) === "bids";
   const liveBids = useLiveBids({ placeId, enabled: bids && !onBidsPage, intervalMs: BIDS_BADGE_POLL_MS });
   const locked = usePaymentsLocked(placeId, mine?.onboarded);
-  const { account, switcher, add, place } = menu(
+  const { account, switcher, add, rows } = menu(
     pathname,
     placeId,
     current,
@@ -219,9 +204,8 @@ export function BusinessShell({
         : placeId && pathname.startsWith(`${PLACES}/`)
           ? switcher.name
           : "Mesita";
-  const allRows = place.sections.flatMap((s) => s.rows);
-  const liveNow = allRows.find((r) => r.live)?.live;
-  const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (allRows.find((r) => r.dot)?.dot ?? null);
+  const liveNow = rows.find((r) => r.live)?.live;
+  const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (rows.find((r) => r.dot)?.dot ?? null);
 
   return (
     <div className="min-h-dvh">
@@ -263,7 +247,7 @@ export function BusinessShell({
           </span>
         </Link>
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
-          {/* Only the groups scroll, so a short window still reaches every row
+          {/* Only the rows scroll, so a short window still reaches every row
               and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
@@ -271,14 +255,9 @@ export function BusinessShell({
             <div role="group" aria-label="Place">
               <PlaceCard s={switcher} />
             </div>
-            {place.sections.map((s) => (
-              <div key={s.key} role="group" aria-label={s.label ?? "Activity"} className="mt-5 flex flex-col gap-0.5">
-                {s.label ? (
-                  <span className="type-eyebrow text-muted-foreground px-3.5 pb-1">{s.label}</span>
-                ) : null}
-                {s.rows.map((r) => <RailRow key={r.key} row={r} />)}
-              </div>
-            ))}
+            <div role="group" aria-label="Pages" className="mt-5 flex flex-col gap-0.5">
+              {rows.map((r) => <RailRow key={r.key} row={r} />)}
+            </div>
           </div>
           {/* The foot (MESITA-6720, Pato: "remove the ugly two buttons below
               and just call it Account"): one menu row, Account, above a

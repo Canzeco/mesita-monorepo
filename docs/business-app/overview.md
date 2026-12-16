@@ -12,10 +12,10 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: one line, the current place's round photo, its name, your role (Owner, Editor or Mesita staff) and an up-down caret. The whole card is the switch and opens `/places`.
-- **The rows**:
+- **The rows**, one list with no titles (Pato, 2026-12-16, MESITA-7177):
   - **Bids** (the live ones) while the `bids` flag is on.
   - **Activity**, one row for the place's records (Pato, 2026-12-16, MESITA-7147: six rows overwhelmed). It opens one page whose sub-pages are pills under the header, as Profile's are: Customers · Views · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones) after Vouchers while the `bids` flag is on ([Activity](monitor.md)). The row lights on every one of them.
-  - **Manage**, a titled group: Profile · Premier · Commerce · General, and **Admin** for Mesita super-admins only.
+  - **Profile** · **Premier** · **Commerce** · **General**, and **Admin** for Mesita super-admins only.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** wears a padlock in the menu until the place turns payments on ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
   - **Commerce** wears a blue **Complete** box while the payments onboarding is unfinished (the place has never held a credit line its owner accepted; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
