@@ -57,6 +57,10 @@ export async function archivePlace(
     if (res?.code === "credit_owed") {
       return json({ ok: false, code: "credit_owed", error: "Guests still hold credit here, so it can't be deleted. Close it instead: it is hidden and sells nothing." }, 409);
     }
+    // MESITA-7124: nor is a place that ever signed a Credit Account, paid or not.
+    if (res?.code === "credit_account_signed") {
+      return json({ ok: false, code: "credit_account_signed", error: "This place signed a Credit Account, so it is never deleted. Close it instead: it is hidden and sells nothing." }, 409);
+    }
     return json({ ok: false, error: `state_update: ${res?.code ?? "no answer"}` }, 500);
   }
 

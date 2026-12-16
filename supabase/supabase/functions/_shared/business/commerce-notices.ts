@@ -1,0 +1,65 @@
+// WHO HEARS THAT A COMMERCE ACCOUNT ENDED (MESITA-7124). SQL writes the Me ›
+// Notifications rows in the end's own transaction (commerce_account_terminate),
+// one per person, and answers them; each is one push, switch commerce_ended
+// (../notifications/policy.ts):
+//
+//   credit_locked   a guest with credit there: "{Place} · Your credit is
+//                   locked. Mesita pays you when the restaurant pays Mesita."
+//   commerce_ended  the place's owner and editors, not whoever ended it:
+//                   "{Place} · Your Commerce account ended. Credit sales are off."
+//
+// No amount and no date: the app shows the amount, and nobody knows the date.
+// A device that registers later gets the same rows from the catch-up.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { trimmedText } from "../core/input.ts";
+import { type CatchUpSource, expoPost, type Post, type PushEvent, sendPush } from "../notifications/push.ts";
+import { isUuid } from "../places/place-id.ts";
+import { pushText } from "../notifications/push-text.ts";
+
+const KINDS = ["credit_locked", "commerce_ended"] as const;
+type CommerceNoticeKind = typeof KINDS[number];
+
+/** One notice row as a push; null when it names no person, place or kind it
+ *  knows. Pure. */
+export function commerceNoticeEvent(row: Record<string, unknown>): PushEvent | null {
+  const kind = row.kind as CommerceNoticeKind;
+  const payload = (row.payload && typeof row.payload === "object" ? row.payload : {}) as Record<string, unknown>;
+  const id = trimmedText(row.id);
+  const consumerId = trimmedText(row.consumer_id);
+  const placeId = trimmedText(payload.place_id);
+  if (!KINDS.includes(kind) || !isUuid(id) || !isUuid(consumerId) || !isUuid(placeId)) return null;
+  const name = trimmedText(payload.place_name).slice(0, 80);
+  return {
+    notificationId: id,
+    consumerId,
+    eventType: "commerce_ended",
+    subjectId: trimmedText(payload.key) || placeId,
+    message: (locale) => ({
+      title: name || "Mesita",
+      body: pushText(locale, kind === "credit_locked" ? "commerce.credit_locked" : "commerce.ended"),
+      data: { kind, place_id: placeId },
+    }),
+  };
+}
+
+/** Pushes the rows commerce_account_terminate just wrote. Never throws. */
+export async function sendCommerceNotices(admin: SupabaseClient, rows: unknown, post: Post = expoPost): Promise<void> {
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const event = commerceNoticeEvent((row ?? {}) as Record<string, unknown>);
+    if (event) await sendPush(admin, event, post);
+  }
+}
+
+function catchUp(kind: CommerceNoticeKind): CatchUpSource {
+  return {
+    kind,
+    pick(_admin, consumerId, rows, _now, allowed, max) {
+      if (!allowed("commerce_ended")) return Promise.resolve([]);
+      const events = rows.map((r) => commerceNoticeEvent({ id: r.id, consumer_id: consumerId, kind, payload: r.payload }));
+      return Promise.resolve(events.filter((e): e is PushEvent => e !== null).slice(0, max));
+    },
+  };
+}
+export const creditLockedCatchUp = catchUp("credit_locked");
+export const commerceEndedCatchUp = catchUp("commerce_ended");

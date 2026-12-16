@@ -1,0 +1,93 @@
+// MESITA-7124: ending a Commerce account from the two doors. The money is the
+// database's (commerce_terminate.test.sql); here, who reaches it, with what
+// amount, and what a guest is owed afterwards.
+
+import { assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+import { commerceNoticeEvent } from "./commerce-notices.ts";
+import { type CommerceActor, handleCommerceTerminate } from "./commerce-terminate.ts";
+import { lockedByPlace, withLocked } from "../wallet/locked-credit.ts";
+import { balancesOf } from "../wallet/wallet.ts";
+import { withPins } from "../wallet/loyalty-cards.ts";
+import { unpaidRefundWarning } from "../../consumer-account-delete/guard.ts";
+
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const PLACE = id(1);
+const ACCOUNT = id(2);
+const STATE = { ok: true, commerce_account_id: ACCOUNT, number: 1, status: "open", currency: "mxn", owed_cents: 44000, guests: 2, signed: true, terminated_note: "staff words" };
+const OWNER: CommerceActor = { id: id(3), role: "owner", note: null };
+const STAFF: CommerceActor = { id: id(4), role: "staff", note: "They asked" };
+const END = { place_id: PLACE, action: "terminate", commerce_account_id: ACCOUNT, expected_cents: 44000 };
+
+function fake(terminate: () => { data: unknown; error: { code?: string; message: string } | null }) {
+  const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const admin = {
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      calls.push({ fn, args });
+      return Promise.resolve(fn === "commerce_account_state" ? { data: STATE, error: null } : terminate());
+    },
+  } as unknown as SupabaseClient;
+  return { admin, ends: () => calls.filter((c) => c.fn === "commerce_account_terminate").map((c) => c.args) };
+}
+
+Deno.test("a preview ends nothing, and the owner never reads the staff note", async () => {
+  const f = fake(() => ({ data: null, error: null }));
+  const res = await handleCommerceTerminate(f.admin, OWNER, { place_id: PLACE, action: "preview" }, "t");
+  const body = await res.json();
+  assertEquals([res.status, body.account.owed_cents, body.account.can_end, body.account.terminated_note], [200, 44000, true, null]);
+  assertEquals(f.ends(), []);
+});
+
+Deno.test("an end needs the confirmed amount, and staff a note", async () => {
+  const f = fake(() => ({ data: { ok: true, already: true, status: "payment_due", owed_cents: 44000 }, error: null }));
+  for (const expected_cents of [undefined, null, "44000", -1, 1.5]) {
+    assertEquals((await handleCommerceTerminate(f.admin, OWNER, { ...END, expected_cents }, "t")).status, 400);
+  }
+  assertEquals((await handleCommerceTerminate(f.admin, { ...STAFF, note: null }, END, "t")).status, 400);
+  assertEquals(f.ends(), []);
+
+  assertEquals((await handleCommerceTerminate(f.admin, OWNER, END, "t")).status, 200);
+  assertEquals(f.ends().map((a) => [a.p_expected_cents, a.p_by, a.p_role, a.p_note]), [[44000, OWNER.id, "owner", null]]);
+});
+
+Deno.test("a moved amount is refused with the new one; a deadlock is tried once more", async () => {
+  const moved = fake(() => ({ data: { ok: false, code: "amount_changed", owed_cents: 45000, currency: "mxn" }, error: null }));
+  const res = await handleCommerceTerminate(moved.admin, OWNER, END, "t");
+  const body = await res.json();
+  assertEquals([res.status, body.ok, body.code, body.owed_cents], [409, false, "amount_changed", 45000]);
+
+  let n = 0;
+  const locked = fake(() =>
+    n++ === 0
+      ? { data: null, error: { code: "40P01", message: "deadlock detected" } }
+      : { data: { ok: true, already: true, status: "payment_due", owed_cents: 44000 }, error: null });
+  assertEquals((await handleCommerceTerminate(locked.admin, STAFF, END, "t")).status, 200);
+  assertEquals(locked.ends().length, 2);
+});
+
+Deno.test("locked credit sits beside the balances, never in them", () => {
+  const row = (place: string, amount_cents: number, at = "2026-12-16T00:00:00Z") => ({ amount_cents, currency: "mxn", commerce_accounts: { place_id: place, terminated_at: at } });
+  const locked = lockedByPlace([row(PLACE, 19000), row(PLACE, 1000, "2026-12-15T00:00:00Z"), row(id(5), 500), row(id(6), 0)]);
+  const balances = withPins(
+    balancesOf([{ place_id: PLACE, kind: "prepay", amount_cents: 19000, currency: "mxn", created_at: "2026-12-01T00:00:00Z" }], Date.now(), new Map(), new Map(), new Map([[`${PLACE}:mxn`, { available_cents: 0, pending_cents: 0 }]])),
+    [],
+    "mxn",
+  );
+  assertEquals(withLocked(balances, locked).map((b) => [b.place_id, b.balance_cents, b.locked]), [
+    [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z" }],
+    [id(5), 0, { amount_cents: 500, since: "2026-12-16T00:00:00Z" }],
+  ]);
+  assertEquals(unpaidRefundWarning(locked).refunds, [{ currency: "MXN", amount_cents: 20500 }]);
+});
+
+Deno.test("a notice is a push only for a kind it knows, and carries no amount", () => {
+  const row = { id: id(7), consumer_id: id(8), kind: "credit_locked", payload: { key: id(9), place_id: PLACE, place_name: "Probe", amount_cents: 19000 } };
+  const event = commerceNoticeEvent(row);
+  assertEquals(event?.message("en"), {
+    title: "Probe",
+    body: "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
+    data: { kind: "credit_locked", place_id: PLACE },
+  });
+  assertEquals(commerceNoticeEvent({ ...row, kind: "credit_arrived" }), null);
+});

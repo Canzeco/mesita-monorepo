@@ -24,6 +24,7 @@ select is(
     'admin_operator_events.actor_user_id',
     'app_config.updated_by',
     'business_search_attempts.account_id',
+    'commerce_refunds.consumer_id',
     'consumer_analytics_events.consumer_id',
     'consumer_bill_closures.consumer_id',
     'consumer_calendar_feeds.consumer_id',
