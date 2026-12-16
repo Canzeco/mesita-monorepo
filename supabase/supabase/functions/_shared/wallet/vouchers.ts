@@ -27,6 +27,7 @@ import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
 import { placesAwaitingOwnerSignature, readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
 import { moneyLabel } from "../core/money-label.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
 
 export type PlaceBalance = {
@@ -294,8 +295,8 @@ export async function readPlaceBalance(
   const sums = row ?? { available_cents: 0, pending_cents: 0, held_cents: 0, spendable_cents: 0 };
   // Only a guest with pending credit pays the second read (MESITA-4224).
   if (sums.pending_cents <= 0) return { ...sums, next_ready_at: null };
-  const { data: next, error: nextError } = await admin.from("wallet_entries").select("available_at")
-    .eq("consumer_id", consumerId).eq("place_id", placeId).eq("currency", currency).eq("livemode", livemode)
+  const { data: next, error: nextError } = await admin.from("wallet_entries").select(`available_at, ${OPEN_ACCOUNT}`)
+    .eq("consumer_id", consumerId).eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("currency", currency).eq("livemode", livemode)
     .gt("available_at", new Date().toISOString()).order("available_at", { ascending: true }).limit(1);
   if (nextError) throw new Error(`wallet_entries: ${nextError.message}`);
   const at = (next ?? [])[0] as { available_at: string | null } | undefined;

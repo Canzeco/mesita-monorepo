@@ -9,6 +9,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { ADMIN_OFFERS_COLUMNS, adminOffersView } from "../business/admin-offers.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
 /** Mesita's two switches on one place (MESITA-5724), as All places shows
  *  them: the flags and the stamp of the last write to either, with the
@@ -48,7 +49,10 @@ export function placeClosedRow(row: Record<string, unknown> | null, emailOf: Map
   };
 }
 
-type Line = { status: string; signed_at: string; fx_rate: string | number | null; [k: string]: unknown };
+/** The place's newest Commerce account (MESITA-7123), as All places shows it. */
+type PlaceCommerceAccount = { number: number; status: string };
+
+type Line = { status: string; signed_at: string; fx_rate: string | number | null; commerce_account_status?: string; [k: string]: unknown };
 
 export async function listCreditLines(admin: SupabaseClient, input: { pendingOnly: boolean }): Promise<Response> {
   const livemode = paymentsLivemode();
@@ -56,8 +60,8 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   if (input.pendingOnly) {
     // A count and the oldest one row: no list to cap (MESITA-6203).
     const [countRes, oldestRes] = await Promise.all([
-      admin.from("place_credit_lines").select("id", { count: "exact", head: true }).eq("livemode", livemode).eq("status", "pending"),
-      admin.from("place_credit_lines").select("signed_at").eq("livemode", livemode).eq("status", "pending").order("signed_at", { ascending: true }).limit(1),
+      admin.from("place_credit_lines").select(`id, ${OPEN_ACCOUNT}`, { count: "exact", head: true }).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "pending"),
+      admin.from("place_credit_lines").select(`signed_at, ${OPEN_ACCOUNT}`).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "pending").order("signed_at", { ascending: true }).limit(1),
     ]);
     if (countRes.error) return json({ ok: false, error: `place_credit_lines: ${countRes.error.message}` }, 500);
     if (oldestRes.error) return json({ ok: false, error: `place_credit_lines: ${oldestRes.error.message}` }, 500);
@@ -84,7 +88,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       place_currency: String(l.place_currency).toUpperCase(),
       fx_rate: l.fx_rate === null ? null : rate4(String(l.fx_rate)),
     }));
-  const pending = lines.filter((l) => l.status === "pending").sort((a, b) => a.signed_at.localeCompare(b.signed_at));
+  const pending = lines.filter((l) => l.status === "pending" && (l.commerce_account_status ?? "open") === "open").sort((a, b) => a.signed_at.localeCompare(b.signed_at));
   const ids = (accounts.data ?? []).map((a) => a.place_id);
   // The "All places" tab and Grant's picker: every place with a Stripe
   // account in this mode, with its limit and outstanding in one batched read.
@@ -97,18 +101,24 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
     const failed = parts.find((p) => p.error);
     return { data: parts.flatMap((p) => p.data ?? []), error: failed?.error ?? null };
   };
-  const [profilesRes, roomRes, offersRes, closedRes] = ids.length
+  const [profilesRes, roomRes, offersRes, closedRes, commerceRes] = ids.length
     ? await Promise.all([
       inChunks((c) => readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c)),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
       inChunks((c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
       inChunks((c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
+      inChunks((c) => admin.from("commerce_accounts").select("place_id, number, status").in("place_id", c)),
     ])
-    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
   if (roomRes.error) return json({ ok: false, error: `place_credit_room_batch: ${roomRes.error.message}` }, 500);
   if (offersRes.error) return json({ ok: false, error: `place_settings: ${offersRes.error.message}` }, 500);
   if (closedRes.error) return json({ ok: false, error: `places: ${closedRes.error.message}` }, 500);
+  if (commerceRes.error) return json({ ok: false, error: `commerce_accounts: ${commerceRes.error.message}` }, 500);
+  const commerceOf = new Map<string, PlaceCommerceAccount>();
+  for (const a of (commerceRes.data ?? []) as ({ place_id: string } & PlaceCommerceAccount)[]) {
+    if (a.number > (commerceOf.get(a.place_id)?.number ?? 0)) commerceOf.set(a.place_id, { number: a.number, status: a.status });
+  }
   const offersOf = new Map(((offersRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.place_id), r]));
   const closedOf = new Map(((closedRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.id), r]));
   // The writers are a handful of staff accounts: one auth read each.
@@ -131,6 +141,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       limit_cents: p.limit_cents === null ? null : Number(p.limit_cents),
       outstanding_cents: Number(p.outstanding_cents),
       offers: placeOffersRow(p.place_id, offersOf.get(p.place_id) ?? null, emailOf),
+      commerce_account: commerceOf.get(p.place_id) ?? null,
       closed: placeClosedRow(closedOf.get(p.place_id) ?? null, emailOf),
     }))
     .sort((a, b) => a.place_name.localeCompare(b.place_name));

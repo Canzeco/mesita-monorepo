@@ -32,6 +32,7 @@ import {
   type AcceptWrite,
   acceptCreditLineRow,
   type AcceptWriteResult,
+  COMMERCE_ACCOUNT_TERMINATED,
   CREDIT_LINE_COLUMNS,
   CREDIT_TERMS_VERSION,
   type CreditLineErrorCode,
@@ -115,6 +116,7 @@ export async function acceptCreditLine(deps: AcceptDeps, req: CreditLineAccept):
     if (written.code === "not_approved") return fail("not_approved", NOT_APPROVED, written.status ? { status: written.status } : undefined);
     if (written.code === "currency_mismatch") return fail("currency_mismatch", "Your place's currency is no longer this line's");
     if (written.code === "stripe_not_charging") return fail("stripe_not_charging", "Connect Stripe first");
+    if (written.code === "commerce_account_terminated") return fail("commerce_account_terminated", COMMERCE_ACCOUNT_TERMINATED);
     if (written.code === "not_found") return fail("not_found", "No such credit line");
     throw new Error(`place_credit_line_accept: ${written.code}`);
   }

@@ -95,9 +95,11 @@ export function CreditLinesClient({
   };
 
   const lines = data?.lines ?? [];
-  const pending = lines.filter((l) => l.status === "pending");
-  const live = lines.filter((l) => l.status === "approved" && !l.ended_at);
-  const history = lines.filter((l) => l.status === "rejected" || l.status === "withdrawn" || l.ended_at);
+  // MESITA-7123: every line of a Commerce account that is not open is history.
+  const past = (l: AdminCreditLine) => (l.commerce_account_status ?? "open") !== "open";
+  const pending = lines.filter((l) => l.status === "pending" && !past(l));
+  const live = lines.filter((l) => l.status === "approved" && !l.ended_at && !past(l));
+  const history = lines.filter((l) => l.status === "rejected" || l.status === "withdrawn" || l.ended_at || past(l));
 
   const confirm = async () => {
     if (!asking) return;

@@ -4,11 +4,11 @@ Every credit line request is decided by a person at Mesita, by hand, on Admin �
 
 ## The page
 
-Admin › Places › Credit Lines (`/credit-lines`, read by `admin-credit-lines-list`) has two tabs. Its Credit Lines tab lists Pending first, then Live, then History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge with the pending count and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
+Admin › Places › Credit Lines (`/credit-lines`, read by `admin-credit-lines-list`) has two tabs. Its Credit Lines tab lists Pending first, then Live, then History. A line of a Commerce account that is no longer open is always in History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge with the pending count and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
 
 A row's **Details** opens the place's earlier lines: each line's size ("—" for a granted or carried-over line, which has no US-dollar size), its amount in the place's currency, and what it holds now (`place_credit_line_chain`). When the place owes credit that no live line holds (an ended line's balance), one more row reads "Held by no live line" with `unlined_cents`. Used plus that row equals the place's outstanding.
 
-The page's **All places** tab is where staff close and reopen a place ([Closure](../closure/README.md)).
+The page's **All places** tab is where staff close and reopen a place ([Closure](../closure/README.md)), and where they open another Commerce account for a place whose last one is Settled ([Commerce accounts](commerce-accounts.md#opening-another-account)).
 
 ## The actions
 
@@ -20,7 +20,7 @@ The page's **All places** tab is where staff close and reopen a place ([Closure]
 
 `admin-credit-line-grant` writes an approved line of any amount in the place's own currency: `fx_source manual`, no US-dollar size, no rate, note required. A granted line is Mesita's own and is accepted when it is granted (the insert trigger `place_credit_lines_born_accepted`), so it is live at once. It copies the fee terms of the place's newest signed line and never moves the place's fee. It is the manual path for anything the catalog does not cover.
 
-Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `note_required`, `bad_amount`, `not_found`.
+Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
 
 ## How staff decide
 
@@ -50,4 +50,4 @@ The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise Englis
 
 ## After the first approval
 
-Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).
+Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`, in any of its Commerce accounts), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).

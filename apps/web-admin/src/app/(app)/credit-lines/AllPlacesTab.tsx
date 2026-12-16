@@ -10,7 +10,7 @@ import { Button, Chip, EmptyState, SectionCard, TBody, THead, Table, Td, Th, Tr 
 import { money } from "@/lib/format";
 import type { AdminCreditPlace, CreditLinesData } from "./actions";
 import { meta } from "./CreditLineDetails";
-import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
+import { ClosePlace, OpenCommerceAccount, PlaceActions, PlaceStatement } from "./PlaceActions";
 
 export function AllPlacesTab({
   data,
@@ -48,6 +48,9 @@ export function AllPlacesTab({
           onChanged={changed}
         />
       )}
+      {p.commerce_account?.status === "settled" ? (
+        <OpenCommerceAccount placeId={p.place_id} placeName={p.place_name || p.place_id} last={p.commerce_account.number} onChanged={changed} />
+      ) : null}
       <Button tone="ghost" size="sm" className="md:-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
         {statementOf === p.place_id ? "Hide statement" : "Statement"}
       </Button>

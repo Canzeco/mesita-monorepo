@@ -9,14 +9,15 @@
 //
 // Body: { place_id, local_cents: integer > 0, note: string (1–500) }
 // Response: { ok: true, line_id, limit_before_cents, limit_after_cents }
-// Errors: bad_request 400 · bad_amount 400 · note_required 400 · not_found 404
+// Errors: bad_request 400 · bad_amount 400 · note_required 400 ·
+// not_found 404 · commerce_account_terminated 409
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { creditLineError } from "../_shared/business/credit-lines.ts";
+import { COMMERCE_ACCOUNT_TERMINATED, creditLineError } from "../_shared/business/credit-lines.ts";
 
 serveJson("admin-credit-line-grant", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -41,6 +42,7 @@ serveJson("admin-credit-line-grant", async (req) => {
     if (res.code === "not_found") return creditLineError("not_found", "Place not found");
     if (res.code === "bad_amount") return creditLineError("bad_amount", "The amount is out of range");
     if (res.code === "note_required") return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
+    if (res.code === "commerce_account_terminated") return creditLineError("commerce_account_terminated", COMMERCE_ACCOUNT_TERMINATED);
     return creditLineError("bad_request", `The grant was refused (${res.code ?? "unknown"})`);
   }
   console.log("[admin-credit-line-grant]", JSON.stringify({ place_id: placeId, line_id: res.line_id, local_cents: cents, by: ctx.user.id }));

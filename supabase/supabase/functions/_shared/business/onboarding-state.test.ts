@@ -79,7 +79,13 @@ function fake(rows: Rows) {
       if (table === "loyalty_cards_contracts") {
         return {
           select: () => ({
-            eq: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: rows.contract ?? null, error: rows.contractError ?? null }) }) }),
+            eq: () => ({
+              // MESITA-7123: the signature of the open Commerce account only.
+              eq: (col: string, status: string) => {
+                if (col !== "commerce_accounts.status" || status !== "open") throw new Error("unexpected filter");
+                return { is: () => ({ maybeSingle: () => Promise.resolve({ data: rows.contract ?? null, error: rows.contractError ?? null }) }) };
+              },
+            }),
           }),
         };
       }

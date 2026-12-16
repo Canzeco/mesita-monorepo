@@ -842,8 +842,15 @@ select ok(
   'clients cannot reach schema internal'
 );
 select throws_ok(
-  $$insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, livemode)
-    values (null, gen_random_uuid(), 'story', 100, 'mxn', false)$$,
+  -- A real place: the entry's Commerce account is stamped first (MESITA-7123).
+  $$do $x$
+    declare v_place uuid := gen_random_uuid();
+    begin
+      insert into public.places (id, slug, status, content_status, currency, name)
+      values (v_place, 'mesita-5454-story', 'active', 'generating', 'MXN', 'Story Probe');
+      insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, livemode)
+      values (null, v_place, 'story', 100, 'mxn', false);
+    end $x$ $$,
   '23514', null,
   'a story entry is refused by the kind check (MESITA-4766, MESITA-5454)'
 );

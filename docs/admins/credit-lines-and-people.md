@@ -14,7 +14,7 @@ Three lists, each row showing Place · US$ size and local amount · Rate (date) 
 
 - **Pending**: requests to decide. **Approve** or **Reject** (a note is required; the place reads it) through `admin-credit-line-decide`. Approve is disabled, with the reason on hover, when the place's Stripe account cannot charge in the server's mode or the place's currency has changed since the request.
 - **Live**: lines in force. **End** needs a note.
-- **History**: rejected, withdrawn and ended lines.
+- **History**: rejected, withdrawn and ended lines, and every line of a Commerce account that is no longer open ([Commerce accounts](../credit-lines/commerce-accounts.md)).
 
 **Details** (or "Risk, answers and details") on a row opens the request's questionnaire answers (read-only, each under the label it was asked with; "No answers" on a line without them), the account's age, its last 30 days of voucher sales, its last 90 days of refunds and disputes, and the fee and terms it was shown. A Pending row also lists the place's earlier lines, oldest first (size, local limit, approved on, used, remaining, ended), or "First request".
 
@@ -32,7 +32,8 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 - **Closure** holds **Close place**, **Reopen** and **Statement**:
   - **Close place** confirms first, naming the place and what it owes today (its outstanding, at face value), says what stops, and needs a note. It calls `admin-place-close`, which stamps the place closed, hides it and turns both switches off in one transaction. A closed place reads "Closed (date) by (email)" with the note.
   - While a place is closed, its switches cannot be turned on (the server refuses `place_closed`). **Reopen**, behind a confirm with a required note, calls `admin-place-reopen`: the closure is cleared; the place stays hidden and both switches stay off, to be turned back on by hand.
-  - **Statement**, on any place, open or closed, shows under the row what the place owes, from `admin-place-closure-statement-get`: each guest by name (or "No name yet", or "Deleted account"), their balance at the place and any open gifts in it, purchases still being paid shown apart, and "Total outstanding" once. A place that owes nothing reads "No guest holds credit here". **Download CSV** saves the same rows and total.
+  - **Open a new account** shows only on a place whose last Commerce account is Settled. It confirms first, needs a note, and calls `admin-commerce-account-open`; the new account starts with no signature, no line and no debt.
+  - **Statement**, on any place, open or closed, shows under the row what the place owes in its open Commerce account, from `admin-place-closure-statement-get`: each guest by name (or "No name yet", or "Deleted account"), their balance at the place and any open gifts in it, purchases still being paid shown apart, and "Total outstanding" once. A place that owes nothing reads "No guest holds credit here". **Download CSV** saves the same rows and total.
 
 ### The Closures tab
 
