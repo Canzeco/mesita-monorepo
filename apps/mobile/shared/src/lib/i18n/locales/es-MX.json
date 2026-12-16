@@ -1312,23 +1312,17 @@
       "openSpoken": "Pregúntale a Memo",
       "title": "¿Qué se te antoja?",
       "line": "Dime: busco el lugar y pido la mesa.",
-      "placeholder": "Tacos, un bar tranquilo…",
-      "more": "Pide otra cosa…",
+      "placeholder": "Escríbele a Memo…",
       "again": "Empezar de nuevo",
       "around": "Abierto por aquí",
       "seePlace": "Ver el lugar",
       "send": "Enviar",
       "thinking": "Pensando",
       "try": {
-        "near": "Cenar por aquí",
-        "date": "Algo tranquilo para una primera cita",
-        "group": "Una mesa para un grupo grande",
-        "open": "¿Qué está abierto ahorita?"
-      },
-      "next": {
-        "other": "Otra opción",
-        "quiet": "Más tranquilo",
-        "closer": "Más cerca"
+        "near": "¿Qué hay cerca de mí?",
+        "open": "¿Qué está abierto ahorita?",
+        "book": "Reservar una mesa",
+        "mine": "Mis reservaciones"
       },
       "people_one": "{{count}} persona",
       "people_many": "{{count}} personas",

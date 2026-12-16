@@ -6,12 +6,10 @@ import {
   CalendarCheck,
   ChevronRight,
   Clock,
-  Heart,
   Loader2,
+  MapPin,
   Plus,
   Sparkles,
-  Users,
-  Utensils,
   X,
 } from "lucide-react";
 
@@ -35,21 +33,18 @@ import { PlaceOpenLine } from "../home/place-facts";
 // has no account: a place's card opens the place, and Reserve opens the app's
 // modal, as everywhere on the web.
 //
-// ITS LOOK (MESITA-7184, Pato's pick): a question and four ideas in one card,
-// one open place under them; an answer leads with one large photo card, and
-// the next words to say wait above the one message box. Wine is Memo's own
-// mark and Send; the visitor's words are grey, never black.
+// ITS LOOK (MESITA-7184, Pato's pick): simple questions in one card, only
+// ones Mesita has the data to answer, and one open place under them; an answer
+// leads with one large photo card. Wine is Memo's own mark and Send; the
+// visitor's words are grey, never black.
 
 type Line = MemoTurn & { places: MemoPlace[] };
 
 const TRY = [
-  ["near", Utensils],
-  ["date", Heart],
-  ["group", Users],
+  ["near", MapPin],
   ["open", Clock],
+  ["book", CalendarCheck],
 ] as const;
-/** The quick replies after an answer with places. */
-const NEXT = ["other", "quiet", "closer"] as const;
 
 const RING = "focus-visible:ring-primary outline-none focus-visible:ring-2";
 const CARD = "bg-card border-hairline shrink-0 overflow-hidden rounded-[16px] border";
@@ -164,7 +159,7 @@ function OtherPlaces({ places, onOpen }: { places: MemoPlace[]; onOpen: (href: s
   );
 }
 
-/** Before the first question: what to say, four ideas, and a place that is
+/** Before the first question: three questions, and a place that is
  *  open on the map right now (none open, no card). */
 function Start({
   near,
@@ -302,9 +297,7 @@ export function MemoPanel({
   const ready = draft.trim().length >= 2 && !waiting;
   const talking = lines.length > 0;
   const lastAsked = lines.findLastIndex((l) => l.role === "user");
-  const choices = !waiting && !wrong && (lines.at(-1)?.places.length ?? 0) > 0;
   const round = cn("hover:bg-muted flex size-11 items-center justify-center rounded-full", RING);
-  const placeholder = t(talking ? "guest.memo.more" : "guest.memo.placeholder");
 
   return (
     <section
@@ -368,21 +361,6 @@ export function MemoPanel({
         <div ref={foot} />
       </div>
 
-      {choices ? (
-        <div className="flex shrink-0 flex-wrap gap-2 px-4 pt-3" data-memo-next>
-          {NEXT.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => void send(t(`guest.memo.next.${key}`))}
-              className={cn("border-border hover:bg-muted min-h-11 rounded-full border px-4 text-sm font-semibold", RING)}
-            >
-              {t(`guest.memo.next.${key}`)}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -405,8 +383,8 @@ export function MemoPanel({
                 void send(draft);
               }
             }}
-            placeholder={placeholder}
-            aria-label={placeholder}
+            placeholder={t("guest.memo.placeholder")}
+            aria-label={t("guest.memo.placeholder")}
             className="placeholder:text-muted-foreground field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none"
           />
           <button

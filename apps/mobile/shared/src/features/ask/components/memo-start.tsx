@@ -10,14 +10,15 @@ import { colors, pressedStyle, space, text, weight } from "@/theme";
 import { OpenLine } from "./memo-places";
 
 const TRY = [
-  ["near", "utensils"],
-  ["date", "heart"],
-  ["group", "users"],
+  ["near", "map-pin"],
   ["open", "clock"],
+  ["book", "calendar-check"],
+  ["mine", "calendar-clock"],
 ] as const satisfies readonly (readonly [string, IconName])[];
 
-/** Before the first question (MESITA-7184, the web's Start): what to say, four
- *  ideas in one card, and a place that is open now (none, no card). */
+/** Before the first question (MESITA-7184, the web's Start): four
+ *  simple questions in one card, only ones Mesita has the data to answer, and
+ *  a place that is open now (none, no card). */
 export function MemoStart({ near, disabled, onPick, onOpen }: {
   near: CatalogPlace | null;
   disabled: boolean;

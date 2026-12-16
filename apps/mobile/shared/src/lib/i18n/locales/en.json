@@ -1303,23 +1303,17 @@
       "openSpoken": "Ask Memo",
       "title": "What do you feel like?",
       "line": "Tell me: I find the place and ask for the table.",
-      "placeholder": "Tacos, a birthday, a quiet bar…",
-      "more": "Ask for something else…",
+      "placeholder": "Write to Memo…",
       "again": "Start over",
       "around": "Open around here",
       "seePlace": "See the place",
       "send": "Send",
       "thinking": "Thinking",
       "try": {
-        "near": "Dinner around here",
-        "date": "Somewhere quiet for a first date",
-        "group": "A table for a big group",
-        "open": "What's open right now?"
-      },
-      "next": {
-        "other": "Something else",
-        "quiet": "Quieter",
-        "closer": "Closer"
+        "near": "What's near me?",
+        "open": "What's open now?",
+        "book": "Book a table",
+        "mine": "My reservations"
       },
       "people_one": "{{count}} person",
       "people_other": "{{count}} people",

@@ -13,7 +13,7 @@ import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { useActiveLocation, useOpenAround } from "@/features/discovery";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space, text } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, space, text } from "@/theme";
 
 import { ask, sendProposal, type AskPlace, type AskProposal, type AskTurn } from "../api";
 import { BigPlace, PlaceRows } from "../components/memo-places";
@@ -46,9 +46,6 @@ const turnsOf = (lines: readonly Line[]): AskTurn[] =>
     { role: l.role, content: l.content },
     ...(l.state.kind === "sent" ? [{ role: "user" as const, content: "(I tapped the button on that card. It was sent.)" }] : []),
   ]);
-
-/** The quick replies after an answer with places. */
-const NEXT = ["other", "quiet", "closer"] as const;
 
 /** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
  *  and puts a table on a card; only the card's button sends it. Its look is
@@ -135,10 +132,6 @@ export function AskScreen({ onPlace, onReserve, onReservation }: {
   };
 
   const lastAsked = lines.findLast((l) => l.role === "user")?.id;
-  const answer = lines.at(-1);
-  // A table on a card is the next step itself: nothing else to tap.
-  const choices = !busy && !wrong && (answer?.places.length ?? 0) > 0 && !answer?.proposal;
-  const placeholder = t(lines.length > 0 ? "search.ask.more" : "search.ask.placeholder");
   const last = [...lines].reverse().find((l) => l.proposal)?.id;
   const under = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : insets.bottom;
   const ready = draft.trim().length >= 2 && !busy;
@@ -188,21 +181,12 @@ export function AskScreen({ onPlace, onReserve, onReservation }: {
         ) : null}
         {wrong ? <Text role="small" tone="danger" accessibilityRole="alert">{wrong}</Text> : null}
       </ScrollView>
-      {choices ? (
-        <View style={styles.next} testID="ask-next">
-          {NEXT.map((key) => (
-            <Pressable key={key} accessibilityRole="button" onPress={() => void send(t(`search.ask.next.${key}`))} style={({ pressed }) => [styles.choice, pressed && pressedStyle]}>
-              <Text role="label">{t(`search.ask.next.${key}`)}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
       <View style={styles.composer}>
         <View style={styles.box}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder={placeholder}
+            placeholder={t("search.ask.placeholder")}
             placeholderTextColor={colors.muted}
             multiline
             maxLength={1000}
@@ -234,8 +218,6 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: colors.fill },
   answer: { gap: 20 },
   waiting: { alignSelf: "flex-start" },
-  next: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md },
-  choice: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.ringRest },
   composer: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
   box: { flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingVertical: 6, paddingLeft: space.lg, paddingRight: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper, boxShadow: "0 2px 10px rgba(23, 23, 23, 0.06)" },
   // letterSpacing 0 on purpose: iOS reuses a text field's native view (MESITA-6335).
