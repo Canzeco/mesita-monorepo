@@ -7,8 +7,8 @@ import { plain } from "@/lib/storage";
 
 import { listNotices, type Notice } from "./api";
 
-// THE BAR'S RED BUBBLE COUNTS WHAT THIS DEVICE HAS NOT SHOWN (the web's
-// use-unseen-notifications.ts and lib/notifications-seen.ts): a notice newer
+// THE BAR'S RED BUBBLE COUNTS WHAT THIS DEVICE HAS NOT SHOWN (the deleted web
+// guest app's use-unseen-notifications.ts and lib/notifications-seen.ts): a notice newer
 // than the newest one Notifications last showed. Opening Notifications clears
 // it. Nothing shown yet: every notice counts. The mark is the guest's, kept
 // under their id (MESITA-5992): the next account on this phone starts its own.
@@ -23,7 +23,7 @@ function useGuestId(): string | null {
 }
 
 /** Is `at` later than what was seen? Nothing seen yet: yes. */
-export function isUnseen(at: string, seenAt: string | null): boolean {
+function isUnseen(at: string, seenAt: string | null): boolean {
   const n = Date.parse(at);
   if (!Number.isFinite(n)) return false;
   const s = seenAt ? Date.parse(seenAt) : Number.NaN;
@@ -76,7 +76,7 @@ export function useMarkSeen(rows: readonly Notice[] | undefined): void {
   const newest = rows?.reduce<string | null>((max, row) => (max === null || row.when > max ? row.when : max), null) ?? null;
   useEffect(() => {
     if (!newest || !guestId) return;
-    // Never move the mark backwards (the web's notifications-seen.ts).
+    // Never move the mark backwards (the deleted web guest app's notifications-seen.ts).
     const seen = client.getQueryData<string | null>(seenKey(guestId));
     if (seen && !isUnseen(newest, seen)) return;
     void plain.set(keyOf(guestId), newest).then(() => client.setQueryData(seenKey(guestId), newest));

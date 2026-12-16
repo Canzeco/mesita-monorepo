@@ -8,7 +8,7 @@ import { resetDay, type GuestPlanView } from "../reserve-plan";
 import { Box } from "./box";
 import { MesitaOneCard } from "./mesita-one-card";
 
-/** NONE LEFT (the web's ReserveProStep): what is used and when more come, the
+/** NONE LEFT (the deleted web guest app's ReserveProStep): what is used and when more come, the
  *  Mesita One card, and the half-made table still waiting. `checking` says a
  *  payment is being read; the foot's only button then reads it again, so a
  *  second Checkout is never offered. No `view`: that read failed. */

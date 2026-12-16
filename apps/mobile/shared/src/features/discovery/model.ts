@@ -89,7 +89,7 @@ export type CatalogPlace = {
 export const PAGE = 20;
 
 /** Where batch round `page` (0 = the first screen) starts and ends in
- *  `order` (MESITA-5429, the web's `pageEnd`): a round is every lane's Batch
+ *  `order` (MESITA-5429): a round is every lane's Batch
  *  size woven, so every page is one round. With no rounds (an older EF):
  *  the first page, then pages of PAGE. */
 function roundSpan(weaves: readonly number[], firstPage: number, page: number): [number, number] {

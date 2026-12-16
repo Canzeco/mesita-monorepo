@@ -51,7 +51,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLens(next);
     if (next !== "social") setRankLens(next);
   }, []);
-  // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251, the web's homePath):
+  // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251, the deleted web guest app's homePath):
   // set before Home shows, so it never paints the old lens. The web's Home
   // opens fresh on every family, so this does too.
   const openHome = useCallback(() => {

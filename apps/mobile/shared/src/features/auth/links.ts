@@ -72,13 +72,13 @@ function segment(raw: string): string {
  *  supabase/functions/_shared/partners/code.ts normalizePartnerCode: spaces,
  *  dashes and zero-width characters dropped, ASCII letters and digits only,
  *  3 to 15, upper-cased). The checkout checks it again with the server. */
-export function referralCodeOf(raw: string): string | null {
+function referralCodeOf(raw: string): string | null {
   const typed = raw.replace(/[\s ‐-―​-‍﻿-]/g, "");
   return /^[A-Za-z0-9]{3,15}$/.test(typed) ? typed.toUpperCase() : null;
 }
 
 /** A Mesita row id:the only thing a bare /pay/<x> or /wallet/<x> takes for
- *  a place (the web's legacy-redirects.ts ROW_ID). */
+ *  a place (the deleted web guest app's legacy-redirects.ts ROW_ID). */
 const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Old web addresses that land on one fixed screen (the web's
@@ -308,7 +308,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // The old reservation chips (LEGACY): "past" is never a reservation's id.
   if (LEGACY[bare]) return { kind: "path", path: LEGACY[bare] };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
-  // A Tickets chip keeps its kind (the web's ticketTabOf: gifts-in and
+  // A Tickets chip keeps its kind (the deleted web guest app's ticketTabOf: gifts-in and
   // gifts-out are Gifts; anything else, "all" included, is Visits).
   const ticketKind = bare.match(/^\/me\/tickets\/(vouchers|visits|gifts|gifts-in|gifts-out|all)$/);
   if (ticketKind) {

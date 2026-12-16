@@ -19,7 +19,7 @@ import { useT } from "@/lib/i18n/useT";
 // SEND GIFT'S PICKER (the web's /wallet/send, SendGiftPage, and Me › Gift,
 // GiftModal; MESITA-5428): a banner saying the task, then the guest's Loyalty
 // Cards; a row opens that card's Send Gift page. The empty list's Buy Credits
-// opens Pay's Buy Credits list (the web's payModalPath("prepay")).
+// opens Pay's Buy Credits list (the deleted web guest app's payModalPath("prepay")).
 
 export function SendPickerScreen() {
   const t = useT();
@@ -38,7 +38,7 @@ export function SendPickerScreen() {
     body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay?tab=prepay") }} />;
   } else {
     // The list ends with Add loyalty card and its explainer (MESITA-6292,
-    // the web's WalletPickers, MESITA-4115).
+    // the deleted web guest app's WalletPickers, MESITA-4115).
     body = [...wallet.data.cards.map((card) => (
       <Pressable
         key={card.placeId}

@@ -21,7 +21,7 @@ const TERMS = "signIn.terms";
 type Props = { onSent: (phone: string) => void };
 
 // APPLE · GOOGLE · PHONE (MESITA-5405, Pato 2026-12-01: "add apple and
-// google to the iphone app too"; the web's SignOptions, MESITA-5404). The
+// google to the iphone app too"; the deleted web guest app's SignOptions, MESITA-5404). The
 // first step is the ways in, stacked: Apple (iOS only) and Google as
 // outlined pills, phone in green. Phone swaps them in place for the number
 // field, with "Other ways" to come back; Apple and Google open the system's

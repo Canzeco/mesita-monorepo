@@ -49,7 +49,7 @@ export function placeFar(p: Pick<PayPlace, "distance_m">): string | null {
   return m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
 }
 
-/** Where it is, one line (the web's placeWhere, MESITA-5256): "350 m · Av.
+/** Where it is, one line (the deleted web guest app's placeWhere, MESITA-5256): "350 m · Av.
  *  Garza Sada 2501"; the distance alone, the address alone, or null. */
 export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
   const far = placeFar(p);
@@ -63,7 +63,7 @@ export const VOUCHERS = ["voucher_200", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
  *  (the shared offers rule). */
-export function bonusPct(offers: PayOffers | null | undefined, key: string): number {
+function bonusPct(offers: PayOffers | null | undefined, key: string): number {
   return offers ? voucherPct(offers, key) : 0;
 }
 
@@ -89,7 +89,7 @@ export function checkoutOn(p: Pick<PayPlace, "checkout_ok" | "outside_ok">): boo
   return typeof p.checkout_ok === "boolean" ? p.checkout_ok : p.outside_ok !== false;
 }
 
-/** The tile that opened the list (the web's PayModal). */
+/** The tile that opened the list (the deleted web guest app's PayModal). */
 export type PayDoor = "prepay" | "pay";
 
 /** The guest holds credits here: the server's spendable amount, above 0. */
@@ -104,8 +104,4 @@ export const PREPAY_TILE_NAMES = ["Small", "Big"] as const;
  *  server flag alone; the cashback column and filter went. */
 export function acceptsCredits(p: PayPlace): boolean {
   return p.credits_ok === true;
-}
-
-export function sellsVoucher(p: PayPlace): boolean {
-  return prepayBonuses(p).some((pct) => pct !== null);
 }

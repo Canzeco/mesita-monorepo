@@ -21,7 +21,7 @@ const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
 // The names that stay English (product and status words, Genesis L2) and the
 // ones that explain, read from the catalog in the guest's language
-// (MESITA-5954): the web's entryLabel.
+// (MESITA-5954): the deleted web guest app's entryLabel.
 const WORD: Record<string, string> = { spend: "Paid", gift_back: "Taken back" };
 
 const LABEL_KEY: Record<string, string> = {

@@ -30,7 +30,7 @@ function inAppUrl(menu: Menu): string | null {
  *  phones. A PDF is the file itself on iPhone, whose web view draws PDFs;
  *  Android's web view cannot, so there it goes through Google's embedded
  *  viewer. Pure. */
-export function frameUrl(menu: Pick<Menu, "kind">, url: string, os: string): string {
+function frameUrl(menu: Pick<Menu, "kind">, url: string, os: string): string {
   if (menu.kind === "drive" || os === "ios") return url;
   return `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
 }

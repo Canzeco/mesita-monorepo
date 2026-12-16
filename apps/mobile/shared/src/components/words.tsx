@@ -16,7 +16,7 @@ export type ComponentWords = {
   removeSavedPlace: string;
 };
 
-export const ENGLISH_WORDS: ComponentWords = {
+const ENGLISH_WORDS: ComponentWords = {
   somethingWrong: "Something went wrong",
   noConnection: "No connection",
   verifiedOnMesita: "Verified on Mesita",

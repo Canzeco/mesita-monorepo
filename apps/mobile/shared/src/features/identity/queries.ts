@@ -65,7 +65,7 @@ async function storeDetails(
 }
 
 /** Cache the finished profile and let the gate move on. */
-export async function settleSignUp(guestId: string | null, saved: Profile | null): Promise<void> {
+async function settleSignUp(guestId: string | null, saved: Profile | null): Promise<void> {
   const profile = guestId ? await rereadMyProfile(guestId) : saved;
   if (profile) setMyProfile(profile);
   setSession({ onboarded: true });
@@ -92,7 +92,7 @@ export async function createAccount(
 }
 
 /** After the handle failed: try it again, or skip it (null). */
-export async function finishWithInstagram(guestId: string | null, instagram: InstagramChoice | null): Promise<void> {
+async function finishWithInstagram(guestId: string | null, instagram: InstagramChoice | null): Promise<void> {
   if (instagram) await storeInstagram(instagram);
   await settleSignUp(guestId, null);
 }

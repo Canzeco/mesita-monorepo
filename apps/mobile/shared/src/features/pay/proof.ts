@@ -1,6 +1,6 @@
 import { EdgeError } from "@/lib/edge";
 
-// A PAYMENT'S PROOF (the web's ProofView, MESITA-3459): what consumer-payment-get's
+// A PAYMENT'S PROOF (the deleted web guest app's ProofView, MESITA-3459): what consumer-payment-get's
 // status means on screen. Every amount and state is the server's; this only
 // chooses which words show and whether the screen keeps reading.
 

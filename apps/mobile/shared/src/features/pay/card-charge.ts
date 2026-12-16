@@ -22,7 +22,7 @@ export type CardPayEnd =
 
 /** Sent again at most this often after the first, this far apart. */
 export const CARD_REPLAYS = 3;
-export const CARD_REPLAY_WAIT_MS = 2_000;
+const CARD_REPLAY_WAIT_MS = 2_000;
 
 /** No answer, or one that says the payment is still on its way. */
 function unknown(err: unknown): boolean {

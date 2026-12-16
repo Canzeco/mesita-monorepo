@@ -42,7 +42,7 @@ export function GuarantorDebtCard({ of, alone = false }: { of: GuarantorDebtOf; 
 }
 
 /** The debt, its card fee and total, one button; then on its way, then paid. */
-export function GuarantorDebtView({ debt, onPay }: { debt: GuarantorDebt; onPay: () => Promise<boolean> }) {
+function GuarantorDebtView({ debt, onPay }: { debt: GuarantorDebt; onPay: () => Promise<boolean> }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);

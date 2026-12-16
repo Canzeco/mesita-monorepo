@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { clock, day } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
@@ -45,11 +44,11 @@ export type Ticket = {
   paymentIds: string[];
 };
 
-/** A visit is a ticket once money moved (the web's isTicketVisit,
+/** A visit is a ticket once money moved (the deleted web guest app's isTicketVisit,
  *  MESITA-3997): Completed, and signed when the guest paid it themselves;
  *  a waiter's bill still open too. A cancelled or expired bill, and the
  *  guest's own bill waiting for the signature, are not tickets. */
-export function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
+function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
   const key = visitStatus(v).key;
   if (key === "completed") return v.origin !== "guest" || !!v.verified_at;
   return key === "in_progress" && v.origin !== "guest";
@@ -62,11 +61,11 @@ export function visitStatus(v: { ticket_status?: string | null; state?: string |
   return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: v.state ?? "" }) ?? "in_progress");
 }
 
-/** A voucher line's one status, from the catalog, the web's voucherStatus
+/** A voucher line's one status, from the catalog, the deleted web guest app's voucherStatus
  *  (ticket-rows.ts): the server's `ticket_status`, else the catalog's mapper
  *  on what the wallet lines say: refunded, its card still going through, its
  *  bonus still on hold. */
-export function voucherStatus(
+function voucherStatus(
   v: { ticket_status?: string | null; refunded: boolean; pending: boolean; bonusPending: boolean },
   nowMs: number = Date.now(),
 ): TicketStatus {
@@ -78,7 +77,7 @@ export function voucherStatus(
 }
 
 /** The stored gift status a gift's ledger line implies, when the read holds
- *  no gift for it (the web's LINE_AS_GIFT). */
+ *  no gift for it (the deleted web guest app's LINE_AS_GIFT). */
 const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
 
 const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
@@ -151,7 +150,7 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
       (min, row) => (row.created_at && (min === null || row.created_at < min) ? row.created_at : min),
       null,
     );
-    // Only a visit that is a ticket shows (the web's isTicketVisit, MESITA-6292).
+    // Only a visit that is a ticket shows (the deleted web guest app's isTicketVisit, MESITA-6292).
     const tickets = answer.visits.filter(isTicketVisit).map((row): Ticket => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
@@ -222,7 +221,7 @@ function paymentTicket(
   };
 }
 
-/** Every wallet payment, one row each (the web's walletRows payments): a
+/** Every wallet payment, one row each (the deleted web guest app's walletRows payments): a
  *  payment's spends, reversals and refunds grouped by its id; a spend from
  *  before payments had ids is its own row with no receipt. */
 export function paymentTickets(answer: Pick<WalletRead, "balances">): Ticket[] {
@@ -241,7 +240,7 @@ export function paymentTickets(answer: Pick<WalletRead, "balances">): Ticket[] {
   return out;
 }
 
-/** Tickets › Visits (the web's MeLists, MESITA-6292): the visits, then every
+/** Tickets › Visits (the deleted web guest app's MeLists, MESITA-6292): the visits, then every
  *  payment that paid none of them. While older visits are unread (`cutoff`,
  *  the oldest visit held), nothing older shows, so a fetched page never
  *  lands among rows already on screen. In progress first, soonest first;
@@ -270,11 +269,11 @@ export type SavedCard = { id: string; brand: string; last4: string; exp: string;
  *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
 export type PayMethod = "card" | "apple_pay" | "google_pay";
 
-export function payMethodOf(value: unknown): PayMethod | null {
+function payMethodOf(value: unknown): PayMethod | null {
   return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
 }
 
-/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590);
+/** How many cards a guest may save (the deleted web guest app's MAX_SAVED_CARDS, MESITA-4590);
  *  the too_many refusal line reads it as {{max}} (MESITA-5999). */
 export const MAX_SAVED_CARDS = 3;
 
@@ -324,7 +323,7 @@ export function setPayMethod(payMethod: PayMethod): Promise<void> {
   );
 }
 
-/** A SetupIntent for one new card (the web's apiStartCardSetup, MESITA-4065):
+/** A SetupIntent for one new card (the deleted web guest app's apiStartCardSetup, MESITA-4065):
  *  the add-card screen confirms it in Stripe's card sheet. Refusals
  *  arrive as EdgeError with a code from CARD_REFUSAL (too_many, setup_failed,
  *  payments_unavailable, update_app). */
@@ -343,7 +342,7 @@ export function startCardSetup(): Promise<{ clientSecret: string; publishableKey
 }
 
 /** The server's refusal line for a failed add-card or set-default call, the
- *  web's CARD_REFUSAL (lib/api/cards.ts). */
+ *  deleted web guest app's CARD_REFUSAL (lib/api/cards.ts). */
 // Catalog keys (MESITA-5833); the screen reads them with t().
 export const CARD_REFUSAL: Record<string, string> = {
   sign_in: "me.methods.refusal.sign_in",
@@ -451,7 +450,7 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
  *  failed) has no ledger line, so the read lists it apart: one row each, the
  *  amount and its bonus, Processing or Failed as the server's catalog status
  *  says. Its purchase id opens its ticket (MESITA-6794). */
-export function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
+function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
   return purchases.map((p) => ({
     id: p.purchase_id,
     place: p.place?.name ?? i18n.t("pay.code.aPlace"),
@@ -478,21 +477,21 @@ export function voucherTickets(answer: Pick<WalletRead, "balances" | "purchases"
 
 /** One row of Tickets › Gifts: the place, who it is with, the signed
  *  amount, and whether a Take back pill sits on it (a waiting gift the
- *  guest sent, the web's GiftTicketRow, MESITA-4324). */
+ *  guest sent, the deleted web guest app's GiftTicketRow, MESITA-4324). */
 export type GiftLine = WalletLine & { takeBack: boolean };
 
 type GiftRow = WalletRead["gifts"][number];
 
-/** Who the gift is with, from where the guest stands (the web's whoLine):
+/** Who the gift is with, from where the guest stands (the deleted web guest app's whoLine):
  *  "From Ana", "Waiting for a friend", "To Ana", or "Sent" with nobody. */
-export function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
+function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
   const sender = g.sender ?? { name: i18n.t("tickets.gift.someone"), you: false };
   if (!sender.you) return i18n.t("tickets.gift.fromName", { name: sender.name || i18n.t("tickets.gift.someone") });
   if (g.status === "open") return i18n.t("pay.send.waitingFriend");
   return g.recipient && g.status === "claimed" ? i18n.t("tickets.gift.toName", { name: g.recipient.name }) : i18n.t("tickets.gift.sent");
 }
 
-/** Tickets › Gifts, from the one wallet read (the web's GiftTickets,
+/** Tickets › Gifts, from the one wallet read (the deleted web guest app's GiftTickets,
  *  MESITA-6292): waiting gifts first, each part in the read's order; the
  *  line says who, and a received credit still on hold "Ready in 1 hr". */
 export function giftTickets(answer: Pick<WalletRead, "gifts" | "balances">, now: number = Date.now()): GiftLine[] {
@@ -518,7 +517,7 @@ export function giftTickets(answer: Pick<WalletRead, "gifts" | "balances">, now:
   });
 }
 
-/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language (MESITA-5951, the web's gift-ticket.ts readyIn twin). */
+/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language (MESITA-5951, the deleted web guest app's gift-ticket.ts readyIn). */
 export function readyIn(iso: string, now: number = Date.now()): string {
   const left = Math.max(Date.parse(iso) - now, 0);
   const hour = 3_600_000;
@@ -570,15 +569,4 @@ export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStat
 
 export function disconnectInstagram(): Promise<void> {
   return callEdge("consumer-instagram-claim", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
-}
-
-/** The VIP line under Instagram, in the guest's language (MESITA-5954). */
-export function instagramVipLine(status: string | null, followers: number | null): string | null {
-  const count =
-    typeof followers === "number" ? `${i18n.t("me.instagram.vip.followers", { count: followers, n: followers.toLocaleString(guestTag()) })} ` : "";
-  if (status === "eligible") return i18n.t("me.instagram.vip.eligible");
-  if (status === "not_enough") return `${count}${i18n.t("me.instagram.vip.notEnough", { min: (5000).toLocaleString(guestTag()) })}`;
-  if (status === "not_public") return `${count}${i18n.t("me.instagram.vip.notPublic")}`;
-  if (status === "unconfirmed") return `${count}${i18n.t("me.instagram.vip.unconfirmed")}`;
-  return null;
 }

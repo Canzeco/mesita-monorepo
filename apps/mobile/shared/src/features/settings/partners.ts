@@ -78,7 +78,7 @@ export type PartnerStanding = {
 /** The read, with "off" as an answer rather than a failure. */
 export type PartnerAnswer = { on: false } | { on: true; standing: PartnerStanding };
 
-export function readPartnerStanding(signal?: AbortSignal): Promise<PartnerAnswer> {
+function readPartnerStanding(signal?: AbortSignal): Promise<PartnerAnswer> {
   return callEdge("consumer-partner-get", {}, standingSchema, { signal }).then(
     (answer): PartnerAnswer => ({
       on: true,
@@ -101,12 +101,12 @@ export function readPartnerStanding(signal?: AbortSignal): Promise<PartnerAnswer
 }
 
 /** The program is off on the server (`genesis_partners`). Pure. */
-export function isPartnersOff(err: unknown): boolean {
+function isPartnersOff(err: unknown): boolean {
   return err instanceof EdgeError && err.status === 404 && err.code === "not_available";
 }
 
 /** The guest has no partners row yet: the lists answer 403 `not_partner`. */
-export function isNotPartner(err: unknown): boolean {
+function isNotPartner(err: unknown): boolean {
   return err instanceof EdgeError && err.status === 403 && err.code === "not_partner";
 }
 
@@ -123,7 +123,7 @@ export type GenerateEnd =
   | { kind: "refused"; key: string };
 
 /** The refusal a Generate answer maps to, in the app's own keys. Pure. */
-export function generateRefusalKey(code: string | null): string {
+function generateRefusalKey(code: string | null): string {
   switch (code) {
     case "busy":
       return "mePartners.busy";
@@ -143,7 +143,7 @@ export function generateRefusalKey(code: string | null): string {
 /** What a guest may type as their code (MESITA-6740, Pato 2026-12-11):
  *  letters only, 3 to 6, shown and stored in capitals. The server checks the
  *  same rule (_shared/partners/code.ts chosenPartnerCode). */
-export const CODE_MIN = 3;
+const CODE_MIN = 3;
 export const CODE_MAX = 6;
 
 /** The field's text as the code it would be: anything but ASCII letters

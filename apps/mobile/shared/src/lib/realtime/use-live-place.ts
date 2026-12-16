@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The topic a place's channel joins, as the server names it; null for
  *  anything that is not a place id. */
-export function placeTopic(placeId: string | null | undefined): string | null {
+function placeTopic(placeId: string | null | undefined): string | null {
   return placeId && UUID.test(placeId) ? `place:${placeId.toLowerCase()}` : null;
 }
 

@@ -3,7 +3,7 @@ import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Circle } from "react-na
 
 import { colors } from "@/theme";
 
-// Share's row marks (the web's channel-icons.tsx, MESITA-3867): each sits in
+// Share's row marks (the deleted web guest app's channel-icons.tsx, MESITA-3867): each sits in
 // the grey 36px chip every Me row wears; only the mark carries the channel's
 // colour, so the rows stay quiet (Pato, MESITA-3340: "keep discrete gray
 // buttons, but logos with colors"). Copy link and More are Mesita's own

@@ -40,7 +40,7 @@ export type BankFormEnd =
   | { kind: "refused"; key: string };
 
 /** The refusal an Add bank account answer maps to. Pure. */
-export function bankRefusalKey(code: string | null): string {
+function bankRefusalKey(code: string | null): string {
   switch (code) {
     case "no_profile":
       return "mePartners.noProfile";

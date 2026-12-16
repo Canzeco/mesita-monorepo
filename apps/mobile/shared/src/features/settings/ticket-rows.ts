@@ -45,7 +45,7 @@ const SENT = catalogStatus("gift", "sent").label;
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
 /** Today by the phone's own calendar. */
-export function isToday(at: string | null, now: Date = new Date()): boolean {
+function isToday(at: string | null, now: Date = new Date()): boolean {
   return !!at && new Date(at).toDateString() === now.toDateString();
 }
 

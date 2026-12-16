@@ -2,8 +2,8 @@ import type { Reservation } from "./api";
 import { isOver, reservationStatus } from "./status";
 import { momentLine, whenLine } from "./when";
 
-// THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO (the web's
-// lib/reservations-adapter.ts toReservationItem): the one sentence the status
+// THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO (the deleted
+// web guest app's lib/reservations-adapter.ts toReservationItem): the one sentence the status
 // does not say (when Mesita calls next, a table being moved, the place's
 // terms, who cancelled, why it ended), and whether Reschedule and Cancel are
 // offered. Both are read from the reservation the server sent; this decides

@@ -23,7 +23,7 @@ import { familiesOf, questionKey, type ChipKey, type Question } from "./families
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { factsOf, pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
-export const discoveryKeys = {
+const discoveryKeys = {
   all: ["discovery"] as const,
   /** One list per question: lens and family (MESITA-5176). */
   catalog: (point: Point | null, question: Question) =>

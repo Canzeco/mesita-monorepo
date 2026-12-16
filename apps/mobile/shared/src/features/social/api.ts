@@ -103,14 +103,14 @@ export function listFeed(
   }));
 }
 
-/** Place cards fetched at a time (MESITA-5389, matching web's HISTORY_BATCH
- *  in SocialFeed.tsx): `getPerson` asks the server for this many places of
- *  each verb up front; `getPersonCards` asks for this many more by id once
- *  the guest taps "Show more". */
+/** Place cards fetched at a time (MESITA-5389, matching the deleted web guest
+ *  app's HISTORY_BATCH in SocialFeed.tsx): `getPerson` asks the server for
+ *  this many places of each verb up front; `getPersonCards` asks for this
+ *  many more by id once the guest taps "Show more". */
 export const HISTORY_BATCH = 12;
 
 /** One event in the person's history. `place` is null when the server has not
- *  sent that place's card yet (MESITA-3212's paging, consumer-web-get-person's
+ *  sent that place's card yet (MESITA-3212's paging, consumer-person-get's
  *  `first`): the screen asks for it with `getPersonCards`. */
 export type HistoryEvent = { placeId: string; kind: string; at: string; place: CatalogPlace | null };
 

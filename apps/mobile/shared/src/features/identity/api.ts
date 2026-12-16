@@ -49,17 +49,6 @@ export async function saveInstagram(handle: string, show: boolean, usePhoto?: bo
   if (answer.photo_saved === false) throw new Error(i18n.t("me.instagram.photoNotSaved"));
 }
 
-/** Is the photo copy live (DM channel on and the server flag on)? */
-export async function photoCopyLive(signal?: AbortSignal): Promise<boolean> {
-  const answer = await callEdge(
-    "consumer-instagram-claim",
-    { action: "channel" },
-    z.object({ photoCopyLive: z.boolean().nullish().catch(null) }),
-    { signal },
-  );
-  return answer.photoCopyLive === true;
-}
-
 /** Me › Instagram's photo switch (MESITA-5233). */
 export async function saveUsePhoto(on: boolean): Promise<Profile> {
   const answer = await callEdge(

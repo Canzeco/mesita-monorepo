@@ -180,6 +180,6 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
 }
 
 /** A place's name as the bid screens say it. */
-export function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fallback: string): string {
+function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fallback: string): string {
   return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
 }

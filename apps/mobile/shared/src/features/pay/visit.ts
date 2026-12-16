@@ -66,9 +66,6 @@ export function needsGuest(bill: GuestBill | null): bill is GuestBill {
 
 // THE TEN-MINUTE TICKET (MESITA-5236), the web's pay-bill.ts helpers.
 
-/** Every ticket's whole life, the server's TICKET_MIN. */
-export const TICKET_MINUTES = 10;
-
 /** Still running: the clock counts and a poll can end it. */
 export function isLive(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "open" || bill.state === "sent" || bill.state === "declined" || bill.state === "accepted" || bill.state === "confirming");
@@ -84,7 +81,7 @@ export function isEnded(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "cancelled" || bill.state === "expired");
 }
 
-/** THE RED SCREEN'S REASON (MESITA-5780), the web's ticketEndedSentence: the
+/** THE RED SCREEN'S REASON (MESITA-5780), the deleted web guest app's ticketEndedSentence: the
  *  stored reason in the guest's words (VISIT_CANCEL_GUEST), English or
  *  Spanish; a read without one is derived from who ended it. */
 export function endedSentence(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine" | "cancelReason">, language: string | null | undefined): string {
@@ -168,10 +165,4 @@ export function connectionLine(bill: GuestBill | null, unanswered = false): stri
     return i18n.t("pay.code.offlineHeld");
   }
   return i18n.t("pay.code.offline");
-}
-
-export function clock(expiresAt: string, now: number): string {
-  const secs = Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000));
-  if (!Number.isFinite(secs)) return "0:00";
-  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
 }

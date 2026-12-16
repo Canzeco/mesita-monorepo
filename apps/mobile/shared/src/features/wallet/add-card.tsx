@@ -6,12 +6,12 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-// ADD CREDITS (the web's AddCreditsCardDialog, MESITA-4115): a card adds
+// ADD CREDITS (the deleted web guest app's AddCreditsCardDialog, MESITA-4115): a card adds
 // itself, so the row only explains how. Pay's Loyalty Cards and Send Gift's
-// picker end with it (MESITA-6292, the web's WalletPickers).
+// picker end with it (MESITA-6292, the deleted web guest app's WalletPickers).
 
 /** The explainer: buy at a place, or a friend's gift; Find a place opens Search. */
-export function AddCardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddCardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
   return (

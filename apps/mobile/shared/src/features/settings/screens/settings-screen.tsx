@@ -39,7 +39,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const profile = useMyProfile().data;
   const phone = profile?.phone?.trim() || null;
   // No phone: the row says how the guest signs in, Google or Email, with
-  // the address (the web's PhoneRow, MESITA-6292).
+  // the address (the deleted web guest app's PhoneRow, MESITA-6292).
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
   const premier = useQuery({ queryKey: ["premier-subscriptions"], queryFn: ({ signal }) => listPremierSubscriptions(signal) });

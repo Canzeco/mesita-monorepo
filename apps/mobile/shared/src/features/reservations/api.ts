@@ -66,7 +66,7 @@ export type Reservation = {
   cancelledAt: string | null;
 };
 
-/** A raw alternative, string or object (the web's normalizeClientAlternatives):
+/** A raw alternative, string or object (the deleted web guest app's normalizeClientAlternatives):
  *  a bare string like "7:30 PM or later" still yields a pickable time. */
 function normalizeAlternatives(raw: unknown): ReservationAlternative[] {
   if (!Array.isArray(raw)) return [];
@@ -166,7 +166,7 @@ const rowSchema = z
   );
 
 /** Which of the guest's bookings to read: "upcoming" is pending or
- *  confirmed, "past" the finished ones, "all" both (the web's apiListReservations). */
+ *  confirmed, "past" the finished ones, "all" both (the deleted web guest app's apiListReservations). */
 export type ReservationScope = "upcoming" | "past" | "all";
 
 export type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
@@ -182,7 +182,7 @@ export function listReservations(args: ListArgs = {}, signal?: AbortSignal): Pro
   }).then((answer) => answer.reservations);
 }
 
-/** One reservation by id (the web's useReservationById): the id filter
+/** One reservation by id (the deleted web guest app's useReservationById): the id filter
  *  first, then, from a function that has not learned it yet (it answers with
  *  the oldest row), the wide read, so the page never reads missing. Null when
  *  it is not on the guest's account. */
@@ -265,7 +265,7 @@ export async function cancelReservation(id: string): Promise<void> {
 }
 
 /** Accept confirmation, a place-offered time, or the in-app "confirm in
- *  app" ack — no a2 call needed (MESITA-787, the web's apiConfirmReservation).
+ *  app" ack — no a2 call needed (MESITA-787, the deleted web guest app's apiConfirmReservation).
  *  newDate/newTime pick one of `alternatives`; omitted, this is the ack. */
 export async function confirmReservation(id: string, args: { newDate?: string; newTime?: string } = {}): Promise<void> {
   try {
@@ -290,7 +290,7 @@ export async function confirmReservation(id: string, args: { newDate?: string; n
 /** consumer-reservation-confirm's answer to a repeat pick of the time
  *  already confirmed (supabase/.../reservations/reservation-answer.ts
  *  ALREADY_CONFIRMED_CODE; change them together). */
-export const ALREADY_CONFIRMED_CODE = "already_confirmed";
+const ALREADY_CONFIRMED_CODE = "already_confirmed";
 
 /** Accept or decline the change the place asked for (MESITA-4073, the
  *  web's apiAnswerReservationChange). A decline keeps the original table

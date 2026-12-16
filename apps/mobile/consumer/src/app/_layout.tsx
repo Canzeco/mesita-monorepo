@@ -63,7 +63,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   pay: { headerShown: false },
   tickets: { headerShown: false },
   // The step wizard draws its own header (back, the place, the step
-  // progress) — the web's ReserveStepNav, not a plain title bar.
+  // progress) — the deleted web guest app's ReserveStepNav, not a plain title bar.
   reserve: { headerShown: false },
   reservations: { headerShown: false },
   social: { headerShown: false },

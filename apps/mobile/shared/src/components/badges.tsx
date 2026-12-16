@@ -17,7 +17,7 @@ const TONE = {
 } as const;
 
 /** The Monitor's pill (web-business VoucherBadge.tsx): h20, a filled icon, a word. */
-export function Badge({ icon, label, bg, ink }: { icon: IconName; label: string; bg: string; ink: string }) {
+function Badge({ icon, label, bg, ink }: { icon: IconName; label: string; bg: string; ink: string }) {
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       <Icon name={icon} size={12} color={ink} fill />

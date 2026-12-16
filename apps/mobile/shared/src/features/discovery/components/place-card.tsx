@@ -57,9 +57,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
-  // A LIVE TABLE SAYS ITS STATUS (MESITA-4453, the web's PlaceBannerRow
-  // `reserveLabel`): the red half names it, and shows even if the place
-  // stopped taking reservations since.
+  // A LIVE TABLE SAYS ITS STATUS (MESITA-4453): the red half names it, and
+  // shows even if the place stopped taking reservations since.
   const holding = google ? null : table;
   const reservable = !google && (place.reservable === true || holding !== null);
   const placeholder = placeholderOf(place);
@@ -73,7 +72,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   // calendar check on Reserve, the percent badge on Discounts, even sharing
   // the row. It reverses MESITA-5539's words-only pair; the words shrink
   // before they clip. The green word is `place.cardOffer` (MESITA-6547).
-  // An ad slot opened is a tap (MESITA-4460, the web's openCard); once per launch.
+  // An ad slot opened is a tap (MESITA-4460, the deleted web guest app's openCard); once per launch.
   const open = () => {
     if (ad) notePremierAd(place.id, "tap");
     (google ? onGenerate : onOpen)?.();
@@ -255,7 +254,7 @@ function prepayButton(name: string, prepay: { words: string; word: string; pct: 
 
 type ButtonProps = { icon: IconName; label: string; spoken: string; onPress: () => void; on?: boolean };
 
-/** The web's CardActions button on Home: white with a hairline (MESITA-4432).
+/** The deleted web guest app's CardActions button on Home: white with a hairline (MESITA-4432).
  *  `on`: Saved, black with white words (the web's, MESITA-5310). */
 function CardButton({ icon, label, spoken, onPress, on = false }: ButtonProps) {
   return (
@@ -319,7 +318,7 @@ const styles = StyleSheet.create({
   onPrepay: { color: colors.onPrepay },
   black: { backgroundColor: colors.ink },
   tight: { gap: 2 },
-  // 3 in, the web's BANNER_CELL, so the mark and "Descuentos" share the half.
+  // 3 in, the deleted web guest app's BANNER_CELL, so the mark and "Descuentos" share the half.
   snug: { paddingHorizontal: 3 },
   info: {
     flex: 1,
@@ -360,7 +359,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: STEP,
     borderRadius: radius.lg,
-    // Light grey, no hairline (MESITA-5259, the web's CardActions).
+    // Light grey, no hairline (MESITA-5259, the deleted web guest app's CardActions).
     backgroundColor: colors.cardButton,
   },
   buttonOn: { backgroundColor: colors.ink },

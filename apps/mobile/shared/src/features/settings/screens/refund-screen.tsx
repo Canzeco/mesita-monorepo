@@ -20,7 +20,7 @@ const WORDS: BankWords = { closed: "tickets.refund.bankClosed", add: "tickets.re
 
 /** THE REFUND TICKET (MESITA-7131): the one ticket design, and under it the
  *  bank account Mesita pays, from the first day until the money leaves. */
-export function RefundView({ refund, account, onCard, onWrite, onReturn, onBack }: {
+function RefundView({ refund, account, onCard, onWrite, onReturn, onBack }: {
   refund: Refund;
   /** Undefined until read, or when it could not be. */
   account: BankAccount | undefined;

@@ -39,7 +39,7 @@ const STORE: { page: string; web: string } =
 
 /** The store's page, else its https twin; a phone that opens neither says
  *  so (openExternal's alert) and stays on this screen. */
-export function openStore(): Promise<void> {
+function openStore(): Promise<void> {
   return Linking.openURL(STORE.page).then(
     () => undefined,
     () => openExternal(STORE.web).then(() => undefined),

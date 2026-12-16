@@ -64,7 +64,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
   const press = (route: { key: string; name: string }, isFocused: boolean) => {
     const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (event.defaultPrevented) return;
-    // HOME ALWAYS OPENS ON NEARBY (Pato, MESITA-6251, the web's homePath):
+    // HOME ALWAYS OPENS ON NEARBY (Pato, MESITA-6251, the deleted web guest app's homePath):
     // from another tab, or from Home's Popular or Social. A tap on Home
     // while on Nearby does nothing.
     const home = route.name === CHROME.home.route;

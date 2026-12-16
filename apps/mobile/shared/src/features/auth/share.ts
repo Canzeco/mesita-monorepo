@@ -6,7 +6,7 @@ import { plain } from "@/lib/storage";
 
 import { getSession } from "./store";
 
-// WHO SHARED A LINK (MESITA-5060, the web's lib/share-code.ts; native since
+// WHO SHARED A LINK (MESITA-5060, the deleted web guest app's lib/share-code.ts; native since
 // MESITA-6289). Every place link a guest shares carries their code, `?s=`.
 // A friend who opens one in the app:
 //
@@ -27,12 +27,12 @@ export type ShareClaim = { code: string; place: string | null; opened_at: string
 
 const claimSchema = z.object({ code: z.string(), place: z.string().nullable(), opened_at: z.string() });
 
-export function isShareCode(v: unknown): v is string {
+function isShareCode(v: unknown): v is string {
   return typeof v === "string" && /^[a-z0-9]{8}$/.test(v);
 }
 
 /** The place a link names, from a /place/<id or slug> path. Pure. */
-export function placeRefOf(pathname: string): string | null {
+function placeRefOf(pathname: string): string | null {
   const m = /^\/place\/([^/?#]+)/.exec(pathname);
   if (!m) return null;
   let ref = m[1];

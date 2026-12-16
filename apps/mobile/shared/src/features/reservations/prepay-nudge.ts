@@ -14,7 +14,7 @@ export type PrepayNudge = { pct: number; beforeTable: boolean };
 /** The Offers tile's best voucher (MESITA-6384): its bonus and its wait.
  *  One difference from the tile: when every voucher is Sold out the tile
  *  still shows the best on sale, but the guest can't buy it, so no block. */
-export function bestPrepay(money: Money | null | undefined): { pct: number; waitSec: number } | null {
+function bestPrepay(money: Money | null | undefined): { pct: number; waitSec: number } | null {
   if (!money) return null;
   const slide = rowOfferSlides(money)[0];
   // The slide names its voucher as a string; `sell` carries the typed key.

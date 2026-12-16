@@ -367,7 +367,7 @@ function EndedBid({ bid, rules, onAgain }: { bid: Bid; rules: BidRules; onAgain:
 }
 
 /** Label and value rows in one white card. */
-export function Lines({ rows }: { rows: { label: string; value: string }[] }) {
+function Lines({ rows }: { rows: { label: string; value: string }[] }) {
   return (
     <View style={styles.card}>
       {rows.map((row, i) => (

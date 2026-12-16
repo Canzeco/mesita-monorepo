@@ -16,7 +16,7 @@ const listeners = new Set<() => void>();
 
 /** Reads the account's providers from the session on this device again
  *  (after a link). */
-export function rereadProviders(): void {
+function rereadProviders(): void {
   void supabase.auth.getSession().then(({ data }) => {
     const user = data.session?.user;
     const listed: unknown = user?.app_metadata?.providers;

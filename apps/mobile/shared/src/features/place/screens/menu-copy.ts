@@ -11,7 +11,7 @@ type Nutrition = {
 };
 
 /** The word under a menu's name. */
-export function menuKindLabel(kind: MenuKind): string {
+function menuKindLabel(kind: MenuKind): string {
   if (kind === "image") return "Image";
   if (kind === "pdf") return "PDF";
   return "Google Drive";

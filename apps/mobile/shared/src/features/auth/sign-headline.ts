@@ -10,14 +10,14 @@ import { readGiftPreview, readPayPlaceName } from "./api";
 import { useSession } from "./store";
 import { peekTarget } from "./target";
 
-// THE SIGN-IN HEADLINE FOLLOWS THE LINK (the web's SignPanel, MESITA-3526
+// THE SIGN-IN HEADLINE FOLLOWS THE LINK (the deleted web guest app's SignPanel, MESITA-3526
 // and MESITA-4229; native since MESITA-6289). A guest who came from a
 // table's Pay QR reads "Pay at <place>"; from a friend's gift link, "Credit
 // from a friend" and what it holds. Any failed or slow read keeps the plain
 // headline: sign-in never waits on it.
 
 /** What the link kept for after sign-in asks about. Pure. */
-export function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay"; placeId: string } | null {
+function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay"; placeId: string } | null {
   if (!path) return null;
   const gift = /^\/pay\/gift\/([^/?#]+)/.exec(path);
   if (gift) {

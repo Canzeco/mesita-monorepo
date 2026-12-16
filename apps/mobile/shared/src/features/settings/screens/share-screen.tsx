@@ -21,7 +21,7 @@ export function ShareScreen() {
   const messages = () => void openExternal(`sms:?&body=${encodeURIComponent(BODY)}`);
   // Instagram cannot be prefilled from a link: the row copies the message
   // to the clipboard, then opens Instagram's inbox to paste into (the
-  // web's copyForInstagram, share-frame.tsx/SharePage.tsx).
+  // deleted web guest app's copyForInstagram, share-frame.tsx/SharePage.tsx).
   const instagram = () => {
     void Clipboard.setStringAsync(BODY)
       .then(() => setSaid("pay.send.copiedInstagram"))

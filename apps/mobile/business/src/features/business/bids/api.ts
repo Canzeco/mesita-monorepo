@@ -10,7 +10,7 @@ import { useSession } from "@/features/auth";
 import { ticketStatus, type StatusColor } from "@/generated/shared/lib/ticket-catalog";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
-// BIDS ON THE PHONE (MESITA-6544; the web's lib/business-api.ts
+// BIDS ON THE PHONE (MESITA-6544; the web's lib/api/bids.ts
 // getLiveBids, getBids, acceptBid and lib/bids.ts). Every figure is the
 // server's (business-bid-list: place_cents, give_cents, credit_cents…); the
 // phone only formats. Behind the `bids` flag: off, the list answers 404
@@ -86,7 +86,7 @@ export type PlaceBids = z.infer<typeof fullRead> & { readAt: number };
 
 /** The light read (scope "live"): the menu badge and the 5 s poll. null:
  *  Bids are off (404 not_available). */
-export async function readLiveBids(placeId: string, signal?: AbortSignal): Promise<PlaceBidsLive | null> {
+async function readLiveBids(placeId: string, signal?: AbortSignal): Promise<PlaceBidsLive | null> {
   try {
     const r = await callBusiness("business-bid-list", { place_id: placeId, scope: "live" }, liveRead, { signal });
     return { ...r, readAt: Date.now() };

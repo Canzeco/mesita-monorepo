@@ -58,7 +58,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/pay"));
   const frame = [styles.content, { paddingTop: space.md, paddingBottom: insets.bottom + space.sm }];
-  // A purchase still confirming (the web's useWallet `confirming`): said on
+  // A purchase still confirming (the deleted web guest app's useWallet `confirming`): said on
   // the page and read again until the server settles it.
   const wallet = useQuery({
     ...walletQuery(toWallet),
@@ -279,7 +279,7 @@ const TABS: { kind: PlaceTicketTab; label: string }[] = [
   { kind: "gifts", label: "Gifts" },
 ];
 
-/** THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard with a place,
+/** THIS PLACE'S TICKETS (MESITA-6292, the deleted web guest app's TicketsBoard with a place,
  *  MESITA-4279): Me › Tickets' three lists filtered to this place, Vouchers
  *  first; Bids only while the flag is on. Visits reads consumer-visits-list
  *  (newest 50, Load more for the next 50, MESITA-4595) and keeps this

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
-// Premier's one read (web-business lib/business-api.ts getPremier):
+// Premier's one read (web-business lib/api/premier.ts getPremier):
 // business-premier-get, the level guests see, the Upgrade days, the ad
 // counts, the catalog, and the owner's shop while genesis_premier_plans is on;
 // with premier_subscriptions on, the place's subscription (MESITA-6473).

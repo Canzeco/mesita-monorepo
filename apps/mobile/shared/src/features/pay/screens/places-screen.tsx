@@ -71,7 +71,7 @@ export function PlacesScreen({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
-  // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the web's PayPick
+  // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the deleted web guest app's PayPick
   // SearchHits, MESITA-4975): a typed search also asks Google, and a place
   // that is not on Mesita is listed under the Mesita ones with a "Not on
   // Mesita" mark and no button. Mesita's own hits are the server's rows
@@ -136,7 +136,7 @@ export function PlacesScreen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
-        // NOTHING TO SHOW (MESITA-6292, the web's PayPick): a search that
+        // NOTHING TO SHOW (MESITA-6292, the deleted web guest app's PayPick): a search that
         // matched nothing says so; an empty list without a point asks for
         // the location, with one says none is near.
         ListFooterComponent={
@@ -160,7 +160,7 @@ export function PlacesScreen({
   );
 }
 
-/** A PLACE NOT ON MESITA (MESITA-6293, the web's SearchHit): its name and
+/** A PLACE NOT ON MESITA (MESITA-6293, the deleted web guest app's SearchHit): its name and
  *  address, and the mark; nothing to buy or pay there. */
 function GoogleHit({ hit, edged }: { hit: Suggestion; edged: boolean }) {
   const t = useT();

@@ -1,5 +1,5 @@
-// MESITA-5383: the mobile reserve flow's plan rules, ported from the web's
-// lib/__tests__/reserve-plan.test.ts (MESITA-4393): the form never blocks
+// MESITA-5383: the mobile reserve flow's plan rules, ported from the deleted web
+// guest app's lib/__tests__/reserve-plan.test.ts (MESITA-4393): the form never blocks
 // on a lifted cap or an old Edge Function. MESITA-6289: money — the way back
 // from Mesita One's Checkout never reads an unpaid return as paid.
 import { blocked, capApplies, offerPro, planReturn, returnOutcome, type GuestPlanView } from "./reserve-plan";

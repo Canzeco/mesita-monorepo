@@ -1,6 +1,6 @@
 import { plain } from "@/lib/storage";
 
-// THE DEFAULT CARD (MESITA-5989, the web's lastCard store, guest-pay-draft.ts):
+// THE DEFAULT CARD (MESITA-5989, the deleted web guest app's lastCard store, guest-pay-draft.ts):
 // the server keeps only "pay by card"; which saved card is the default is
 // this phone's last pick. Payment methods lights that one row, and a
 // purchase pays with that same card.

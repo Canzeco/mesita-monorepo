@@ -27,12 +27,12 @@ const addressSchema = z.object({
 });
 const listSchema = z.object({ addresses: z.array(addressSchema).catch([]) });
 
-export const savedAddressKeys = {
+const savedAddressKeys = {
   list: ["saved-addresses"] as const,
   search: (term: string) => ["saved-addresses", "search", term] as const,
 };
 
-export async function listSavedAddresses(signal?: AbortSignal): Promise<SavedAddress[]> {
+async function listSavedAddresses(signal?: AbortSignal): Promise<SavedAddress[]> {
   return (await callEdge("consumer-saved-addresses-list", {}, listSchema, { signal })).addresses;
 }
 
@@ -43,7 +43,7 @@ export type AddressWrite =
 
 /** One write; the answer is the guest's whole list after it. A ninth add is
  *  an EdgeError with code `full`. */
-export async function writeSavedAddress(write: AddressWrite): Promise<SavedAddress[]> {
+async function writeSavedAddress(write: AddressWrite): Promise<SavedAddress[]> {
   return (await callEdge("consumer-saved-address-save", write, listSchema, { mutation: true })).addresses;
 }
 

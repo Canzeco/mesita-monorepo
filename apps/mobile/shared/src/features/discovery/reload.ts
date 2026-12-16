@@ -27,9 +27,9 @@ type ChipKey = string;
 export type Entry = { seed: number; seen: string[]; point: Point; madeAt: number; counted: boolean };
 
 /** A move past this makes a new seed, as on the web (`RESEED_KM`). */
-export const RESEED_KM = 0.3;
+const RESEED_KM = 0.3;
 /** Back after this long counts as a reload. */
-export const ENTRY_TTL_MS = 30 * 60 * 1000;
+const ENTRY_TTL_MS = 30 * 60 * 1000;
 
 const entries = new Map<ChipKey, Promise<Entry>>();
 const madeAt = new Map<ChipKey, number>();

@@ -50,7 +50,7 @@ function GuarantorLinkScreen({ linkKey }: { linkKey: string }) {
   return <GuarantorView link={read.data} onSign={(legalName, email) => signAsGuarantor(linkKey, { legalName, email, termsVersion: read.data.terms_version })} reread={() => void read.refetch()} debt={read.data.state === "signed" ? <GuarantorDebtCard of={{ key: linkKey }} /> : null} />;
 }
 
-export function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorLink; onSign: (legalName: string, email: string) => Promise<void>; reread: () => void; debt?: ReactNode }) {
+function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorLink; onSign: (legalName: string, email: string) => Promise<void>; reread: () => void; debt?: ReactNode }) {
   const t = useT();
   const router = useRouter();
   const [name, setName] = useState("");

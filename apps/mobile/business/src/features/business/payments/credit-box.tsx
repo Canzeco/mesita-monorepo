@@ -78,7 +78,7 @@ const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
 const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch", "needs_guarantor"]);
 
 /** Signed at an older terms version: a new one to sign. */
-export const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
+const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
 const hasSignature = (c: LoyaltyCardsContract) => !!c.signed_at && !!c.terms_version;
 
 export function CreditBox({

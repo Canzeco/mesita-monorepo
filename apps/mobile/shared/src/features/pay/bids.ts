@@ -16,7 +16,7 @@ import { BID_DEFAULT_CURRENCY, bidAmounts, bidBonusCents, bidCurrency } from "@/
 import { callEdge, EdgeError } from "@/lib/edge";
 
 /** Bid Credits' peso amounts, the fallback before the first read. */
-export const BID_AMOUNTS = bidAmounts(BID_DEFAULT_CURRENCY);
+const BID_AMOUNTS = bidAmounts(BID_DEFAULT_CURRENCY);
 
 const rulesSchema = z.object({
   amounts_cents: z.array(z.number()).catch([...BID_AMOUNTS]),

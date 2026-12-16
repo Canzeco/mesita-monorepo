@@ -6,7 +6,7 @@ import { callEdge, EdgeError } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
 
-// THE WALLET (MESITA-5428): the web's lib/api/wallet.ts for the three native
+// THE WALLET (MESITA-5428): the deleted web guest app's lib/api/wallet.ts for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
 // (/wallet/place/<id>/send) and the card picker (/wallet/send, the web's
 // /tickets/gift too). Every amount is the server's (consumer-wallet-get);
@@ -142,7 +142,7 @@ const refundSchema = z.object({
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
-  // A purchase the server is still confirming (the web's useWallet
+  // A purchase the server is still confirming (the deleted web guest app's useWallet
   // `confirming`): the screens say so and read again.
   settling: z.boolean().optional().catch(undefined),
   // MESITA-5655: the two legal lines, checked by checkoutCopyFrom.
@@ -160,11 +160,11 @@ export type WalletRead = z.infer<typeof walletSchema>;
 
 export const WALLET_KEY = ["wallet"] as const;
 
-export function readWallet(signal?: AbortSignal): Promise<WalletRead> {
+function readWallet(signal?: AbortSignal): Promise<WalletRead> {
   return callEdge("consumer-wallet-get", {}, walletSchema, { signal });
 }
 
-// WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292, the web's use-wallet.ts
+// WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292, the deleted web guest app's use-wallet.ts
 // `credits`): money held always shows; a $0 balance only when the guest
 // pinned it or the place takes Mesita Pay. Money first, then the $0 cards,
 // each part newest movement first. Pay's Loyalty Cards and Send Gift's picker.
@@ -267,7 +267,7 @@ export function refundPath(refundIds: readonly string[]): string {
   return refundIds.length === 1 ? `/tickets/refund?id=${encodeURIComponent(refundIds[0])}` : "/tickets?tab=refunds";
 }
 
-/** The web's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned
+/** The deleted web guest app's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned
  *  that holds nothing and has no history. The server checks again. */
 export function canRemoveCard(card: LoyaltyCard): boolean {
   return (
@@ -291,7 +291,7 @@ export function removeLoyaltyCard(placeId: string): Promise<void> {
 export const GIFT_PENDING = "pay.gift.pending";
 const GIFT_EMPTY = "pay.gift.emptyHere";
 
-/** The web's giftAction: hidden when sending is closed, open with something
+/** The deleted web guest app's giftAction: hidden when sending is closed, open with something
  *  spendable, else a dimmed button that says why. */
 export function giftAction(canSend: boolean, card: LoyaltyCard): null | "open" | { blocked: string } {
   if (!canSend || card.gone) return null;
@@ -347,7 +347,7 @@ export function takeBackCredit(giftId: string): Promise<{ amountCents: number; c
   ).then((r) => ({ amountCents: r.amount_cents, currency: r.currency }));
 }
 
-/** The web's GIFT_REFUSAL, the sending side. */
+/** The deleted web guest app's GIFT_REFUSAL, the sending side. */
 const GIFT_REFUSAL: Record<string, string> = catalogMap({
   not_live: "pay.giftRefusal.not_live",
   amount_required: "pay.giftRefusal.amount_required",
@@ -382,35 +382,7 @@ export function isRefusal(err: unknown): boolean {
   return err instanceof EdgeError && err.kind === "refusal";
 }
 
-// ── A card's history (the web's ENTRY_LABEL) ─────────────────────────────────
-
-// The names that stay English (product and status words, Genesis L2) and the
-// ones that explain, from the catalog in the guest's language (MESITA-5954).
-const ENTRY_WORD: Record<string, string> = {
-  voucher: "Voucher",
-  spend: "Paid",
-  gift_back: "Taken back",
-};
-
-const ENTRY_KEY: Record<string, string> = {
-  prepay: "tickets.entry.prepay",
-  bonus: "tickets.entry.bonus",
-  // A retired cashback row (MESITA-5145) reads as the bonus it was (MESITA-6823).
-  cashback: "tickets.entry.bonus",
-  story: "tickets.entry.story",
-  reversal: "tickets.entry.refund",
-  refund: "tickets.entry.refund",
-  gift_out: "tickets.entry.giftOut",
-  gift_in: "tickets.entry.giftIn",
-};
-
-export function entryLabel(e: WalletEntry): string {
-  if (e.kind === "reversal") {
-    return i18n.t(e.purchase_id ? "tickets.entry.purchaseRefunded" : e.payment_id ? "tickets.credit.takenBack" : "tickets.entry.refund");
-  }
-  const key = ENTRY_KEY[e.kind];
-  return key ? i18n.t(key) : (ENTRY_WORD[e.kind] ?? e.kind);
-}
+// ── A card's history ─────────────────────────────────────────────────────────
 
 /** A credit line's key in a /tickets/credit link: its ledger id, else (an older
  *  server) its kind and millisecond. */
@@ -419,7 +391,7 @@ export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
 }
 
 /** The rows with a page of their own: a bill's receipt, a credit movement's
- *  ticket (the web's entryHref). */
+ *  ticket (the deleted web guest app's entryHref). */
 export function entryPath(placeId: string, e: WalletEntry): string | null {
   if (e.kind === "spend") return e.payment_id ? `/tickets/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
   if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/tickets/gift?id=${encodeURIComponent(e.gift_id)}`;
@@ -466,7 +438,7 @@ export function entryDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
 }
 
-// ── A place's visits (MESITA-6292, the web's TicketsBoard on the card) ───────
+// ── A place's visits (MESITA-6292, the deleted web guest app's TicketsBoard on the card) ───────
 
 const visitSchema = z.object({
   tab_id: z.string(),

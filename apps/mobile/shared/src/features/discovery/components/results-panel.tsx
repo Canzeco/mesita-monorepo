@@ -75,7 +75,7 @@ export function ResultsPanel(props: Props) {
   );
 }
 
-/** The web's locationTypeLabel. */
+/** The deleted web guest app's locationTypeLabel. */
 function locationTypeLabel(type: string | null): string {
   switch (type) {
     case "locality":
@@ -97,7 +97,7 @@ function locationTypeLabel(type: string | null): string {
   }
 }
 
-/** One result: the web's PlaceActionRow. A place has Open or Generate on its right. */
+/** One result: the deleted web guest app's PlaceActionRow. A place has Open or Generate on its right. */
 function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolean; onPick: () => void; onAction: () => void }) {
   const t = useT();
   const spoken = `${row.mainText}${row.secondaryText ? `, ${row.secondaryText}` : ""}`;

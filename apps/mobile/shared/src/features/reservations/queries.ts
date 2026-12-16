@@ -8,7 +8,7 @@ import { getPlan, getReservation, listReservations, type Reservation, type Reser
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
 
-// THE READS (the web's MeLists useReservations, useLiveReservations and
+// THE READS (the deleted web guest app's MeLists useReservations, useLiveReservations and
 // useReservationById). Every key starts with "reservations", so the live
 // listener (live.ts) and a write's invalidate reach all of them at once.
 
@@ -17,7 +17,7 @@ export const RESERVATIONS_PAGE = 100;
 
 /** While the place has not answered, how often a screen reads again when no
  *  live channel is open (MESITA-3619). */
-export const BOOKING_POLL_MS = 10_000;
+const BOOKING_POLL_MS = 10_000;
 
 export const reservationKeys = {
   all: ["reservations"] as const,

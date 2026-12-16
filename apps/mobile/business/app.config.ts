@@ -1,7 +1,7 @@
 import { appConfig } from "../shared/app-config.js";
 
 // Mesita Business, a place's app (docs/mobile-app/two-apps.md). What is its
-// own; the rest of its Expo config is shared with Mesita (shared/app-config.ts).
+// own; the rest of its Expo config is shared with Mesita (shared/app-config.js).
 export default appConfig({
   app: "business",
   slug: "mesita-business",

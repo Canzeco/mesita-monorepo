@@ -63,7 +63,7 @@ function isVoucherKey(value: string): value is VoucherKey {
   return value in NAME;
 }
 
-/** The header's credits line (the web's creditHere, MESITA-5113): ready now,
+/** The header's credits line (the deleted web guest app's creditHere, MESITA-5113): ready now,
  *  and the pending part after a dot, never a clock the server did not send. */
 function creditParts(box: PlaceMoney | undefined): { ready: string; pending: string | null } | null {
   const balance = box?.balance;

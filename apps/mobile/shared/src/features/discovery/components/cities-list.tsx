@@ -19,7 +19,7 @@ function km(a: Point, b: Point): number {
 /** The countries with the guest's own first (MESITA-6940: "your country
  *  first"): the country holding the city nearest where Home looks from
  *  leads, the rest keep their order. No point: the list's order, Mexico first. */
-export function orderedCountries(from: Point | null): Country[] {
+function orderedCountries(from: Point | null): Country[] {
   if (!from) return COUNTRIES;
   let lead = 0;
   let best = Infinity;

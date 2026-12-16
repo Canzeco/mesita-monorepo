@@ -6,7 +6,7 @@ import { colors } from "@/theme";
 
 import { Icon } from "./icon";
 
-/** The web's InstagramStatusMark. A circle the Instagram badge's size
+/** The deleted web guest app's InstagramStatusMark. A circle the Instagram badge's size
  *  (MESITA-5306): a black ✓ verified on Mesita, a grey ? not (MESITA-5341:
  *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. Social's
  *  feed rows show no mark; it lives where the handle is the subject. */

@@ -35,7 +35,7 @@ function onHost(url: string, domains: readonly string[]): boolean {
 }
 
 /** Where a photo came from, in words; what nothing proves says so. */
-export function sourceLabel(place: ProfilePlace, url: string): string {
+function sourceLabel(place: ProfilePlace, url: string): string {
   const source = place.photo_source?.[url];
   if (source === "google") return "Google";
   if (source === "instagram") return "Instagram";

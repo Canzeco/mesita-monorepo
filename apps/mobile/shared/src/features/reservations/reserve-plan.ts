@@ -1,4 +1,4 @@
-// The reserve flow's plan rules (MESITA-5383, porting the web's
+// The reserve flow's plan rules (MESITA-5383, porting the deleted web guest app's
 // lib/reserve-plan.ts + lib/plan-perks.ts + lib/reset-day.ts, MESITA-4393):
 // how many reservations are left this month and when the cap blocks. Pure,
 // so the gate is tested without the screen (reserve-plan.test.ts). Mesita
@@ -30,7 +30,7 @@ export type GuestPlanView = {
 };
 
 /** Both flags arrived (the EF that sends them is deployed). */
-export function flagsPresent(view: GuestPlanView | null): boolean {
+function flagsPresent(view: GuestPlanView | null): boolean {
   return (
     !!view &&
     typeof view.cap_lifted === "boolean" &&
@@ -90,7 +90,7 @@ export type ReturnOutcome =
   /** Back with the marker but Mesita One no longer helps: the form. */
   | { kind: "form" };
 
-/** The reserve flow's way back from Checkout (the web's returnOutcome). */
+/** The reserve flow's way back from Checkout (the deleted web guest app's returnOutcome). */
 export function returnOutcome(args: {
   hasProMarker: boolean;
   sessionId: string | null;
@@ -109,7 +109,7 @@ export function returnOutcome(args: {
   return offerPro(args.view) ? { kind: "offer" } : { kind: "form" };
 }
 
-/** Me › Plan after a read (the web's PlanModal): the notice or error to
+/** Me › Plan after a read (the deleted web guest app's PlanModal): the notice or error to
  *  show, as catalog keys, and whether Checkout's id is done with (paid or
  *  failed) so the address drops it. Pending keeps it, to ask again. */
 export function planReturn(view: GuestPlanView, sessionId: string | null): {

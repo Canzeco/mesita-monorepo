@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { pressedStyle, space } from "@/theme";
 
-// THE AMOUNT KEYPAD (the web's AmountKeypad, MESITA-4333): twelve keys, no
+// THE AMOUNT KEYPAD (the deleted web guest app's AmountKeypad, MESITA-4333): twelve keys, no
 // phone keyboard. `pressKey` is the web's lib/pay-keypad rule: digits after
 // a dot stop at two, a leading zero gives way, the whole stops at 7 digits.
 

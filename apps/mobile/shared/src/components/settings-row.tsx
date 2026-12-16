@@ -6,8 +6,8 @@ import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 /** A labelled group, the web Settings panel: a white box, bordered (not
- *  shadowed, the web's PANEL_CLASS), its heading inside, rows split by a
- *  hairline (the web's RowDivider). */
+ *  shadowed, the deleted web guest app's PANEL_CLASS), its heading inside, rows split by a
+ *  hairline (the deleted web guest app's RowDivider). */
 export function SettingsGroup({ title, children }: { title?: string; children: ReactNode }) {
   const rows = Children.toArray(children).filter(Boolean);
   return (
@@ -25,7 +25,7 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
 
 /** One Settings row: icon chip, label, optional line under it, a chevron
  *  when it opens something here, an outbound arrow when it leaves the app
- *  (the web's SettingsLinkRow, MESITA-3793: never a chevron for that). */
+ *  (the deleted web guest app's SettingsLinkRow, MESITA-3793: never a chevron for that). */
 export function SettingsRow({
   icon,
   mark,
@@ -37,7 +37,7 @@ export function SettingsRow({
 }: {
   icon: IconName;
   /** A brand mark in the chip instead of `icon` (Share's channel rows,
-   *  the web's CHANNEL_MARKS): only the mark carries colour. */
+   *  the deleted web guest app's CHANNEL_MARKS): only the mark carries colour. */
   mark?: ReactNode;
   label: string;
   sub?: string;

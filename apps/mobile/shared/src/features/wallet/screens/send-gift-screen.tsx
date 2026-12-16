@@ -57,7 +57,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The server's "insufficient" refusal also offers Buy Credits (MESITA-6292,
-  // the web's SendCredit `short`): the balance moved since the read.
+  // the deleted web guest app's SendCredit `short`): the balance moved since the read.
   const [short, setShort] = useState(false);
   const [packed, setPacked] = useState<Packed | null>(null);
   const card = live ?? packed?.card ?? null;
