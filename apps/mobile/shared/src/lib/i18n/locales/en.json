@@ -201,6 +201,7 @@
     "row": {
       "sendGift": "Send a gift from {{place}}",
       "askSupport": "Ask Mesita support to use it.",
+      "locked": "{{amount}} locked",
       "pending": "{{amount}} pending"
     },
     "tile": {
@@ -230,6 +231,9 @@
       "label": "Credits, {{place}}, {{amount}} available",
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
+      "locked": "Locked",
+      "lockedLabel": "Locked credits, {{place}}, {{amount}}",
+      "lockedLine": "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita.",
       "removeBody": "You can add it again any time.",
       "removeTitle": "Remove {{place}} from Wallet?",
       "held": "Some credit is held by an open payment. It returns when that payment finishes or expires.",
@@ -596,6 +600,8 @@
     "premierTakeOver": "The Premier a guest paid for here ended; the place is Standard now. Subscribe to keep it Premier.",
     "premierRenews": "Your Premier {{tier}} renews on {{date}} for {{amount}}.",
     "premierRenewsSoon": "Your Premier {{tier}} renews in seven days.",
+    "creditLocked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
+    "commerceEnded": "Your Commerce account ended. Nothing sells on it anymore.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",
     "bidExpired": "No place accepted your bid. Nothing was charged."
@@ -1045,7 +1051,9 @@
       "askTitle": "Delete your account?",
       "askBody": "You hold {{amount}} in credits. This cannot be undone.",
       "body": "This is the credit still on your account. Deleting the account does not pay it out.",
-      "failedTitle": "Your account wasn't deleted"
+      "failedTitle": "Your account wasn't deleted",
+      "unpaidTitle": "Mesita still has to pay you",
+      "unpaidBody": "{{amount}} of your credit is locked. If you delete your account, you can't add the bank account it is paid to."
     },
     "share": {
       "message": "Stop asking me where to eat. Use this. 🙄",

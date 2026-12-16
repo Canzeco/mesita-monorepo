@@ -121,8 +121,8 @@ export async function signOut(): Promise<void> {
   await leaveWithPush(null);
 }
 
-export async function deleteAccount(): Promise<void> {
-  await deleteMyAccount();
+export async function deleteAccount(confirmed = false): Promise<void> {
+  await deleteMyAccount(confirmed);
   await signOut();
 }
 

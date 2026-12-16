@@ -133,9 +133,9 @@ select is(pg_temp.code(pg_temp.terminate(44000)), 'purchase_in_flight', 'a payme
 update public.wallet_purchases set status = 'failed' where id = pg_temp.id('4c7124');
 
 insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, quote, staff_key_hash, expires_at, bill_cents, tender, credit_cents, cash_cents, card_cents)
-values (pg_temp.id('5c7124'), pg_temp.beto(), pg_temp.p1(), false, 'MXN', 'accepted', '{}'::jsonb, repeat('d', 64), now() + interval '5 minutes', 10000, 'cash', 0, 10000, 0);
+values (pg_temp.id('5c7124'), pg_temp.beto(), pg_temp.p1(), false, 'mxn', 'accepted', '{}'::jsonb, repeat('d', 64), now() + interval '5 minutes', 10000, 'cash', 0, 10000, 0);
 select is(pg_temp.code(pg_temp.terminate(44000)), 'bill_in_flight', 'a guest is paying a bill');
-update public.pay_bills set status = 'cancelled', end_reason = 'cancelled' where id = pg_temp.id('5c7124');
+update public.pay_bills set status = 'cancelled', ended_by = 'waiter' where id = pg_temp.id('5c7124');
 
 insert into public.wallet_bids (id, consumer_id, request_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, card_pm_id)
 select pg_temp.id(x), pg_temp.beto(), gen_random_uuid(), false, 'mxn', 20000, 5000, 2000, 50, now() + interval '1 hour', 'pm_7124'
