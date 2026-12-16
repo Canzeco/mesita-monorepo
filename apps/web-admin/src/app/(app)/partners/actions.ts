@@ -7,17 +7,31 @@
 import { efInvoke } from "@/lib/supabase-ef";
 
 export type PartnerCodeStatus = "active" | "expired" | "deactivated";
-export type PartnerStripeStatus = "none" | "onboarding" | "ready";
 export type PartnerPurchaseKind = "place_create" | "premier";
-export type PartnerCommissionStatus = "pending" | "transferred" | "reversed" | "owed_back" | "void";
+/** Where a commission stands (_shared/partners/commission-ledger.ts). */
+export type PartnerCommissionState = "clearing" | "needs_bank" | "ready" | "on_its_way" | "paid" | "on_hold" | "problem" | "void";
 
-/** One currency's figures, in whole cents of `currency`. */
+/** One currency's figures, in whole cents of `currency`. commission_cents:
+ *  what the partner keeps, paid or not. */
 export type CurrencyTotals = {
   currency: string;
   purchases: number;
   paid_cents: number;
   commission_cents: number;
-  transferred_cents: number;
+};
+
+/** One currency of a partner's commissions by where they stand, in cents:
+ *  the server's sums. */
+export type PartnerMoney = {
+  currency: string;
+  clearing_cents: number;
+  on_hold_cents: number;
+  needs_bank_cents: number;
+  ready_cents: number;
+  problem_cents: number;
+  on_its_way_cents: number;
+  paid_cents: number;
+  owed_back_cents: number;
 };
 
 export type AdminPartnerCode = {
@@ -40,20 +54,23 @@ export type AdminPartnerCommission = {
   amount_paid_cents: number;
   commission_cents: number;
   currency: string;
-  status: PartnerCommissionStatus;
-  transferred_at: string | null;
+  state: PartnerCommissionState;
+  paid_at: string | null;
 };
 
 export type AdminPartner = {
   id: string;
   consumer_id: string | null;
   name: string;
-  stripe_status: PartnerStripeStatus;
+  /** Stripe can pay their bank account now. */
+  bank_ready: boolean;
   deactivated_at: string | null;
   created_at: string;
   codes: AdminPartnerCode[];
   purchases: number;
   totals: CurrencyTotals[];
+  /** Absent from a server older than MESITA-7132. */
+  money?: PartnerMoney[];
   /** Absent from a server older than MESITA-5755. */
   commissions?: AdminPartnerCommission[];
 };

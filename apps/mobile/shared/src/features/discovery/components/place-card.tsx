@@ -184,8 +184,10 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {map && (prepay || reservable) ? (
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
+              {/* BLACK ON THE MAP (Pato, MESITA-7136), as on mesita.ai's map cards: red and
+                  green stay Home's and the place page's. */}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding, true) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
           ) : null}
           {likes ? <LikesBar likes={likes} /> : null}
@@ -222,12 +224,12 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 }
 
 /** The calendar check and the word, or a live table's status (MESITA-6749). */
-function reserveButton(name: string, onPress: () => void, table: CardTable | null = null) {
+function reserveButton(name: string, onPress: () => void, table: CardTable | null = null, black = false) {
   const spoken = table
     ? i18n.t("place.spoken.tableAt", { label: table.label, place: name, when: table.when })
     : i18n.t("place.spoken.reserveAt", { place: name });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, styles.flex, styles.snug]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, black && styles.black, styles.flex, styles.snug]}>
       <Icon strokeWidth={2} name="calendar-check" size={14} color={colors.onInk} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.shrink]}>
         {table ? table.label : "Reserve"}
@@ -240,11 +242,11 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
  *  "Descuentos" with its mark shares half the row: 3 in at the sides, and the
  *  word shrinks before it clips on a narrower phone or with larger system
  *  type (MESITA-6547). */
-function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void) {
+function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, black = false) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, styles.snug]}>
-      <Icon strokeWidth={2} name="badge-percent" size={14} color={colors.onPrepay} />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.onPrepay, styles.shrink]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, black ? styles.black : styles.prepay, styles.tight, styles.flex, styles.snug]}>
+      <Icon strokeWidth={2} name="badge-percent" size={14} color={black ? colors.onInk : colors.onPrepay} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, !black && styles.onPrepay, styles.shrink]}>
         {prepay.word}
       </Text>
     </Pressable>
@@ -315,6 +317,7 @@ const styles = StyleSheet.create({
   // Reserve's box (styles.reserve), black (MESITA-5144).
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
+  black: { backgroundColor: colors.ink },
   tight: { gap: 2 },
   // 3 in, the web's BANNER_CELL, so the mark and "Descuentos" share the half.
   snug: { paddingHorizontal: 3 },

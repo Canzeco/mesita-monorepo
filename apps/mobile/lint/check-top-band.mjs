@@ -20,17 +20,17 @@ export const OWN_TOP_BAND = {
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
-  // The signed-out Create tab: the web's Create page is its own top (MESITA-6827).
   // A task's small header (MESITA-6786).
-  "(tabs)/pay/code.tsx": "components/task-header.tsx",
+  "pay/places.tsx": "components/task-header.tsx",
+  "pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
-  "(tabs)/me/tickets.tsx": "components/task-header.tsx",
+  "tickets/index.tsx": "components/task-header.tsx",
   "wallet/place/[id]/index.tsx": "components/task-header.tsx",
   "place/[id]/offers.tsx": "components/task-header.tsx",
-  "(tabs)/me/credit.tsx": "components/task-header.tsx",
-  "(tabs)/me/visit.tsx": "components/task-header.tsx",
-  "(tabs)/me/gift.tsx": "components/task-header.tsx",
-  "(tabs)/me/bid.tsx": "components/task-header.tsx",
+  "tickets/credit.tsx": "components/task-header.tsx",
+  "tickets/visit.tsx": "components/task-header.tsx",
+  "tickets/gift.tsx": "components/task-header.tsx",
+  "tickets/bid.tsx": "components/task-header.tsx",
   // Me keeps the stack header for a member; before that it is Sign.
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",

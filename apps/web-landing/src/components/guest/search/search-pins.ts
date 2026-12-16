@@ -2,30 +2,27 @@
 // web's search-pins.ts, f89818baa^; MESITA-6438). THE LAW (Pato, MESITA-2158,
 // MESITA-2925):
 //
-//   premier  amber  Mesita Premier — a paid tier, `boost_tier` 1 or 2
-//   mesita   black  our own place that is not Premier
+//   red    a place that is Premier (`boost_tier` 1 or 2) or sells credits
+//   black  every other place of ours
 //
-// FOUR COLOURS ON THE MAP AND NO MORE: amber is Premier, blue is the
-// visitor's own location, purple is the held pin, black is everything else.
-// The SERVER states `boost_tier` on every place; an older payload without it
-// stays black. Hexes live in lib/map-defaults.ts.
+// THREE COLOURS ON THE MAP AND NO MORE (Pato, MESITA-7136): red, black, and
+// blue for the visitor's own location. The held pin keeps its colour and
+// grows. Hexes live in lib/map-defaults.ts.
 //
 // The web has no typed Google search (MESITA-6438: the bar filters the loaded
 // places by name), so the old prediction and overlay-pin helpers are gone.
 
-import { isPremierPlace } from "@mesita/place-profile";
+import { isPremierPlace, type OfferInput } from "@mesita/place-profile";
 import {
-  MAP_PIN_STROKE_COLOR,
-  MAP_PIN_STROKE_WEIGHT,
   MAP_PLACE_PIN_COLOR,
-  MAP_PREMIER_PIN_COLOR,
-  MAP_SELECTED_PIN_COLOR,
-  MAP_SELECTED_PIN_STROKE_COLOR,
-  MAP_SELECTED_PIN_STROKE_WEIGHT,
+  MAP_PLACE_PIN_RADIUS,
+  MAP_RED_PIN_COLOR,
+  MAP_SELECTED_PIN_RADIUS,
 } from "@/lib/map-defaults";
+import type { Place } from "@/lib/api/places";
+import { cardOfferBoxes } from "../home/offer-button";
 
-/** Only `premier` (a paid tier, MESITA-2925) draws amber. */
-export type PinTone = "premier" | "mesita";
+export type PinTone = "red" | "black";
 
 /** ONLY MESITA PLACES ON THE MAP (Pato, MESITA-2941): the Area pool may
  *  still carry a Google-only stub (`g:` id); the phone drops it, and so do we. */
@@ -39,33 +36,24 @@ export function catalogPlaceOnMesita(place: {
 }
 
 const TONE_COLORS: Record<PinTone, string> = {
-  premier: MAP_PREMIER_PIN_COLOR,
-  mesita: MAP_PLACE_PIN_COLOR,
+  red: MAP_RED_PIN_COLOR,
+  black: MAP_PLACE_PIN_COLOR,
 };
 
 export function pinToneColor(tone: PinTone): string {
   return TONE_COLORS[tone];
 }
 
-/** Holding a pin (the tap, MESITA-2488) changes the colour to purple. */
-export function pinFillColor(tone: PinTone, held = false): string {
-  return held ? MAP_SELECTED_PIN_COLOR : pinToneColor(tone);
-}
-
-export function pinStrokeColor(held: boolean): string {
-  return held ? MAP_SELECTED_PIN_STROKE_COLOR : MAP_PIN_STROKE_COLOR;
-}
-
-/** One ring weight for every pin, held or not (MESITA-3998). */
-export function pinStrokeWeight(held: boolean): number {
-  return held ? MAP_SELECTED_PIN_STROKE_WEIGHT : MAP_PIN_STROKE_WEIGHT;
+/** Holding a pin (the tap, MESITA-2488) grows it; the colour stays. */
+export function pinRadius(held: boolean): number {
+  return held ? MAP_SELECTED_PIN_RADIUS : MAP_PLACE_PIN_RADIUS;
 }
 
 type PinGesture = "select" | "fly" | "open";
 
 /**
- * THREE TAPS ON A PIN (Pato, MESITA-2488): the first selects (the pin turns
- * purple), the second flies the camera there (an animated pan that sets the
+ * THREE TAPS ON A PIN (Pato, MESITA-2488): the first selects (the pin
+ * grows), the second flies the camera there (an animated pan that sets the
  * place under the sight, zoom untouched), the third opens it. A second tap
  * that finds the place already under the sight opens at once. Counted taps,
  * never a timed dblclick.
@@ -80,7 +68,15 @@ export function pinGesture(
   return "fly";
 }
 
-/** A catalog row's tone: Premier amber, every other Mesita place black. */
-export function placePinTone(place: { boost_tier?: number | null }): PinTone {
-  return isPremierPlace(place) ? "premier" : "mesita";
+/** A catalog row's tone: red for Premier or credits on sale (the card's
+ *  Discounts rule), black for every other Mesita place. */
+export function placePinTone(
+  place: Pick<Place, "boost_tier" | "offers" | "vouchers_on_sale">,
+): PinTone {
+  const offers = place.offers
+    ? { ...place.offers, vouchers_on_sale: place.vouchers_on_sale }
+    : null;
+  return isPremierPlace(place) || cardOfferBoxes(offers as OfferInput | null).length > 0
+    ? "red"
+    : "black";
 }

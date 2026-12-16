@@ -8,7 +8,7 @@ The second part of [For the accountant](for-the-accountant.md) (MESITA-6701), se
 - **The restaurant pays Mesita** the whole amount, plus Stripe's fee. Paying late costs more, and collection charges can be added. No number is set.
 - **Mesita pays the guests** what it received, after the restaurant has paid and only to guests who added a bank account. Example: guests hold MX$3,000 of credit at a restaurant that terminates. The restaurant pays Mesita MX$3,000 plus Stripe's fee. Mesita pays each guest their share of the MX$3,000.
 - **Currency.** The restaurant pays in pesos, Mesita's Stripe account holds US dollars, and guests are paid in pesos.
-- **Commissions** to people who refer a place would be paid by Stripe Global Payouts, not by Connect transfer. A referral code points to the person, so the person can change bank. Staff press Pay by hand. A commission waits until the person adds a bank account.
+- **Commissions** to people who refer a place are paid by Stripe Global Payouts, never by Connect transfer ([The commission](../referrals/commission.md)). A referral code points to the person, so the person can change bank. Staff press Pay by hand. A commission waits until bank payouts open and the person adds a bank account.
 
 ## The questions
 

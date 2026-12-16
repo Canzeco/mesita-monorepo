@@ -25,7 +25,7 @@
 // out once whoever offers it), three tries at most.
 //
 // The push's data is { kind: "bid_ended", bid_id }: never an amount. On the
-// phone, tappedPushPath opens the bid's ticket (/me/bid?id=<bid>).
+// phone, tappedPushPath opens the bid's ticket (/tickets/bid?id=<bid>).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
