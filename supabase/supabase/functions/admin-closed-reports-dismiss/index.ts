@@ -10,8 +10,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { dismissClosedReports } from "../_shared/places/closed-reports.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { resolveStillOpen } from "../_shared/reports/reports.ts";
 
 serveJson("admin-closed-reports-dismiss", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -20,6 +20,6 @@ serveJson("admin-closed-reports-dismiss", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, code: "bad_request", error: "place_id is required" }, 400);
-  const res = await dismissClosedReports(ctx.admin, ctx.user.id, placeId);
-  return res.ok ? json(res) : json({ ok: false, error: `place_closed_reports: ${res.detail}` }, 500);
+  const res = await resolveStillOpen(ctx.admin, ctx.user.id, placeId);
+  return res.ok ? json(res) : json({ ok: false, error: `reports: ${res.detail}` }, 500);
 });

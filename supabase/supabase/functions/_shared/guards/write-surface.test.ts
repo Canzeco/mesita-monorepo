@@ -205,7 +205,7 @@ const DISPATCH: Record<string, string[]> = {
     "consumer_saved_addresses", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
     "consumer_instagram_claims", "share_codes", "share_signups", "pay_codes", "place_activity", "place_events",
     "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
-    "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
+    "place_verification_sends", "social_blocks", "social_reports", "place_closed_reports", "reports", "business_search_attempts", "consumer_stripe_customers",
     "reservations", "place_verification_requests", "consumer_analytics_events", "place_open_events",
     "funnel_events", "premier_owner_emails",
   ],
@@ -306,9 +306,11 @@ const ONE_WRITER: Record<string, string> = {
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
   social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
-  social_reports: "consumer-person-report/index.ts",
-  // MESITA-7097: a guest's report and staff's "Still open".
-  place_closed_reports: "_shared/places/closed-reports.ts",
+  // MESITA-7148: every report, sent and answered.
+  reports: "_shared/reports/reports.ts",
+  // Retired by MESITA-7148; a closed account's rows are deleted here until the tables drop.
+  social_reports: "_shared/consumers/delete-history-free.ts",
+  place_closed_reports: "_shared/consumers/delete-history-free.ts",
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",
