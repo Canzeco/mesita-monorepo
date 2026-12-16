@@ -9,6 +9,7 @@ import { businessColors as colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { when } from "../monitor/model";
+import { accountLines } from "../monitor/row-account";
 import { BID_TIMEZONE, bidBox, guestFirst, type PlaceBid } from "./api";
 import { BidPie } from "./bid-pie";
 
@@ -76,6 +77,16 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
             </Text>
           </View>
         ))}
+        {accountLines(bid.account).map((l) => (
+          <View key={l.label} style={[styles.row, l.rule && styles.ruled]}>
+            <Text role="small" tone="muted">
+              {l.label}
+            </Text>
+            <Text role="small" tone="muted" style={styles.value}>
+              {l.value}
+            </Text>
+          </View>
+        ))}
       </View>
     </DetailSheet>
   );
@@ -103,4 +114,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "700" },
+  value: { flexShrink: 1, textAlign: "right" },
 });

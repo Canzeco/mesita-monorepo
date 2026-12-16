@@ -32,7 +32,8 @@ import { LoadFailed } from "@/components/shell/Page";
 import { knownTotal, MonitorCard, MonitorEmpty, ROW, TableFoot, TableHead } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
 import type { Column } from "@/lib/monitor-columns";
-import { Line, RowModal, useOpenRow } from "./RowModal";
+import { AccountLines, Line, RowModal, useOpenRow } from "./RowModal";
+import { withAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
 
@@ -165,6 +166,7 @@ function PayoutModal({ p, timezone, onClose }: { p: Payout; timezone: string; on
         {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC", language)} /> : null}
         {p.failure_message ? <Line label="Why" value={p.failure_message} /> : null}
       </dl>
+      <AccountLines account={p.account} />
     </RowModal>
   );
 }
@@ -232,11 +234,17 @@ export function Payouts({ placeId, timezone, period = null }: { placeId: string;
                 guestLabel="Bank"
                 guest={(p, sub) => <BankCell p={p} sub={sub} />}
                 phoneSub={(p, tz, lng) => payoutSub(p, tz, lng, t)}
-                columns={PAYOUT_COLUMNS}
+                columns={withAccount(PAYOUT_COLUMNS, answer.accounts)}
                 timezone={timezone}
                 onOpen={(p) => modal.open(p.id)}
               />
             )
+          ) : null}
+          {/* MESITA-7160: one of the place's Stripe accounts did not answer. */}
+          {answer?.state === "ok" && answer.incomplete ? (
+            <p role="status" className="text-muted-foreground border-hairline border-t px-4 py-3 text-sm sm:px-6">
+              {t("payouts.incomplete")}
+            </p>
           ) : null}
           {/* Older payouts failed: the rows read so far stay, and Try again
               asks for the same page again in place of the Older button. */}
