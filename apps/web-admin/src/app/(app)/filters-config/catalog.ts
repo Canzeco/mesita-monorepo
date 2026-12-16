@@ -442,7 +442,7 @@ const NAME_FAST_COUNT_DEFAULT = 5;
 const NAME_GOOGLE_COUNT_DEFAULT = 3;
 
 /** Mirrors CHAT_PROMPT_MAX in _shared/discovery/discovery-config.ts. */
-const CHAT_PROMPT_MAX = 12_000;
+export const CHAT_PROMPT_MAX = 12_000;
 
 export const DEFAULT_MAP: MapConfig = {
   minRating: 0,
@@ -809,6 +809,9 @@ export type DiscoverySlice =
   // The Social card (MESITA-4572): `social`, sent whole: the feed's length
   // and the three likes ranking parameters (MESITA-5693).
   | "social"
+  // Configurations › Memo's two cards (MESITA-7173): `chat` and `deep`.
+  | "memoVoice"
+  | "memoSearch"
   // Name's Locations switch (MESITA-2319).
   | "nameLocations"
   // Name's idle seconds and Name by Admin's caps (MESITA-2322).
@@ -886,6 +889,8 @@ export function laySlices(
         : live.params.recipes,
       ...(keys.has("feeds") ? { mix: edited.params.mix } : null),
     },
+    chat: keys.has("memoVoice") ? edited.chat : live.chat,
+    deep: keys.has("memoSearch") ? edited.deep : live.deep,
     social: keys.has("social") ? edited.social : live.social,
   };
 }

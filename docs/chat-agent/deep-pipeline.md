@@ -19,10 +19,10 @@ Deep is Discovery's meaning search: it answers a request in the guest's own word
 
 ## Its settings
 
-Two numbers in `discovery_config.deep`, with no editor in the admin today ([Discovery › Admin Discovery](../discovery/admin-discovery.md)):
+Two numbers in `discovery_config.deep`, edited on Admin › Configurations › Memo ([Configurations](../admins/configurations.md)):
 
-- `deep.limit`, **Places handed to Chat**: how many places Deep returns, and also the cap on the Chat Agent's whole merged list.
-- `deep.minSimilarity`: a floor on the Description score; 0 keeps every place with a vector.
+- `deep.limit`, **Places per search**: how many places Deep returns, and also the cap on the Chat Agent's whole merged list.
+- `deep.minSimilarity`, **Lowest match**: a floor on the Description score; 0 keeps every place with a vector.
 
 ## What Deep is not
 

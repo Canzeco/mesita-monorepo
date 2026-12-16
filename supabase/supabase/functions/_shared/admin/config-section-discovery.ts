@@ -26,8 +26,12 @@
 // 4. AN OVER-LONG CHAT PROMPT IS REFUSED, NOT CUT. `chat.prompt` over
 //    `CHAT_PROMPT_MAX` (12,000 characters) is 400 naming the limit.
 //
-// Answer: `{ ok, config, updatedAt }`, the saved config normalized.
+// Answer: `{ ok, config, updatedAt }`, the saved config normalized. The read
+// adds `memoDefaultVoice`: the voice Memo uses while `chat.prompt` is blank, so
+// Configurations › Memo shows it and keeps no copy (MESITA-7173).
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
+import { SYSTEM_PROMPT } from "../discovery/memo-prompt.ts";
 import { chatPromptError } from "../discovery/discovery-config.ts";
 import { socialLikesError } from "../discovery/discovery-social-config.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
@@ -55,6 +59,17 @@ export function mergeDiscoveryWrite(stored: unknown, incoming: unknown): Record<
     map: { ...asRecord(s.map), ...asRecord(i.map) },
     social: { ...asRecord(s.social), ...asRecord(i.social) },
   };
+}
+
+export async function readDiscoverySection(admin: SupabaseClient, section: ConfigSection): Promise<Response> {
+  const res = await readAppConfig(admin, `${section.column}, updated_at`, `${section.column}_read`);
+  if (!res.ok) return res.response;
+  if (!res.row) return appConfigMissing();
+  return jsonOk({
+    config: section.normalize(res.row[section.column]),
+    updatedAt: res.row.updated_at,
+    memoDefaultVoice: SYSTEM_PROMPT,
+  });
 }
 
 export async function writeDiscoverySection(
