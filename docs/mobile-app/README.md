@@ -13,9 +13,9 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 | **Home** tab (`/`) | The location box, Nearby · Popular · Social, the families row, one column of place cards |
 | **Search** tab | A full-screen Google map with a search bar, family chips and a card rail |
 | **Pay** tab | Pay Bill, Buy Credits (and Bid Credits with the `bids` flag), Method, Tickets, My Credits (one row per place) |
-| **Me** tab | The guest's card and ten tiles (Profile, Plan, Instagram, Phone, Notifications, Reservations, Liked, Tickets, Business, which opens Mesita Business, Settings), then Referrals |
-| Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place |
-| Windows | Categories, Location |
+| **Me** tab | The guest's card and nine tiles, three by three (Profile, Instagram, Liked, Reservations, Tickets, Notifications, Business, which opens Mesita Business, Feedback, Settings), then Referrals |
+| Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place; Location; Memo |
+| Windows | Categories, Add card |
 | Gate screens | Sign-in, Onboarding, Update required, Suspended |
 | **Mesita Business**, its own app (`/business`) | Sign in with Google; Places, Add, Claim, Account; per place: Customers, Views, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Commerce, General, Bids, Admin |
 
