@@ -57,10 +57,9 @@ type Nav = {
    *  sits: "Fri Nov 13 · 9:00 PM" on the place's clock, and whether the
    *  place confirmed it. Null without one. */
   table?: { when: string; confirmed: boolean; label: string } | null;
-  /** Premier's Upgrade page (MESITA-6289); a row of the dots menu since
-   *  MESITA-6568 (a fifth top tile before), shown unless the place read's
-   *  `can_upgrade` is false. Absent: no row. */
-  onUpgrade?: () => void;
+  /** Premier's Upgrade page (MESITA-6289): the fifth tile, always drawn
+   *  (MESITA-7144), and a row of the dots menu. */
+  onUpgrade: () => void;
 };
 
 const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
@@ -112,7 +111,6 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
   const [drop, setDrop] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const claimable = isMesitaPlaceId(place.id);
-  const upgrade = claimable && place.can_upgrade !== false ? onUpgrade : undefined;
   // Open or closed on the phone's clock, read again every ten minutes (the
   // web's useLiveOpenState); Overview's Hours reads the same.
   const live = useLiveOpenState(place);
@@ -139,8 +137,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
           name left-aligned next to the chevron (MESITA-5111). The dots
-          open a small menu: Upgrade (MESITA-6568, where `can_upgrade` is
-          not false), Claim this business, Cancel (the web's PlaceMoreMenu,
+          open a small menu: Upgrade (MESITA-6568), Claim this business, Cancel (the web's PlaceMoreMenu,
           MESITA-4621; Report left, MESITA-6254; back, MESITA-6292). A
           Google-only place has nothing to claim or upgrade: no dots. */}
       <TopBar title={place.name} onBack={onBack}>
@@ -153,8 +150,8 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
             then the five black tiles, Like · Maps · Contact · Share · Upgrade
-            (the web's ProfileActions; Upgrade on every Mesita place, owned or
-            not, MESITA-7101, and in the dots menu too). Not pinned — only the Mesita row (Credits,
+            (the web's ProfileActions; Upgrade always drawn and always that
+            word, owned, Premier or not, MESITA-7144, and in the dots menu too). Not pinned — only the Mesita row (Credits,
             Reserve, Buy Credits, Bid Credits) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
             MesitaActions + PlaceTabBar, not the tiles above them). */}
@@ -209,7 +206,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label="Contact" icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
-            {upgrade ? <Black label="Upgrade" icon="rocket" onPress={upgrade} /> : null}
+            <Black label="Upgrade" icon="rocket" onPress={onUpgrade} />
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -251,7 +248,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
         placeId={place.id}
         placeName={place.name}
         onClose={() => setMoreOpen(false)}
-        onUpgrade={upgrade}
+        onUpgrade={onUpgrade}
       />
     </View>
   );
@@ -413,11 +410,10 @@ function BoneLines({ widths }: { widths: `${number}%`[] }) {
 }
 
 /** The dots' menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
- *  Upgrade opens Premier's Upgrade page (MESITA-6568, only with
- *  `onUpgrade`), Claim this business opens Mesita Business's claim page,
+ *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
  *  Report as closed asks once and tells Mesita (MESITA-7097), Cancel
  *  closes. */
-function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boolean; placeId: string; placeName: string; onClose: () => void; onUpgrade?: () => void }) {
+function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boolean; placeId: string; placeName: string; onClose: () => void; onUpgrade: () => void }) {
   const t = useT();
   // Asked over the open sheet: an alert raised while the sheet closes is lost on iOS.
   const report = () => {
@@ -438,26 +434,24 @@ function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boo
       <View style={styles.sheetScrim}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.cancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheetCard}>
-          {onUpgrade ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                onUpgrade();
-              }}
-              style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-              testID="place-upgrade"
-            >
-              <View style={styles.sheetIcon}>
-                <Icon name="rocket" size={20} strokeWidth={2} />
-              </View>
-              <View style={styles.sheetWords}>
-                <Text role="strong">{t("place.claim.upgrade")}</Text>
-                <Text role="small" tone="muted">{t("place.claim.upgradeSub")}</Text>
-              </View>
-              <Icon name="chevron-right" size={18} color={colors.muted} />
-            </Pressable>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              onUpgrade();
+            }}
+            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
+            testID="place-upgrade"
+          >
+            <View style={styles.sheetIcon}>
+              <Icon name="rocket" size={20} strokeWidth={2} />
+            </View>
+            <View style={styles.sheetWords}>
+              <Text role="strong">{t("place.claim.upgrade")}</Text>
+              <Text role="small" tone="muted">{t("place.claim.upgradeSub")}</Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
           <Pressable
             accessibilityRole="link"
             onPress={() => {
