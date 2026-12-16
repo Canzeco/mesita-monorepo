@@ -56,8 +56,9 @@ export default async function PaymentsPage({
         // A failed read: the kit's LoadFailed (MESITA-5795).
         <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
       ) : payments.data.commerce && payments.data.commerce.status !== "open" ? (
-        // MESITA-7124: the account ended; nothing here works until the next one.
-        <CommerceEnded account={payments.data.commerce} timezone={payments.data.timezone} />
+        // MESITA-7124: the account ended; its debt is paid here, and nothing else
+        // works until the next one.
+        <CommerceEnded placeId={id} account={payments.data.commerce} timezone={payments.data.timezone} />
       ) : onboarded === false && stripeView ? (
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (

@@ -1,0 +1,41 @@
+---
+title: "Memo: its tools and its access"
+---
+flowchart LR
+  accTitle: Memo's tools and access
+  accDescr: The app sends the guest's words to Memo, who reads through six tools and proposes through three; no tool writes, and only the guest's tap reaches the reservation functions.
+
+  app[Guest app] -->|words, location, the thread| door[consumer-memo-ask: members only, daily limit]
+  door --> memo((Memo))
+  memo <-->|thinks| openai[OpenAI]
+
+  subgraph read [Six tools that read]
+    find_place
+    search_places
+    find_area
+    read_place
+    check_time
+    my_reservations
+  end
+  subgraph propose [Three tools that only propose]
+    propose_reservation
+    propose_change
+    propose_cancel
+  end
+  memo --> read
+  memo --> propose
+
+  find_place --> google[Google Places: names and areas]
+  find_area --> google
+  find_place --> places[Mesita places: public facts only]
+  search_places --> places
+  read_place --> places
+  check_time --> places
+  my_reservations --> own[This guest's own reservations]
+
+  propose --> card[A card on the guest's screen]
+  card -->|the guest's tap| doors[consumer-reservation-create, update, cancel]
+  doors --> voice[Mesita's voice agent calls the place]
+
+  never[Never: other guests, owners, sales, payments, credits, scores, the number Mesita dials]
+  memo -.-x never

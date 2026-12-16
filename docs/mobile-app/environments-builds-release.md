@@ -21,7 +21,7 @@ The development client has its own id and a "Dev" name so it installs beside the
 
 `development` and `simulator` set `EXPO_PUBLIC_PAIR_STATES=1`; `preview` and `production` never do.
 
-Mesita Business is its own package, `business/` ([Two apps](two-apps.md)): its `app.config.ts` gives it its own name, ids (`com.mesita.business`, `.dev`), schemes and EAS project, and its `eas.json` has the same four profiles. An EAS command for an app runs in its folder. The Expo Workflows (`consumer/.eas/workflows`) build and update Mesita only until the business EAS project exists.
+Mesita Business is its own package, `business/` ([Two apps](two-apps.md)): its `app.config.ts` gives it its own name, ids (`com.mesita.business`, `.dev`), schemes and EAS project, and its `eas.json` has the same four profiles. An EAS command for an app runs in its folder. The Expo Workflows (`consumer/.eas/workflows`) build and update Mesita only; Mesita Business is built by an EAS command in its folder.
 
 ## Configuration
 
@@ -66,7 +66,7 @@ Store reviewers and the flows sign in as one test guest, whose phone code lives 
 
 ## Cutting a store release
 
-`submit.production` in Mesita's `eas.json` names both stores: iOS by `ascAppId`, Android on the `internal` track as a `draft`, so a submitted Android build waits until Pato promotes it in the Play Console. `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them; neither is ever committed. The order:
+`submit.production` in each app's `eas.json` names both stores: iOS by `ascAppId`, Android on the `internal` track as a `draft`, so a submitted Android build waits until Pato promotes it in the Play Console. `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them; neither is ever committed. The order:
 
 1. **Listings ready (Pato).** The developer accounts, the App Store Connect record and the Play Console app exist, and the texts of [The store listings](store-listing.md) are pasted with current screenshots.
 2. **Production builds (on Pato's ask).** `eas build -p ios --profile production --non-interactive --json`, then the same with `-p android`. The Maps key and Sentry DSN must be in the EAS `production` environment first.

@@ -92,14 +92,12 @@ export function TerminateCommerce({ placeId }: { placeId: string }) {
         {account.guests > 0 ? <p>{t("commerce.guests", { count: account.guests })}</p> : null}
         {account.gifts > 0 ? <p>{t("commerce.gifts", { count: account.gifts })}</p> : null}
         {account.bids > 0 ? <p>{t("commerce.bids", { count: account.bids })}</p> : null}
-        <p>{t("commerce.final")}</p>
       </div>
     ) : (
       <div className="flex flex-col gap-2">
         <p>{t("commerce.does1")}</p>
         <p>{t("commerce.does2")}</p>
         <p>{t("commerce.does3")}</p>
-        <p>{t("commerce.final")}</p>
       </div>
     );
 

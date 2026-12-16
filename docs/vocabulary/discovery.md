@@ -24,7 +24,7 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 - **Home** — the Catalog view. Three **lenses**: **Nearby** (the default: ranked by distance and popularity) · **Popular** (ranked by popularity alone) · **Social** (members' activity, [Social](../social/README.md)). A row of families under the lenses filters the lens's pool and never re-ranks it.
 - **Feed** — the admin console's name for Home's list (`consumer-catalog-list`).
 - **row card** — a place in a list: a **Mesita card**, or a **Google card** (no photo; it draws its family emoji). Never "carousel".
-- **Ask AI** — the apps' name for Chat. No screen offers it today: Search's header has no Ask AI button (MESITA-6960) ([Chat agent](../chat-agent/README.md)).
+- **Memo** — the guest's name for Chat, the agent ([Agents](agents.md)). The black button beside the phone's Search bar opens it; mesita.ai has none ([Chat agent](../chat-agent/README.md)).
 - **location** — the point Map and Catalog search from: **Current location** (the device), a city from the fixed list, or the map's cross. It is kept on the device; no client saves pins. In the search bar a Location is also the second kind of result: a city or region from Google Autocomplete, with a location icon, never a place. Distinct from **city / zone**, the Google fields stored on a place (locality, neighborhood).
 - **like** — the guest's heart on a place. The button reads **Like** / **Liked**; the collection reads **Liked**. Routes and code keep `saved` / `favorites`. Never "Save" for the heart.
 - **summary** — the short machine-facing text the summary embedding reads (`place_enrichment.embedding_source_text` → `embedding`). Not the Presentation.

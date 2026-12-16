@@ -1,35 +1,24 @@
-// THE CHAT AGENT (MESITA-2339): above the pipelines, never beside them.
+// THE CHAT AGENT'S SEARCH (MESITA-2339, MESITA-7163): above the pipelines,
+// never beside them. One intent, which the model writes as the arguments of a
+// tool (chat-tools.ts), becomes one list of places:
 //
-// One guest turn:
-//   1. Read the structured intent from the thread, once: a place the guest
-//      names, the families they ask for, whether they mean "around me", and
-//      the qualitative need in their own words (`extractChatIntent`).
-//   2. Invoke the pipelines that intent calls for, in parallel:
+//   1. Invoke the pipelines that intent calls for, in parallel:
 //        Name  a named place          → the Name pipeline: Google Text Search, Mesita-held places (MESITA-2896)
 //        Area  families or "near me"  → the Area pipeline, every ready
-//                                       Mesita place around the guest's
-//                                       location (Selected only until
-//                                       MESITA-2925)
+//                                       Mesita place around the point
 //        Deep  a qualitative need     → the Deep pipeline (Description)
-//      With no usable intent, Deep runs on the guest's message: the
-//      behaviour before this agent existed.
-//   3. Merge fairly (round-robin across the pipelines that ran, so none is
+//      With no usable intent, Deep runs on the query.
+//   2. Merge fairly (round-robin across the pipelines that ran, so none is
 //      starved), dedupe by place id (the first pipeline to find a place
-//      keeps it, and borrows a later copy's About or distance), stop at the
-//      operator's "Places handed to Chat" (`deep.limit`), and hand the model
-//      one list grouped by WHY each place is on it.
+//      keeps it, and borrows a later copy's About or distance) and stop at
+//      the caller's limit.
 //
 // The agent calls pipelines through `ChatPipelines`; it holds no database
-// client and never calls a source (Google, Mesita's tables, embeddings).
-// Chat names only Mesita places. Area spends no Google call; Name spends one
-// Text Search, because Google's name is canonical (MESITA-2896). Every step fails soft: a failed intent read falls back to
-// Deep, a failed pipeline contributes nothing. Nothing here writes.
+// client and never calls a source (Google, Mesita's tables, embeddings). A
+// failed pipeline contributes nothing. Nothing here writes.
 
-import { CATALOG_FAMILIES, CATALOG_FAMILY_SLUGS } from "../places/catalog-families.ts";
-import { OPENAI_URL } from "../enrich/enrich-config.ts";
-import { openaiParams } from "../integrations/openai/openai-params.ts";
+import { CATALOG_FAMILY_SLUGS } from "../places/catalog-families.ts";
 import { familyGate } from "./area-score.ts";
-import type { ChatTurn } from "./memo-openai-turn.ts";
 
 export type ChatIntent = {
   /** A specific place the guest names, as they wrote it. */
@@ -66,20 +55,17 @@ export type ChatPipelines = {
   name: (placeName: string) => Promise<ChatPlace[]>;
   area: (families: string[]) => Promise<ChatPlace[]>;
   deep: (text: string, families: string[]) => Promise<ChatPlace[]>;
-  /** True when the guest shared a location (Area has an anchor). */
+  /** True when there is a point to search around (Area has an anchor). */
   hasAnchor: boolean;
 };
 
 type ChatAgentResult = {
-  intent: ChatIntent;
   /** Which pipelines ran this turn, in merge order. */
   invoked: ChatPipelineKey[];
   places: ChatPlace[];
 };
 
 const TEXT_MAX = 200;
-/** The intent read is optional: past this it is abandoned for Deep. */
-const INTENT_TIMEOUT_MS = 4000;
 
 const FAMILY_SET = new Set<string>(CATALOG_FAMILY_SLUGS);
 
@@ -152,27 +138,15 @@ function mergeUnique(places: ChatPlace[]): ChatPlace[] {
 
 export async function runChatAgent(
   query: string,
-  extractIntent: () => Promise<ChatIntent | null>,
+  intent: ChatIntent,
   pipelines: ChatPipelines,
   limit: number,
 ): Promise<ChatAgentResult> {
   const cap = Math.max(1, Math.floor(limit));
-  let intent: ChatIntent | null = null;
-  try {
-    intent = await extractIntent();
-  } catch (err) {
-    console.error("[chat-agent] intent:", err instanceof Error ? err.message : err);
-  }
-  if (!intent) {
-    // The intent read failed: Deep on the guest's message, as before.
-    const places = await soft(pipelines.deep(query, []), "deep");
-    return { intent: NO_INTENT, invoked: ["deep"], places: mergeUnique(places).slice(0, cap) };
-  }
-
   const plan = planChatTurn(intent, pipelines.hasAnchor);
   const families = intent.families;
   const results = await Promise.all(plan.map((key) => {
-    if (key === "name") return soft(pipelines.name(intent!.placeName!), "name");
+    if (key === "name") return soft(pipelines.name(intent.placeName!), "name");
     if (key === "area") return soft(pipelines.area(families), "area");
     // Deep embeds the guest's whole message, so the kind of place they named
     // shapes the meaning, and the Family gate applies when they asked for
@@ -184,126 +158,5 @@ export async function runChatAgent(
     );
   }));
 
-  return { intent, invoked: plan, places: mergeUnique(interleave(results)).slice(0, cap) };
-}
-
-const HEADINGS: Record<ChatPipelineKey, string> = {
-  name: "Mesita places matching the name the guest gave (the Name pipeline):",
-  area: "Mesita places around the guest, nearest and best loved first (the Area pipeline):",
-  deep: "Mesita places whose own description may fit what the guest asked for (the Deep pipeline):",
-};
-/** Area without a location ranks on Popularity alone, anywhere. */
-const AREA_NO_ANCHOR =
-  "Mesita places of the kind the guest asked for, best loved first; the guest shared no location, so these may be anywhere (the Area pipeline):";
-
-/**
- * The agent's answer as context for the Chat model: the places grouped by
- * why they are there, with their facts and About. The model may recommend a
- * Mesita place only from this list; it advises and writes nothing.
- */
-const FAMILY_LABEL = new Map<string, string>(CATALOG_FAMILIES.map((f) => [f.slug, f.label]));
-
-export function chatContextForModel(
-  places: readonly ChatPlace[],
-  opts: { hasAnchor: boolean },
-): string {
-  if (places.length === 0) return "";
-  const label = (k: string) => FAMILY_LABEL.get(k) ?? k;
-  const lines = [
-    "Mesita looked these places up for this turn; you did not. When you recommend a Mesita place, choose from this list; never invent one.",
-  ];
-  let n = 0;
-  for (const key of ["name", "area", "deep"] as const) {
-    const group = places.filter((p) => p.why === key);
-    if (group.length === 0) continue;
-    lines.push(key === "area" && !opts.hasAnchor ? AREA_NO_ANCHOR : HEADINGS[key]);
-    for (const p of group) {
-      n += 1;
-      const kinds = p.familyKeys.filter((f) => f && f !== "undefined").map(label);
-      const facts = [
-        kinds.length > 0 ? kinds.join(", ") : null,
-        p.address,
-        p.rating !== null ? `${p.rating}★${p.reviewCount !== null ? ` (${p.reviewCount} reviews)` : ""}` : null,
-        p.distanceKm !== null ? `${p.distanceKm} km away` : null,
-      ].filter(Boolean).join(" · ");
-      lines.push(`${n}. ${p.name}${facts ? ` — ${facts}` : ""}${p.about ? `\n   ${p.about}` : ""}`);
-    }
-  }
-  return lines.join("\n");
-}
-
-const INTENT_SCHEMA = {
-  name: "chat_intent",
-  strict: true,
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: ["placeName", "families", "nearby", "qualitative"],
-    properties: {
-      placeName: {
-        type: ["string", "null"],
-        description: "A specific place the guest names (a restaurant, bar or cafe name), as written; null if none.",
-      },
-      families: {
-        type: "array",
-        items: { type: "string", enum: [...CATALOG_FAMILY_SLUGS] },
-        description: "The kinds of place the guest asks for, from the allowed list; empty if none.",
-      },
-      nearby: {
-        type: "boolean",
-        description: "True when the guest means places around themselves (near me, close by, around here, por aquí, cerca).",
-      },
-      qualitative: {
-        type: ["string", "null"],
-        description: "The qualities they want, in their own words (vibe, occasion, budget, atmosphere); null if none.",
-      },
-    },
-  },
-} as const;
-
-const INTENT_INSTRUCTIONS =
-  `You read a guest's latest message, in the context of the conversation, and return what they are looking for. Fill only what the guest actually said or clearly meant; never guess a place name. Families: ${CATALOG_FAMILY_SLUGS.join(", ")}.`;
-
-/** One structured-output call: the guest's intent for this turn, or null
- *  when it cannot be read (no key, no model, an error). */
-export async function extractChatIntent(opts: {
-  openaiKey: string;
-  model: string;
-  query: string;
-  history: ChatTurn[];
-  fetchImpl?: typeof fetch;
-}): Promise<ChatIntent | null> {
-  const key = opts.openaiKey.trim();
-  const model = opts.model.trim();
-  if (!key || !model) return null;
-  const doFetch = opts.fetchImpl ?? fetch;
-  try {
-    const res = await doFetch(OPENAI_URL, {
-      method: "POST",
-      signal: AbortSignal.timeout(INTENT_TIMEOUT_MS),
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        // gpt-5+/gpt-6 reject temperature 0 (MESITA-3959): the helper drops it.
-        ...openaiParams(model, { temperature: 0 }),
-        response_format: { type: "json_schema", json_schema: INTENT_SCHEMA },
-        messages: [
-          { role: "system", content: INTENT_INSTRUCTIONS },
-          ...opts.history.slice(-6),
-          { role: "user", content: opts.query.slice(0, 2000) },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      console.error("[chat-agent] intent:", res.status, await res.text());
-      return null;
-    }
-    const body = await res.json() as { choices?: { message?: { content?: unknown } }[] };
-    const text = body.choices?.[0]?.message?.content;
-    if (typeof text !== "string") return null;
-    return parseChatIntent(JSON.parse(text));
-  } catch (err) {
-    console.error("[chat-agent] intent:", err instanceof Error ? err.message : err);
-    return null;
-  }
+  return { invoked: plan, places: mergeUnique(interleave(results)).slice(0, cap) };
 }
