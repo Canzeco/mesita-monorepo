@@ -13,5 +13,5 @@ flowchart TD
   ST -->|"closed for good"| CL["Close place"]
   CL --> OWES{"Did it ever sign a Credit Account?"}
   OWES -->|"yes"| SC["Stays closed and hidden, never deleted"]
-  SC -.->|"if its Commerce account was also terminated"| DEBT["It still owes that debt, and can still pay it"]
+  SC -.->|"if its Commerce account was also terminated"| DEBT["It still owes that debt, and can still pay it, also in collection"]
   OWES -->|"no"| DE["Delete, if wanted"]

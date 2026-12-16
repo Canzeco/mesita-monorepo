@@ -18,7 +18,7 @@ Admin › System › Notifications (`apps/web-admin/src/app/(app)/notifications/
 | `premier_billing` | A Premier renewal failed or ended, and the owner's take-over offer |
 | `bid_team` | A place's team hears about a bid (new, halfway down, last 5 minutes) |
 | `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
-| `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team is told |
+| `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team and its guarantor are told |
 | `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |
 | `other` | Likes, feed activity and everything else |
 

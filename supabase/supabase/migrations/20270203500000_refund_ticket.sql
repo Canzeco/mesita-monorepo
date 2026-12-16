@@ -21,7 +21,7 @@
 --
 -- Rollback: drop the three triggers and the functions above, then re-run
 --           commerce_refunds_guard and commerce_account_debt_sync of
---           20270203200000 and the kind check of 20270202200000.
+--           20270203200000 and the kind check of 20270203400000.
 
 -- ── 1. Sent ────────────────────────────────────────────────────────────────
 
@@ -271,7 +271,7 @@ alter table public.consumer_notifications
   add constraint consumer_notifications_kind_check
   check (kind in ('reservation', 'booking', 'credit_ready', 'ticket_ended', 'credit_arrived', 'bill_paid',
                   'premier_renewal', 'premier_renewal_failed', 'premier_ended', 'premier_take_over',
-                  'bid_ended', 'credit_locked', 'commerce_ended',
+                  'bid_ended', 'credit_locked', 'commerce_ended', 'guarantor_debt',
                   'refund_funded', 'refund_paid', 'refund_returned', 'bank_changed'));
 create unique index consumer_notifications_refund_key
   on public.consumer_notifications (consumer_id, kind, (payload ->> 'key'))

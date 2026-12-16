@@ -105,9 +105,10 @@ const EN = {
   "bid.accepted.unnamed": "A place accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
   "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
   "bid.expired": "No place accepted your bid. Nothing was charged.",
-  // A Commerce account ended (MESITA-7124): its guests, then its team.
+  // A Commerce account ended (MESITA-7124): its guests, its team, its guarantor.
   "commerce.credit_locked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
   "commerce.ended": "Your Commerce account ended. Nothing sells on it anymore.",
+  "commerce.guarantor_debt": "Its Commerce account ended and it owes Mesita. You signed as its guarantor.",
   // A guest's Refund and bank account (MESITA-7131): the place's name is the
   // title of the first three, Mesita of the last.
   "refund.funded": "The restaurant paid. Open your Refund to see what's next.",
@@ -161,6 +162,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.expired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
     "commerce.credit_locked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerce.ended": "Tu cuenta de Commerce terminó. Ya no vende nada.",
+    "commerce.guarantor_debt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "refund.funded": "El restaurante pagó. Abre tu Refund para ver qué sigue.",
     "refund.paid": "Tu Refund se pagó a tu banco.",
     "refund.returned": "Tu Refund no llegó a tu banco. Ábrelo para ver qué sigue.",
@@ -206,6 +208,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.expired": "Nenhum lugar aceitou sua oferta. Nada foi cobrado.",
     "commerce.credit_locked": "Seu crédito está bloqueado. A Mesita paga você quando o restaurante pagar à Mesita.",
     "commerce.ended": "Sua conta do Commerce terminou. Ela não vende mais nada.",
+    "commerce.guarantor_debt": "A conta do Commerce dele terminou e ele deve à Mesita. Você assinou como fiador.",
     "refund.funded": "O restaurante pagou. Abra seu Refund para ver o que vem agora.",
     "refund.paid": "Seu Refund foi pago no seu banco.",
     "refund.returned": "Seu Refund não chegou ao seu banco. Abra para ver o que vem agora.",

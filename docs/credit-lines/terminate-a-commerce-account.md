@@ -38,8 +38,8 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 - **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Credit Account, connecting or confirming Stripe, asking for or accepting a credit line, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
 - **The place sees what it owes.** Business › Commerce becomes one card: "This Commerce account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
-- **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer**.
-- **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended` ([What Mesita sends](../notifications/what-mesita-sends.md)).
+- **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer** and **Collection** ([In collection](collection.md)).
+- **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended`; the [guarantor](the-guarantor.md), when something is owed, gets `guarantor_debt` with the amount and the page where they can pay ([What Mesita sends](../notifications/what-mesita-sends.md)).
 
 ## Money that moves afterwards
 

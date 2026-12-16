@@ -326,6 +326,41 @@ export async function recordDebtTransfer(
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
+/** MESITA-7130: an ended account's collection history and its notices, oldest
+ *  first. Mirrors commerce_collection_state. */
+export type CollectionState = {
+  status: Exclude<CommerceAccountStatus, "open">;
+  has_guarantor: boolean;
+  events: { kind: "sent" | "taken_back" | "case_file"; agency: string | null; note: string | null; by_email: string | null; at: string }[];
+  /** `sent_on` is a day; `at` is when it was written down. */
+  notices: { sent_to: "owner" | "guarantor"; how: "in_app" | "phone" | "email" | "letter"; sent_on: string; note: string | null; by_email: string | null; at: string }[];
+};
+
+export type CollectionChange =
+  | { action: "send"; agency: string; note: string }
+  | { action: "take_back"; note: string }
+  | { action: "notice"; sent_to: "owner" | "guarantor"; how: "phone" | "email" | "letter"; sent_on: string; note: string };
+
+/** One action on an ended account through admin-commerce-collection; each
+ *  answers the history as it stands. */
+async function collection(placeId: string, commerceAccountId: string, body: CollectionChange | { action: "read" }): Promise<Result<{ collection: CollectionState }>> {
+  const r = await efInvoke<{ collection: CollectionState }>("admin-commerce-collection", { place_id: placeId, commerce_account_id: commerceAccountId, ...body });
+  return r.ok ? { ok: true, collection: r.data.collection } : { ok: false, error: r.error, code: r.code };
+}
+export async function readCollection(placeId: string, commerceAccountId: string) {
+  return collection(placeId, commerceAccountId, { action: "read" });
+}
+export async function changeCollection(placeId: string, commerceAccountId: string, change: CollectionChange) {
+  return collection(placeId, commerceAccountId, change);
+}
+
+/** The case file as one HTML page (MESITA-7130), through
+ *  admin-commerce-case-file, which writes the download in the history. */
+export async function downloadCaseFile(placeId: string, commerceAccountId: string, lang: "es" | "en"): Promise<Result<{ filename: string; html: string }>> {
+  const r = await efInvoke<{ filename: string; html: string }>("admin-commerce-case-file", { place_id: placeId, commerce_account_id: commerceAccountId, lang });
+  return r.ok ? { ok: true, filename: r.data.filename, html: r.data.html } : { ok: false, error: r.error, code: r.code };
+}
+
 /** The statement of what a place owes, guest by guest, through
  *  admin-place-closure-statement-get (MESITA-5579). Read only. */
 export async function readClosureStatement(placeId: string): Promise<Result<{ statement: ClosureStatement }>> {

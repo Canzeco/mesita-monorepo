@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -13,12 +13,25 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
+import { GuarantorDebtCard } from "../components/guarantor-debt";
 import { guarantorRefusal, readGuarantorLink, signAsGuarantor, type GuarantorLink } from "../guarantor";
 
 /** THE GUARANTOR SIGNS (MESITA-7125), from mesita://guarantor/<key>: who
  *  asks, what it means, the whole text, the full legal name, one button. A
- *  signed-out person signs in first and lands here again. */
-export function GuarantorScreen({ linkKey }: { linkKey: string }) {
+ *  signed-out person signs in first and lands here again. Once signed, the
+ *  same link shows what the place owes when its account ends (MESITA-7130);
+ *  their notice opens that alone, by its account. */
+export function GuarantorScreen({ linkKey, accountId }: { linkKey: string; accountId?: string }) {
+  return accountId ? (
+    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+      <GuarantorDebtCard of={{ commerce_account_id: accountId }} alone />
+    </ScrollView>
+  ) : (
+    <GuarantorLinkScreen linkKey={linkKey} />
+  );
+}
+
+function GuarantorLinkScreen({ linkKey }: { linkKey: string }) {
   const t = useT();
   const read = useQuery({ queryKey: ["guarantor-link", linkKey], queryFn: ({ signal }) => readGuarantorLink(linkKey, signal) });
   const copy = useErrorCopy(read.error);
@@ -33,10 +46,10 @@ export function GuarantorScreen({ linkKey }: { linkKey: string }) {
       <ErrorState title={t("me.guarantor.openFailed")} message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void read.refetch()} />
     );
   }
-  return <GuarantorView link={read.data} onSign={(legalName, email) => signAsGuarantor(linkKey, { legalName, email, termsVersion: read.data.terms_version })} reread={() => void read.refetch()} />;
+  return <GuarantorView link={read.data} onSign={(legalName, email) => signAsGuarantor(linkKey, { legalName, email, termsVersion: read.data.terms_version })} reread={() => void read.refetch()} debt={read.data.state === "signed" ? <GuarantorDebtCard of={{ key: linkKey }} /> : null} />;
 }
 
-export function GuarantorView({ link, onSign, reread }: { link: GuarantorLink; onSign: (legalName: string, email: string) => Promise<void>; reread: () => void }) {
+export function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorLink; onSign: (legalName: string, email: string) => Promise<void>; reread: () => void; debt?: ReactNode }) {
   const t = useT();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -62,6 +75,7 @@ export function GuarantorView({ link, onSign, reread }: { link: GuarantorLink; o
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      {debt}
       <Text role="title">
         {signed
           ? t("me.guarantor.signed", { date: link.signed_at ? new Date(link.signed_at).toLocaleDateString(guestTag(), { dateStyle: "long" }) : "" })

@@ -57,7 +57,7 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Premier renewal failed or ended (`premier_billing`)
 - Bids: a place's team hears about a bid, when it is new, when its bonus is halfway down its fall, and in its last 5 minutes (`bid_team`; see [Bids](../bids/README.md))
 - Bids: the guest hears how their bid ended, accepted, card declined or expired (`bid_guest`; see [The bid pushes](../bids/team-pushes.md))
-- A place's Commerce account ended: the guests whose credit there is locked and the place's team (`commerce_ended`; see [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md))
+- A place's Commerce account ended: the guests whose credit there is locked, the place's team, and its guarantor when something is owed (`commerce_ended`; see [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md))
 - A guest Mesita pays: their Refund moved, or their bank account changed (`guest_payouts`; see [The Refund ticket](../tickets/refund.md))
 - Likes, feed activity and everything else (`other`, off)
 

@@ -83,9 +83,9 @@ export const PUSH_EVENTS = {
     default: true,
   },
   // MESITA-7124: a place's Commerce account ended: the guests whose credit
-  // there is locked, and the place's owner and editors.
+  // there is locked, the place's owner and editors, and its guarantor.
   commerce_ended: {
-    label: "Commerce account ended: the guests with credit there and the place's team",
+    label: "Commerce account ended: the guests with credit there, the place's team and its guarantor",
     default: true,
   },
   // MESITA-7131: what Mesita pays a guest in their bank.

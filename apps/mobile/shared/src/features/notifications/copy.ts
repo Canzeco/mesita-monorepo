@@ -44,6 +44,7 @@ export type NoticeView =
   | { premierPlaceId: string }
   | { subscribePlaceId: string }
   | { commercePlaceId: string }
+  | { guarantorAccountId: string }
   | { bidId: string }
   | { refundId: string }
   | { contact: true };
@@ -77,6 +78,11 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   if (kind === "commerce_ended") {
     const commercePlaceId = routeId(payload, "place_id");
     return commercePlaceId ? { commercePlaceId } : null;
+  }
+  if (kind === "guarantor_debt") {
+    // MESITA-7130: what the place they signed for owes, and paying it.
+    const guarantorAccountId = routeId(payload, "commerce_account_id");
+    return guarantorAccountId ? { guarantorAccountId } : null;
   }
   if (kind === "credit_ready" || kind === "credit_arrived" || kind === "credit_locked") {
     const placeId = routeId(payload, "place_id");
@@ -171,6 +177,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   }
   if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
   if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
+  if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "premier_take_over") {
     // MESITA-6479, the push's own sentence: "{place} · The Premier a guest …".
     return `${place} · ${i18n.t("notifications.premierTakeOver")}`;

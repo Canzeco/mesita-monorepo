@@ -64,7 +64,11 @@ Codes: `reference_required`, `note_required`, `amount_mismatch` (with what is ow
 
 ## For the guarantor
 
-The person who signed as guarantor can pay the same debt. Their door calls the same function as the owner's, `startDebtCheckout` (`_shared/business/commerce-debt.ts`), with `{ paidBy: "guarantor", payerId, email }`; `payerId` may be null, since a guarantor may have no Mesita account. The function does not check who the guarantor is: **the door must do that first.** Everything else is the same, and there is still one live payment: when the guarantor presses Pay while the owner's Checkout is open, the owner's is ended first, and the other way round.
+The person who signed as guarantor can pay the same debt, on [their own page](collection.md#the-guarantors-page) in the Mesita app. Their door, `consumer-guarantor-debt-start`, calls the same function as the owner's, `startDebtCheckout` (`_shared/business/commerce-debt.ts`), with `{ paidBy: "guarantor", payerId, email }`; `payerId` may be null, since a guarantor may have no Mesita account. The function does not check who the guarantor is: **the door does that first.** Everything else is the same, and there is still one live payment: when the guarantor presses Pay while the owner's Checkout is open, the owner's is ended first, and the other way round.
+
+## In collection
+
+An account [in collection](collection.md) is paid in the same ways, by the same people. A payment sent back or disputed leaves it at Payment due, never back in collection.
 
 ## For the guests' refunds
 

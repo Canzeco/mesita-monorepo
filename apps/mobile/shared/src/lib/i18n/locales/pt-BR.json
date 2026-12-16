@@ -589,6 +589,7 @@
     "premierRenewsSoon": "Seu Premier {{tier}} renova em sete dias.",
     "creditLocked": "Seu crédito está bloqueado. A Mesita paga você quando o restaurante pagar à Mesita.",
     "commerceEnded": "Sua conta do Commerce terminou. Ela não vende mais nada.",
+    "guarantorDebt": "A conta do Commerce dele terminou e ele deve à Mesita. Você assinou como fiador.",
     "bidAccepted": "Aceitou sua oferta. {{amount}} em créditos agora, bônus de {{bonus}} {{wait}}.",
     "bidFailed": "Seu cartão foi recusado, então sua oferta foi encerrada. Nada foi cobrado.",
     "bidExpired": "Nenhum lugar aceitou sua oferta. Nada foi cobrado.",
@@ -831,7 +832,25 @@
       "openFailed": "Não conseguimos abrir este link",
       "failed": "Não foi possível assinar. Tente de novo.",
       "signed": "Assinado em {{date}}",
-      "kept": "Guarde este link: ele abre a sua cópia."
+      "kept": "Guarde este link: ele abre a sua cópia.",
+      "debt": {
+        "owes": "{{place}} deve {{amount}}",
+        "why": "A conta do Commerce dele terminou em {{ended}}. Você assinou como fiador em {{signed}}, então responde por esta dívida junto com a empresa.",
+        "collection": "Esta dívida está em cobrança. Você ainda pode pagar aqui.",
+        "fee": "Taxa do pagamento com cartão",
+        "late": "Encargo por atraso",
+        "total": "Total",
+        "payFailed": "Não foi possível abrir o pagamento. Tente de novo.",
+        "review": "A Mesita recebeu um pagamento e está conferindo. Não pague de novo.",
+        "ask": "Ainda não dá para pagar com cartão. Pergunte à Mesita como pagar.",
+        "returned": "O último pagamento foi devolvido, então isto é devido de novo.",
+        "clearing": "Um pagamento de {{amount}} está a caminho da Mesita",
+        "arrives": "Chega em {{date}}. Não há mais nada a pagar.",
+        "clearingNote": "Não há mais nada a pagar.",
+        "settled": "{{place}} não deve nada",
+        "settledNote": "A dívida pela qual você assinou está paga.",
+        "nothing": "Não há nada a pagar aqui."
+      }
     },
     "spoken": {
       "unseen_one": "{{count}} não vista",
