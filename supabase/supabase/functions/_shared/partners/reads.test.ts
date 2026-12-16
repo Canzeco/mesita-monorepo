@@ -7,8 +7,9 @@
 // lists return only the caller's rows, each amount with its currency; and
 // with the flag off every function answers not_available and reads nothing.
 // MESITA-5894: "straße" is refused before upper-casing; a 23P01 with no live
-// code on re-read answers try_again, never has_active_code with no code; the
-// payouts read makes no Stripe call and the login link is made only on the tap.
+// code on re-read answers try_again, never has_active_code with no code.
+// MESITA-7132: the money is read by state, in one Stripe mode; with no bank
+// account it is kept, never lost.
 //
 // The database is a fake that keeps Postgres's promises: partner_codes.code
 // unique for ever (23505), one live code per partner (23P01), and a partner
@@ -17,7 +18,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { AuthedUser } from "../core/auth.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import {
   CREATE_TRIES,
   chosenPartnerCode,
@@ -29,8 +29,7 @@ import {
   PARTNER_CODE_LENGTH,
   partnerCodeExpiry,
 } from "./code.ts";
-import { answerPartnerGet } from "./connect.ts";
-import { boughtOf, foldPurchases, foldTransfers, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
+import { answerPartnerGet, boughtOf, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ANA = "11111111-1111-4111-8111-111111111111";
@@ -43,7 +42,7 @@ const PLACE2 = "bbbbbbbb-0000-4000-8000-000000000002";
 
 const user = (id: string) => ({ id, email: null, emailLower: null, phone: null, raw: {} }) as unknown as AuthedUser;
 
-type Partner = { id: string; consumer_id: string; stripe_account_id: string | null; stripe_livemode: boolean; payouts_ready: boolean; deactivated_at: string | null };
+type Partner = { id: string; consumer_id: string; deactivated_at: string | null };
 type Code = { code: string; partner_id: string; created_at: string; expires_at: string; deactivated_at: string | null };
 type Commission = {
   id: string;
@@ -55,26 +54,47 @@ type Commission = {
   commission_cents: number;
   currency: string;
   livemode: boolean;
-  status: string;
   created_at: string;
-  stripe_transfer_id: string | null;
-  transferred_at: string | null;
-  reversed_at: string | null;
+  taken_back_cents: number;
+  payout_id: string | null;
+  /** What partner_commission_standing answers for it. */
+  standing: string;
+};
+type Bank = { id: string; consumer_id: string; livemode: boolean; ready: boolean; stripe_payout_method_id: string | null };
+type Payout = {
+  id: string;
+  payee_id: string;
+  livemode: boolean;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  failure_code: string | null;
+  stripe_payout_id: string | null;
+  stripe_payout_method_id: string | null;
+  created_at: string;
+  posted_at: string | null;
 };
 
 const partner = (id: string, consumer: string, over: Partial<Partner> = {}): Partner => ({
   id,
   consumer_id: consumer,
-  stripe_account_id: null,
-  stripe_livemode: false,
-  payouts_ready: false,
   deactivated_at: null,
   ...over,
 });
 
 /** The tables as Postgres keeps them. */
 function db(
-  opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; clockAhead?: boolean; renews?: string[] } = {},
+  opts: {
+    flag?: boolean;
+    payoutsFlag?: boolean;
+    partners?: Partner[];
+    codes?: Code[];
+    commissions?: Commission[];
+    payees?: Bank[];
+    payouts?: Payout[];
+    clockAhead?: boolean;
+    renews?: string[];
+  } = {},
 ) {
   const partners = opts.partners ?? [];
   const codes = opts.codes ?? [];
@@ -92,7 +112,7 @@ function db(
 
   const table = (op: FakeOp): FakeResult => {
     const f = op.filters;
-    if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag ?? true } } };
+    if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag ?? true, global_payouts: opts.payoutsFlag ?? false } } };
     if (op.table === "partners" && op.kind === "upsert") {
       const row = op.payload as { consumer_id: string };
       if (!profiles.includes(row.consumer_id)) return { error: { code: "23503", message: "violates foreign key constraint" } };
@@ -118,16 +138,39 @@ function db(
     if (op.table === "partner_commissions") {
       return { data: commissions.filter((c) => c.partner_id === f.partner_id && c.livemode === f.livemode) };
     }
+    if (op.table === "payees") {
+      return { data: (opts.payees ?? []).filter((p) => p.livemode === f.livemode && (f["consumer_id:in"] as string[]).includes(p.consumer_id)) };
+    }
+    if (op.table === "payouts") {
+      return { data: (opts.payouts ?? []).filter((p) => p.livemode === f.livemode && (f["payee_id:in"] as string[]).includes(p.payee_id)) };
+    }
     const ids = (f["id:in"] ?? []) as string[];
     if (op.table === "premier_refill_purchases") return { data: premier.filter((r) => ids.includes(r.id)) };
     if (op.table === "place_creation_payments") return { data: creations.filter((r) => ids.includes(r.id)) };
     if (op.table === "places") return { data: places.filter((r) => ids.includes(r.id)) };
     return { data: null };
   };
-  const rpc = (name: string, args: Record<string, unknown>): FakeResult =>
-    name === "partner_code_renews"
-      ? { data: (opts.renews ?? []).includes(args.p_code as string) }
-      : { data: { ok: true } };
+  const rpc = (name: string, args: Record<string, unknown>): FakeResult => {
+    if (name === "partner_code_renews") return { data: (opts.renews ?? []).includes(args.p_code as string) };
+    const mine = commissions.filter((c) => c.partner_id === args.p_partner && c.livemode === args.p_livemode);
+    if (name === "partner_commission_standing") {
+      return {
+        data: mine.map((c) => ({
+          commission_id: c.id,
+          partner_id: c.partner_id,
+          currency: c.currency,
+          kept_cents: c.commission_cents - c.taken_back_cents,
+          payout_id: c.payout_id,
+          standing: c.standing,
+        })),
+      };
+    }
+    // The database's own sums are pgTAP's (referral_payouts.test.sql).
+    if (name === "referral_ledger") {
+      return { data: [...new Set(mine.map((c) => c.currency))].map((currency) => ({ partner_id: args.p_partner, currency, debt_cents: 500, amount_cents: 1_000, below_minimum: false })) };
+    }
+    return { data: { ok: true } };
+  };
   return { codes, partners, fake: fakeAdmin({ table, rpc }) };
 }
 
@@ -141,11 +184,18 @@ const commission = (over: Partial<Commission>): Commission => ({
   commission_cents: 26_73,
   currency: "usd",
   livemode: false,
-  status: "pending",
   created_at: "2026-11-01T00:00:00Z",
-  stripe_transfer_id: null,
-  transferred_at: null,
-  reversed_at: null,
+  taken_back_cents: 0,
+  payout_id: null,
+  standing: "payable",
+  ...over,
+});
+
+/** What the functions read with: test mode, payouts in test mode too. */
+const reads = (admin: ReturnType<typeof db>["fake"]["client"], over: Partial<{ livemode: boolean; payoutsLivemode: boolean }> = {}) => ({
+  admin,
+  livemode: false,
+  payoutsLivemode: false,
   ...over,
 });
 
@@ -207,7 +257,7 @@ Deno.test("create: a guest who never joined becomes a partner and gets the code 
   const res = await createPartnerCode(fake.client, user(ANA), { code: "pato" }, NOW);
   assertEquals(res.status, 200);
   const body = await res.json();
-  assertEquals(partners.map((p) => [p.consumer_id, p.stripe_account_id]), [[ANA, null]]);
+  assertEquals(partners.map((p) => p.consumer_id), [ANA]);
   assertEquals(codes.map((c) => [c.code, c.partner_id]), [["PATO", partners[0].id]]);
   assertEquals(body.partner_code.code, "PATO");
   assertEquals([body.partner_code.status, body.partner_code.expires_at], ["active", "2027-12-05T12:00:00.000Z"]);
@@ -351,7 +401,7 @@ Deno.test("get: the live code with its expiry, else the last one with why it end
   });
 
   const { fake } = db({ partners: [partner(P_ANA, ANA)], codes: [expired, off] });
-  const deps = { admin: fake.client, stripe: null, livemode: false };
+  const deps = reads(fake.client);
   assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026"))).status, 200);
   const body = await (await answerPartnerGet(deps, user(ANA), NOW)).json();
   assertEquals(body.partner_code.code, "MESA2026");
@@ -359,80 +409,104 @@ Deno.test("get: the live code with its expiry, else the last one with why it end
   assertEquals(body.partner_code.expires_at, "2027-12-05T12:00:00.000Z");
 });
 
-// ── The two lists ──────────────────────────────────────────────────────────
+// ── The money ──────────────────────────────────────────────────────────────
+
+const BANK: Bank = { id: "payee-ana", consumer_id: ANA, livemode: false, ready: true, stripe_payout_method_id: "pm_1" };
+const payout = (over: Partial<Payout>): Payout => ({
+  id: "po-?",
+  payee_id: BANK.id,
+  livemode: false,
+  amount_cents: 26_73,
+  currency: "usd",
+  status: "posted",
+  failure_code: null,
+  stripe_payout_id: "obp_1",
+  stripe_payout_method_id: "pm_1",
+  created_at: "2026-11-21T00:00:00Z",
+  posted_at: "2026-11-23T00:00:00Z",
+  ...over,
+});
 
 const COMMISSIONS: Commission[] = [
-  commission({ id: "c-1", purchase_kind: "place_create", purchase_id: "pc-1", amount_paid_cents: 1_00_00, commission_cents: 30_00, created_at: "2026-10-01T00:00:00Z" }),
-  commission({ id: "c-2", purchase_id: "pp-new", created_at: "2026-11-01T00:00:00Z", status: "transferred", stripe_transfer_id: "tr_1", transferred_at: "2026-11-02T00:00:00Z" }),
-  commission({ id: "c-3", purchase_id: "pp-upgrade", created_at: "2026-11-15T00:00:00Z", currency: "mxn", status: "reversed", stripe_transfer_id: "tr_2", transferred_at: "2026-11-16T00:00:00Z", reversed_at: "2026-11-20T00:00:00Z" }),
-  commission({ id: "c-4", purchase_id: "pp-renew", created_at: "2026-11-20T00:00:00Z" }),
+  commission({ id: "c-1", purchase_kind: "place_create", purchase_id: "pc-1", amount_paid_cents: 1_00_00, commission_cents: 30_00, created_at: "2026-10-01T00:00:00Z", payout_id: "po-1", standing: "in_payout" }),
+  commission({ id: "c-2", purchase_id: "pp-new", created_at: "2026-11-01T00:00:00Z" }),
+  commission({ id: "c-3", purchase_id: "pp-upgrade", created_at: "2026-11-15T00:00:00Z", currency: "mxn", taken_back_cents: 26_73, standing: "void" }),
+  commission({ id: "c-4", purchase_id: "pp-renew", created_at: "2026-11-20T00:00:00Z", taken_back_cents: 1_00, standing: "clearing" }),
   commission({ id: "c-live", purchase_id: "pp-new", livemode: true, created_at: "2026-11-30T00:00:00Z" }),
-  commission({ id: "c-ben", partner_id: P_BEN, code: "BEN2026", purchase_id: "pp-new", created_at: "2026-11-25T00:00:00Z", stripe_transfer_id: "tr_ben", status: "transferred" }),
+  commission({ id: "c-ben", partner_id: P_BEN, code: "BEN2026", purchase_id: "pp-new", created_at: "2026-11-25T00:00:00Z" }),
 ];
 
-Deno.test("purchases: only the caller's rows in this Stripe mode, newest first, each with what was bought and its currency", async () => {
-  const { fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], commissions: COMMISSIONS });
-  const res = await listPartnerPurchases({ admin: fake.client, stripe: null, livemode: false }, user(ANA));
+Deno.test("get: what is kept for a person with no bank account, and the same money once Stripe can pay them; a live row never enters a test read", async () => {
+  const world = { partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], commissions: COMMISSIONS };
+  const off = await (await answerPartnerGet(reads(db(world).fake.client), user(ANA), NOW)).json();
+  const usd = (b: { totals: Array<Record<string, unknown>> }) => b.totals.find((t) => t.currency === "usd")!;
+  assertEquals([off.partner, off.payouts_open, off.bank_added, off.bank_ready], [true, false, false, false]);
+  assertEquals([usd(off).clearing_cents, usd(off).needs_bank_cents, usd(off).ready_cents], [25_73, 26_73, 0]);
+  assertEquals([usd(off).owed_back_cents, usd(off).next_payout_cents], [5_00, 10_00]);
+
+  const paid = { ...world, payoutsFlag: true, payees: [BANK], payouts: [payout({ id: "po-1", amount_cents: 30_00 })] };
+  const on = await (await answerPartnerGet(reads(db(paid).fake.client), user(ANA), NOW)).json();
+  assertEquals([on.payouts_open, on.bank_added, on.bank_ready], [true, true, true]);
+  assertEquals([usd(on).needs_bank_cents, usd(on).ready_cents, usd(on).paid_cents], [0, 26_73, 30_00]);
+
+  // Payouts run in the other Stripe mode: nobody can add a bank account for this money yet.
+  const other = await (await answerPartnerGet(reads(db(paid).fake.client, { payoutsLivemode: true }), user(ANA), NOW)).json();
+  assertEquals(other.payouts_open, false);
+});
+
+Deno.test("purchases: only the caller's rows in this Stripe mode, newest first, each with what was bought, what they keep and where it stands", async () => {
+  const { fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], commissions: COMMISSIONS, payees: [BANK], payouts: [payout({ id: "po-1" })] });
+  const res = await listPartnerPurchases(reads(fake.client), user(ANA));
   assertEquals(res.status, 200);
   const body = await res.json();
   assertEquals(body.test_mode, true);
-  assertEquals(body.purchases.map((p: { id: string }) => p.id), ["c-4", "c-3", "c-2", "c-1"]);
   assertEquals(
-    body.purchases.map((p: Record<string, unknown>) => [p.bought, p.plan, p.place_name, p.currency]),
+    body.purchases.map((p: Record<string, unknown>) => [p.id, p.bought, p.plan, p.place_name, p.currency]),
     [
-      ["renewal", "max", "Taquería Dos", "usd"],
-      ["upgrade", "max", "Mesa Uno", "mxn"],
-      ["pro", "pro", "Mesa Uno", "usd"],
-      ["place_create", "pro", "Café Luna", "usd"],
+      ["c-4", "renewal", "max", "Taquería Dos", "usd"],
+      ["c-3", "upgrade", "max", "Mesa Uno", "mxn"],
+      ["c-2", "pro", "pro", "Mesa Uno", "usd"],
+      ["c-1", "place_create", "pro", "Café Luna", "usd"],
+    ],
+  );
+  assertEquals(
+    body.purchases.map((p: Record<string, unknown>) => [p.state, p.commission_cents, p.taken_back_cents, p.paid_at, p.status]),
+    [
+      ["clearing", 25_73, 1_00, null, "pending"],
+      ["void", 0, 26_73, null, "void"],
+      ["ready", 26_73, 0, null, "pending"],
+      ["paid", 30_00, 0, "2026-11-23T00:00:00Z", "transferred"],
     ],
   );
   assertEquals(body.purchases[3].amount_paid_cents, 1_00_00);
-  assertEquals(body.purchases[3].commission_cents, 30_00);
   // Every commission read named the caller's partner, never another.
-  const reads = fake.ops.filter((o) => o.table === "partner_commissions");
-  assert(reads.length > 0 && reads.every((o) => o.filters.partner_id === P_ANA));
+  const rows = fake.ops.filter((o) => o.table === "partner_commissions");
+  assert(rows.length > 0 && rows.every((o) => o.filters.partner_id === P_ANA));
   // No payer and no owner data leave.
   assert(!JSON.stringify(body).includes("consumer"));
 });
 
-Deno.test("payouts: only the caller's transfers, newest first; the read makes no Stripe call, the tap makes the login link", async () => {
+Deno.test("payouts: what was sent to the caller's bank, newest first; a canceled one sent nothing, a returned one asks for a bank account", async () => {
   const { fake } = db({
-    partners: [partner(P_ANA, ANA, { stripe_account_id: "acct_ana", payouts_ready: true }), partner(P_BEN, BEN)],
-    commissions: COMMISSIONS,
+    partners: [partner(P_ANA, ANA)],
+    payees: [{ ...BANK, ready: false }],
+    payouts: [
+      payout({ id: "po-1" }),
+      payout({ id: "po-2", status: "canceled", created_at: "2026-11-24T00:00:00Z", posted_at: null }),
+      payout({ id: "po-3", status: "needs_bank", failure_code: "returned", created_at: "2026-11-25T00:00:00Z", posted_at: null }),
+      payout({ id: "po-ben", payee_id: "payee-ben", created_at: "2026-11-26T00:00:00Z" }),
+    ],
   });
-  const calls: string[] = [];
-  const stripe: StripeCall = (method, path) => {
-    calls.push(`${method} ${path}`);
-    return Promise.resolve({ url: "https://connect.stripe.com/express/abc" });
-  };
-  const res = await listPartnerPayouts({ admin: fake.client, stripe, livemode: false }, user(ANA));
-  const body = await res.json();
-  assertEquals(body.transfers.map((t: { transfer_id: string }) => t.transfer_id), ["tr_2", "tr_1"]);
-  assertEquals(body.transfers.map((t: Record<string, unknown>) => [t.amount_cents, t.currency, t.status]), [[26_73, "mxn", "reversed"], [26_73, "usd", "transferred"]]);
-  assertEquals([body.dashboard, body.dashboard_url], [true, null]);
-  assertEquals(calls, [], "a read makes no Stripe POST");
-
-  const tap = await (await listPartnerPayouts({ admin: fake.client, stripe, livemode: false }, user(ANA), { dashboard_link: true })).json();
-  assertEquals(tap.dashboard_url, "https://connect.stripe.com/express/abc");
-  assertEquals(calls, ["POST accounts/acct_ana/login_links"]);
-
-  // Stripe refusing the link still answers the list.
-  const broken: StripeCall = () => Promise.reject(new Error("not onboarded"));
-  const r2 = await (await listPartnerPayouts({ admin: fake.client, stripe: broken, livemode: false }, user(ANA), { dashboard_link: true })).json();
-  assertEquals([r2.ok, r2.dashboard_url, r2.transfers.length], [true, null, 2]);
-
-  // An account still onboarding, or of the other Stripe mode: no dashboard, and a tap asks Stripe nothing.
-  for (const over of [{ payouts_ready: false }, { stripe_livemode: true }]) {
-    const other = db({ partners: [partner(P_ANA, ANA, { stripe_account_id: "acct_ana", payouts_ready: true, ...over })] });
-    calls.length = 0;
-    const r = await (await listPartnerPayouts({ admin: other.fake.client, stripe, livemode: false }, user(ANA), { dashboard_link: true })).json();
-    assertEquals([r.dashboard, r.dashboard_url, calls], [false, null, []]);
-  }
+  const body = await (await listPartnerPayouts(reads(fake.client), user(ANA))).json();
+  assertEquals(body.payouts.map((p: Record<string, unknown>) => [p.id, p.state, p.amount_cents, p.paid_at]), [
+    ["po-3", "needs_bank", 26_73, null],
+    ["po-1", "paid", 26_73, "2026-11-23T00:00:00Z"],
+  ]);
 });
 
 Deno.test("lists: a guest who is not a partner answers not_partner and reads no commission", async () => {
   const { fake } = db({ partners: [partner(P_BEN, BEN)], commissions: COMMISSIONS });
-  const deps = { admin: fake.client, stripe: null, livemode: false };
+  const deps = reads(fake.client);
   for (const res of [await listPartnerPurchases(deps, user(STRANGER)), await listPartnerPayouts(deps, user(STRANGER))]) {
     assertEquals([res.status, (await res.json()).code], [403, "not_partner"]);
   }
@@ -452,14 +526,9 @@ Deno.test("what was bought: place creation with or without a plan, Pro, Max, upg
 
 // ── Flag off ───────────────────────────────────────────────────────────────
 
-Deno.test("flag off: every function answers 404 not_available, reads nothing and calls no Stripe", async () => {
-  const { fake } = db({ flag: false, partners: [partner(P_ANA, ANA, { stripe_account_id: "acct_ana" })], commissions: COMMISSIONS });
-  const calls: string[] = [];
-  const stripe: StripeCall = (method, path) => {
-    calls.push(`${method} ${path}`);
-    return Promise.resolve({});
-  };
-  const deps = { admin: fake.client, stripe, livemode: false };
+Deno.test("flag off: every function answers 404 not_available and reads nothing", async () => {
+  const { fake } = db({ flag: false, partners: [partner(P_ANA, ANA)], commissions: COMMISSIONS });
+  const deps = reads(fake.client);
   for (
     const res of [
       await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026")),
@@ -471,29 +540,6 @@ Deno.test("flag off: every function answers 404 not_available, reads nothing and
     assertEquals([res.status, (await res.json()).code], [404, "not_available"]);
   }
   assertEquals(fake.ops.filter((o) => o.table !== "app_config"), []);
-  assertEquals(calls, []);
-});
-
-Deno.test("MESITA-5786: the purchases list shows the commission less what a refund or a dispute took back, and what is still owed; a payout is what the transfer moved", () => {
-  const rows = [
-    // Half refunded: 13487 of 26973 taken back, reversed.
-    { ...commission({ id: "c-half", status: "transferred", stripe_transfer_id: "tr_h" }), commission_cents: 26973, taken_back_cents: 13487, owed_back_cents: 0, recovered_cents: 0, netted_cents: 0 },
-    // Disputed, Stripe refused the reversal: all owed, 9000 of it recovered.
-    { ...commission({ id: "c-owed", status: "owed_back", stripe_transfer_id: "tr_o" }), commission_cents: 26973, taken_back_cents: 26973, owed_back_cents: 26973, recovered_cents: 9000, netted_cents: 0 },
-    // A later commission that paid 17973 of a debt: 12027 was transferred.
-    { ...commission({ id: "c-net", status: "transferred", stripe_transfer_id: "tr_n" }), commission_cents: 30000, taken_back_cents: 0, owed_back_cents: 0, recovered_cents: 0, netted_cents: 17973 },
-  ];
-  const list = foldPurchases(rows as never, new Map(), new Map(), new Map());
-  assertEquals(
-    list.map((p) => [p.id, p.commission_cents, p.taken_back_cents, p.owed_back_cents, p.netted_cents, p.status]),
-    [
-      ["c-half", 13486, 13487, 0, 0, "transferred"],
-      ["c-owed", 0, 26973, 17973, 0, "owed_back"],
-      ["c-net", 30000, 0, 0, 17973, "transferred"],
-    ],
-  );
-  const payouts = foldTransfers(rows as never);
-  assertEquals(payouts.find((t) => t.id === "c-net")!.amount_cents, 12027);
 });
 
 // ── Renewal at the edge (MESITA-5934) ──────────────────────────────────────
@@ -502,7 +548,7 @@ Deno.test("MESITA-5934: a code in its grace that renews reads active with the ro
   const ending: Code = { code: "RENUEVA", partner_id: P_ANA, created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null };
   const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending], renews: ["RENUEVA"] });
 
-  const get = await (await answerPartnerGet({ admin: fake.client, stripe: null, livemode: false }, user(ANA), NOW)).json();
+  const get = await (await answerPartnerGet(reads(fake.client), user(ANA), NOW)).json();
   assertEquals(get.partner_code, {
     code: "RENUEVA",
     status: "active",
@@ -522,7 +568,7 @@ Deno.test("MESITA-5934: a code in its grace that renews reads active with the ro
 Deno.test("MESITA-5934: a code in its grace that does not renew reads expired and makes room for a new one", async () => {
   const ending: Code = { code: "SEACABA", partner_id: P_ANA, created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null };
   const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending] });
-  const get = await (await answerPartnerGet({ admin: fake.client, stripe: null, livemode: false }, user(ANA), NOW)).json();
+  const get = await (await answerPartnerGet(reads(fake.client), user(ANA), NOW)).json();
   assertEquals([get.partner_code.status, get.partner_code.ended_at], ["expired", "2026-12-05T01:00:00Z"]);
   assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("NUEVO2026"))).status, 200);
   assertEquals(codes.length, 2);

@@ -1,24 +1,22 @@
 // Supabase Edge Function — cron-partner-transfers-sync (internal)
 //
-// MESITA-5768: partner commissions reach the partner. pg_cron calls it every
-// 5 minutes (job `sync-partner-transfers`; kill switch:
-// select cron.unschedule('sync-partner-transfers')). One pass, this Stripe
-// mode only:
-//   1. a purchase paid with a partner code in the last 30 days whose
-//      commission a settle path missed gets its row (what Stripe charged,
-//      PARTNER_COMMISSION_PERCENT of it);
-//   2. every pending commission is stepped against its purchase as it stands
-//      now: the transfer to the partner's account when the purchase is final
-//      and the partner can receive it, void when the purchase was refunded,
-//      else it waits. Each failure is logged; the next pass retries;
-//   3. a take-back left unsettled (a refund or a dispute whose reversal
-//      failed or found the row busy) is finished: reversed on Stripe, or
-//      owed back.
-// Every move is _shared/partners/commission.ts's. Steps 1 and 2 are behind
-// genesis_partners: off, nothing is recorded and no transfer is made (the
-// answer says skipped: flag_off). Step 3 runs either way (MESITA-5935).
+// MESITA-5768, MESITA-7132: keeps what referral commissions are worth up to
+// date. It sends no money: staff do, from Admin. pg_cron calls it every 5
+// minutes (job `sync-partner-transfers`; kill switch:
+// select cron.unschedule('sync-partner-transfers')). The name is from when
+// commissions were Stripe transfers. One pass, this Stripe mode only:
+//   1. a commission whose purchase is not final, whose money Stripe has not
+//      dated, or whose charge is disputed is read again from its purchase and
+//      from Stripe;
+//   2. a purchase paid with a code in the last 30 days whose commission a
+//      settle path missed gets its row (PARTNER_COMMISSION_PERCENT of what
+//      Stripe charged).
+// The work is _shared/partners/commission-sweep.ts's. Step 2 is behind
+// genesis_partners (the answer says skipped: flag_off); step 1 runs either
+// way. Each failure is logged; the next pass tries again.
 //
 // Body: { limit?: number }  (default 100, max 500)
+// Response: { ok: true, recorded, stepped, failed, skipped?, stopped? }
 // No Stripe key for this mode: { ok: true, skipped: "no_stripe_key" }.
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 

@@ -7,7 +7,6 @@ import { Button } from "@/components/button";
 import { Field } from "@/components/field";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { webReturnUrl } from "@/lib/web-return";
 
@@ -18,41 +17,29 @@ import {
   createPartnerCode,
   typedCode,
   type CodeFree,
+  bankFormReturned,
   PARTNER_STANDING_KEY,
-  startPartnerOnboarding,
-  waitingTotals,
+  startBankForm,
   type PartnerAnswer,
   type PartnerCode,
-  type PartnerPurchase,
   type PartnerStanding,
-  type PartnerStripeStatus,
 } from "../partners";
 
-import { day, Dot, FailedLine, HERE, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
+import { day, FailedLine, HERE, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
 
-// REFERRALS › SETUP (MESITA-6341): two numbered cards, each with its status.
-// ① Your code: To do, Active, Expired, Turned off. ② Stripe account: Not
-// started, Setting up, Ready. Either can be done first. Program off: both
-// cards say what they will hold, with no button. A guest who left reads that
-// they left.
+// REFERRALS › SETUP (MESITA-6341, MESITA-7132): Your code (To do, Active,
+// Ended, Turned off) and the bank account Mesita pays the guest in. Making a
+// code needs no bank account. Program off: both cards say what they will
+// hold, with no button. A guest who left reads that they left.
 
 export function SetupTab({
   mode,
   standing,
-  purchases,
   onRetry,
-  onReload,
-  onOff,
-  onPayouts,
 }: {
   mode: TabMode;
   standing: PartnerStanding | null;
-  /** The purchases once read, for the waiting line; null until then. */
-  purchases: PartnerPurchase[] | null;
   onRetry: () => void;
-  onReload: () => void;
-  onOff: () => void;
-  onPayouts: () => void;
 }) {
   const t = useT();
   if (mode === "error") {
@@ -68,24 +55,16 @@ export function SetupTab({
         <Panel title={t("mePartners.yourCode")} step={1} action={<SoonPill />} testID="partners-your-code">
           <Text role="small" tone="muted">{t("mePartners.codeSoon")}</Text>
         </Panel>
-        <Panel title={t("mePartners.stripeTitle")} step={2} action={<SoonPill />} testID="partners-stripe">
-          <StripeAsks />
+        <Panel title={t("mePartners.bankTitle")} step={2} action={<SoonPill />} testID="partners-bank-card">
+          <Text role="small" tone="muted">{t("mePartners.bankSoon")}</Text>
         </Panel>
       </>
     );
   }
-  if (standing.deactivated) {
-    return (
-      <Panel title={t("mePartners.leftTitle")} testID="partners-left">
-        <Text role="small" tone="muted">{t("mePartners.leftBody")}</Text>
-      </Panel>
-    );
-  }
   return (
-    <>
-      <CodeCard code={standing.code} onChanged={onReload} onOff={onOff} step={1} />
-      <StripeCard status={standing.stripeStatus} purchases={purchases} onReturn={onReload} onOff={onOff} onPayouts={onPayouts} step={2} />
-    </>
+    <Panel title={t("mePartners.leftTitle")} testID="partners-left">
+      <Text role="small" tone="muted">{t("mePartners.leftBody")}</Text>
+    </Panel>
   );
 }
 
@@ -216,93 +195,82 @@ export function CodeCard({ code, onChanged, onOff, step }: { code: PartnerCode |
   );
 }
 
-const STRIPE_STATUS: Record<PartnerStripeStatus, { key: string; tone: StatusTone }> = {
-  none: { key: "mePartners.stripeNone", tone: "grey" },
-  onboarding: { key: "mePartners.stripeOnboarding", tone: "amber" },
-  ready: { key: "mePartners.stripeReady", tone: "green" },
-};
-
-/** What Stripe asks for, said before the guest leaves for Stripe's page. */
-function StripeAsks() {
-  const t = useT();
-  return (
-    <>
-      <Text role="small" tone="muted">{t("mePartners.stripeBody")}</Text>
-      <Dot>{t("mePartners.stripeAskName")}</Dot>
-      <Dot>{t("mePartners.stripeAskSite")}</Dot>
-      <Dot>{t("mePartners.stripeAskBank")}</Dot>
-      <Text role="small" tone="muted">{t("mePartners.stripeLater")}</Text>
-      <Text role="small" tone="muted">{t("mePartners.stripeNoStore")}</Text>
-    </>
-  );
-}
-
-/** Get paid: where Stripe stands and one button into Stripe's hosted
- *  setup. It is an https page, so it opens in the browser sheet and comes back
- *  through the bounce page (@/lib/web-return); the standing is read again
- *  when the sheet closes, however it closed, and the guest stays here. */
-export function StripeCard({
-  status,
-  purchases,
-  onReturn,
-  onOff,
-  onPayouts,
-  step,
-}: {
-  status: PartnerStripeStatus;
-  purchases: PartnerPurchase[] | null;
-  onReturn: () => void;
-  onOff: () => void;
-  onPayouts?: () => void;
-  step?: number;
-}) {
+/** The bank account Mesita pays the guest in (MESITA-7132). While bank
+ *  payouts are closed there is no button: the card says the money is kept
+ *  and paid once they open, with no date. Open, one button into Stripe's
+ *  form: Add bank account, or Change account once one was added (never
+ *  Remove). The form is an https page, so it opens in the browser sheet and
+ *  comes back through the bounce page (@/lib/web-return); the bank account is
+ *  read again when the sheet closes, however it closed. */
+export function BankCard({ standing, onReturn }: { standing: PartnerStanding; onReturn: () => void }) {
   const t = useT();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Stripe asked for an email and the account has none.
+  const [askEmail, setAskEmail] = useState(false);
+  const [email, setEmail] = useState("");
+  const { payoutsOpen, bankAdded, bankReady } = standing;
 
   const start = async () => {
     if (pending) return;
     setPending(true);
     setError(null);
-    const end = await startPartnerOnboarding(webReturnUrl(HERE));
+    const end = await startBankForm(webReturnUrl(HERE), askEmail ? email.trim() : undefined);
     if (end.kind === "url") {
       await WebBrowser.openAuthSessionAsync(end.url, Linking.createURL(HERE)).catch(() => undefined);
+      await bankFormReturned();
       onReturn();
-    } else if (end.kind === "off") onOff();
+    } else if (end.kind === "email") setAskEmail(true);
+    // Closed since the page was read: the next read hides the button.
+    else if (end.kind === "closed") onReturn();
     else setError(t(end.key));
     setPending(false);
   };
 
-  const waiting = status === "ready" || !purchases ? [] : waitingTotals(purchases);
-  const state = STRIPE_STATUS[status];
+  const state: { key: string; tone: StatusTone } = bankReady
+    ? { key: "mePartners.bankReady", tone: "green" }
+    : bankAdded
+      ? { key: "mePartners.bankCheck", tone: "amber" }
+      : { key: "mePartners.bankNone", tone: "grey" };
 
   return (
     <Panel
-      title={t("mePartners.stripeTitle")}
-      step={step}
-      action={<StatusBox status={{ label: t(state.key), tone: state.tone }} />}
-      testID="partners-stripe"
+      title={t("mePartners.bankTitle")}
+      action={payoutsOpen ? <StatusBox status={{ label: t(state.key), tone: state.tone }} /> : undefined}
+      testID="partners-bank-card"
     >
-      {status === "ready" ? (
+      {payoutsOpen ? (
         <>
-          <Text role="small" tone="muted">{t("mePartners.stripeReadyBody")}</Text>
-          {onPayouts ? <Button kind="secondary" pill testID="partners-see-payouts" label={t("mePartners.seePayouts")} onPress={onPayouts} /> : null}
-        </>
-      ) : (
-        <>
-          <StripeAsks />
-          {waiting.length > 0 ? (
-            <Text role="label" testID="partners-waiting">
-              {t("mePartners.waiting", { amount: waiting.map((w) => moneyLabel(w.cents, w.currency)).join(" · ") })}
-            </Text>
+          <Text role="small" tone="muted">
+            {t(bankReady ? "mePartners.bankReadyBody" : bankAdded ? "mePartners.bankCheckBody" : "mePartners.bankBody")}
+          </Text>
+          {askEmail ? (
+            <Field
+              testID="partners-bank-email"
+              label={t("mePartners.bankEmail")}
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setError(null);
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              returnKeyType="done"
+              onSubmitEditing={() => void start()}
+            />
           ) : null}
           <Button
-            testID="partners-connect"
-            label={status === "none" ? t("mePartners.connect") : t("mePartners.continueStripe")}
+            testID="partners-bank"
+            kind={bankAdded ? "secondary" : "primary"}
+            label={t(bankAdded ? "mePartners.changeAccount" : "mePartners.addBank")}
             busy={pending}
+            disabled={askEmail && email.trim().length === 0}
             onPress={() => void start()}
           />
         </>
+      ) : (
+        <Text role="small" testID="partners-kept">{t("mePartners.keptBody")}</Text>
       )}
       {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
     </Panel>

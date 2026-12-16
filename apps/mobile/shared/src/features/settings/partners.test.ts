@@ -1,62 +1,41 @@
-import { purchaseSchema, summaryRows } from "./partners";
+import { moneyLines, purchaseSchema, stateKey, type PartnerTotals } from "./partners";
 
-// The Payouts summary shows money (MESITA-6341): each row must add up from
-// what the server sent, per currency, with refunds and netting told apart.
+// Referrals shows money (MESITA-7132): every amount is the server's, read by
+// state, and nothing promises a payment while bank payouts are closed.
 
-const row = (over: Partial<Parameters<typeof summaryRows>[0][number]>) => ({
-  commission_cents: 0,
-  taken_back_cents: 0,
-  netted_cents: 0,
-  currency: "mxn",
-  status: "pending" as const,
+const totals = (over: Partial<PartnerTotals> = {}): PartnerTotals => ({
+  currency: "usd",
+  clearing_cents: 0,
+  on_hold_cents: 0,
+  needs_bank_cents: 0,
+  ready_cents: 0,
+  problem_cents: 0,
+  on_its_way_cents: 0,
+  paid_cents: 0,
+  owed_back_cents: 0,
   ...over,
 });
 
-test("two currencies, whatever their case, never sum together", () => {
-  const rows = summaryRows(
-    [
-      row({ commission_cents: 270_000, status: "transferred" }),
-      row({ commission_cents: 100_000, currency: "MXN" }),
-      row({ commission_cents: 29_970, currency: "usd" }),
-    ],
-    [{ amount_cents: 270_000, currency: "MXN" }],
-  );
-  expect(rows).toEqual([
-    { currency: "MXN", earned: 370_000, pending: 100_000, sent: 270_000, takenBack: 0, netted: 0 },
-    { currency: "USD", earned: 29_970, pending: 29_970, sent: 0, takenBack: 0, netted: 0 },
+test("bank payouts closed: what could be paid reads as kept, never as ready or as asking for a bank account", () => {
+  const t = totals({ clearing_cents: 100, needs_bank_cents: 4_000, ready_cents: 1_000 });
+  expect(moneyLines(t, false)).toEqual([
+    { key: "mePartners.stateClearing", cents: 100, currency: "USD" },
+    { key: "mePartners.stateKept", cents: 5_000, currency: "USD" },
+  ]);
+  expect([stateKey("needs_bank", false), stateKey("ready", false)]).toEqual(["mePartners.stateKept", "mePartners.stateKept"]);
+});
+
+test("bank payouts open: each state is its own line, and what is owed back is said", () => {
+  const t = totals({ needs_bank_cents: 4_000, on_its_way_cents: 2_000, paid_cents: 9_000, owed_back_cents: 500 });
+  expect(moneyLines(t, true).map((l) => [l.key, l.cents])).toEqual([
+    ["mePartners.stateNeedsBank", 4_000],
+    ["mePartners.stateOnItsWay", 2_000],
+    ["mePartners.statePaid", 9_000],
+    ["mePartners.sumOwedBack", 500],
   ]);
 });
 
-test("a part refund on a sent row: earned is what is kept, sent is what was moved", () => {
-  // 2,700 was sent; a refund took 900 back, so the server's commission is 1,800.
-  const [mxn] = summaryRows(
-    [row({ commission_cents: 180_000, taken_back_cents: 90_000, status: "transferred" })],
-    [{ amount_cents: 270_000, currency: "mxn" }],
-  );
-  expect(mxn).toEqual({ currency: "MXN", earned: 180_000, pending: 0, sent: 270_000, takenBack: 90_000, netted: 0 });
-});
-
-test("a full reversal of a sent row earns nothing and still shows what was moved", () => {
-  const [mxn] = summaryRows(
-    [row({ commission_cents: 0, taken_back_cents: 270_000, status: "reversed" })],
-    [{ amount_cents: 270_000, currency: "mxn" }],
-  );
-  expect(mxn).toEqual({ currency: "MXN", earned: 0, pending: 0, sent: 270_000, takenBack: 270_000, netted: 0 });
-});
-
-test("a commission netted against money owed: earned in full, less sent, the rest kept", () => {
-  const [mxn] = summaryRows(
-    [row({ commission_cents: 270_000, netted_cents: 90_000, status: "transferred" })],
-    [{ amount_cents: 180_000, currency: "mxn" }],
-  );
-  expect(mxn).toEqual({ currency: "MXN", earned: 270_000, pending: 0, sent: 180_000, takenBack: 0, netted: 90_000 });
-});
-
-test("the payouts list unread: sent is unknown, never zero", () => {
-  expect(summaryRows([row({ commission_cents: 100 })], null)[0]?.sent).toBeNull();
-});
-
-test("a purchase without the refund and netting fields reads 0 for both", () => {
-  const p = purchaseSchema.parse({ id: "p", amount_paid_cents: 900_000, commission_cents: 270_000, currency: "mxn", status: "pending" });
-  expect([p.taken_back_cents, p.netted_cents]).toEqual([0, 0]);
+test("a purchase from a server that sends no state reads as clearing, never as paid", () => {
+  const p = purchaseSchema.parse({ id: "p", amount_paid_cents: 900_000, commission_cents: 270_000, currency: "mxn" });
+  expect(p.state).toBe("clearing");
 });

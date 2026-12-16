@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { businessColors as colors, fontMono, pressedStyle, radius, space, type } from "@/theme";
 
 export type DetailLine = { label: string; value: string; strong?: boolean; muted?: boolean; rule?: boolean };
@@ -40,11 +41,13 @@ export function DetailSheet({
   children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  // A field inside (Report guest, MESITA-7148) stays above the keyboard.
+  const keyboard = useKeyboardHeight();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingBottom: keyboard }]}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal accessibilityLabel={title}>
+        <View style={[styles.sheet, { paddingBottom: (keyboard ? 0 : insets.bottom) + space.lg }]} accessibilityViewIsModal accessibilityLabel={title}>
           <View style={styles.head}>
             {face}
             <View style={styles.titleCol}>
@@ -64,7 +67,7 @@ export function DetailSheet({
               <Icon name="x" size={22} strokeWidth={2.25} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body}>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {figure ? (
               <Text style={[styles.figure, struck && styles.struck]} tone={struck ? "muted" : "ink"}>
                 {figure}
