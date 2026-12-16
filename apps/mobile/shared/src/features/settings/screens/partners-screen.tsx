@@ -22,11 +22,15 @@ import {
   type PartnerPurchases,
 } from "../partners";
 
+import { BankAccountCard, type BankWords } from "../components/bank-account-card";
+
 import { HowTab } from "./partners-how";
-import { TabScroll, type TabMode } from "./partners-parts";
+import { HERE, TabScroll, type TabMode } from "./partners-parts";
 import { PayoutsTab, type ListRead } from "./partners-payouts";
 import { RedeemedTab } from "./partners-redeemed";
-import { BankCard, CodeCard, SetupTab } from "./partners-setup";
+import { CodeCard, SetupTab } from "./partners-setup";
+
+const BANK_WORDS: BankWords = { closed: "mePartners.keptBody", add: "mePartners.bankBody", ready: "mePartners.bankReadyBody", check: "mePartners.bankCheckBody" };
 
 // ME › REFERRALS (MESITA-6341; in steps since MESITA-7142, Pato 2026-12-16:
 // "a menu of steps at the top"; it replaces the one page of MESITA-6740). Four
@@ -154,7 +158,12 @@ export function PartnersView({
           </TabScroll>
           <TabScroll shown={tab === "setup"} refreshing={refreshing} onRefresh={onRefresh} testID="partners-setup">
             {live.deactivated ? <SetupTab mode={mode} standing={live} onRetry={onRefresh} /> : <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />}
-            <BankCard standing={live} onReturn={onReload} />
+            <BankAccountCard
+              account={{ open: live.payoutsOpen, added: live.bankAdded, ready: live.bankReady }}
+              here={HERE}
+              words={BANK_WORDS}
+              onReturn={onReload}
+            />
           </TabScroll>
           <TabScroll shown={tab === "redeemed"} bare refreshing={refreshing} onRefresh={onRefresh} testID="partners-redeemed">
             <RedeemedTab standing={live} purchases={purchases} onReload={onReload} onSetup={() => setTab("setup")} onOpen={onOpen} />

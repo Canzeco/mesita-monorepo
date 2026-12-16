@@ -131,10 +131,14 @@ export async function deleteMyAccount(confirmed = false): Promise<void> {
 }
 
 /** MESITA-7124: the refusal that says Mesita still has to pay this guest for
- *  locked credit, as "MX$190"; null for every other failure. The screen says
+ *  locked credit, as "MX$190", and the Refund tickets it is paid through; null for every other failure. The screen says
  *  so and asks again. */
-export function unpaidRefund(err: unknown): string | null {
+export function unpaidRefund(err: unknown): { amount: string; refundIds: string[] } | null {
   if (!(err instanceof EdgeError) || err.code !== "unpaid_refund") return null;
   const read = z.array(z.object({ currency: z.string(), amount_cents: z.number() })).safeParse(err.body.refunds);
-  return read.success && read.data.length > 0 ? read.data.map((r) => moneyLabel(r.amount_cents, r.currency)).join(" + ") : null;
+  if (!read.success || read.data.length === 0) return null;
+  return {
+    amount: read.data.map((r) => moneyLabel(r.amount_cents, r.currency)).join(" + "),
+    refundIds: z.array(z.string()).catch([]).parse(err.body.refund_ids),
+  };
 }

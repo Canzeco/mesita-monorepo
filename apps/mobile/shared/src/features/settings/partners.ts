@@ -6,8 +6,7 @@ import { callEdge, EdgeError } from "@/lib/edge";
 // ME › REFERRALS (Genesis I4, MESITA-5790; the whole program in the app since
 // MESITA-6280, native since MESITA-6289): the guest's standing and their
 // money by state (consumer-partner-get), their code
-// (consumer-partner-code-create), the bank account Mesita pays them in
-// (consumer-payout-account-start and -get, MESITA-7132) and the two lists
+// (consumer-partner-code-create) and the two lists
 // (consumer-partner-purchases-list, consumer-partner-payouts-list). The rules
 // and every sum are the server's; every partner call answers 404
 // `not_available` while `genesis_partners` is off.
@@ -184,61 +183,6 @@ export function createPartnerCode(code: string): Promise<GenerateEnd> {
       if (code === "not_available") return { kind: "off" };
       return { kind: "refused", key: generateRefusalKey(code) };
     },
-  );
-}
-
-/** What an Add bank account tap came to: Stripe's form, a question, or why not. */
-export type BankFormEnd =
-  | { kind: "url"; url: string }
-  /** Bank payouts were switched off mid-session. */
-  | { kind: "closed" }
-  /** Stripe needs an email and the account has none: ask for one. */
-  | { kind: "email" }
-  | { kind: "refused"; key: string };
-
-/** The refusal an Add bank account answer maps to. Pure. */
-export function bankRefusalKey(code: string | null): string {
-  switch (code) {
-    case "no_profile":
-      return "mePartners.noProfile";
-    case "invalid":
-      return "mePartners.bankEmailBad";
-    case "stripe_off":
-      return "mePartners.stripeOff";
-    case "stripe":
-      return "mePartners.stripeFailed";
-    default:
-      return "mePartners.connectFailed";
-  }
-}
-
-/** A fresh link to Stripe's form, where the guest types or changes their
- *  bank account; it returns to `returnUrl`, an https address on mesita.ai or
- *  a subdomain (@/lib/web-return). `email` only when the server asked. */
-export function startBankForm(returnUrl: string, email?: string): Promise<BankFormEnd> {
-  return callEdge(
-    "consumer-payout-account-start",
-    { return_url: returnUrl, ...(email ? { email } : {}) },
-    z.object({ url: z.string() }),
-    { mutation: true },
-  ).then(
-    (answer): BankFormEnd => ({ kind: "url", url: answer.url }),
-    (err: unknown): BankFormEnd => {
-      const code = refusalCode(err);
-      if (code === "not_available") return { kind: "closed" };
-      if (code === "email_needed") return { kind: "email" };
-      return { kind: "refused", key: bankRefusalKey(code) };
-    },
-  );
-}
-
-/** Back from Stripe's form: the server reads the bank account from Stripe
- *  again, so the next standing read is true. A failure is silent: the pull
- *  reads it again. */
-export function bankFormReturned(): Promise<void> {
-  return callEdge("consumer-payout-account-get", { returned: true }, z.object({}).passthrough()).then(
-    () => undefined,
-    () => undefined,
   );
 }
 

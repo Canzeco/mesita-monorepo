@@ -5,8 +5,8 @@ Every status wears one of five colours, and a colour means the same thing on eve
 | Colour | Means | Catalog statuses |
 | --- | --- | --- |
 | Green | It worked | Confirmed · Completed · Received |
-| Amber | Waiting on someone, nothing final yet | Pending · In progress · Processing · Sent · Live |
-| Blue | In motion: a call is on the line, or only time is left | Calling · Paid, bonus pending |
+| Amber | Waiting on someone, nothing final yet | Pending · In progress · Processing (voucher) · Sent (gift) · Live · Bank account needed · In review |
+| Blue | In motion: a call is on the line, money is moving, or only time is left | Calling · Paid, bonus pending · Processing (refund) · Sent (refund) |
 | Grey | Over: nothing more happens | Cancelled (reservation, bid) · Expired · Refunded · Taken back · Taken by another place |
 | Red | It did not go through, or it is contested | Declined · Cancelled (visit) · Failed · Disputed |
 

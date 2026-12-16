@@ -239,7 +239,8 @@
       "removeBody": "Puedes agregarla de nuevo cuando quieras.",
       "removeTitle": "¿Quitar {{place}} de Wallet?",
       "held": "Parte del crédito está apartada por un pago abierto. Vuelve cuando ese pago termine o expire.",
-      "confirming": "Confirmando un pago…"
+      "confirming": "Confirmando un pago…",
+      "seeRefund": "Ver tu Refund"
     },
     "strip": {
       "bill": "Cuenta",
@@ -626,7 +627,11 @@
     "guarantorDebt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
-    "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada."
+    "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
+    "refundFunded": "El restaurante pagó. Abre tu Refund para ver qué sigue.",
+    "refundPaid": "Tu Refund se pagó a tu banco.",
+    "refundReturned": "Tu Refund no llegó a tu banco. Ábrelo para ver qué sigue.",
+    "bankChanged": "Cambió la cuenta bancaria donde Mesita te paga. Si no fuiste tú, escríbenos."
   },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
@@ -1576,7 +1581,32 @@
     },
     "now": "Ahora",
     "todayAt": "Hoy {{time}}",
-    "answer": "Responde"
+    "answer": "Responde",
+    "refund": {
+      "waiting": "Tu crédito está bloqueado. Te pagamos cuando el restaurante nos pague.",
+      "clearing": "El restaurante pagó. Su dinero está disponible el {{date}}.",
+      "clearingNoDate": "El restaurante pagó. Su dinero aún no está disponible.",
+      "needsBank": "El restaurante pagó. Agrega tu cuenta bancaria para recibir tu dinero.",
+      "bounced": "El dinero no llegó a tu banco. Revisa tu cuenta bancaria o cámbiala.",
+      "ready": "El restaurante pagó. Sigue tu dinero.",
+      "onItsWay": "Tu dinero va en camino a tu banco.",
+      "paid": "Pagado a tu cuenta bancaria.",
+      "problem": "Estamos arreglando un problema con este pago. No tienes que hacer nada.",
+      "kept": "El restaurante pagó. Guardamos tu dinero hasta que abran los pagos a banco.",
+      "lockedAt": "Tu crédito se bloqueó",
+      "placePays": "El restaurante le paga a Mesita",
+      "placePaid": "El restaurante le pagó a Mesita",
+      "weSent": "Lo enviamos a tu banco",
+      "wePay": "Mesita te paga",
+      "paidAt": "Se pagó a tu banco",
+      "bankClosed": "Aquí agregarás tu cuenta bancaria cuando abran los pagos a banco.",
+      "bankAdd": "Agrega la cuenta bancaria donde te pagamos este Refund. La escribes en el formulario de Stripe; Mesita nunca la ve ni la guarda.",
+      "bankReady": "Te pagamos este Refund a esta cuenta bancaria.",
+      "gone": "Este Refund no está aquí.",
+      "write": "Escríbenos",
+      "arrives": "Llega a tu banco",
+      "card": "Loyalty Card"
+    }
   },
   "place": {
     "photos": {

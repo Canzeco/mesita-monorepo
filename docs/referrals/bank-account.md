@@ -20,7 +20,7 @@ The flag `global_payouts` is off until Stripe approves Mesita. While it is off, 
 
 ## Adding or changing it
 
-Once payouts are open, the bank card on Me › Referrals shows one button, **Add bank account**, or **Change account** once one was added. It calls `consumer-payout-account-start` with a return address on mesita.ai and opens Stripe's form in the in-app browser. When the form closes, however it closed, the app calls `consumer-payout-account-get` with `returned: true`, which reads the bank account from Stripe again, and then reads the standing again. Stripe needs an email: a guest whose account has none is asked for one on the card.
+Once payouts are open, the bank card on Me › Referrals shows one button, **Add bank account**, or **Change account** once one was added. It calls `consumer-payout-account-start` with a return address on mesita.ai and opens Stripe's form in the in-app browser. When the form closes, however it closed, the app calls `consumer-payout-account-get` with `returned: true`, which reads the bank account from Stripe again, and then reads the standing again. Stripe needs an email: a guest whose account has none is asked for one on the card. The card is the one the [Refund ticket](../tickets/refund.md) shows (`bank-account-card.tsx`), and a changed bank account is told to the person.
 
 ## `consumer-partner-get`
 

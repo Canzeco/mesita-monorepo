@@ -58,7 +58,7 @@ consumer/src/app/
     gift/[token].tsx                          a gift link
   tickets/
     index.tsx                                 the list, ?tab= picks a filter
-    visit  credit  bid  gift  receipt         one ticket of each kind
+    visit  credit  bid  refund  gift  receipt one ticket of each kind
   place/
     add.tsx  add-place.tsx  add-pay.tsx  add-done.tsx  Add a place, its steps and its Checkout return
     upgrade.tsx                               Find your place

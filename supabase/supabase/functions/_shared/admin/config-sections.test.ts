@@ -52,6 +52,7 @@ const PUSH_DEFAULTS = {
   bid_team: true,
   bid_guest: true,
   commerce_ended: true,
+  guest_payouts: true,
   other: false,
 };
 

@@ -14,6 +14,7 @@ const ROAD = {
   voucher: ["Processing", "Paid", "Completed"],
   gift: ["Sent", "Received"],
   bid: ["Sent", "Accepted", "Completed"],
+  refund: ["Pending", "Processing", "Sent", "Completed"],
 } as const satisfies Record<TicketType, readonly string[]>;
 
 /** The step each status stands on. `ends`: it replaces that step. */
@@ -48,6 +49,17 @@ const STOPS: { [T in TicketType]: Record<TicketStatusKey<T>, Stop> } = {
     cancelled: { at: 1, ends: true },
     failed: { at: 1, ends: true },
     taken: { at: 1, ends: true },
+  },
+  // MESITA-7131. The restaurant paid from Processing on; a missing bank account
+  // and a payout staff look at stand there, in their own colour.
+  refund: {
+    waiting: { at: 0 },
+    clearing: { at: 1 },
+    needs_bank: { at: 1 },
+    ready: { at: 1 },
+    problem: { at: 1 },
+    on_its_way: { at: 2 },
+    paid: { at: 3 },
   },
 };
 

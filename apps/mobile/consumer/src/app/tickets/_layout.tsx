@@ -20,6 +20,7 @@ export default function Layout() {
       <Stack.Screen name="bid" options={{ headerShown: false }} />
       <Stack.Screen name="gift" options={{ headerShown: false }} />
       <Stack.Screen name="referral" options={{ headerShown: false }} />
+      <Stack.Screen name="refund" options={{ headerShown: false }} />
       <Stack.Screen name="report" options={{ title: "Get help" }} />
       <Stack.Screen name="receipt" options={{ title: "Receipt" }} />
     </Stack>

@@ -32,6 +32,7 @@ export const OWN_TOP_BAND = {
   "tickets/gift.tsx": "components/task-header.tsx",
   "tickets/bid.tsx": "components/task-header.tsx",
   "tickets/referral.tsx": "components/task-header.tsx",
+  "tickets/refund.tsx": "components/task-header.tsx",
   // Me: no title bar, its card under the clock.
   "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",
   // Sign in, on the photo.
