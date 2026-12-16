@@ -9,10 +9,10 @@ The values screens draw with, all in `shared/src/theme.ts`. Colours and radii co
 | `reserve` | #da3743, Reserve's red |
 | `danger` | #e31418, the web's `--destructive` |
 | `prepay`, `payBill`, `bid` | Buy Credits green #00d66f (ink words), Pay Bill black #0a0a0a, Bid Credits blue #2563eb on `bidSoft` #eff6ff |
-| Premier | `premier` gold #e9c46a, with deep, soft and foreground steps |
-| `meHero` | #141414, the dark ground some boxes keep (Me's top card, Me › Instagram and the Pay Bill tile are `wine` since MESITA-6968) |
+| Premier | `premierGold` #e9c46a, the Premier pill, with `premierInk` and `onPremier` on it; `premier` #f4212e is the red seal after a place name |
+| `meHero` | #141414, the dark ground some boxes keep (a place's Credits box, Pay's live and gift marks); Me › Instagram's box and the Pay Bill tile's mark are `wine` |
 | `freshRow` | A pale brand-pink tint on a Monitor row a live re-read added |
-| `businessColors` | The Business side's set over the same names: `wine` and the main action #940543, `menu` #141414, `page` paper, `hairline`, `wineWash` #fcf5f8 on the setup step to do now |
+| `businessColors` | The Business side's set over the same names: `wine` and the main action #940543, `menuGround` #141414, `page` paper, `hairline`, `wineWash` #fcf5f8 on the setup step to do now |
 | Type | `text` holds the web's text sizes in points (size/line): `xs` 12/16 · `sm` 14/20 · `base` 16/24 · `lg` 18/28 · `xl` 20/28 · `2xl` 24/32 · `3xl` 30/36 · `4xl` 36/40 · `5xl` 48/48, and the web's own `meta` 10/14 · `label` 11/15.4 · `body` 13/19.5 · `eyebrow` 12/15.6 semibold, 0.14em, uppercase |
 | Weights | Three: 400, 600, 700 (no medium; those three Inter weights are bundled). `tracking.tight` is -0.025em. The roles in `type` (`title`, `heading`, `body`, `label`, `small`, `caption`, …) are each one `text` step plus a weight. Android's font padding is off in `Text` |
 | Spacing | `space`: 4 · 8 · 12 · 16 · 24 · 32 |
