@@ -1,0 +1,84 @@
+# Commerce accounts
+
+A place is the big box. It holds the profile, the photos, the reviews and the reservations, and it is never replaced. Its **Commerce account** is a medium box inside it: everything that lets the place sell credit on Mesita. A place has none until it first connects Stripe, and it may have several over the years, but only one is open at a time. When one ends, nothing in it moves: it stays as history, and the next one starts empty.
+
+The life of one account is drawn in [Commerce account](../../diagrams/commerce-account.md).
+
+## What is in which box
+
+| Box | What it holds |
+| --- | --- |
+| The place | Profile, photos, reviews, reservations, team, Premier, the switches, the one Stripe connection |
+| Its Commerce account | The signed Credit Account, the credit lines, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
+
+The Stripe connection is one per place (`place_payment_accounts`), not one per Commerce account, because a place may keep the same Stripe account when it opens another Commerce account. The owner confirms it again each time.
+
+Cash bills, reservations and everything else that moves no credit name no Commerce account.
+
+## The record
+
+`commerce_accounts` has one row per account: the place, its `number` (1, 2, 3 and so on), its `status`, when it opened and who opened it. A terminated account also keeps who ended it (`terminated_by`, `terminated_role`, `owner` or `staff`), when, why, the Stripe mode, the amount owed fixed at that moment (`owed_cents`, `owed_currency`) and when it was settled. Only Edge Functions read it: row level security is on with no policy.
+
+`status` is one of `open`, `payment_due`, `in_collection`, `clearing` and `settled`. Setting up, Active and Paused are not stored: they are read from Stripe, the signature and the credit lines, which already say so.
+
+The database holds these rules, whoever writes:
+
+- One open account per place.
+- An account is born open, numbered in order, and only when the last one is settled.
+- Nothing returns to open. The legal moves are open to payment due or settled; payment due to in collection and back; either of them to clearing; clearing to settled, or back to payment due.
+- The place, the number, the opening and the facts of a termination are written once.
+- A terminated account is never deleted, and neither is an account that any contract, line or credit names.
+
+**Designed, not built yet:** no function ends an account (MESITA-7124), so every account is open.
+
+## Everything names its account
+
+Six tables carry `commerce_account_id`: `loyalty_cards_contracts` (the signature), `place_credit_lines`, `wallet_purchases`, `wallet_entries` (the ledger), `wallet_gifts` and `wallet_payments`. A trigger, `internal.commerce_account_stamp`, fills it when the row is written, so no Edge Function has to:
+
+1. From the row's own source first: a ledger entry takes the account of its purchase, payment, gift or bill, and a voucher in a basket takes the first voucher's. Money that lands late stays in the account it was sold in, even after that account ends.
+2. Otherwise the place's open account. A place that never had one gets account 1 there and then.
+3. If the last account is terminated, the row is refused with `commerce_account_terminated`.
+
+A row that names another place's account, or one that disagrees with its source, is refused with `commerce_account_mismatch`. A row never moves to another account.
+
+## Only the open account counts
+
+A guest's balance, the place's outstanding, its limit, its live lines, its live signature and what it may sell are all read from the open account. A place with no open account owes nothing new, has a limit of zero and sells nothing.
+
+- **A guest's credit belongs to one account.** Credit from account 1 is not shown and cannot be spent at account 2. A guest who buys again after a new account opens starts a new balance.
+- **A gift link from a terminated account** can no longer be taken: the link reads as gone.
+- **The nightly check** looks for negative balances account by account, so one account can never hide a hole in another.
+- **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
+- **Welcome is once per guest per place,** not per account: a new Commerce account is not a new restaurant.
+
+An old account is readable by staff: its lines stay under History on Admin › Credit Lines.
+
+## Opening another account
+
+Staff open it, never the owner. On Admin › Places › Credit Lines › All places, a place whose last account is Settled shows **Open a new account**, with a confirm and a required note. `admin-commerce-account-open` (super admins only) calls `commerce_account_open(place, admin, note)`, which takes the place's locks and refuses with a code:
+
+| Code | Meaning |
+| --- | --- |
+| `note_required` | A note of up to 500 characters says why |
+| `no_account` | The place never had one; its first opens when it connects Stripe |
+| `already_open` | Its account is open |
+| `not_settled` | The last account still owes money (`status` says where it is) |
+| `place_closed` | Mesita closed or deleted the place |
+| `not_operating` | Google does not say the place is operating (`business_status` must be `OPERATIONAL`) |
+| `not_found`, `bad_request` | No such place, or a bad call |
+
+The new account starts empty:
+
+- **No signature.** The owner signs the Credit Account again ([Sign the Credit Account](sign-the-credit-account.md)).
+- **No credit line.** The first request is US$1,000 again, whatever the last account reached ([Request a credit line](request-a-credit-line.md)).
+- **No debt and no guests' credit.**
+- **Stripe waits for the owner.** Card payments stay off until the owner keeps the connected Stripe account or connects another, with the same step a new owner takes ([Connect Stripe](../stripe-connect/connect-stripe.md#a-new-owner)).
+
+The opening is kept in the operator log with the note.
+
+## What is not a new account
+
+- **A new owner.** The same Commerce account goes on: the new owner confirms Stripe and signs it, and the place's debt to its guests stays the place's.
+- **Another Stripe account.** Changing the bank side never changes the Commerce account.
+- **A closed place.** Closing is about the place and can be undone; its Commerce account stays open with its debt ([Closing a place](../closure/closure.md)).
+- **Switching vouchers off.** The switches stop sales; the account goes on.

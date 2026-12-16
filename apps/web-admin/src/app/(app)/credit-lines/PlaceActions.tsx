@@ -24,6 +24,7 @@ import { Button, ConfirmDialog, EmptyState, Notice, Spinner, Switch, TBody, THea
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import {
   closePlace,
+  openCommerceAccount,
   readClosureStatement,
   reopenPlace,
   setPlaceOffer,
@@ -336,6 +337,64 @@ export function ClosePlace({
           </div>
         }
         confirmLabel="Close place"
+        onConfirm={confirm}
+        onCancel={() => setAsking(false)}
+      />
+    </>
+  );
+}
+
+/**
+ * Open a new account (MESITA-7123): shown only when the place's last Commerce
+ * account is settled. One confirm saying what the new one starts with, with a
+ * required note; the server also checks that Google says the place is open.
+ */
+export function OpenCommerceAccount({
+  placeId,
+  placeName,
+  last,
+  onChanged,
+}: {
+  placeId: string;
+  placeName: string;
+  last: number;
+  onChanged: (message: string) => Promise<void>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (!note.trim()) return setError("Write a note saying why the place gets a new account.");
+    setError(null);
+    setBusy(true);
+    try {
+      const r = await openCommerceAccount(placeId, note.trim());
+      if (!r.ok) return setError(r.error);
+      setAsking(false);
+      setNote("");
+      await onChanged(`${placeName} has Commerce account ${r.number}. Its owner confirms Stripe and signs again before it sells.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking(true); }}>Open a new account</Button>
+      <ConfirmDialog
+        open={asking}
+        busy={busy}
+        error={error}
+        title={`Open a new Commerce account for ${placeName}?`}
+        body={
+          <div className="flex flex-col gap-2 text-sm">
+            <p>{`Commerce account ${last} is settled. The new one starts empty: no signature, no credit line and no debt. The owner confirms Stripe and signs again.`}</p>
+            <TextAreaField label="Note (why the place gets a new account)" rows={3} maxLength={500} value={note} onChange={setNote} />
+          </div>
+        }
+        confirmLabel="Open a new account"
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
       />

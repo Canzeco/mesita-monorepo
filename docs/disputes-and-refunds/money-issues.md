@@ -23,7 +23,7 @@ The checks:
 
 | Check | What it finds |
 | --- | --- |
-| `negative_balance` | A guest's balance at a place below zero |
+| `negative_balance` | A guest's balance in one Commerce account of a place below zero |
 | `purchase_credit_sum` | A paid purchase whose ledger entries do not add up to price plus bonus |
 | `duplicate_intent` | One PaymentIntent on two rows |
 | `refund_over_charge` | Refunded more than was charged |

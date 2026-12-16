@@ -29,7 +29,7 @@ A friend opens the link. Signed out, the phone and the web show a read-only prev
 - **Look** (`consumer-gift-claim` with `look: true`): how much, at which place, whether it is still open, whether it is the caller's own link (`mine`) or already theirs (`yours`).
 - **Take** (`consumer-gift-claim`): `wallet_claim_gift` writes `gift_in` for the friend, Available at once at that place only, and marks the gift `claimed`. A gift is taken once, never by its sender, never across test and live mode.
 
-Refusals: 404 `gone` ("That link isn't here."), 409 `claimed` ("Someone already took this credit."), 409 `taken_back` ("Your friend took this credit back."), 409 `own_gift` ("This is your own link. Send it to a friend."), 429 `too_many_tries` (wrong keys, [Gift links](gift-links.md)).
+Refusals: 404 `gone` ("That link isn't here.", also for a gift of a place's [Commerce account](../credit-lines/commerce-accounts.md) that is no longer open), 409 `claimed` ("Someone already took this credit."), 409 `taken_back` ("Your friend took this credit back."), 409 `own_gift` ("This is your own link. Send it to a friend."), 429 `too_many_tries` (wrong keys, [Gift links](gift-links.md)).
 
 ## Take back
 
