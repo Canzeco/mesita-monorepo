@@ -191,7 +191,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
  *  kind bid_team with a place id and a bid id) opens Business › Bids on that
  *  bid, in the Mesita Business app or on its web; a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
- *  credit_arrived, with a bid id) opens the bid's ticket; every other push
+ *  credit_arrived, with a bid id) opens the bid's ticket; a push with a refund
+ *  id (MESITA-7131) opens that Refund; every other push
  *  opens Notifications. A route by its text only: this
  *  layer does not import the Business screens. */
 export function tappedPushPath(data: unknown): string {
@@ -203,6 +204,8 @@ export function tappedPushPath(data: unknown): string {
   if ((d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/tickets/bid?id=${d.bid_id}`;
   }
+  // MESITA-7131: locked credit and every notice of a Refund open it.
+  if (typeof d.refund_id === "string" && UUID.test(d.refund_id)) return `/tickets/refund?id=${d.refund_id}`;
   return "/me/notifications";
 }
 

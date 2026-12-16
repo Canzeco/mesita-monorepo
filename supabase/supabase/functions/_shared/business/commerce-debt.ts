@@ -11,10 +11,12 @@
 // set, and the fee that leaves both whole after Stripe takes its price.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
+import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { MIN_CHARGE_CENTS, toStripeAmount } from "../wallet/money.ts";
 import { COMMERCE_DEBT_KIND, endCheckout, releaseDebtPayment, syncDebtPayment } from "./commerce-debt-sync.ts";
 import { TERMINATE_OFF, terminateOn } from "./commerce-terminate.ts";
@@ -373,6 +375,8 @@ export async function recordDebtTransfer(
     if (error) throw new Error(`commerce_debt_transfer_record: ${error.message}`);
     const res = (data ?? {}) as { ok?: boolean; code?: string; already?: boolean; owed_cents?: number; currency?: string; payment?: DebtPayment };
     if (res.ok === true) {
+      // MESITA-7131: the guests hear that the restaurant paid.
+      runInBackground(sendRefundNotices(admin, { commerceAccountId: accountId }));
       return { ok: true, result: { place_id: placeId, commerce_account_id: accountId, amount_cents: amount as number, reference, note, already: res.already === true } };
     }
     const open = res.code === "payment_open" ? res.payment : null;

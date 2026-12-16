@@ -23,6 +23,7 @@ import {
   listVisits,
   nextLanding,
   onlyLocked,
+  refundPath,
   toWallet,
   walletQuery,
   giftAction,
@@ -254,7 +255,12 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
         <>
           {locked ? null : <Text role="label" tone="onInk" style={styles.digits}>{t("pay.row.locked", { amount: moneyLabel(card.lockedCents, card.currency) })}</Text>}
           <Text role="small" tone="onInkSoft">{t("pay.card.lockedLine")}</Text>
-          {/* MESITA-7131: the link to the Refund ticket goes here. */}
+          {card.refundIds.length > 0 ? (
+            <Pressable accessibilityRole="link" onPress={() => go(refundPath(card.refundIds))} style={({ pressed }) => [styles.refund, pressed && pressedStyle]}>
+              <Text role="label" tone="onInk">{t("pay.card.seeRefund")}</Text>
+              <Icon name="chevron-right" size={16} color={colors.onInk} />
+            </Pressable>
+          ) : null}
         </>
       ) : null}
       {held ? (
@@ -388,6 +394,7 @@ export function Mark({ card, size = 32, square = false }: { card: Pick<LoyaltyCa
 }
 
 const styles = StyleSheet.create({
+  refund: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   flex: { flex: 1 },
   digits: { fontVariant: ["tabular-nums"] },
   page: { flex: 1, backgroundColor: colors.page },

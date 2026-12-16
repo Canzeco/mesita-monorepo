@@ -51,6 +51,9 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // credit_locked · commerce_ended (MESITA-7124): a place's Commerce account
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
 // guarantor_debt (MESITA-7130): the same end, to who signed as its guarantor, when it owes.
+// refund_funded · refund_paid · refund_returned · bank_changed (MESITA-7131):
+// the restaurant paid for a guest's Refund, it was paid, it did not arrive,
+// and their bank account changed; triggers of 20270203500000.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -64,6 +67,10 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "credit_locked",
   "commerce_ended",
   "guarantor_debt",
+  "refund_funded",
+  "refund_paid",
+  "refund_returned",
+  "bank_changed",
 ] as const;
 
 export type ReservationOutcome =

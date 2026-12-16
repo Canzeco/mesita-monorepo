@@ -19,9 +19,13 @@ import {
   type PartnerPurchases,
 } from "../partners";
 
-import { TabScroll, type TabMode } from "./partners-parts";
+import { BankAccountCard, type BankWords } from "../components/bank-account-card";
+
+import { HERE, TabScroll, type TabMode } from "./partners-parts";
 import { PayoutsTab, type ListRead } from "./partners-payouts";
-import { BankCard, CodeCard, SetupTab } from "./partners-setup";
+import { CodeCard, SetupTab } from "./partners-setup";
+
+const BANK_WORDS: BankWords = { closed: "mePartners.keptBody", add: "mePartners.bankBody", ready: "mePartners.bankReadyBody", check: "mePartners.bankCheckBody" };
 
 // ME › REFERRALS (MESITA-6341; one page since MESITA-6740, Pato
 // 2026-12-11: "too complex … no one will onboard"). No tabs:
@@ -135,7 +139,14 @@ export function PartnersView({
         ) : mode === "on" && live ? (
           <>
             {live.deactivated ? <SetupTab mode={mode} standing={live} onRetry={onRefresh} /> : <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />}
-            {askBank ? <BankCard standing={live} onReturn={onReload} /> : null}
+            {askBank ? (
+              <BankAccountCard
+                account={{ open: live.payoutsOpen, added: live.bankAdded, ready: live.bankReady }}
+                here={HERE}
+                words={BANK_WORDS}
+                onReturn={onReload}
+              />
+            ) : null}
             {earned ? <PayoutsTab standing={live} purchases={purchases} payouts={payouts} onReload={onReload} /> : null}
           </>
         ) : (

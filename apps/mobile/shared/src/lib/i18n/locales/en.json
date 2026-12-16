@@ -239,7 +239,8 @@
       "removeBody": "You can add it again any time.",
       "removeTitle": "Remove {{place}} from Wallet?",
       "held": "Some credit is held by an open payment. It returns when that payment finishes or expires.",
-      "confirming": "Confirming a payment…"
+      "confirming": "Confirming a payment…",
+      "seeRefund": "See your Refund"
     },
     "strip": {
       "bill": "Bill",
@@ -586,7 +587,11 @@
     "guarantorDebt": "Its Commerce account ended and it owes Mesita. You signed as its guarantor.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",
-    "bidExpired": "No place accepted your bid. Nothing was charged."
+    "bidExpired": "No place accepted your bid. Nothing was charged.",
+    "refundFunded": "The restaurant paid. Open your Refund to see what's next.",
+    "refundPaid": "Your Refund was paid to your bank.",
+    "refundReturned": "Your Refund didn't reach your bank. Open it to see what's next.",
+    "bankChanged": "Your bank account for payments from Mesita changed. If this wasn't you, write to us."
   },
   "social": {
     "newPosts_one": "{{count}} new post",
@@ -1528,7 +1533,32 @@
     },
     "now": "Now",
     "todayAt": "Today {{time}}",
-    "answer": "Answer"
+    "answer": "Answer",
+    "refund": {
+      "waiting": "Your credit is locked. We pay you when the restaurant pays us.",
+      "clearing": "The restaurant paid. Its money is available on {{date}}.",
+      "clearingNoDate": "The restaurant paid. Its money isn't available yet.",
+      "needsBank": "The restaurant paid. Add your bank account to get your money.",
+      "bounced": "The money didn't reach your bank. Check your bank account, or change it.",
+      "ready": "The restaurant paid. Your money is next.",
+      "onItsWay": "Your money is on its way to your bank.",
+      "paid": "Paid to your bank account.",
+      "problem": "We're fixing a problem with this payment. You don't need to do anything.",
+      "kept": "The restaurant paid. We keep your money for you until bank payouts open.",
+      "lockedAt": "Your credit was locked",
+      "placePays": "The restaurant pays Mesita",
+      "placePaid": "The restaurant paid Mesita",
+      "weSent": "We sent it to your bank",
+      "wePay": "Mesita pays you",
+      "paidAt": "It was paid to your bank",
+      "bankClosed": "You'll add your bank account here once bank payouts open.",
+      "bankAdd": "Add the bank account we pay this Refund to. You type it on Stripe's form; Mesita never sees or stores it.",
+      "bankReady": "We pay this Refund to this bank account.",
+      "gone": "This Refund isn't here.",
+      "write": "Write to us",
+      "arrives": "Your bank gets it",
+      "card": "Loyalty Card"
+    }
   },
   "place": {
     "photos": {

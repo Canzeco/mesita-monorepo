@@ -27,7 +27,7 @@ export function SuspendedScreen() {
       // MESITA-7124: Mesita still has to pay this guest; they choose again.
       const unpaid = unpaidRefund(err);
       if (unpaid) {
-        Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid }), [
+        Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid.amount }), [
           { text: "Cancel", style: "cancel" },
           { text: "Delete", style: "destructive", onPress: () => void remove(true) },
         ]);

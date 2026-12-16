@@ -23,6 +23,7 @@ export const WHEN_IT_FIRES: Record<string, string> = {
   bid_team: "To each team member of a place with New bid on: when a bid reaches the place, when its bonus is halfway down, and in its last 5 minutes.",
   bid_guest: "To the guest who bid: when a place accepts it, when their card is declined at Accept, and when it expires unaccepted.",
   commerce_ended: "When a place's Commerce account ends: to each guest whose credit there is locked, to the place's owner and editors, and to its guarantor when it owes.",
+  guest_payouts: "To a guest Mesita pays: when the restaurant paid for their Refund, when it was paid to their bank, when it didn't arrive, and when their bank account changed.",
   other: "Every other event: likes, feed activity and the rest.",
 };
 
