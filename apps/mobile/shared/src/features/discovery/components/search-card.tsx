@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 20,
     borderRadius: radius["2xl"],
-    // White glass with dark words, the button in Mesita wine (MESITA-6967).
+    // White glass with dark words (MESITA-6967), the button black (Pato, MESITA-7115).
     backgroundColor: colors.addGlass,
     borderWidth: 1,
     borderColor: colors.border,
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 20,
     borderRadius: radius.full,
-    backgroundColor: colors.wine,
+    backgroundColor: colors.ink,
   },
   ctaPressed: { transform: [{ scale: 0.96 }] },
 });
