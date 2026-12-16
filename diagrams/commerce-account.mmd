@@ -3,7 +3,7 @@ title: "Commerce account"
 ---
 stateDiagram-v2
   accTitle: Commerce account
-  accDescr: The part of a place that sells, from connecting Stripe to its first sale, what pauses it, and how it ends and another one opens. Terminate is built and off until the contract text is published; paying the debt is designed and not built yet.
+  accDescr: The part of a place that sells, from connecting Stripe to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published.
 
   state "Setting up" as SettingUp
   state "The next account, Setting up" as Next
@@ -11,12 +11,15 @@ stateDiagram-v2
     state "Payment due" as PaymentDue
     state "In collection" as InCollection
     PaymentDue --> Settled: refunds and lost disputes bring the debt to zero
-    PaymentDue --> Clearing: the restaurant pays in full (not built yet)
-    PaymentDue --> InCollection: it does not pay, and staff decide (not built yet)
-    InCollection --> PaymentDue: staff call it back (not built yet)
-    InCollection --> Clearing: it pays (not built yet)
-    Clearing --> Settled: Stripe releases the money (not built yet)
-    Clearing --> PaymentDue: the payment fails or is disputed (not built yet)
+    PaymentDue --> Clearing: the restaurant or its guarantor pays in full, by card
+    PaymentDue --> InCollection: it does not pay, and staff give it to an agency or a law firm
+    PaymentDue --> Settled: staff saw the whole debt arrive by bank transfer
+    Settled --> PaymentDue: the payment is refunded or disputed afterwards
+    InCollection --> PaymentDue: staff take it back
+    InCollection --> Clearing: the restaurant or its guarantor pays in full, by card
+    InCollection --> Settled: staff saw the whole debt arrive by bank transfer
+    Clearing --> Settled: Stripe says the money is available
+    Clearing --> PaymentDue: the payment is refunded or disputed
   }
 
   [*] --> SettingUp: the place connects Stripe for the first time

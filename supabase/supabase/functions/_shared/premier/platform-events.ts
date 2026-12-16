@@ -7,10 +7,12 @@
 // is its verifyStripeSignature (wallet/connect-event-signature.ts), with this
 // endpoint's own secret.
 //
-// Two payments are taken on Mesita's account, each named by
+// Three payments are taken on Mesita's account, each named by
 // metadata.mesita_kind on its Checkout session, PaymentIntent and charge:
 //   place_create     a paid place add     (place_creation_payments)
 //   premier_refill   an Upgrade pack      (premier_refill_purchases)
+//   commerce_debt    a restaurant's debt  (commerce_debt_payments, MESITA-7128;
+//                    platform-debt-events.ts, in the PAYMENTS universe)
 //
 //   checkout.session.completed · checkout.session.expired
 //       the event only NAMES the row. The row then takes the same step the
@@ -84,6 +86,7 @@
 // refunded) is one more entry in HANDLERS.
 
 import { type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.ts";
+import { errorMessage } from "../core/errors.ts";
 import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
 import { advanceForPoll } from "../places/place-create-payment.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
@@ -94,6 +97,7 @@ import { oncePerPlatformEvent } from "./platform-event-once.ts";
 import { metadataOf, targetOfSession } from "./platform-event-target.ts";
 import { applicationFeeCreated, applicationFeeRefunded } from "./platform-fee-events.ts";
 import { chargeRefunded, disputeClosed, disputeCreated } from "./platform-charge-events.ts";
+import { debtEvent, debtPaymentOf } from "./platform-debt-events.ts";
 
 // ── The door ───────────────────────────────────────────────────────────────
 
@@ -154,7 +158,15 @@ const PAYMENTS_EVENT_TYPES: ReadonlySet<string> = new Set(["application_fee.refu
 /** The whole decision for one verified event. */
 export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEvent): Promise<EventAnswer> {
   const tag = JSON.stringify({ event_id: event.id, type: event.type });
-  const payments = PAYMENTS_EVENT_TYPES.has(event.type);
+  // MESITA-7128: a Commerce debt's event has Premier's types and the payments
+  // universe, so whose it is comes before the mode check.
+  let debt: Awaited<ReturnType<typeof debtPaymentOf>>;
+  try {
+    debt = await debtPaymentOf(deps, event);
+  } catch (err) {
+    return failed(event, "debt_read", errorMessage(err));
+  }
+  const payments = debt !== null || PAYMENTS_EVENT_TYPES.has(event.type);
   if (payments && !deps.payments) {
     console.error("[platform-events] not_configured", tag);
     return { status: 503, body: { ok: false, code: "not_configured", error: "Payments Stripe isn't set up on this server" } };
@@ -172,7 +184,8 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
 
   // The replay guard: inserted before the work; a failure stays, noted.
   const created = event.created ?? Math.floor(deps.nowMs / 1000);
-  return await oncePerPlatformEvent(deps.admin, { id: event.id, type: event.type, created }, deps.nowMs, tag, () => handler(deps, event, tag));
+  return await oncePerPlatformEvent(deps.admin, { id: event.id, type: event.type, created }, deps.nowMs, tag, () =>
+    debt ? debtEvent(deps, event, debt, tag) : handler(deps, event, tag));
 }
 
 // ── checkout.session.completed · checkout.session.expired ──────────────────

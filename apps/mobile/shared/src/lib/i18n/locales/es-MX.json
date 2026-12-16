@@ -588,6 +588,7 @@
     "premierRenewsSoon": "Tu Premier {{tier}} se renueva en siete días.",
     "creditLocked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerceEnded": "Tu cuenta de Commerce terminó. Ya no vende nada.",
+    "guarantorDebt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada."
@@ -826,7 +827,25 @@
       "openFailed": "No pudimos abrir este enlace",
       "failed": "No se pudo firmar. Intenta de nuevo.",
       "signed": "Firmado el {{date}}",
-      "kept": "Guarda este enlace: abre tu copia."
+      "kept": "Guarda este enlace: abre tu copia.",
+      "debt": {
+        "owes": "{{place}} debe {{amount}}",
+        "why": "Su cuenta de Commerce terminó el {{ended}}. Firmaste como su obligado solidario el {{signed}}, así que respondes por esta deuda junto con la empresa.",
+        "collection": "Esta deuda está en cobranza. Todavía puedes pagarla aquí.",
+        "fee": "Comisión por pago con tarjeta",
+        "late": "Cargo por pago tardío",
+        "total": "Total",
+        "payFailed": "No se pudo abrir el pago. Intenta de nuevo.",
+        "review": "Mesita recibió un pago y lo está revisando. No pagues otra vez.",
+        "ask": "Todavía no se puede pagar con tarjeta. Pregunta a Mesita cómo pagarla.",
+        "returned": "El último pago fue devuelto, así que esto se debe otra vez.",
+        "clearing": "Un pago de {{amount}} va en camino a Mesita",
+        "arrives": "Llega el {{date}}. No hay nada más que pagar.",
+        "clearingNote": "No hay nada más que pagar.",
+        "settled": "{{place}} no debe nada",
+        "settledNote": "La deuda por la que firmaste está pagada.",
+        "nothing": "Aquí no hay nada que pagar."
+      }
     },
     "spoken": {
       "unseen_one": "{{count}} sin ver",
@@ -1231,7 +1250,39 @@
     "locateFailedTitle": "No pudimos encontrarte",
     "locateFailedLine": "Activa la Localización y vuelve a tocar.",
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
-    "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
+    "ask": {
+      "open": "Memo",
+      "openSpoken": "Pregúntale a Memo",
+      "hello": "Soy Memo. Dime qué se te antoja: busco el lugar y pido la mesa.",
+      "placeholder": "Escríbele a Memo…",
+      "send": "Enviar",
+      "thinking": "Pensando",
+      "try": {
+        "near": "Un lugar tranquilo para cenar cerca de mí",
+        "table": "Quiero reservar una mesa para dos hoy en la noche",
+        "mine": "¿Qué reservaciones tengo?"
+      },
+      "people_one": "{{count}} persona",
+      "people_many": "{{count}} personas",
+      "people_other": "{{count}} personas",
+      "under": "A nombre de {{name}}",
+      "see": "Ver reservación",
+      "book": {
+        "title": "Nueva reservación",
+        "button": "Reservar",
+        "sent": "Solicitud enviada. Mesita le llama al lugar y la respuesta llega a Reservaciones."
+      },
+      "change": {
+        "title": "Cambiar tu reservación",
+        "button": "Cambiar reservación",
+        "sent": "Cambio enviado. Mesita le llama al lugar y la respuesta llega a Reservaciones."
+      },
+      "cancel": {
+        "title": "Cancelar tu reservación",
+        "button": "Cancelar reservación",
+        "sent": "Reservación cancelada."
+      }
+    },
     "failed": "Search falló; inténtalo de nuevo.",
     "results": {
       "basicProfile": "Perfil básico de Mesita",
@@ -1262,7 +1313,6 @@
       "backToSearch": "Volver a Search"
     },
     "placeholder": "Buscar lugares…",
-    "askAiSoonTitle": "Ask AI llega pronto",
     "paid": {
       "addPrice": "Agregar · {{price}}",
       "pickOne": "Elige una opción. Un solo pago.",

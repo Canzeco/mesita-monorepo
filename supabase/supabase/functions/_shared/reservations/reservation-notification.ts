@@ -50,6 +50,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // no take-over; premier_take_over_notice.
 // credit_locked · commerce_ended (MESITA-7124): a place's Commerce account
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
+// guarantor_debt (MESITA-7130): the same end, to who signed as its guarantor, when it owes.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -62,6 +63,7 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "premier_take_over",
   "credit_locked",
   "commerce_ended",
+  "guarantor_debt",
 ] as const;
 
 export type ReservationOutcome =

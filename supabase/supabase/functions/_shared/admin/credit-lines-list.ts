@@ -11,6 +11,7 @@ import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { ADMIN_OFFERS_COLUMNS, adminOffersView } from "../business/admin-offers.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
+import { type AdminDebtPayment, readAdminDebtPayment } from "../business/commerce-debt.ts";
 
 /** Mesita's two switches on one place (MESITA-5724), as All places shows
  *  them: the flags and the stamp of the last write to either, with the
@@ -52,12 +53,15 @@ export function placeClosedRow(row: Record<string, unknown> | null, emailOf: Map
 
 /** The place's newest Commerce account (MESITA-7123), as All places shows it. */
 type PlaceCommerceAccount = {
+  id: string;
   number: number;
   status: string;
   /** What it owes since it ended (MESITA-7124); null while open. */
   owed_cents: number | null;
   owed_currency: string | null;
   terminated_at: string | null;
+  /** The payment of that debt (MESITA-7128); null for none. */
+  debt_payment: AdminDebtPayment | null;
 };
 
 type Line = { status: string; signed_at: string; fx_rate: string | number | null; commerce_account_status?: string; [k: string]: unknown };
@@ -117,7 +121,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
       inChunks((c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
       inChunks((c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
-      inChunks((c) => admin.from("commerce_accounts").select("place_id, number, status, owed_cents, owed_currency, terminated_at").in("place_id", c)),
+      inChunks((c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at").in("place_id", c)),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
@@ -129,14 +133,20 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   for (const a of (commerceRes.data ?? []) as ({ place_id: string } & PlaceCommerceAccount)[]) {
     if (a.number > (commerceOf.get(a.place_id)?.number ?? 0)) {
       commerceOf.set(a.place_id, {
+        id: a.id,
         number: a.number,
         status: a.status,
         owed_cents: a.owed_cents === null ? null : Number(a.owed_cents),
         owed_currency: a.owed_currency?.toUpperCase() ?? null,
         terminated_at: a.terminated_at,
+        debt_payment: null,
       });
     }
   }
+  // One read per ended account: ending one is rare.
+  await Promise.all([...commerceOf.values()].filter((a) => a.status !== "open").map(async (a) => {
+    a.debt_payment = await readAdminDebtPayment(admin, a.id, a.owed_currency ?? "");
+  }));
   const offersOf = new Map(((offersRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.place_id), r]));
   const closedOf = new Map(((closedRes.data ?? []) as Record<string, unknown>[]).map((r) => [String(r.id), r]));
   // The writers are a handful of staff accounts: one auth read each.

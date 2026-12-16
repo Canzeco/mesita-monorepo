@@ -32,7 +32,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **Enrich · Deep Enrich · Weak Enrich · Strong Enrich · Requested** (on a screen) → Rebuild. Enrich stays in code and Edge Function names ([Enrichment](../enrichment/README.md)).
 - **Agent X · Agent Y** *(ratchet)* → Scout · Resolver.
 - **Ojo** *(ratchet)* **· MCP agent** → nothing.
-- **Mesi · Don Memo** → Mesita.
+- **Mesi** → Mesita. **Don Memo · Ask AI** → Memo.
 - **module** (for a Discovery part) → source. Module means a Restaurant Module only.
 - **Lineup** → the pipeline's scoring.
 

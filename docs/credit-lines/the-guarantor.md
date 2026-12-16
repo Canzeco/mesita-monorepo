@@ -45,7 +45,7 @@ The phone must be proved by a code. An account that came in with Google or Apple
 
 `commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**; whether more is needed is question 28.
 
-Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list for the case of an account that does not pay (MESITA-7130).
+Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
 
 ## When it is needed again
 
@@ -64,4 +64,6 @@ One reviewed migration inserts the approved text in `credit_account_terms` with 
 - a place signed at the older text keeps selling on its live lines, and a new request asks its owner to sign the new text;
 - once its owner signs the new text, the guarantor is required, and **its sales pause until they sign**. Tell owners first.
 
-The guarantor paying the debt of a terminated account is not built. It belongs to the debt payment (MESITA-7128).
+## Paying the debt
+
+When the account ends owing money, the guarantor gets a notice in the app and can pay the whole debt there, at `/me/guarantor` ([The guarantor's page](collection.md#the-guarantors-page)). Only the person who signed for that account sees it.

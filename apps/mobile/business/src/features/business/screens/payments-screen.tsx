@@ -127,7 +127,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
       ) : !read.data ? (
         <ErrorState title={t("offers.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
       ) : read.data.commerce && read.data.commerce.status !== "open" ? (
-        <CommerceEnded account={read.data.commerce} timezone={read.data.timezone} t={t} lng={lng} />
+        <CommerceEnded placeId={placeId} account={read.data.commerce} timezone={read.data.timezone} onPaid={read.refetch} t={t} lng={lng} />
       ) : (
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();

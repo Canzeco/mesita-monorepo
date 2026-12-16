@@ -83,10 +83,14 @@ export type CallOptions = {
   /** Skip the anonymous gate: only Create a place, which sells with no
    *  account (MESITA-6761, the web's invokeAddEF, MESITA-6612). */
   noAccount?: boolean;
+  /** An answer a model writes (Memo): waits as long as a mutation does. */
+  slow?: boolean;
 };
 
 const READ_MS = 15_000;
 const MUTATION_MS = 30_000;
+/** Over the server's own limit on an Ask turn (memo-openai-turn.ts, 25 s). */
+const SLOW_MS = 30_000;
 
 type Answer = { status: number; requestId: string | null; json: unknown };
 
@@ -110,7 +114,7 @@ async function send(name: string, body: unknown, token: Token, opts: CallOptions
       timedOut = true;
       abort.abort();
     },
-    opts.mutation ? MUTATION_MS : READ_MS,
+    opts.mutation ? MUTATION_MS : opts.slow ? SLOW_MS : READ_MS,
   );
   const cancel = () => abort.abort();
   opts.signal?.addEventListener("abort", cancel);

@@ -28,6 +28,7 @@ import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLang
 import { readPlaces } from "../places/place-read.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { commerceEnded } from "./commerce-accounts.ts";
+import { readDebt } from "./commerce-debt.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { ownsPlace } from "./place-access.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
@@ -144,13 +145,19 @@ export function signerName(meta: unknown): string | null {
 
 /** The place's Commerce account (MESITA-7124): null until there is something
  *  to show, the flag on at an open account or an account that ended.
- *  `can_terminate` is the owner's alone: Mesita staff end it in Admin. */
+ *  `can_terminate` is the owner's alone: Mesita staff end it in Admin.
+ *  MESITA-7128: once ended, `debt` is how it is paid and how that payment
+ *  stands, read before the account since it may settle it; `can_pay` is the
+ *  owner's, while a card payment can open. */
 async function readCommerce(admin: SupabaseClient, placeId: string, userId: string) {
   const [on, ended] = await Promise.all([terminateOn(admin), commerceEnded(admin, placeId)]);
   if (!on && !ended) return null;
-  const [state, owner] = await Promise.all([readCommerceState(admin, placeId), ownsPlace(admin, userId, placeId)]);
+  const [first, owner] = await Promise.all([readCommerceState(admin, placeId), ownsPlace(admin, userId, placeId)]);
+  if ("code" in first) return null;
+  const debt = first.status === "open" ? null : await readDebt(admin, first);
+  const state = debt?.payment ? await readCommerceState(admin, placeId) : first;
   if ("code" in state) return null;
-  return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end };
+  return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end, debt, can_pay: on && owner && debt?.quote != null };
 }
 
 /** The Payments page for one place the caller may read. `canEdit` is

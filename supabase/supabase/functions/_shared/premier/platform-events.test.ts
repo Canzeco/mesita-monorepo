@@ -199,6 +199,8 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
     if (op.table === "place_creation_payments" && op.kind === "select") {
       return { data: [...rows.values()].filter((r) => r.payment_intent_id === op.filters.payment_intent_id).map((r) => ({ ...r })) };
     }
+    // MESITA-7128: a dispute is looked up among the Commerce debt payments first; none here.
+    if (op.table === "commerce_debt_payments" && op.kind === "select") return { data: null };
     throw new Error(`unexpected ${op.kind} on ${op.table}`);
   };
   // premier_refill_settle, as SQL runs it: one purchase at a time, the days
