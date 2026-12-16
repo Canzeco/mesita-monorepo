@@ -27,7 +27,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 - Only one run at a time, across all boxes.
 - The shared box shows where its IDs came from ("N IDs from Mesita Search · filter: …") until you edit it.
 - Every write box except Create first resolves the whole list to Mesita places in one lookup, by exact Google Place ID.
-- One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). Rows fill in when the run returns, each with a state glyph.
+- One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it. Rows fill in when the run returns, each with a state glyph.
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
 - Old links with `#enrich`, `#enable` or `#google-update` land on Mesita Edit; `#premier` lands on Mesita Search.
 

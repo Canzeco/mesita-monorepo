@@ -1,8 +1,8 @@
 // The ticket a call outcome lands on and its four legs (MESITA-3618): which
 // column holds each leg's conversation id and the state that means its result
 // is owed (AWAITING), and the states that hold the ticket's claim (IN_FLIGHT,
-// MESITA-5564). reservation-call-outcome.ts and call-outcome-sweep.ts read
-// them.
+// MESITA-5564). reservation-call-outcome.ts, call-outcome-decide.ts and
+// call-outcome-sweep.ts read them.
 
 // ── The ticket and its legs ────────────────────────────────────────────────
 
