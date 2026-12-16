@@ -1,6 +1,7 @@
-// moneyState (MESITA-3302). ONE source, TWO copies: this file and
-// packages/place-profile/src/money-state.ts are byte-identical; `deno task
-// sync-shared` copies, money-twins.test.ts and `sync-shared:check` refuse
+// moneyState (MESITA-3302). ONE source, generated copies: this file,
+// packages/place-profile/src/money-state.ts and the phone's
+// apps/mobile/shared/src/generated/shared/money-state.ts are byte-identical;
+// `deno task sync-shared` copies, money-twins.test.ts and `sync-shared:check` refuse
 // drift. It imports nothing, so it compiles under Deno and under the
 // package's TypeScript alike.
 //
