@@ -35,6 +35,10 @@ Only the link tags and the image ask the server whether the code is live: the an
 | Nothing (a failure, a late answer, the limit) | The code's card with 20%, the twin of the server's `PARTNER_DISCOUNT_PERCENT` (a test fails when they differ): a chat app keeps a link's first preview, and the page shows the code with no read anyway |
 | A string that could never be a code | The site's own card |
 
+## A guarantor's link, `/guarantor/<key>`
+
+`app/(guest)/guarantor/[key]/page.tsx` and `components/guarantor/GuarantorLinkView.tsx`: who asks, for which place, what signing means and the whole Credit Account text, from `consumer-guarantor-link-get` (`lib/guarantor-link.ts`, read on the server). An open link ends in **Get the app to sign** and the `mesita://guarantor/<key>` hand-off; a signed one shows the date and the text and never who signed; a replaced one says to ask the owner for another. Nothing is signed on the web. The key is a secret, treated as a gift's: `no-store`, `no-referrer`, `noindex`, never logged. It is no universal link, so the text is always read here first ([The guarantor](../credit-lines/the-guarantor.md)).
+
 ## Every other app-only address
 
 `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the `/app` page in the guest frame (`components/guest/AppHandoff.tsx`) with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link. These pages are `noindex`, and `next.config.ts` sends `no-referrer` for their roots.

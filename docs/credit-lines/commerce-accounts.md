@@ -9,7 +9,7 @@ The life of one account is drawn in [Commerce account](../../diagrams/commerce-a
 | Box | What it holds |
 | --- | --- |
 | The place | Profile, photos, reviews, reservations, team, Premier, the switches, the one Stripe connection |
-| Its Commerce account | The signed Credit Account, the credit lines, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
+| Its Commerce account | The signed Credit Account and its guarantor's signature, the credit lines, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
 
 The Stripe connection is one per place (`place_payment_accounts`), not one per Commerce account, because a place may keep the same Stripe account when it opens another Commerce account. The owner confirms it again each time.
 
@@ -69,7 +69,7 @@ Staff open it, never the owner. On Admin › Places › Credit Lines › All pla
 
 Opening it turns Mesita's two switches (Vouchers and Pay Bill) back on, which the end had locked off. The new account starts empty:
 
-- **No signature.** The owner signs the Credit Account again ([Sign the Credit Account](sign-the-credit-account.md)).
+- **No signature.** The owner signs the Credit Account again ([Sign the Credit Account](sign-the-credit-account.md)), and where the text asks for one, so does a [guarantor](the-guarantor.md).
 - **No credit line.** The first request is US$1,000 again, whatever the last account reached ([Request a credit line](request-a-credit-line.md)).
 - **No debt and no guests' credit.**
 - **Stripe waits for the owner.** Card payments stay off until the owner keeps the connected Stripe account or connects another, with the same step a new owner takes ([Connect Stripe](../stripe-connect/connect-stripe.md#a-new-owner)).

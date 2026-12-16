@@ -21,7 +21,7 @@
 | `/referrals` | What a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
 | `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
 | `/business` | Mesita Business, the pitch to restaurants; `/about` is a 308 to it |
-| `/g/<token>`, `/r/<CODE>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
+| `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
 | `/terms`, `/privacy` | The legal pages |
 | `/app/return` | Stripe's way back into the phone app |
@@ -41,7 +41,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 - **One host.** `src/lib/site.ts` holds `https://mesita.ai`; `metadataBase`, the sitemap, robots.txt, canonicals and structured data use it, never `www`. `landing.mesita.ai` keeps answering, because Stripe returns and older phone builds link it.
 - **Builds.** Vercel builds `main` only (region `pdx1`). The `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`, since the place screen comes from that package.
-- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/r/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
+- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*` and `/guarantor/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/r/*`, `/guarantor/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
 
 ## Language
 
