@@ -1,20 +1,20 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the ink identity card, a grid of eight cells, and one wide card, Referrals. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
+Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it shows, top to bottom: the identity card, a grid of nine cells, and one wide card, Referrals. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 
-Photo on the left, name and Instagram line beside it, on Mesita wine. Each is its own tap target:
+One full-width white card with a hairline, everything centred (Pato's sketch, MESITA-7152): a large round photo, then the name and Instagram as two full-width grey rows of the same size. Each is its own tap target:
 
 - **The photo** opens the phone's photo picker and uploads at once ([The account](the-account.md#the-photo)). The picked photo shows immediately; a failed upload puts the old one back. No photo shows the name's initial; a small camera badge sits on it.
 - **The name** (the first name, else the full name, else "Mesita member") opens Me › Profile.
-- **The Instagram line** shows `@handle` with its mark ([Instagram on the account](instagram.md)), or "Connect Instagram"; it opens Me › Instagram.
+- **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), or "Connect Instagram"; it opens Me › Instagram.
 
 The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
 
-## The eight cells
+## The nine cells
 
-`ME_TILES`, in Pato's pairs: Profile · Instagram, Liked · Notifications, Reservations · Tickets, Business · Settings. Plan is not a tile ([Plan](plan.md)); Phone is a row inside Profile.
+`ME_TILES`, three by three (MESITA-7145): Profile · Instagram · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. Plan is not a tile ([Plan](plan.md)); Phone is a row inside Profile.
 
 | Cell | Opens |
 | --- | --- |
@@ -24,14 +24,15 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 | Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
 | Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
 | Tickets | `/tickets`, [Tickets](../tickets/README.md) |
-| Business | `/business`, [the app's own Business side](../mobile-app/business-side.md) |
+| Business | `mesita.ai/business` in the in-app browser, where the guest picks the Mesita Business app or the web console |
+| Feedback | `/me/feedback`: a field and Send; it lands on Admin › Reports ([Reports](../admins/reports.md)) |
 | Settings | `/me/settings` |
 
-Each cell is an icon chip and an English label (labels stay English in every language). Only two carry a badge: **Notifications** its unseen count, **Tickets** its open bills. A read not yet landed, or failed, leaves the cell plain.
+Each cell is an icon over an English label (labels stay English in every language). Only two carry a badge: **Notifications** its unseen count, **Tickets** its open bills. A read not yet landed, or failed, leaves the cell plain.
 
 ## The Referrals card
 
-Under the cells, in a white box with a hairline, the top card's size, with a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
+Under the cells, in a white box with a hairline and a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
 Payment methods (`/pay/methods`) is not on Me: it opens from Pay's method card and from Buy's Change.
 

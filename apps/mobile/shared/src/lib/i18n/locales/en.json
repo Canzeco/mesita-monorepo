@@ -1065,6 +1065,16 @@
     "identity": {
       "memberFallback": "Mesita member"
     },
+    "feedback": {
+      "placeholder": "What should be better? What broke?",
+      "line": "The Mesita team reads every one.",
+      "send": "Send",
+      "sent": "Thank you, it arrived.",
+      "creditsTitle": "Tell us what happened",
+      "creditsPlaceholder": "What did they say? (optional)",
+      "creditsLine": "Your credits stay yours. Someone at Mesita reads this and talks to the place.",
+      "creditsLink": "The place didn't take my credits"
+    },
     "contact": {
       "helpSub": "Report a problem or ask a question"
     },
