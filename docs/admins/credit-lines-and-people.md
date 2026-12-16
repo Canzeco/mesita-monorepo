@@ -40,14 +40,14 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 
 `?tab=closures`, from one read (`admin-closures-list`), in the order the work happens:
 
-- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**.
+- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**. The guests' reports are the `place_closed` rows of [Reports](reports.md), where each can be answered too.
 - **Closed places**: each with the credit its guests still hold. Mesita refunds none of it, and nothing here moves money.
 
 What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Payments › Prices ([Configurations](configurations.md)).
 
 ## People
 
-All four pages are read-only lists except Referrals' Deactivate.
+Reports has its own page, [Reports](reports.md). The other four are read-only lists except Referrals' Deactivate.
 
 - **Consumers** (`/consumers`, `admin-consumers-list`): every guest account, closed accounts left out, newest first. Name and member number, email, phone, verified Instagram, plan, how many places they manage, and when they joined, with a search over the whole list. See [Consumers](../consumers/README.md).
 - **Managers** (`/managers`, `admin-members-list`): one block per person who runs a place on Mesita Business, with each place they run, their role, how they proved it and since when. Revoked seats are left out. A seat never expires, so every row reads Active. The subtitle counts people and distinct places. See [Managers](../managers/README.md).

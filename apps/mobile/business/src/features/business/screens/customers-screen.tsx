@@ -17,6 +17,7 @@ import { ExportButton } from "../monitor/export-button";
 import { useLiveRefresh } from "../monitor/live";
 import { count, customerLabel, customerParam, customerListHref, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
+import { ReportGuest } from "../monitor/report-guest";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 /** MONITOR › CUSTOMERS (web-business customers/page.tsx + CustomersList):
@@ -43,6 +44,8 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   const [openKey, setOpenKey] = useState<string | null>(null);
   // Filtered to one guest, their card opens by itself, as on the web.
   const [closedAuto, setClosedAuto] = useState(false);
+  // MESITA-7148: the report's form takes the guest's figures' place.
+  const [reporting, setReporting] = useState(false);
   const shownKey = openKey ?? (customer && rows.length === 1 && !closedAuto ? rows[0].customer : null);
   const open = shownKey ? rows.find((r) => r.customer === shownKey) : undefined;
   const tz = first?.timezone ?? "America/Mexico_City";
@@ -100,26 +103,30 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           onClose={() => {
             setOpenKey(null);
             setClosedAuto(true);
+            setReporting(false);
           }}
           face={<GuestAvatar photo={open.face?.avatar_url ?? null} instagram={open.face?.instagram ?? false} size={40} />}
           title={open.guest}
           sub={`${customerLabel(open.customer)} · ${t("customers.lastSeen", { when: when(open.last_seen, tz, lng) })}`}
-          figure={money(open.spent_cents, open.currency)}
-          lines={[
+          figure={reporting ? undefined : money(open.spent_cents, open.currency)}
+          lines={reporting ? [] : [
             { label: "Liked", value: open.saved ? "Yes" : "No" },
             { label: "Visits", value: count(open.visits) },
             { label: "Spent", value: money(open.spent_cents, open.currency) },
             { label: "Credit (you owe)", value: money(open.owed_cents, open.currency) },
             { label: "Vouchers", value: count(open.vouchers) },
           ]}
-          actions={[
+          actions={reporting ? [] : [
             { label: "Visits", icon: "receipt", onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
             { label: "Vouchers", icon: "ticket", onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
             { label: "Views", icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
             { label: "Gifts", icon: "gift", onPress: () => go(customerListHref(placeId, "gifts", open.customer)) },
             { label: "Card payments", icon: "card", onPress: () => go(customerListHref(placeId, "card-payments", open.customer)) },
+            { label: t("customers.report"), icon: "flag", onPress: () => setReporting(true) },
           ]}
-        />
+        >
+          {reporting ? <ReportGuest placeId={placeId} customer={open.customer} t={t} onBack={() => setReporting(false)} /> : null}
+        </DetailSheet>
       ) : null}
     </MonitorPage>
   );

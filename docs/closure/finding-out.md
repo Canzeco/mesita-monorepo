@@ -10,8 +10,8 @@ Every build and every Fast Update reads Google's `business_status`. When it turn
 
 On the phone, a Mesita place's three dots hold **Report as closed**. It asks once ("Is … closed for good?") and calls `consumer-place-report` with the place's id (`_shared/places/closed-reports.ts`). The rules:
 
-- One waiting report per guest and place (`place_closed_reports`); a second is the first.
-- At most 20 reports an hour per guest, over every place: `too_many_reports`.
+- One waiting report per guest and place (a `place_closed` row in `reports`, [Reports](../admins/reports.md)); a second is the first. Once answered, the guest can report it again.
+- At most 20 reports an hour per guest, of every kind: `too_many_reports`.
 - The test guest's report is not stored.
 - A report hides nothing, closes nothing and tells the place nothing, however many there are.
 
@@ -21,7 +21,7 @@ The guest web has no sign-in on a place, so it has no report row.
 
 Places to check (`admin-closures-list`) lists every place not closed and not deleted that a guest reported or Google calls closed: how many reports and since when, Google's word, and what its guests hold there. For each one, look at Google Maps and call or message the owner.
 
-- **Still open.** Press **Still open** (`admin-closed-reports-dismiss`): the waiting reports are answered and leave the list. If Google disabled the place, enable it from Multiple Places or the place's Admin tab (`admin-place-listed-set`). A place Google still calls closed stays on the list until Google changes its word.
+- **Still open.** Press **Still open** (`admin-closed-reports-dismiss`): the waiting reports are answered and leave the list. **Still open** on Admin › [Reports](../admins/reports.md) does the same, with a note. If Google disabled the place, enable it from Multiple Places or the place's Admin tab (`admin-place-listed-set`). A place Google still calls closed stays on the list until Google changes its word.
 - **Closed for a while.** Leave it disabled. Its guests' credit stays valid.
 - **Closed for good.** Press **Close place** and follow [Closing a place](closure.md). Closing answers its waiting reports.
 

@@ -24,7 +24,7 @@ Social's data is a handful of Postgres tables that only Edge Functions can read 
 ## Blocks and reports
 
 - **`social_blocks`** — (`consumer_id`, `blocked_id`), primary key on the pair, a CHECK that nobody blocks themselves. Read both ways.
-- **`social_reports`** — reporter, reported member, `reason` (`harassment`, `spam`, `inappropriate`, `other`), an optional `note` of 1–500 characters, and a unique index so one guest's report of one member for one reason is stored once.
+- **`reports`**, category `person_reported` — reporter (`consumer_id`), reported member (`reported_id`), `reason` (`harassment`, `spam`, `inappropriate`, `other`), an optional `note` (up to 500 characters from Social), and a unique index so one guest has one open report of one member for one reason. The table holds every report Mesita gets ([Reports](../admins/reports.md)).
 
 See [Block and report](block-and-report.md).
 

@@ -337,6 +337,10 @@ verify_jwt = true
 [functions.consumer-place-report]
 verify_jwt = true
 
+# MESITA-7148: a guest reports credits not accepted, or sends feedback.
+[functions.consumer-report-send]
+verify_jwt = true
+
 [functions.consumer-person-block]
 verify_jwt = true
 
@@ -798,6 +802,13 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
+# MESITA-7148: every report, by category, and its answer. super_admins only.
+[functions.admin-reports-list]
+verify_jwt = true
+
+[functions.admin-report-resolve]
+verify_jwt = true
+
 # MESITA-7097: the places to check and the closed ones; dismiss a place's
 # reports. No money moves. super_admins only.
 [functions.admin-closures-list]
@@ -1081,6 +1092,10 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-place-customers-list]
+verify_jwt = true
+
+# MESITA-7148: a place reports one of its guests.
+[functions.business-guest-report]
 verify_jwt = true
 
 [functions.business-place-payouts-get]
