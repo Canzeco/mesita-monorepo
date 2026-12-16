@@ -15,7 +15,11 @@ export default function Route() {
       rowId={typeof place_create === "string" ? place_create.trim() : ""}
       cancelled={cancel === "1"}
       gid={typeof gid === "string" ? gid : null}
-      onOpen={(id) => router.replace({ pathname: "/place/[id]", params: { id } })}
+      onOpen={(id) => {
+        // Back from the new place leaves Adding behind.
+        if (router.canDismiss()) router.dismissAll();
+        router.replace({ pathname: "/place/[id]", params: { id } });
+      }}
       onSearch={() => router.replace("/search")}
     />
   );

@@ -532,8 +532,6 @@
     },
     "social": {
       "unavailable": "Social no está disponible.",
-      "blockTitle": "¿Bloquear a esta persona?",
-      "blockLine": "Desaparece de tu feed.",
       "moreFailed": "No pudimos cargar más; inténtalo de nuevo",
       "reportNeedNote": "Cuéntanos qué pasa",
       "reportNote": "¿Algo que agregar? (opcional)",
@@ -561,8 +559,7 @@
       "row": {
         "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
-      },
-      "blockFailed": "No se pudo bloquear a esta persona"
+      }
     },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
@@ -1951,6 +1948,21 @@
     }
   },
   "create": {
+    "next": "Continuar",
+    "addFree": "Agregar a Mesita",
+    "pay": "Pay {{price}}",
+    "total": "Total",
+    "reviews": "{{n}} reseñas de Google",
+    "plan": {
+      "0": {
+        "title": "Agregar",
+        "line": "Una IA crea su perfil y todos lo encuentran"
+      },
+      "1": {
+        "title": "Agregar con Premier",
+        "line": "Su perfil, y un año apareciendo más arriba"
+      }
+    },
     "aiPill": "Hecho con IA",
     "title": "Agrega un lugar",
     "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",

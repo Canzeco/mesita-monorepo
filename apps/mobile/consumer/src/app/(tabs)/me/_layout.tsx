@@ -35,7 +35,9 @@ const TITLE: Record<string, string> = {
 export default function MeLayout() {
   return (
     <Stack screenOptions={headerOptions}>
-      <Stack.Screen name="index" options={{ title: "Me" }} />
+      {/* Me's own page has no title bar: its card starts at the top (Pato,
+          2026-12-16). The title is what Back says out loud. */}
+      <Stack.Screen name="index" options={{ title: "Me", headerShown: false }} />
       {ME_PAGES.map((name) => (
         <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
       ))}
