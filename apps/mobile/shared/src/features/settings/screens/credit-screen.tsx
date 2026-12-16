@@ -11,6 +11,7 @@ import { TicketPage } from "@/components/ticket-page";
 import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
@@ -47,7 +48,7 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
       : [];
   const legal = credit.legal ? checkoutLines(credit.legal.copy, locale) : null;
   return (
-    <TicketPage title={credit.title} line={credit.place} onBack={onBack} buttons={buttons} links={links} onLine={credit.placeLinkId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}>
+    <TicketPage title={credit.title} progress={ticketProgress("voucher", credit.state?.key)} line={credit.place} onBack={onBack} buttons={buttons} links={links} onLine={credit.placeLinkId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}>
       {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={credit.facts} />
       <Happened title={t("tickets.look.happened")} events={credit.events} />

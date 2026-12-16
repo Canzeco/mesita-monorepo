@@ -5,6 +5,7 @@ import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { useT } from "@/lib/i18n/useT";
+import { ticketProgress } from "@/lib/ticket-progress";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { reservationNote } from "../notes";
@@ -47,6 +48,7 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
   return (
     <TicketPage
       title="Reservation"
+      progress={ticketProgress("reservation", status?.key ?? "pending")}
       line={placeName}
       onBack={onDone}
       buttons={[
