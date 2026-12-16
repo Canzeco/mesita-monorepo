@@ -82,21 +82,24 @@ export function SearchHeader({ field, ...props }: Props) {
               </Pressable>
             ) : null}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              props.locate === "locating" ? "Locating" : props.locate === "located" ? "Recentre on your location" : "Use my location"
-            }
-            accessibilityState={{ disabled: props.locate === "locating", busy: props.locate === "locating" }}
-            disabled={props.locate === "locating"}
-            onPress={props.onLocate}
-            testID="locate"
-            style={({ pressed }) => [styles.locate, pressed && styles.pressedFill]}
-          >
-            <Pulse on={props.locate === "locating"} style={props.locate === "locating" ? styles.off : undefined}>
-              <Icon strokeWidth={2} name="locate-fixed" size={18} color={props.locate === "blocked" ? colors.danger : colors.ink} />
-            </Pulse>
-          </Pressable>
+          {/* Gone while the bar is open, as the chips are (Pato, MESITA-7137). */}
+          {focused || props.chipsHidden ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                props.locate === "locating" ? "Locating" : props.locate === "located" ? "Recentre on your location" : "Use my location"
+              }
+              accessibilityState={{ disabled: props.locate === "locating", busy: props.locate === "locating" }}
+              disabled={props.locate === "locating"}
+              onPress={props.onLocate}
+              testID="locate"
+              style={({ pressed }) => [styles.locate, pressed && styles.pressedFill]}
+            >
+              <Pulse on={props.locate === "locating"} style={props.locate === "locating" ? styles.off : undefined}>
+                <Icon strokeWidth={2} name="locate-fixed" size={18} color={props.locate === "blocked" ? colors.danger : colors.ink} />
+              </Pulse>
+            </Pressable>
+          )}
         </View>
       </View>
       <View>

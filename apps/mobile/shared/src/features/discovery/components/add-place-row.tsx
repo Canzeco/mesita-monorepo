@@ -7,7 +7,9 @@ import { useT } from "@/lib/i18n/useT";
 
 import { AddCard } from "./search-card";
 
-/** The slim black row in Search's results panel (MESITA-5257). It always
+/** The slim row in Search's results panel (MESITA-5257): the map's
+ *  see-through white with the black button every Add a place wears (Pato,
+ *  MESITA-7137; it was black with a white button). It always
  *  opens the app's own Add screen (MESITA-5885). */
 export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   const t = useT();
@@ -25,8 +27,8 @@ export function AddPlaceRow({ onPress }: { onPress: () => void }) {
             {t("home.addPlace.notYet")}
           </Text>
           <View style={[styles.cta, pressed && styles.pressed]}>
-            <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-            <Text role="label">{t("home.addPlace.cta")}</Text>
+            <Icon strokeWidth={2} name="zap" size={16} color={colors.onInk} fill />
+            <Text role="label" tone="onInk">{t("home.addPlace.cta")}</Text>
           </View>
         </>
       )}
@@ -66,7 +68,6 @@ export function HomeBanner({ onPlace }: { onPlace: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  // The web's h-14 rounded-2xl bg-foreground pl-5 pr-2.5.
   add: {
     height: 56,
     flexDirection: "row",
@@ -76,13 +77,15 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     paddingRight: 10,
     borderRadius: radius["2xl"],
-    backgroundColor: colors.ink,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.mapGlass,
   },
   line: {
     ...text.sm,
     flexShrink: 1,
     fontWeight: weight.semibold,
-    color: colors.paper,
+    color: colors.ink,
   },
   cta: {
     height: 36,
@@ -91,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     borderRadius: radius.full,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.ink,
   },
   pressed: { transform: [{ scale: 0.97 }] },
   sizer: { flexDirection: "row", opacity: 0 },

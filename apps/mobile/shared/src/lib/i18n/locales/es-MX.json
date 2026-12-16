@@ -1888,44 +1888,6 @@
       "gotIt": "Entendido"
     }
   },
-  "guest": {
-    "search": {
-      "cities": {
-        "button": "Ciudades",
-        "title": "Ir a una ciudad",
-        "hint": "Un atajo: el mapa vuela hasta ahí.",
-        "na": "Norteamérica",
-        "eu": "Europa",
-        "us": "Estados Unidos",
-        "ca": "Canadá",
-        "mx": "México",
-        "af": "África",
-        "as": "Asia",
-        "gb": "Reino Unido",
-        "fr": "Francia",
-        "it": "Italia",
-        "de": "Alemania",
-        "es": "España",
-        "nl": "Países Bajos",
-        "ch": "Suiza",
-        "ie": "Irlanda",
-        "tr": "Turquía",
-        "pl": "Polonia",
-        "pt": "Portugal",
-        "ng": "Nigeria",
-        "za": "Sudáfrica",
-        "eg": "Egipto",
-        "ke": "Kenia",
-        "ma": "Marruecos",
-        "jp": "Japón",
-        "sg": "Singapur",
-        "in": "India",
-        "kr": "Corea del Sur",
-        "ae": "Emiratos Árabes Unidos",
-        "id": "Indonesia"
-      }
-    }
-  },
   "create": {
     "aiPill": "Hecho con IA",
     "title": "Agrega un lugar",
