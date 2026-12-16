@@ -16,7 +16,7 @@ The one promise of reservations: **no ticket is left hanging and nobody cancels 
 | the table's time reached while still booking | |
 | the guest never picked one of the place's offered times | |
 
-The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; both read **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A guest who chose "Reservation not possible · App + call" is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
+The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; both read **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A booking whose older build asked for a call (`consumer_notify = call`) is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
 
 ## The give-up line
 

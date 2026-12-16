@@ -40,7 +40,6 @@ export async function runCancelNotice(input: {
   reservedAtIso: string;
   projectId: string;
   placeCallCap: number;
-  guestNotify: "call" | "app";
   /** Place side only: "offer_release" frees the options the place held
    *  for an offer nobody took (MESITA-3630); "offer_taken" says which one
    *  the guest took and frees the rest (MESITA-5918); else "cancellation". */
@@ -60,15 +59,9 @@ export async function runCancelNotice(input: {
   const who = isPlaceSide ? "place" : "guest";
   // The note every step of this leg writes; a pick's notice says what it is.
   const label = input.kind === "offer_taken" ? "offer-taken notice (place)" : `cancel notice (${who})`;
-  // guest_cancel wire kind = tell the GUEST the place cancelled (leg 6).
-  if (!isPlaceSide && input.guestNotify === "app") {
-    await record({
-      notice_state: "skipped",
-      notice_next_at: null,
-      last_call_state: "cancel notice (guest) — guest prefers app-only; no call",
-    });
-    return;
-  }
+  // guest_cancel wire kind = tell the GUEST the place cancelled (leg 6). It
+  // rings whatever consumer_notify says: a table lost after a yes is the one
+  // case worth a call, and Reserve asks no choice (MESITA-7158).
   // A place that was archived or closed since the ticket was made is never
   // rung (MESITA-6605): the notice is skipped, not paid for. A failed read
   // does not block the notice.

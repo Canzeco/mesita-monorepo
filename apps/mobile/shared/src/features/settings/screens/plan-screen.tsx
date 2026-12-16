@@ -43,13 +43,6 @@ import { listPremierSubscriptions, premierName, type PremierSubscriptionRow, set
 
 const PLAN_PATH = "/me/plan";
 
-// Each plan's reservations a month (the web's lib/plan-perks.ts, ported
-// MESITA-6292): pinned to RESERVATION_CAP_BY_PLAN in
-// supabase/functions/_shared/reservations/reservation-cap.ts — change them
-// together. consumer-plan-get sends only the guest's own cap.
-const FREE_RESERVATIONS_PER_MONTH = 10;
-const PRO_RESERVATIONS_PER_MONTH = 10;
-
 function usedLine(used: number, cap: number): string {
   return i18n.t(used > cap ? "me.plan.usedOver" : "me.plan.used", { used, cap });
 }
@@ -280,8 +273,6 @@ function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
   const free = view.plan === "free";
   const full = view.used >= view.cap;
   const ratio = view.cap > 0 ? Math.min(view.used / view.cap, 1) : full ? 1 : 0;
-  // A Free guest at the cap: how many more Mesita One gives this month.
-  const proMore = free && full ? PRO_RESERVATIONS_PER_MONTH - view.used : 0;
   return (
     <View style={[styles.photoBox, styles.freeBox]} testID="plan-free">
       <Image source={FREE_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -294,7 +285,7 @@ function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
           </View>
         ) : null}
       </View>
-      <Text role="small" tone="muted">{`${t("me.plan.reservationsPerMonth", { count: FREE_RESERVATIONS_PER_MONTH })} · ${moneyLabel(0, "USD")}`}</Text>
+      <Text role="small" tone="muted">{`${t("me.plan.reservationsPerMonth", { count: view.cap })} · ${moneyLabel(0, "USD")}`}</Text>
       <View style={styles.usage}>
         <View style={styles.row}>
           <Text role="label">{usedLine(view.used, view.cap)}</Text>
@@ -309,12 +300,6 @@ function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
         </View>
         <Text role="caption" tone="muted">
           {t("me.plan.resets", { date: resetDay(undefined, locale) })}
-          {proMore > 0 ? (
-            <>
-              {" · "}
-              <Text role="caption" tone="mesitaOne">{t("me.plan.proMore", { count: proMore })}</Text>
-            </>
-          ) : null}
         </Text>
       </View>
     </View>
@@ -327,7 +312,7 @@ function OneBox({ view, children }: { view: GuestPlanView; children?: ReactNode 
   const t = useT();
   const current = view.plan === "premium";
   const perks: [string, string, boolean][] = [
-    [String(PRO_RESERVATIONS_PER_MONTH), t("me.plan.reservationsPerMonthRest", { count: PRO_RESERVATIONS_PER_MONTH }), false],
+    [String(view.cap), t("me.plan.reservationsPerMonthRest", { count: view.cap }), false],
     [t("me.plan.soon.prepayBig"), t("me.plan.soon.prepayRest"), true],
     [t("me.plan.soon.mcpBig"), t("me.plan.soon.mcpRest"), true],
   ];

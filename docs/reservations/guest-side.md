@@ -12,9 +12,9 @@ The place screen (the shared `@mesita/place-profile` package, drawn on the phone
 
 ## The list
 
-A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows, not a Tickets filter ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
+A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows, not a Tickets filter ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. On top, a bar says how many of the month's reservations are used ([The monthly cap](reservation-cap.md)). There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
 
-A row says the place, the people, the day and time, and the status. It stays under **Now** until the status is final, so a confirmed table stays there through the four hours after its time and then moves to **Earlier** as Completed. A table that waits for the guest (offered times, a change the place asks) leads the list and says **Answer**.
+A row says the place, the people, the day and time, and the status. Two groups: **Upcoming** until the status is final, so a confirmed table stays there through the four hours after its time, then **Past**, for every table that ended, however it ended (Completed, Declined, Cancelled or Expired). A place has at most one upcoming table per guest. A table that waits for the guest (offered times, a change the place asks) leads the list and says **Answer**.
 
 ## A reservation's page
 
@@ -32,12 +32,16 @@ A row says the place, the people, the day and time, and the status. It stays und
 
 - **Take** confirms the chosen time at once (`consumer-reservation-confirm`), with no call needed.
 - **Accept** moves the table; **Keep** leaves it and Mesita tells the place.
-- **I saw it**, a link on a confirmed table whose guest chose app-only news, says the news was read.
+- **I saw it**, a link on a confirmed table told in the app only, says the news was read.
 - **The place's name** in the header opens the place. A table that ended without one (Declined, Cancelled, Expired), or that waits for the guest, shows no code.
 
 **Cancel** asks first ("Yes, cancel it" · "Keep it") and is instant (`consumer-reservation-cancel`). **Ask for another time**, inside Cancel reservation and Change or cancel, opens "Move your table" (`/reservations/<id>/reschedule`, `reschedule-screen.tsx`), which sends only what the guest changed: time, party or note (`rescheduleChanges` in `features/reservations/api.ts`). With nothing changed its button waits, so an unchanged move never puts a confirmed table back to pending. A reschedule goes through `consumer-reservation-update` and asks the place again ([The paths, end to end](paths-end-to-end.md)).
 
 Times are on the place's clock, written as the guest's language writes them ("8:30 PM").
+
+## When Mesita phones the guest
+
+The news always comes in the app, with a push; Reserve asks no phone and no choice. a2 phones the guest in one case: **the place cancels a confirmed table**. It rings the account's phone, and with no phone on the account the app alone tells them. A booking from an older build that asked for a call also gets one when the table is confirmed, when the place offers other times, and when it ends without a table. The reminder call is off unless switched on in the console.
 
 ## What the guest reads
 

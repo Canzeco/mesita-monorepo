@@ -126,7 +126,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
     consumerNumber,
     bookerAgentId,
     confirmerAgentId,
-    guestNotify,
     runId,
     modificationOfIso,
     legVars,
@@ -137,6 +136,16 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   // (MESITA-5918); only guest_cancel rings the guest.
   const placeSide = kind !== "guest_cancel";
   const toNumber = placeSide ? businessNumber : consumerNumber;
+  // A guest with no phone is told in the app, like any other news: nothing
+  // failed, so nothing lands on Needs attention (MESITA-7158).
+  if (!toNumber && !placeSide) {
+    await writeReservation(admin, {
+      mode: "update",
+      id: reservationId,
+      patch: { notice_state: "skipped", notice_next_at: null, last_call_state: "cancel notice (guest) — no phone on the account; told in the app" },
+    });
+    return json({ ok: true, skipped: "guest has no phone" });
+  }
   if (!toNumber) {
     await writeReservation(admin, {
       mode: "update",
@@ -201,7 +210,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
       reservedAtIso: r.reserved_at,
       projectId: placeId,
       placeCallCap: cfg.limits.placeCallsPerPlacePerDay,
-      guestNotify,
       placeContext: kind === "change_declined"
         ? "change_declined"
         : kind === "offer_taken"

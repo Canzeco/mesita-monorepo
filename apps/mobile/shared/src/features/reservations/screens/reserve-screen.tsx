@@ -1,6 +1,6 @@
 import { useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, BackHandler, Pressable, StyleSheet, View } from "react-native";
+import { Alert, BackHandler, StyleSheet, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Icon } from "@/components/icon";
@@ -22,18 +22,16 @@ import { colors, radius, space } from "@/theme";
 import {
   ALREADY_RESERVED_CODE,
   ALREADY_RESERVED_MESSAGE,
-  callbackNumber,
   createReservation,
   DAILY_LIMIT_LATER_MESSAGE,
   DAILY_LIMIT_MESSAGE,
   dailyLimitRefusal,
-  getPlan,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
-  type ReserveNotify,
   type ReserveWindow,
 } from "../api";
 import { Box } from "../components/box";
+import { MonthBar } from "../components/month-bar";
 import { PeoplePicker } from "../components/people-picker";
 import { ReserveDetails } from "../components/reserve-details";
 import { ReserveOne } from "../components/reserve-one";
@@ -43,8 +41,8 @@ import { WhenPicker } from "../components/when-picker";
 import { WindowPicker } from "../components/window-picker";
 import { MAX_PARTY } from "../party";
 import { startPlan } from "../plan";
-import { usePlaceTables } from "../queries";
-import { blocked, capApplies, left, MESITA_ONE_ON, offerPro, resetDay, returnOutcome } from "../reserve-plan";
+import { PLAN_KEY, useGuestPlan, usePlaceTables } from "../queries";
+import { blocked, capApplies, left, MESITA_ONE_ON, offerPro, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { isLive } from "../status";
 
@@ -116,12 +114,7 @@ export function ReserveScreen({
   // The daily limit's "book again from" (MESITA-6618), shown in `error`'s sentence.
   const [retryAt, setRetryAt] = useState<string | null>(null);
   const [booked, setBooked] = useState<Booked | null>(null);
-  const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
-  const [onReject, setOnReject] = useState<ReserveNotify>("app");
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
-  // CALL ME BACK AT (MESITA-5295): kept on this screen, never in the route.
-  const [phone, setPhone] = useState("");
-  const phoneSeeded = useRef(false);
   const [now] = useState(() => Date.now());
   const place = useQuery({
     queryKey: ["place-detail", draft.placeId],
@@ -145,10 +138,7 @@ export function ReserveScreen({
   const [session, setSession] = useState<string | null>(planSession);
   const [proBusy, setProBusy] = useState(false);
   const [proError, setProError] = useState<string | null>(null);
-  const plan = useQuery({
-    queryKey: ["guest-plan", session],
-    queryFn: ({ signal }) => getPlan({ light: true, sessionId: session, signal }),
-  });
+  const plan = useGuestPlan(session);
   const planView = plan.data ?? null;
   const capApplied = capApplies({ view: planView, checking: checking || plan.isPending, hasLiveTable: existing !== null });
   const isBlocked = capApplied && blocked(planView);
@@ -179,13 +169,6 @@ export function ReserveScreen({
   useEffect(() => {
     if (profile && !draft.firstName && profile.firstName) onChange({ ...draft, firstName: profile.firstName, lastName: profile.lastName ?? "" });
   }, [profile, draft, onChange]);
-
-  // The profile's number seeds the field once; a typed one wins.
-  useEffect(() => {
-    if (!profile || phoneSeeded.current) return;
-    phoneSeeded.current = true;
-    setPhone((typed) => typed || (profile.phone ?? "").trim());
-  }, [profile]);
 
   // MESITA-6292: the reserve funnel's events (consumer-event-track's
   // allowlist): Details seen, and the Mesita One step shown.
@@ -254,11 +237,6 @@ export function ReserveScreen({
       setError("bookings.reserve.needName");
       return;
     }
-    const callbackPhone = callbackNumber(phone);
-    if (callbackPhone === null) {
-      setError("bookings.reserve.phoneFormat");
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
@@ -271,11 +249,7 @@ export function ReserveScreen({
         firstName: draft.firstName,
         lastName: draft.lastName,
         requestId: draft.requestId,
-        // No number, no call to the guest: both answers in the app.
-        onConfirm: callbackPhone ? onConfirm : "app",
-        onReject: callbackPhone ? onReject : "app",
         windowMinutes,
-        callbackPhone,
       });
       setBooked({
         id,
@@ -283,10 +257,12 @@ export function ReserveScreen({
         party,
         name: `${draft.firstName.trim()} ${draft.lastName.trim()}`,
         testCall,
-        // What is left: the count before this table, less the one it used.
-        left: capApplied && planView ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null,
+        // What is left: the count before this table, less the one it used. A
+        // test booking uses none.
+        left: capApplied && planView && !testCall ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null,
       });
       setBusy(false);
+      void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
     } catch (err) {
       setBusy(false);
@@ -306,10 +282,15 @@ export function ReserveScreen({
         return;
       }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {
-        // A stale count: read again, and offer Mesita One when it would help.
+        // A stale count: read again, and offer Mesita One when it would help;
+        // else back to the first step, whose bar says it and when more come.
         const fresh = await plan.refetch();
         if (offerPro(fresh.data ?? null)) {
           setProOpen(true);
+          return;
+        }
+        if (blocked(fresh.data ?? null)) {
+          setStepAt(0);
           return;
         }
         setError(RESERVATION_LIMIT_MESSAGE);
@@ -421,21 +402,19 @@ export function ReserveScreen({
     );
   }
 
-  const used = isBlocked && planView
-    ? `${t("bookings.reserve.usedCap", { cap: planView.cap })} ${t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}`
-    : null;
   const wrong = last && error ? (error === DAILY_LIMIT_MESSAGE && retryAt ? t(error, { time: retryLabel(retryAt, locale) }) : t(error)) : null;
   // "Next" and "Reserve" are the buttons' words and stay English; what they
   // carry reads in the guest's language.
   const button = (): FootButton => {
     const kind = "reserve" as const;
+    // None left, said from the first step: nobody picks a table they can't ask for.
+    if (offer && !busy) return { kind, label: t("bookings.reserve.getMore"), onPress: () => setProOpen(true) };
+    if (isBlocked && !busy) return { kind, label: t("bookings.reserve.noneLeftMonth"), disabled: true, onPress: () => undefined };
     if (!last) {
       const label = checking ? t("bookings.reserve.checkingReservations") : !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${asked}`;
       return { kind, label, disabled: step === "when" && (checking || !draft.time), onPress: () => setStepAt(at + 1) };
     }
     if (busy) return { kind, label: t("bookings.reserve.requesting"), busy, onPress: () => undefined };
-    if (offer) return { kind, label: t("bookings.reserve.getMore"), onPress: () => setProOpen(true) };
-    if (isBlocked) return { kind, label: t("bookings.reserve.noneLeftMonth"), disabled: true, onPress: () => undefined };
     const label = checking
       ? t("bookings.reserve.checkingReservations")
       : !draft.time
@@ -445,21 +424,6 @@ export function ReserveScreen({
             : `Reserve · ${asked}`;
     return { kind, label, disabled: checking || !draft.time, onPress: () => void send() };
   };
-  // "N of M left" once the count is read and the cap applies; at none, the
-  // way to more when Mesita One would help.
-  const count = capApplied && planView && !used ? (
-    <Text role="small" tone="muted" style={styles.center}>{t("bookings.reserve.leftThisMonth", { left: left(planView), cap: planView.cap })}</Text>
-  ) : used && !last ? (
-    <View>
-      <Text role="small" tone="muted" style={styles.center}>{used}</Text>
-      {offer ? (
-        <Pressable accessibilityRole="button" onPress={() => setProOpen(true)} style={styles.link}>
-          <Text role="label" style={styles.center}>{t("bookings.reserve.getMore")}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  ) : null;
-
   return (
     <Screen
       key={step}
@@ -468,7 +432,6 @@ export function ReserveScreen({
         <TaskFoot
           back={back ? { spoken: t("bookings.reserve.backTo", { step: t(STEP_LABEL[steps[at - 1]]) }), onPress: back } : null}
           wrong={wrong}
-          why={last && !busy ? used : null}
           buttons={[button(), ...(MESITA_ONE_ON && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: "See your plan", kind: "line" as const, onPress: onSeePlan }] : [])]}
         />
       }
@@ -480,39 +443,26 @@ export function ReserveScreen({
       ) : null}
       {step === "when" ? (
         <>
+          <MonthBar view={planView} says="left" />
           {others.length > 0 ? <YoursHere rows={others} now={now} onOpen={onOpenReservation} /> : null}
           <WhenPicker options={options} hours={hours} tz={tz} date={draft.date} time={draft.time} onPick={set} />
           {draft.time ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
-          {count}
         </>
       ) : step === "party" ? (
         <PeoplePicker party={party} notes={draft.notes} onParty={(n) => set({ party: String(n) })} onNotes={(notes) => set({ notes })} />
       ) : step === "you" ? (
         <>
-          <ReserveDetails
-            firstName={draft.firstName}
-            lastName={draft.lastName}
-            phone={phone}
-            onConfirm={onConfirm}
-            onReject={onReject}
-            onName={set}
-            onPhone={setPhone}
-            onTell={({ confirm, reject }) => {
-              if (confirm) setOnConfirm(confirm);
-              if (reject) setOnReject(reject);
-            }}
-          />
+          <ReserveDetails firstName={draft.firstName} lastName={draft.lastName} onName={set} />
           {/* The call is the product (MESITA-4474): said once, by the button
               that sends it; not before a test, or in a month already full. */}
           {last && !isBlocked ? <Box title={t("bookings.reserve.weCall")} line={t("bookings.reserve.agentCalls")} /> : null}
-          {last ? count : null}
         </>
       ) : (
         <View style={styles.test}>
           <Icon name="triangle-alert" size={20} color={colors.testBannerInk} strokeWidth={2} />
           <Text role="strong" tone="testBannerInk">{t("bookings.reserve.testTitle")}</Text>
           <Text role="body" tone="testBannerInk">{t("bookings.reserve.testLine", { place: placeName || t("bookings.reserve.thePlace") })}</Text>
-          <Text role="body" tone="testBannerInk">{t("bookings.reserve.testWaiter")}</Text>
+          <Text role="body" tone="testBannerInk">{t(profile && !profile.phone?.trim() ? "bookings.reserve.testNoPhone" : "bookings.reserve.testWaiter")}</Text>
         </View>
       )}
     </Screen>
@@ -525,8 +475,6 @@ function retryLabel(iso: string, locale: string): string {
 }
 
 const styles = StyleSheet.create({
-  center: { textAlign: "center" },
-  link: { minHeight: 44, justifyContent: "center" },
   paid: { alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.xl, backgroundColor: colors.statusGreen },
   test: { gap: space.sm, padding: space.lg, borderRadius: radius.xl, backgroundColor: colors.testBanner },
 });

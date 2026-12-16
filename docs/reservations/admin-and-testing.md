@@ -26,12 +26,12 @@ The other reservation limits (reschedules per reservation per day, calls per pla
 Testers use their own phones, so their numbers never sit in the console. **Who the agent calls** (`reservations_config.testCall`) has three modes:
 
 1. **Test number** (`enabled: true, target: "number"`): every call to a place rings the one test number typed under it.
-2. **Guest's phone** (`enabled: true, target: "guest"`): every call to a place rings the phone of the guest who booked, so each tester plays the restaurant on their own phone. A guest with no phone ends as "couldn't book", like a place with no number.
+2. **Guest's phone** (`enabled: true, target: "guest"`): every call to a place rings the phone of the guest who booked, so each tester plays the restaurant on their own phone. It is the account's phone (Me › Profile › Phone): Reserve asks for none, and its Test step tells a guest without one to add it first. A booking with no phone ends as "couldn't book", like a place with no number.
 3. **Production** (`enabled: false`): the place's real number.
 
 In both test modes the Reserve page adds its yellow Test step and Sent says Mesita calls the guest's own number ([The Reserve page](reserve-page.md)). Calls to the guest (a2) always ring the guest. An absent `target` reads as the test number. A ticket keeps the number its first call dialled (`place_phone`), so changing the mode never moves a ticket already in progress. Guest phones are stored as bare digits and the dialler adds the "+" (`dialable`).
 
-Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the plan's counts, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Nothing lifts the cap itself; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
+Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the plan's counts, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Only the limit's own switch on Admin › System › Limits lifts the cap; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
 
 ## Where the work runs
 
