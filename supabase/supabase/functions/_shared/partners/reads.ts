@@ -1,40 +1,33 @@
-// What a partner reads about their own code and money (MESITA-5743; Genesis
-// I2, I4, point 20). The partner console has four things: Stripe onboarding
-// and its status (connect.ts), the code (code.ts creates it; this file reads
-// it), the purchases that used the code with the commission of each, and the
-// payouts.
+// What a referrer reads about their own code and money (MESITA-5743,
+// MESITA-7132).
 //
 //   readPartnerCodes / partnerCodeView / readPartnerCodeView
-//                       the code consumer-partner-get answers: the live one
-//                       with its expiry, or else the last one with why it
-//                       ended (expired, deactivated); a code in its renewal
-//                       grace that renews reads live (MESITA-5934)
+//                       the live code with its expiry, or else the last one
+//                       with why it ended (expired, deactivated); a code in
+//                       its renewal grace that renews reads live
+//                       (MESITA-5934)
+//   answerPartnerGet    consumer-partner-get: whether the guest is in
+//                       Referrals, their code, whether bank payouts are
+//                       open, whether Stripe can pay them, and their money by
+//                       state (commission-ledger.ts)
 //   listPartnerPurchases
-//                       consumer-partner-purchases-list: the partner's rows
-//                       of partner_commissions, newest first: when, what was
-//                       bought (place creation, a Premier year, an old Max
-//                       year or upgrade, renewal),
-//                       the place's public name, what was paid, the
-//                       commission (less what a refund or a dispute took
-//                       back, MESITA-5786) and where it stands
-//   listPartnerPayouts  consumer-partner-payouts-list: the transfers Mesita
-//                       made to the partner's account (the commission rows
-//                       with a transfer id), and whether Stripe's Express
-//                       dashboard (where the bank payouts live) can be
-//                       opened. The one-time login link is made only when
-//                       the button is tapped (body { dashboard_link: true }),
-//                       never on a read (MESITA-5894). It lists what Mesita
-//                       knows; it does not copy Stripe's payout schedule.
+//                       consumer-partner-purchases-list: one line per
+//                       purchase that used their code, newest first: what was
+//                       bought, the place's public name, what was paid, what
+//                       they keep of the commission and where it stands
+//   listPartnerPayouts  consumer-partner-payouts-list: what Mesita sent to
+//                       their bank account, newest first
 //
-// Only the caller's own partner row is ever read: every read filters on the
-// partner id that readPartner found for the signed-in guest. No payer name
-// and no place owner data leave here; the place's public name is the one
-// place field. Every amount is in integer minor units with its currency.
-// Commissions are read in this server's Stripe mode only (livemode), like
-// Admin › Partners.
+// Only the caller's own partner row is ever read. No payer name and no place
+// owner data leave here; the place's public name is the one place field.
+// Every amount is in integer minor units with its currency.
+//
+// Commissions are read in the Stripe mode the buyers pay in (STRIPE_MODE),
+// and the bank account and the payouts in that same mode. Bank payouts are
+// open only when they run in it too, so test money and live money never meet.
 //
 // Everything here is behind genesis_partners: off, 404 not_available before
-// any read of partners and without calling Stripe.
+// any read of partners. Nothing here calls Stripe.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -44,33 +37,26 @@ import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { readAllPages } from "../admin/people.ts";
 import { readPlaces } from "../places/place-read.ts";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import {
   asRenewed,
-  keptCents,
   partnerCodeOf,
   type PartnerCodeStatus,
   partnerCodeStatus,
-  type PartnerCommissionStatus,
   type PartnerPurchaseKind,
   readRenewingCodes,
 } from "./admin.ts";
+import { type CommissionStanding, type CommissionState, readReferralBook } from "./commission-ledger.ts";
 
 // ── The partner row ────────────────────────────────────────────────────────
 
 export type PartnerRow = {
   id: string;
   consumer_id: string | null;
-  stripe_account_id: string | null;
-  stripe_livemode: boolean;
-  payouts_ready: boolean;
   deactivated_at: string | null;
-  /** When the guest joined; bounds the Stripe account lookup (connect.ts). */
-  created_at?: string | null;
 };
 
-export const PARTNER_COLUMNS =
-  "id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, deactivated_at, created_at";
+const PARTNER_COLUMNS = "id, consumer_id, deactivated_at";
 
 /** The guest's partner row, or null. Throws on a failed read. */
 export async function readPartner(
@@ -203,19 +189,17 @@ export type PartnerPurchase = {
   /** The place's public name; null when it cannot be read. */
   place_name: string | null;
   amount_paid_cents: number;
-  /** What the partner keeps of this commission: what was earned less what a
-   *  refund or a dispute took back (MESITA-5786). */
+  /** What the person keeps of this commission: what was earned less what a
+   *  refund or a lost dispute took back. */
   commission_cents: number;
-  /** What a refund or a dispute took back of it; 0 when nothing was. */
+  /** What a refund or a lost dispute took back of it; 0 when nothing was. */
   taken_back_cents: number;
-  /** Of that, what the partner still owes (it comes off their next
-   *  commissions); 0 when nothing is owed. */
-  owed_back_cents: number;
-  /** A debt of the partner's taken out of this commission before its
-   *  transfer; 0 when none. */
-  netted_cents: number;
   currency: string;
-  status: PartnerCommissionStatus;
+  state: CommissionState;
+  /** When the payout that paid it reached the bank. */
+  paid_at: string | null;
+  /** The word the apps before MESITA-7132 read. */
+  status: "pending" | "transferred" | "void";
 };
 
 type CommissionRow = {
@@ -226,19 +210,12 @@ type CommissionRow = {
   amount_paid_cents: number;
   commission_cents: number;
   currency: string;
-  status: PartnerCommissionStatus;
   created_at: string;
-  stripe_transfer_id: string | null;
-  transferred_at: string | null;
-  reversed_at: string | null;
-  taken_back_cents?: number | null;
-  owed_back_cents?: number | null;
-  recovered_cents?: number | null;
-  netted_cents?: number | null;
+  taken_back_cents: number;
 };
 
 const COMMISSION_COLUMNS =
-  "id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, created_at, stripe_transfer_id, transferred_at, reversed_at, taken_back_cents, owed_back_cents, recovered_cents, netted_cents";
+  "id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, created_at, taken_back_cents";
 
 type PremierPurchaseRow = {
   id: string;
@@ -336,6 +313,7 @@ export function foldPurchases(
   premier: Map<string, PremierPurchaseRow>,
   creations: Map<string, PlaceCreationRow>,
   placeNames: Map<string, string>,
+  standings: ReadonlyMap<string, CommissionStanding>,
 ): PartnerPurchase[] {
   return rows.map((r) => {
     const p = r.purchase_kind === "premier"
@@ -347,6 +325,8 @@ export function foldPurchases(
     const placeId = p?.place_id ?? c?.place_id ?? null;
     const place_name = (placeId ? placeNames.get(placeId) : undefined) ??
       c?.name ?? null;
+    const standing = standings.get(r.id);
+    const state = standing?.state ?? "void";
     return {
       id: r.id,
       created_at: r.created_at,
@@ -354,27 +334,68 @@ export function foldPurchases(
       ...boughtOf(r, p, c),
       place_name,
       amount_paid_cents: r.amount_paid_cents,
-      // The one rule Admin › Partners sums too (admin.ts keptCents).
-      commission_cents: keptCents(r),
-      taken_back_cents: r.taken_back_cents ?? 0,
-      owed_back_cents: Math.max(
-        0,
-        (r.owed_back_cents ?? 0) - (r.recovered_cents ?? 0),
-      ),
-      netted_cents: r.netted_cents ?? 0,
+      commission_cents: r.commission_cents - r.taken_back_cents,
+      taken_back_cents: r.taken_back_cents,
       currency: r.currency,
-      status: r.status,
+      state,
+      paid_at: standing?.paid_at ?? null,
+      status: state === "void" ? "void" : state === "paid" ? "transferred" : "pending",
     };
   });
 }
 
-type PartnerReadDeps = {
+export type PartnerReadDeps = {
   admin: SupabaseClient;
-  /** Mesita's payments key as a client, or null when it is not set. */
-  stripe: StripeCall | null;
-  /** The key's universe; commissions of the other mode are not read. */
+  /** The Stripe mode the buyers pay in: commissions, bank account and
+   *  payouts of the other mode are not read. */
   livemode: boolean;
+  /** The Stripe mode payouts run in (PAYMENTS_STRIPE_MODE). */
+  payoutsLivemode: boolean;
 };
+
+export const partnerReadDeps = (admin: SupabaseClient): PartnerReadDeps => ({
+  admin,
+  livemode: boostLivemode(),
+  payoutsLivemode: paymentsLivemode(),
+});
+
+/** consumer-partner-get's whole reply, after its door.
+ *
+ *  partner is true while the guest is in the program; deactivated is true
+ *  when they were in it and left (or were removed). partner_code is the live
+ *  code, or else the last one with why it ended; null when there never was
+ *  one. payouts_open: a person can add a bank account and be paid now; false,
+ *  what they earn is kept. totals: one entry per currency.
+ *
+ *  200 { ok: true, test_mode, partner, deactivated, partner_code,
+ *        payouts_open, bank_ready, totals: CommissionTotals[] }
+ *  404 not_available   genesis_partners off
+ *  500                 a read failed */
+export async function answerPartnerGet(deps: PartnerReadDeps, user: AuthedUser, now: number = Date.now()): Promise<Response> {
+  const { admin, livemode } = deps;
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
+  try {
+    const partner = await readPartner(admin, user.id);
+    const [payoutsOn, code, book] = await Promise.all([
+      flagOn(admin, "global_payouts"),
+      partner ? readPartnerCodeView(admin, partner.id, now, partner.deactivated_at) : null,
+      partner ? readReferralBook(admin, [partner], livemode, now) : null,
+    ]);
+    return json({
+      ok: true,
+      test_mode: !livemode,
+      partner: !!partner && !partner.deactivated_at,
+      deactivated: !!partner?.deactivated_at,
+      partner_code: code,
+      payouts_open: payoutsOn && deps.payoutsLivemode === livemode,
+      bank_ready: !!partner && !!book?.bankReady.has(partner.id),
+      totals: partner ? book?.totals.get(partner.id) ?? [] : [],
+    });
+  } catch (err) {
+    console.error(`[consumer-partner-get] ${user.id}: ${errorMessage(err)}`);
+    return json({ ok: false, error: "Referrals could not be read" }, 500);
+  }
+}
 
 /** The door both lists share: the flag, then the caller's partner row.
  *  A partner who left the program still reads their history. */
@@ -389,7 +410,7 @@ async function partnerOrRefusal(
     partner = await readPartner(admin, user.id);
   } catch (err) {
     console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
-    return json({ ok: false, error: "Partners could not be read" }, 500);
+    return json({ ok: false, error: "Referrals could not be read" }, 500);
   }
   if (!partner) return notPartner();
   return partner;
@@ -399,7 +420,7 @@ function notPartner(): Response {
   return json({
     ok: false,
     code: "not_partner",
-    error: "Connect Stripe first to join the Referrals program",
+    error: "Make your code first to join Referrals",
   }, 403);
 }
 
@@ -414,7 +435,10 @@ export async function listPartnerPurchases(
   const partner = await partnerOrRefusal(deps.admin, user, fn);
   if (partner instanceof Response) return partner;
   try {
-    const rows = await readCommissions(deps.admin, partner.id, deps.livemode);
+    const [rows, book] = await Promise.all([
+      readCommissions(deps.admin, partner.id, deps.livemode),
+      readReferralBook(deps.admin, [partner], deps.livemode),
+    ]);
     const premierIds = rows.filter((r) => r.purchase_kind === "premier").map((
       r,
     ) => r.purchase_id);
@@ -441,7 +465,7 @@ export async function listPartnerPurchases(
     return json({
       ok: true,
       test_mode: !deps.livemode,
-      purchases: foldPurchases(rows, premier, creations, names),
+      purchases: foldPurchases(rows, premier, creations, names, book.commissions),
     });
   } catch (err) {
     console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
@@ -451,96 +475,18 @@ export async function listPartnerPurchases(
 
 // ── The payouts ────────────────────────────────────────────────────────────
 
-/** One transfer Mesita made to the partner's account. */
-export type PartnerTransfer = {
-  id: string;
-  transfer_id: string;
-  created_at: string;
-  transferred_at: string | null;
-  reversed_at: string | null;
-  amount_cents: number;
-  currency: string;
-  /** transferred, or reversed / owed_back when it was taken back. */
-  status: PartnerCommissionStatus;
-};
-
-/** The commission rows that carry a transfer, newest transfer first. Pure. */
-export function foldTransfers(rows: CommissionRow[]): PartnerTransfer[] {
-  return rows
-    .filter((r) => !!r.stripe_transfer_id)
-    .map((r) => ({
-      id: r.id,
-      transfer_id: r.stripe_transfer_id as string,
-      created_at: r.created_at,
-      transferred_at: r.transferred_at,
-      reversed_at: r.reversed_at,
-      // What the transfer moved: the commission less a debt netted out of it.
-      amount_cents: Math.max(0, r.commission_cents - (r.netted_cents ?? 0)),
-      currency: r.currency,
-      status: r.status,
-    }))
-    .sort((a, b) =>
-      (b.transferred_at ?? b.created_at).localeCompare(
-        a.transferred_at ?? a.created_at,
-      ) || a.id.localeCompare(b.id)
-    );
-}
-
-/** Can the partner open Stripe's Express dashboard? An account in this
- *  Stripe mode that Stripe says can pay out (a login link is refused to an
- *  account still onboarding), and a payments key. Pure. */
-function partnerHasDashboard(
-  partner: PartnerRow,
-  deps: { stripe: StripeCall | null; livemode: boolean },
-): boolean {
-  return !!deps.stripe && !!partner.stripe_account_id &&
-    partner.stripe_livemode === deps.livemode && partner.payouts_ready;
-}
-
 /** consumer-partner-payouts-list's whole reply, after its door.
- *  Body: {} for the read; { dashboard_link: true } when the button is tapped.
- *
- *  dashboard says whether the Express dashboard can be opened (no Stripe
- *  call is made to say it). dashboard_url is a one-time Stripe login link,
- *  made only on { dashboard_link: true } (a POST to Stripe), else null; null
- *  too when Stripe refuses one.
- *  200 { ok: true, test_mode, transfers: PartnerTransfer[], dashboard, dashboard_url }
+ *  200 { ok: true, test_mode, payouts: ReferralPayout[] }
  *  403 not_partner · 404 not_available · 500 */
-export async function listPartnerPayouts(
-  deps: PartnerReadDeps,
-  user: AuthedUser,
-  body: Record<string, unknown> = {},
-): Promise<Response> {
+export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser): Promise<Response> {
   const fn = "consumer-partner-payouts-list";
   const partner = await partnerOrRefusal(deps.admin, user, fn);
   if (partner instanceof Response) return partner;
-  let transfers: PartnerTransfer[];
   try {
-    transfers = foldTransfers(
-      await readCommissions(deps.admin, partner.id, deps.livemode),
-    );
+    const book = await readReferralBook(deps.admin, [partner], deps.livemode);
+    return json({ ok: true, test_mode: !deps.livemode, payouts: book.payouts.get(partner.id) ?? [] });
   } catch (err) {
     console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "The payouts could not be read" }, 500);
   }
-  const dashboard = partnerHasDashboard(partner, deps);
-  let dashboardUrl: string | null = null;
-  if (body.dashboard_link === true && dashboard && deps.stripe) {
-    try {
-      const link = await deps.stripe(
-        "POST",
-        `accounts/${partner.stripe_account_id}/login_links`,
-      );
-      dashboardUrl = typeof link.url === "string" ? link.url : null;
-    } catch (err) {
-      console.warn(`[${fn}] ${user.id}: login link ${errorMessage(err)}`);
-    }
-  }
-  return json({
-    ok: true,
-    test_mode: !deps.livemode,
-    transfers,
-    dashboard,
-    dashboard_url: dashboardUrl,
-  });
 }

@@ -1,11 +1,10 @@
 // charge.refunded · charge.dispute.created · charge.dispute.closed on
 // Mesita's own account (MESITA-5672, MESITA-5786, MESITA-6466): the row is
-// stamped, the partner's commission taken back, an add's subscription run
-// through the Premier rule. Split from platform-events.ts (MESITA-7048).
+// stamped, the referral commission brought up to what Stripe says
+// (MESITA-7132), an add's subscription run through the Premier rule. Split from platform-events.ts (MESITA-7048).
 
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
-import { readCommissionOf, takeBackCommission } from "../partners/commission.ts";
-import type { TakeBackWhy } from "../partners/commission-rules.ts";
+import { chargeChanged } from "../partners/commission.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { isSubscriptionRow, logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
@@ -82,7 +81,7 @@ function mayBeSubscriptionCharge(meta: Record<string, unknown>): boolean {
   return kind === undefined || kind === null || kind === "" || kind === PREMIER_SUBSCRIPTION_KIND;
 }
 
-// ── The partner's commission (MESITA-5786) ─────────────────────────────────
+// ── The referral commission (MESITA-5786, MESITA-7132) ─────────────────────
 
 /** The purchase's partner code and mode, read from the row the event named. */
 function codeOf(target: Target): { kind: PartnerPurchaseKind; id: string; code: string | null; livemode: boolean } {
@@ -91,22 +90,22 @@ function codeOf(target: Target): { kind: PartnerPurchaseKind; id: string; code: 
     : { kind: "premier", id: target.purchase.id, code: target.purchase.partner_code ?? null, livemode: target.purchase.livemode };
 }
 
-/** After the row's own stamp: a purchase paid with a partner code takes its
- *  commission back (partners/commission.ts takeBackCommission): a pending
- *  one is voided, a transferred one reversed or owed. A purchase with no
+/** After the row's own stamp: the commission of a purchase paid with a code
+ *  takes what Stripe says of the charge now (partners/commission.ts
+ *  chargeChanged): a refund makes it smaller, an open dispute holds it, a
+ *  lost one takes it back whole, a won one lets it go on. A purchase with no
  *  code touches no partner row. A failure throws, so the event answers 5xx
  *  and Stripe delivers it again; the stamp is a no-op the second time. */
-async function withCommission(deps: PlatformDeps, target: Target, why: TakeBackWhy, answer: EventAnswer): Promise<EventAnswer> {
+async function withCommission(deps: PlatformDeps, target: Target, why: "refund" | "dispute", answer: EventAnswer): Promise<EventAnswer> {
   const p = codeOf(target);
   if (!p.code || p.livemode !== deps.livemode || answer.status !== 200) return answer;
-  const commission = await takeBackCommission(deps.admin, deps.stripe, p.kind, p.id, why);
+  const row = await chargeChanged(deps.admin, deps.stripe, p.kind, p.id, why);
+  const commission = row && { commission_id: row.id, taken_back_cents: row.taken_back_cents, on_hold: row.disputed_at !== null };
   return { ...answer, body: { ...answer.body, commission } };
 }
 
-/** charge.dispute.closed: a dispute Mesita won does not send the commission
- *  again by itself (Pato, MESITA-5786: a won dispute is rare and a second
- *  transfer by hand is safer than an automatic one). It is logged at error
- *  level for him with what was taken back; any other close is logged. */
+/** charge.dispute.closed: the purchase keeps its stamp whichever way it
+ *  ended; the commission follows the answer. */
 export async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const dispute = event.data?.object ?? {};
   const pi = paymentIntentOf(dispute);
@@ -115,25 +114,8 @@ export async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, ta
     console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
     return ignored("dispute_unmatched");
   }
-  const status = typeof dispute.status === "string" ? dispute.status : "";
-  const p = codeOf(target);
-  const row = p.code ? await readCommissionOf(deps.admin, p.kind, p.id) : null;
-  const fields = {
-    event_id: event.id,
-    dispute_id: typeof dispute.id === "string" ? dispute.id : null,
-    dispute_status: status,
-    ...idOf(target),
-    commission_id: row?.id ?? null,
-    commission_status: row?.status ?? null,
-    taken_back_cents: row?.taken_back_cents ?? 0,
-    currency: row?.currency ?? null,
-  };
-  if (status === "won" && row && row.taken_back_cents > 0) {
-    console.error("[partner-commission] dispute_won_resend_by_hand", JSON.stringify(fields));
-    return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_won_logged", commission_id: row.id } };
-  }
-  console.log("[platform-events] dispute_closed", tag, JSON.stringify(fields));
-  return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_closed_logged" } };
+  console.log("[platform-events] dispute_closed", tag, JSON.stringify({ ...idOf(target), dispute_id: dispute.id ?? null, dispute_status: dispute.status ?? null }));
+  return await withCommission(deps, target, "dispute", { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_closed" } });
 }
 
 /** A refund or a dispute on a row a runner holds: logged at error level and

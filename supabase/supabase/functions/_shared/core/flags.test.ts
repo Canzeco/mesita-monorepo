@@ -48,7 +48,7 @@ Deno.test("the Growth switches exist; Partners is read by the partner functions 
   for (const name of ["genesis_premier_plans", "genesis_partners"] as const) {
     assertEquals(FLAG_NAMES.includes(name), true, name);
   }
-  assertEquals(FLAGS.genesis_partners.reader?.includes("consumer-partner-onboarding-start"), true);
+  assertEquals(FLAGS.genesis_partners.reader?.includes("consumer-partner-get"), true);
 });
 
 Deno.test("a name that is not a flag reads as off, even when the blob holds it", async () => {

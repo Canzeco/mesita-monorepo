@@ -61,6 +61,9 @@ export const HISTORY = [
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.
   ["payees", "consumer_id"],
+  // MESITA-7132: a referrer. A commission earned and not paid yet is owed to
+  // this person, and it is their row here that says who they are.
+  ["partners", "consumer_id"],
 ] as const;
 
 /**
@@ -116,7 +119,6 @@ export const KEPT: Record<string, string> = {
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "consumer_suspensions.consumer_id": "a moderation record outlives the close",
   "social_reports.reported_id": "a report about the guest is evidence, not their data",
-  "partners.consumer_id": "partner commission money; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",
   "place_members.consumer_id": "the role audit; a close is refused while a role is active",
   "place_invites.accepted_by": "the place's invite record; the key goes null on delete",
