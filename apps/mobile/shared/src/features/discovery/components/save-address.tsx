@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
@@ -25,7 +25,9 @@ import { ADDRESS_ICON, ADDRESS_WORD } from "./saved-addresses-list";
 /** SAVE AN ADDRESS (MESITA-6914; its own page since MESITA-6940, whose
  *  header carries Back): a search for street addresses only (no places, no
  *  cities), its results, then "Name it" (Home · Work · Hotel · Other) and
- *  Save and use it. One billing session: the keystrokes and the pick's point
+ *  Save and use it, in the results' place right under the field. It sat at
+ *  the page's foot, behind the keyboard, so a picked address looked like a
+ *  tap that did nothing (MESITA-7137); a pick also closes the keyboard. One billing session: the keystrokes and the pick's point
  *  are one Google session. */
 export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (address: SavedAddress) => void }) {
   const t = useT();
@@ -75,43 +77,8 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
         />
         {search.isFetching || search.waiting ? <Spinner /> : null}
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>
-        {rows.map((row) => {
-          const on = hit?.placeId === row.placeId;
-          return (
-            <Pressable
-              key={row.placeId}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={[row.mainText, row.secondaryText].filter(Boolean).join(", ")}
-              onPress={() => setHit(row)}
-              style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && pressedStyle]}
-            >
-              <Icon name="map-pin" size={18} color={colors.muted} />
-              <View style={styles.words}>
-                <Text role="label" numberOfLines={1}>
-                  {row.mainText}
-                </Text>
-                {row.secondaryText ? (
-                  <Text role="caption" tone="muted" numberOfLines={1}>
-                    {row.secondaryText}
-                  </Text>
-                ) : null}
-              </View>
-            </Pressable>
-          );
-        })}
-        {search.isError ? (
-          <Text role="caption" tone="danger" style={styles.note}>
-            {t("home.location.searchFailed")}
-          </Text>
-        ) : null}
-        <Text role="caption" tone="muted" style={styles.note}>
-          {t("home.location.addressHint")}
-        </Text>
-      </ScrollView>
       {hit ? (
-        <View style={styles.sheet}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheet}>
           <View style={styles.sheetHead}>
             <Text role="strong">{t("home.location.nameIt")}</Text>
             <Text role="caption" tone="muted" numberOfLines={2}>
@@ -144,8 +111,43 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
             </Text>
           ) : null}
           <Button label={t("home.location.saveAndUse")} pill busy={busy} onPress={() => void save()} testID="save-address" />
-        </View>
-      ) : null}
+        </ScrollView>
+      ) : (
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>
+          {rows.map((row) => (
+            <Pressable
+              key={row.placeId}
+              accessibilityRole="button"
+              accessibilityLabel={[row.mainText, row.secondaryText].filter(Boolean).join(", ")}
+              onPress={() => {
+                Keyboard.dismiss();
+                setHit(row);
+              }}
+              style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+            >
+              <Icon name="map-pin" size={18} color={colors.muted} />
+              <View style={styles.words}>
+                <Text role="label" numberOfLines={1}>
+                  {row.mainText}
+                </Text>
+                {row.secondaryText ? (
+                  <Text role="caption" tone="muted" numberOfLines={1}>
+                    {row.secondaryText}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
+          {search.isError ? (
+            <Text role="caption" tone="danger" style={styles.note}>
+              {t("home.location.searchFailed")}
+            </Text>
+          ) : null}
+          <Text role="caption" tone="muted" style={styles.note}>
+            {t("home.location.addressHint")}
+          </Text>
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -164,7 +166,8 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.paper,
   },
-  input: { ...type.body, flex: 1, minWidth: 0, color: colors.ink, letterSpacing: 0 },
+  // No lineHeight: on iOS it pushes a TextInput's text below centre.
+  input: { ...type.body, lineHeight: undefined, flex: 1, minWidth: 0, color: colors.ink, letterSpacing: 0 },
   results: { marginTop: space.sm },
   row: {
     minHeight: 60,
@@ -176,15 +179,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
-  rowOn: { backgroundColor: colors.fill },
   words: { flex: 1, minWidth: 0 },
   note: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   sheet: {
     gap: space.md,
     padding: space.lg,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
   },
   sheetHead: { gap: 2 },
   kinds: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

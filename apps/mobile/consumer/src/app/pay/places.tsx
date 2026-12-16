@@ -16,6 +16,7 @@ export default function Route() {
       onPick={(id, voucher) => router.push({ pathname: "/place/[id]/offers", params: { id, key: voucher } })}
       // The bill takes the list's place: Back from it returns to Pay.
       onPay={(id) => router.replace({ pathname: "/pay/code", params: { placeId: id } })}
+      onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
     />
   );
 }

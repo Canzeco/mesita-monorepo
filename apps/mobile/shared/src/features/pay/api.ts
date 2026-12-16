@@ -92,6 +92,14 @@ export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: 
   ).then((answer) => answer.places);
 }
 
+/** Whether Pay Bill is on at one place (`consumer-pay-place-name-get`, the
+ *  list's own rule): the place screen draws its Pay Bill button on true. */
+export function readPayBillOn(placeId: string, signal?: AbortSignal): Promise<boolean> {
+  return callEdge("consumer-pay-place-name-get", { place_id: placeId }, z.object({ checkout_ok: z.boolean().catch(false) }), { signal }).then(
+    (answer) => answer.checkout_ok,
+  );
+}
+
 /** ONE PAGE OF A DOOR'S LIST (MESITA-5323, the web's MESITA-5312): the
  *  server answers its lane's Batch size (Buy Credits Inorganic, Pay Bill
  *  Inorganic; Admin › Discovery › Lanes) from `offset`, in the door's order,

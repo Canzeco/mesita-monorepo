@@ -5,6 +5,7 @@ import { cents, linkLabel, money, paymentCents, rowStatus, shortId, when, type M
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
+import { accountLines, accountRowLine } from "../monitor/row-account";
 
 const statusOf = (r: MonitorRow) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r));
 const visitsOf = (r: MonitorRow) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—";
@@ -20,7 +21,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
         <MonitorCard>
           {m.head}
           {m.banner}
-          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => paymentRow(r, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
+          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => paymentRow(r, timezone, lng, m.accounts)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
           {m.foot}
         </MonitorCard>
       ) : null}
@@ -37,6 +38,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
             { label: "Amount", value: money(paymentCents(open), open.currency) },
             { label: "Status", value: statusOf(open) },
             { label: "Visit", value: visitsOf(open) },
+            ...accountLines(open.account),
           ]}
           actions={m.actions(open)}
           id={shortId(open.id)}
@@ -49,7 +51,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
 /** One card payment as the web's phone row (MESITA-6550/6551): "#code ·
  *  when" under the name, the amount and its status word on the right (a
  *  card payment is not a ticket: no box), then Visit and ID. */
-function paymentRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
+function paymentRow(r: MonitorRow, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   return {
     key: r.id,
     face: <RowFace face={r.face} customer={r.customer} />,
@@ -60,6 +62,7 @@ function paymentRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
     status: { label: statusOf(r), tone: null },
     lines: [
       { label: "Visit", value: visitsOf(r) },
+      ...accountRowLine(r, accounts),
       { label: "ID", value: shortId(r.id), mono: true },
     ],
   };

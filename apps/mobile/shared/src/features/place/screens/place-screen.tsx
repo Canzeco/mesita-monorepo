@@ -44,6 +44,8 @@ type Nav = {
   onCredits: () => void;
   /** Bid Credits (MESITA-6566): the Bid screen. */
   onBid: () => void;
+  /** Pay Bill here (MESITA-7157); null or absent where the place takes none. */
+  onPayBill?: (() => void) | null;
   onBack: () => void;
   saved: boolean;
   /** Like or unlike; false when it asked for sign-in instead and nothing changed. */
@@ -54,7 +56,7 @@ type Nav = {
   /** The guest's one live table here (MESITA-3640), drawn where Reserve
    *  sits: "Fri Nov 13 · 9:00 PM" on the place's clock, and whether the
    *  place confirmed it. Null without one. */
-  table?: { when: string; confirmed: boolean } | null;
+  table?: { when: string; confirmed: boolean; label: string } | null;
   /** Premier's Upgrade page (MESITA-6289); a row of the dots menu since
    *  MESITA-6568 (a fifth top tile before), shown unless the place read's
    *  `can_upgrade` is false. Absent: no row. */
@@ -101,7 +103,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
@@ -218,7 +220,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
           {/* The row: 16pt sides, 16pt under, a hairline, then the strip
               with nothing between (PLACE_STICKY_ROW_CLASS). */}
           <View style={styles.stickyRow}>
-            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} onBid={onBid} />
+            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} onBid={onBid} onPayBill={onPayBill} />
           </View>
           <View style={styles.tabs}>
             {TABS.map((name) => (

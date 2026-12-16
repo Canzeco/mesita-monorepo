@@ -20,6 +20,7 @@ import {
   type MonitorKind,
   type MonitorRow,
 } from "@/lib/monitor";
+import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 
 export type Column<R> = {
@@ -105,6 +106,8 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "ID", text: (r) => shortId(r.id) },
     // The one status box, at the right of every table (MESITA-6549).
     { label: "Status", text: (r) => (isSplit(r) ? `Split · ${payloadNumber(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
+    COMMERCE_ACCOUNT,
+    STRIPE_ACCOUNT,
   ],
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
@@ -114,6 +117,8 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "Refunded", numeric: true, text: (r) => dash(payloadNumber(r, "refunded_cents"), r.currency) },
     { label: "ID", text: (r) => shortId(r.id) },
     { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
+    COMMERCE_ACCOUNT,
+    STRIPE_ACCOUNT,
   ],
   gifts: [
     // On a phone the row reads "Ana to Luis Mora" (MESITA-6550), so no To line.
@@ -122,6 +127,8 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "Amount", numeric: true, text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
     { label: "ID", text: (r) => shortId(r.id) },
     { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
+    COMMERCE_ACCOUNT,
+    STRIPE_ACCOUNT,
   ],
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe
   // Payments events"): no refund columns.
@@ -132,6 +139,8 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "ID", text: (r) => shortId(r.id) },
     // A card payment is not a ticket: its status is a word, not a box.
     { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
+    COMMERCE_ACCOUNT,
+    STRIPE_ACCOUNT,
   ],
 };
 

@@ -81,7 +81,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}>
       <LocationCard title={t("home.location.cardCurrent")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
         <LocationRow
-          icon="navigation"
+          icon="map-pin"
           title={device === "asking" ? "Locating…" : here ? HERE : "Use my location"}
           line={here && hereName && HELP[device] === undefined ? hereName : t(HELP[device] ?? "home.location.shareHint")}
           alert={HELP[device] !== undefined}
@@ -138,7 +138,7 @@ function LocationRow({ icon, title, line, alert = false, busy = false, chosen = 
       style={({ pressed }) => [styles.row, pressed && pressedStyle]}
     >
       <View style={[styles.disc, chosen && styles.discOn]}>
-        {busy ? <Spinner /> : <Icon strokeWidth={2.25} name={icon} size={16} color={chosen ? colors.onInk : colors.ink} />}
+        {busy ? <Spinner /> : <Icon strokeWidth={2.25} name={icon} size={16} color={chosen ? colors.onInk : colors.reserve} />}
       </View>
       <View style={styles.words}>
         <Text role="label">{title}</Text>

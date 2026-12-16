@@ -18,6 +18,7 @@ import { getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/ap
 import { BID_TIMEZONE, bidBox, bidMoney, guestName, pctLabel } from "@/lib/bids";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
+import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, withAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { BidTicket } from "../../bids/BidTicket";
@@ -34,7 +35,7 @@ const HISTORY_COLUMNS: Column<PlaceBid>[] = [
 ];
 
 /** The export's extra columns (both lists, one file). */
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID"];
+const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID", COMMERCE_ACCOUNT.label, STRIPE_ACCOUNT.label];
 
 function exportRow(b: PlaceBid): string[] {
   return [
@@ -48,6 +49,8 @@ function exportRow(b: PlaceBid): string[] {
     String(b.places_count),
     bidBox(b.status)?.label ?? "",
     b.id,
+    COMMERCE_ACCOUNT.text(b, BID_TIMEZONE),
+    STRIPE_ACCOUNT.text(b, BID_TIMEZONE),
   ];
 }
 
@@ -138,7 +141,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
             rowKey={(b) => b.id}
             guestLabel="Guest"
             guest={(b, sub) => <BidGuest bid={b} sub={sub} />}
-            columns={HISTORY_COLUMNS}
+            columns={withAccount(HISTORY_COLUMNS, data.accounts)}
             timezone={BID_TIMEZONE}
             onOpen={(b) => open(b.id)}
           />

@@ -1,6 +1,7 @@
 // Monitor's shapes (monitor.ts): the kinds, rows, cursors, pages and
 // analytics the server sends, as it sends them.
 import type { MonitorPeriod } from "@/lib/monitor-period";
+import type { RowAccount } from "@/lib/row-account";
 
 // No credit ledger kind (MESITA-6038): no route ever rendered one, and
 // Credit (a card on Payments since MESITA-6275) is its own thing.
@@ -29,6 +30,8 @@ export type MonitorRow = {
   currency: string;
   payload: Record<string, unknown>;
   links: MonitorLink[];
+  /** The Commerce account and the Stripe account it happened on (MESITA-7160). */
+  account?: RowAccount | null;
 };
 
 export type MonitorCursor = { rank: number; at: string; id: string } | null;
@@ -116,6 +119,8 @@ export type MonitorPage = {
   currency: string;
   rows: MonitorRow[];
   next: MonitorCursor;
+  /** How many Commerce accounts the place has had (MESITA-7160). */
+  accounts?: number;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
   /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
@@ -167,8 +172,17 @@ export type Payout = {
   created: string | null;
   bank: string | null;
   failure_message: string | null;
+  account?: RowAccount | null;
 };
 export type PayoutsAnswer =
-  | { state: "ok"; payouts: Payout[]; next: string | null; analytics?: PayoutsAnalytics }
+  | {
+      state: "ok";
+      payouts: Payout[];
+      next: string | null;
+      accounts?: number;
+      /** Stripe did not answer for one of the place's accounts (MESITA-7160). */
+      incomplete?: boolean;
+      analytics?: PayoutsAnalytics;
+    }
   | { state: "no_account" }
   | { state: "stripe_error" };

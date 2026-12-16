@@ -8,9 +8,12 @@ import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, type as roles } from "@/theme";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 
+import { type ActiveLocation } from "../model";
+import { LocationMark } from "./location-mark";
+
 type Props = {
-  /** The chosen place's name; null while the device's storage answers (the web's loading frame). */
-  location: string | null;
+  /** The chosen place, its name as Home says it; null while the device's storage answers (the web's loading frame). */
+  location: ActiveLocation | null;
   /** No location at all: the web's red box, MapPinOff, "No location". */
   missing?: boolean;
   onPress: () => void;
@@ -39,14 +42,14 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={missing ? "No location. Choose location" : `Location: ${location}. Change location`}
+            accessibilityLabel={missing ? "No location. Choose location" : `Location: ${location?.name}. Change location`}
             onPress={onPress}
             testID="location"
             style={({ pressed }) => [styles.location, missing && styles.missing, pressed && pressedStyle]}
           >
-            <Icon strokeWidth={2.25} name={missing ? "map-pin-off" : "map-pin"} size={18} color={tint} />
+            {location ? <LocationMark location={location} /> : <Icon strokeWidth={2.25} name="map-pin-off" size={18} color={tint} />}
             <Text role="strong" numberOfLines={1} style={[styles.name, { color: tint }]}>
-              {missing ? "No location" : location}
+              {location?.name ?? "No location"}
             </Text>
             <Icon strokeWidth={2.25} name="chevron-down" size={16} color={missing ? colors.danger : colors.muted} />
           </Pressable>

@@ -1,6 +1,8 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "react-native";
 
+import { colors } from "@/theme";
+
 import { MONTERREY } from "../cities";
 import { SaveAddress } from "../components/save-address";
 import { useChooseLocation } from "../use-choose-location";
@@ -12,7 +14,7 @@ export function SaveAddressScreen({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const { location, pickSaved } = useChooseLocation();
   return (
-    <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, paddingBottom: insets.bottom, backgroundColor: colors.paper }}>
       <SaveAddress
         origin={location ?? MONTERREY}
         onSaved={(a) => {

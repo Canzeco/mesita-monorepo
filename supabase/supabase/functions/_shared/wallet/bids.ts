@@ -27,6 +27,7 @@
 // send screen's rules (readRules: web-landing's credit-terms.test.ts reads
 // their fallback numbers from this file).
 
+import { readActivityAccounts } from "../business/activity-accounts.ts";
 import { isMonitorPeriod, type MonitorPeriod } from "../business/monitor-period.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -249,7 +250,12 @@ export async function listPlaceBids(
   const liveRows = (liveRes.data ?? []) as unknown as BidRow[];
   const histRows = (histRes?.data ?? []) as unknown as BidRow[];
   const all = [...liveRows, ...histRows];
-  const [faces, counts] = await Promise.all([guestFaces(admin, all), bidPlaceIds(admin, all.map((b) => b.id))]);
+  const ids = all.map((b) => b.id);
+  const [faces, counts, accounts] = await Promise.all([
+    guestFaces(admin, all),
+    bidPlaceIds(admin, ids),
+    readActivityAccounts(admin, placeId, "bids", ids),
+  ]);
 
   const shape = (b: BidRow) => {
     const view = bidView(b, nowMs, placeId);
@@ -268,13 +274,15 @@ export async function listPlaceBids(
       places_count: (counts.get(b.id) ?? []).length,
       timeline: bidTimeline(b, view),
       guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
+      // MESITA-7160: the Commerce account and the Stripe account it was sent on.
+      account: accounts.of(b.id),
     };
   };
   // Oldest first (MESITA-6791): the bid closing soonest is on top. The read
   // itself stays newest first, so its limit never drops a fresh bid for rows
   // already past their time.
   const live = liveRows.map(shape).filter((v) => v.status === "live").reverse();
-  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, live });
+  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, accounts: accounts.accounts, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
   return json({
@@ -283,6 +291,7 @@ export async function listPlaceBids(
     can_accept: canAccept,
     currency,
     place_credit: room,
+    accounts: accounts.accounts,
     live,
     history: histRows.map(shape),
     next: last ? { created_at: last.created_at, id: last.id } : null,
