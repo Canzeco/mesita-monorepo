@@ -39,6 +39,7 @@ select is(
     'partners.consumer_id',
     'pay_bills.consumer_id',
     'pay_codes.consumer_id',
+    'payees.consumer_id',
     'place_activity.consumer_id',
     'place_closed_reports.consumer_id',
     'place_creation_attempts.consumer_id',

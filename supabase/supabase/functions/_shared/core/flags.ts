@@ -108,6 +108,14 @@ export const FLAGS = {
     reader:
       "consumer-bid-send, consumer-bid-card, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bid-guest.ts, bids.ts listPlaceBids, bid-accept.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
   },
+  // MESITA-7129: Mesita sends money to a person's bank account (Stripe Global
+  // Payouts). Turning it on is Pato's (needs-human): Stripe approves the
+  // product first (MESITA-7126). docs/disputes-and-refunds/paying-people.md.
+  global_payouts: {
+    about: "Payouts to people: a guest adds a bank account on Stripe's form, and Mesita staff send them a Refund or a referral commission.",
+    reader:
+      "consumer-payout-account-start and consumer-payout-account-get (_shared/payouts/payee.ts): off, both answer 404 not_available before any read of payees or Stripe call; openPayout and cancelPayout (_shared/payouts/payout.ts): off, not_available, and no payout is opened or sent; payout_open in the database refuses again in its own transaction; webhook-stripe-payout-event (_shared/payouts/events.ts): off, a signed event answers 404 not_available, so Stripe delivers it again later (MESITA-7129)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

@@ -68,6 +68,10 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-partner-code-create": "credit",
   "consumer-partner-purchases-list": "open",
   "consumer-partner-payouts-list": "open",
+  // MESITA-7129: nobody sends the test guest money; reading its (absent)
+  // bank account is harmless.
+  "consumer-payout-account-start": "credit",
+  "consumer-payout-account-get": "open",
   "consumer-profile-get": "open",
   "consumer-bill-get": "open",
   "consumer-voucher-purchase-get": "open",

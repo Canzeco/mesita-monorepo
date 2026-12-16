@@ -270,6 +270,9 @@ const ONE_WRITER: Record<string, string> = {
   partners: "_shared/partners/connect.ts",
   // MESITA-5768: a coded purchase's commission and its transfer.
   partner_commissions: "_shared/partners/commission.ts",
+  // MESITA-7129: the person Mesita pays, and each payout after payout_open (SQL) made it.
+  payees: "_shared/payouts/payee.ts",
+  payouts: "_shared/payouts/payout.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
   place_google: "_shared/places/place-doc.ts",
@@ -291,7 +294,7 @@ const ONE_WRITER: Record<string, string> = {
   share_codes: "_shared/social/share-codes.ts",
   share_signups: "_shared/social/share-codes.ts",
   stripe_connect_events: "_shared/wallet/connect-events.ts",
-  stripe_platform_events: "_shared/premier/platform-events.ts",
+  stripe_platform_events: "_shared/premier/platform-event-once.ts",
   wallet_loyalty_cards: "_shared/wallet/loyalty-cards.ts",
   wallet_purchases: "_shared/wallet/purchases.ts",
   consumer_suspensions: "admin-consumer-reinstate/index.ts",

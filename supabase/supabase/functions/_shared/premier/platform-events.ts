@@ -61,7 +61,8 @@
 //       charge stamps the add's row AND runs the Premier rule above, so a
 //       refund of the add's own part keeps Premier and a full one (or a
 //       dispute) ends it.
-//   the replay guard  stripe_platform_events: the event id is inserted
+//   the replay guard  (platform-event-once.ts)  stripe_platform_events: the
+//       event id is inserted
 //       before the work and marked processed after it; a duplicate id whose
 //       work finished is a replay (200, ignored). On a 5xx the row stays
 //       unprocessed with last_error, and the next delivery runs the work
@@ -82,16 +83,14 @@
 // its object carries, so an event with no mesita_kind (application_fee.
 // refunded) is one more entry in HANDLERS.
 
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.ts";
-import { duplicateVerdict, inProgress } from "../wallet/connect-event-replay.ts";
 import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
-import { errorMessage } from "../core/errors.ts";
 import { advanceForPoll } from "../places/place-create-payment.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
 import { premierInvoiceEvent, premierSessionEvent, premierSubscriptionEvent } from "./subscription-events.ts";
 import { settleRefillPurchase } from "./premier-purchase.ts";
 import { failed, ignored, type PlatformDeps, type PlatformEvent, subDeps } from "./platform-event-deps.ts";
+import { oncePerPlatformEvent } from "./platform-event-once.ts";
 import { metadataOf, targetOfSession } from "./platform-event-target.ts";
 import { applicationFeeCreated, applicationFeeRefunded } from "./platform-fee-events.ts";
 import { chargeRefunded, disputeClosed, disputeCreated } from "./platform-charge-events.ts";
@@ -172,67 +171,8 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
   }
 
   // The replay guard: inserted before the work; a failure stays, noted.
-  const { error: insErr } = await deps.admin.from("stripe_platform_events").insert({
-    id: event.id,
-    type: event.type,
-    created: event.created ?? Math.floor(deps.nowMs / 1000),
-  });
-  if (insErr) {
-    if (insErr.code !== "23505") {
-      console.error("[platform-events] event_insert", tag, insErr.message);
-      return failed(event, "event_insert", insErr.message);
-    }
-    // MESITA-5874: a delivery that died part-way, or failed, left its row
-    // unprocessed. Stripe's retry is then no replay: it runs the work again.
-    const verdict = await duplicateVerdict(deps.admin, "stripe_platform_events", event.id, deps.nowMs);
-    if (verdict === "unreadable") {
-      console.error("[platform-events] event_read", tag);
-      return failed(event, "event_read", "the event's row could not be read");
-    }
-    if (verdict === "replay") {
-      console.log("[platform-events] replay", tag);
-      return ignored("replay");
-    }
-    if (verdict === "in_progress") {
-      console.log("[platform-events] replay_in_progress", tag);
-      return inProgress(event.id);
-    }
-    console.log("[platform-events] replay_unfinished", tag);
-  }
-
-  let answer: EventAnswer;
-  try {
-    answer = await handler(deps, event, tag);
-  } catch (err) {
-    const message = errorMessage(err);
-    console.error("[platform-events] settle_failed", tag, message);
-    await noteFailure(deps.admin, event.id, message);
-    return failed(event, "settle_failed", message);
-  }
-  if (answer.status >= 500) {
-    await noteFailure(deps.admin, event.id, String(answer.body.error ?? answer.body.reason ?? "failed"));
-    return answer;
-  }
-  const errorCode = typeof answer.body.error_code === "string" ? answer.body.error_code : null;
-  const errorDetail = typeof answer.body.error_detail === "string" ? answer.body.error_detail.slice(0, 1000) : null;
-  const { error: doneErr } = await deps.admin.from("stripe_platform_events").update({
-    processed_at: new Date().toISOString(),
-    ...(errorCode ? { error_code: errorCode, error_detail: errorDetail } : {}),
-  }).eq("id", event.id);
-  if (doneErr) console.error("[platform-events] processed_at", tag, doneErr.message);
-  console.log("[platform-events] done", tag, JSON.stringify(answer.body));
-  return answer;
-}
-
-/** A failed attempt keeps its row, unprocessed, with why (MESITA-5874): the
- *  next delivery reruns it at once (duplicateVerdict), and a row still
- *  unprocessed a day later is a finding of the nightly money check
- *  (wallet_reconcile_run, stripe_event_unfinished): an event Stripe gave up
- *  on is never silent. A note that cannot be written leaves the row
- *  unprocessed all the same; the next delivery past the window reruns it. */
-async function noteFailure(admin: SupabaseClient, eventId: string, why: string): Promise<void> {
-  const { error } = await admin.from("stripe_platform_events").update({ last_error: why.slice(0, 500) }).eq("id", eventId).is("processed_at", null);
-  if (error) console.error("[platform-events] event_note", eventId, error.message);
+  const created = event.created ?? Math.floor(deps.nowMs / 1000);
+  return await oncePerPlatformEvent(deps.admin, { id: event.id, type: event.type, created }, deps.nowMs, tag, () => handler(deps, event, tag));
 }
 
 // ── checkout.session.completed · checkout.session.expired ──────────────────
