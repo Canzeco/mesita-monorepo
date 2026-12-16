@@ -10,7 +10,7 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 ## How Mesita works today
 
-- **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later.
+- **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 to 21).
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
 - **The rates.** 5% of a voucher's price, 5% of the part of a bill paid by card through Mesita (never the tip), 10% of an accepted bid. The bonus credit never carries a fee.
 - **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
@@ -64,7 +64,7 @@ These are charged on Mesita's own Stripe account, in US dollars, to a restaurant
 
 ### Flow 5: referral commissions
 
-Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back.
+Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back. Planned, not live: commissions move to Stripe Global Payouts.
 
 ## The questions
 
