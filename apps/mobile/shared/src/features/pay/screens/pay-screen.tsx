@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { Icon, type IconName } from "@/components/icon";
+import { CardMark } from "@/components/card-mark";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { landsIn, nextLanding, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { BIDS_SOON } from "@/lib/bids-soon";
@@ -98,8 +99,8 @@ export function PayScreen({
       >
         {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
         <View style={styles.pair}>
-          <MethodTile enabled focused={focused} onPress={onMethod} />
-          <HalfTile icon="ticket" title="Tickets" line={t("pay.seeAll")} onPress={onTickets} />
+          <MethodTile focused={focused} onPress={onMethod} />
+          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
         </View>
         {live && bids.data ? (
           <LiveBidRow
@@ -326,21 +327,22 @@ function CreditRow({ row, now, onOpen, onGift }: { row: Credit; now: number; onO
   );
 }
 
-/** THE METHOD TILE (MESITA-6212, a tile since MESITA-6779): the one way a
- *  purchase pays now (method.ts's defaultMethod, the answer Me › Method and
- *  the buy screen give), or "Add method". Opens Me › Method. Read again each
- *  time Pay comes to the front. */
-function MethodTile({ enabled, focused, onPress }: { enabled: boolean; focused: boolean; onPress: () => void }) {
+/** THE METHOD TILE (MESITA-6212, a tile since MESITA-6779): the word and the
+ *  mark of the way a purchase pays now (method.ts's defaultMethod, the answer
+ *  Me › Method and the buy screen give): Visa, Google Pay; the plain card when
+ *  nothing is saved (Pato, MESITA-7134). Read again each time Pay comes to the
+ *  front. */
+function MethodTile({ focused, onPress }: { focused: boolean; onPress: () => void }) {
   const t = useT();
-  const read = useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: enabled && focused });
+  const read = useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: focused });
   const testMode = read.data?.testMode ?? false;
   const ready = useQuery({
     queryKey: ["wallet-ready", testMode],
     queryFn: () => walletReady(testMode),
-    enabled: enabled && read.isSuccess && (Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId)),
+    enabled: read.isSuccess && (Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId)),
     staleTime: Infinity,
   });
-  const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity, enabled });
+  const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   const way = read.data
     ? defaultMethod({
         stored: read.data.stored,
@@ -349,22 +351,21 @@ function MethodTile({ enabled, focused, onPress }: { enabled: boolean; focused: 
         wallet: phoneHasWallet({ os: Platform.OS, appleMerchantId: env.appleMerchantId, deviceReady: ready.data === true }),
       })
     : null;
-  const line = read.isPending ? "" : !way ? t("pay.method.add") : way.kind === "card" ? cardDots(way.card) : way.kind === "apple_pay" ? "Apple Pay" : "Google Pay";
-  const icon = !way || way.kind === "card" ? "card" : way.kind === "apple_pay" ? "apple" : "google";
-  return <HalfTile icon={icon} title={t("pay.method.title")} line={line} onPress={onPress} />;
+  const mark = !way ? null : way.kind === "card" ? way.card : way.kind;
+  const says = !way ? undefined : way.kind === "card" ? cardDots(way.card) : way.kind === "apple_pay" ? "Apple Pay" : "Google Pay";
+  return <HalfTile mark={<CardMark of={mark} />} title={t("pay.method.title")} says={says} onPress={onPress} />;
 }
 
-/** Method or Tickets: a white half tile, its small framed icon, its name and
- *  one quiet line. */
-function HalfTile({ icon, title, line, onPress }: { icon: IconName; title: string; line: string; onPress: () => void }) {
+/** Method or Tickets: a grey half tile, its small framed mark and its name,
+ *  never a second line (Pato, MESITA-7134). `says` is for a screen reader. */
+function HalfTile({ mark, title, says, onPress }: { mark: ReactNode; title: string; says?: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={line ? `${title}. ${line}` : title} onPress={onPress} style={({ pressed }) => [styles.halfTile, pressed && pressedStyle]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={says ? `${title}. ${says}` : title} onPress={onPress} style={({ pressed }) => [styles.halfTile, pressed && pressedStyle]}>
       <View style={styles.chip}>
-        <Icon strokeWidth={2} name={icon} size={18} />
+        {mark}
       </View>
       <View style={styles.flex}>
         <Text role="payTitle" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
-        <Text role="small" tone="muted" numberOfLines={1}>{line}</Text>
       </View>
     </Pressable>
   );
