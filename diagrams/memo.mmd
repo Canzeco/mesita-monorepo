@@ -1,0 +1,26 @@
+---
+title: "Memo: a chat in the guest app"
+---
+flowchart TD
+  accTitle: Memo in the guest app
+  accDescr: A guest writes to Memo, Memo finds the place and checks the time, puts a table on a card, and only the guest's tap sends it to the place.
+
+  start([Search: the guest taps Memo]) --> write[The guest writes what they want]
+  write --> ask{Is something missing?}
+  ask -->|yes| question[Memo asks one question]
+  question --> write
+  ask -->|it is about a place| find[Memo finds it and shows up to 3 places]
+  find -->|taps a place| place[The place's page opens, and Back returns to the chat]
+  place --> write
+  find --> write
+  ask -->|it is about a table| check{Does the place take a table then?}
+  check -->|no| other[Memo says why and the hours]
+  other --> write
+  check -->|yes| card[A card: place, day, time, people, name]
+  card -->|writes instead| write
+  card -->|taps the button| door{The reservation's own rules}
+  door -->|refused: a limit, or a table already there| why[The card says why and stays]
+  why --> write
+  door -->|a new or changed table| pending[Pending: Mesita calls the place]
+  door -->|a cancellation| cancelled([Cancelled])
+  pending --> answer([The answer arrives in Reservations, with a push])

@@ -25,6 +25,10 @@ const FILES = [
   "./deep-pipeline.ts",
   "../../consumer-memo-ask/index.ts",
   "./memo-ask.ts",
+  "./chat-agent.ts",
+  "./chat-tools.ts",
+  "./chat-wiring.ts",
+  "./memo-openai-turn.ts",
 ];
 
 for (const file of FILES) {
@@ -37,7 +41,8 @@ for (const file of FILES) {
     for (const write of [".insert(", ".update(", ".upsert(", ".delete(", ".rpc("]) {
       assertEquals(src.includes(write), false, `${file} calls ${write}`);
     }
-    for (const create of ["createPlace", "getOrCreate", "consumer-place-create"]) {
+    // Chat proposes a table, never books, moves or cancels one (MESITA-7163).
+    for (const create of ["createPlace", "getOrCreate", "consumer-place-create", "reservation-book.ts", "reservation-reschedule.ts", "reservation-guest-cancel.ts", "invokeInternalCaller"]) {
       assertEquals(src.includes(create), false, `${file} names ${create}`);
     }
   });

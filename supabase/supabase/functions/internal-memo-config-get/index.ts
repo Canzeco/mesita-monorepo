@@ -5,7 +5,7 @@
 // client.
 //
 // Slices of the `app_config` singleton in ONE read:
-//   • greeting     — memo_config.greeting, the consumer Ask AI opener. Null
+//   • greeting     — memo_config.greeting, Memo's opener. Null
 //                    when blank so clients keep their in-code fallback.
 //   • instructions — discovery_config.chat.prompt (Discovery › Deep Pipeline
 //                    box). Null when blank, so the caller falls back to the

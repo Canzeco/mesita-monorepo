@@ -31,7 +31,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 - [Discovery](discovery/README.md): the model, signals, lanes, the score, the Home feed, Admin Discovery.
 - [Search](search/README.md): the Name pipeline.
 - [Map](map/README.md): the Map, saved addresses and naming a point.
-- [Chat agent](chat-agent/README.md): the Deep pipeline and the Chat Agent.
+- [Chat agent](chat-agent/README.md): Memo, the chat that finds a place and proposes a table, its tools and the Deep pipeline.
 - [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
 - [Social](social/README.md): likes and views, the feed, privacy levels.
 - [Events](events/README.md): designed, not built.

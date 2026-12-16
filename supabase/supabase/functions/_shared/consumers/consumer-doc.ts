@@ -404,3 +404,12 @@ export async function readSocialStanding(
       : null,
   };
 }
+
+/** The guest's own first and last name, "" where they gave none or the read
+ *  failed (the Chat's card asks for it then, MESITA-7163). */
+export async function readConsumerName(admin: SupabaseClient, consumerId: string): Promise<{ first: string; last: string }> {
+  const { data, error } = await admin.from("consumers").select("first_name, last_name").eq("id", consumerId).maybeSingle();
+  if (error) console.error("[consumer-doc] name:", error.message);
+  const row = data as { first_name?: string | null; last_name?: string | null } | null;
+  return { first: row?.first_name?.trim() ?? "", last: row?.last_name?.trim() ?? "" };
+}

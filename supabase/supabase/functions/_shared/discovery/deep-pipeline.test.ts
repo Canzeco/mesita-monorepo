@@ -1,8 +1,7 @@
 // The Deep pipeline (MESITA-2327): lazy, Description-ranked, Chat-facing.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type DeepRow, runDeepPipeline } from "./deep-pipeline.ts";
-import { chatContextForModel } from "./chat-agent.ts";
-import { SYSTEM_PROMPT } from "./memo-prompt.ts";
+import { CHAT_RULES, resolveMemoSystemPrompt } from "./memo-prompt.ts";
 
 const row = (id: string, embedding: unknown, over: Partial<DeepRow> = {}): DeepRow => ({
   id,
@@ -77,7 +76,9 @@ Deno.test("deep fails soft: no vector or no pool is an empty answer", async () =
 
 Deno.test("the Chat Agent calls the Deep pipeline, never a source", async () => {
   const chat = await Deno.readTextFile(new URL("../../consumer-memo-ask/index.ts", import.meta.url)) +
-    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
+    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./chat-wiring.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./chat-tools.ts", import.meta.url));
   assert(chat.includes("runDeepPipeline("));
   for (const source of [
     'from("profiles")',
@@ -97,48 +98,18 @@ Deno.test("the Chat Agent calls the Deep pipeline, never a source", async () => 
 
 // ── MESITA-2338: the Chat wire, the persona and Memo's data paths ──────────
 
-Deno.test("Chat keeps `related` as follow-up strings and sends Deep's places as `places`", async () => {
-  const chat = await Deno.readTextFile(new URL("../../consumer-memo-ask/index.ts", import.meta.url)) +
-    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
-  // The client renders each `related` item as a string chip.
-  assertEquals(/related:\s*related\b|related:\s*places\b|related:\s*\w+\.map\(/.test(chat), false);
-  assert(chat.includes("places: places.map("));
+Deno.test("a saved persona never drops the chat's rules", () => {
+  assert(resolveMemoSystemPrompt("Speak like a pirate.").endsWith(CHAT_RULES));
+  assert(resolveMemoSystemPrompt(null).endsWith(CHAT_RULES));
 });
 
-Deno.test("the persona allows recommending from Deep's list and never contradicts it", () => {
-  assertEquals(SYSTEM_PROMPT.includes("Do not pretend you queried Mesita"), false);
-  assertEquals(SYSTEM_PROMPT.includes("cannot look up Google Places, Perplexity, the Mesita catalog"), false);
-  assert(SYSTEM_PROMPT.includes("only from that list"));
-  // The context the model really gets (MESITA-2339) says Mesita looked the
-  // places up, matching the persona.
-  assert(chatContextForModel([{
-    id: "a",
-    slug: null,
-    name: "A",
-    address: null,
-    familyKeys: [],
-    rating: null,
-    reviewCount: null,
-    about: null,
-    distanceKm: null,
-    why: "deep",
-  }], { hasAnchor: false }).includes("Mesita looked these places up"));
-});
-
-Deno.test("Memo's only database client feeds the config read and the three pipelines", async () => {
+Deno.test("Chat makes no database client of its own", async () => {
   const chat = await Deno.readTextFile(new URL("../../consumer-memo-ask/index.ts", import.meta.url)) +
-    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url));
-  // The one client is the door's (MESITA-3612): no second one is made here.
+    await Deno.readTextFile(new URL("./memo-ask.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./chat-wiring.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./chat-tools.ts", import.meta.url));
+  // The one client is the door's (MESITA-3612).
   assertEquals(chat.includes("adminClient("), false);
-  assert(chat.includes("const { env, admin } = ctx;") || chat.includes("const { admin, env } = ctx;"));
-  const fn = chat.slice(chat.indexOf("async function chatPlacesFor"));
-  assert(fn.includes("loadDiscoveryConfig(admin)"));
-  // The client reaches data only through the pipeline modules (MESITA-2339).
-  assert(chat.includes("nameGooglePlaces(admin,"));
-  assert(chat.includes("areaMesitaPlaces(admin,"));
-  assert(chat.includes("deepDepsFor(admin,"));
-  // Any member call, however the chain is wrapped (imports read `from "…"`).
-  assertEquals(/\.\s*(from|rpc)\s*\(/.test(chat), false);
   assertEquals(chat.includes("createClient("), false);
 });
 

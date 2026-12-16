@@ -2,15 +2,13 @@
 //
 // consumer-memo-ask — Memo, the consumer Chat concierge.
 //
-// Stateless OpenAI turn (MESITA-1337): the client resends the full thread on
-// every message. THE CHAT AGENT SITS ABOVE THE PIPELINES (MESITA-2327,
-// MESITA-2339): before the model answers, `_shared/discovery/chat-agent.ts` reads the
-// guest's intent once and calls the pipelines it needs — Name for a place
-// they name, Area (ready Mesita places around their location) for families or
-// "near me", Deep for a qualitative need — and hands the model those places
-// as context (`places` on the wire; `related` stays the follow-up chips the
-// client renders as strings). It never calls a source itself. Passive:
-// nothing here writes. Greeting / prompt / model come from
+// Stateless OpenAI turn (MESITA-1337): the client resends the thread on every
+// message. The model answers with the chat's tools (MESITA-7163,
+// `_shared/discovery/chat-tools.ts`): it finds places and areas, reads a
+// place's public facts, checks a time, lists the guest's own reservations and
+// PROPOSES a table, a change or a cancellation. Nothing here writes: a
+// proposal is a card, and the guest's tap on it calls
+// consumer-reservation-create, -update or -cancel. Prompt and model come from
 // internal-memo-config-get (which reads discovery_config.chat).
 //
 // Members only, through the consumer door: no
@@ -19,13 +17,15 @@
 // slot of ask_turns_per_member_day (Admin › Limits) before OpenAI or Google
 // is asked: over it, a 429 `limit`.
 //
-// Body: { query?, history?, latitude?, longitude? }. An empty query is the
+// Body: { query?, history?, latitude?, longitude?, seen?: place ids }. An empty query is the
 // greeting (no slot taken): { ok: true, greeting, answer: "", predictions: [],
 // related: [] }. A query of 1 character is 400 `query_too_short`, over 1000
 // is 400 `query_too_long`. A turn answers { ok: true, greeting, answer,
-// predictions: [], related: [], places: [{ id, slug, name, why }] }.
+// predictions: [], related: [], places: [{ id, slug, name, address, photo,
+// takes_reservations }], proposal: null | { kind: "book" | "change" |
+// "cancel", … } } (ChatProposal).
 //
-// Secrets: OPENAI_KEY. Never leaves Supabase.
+// Secrets: OPENAI_KEY and the Google Places key. Never leaves Supabase.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
@@ -45,5 +45,5 @@ serveJson("consumer-memo-ask", async (req) => {
   const refused = await askTurnRefusal(admin, user.id, body);
   if (refused) return refused;
 
-  return await askMemo({ env, admin }, body);
+  return await askMemo({ env, admin, user }, body);
 });
