@@ -4,7 +4,7 @@
 // Instagram, Facebook, OpenTable, and the delivery apps show up there too.
 // WhatsApp stays off the write. It is an operator field.
 
-export type GoogleChannel =
+type GoogleChannel =
   | "website_url"
   | "instagram_url"
   | "facebook_url"

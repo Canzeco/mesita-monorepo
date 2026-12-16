@@ -221,7 +221,7 @@ function OverviewSkeleton() {
  *  MESITA-2701: "the placeholders must be similar to the page you are
  *  loading, like the sizes"). Callers draw their own top bar and scroller,
  *  as they do for the real body. */
-export function PlaceDetailBodySkeleton() {
+function PlaceDetailBodySkeleton() {
   const t = usePlaceProfileT();
   return (
     <div className="flex flex-col pb-4">

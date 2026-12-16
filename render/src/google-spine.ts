@@ -77,7 +77,7 @@ export type GooglePlace = {
 /** The spine, or why the listing cannot be a profile. `description` is
  *  Google's own summary, capped; `facts` is the text a generated description
  *  grounds on. */
-export type GoogleSpine =
+type GoogleSpine =
   | {
       ok: true;
       description: string | null;
