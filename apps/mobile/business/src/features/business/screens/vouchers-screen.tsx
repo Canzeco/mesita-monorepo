@@ -48,7 +48,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
               <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.turnOn, pressed && styles.pressed]}>
                 <Icon name="tag" size={16} color={colors.onBusiness} />
                 <Text role="button" style={styles.turnOnText}>
-                  Turn on in Payments
+                  Turn on in Commerce
                 </Text>
               </Pressable>
             </View>
@@ -59,7 +59,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
               <Text role="small" tone="muted">
                 {t("monitor.offVouchers")}.{" "}
                 <Text role="small" style={styles.link} onPress={toPayments} accessibilityRole="link">
-                  Turn on in Payments
+                  Turn on in Commerce
                 </Text>
               </Text>
             ) : null}

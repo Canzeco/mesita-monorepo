@@ -13,6 +13,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { CONFIRM_STRIPE } from "../_shared/business/connect-onboarding.ts";
 import { readAccount } from "../_shared/business/payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
@@ -37,6 +38,9 @@ serveJson("business-payment-dashboard-open", async (req) => {
   if (!account || account.livemode !== paymentsLivemode()) {
     return json({ ok: false, code: "no_account", error: "Connect Stripe first" }, 409);
   }
+  // MESITA-7108: a former owner's dashboard opens for nobody until the new
+  // owner confirms the account.
+  if (account.owner_confirmed === false) return json(CONFIRM_STRIPE, 409);
   try {
     const link = await stripeClient(key)("POST", `accounts/${account.stripe_account_id}/login_links`);
     return json({ ok: true, url: String(link.url) });

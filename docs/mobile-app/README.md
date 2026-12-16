@@ -17,7 +17,7 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 | Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place |
 | Windows | Categories, Location |
 | Gate screens | Sign-in, Onboarding, Update required, Suspended |
-| **Mesita Business**, its own app (`/business`) | Sign in with Google; Places, Add, Claim, Account; per place: Customers, Views, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Payments, General, Bids, Admin |
+| **Mesita Business**, its own app (`/business`) | Sign in with Google; Places, Add, Claim, Account; per place: Customers, Views, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Commerce, General, Bids, Admin |
 
 ## Topics
 

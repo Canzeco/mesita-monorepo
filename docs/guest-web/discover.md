@@ -20,7 +20,9 @@ Over the map's top float:
 - **one big photo**, 196px tall, edge to edge across the card, with nothing on it (a place with no photo shows its family emoji or initials);
 - three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
 - one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo, a number and its word (a narrow column shows the logo and the number only). A number we don't have is a dash beside a grey logo;
-- the two buttons, 44px tall, 12px apart, Discounts naming its bonus ("Discounts +20%").
+- under a thin line across the card, the two buttons, 44px tall, 12px apart, Discounts naming its bonus ("Discounts +20%").
+
+After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens Add a place (MESITA-7113); never on the first load or an error.
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 

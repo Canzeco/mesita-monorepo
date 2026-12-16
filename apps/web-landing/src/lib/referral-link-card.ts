@@ -9,14 +9,11 @@ import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 
 import { EFError, invokeAddEF } from "@/lib/api/_invoke";
+// What a code takes off when the server could not be asked; a read that
+// answers uses the server's own `discount_percent`.
+import { REFERRAL_DISCOUNT_PERCENT } from "@/lib/platform-prices";
 import { displayReferralCode } from "@/lib/referral-code";
 import { serverSupabase } from "@/lib/supabase/server";
-
-/** What a code takes off when the server could not be asked. TWIN of
- *  PARTNER_DISCOUNT_PERCENT in supabase/supabase/functions/_shared/partners/
- *  code.ts; `referral-link-card.test.ts` fails when the two disagree. A read
- *  that answers uses the server's own `discount_percent`. */
-export const REFERRAL_DISCOUNT_PERCENT = 20;
 
 /** `live`: the server takes the code, and says its percent. `dead`: unknown,
  *  ended, expired, or codes are off. `unknown`: the read failed, was late or

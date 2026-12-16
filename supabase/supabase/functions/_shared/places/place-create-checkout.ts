@@ -16,6 +16,7 @@ import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
+import { findPlaceByGooglePlaceId, placeHeldUnderOldId } from "./google-ids.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { premierPackCentsFor, PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
@@ -29,6 +30,7 @@ import {
   ipKeyOf,
   type StartAnswer,
   type StartDeps,
+  heldPlaceAnswer,
   startPlaceCreate,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
@@ -168,6 +170,13 @@ async function addableOnGoogle(
       ? { status: 404, body: { ok: false, code: "preview_not_found", error: "Couldn't find that place on Google." } }
       : { status: 502, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
   }
+  // The place Mesita already holds, under an ID Google changed (MESITA-7107):
+  // it opens, before any payment.
+  const held = await findPlaceByGooglePlaceId(admin, res.listing.id) ?? await placeHeldUnderOldId(admin, res.listing, keyRes.key);
+  if (held === "unknown") {
+    return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't check that place right now. Try again." } };
+  }
+  if (held) return heldPlaceAnswer(held);
   const verdict = await previewAddVerdict(admin, opts.consumerId, res.preview, config, { payingVisitor: opts.consumerId === null });
   return verdict.canAdd
     ? { country: res.preview.country ?? null }

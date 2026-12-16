@@ -21,7 +21,7 @@ The form starts in one of three modes: **Someone else runs this place** when `cl
 
 The ends:
 
-- **Verified** (the right code, or the caller already runs the place): "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Buttons: Open the profile and Set up payments, with **Choose a plan** first when Upgrade started the claim ([Claims from the guest app](from-the-guest-app.md)).
+- **Verified** (the right code, or the caller already runs the place): "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Buttons: Open the profile and Start selling, with **Choose a plan** first when Upgrade started the claim ([Claims from the guest app](from-the-guest-app.md)).
 - **Waiting on Mesita** (a request sent, or one already waiting): "Mesita is checking your claim. A person at Mesita reviews it and writes to you on WhatsApp, usually within a day. You don't need to do anything else." The request waits under Yours on Places. One button, Back to Places.
 
 ## When the call cannot happen

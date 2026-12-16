@@ -48,7 +48,8 @@ serveJson("business-place-payouts-get", async (req) => {
   // A missing platform key is Mesita's fault, not the owner having no account (MESITA-6164).
   if (!key) return json({ ok: true, state: "stripe_error" });
   const account = await readAccount(admin, placeId);
-  const usable = account && account.livemode === paymentsLivemode() ? account.stripe_account_id : null;
+  // MESITA-7108: a former owner's payouts are not the new owner's to read.
+  const usable = account && account.owner_confirmed !== false && account.livemode === paymentsLivemode() ? account.stripe_account_id : null;
   const stripe = stripeClient(key);
   const first = typeof before !== "string";
   let since: Date | null = null;

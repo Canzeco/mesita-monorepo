@@ -1,6 +1,6 @@
 # Request a credit line
 
-A place asks Mesita for a credit line from Business › Payments: it picks a size, answers a short questionnaire about the business, reads the terms and presses **Send request**. A request carries no signature: the Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); before it is signed, the onboarding dialog's **Sign and send** signs the Credit Account first, then sends. The request is stored as a `pending` line that Mesita staff then approve or reject ([Staff decide a request](staff-decision.md)); an approved line is live only once the owner accepts it ([Accept a credit line](accept-a-credit-line.md)). This file is the place's side of the request: who may ask, what they may ask for, what it stores, and every refusal.
+A place asks Mesita for a credit line from Business › Commerce: it picks a size, answers a short questionnaire about the business, reads the terms and presses **Send request**. A request carries no signature: the Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); before it is signed, the onboarding dialog's **Sign and send** signs the Credit Account first, then sends. The request is stored as a `pending` line that Mesita staff then approve or reject ([Staff decide a request](staff-decision.md)); an approved line is live only once the owner accepts it ([Accept a credit line](accept-a-credit-line.md)). This file is the place's side of the request: who may ask, what they may ask for, what it stores, and every refusal.
 
 ## The line
 
@@ -10,7 +10,7 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, er
 
 ## Who and when
 
-- The owner, or Mesita staff, from Payments: step 3 of the onboarding steps while the place is not onboarded, then the Credit card of the management view.
+- The owner, or Mesita staff, from Commerce: step 3 of the onboarding steps while the place is not onboarded, then the Credit card of the management view.
 - Stripe must charge (`stripe_not_charging`) and the Credit Account must be signed at the current version (`needs_contract`, [Sign the Credit Account](sign-the-credit-account.md)). Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
 - One request at a time per place per Stripe mode: a pending request (`pending_exists`), or an approved line the owner has not accepted yet (`accept_pending`). A pending request changes only by **Withdraw** (`business-credit-line-withdraw`, behind a confirm) and a new request.
 

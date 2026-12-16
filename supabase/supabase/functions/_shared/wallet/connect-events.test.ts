@@ -514,6 +514,44 @@ Deno.test("account.updated in the same second as the last one is not dropped: St
   assertEquals((upd?.payload as Record<string, unknown>).requirements_due, ["x"]);
 });
 
+// MESITA-7108: the place's other accounts.
+function otherAccount(status: "pending" | "archived") {
+  return (op: FakeOp): FakeResult =>
+    op.table === "place_payment_accounts_other" && op.kind === "select"
+      ? { data: { stripe_account_id: ACCT, place_id: PLACE, livemode: false, status, owner_id: "o" } }
+      : { data: null };
+}
+
+Deno.test("account.updated on an archived account changes nothing and asks Stripe nothing", async () => {
+  const fake = fakeAdmin({ table: otherAccount("archived") });
+  const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("account.updated", { id: ACCT, charges_enabled: true }));
+  assertEquals(r.body.ignored, "archived_account");
+  assertEquals([fake.ops.filter((o) => o.kind !== "select").length, fake.rpcs.length], [0, 0]);
+});
+
+Deno.test("account.updated on a pending account swaps it in only when Stripe says now that it charges", async () => {
+  for (const charges of [false, true]) {
+    const fake = fakeAdmin({ table: otherAccount("pending"), rpc: () => ({ data: { ok: true, place_id: PLACE } }) });
+    const stripe: StripeCall = (_m, path) => path === `accounts/${ACCT}` ? Promise.resolve({ id: ACCT, charges_enabled: charges, details_submitted: true, country: "MX" }) : Promise.reject(new Error("domains"));
+    // The event says the opposite: Stripe's answer now decides.
+    const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("account.updated", { id: ACCT, charges_enabled: !charges }));
+    assertEquals([r.status, r.body.outcome], [200, charges ? "account_promoted" : "account_pending"]);
+    assertEquals(fake.rpcs.map((c) => [c.name, c.args.p_stripe_account_id]), charges ? [["place_payment_account_promote", ACCT]] : []);
+  }
+});
+
+Deno.test("an archived account's money events reach the ledger as the current account's do", async () => {
+  const run = async (rest: (op: FakeOp) => FakeResult) => {
+    const store = eventRows(rest);
+    const fake = fakeAdmin({ table: store.table, lenient: true });
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("payment_intent.payment_failed", { id: "pi_1", metadata: {} }));
+    return { status: r.status, body: { ...r.body, event: undefined }, rpcs: fake.rpcs.map((c) => c.name), events: store.rows.size };
+  };
+  const now = await run(accountTable(true));
+  assertEquals(now.events, 1);
+  assertEquals(await run(otherAccount("archived")), now);
+});
+
 Deno.test("an event type outside the handled ones is acknowledged and ignored", async () => {
   const fake = fakeAdmin({ table: accountTable(true) });
   const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("charge.dispute.funds_withdrawn", {}));

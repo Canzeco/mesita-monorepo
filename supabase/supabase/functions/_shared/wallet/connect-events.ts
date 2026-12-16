@@ -56,6 +56,11 @@
 //                     ended (MESITA-5839). A fee returned by hand in Stripe's
 //                     dashboard is Mesita's own webhook's to record
 //                     (premier/platform-fee-events.ts, application_fee.refunded)
+//   another account   (MESITA-7108) of the place, in
+//                     place_payment_accounts_other: refunds, disputes and late
+//                     payments settle as on the current account; its
+//                     account.updated makes a pending account that can charge
+//                     the current one, and does nothing for an archived one
 //   a partner         (MESITA-5722) an account in partners, not in
 //                     place_payment_accounts: account.updated re-reads it
 //                     from Stripe and sets payouts_ready (partnerEvent);
@@ -67,6 +72,8 @@ import { applyPartnerAccountUpdate, partnerByAccount, type PartnerRow } from "..
 import { CONNECT_EVENT_TYPES, type ConnectEvent, type EventAnswer, type EventDeps, failed, ignored } from "./connect-event-shape.ts";
 import { duplicateVerdict, inProgress } from "./connect-event-replay.ts";
 import { dispatch } from "./connect-event-dispatch.ts";
+import { checkPendingAccount, type OtherAccountRow, readOtherAccount } from "../business/payments-other-accounts.ts";
+import { registerAndStamp } from "../business/pm-domains.ts";
 
 /** The whole decision for one verified event. */
 export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): Promise<EventAnswer> {
@@ -94,7 +101,22 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
     console.error("[connect-events] account_read", tag, acctErr.message);
     return failed(event, "account_read", acctErr.message);
   }
-  if (!acct) return await partnerEvent(deps, event, tag);
+  // MESITA-7108: or one of the place's other accounts. A pending one's
+  // account.updated may make it the current one; an archived one's changes
+  // nothing. Every other event settles as the current account's would.
+  let place = acct as { place_id: string; last_event_created: number | null } | null;
+  if (!place) {
+    let other: OtherAccountRow | null;
+    try {
+      other = await readOtherAccount(deps.admin, event.account);
+      if (other && event.type === "account.updated") return await otherAccountUpdated(deps, other, tag);
+    } catch (err) {
+      console.error("[connect-events] other_account", tag, errorMessage(err));
+      return failed(event, "other_account", errorMessage(err));
+    }
+    if (!other) return await partnerEvent(deps, event, tag);
+    place = { place_id: other.place_id, last_event_created: null };
+  }
 
   // The replay guard: inserted before the work, deleted on a failure. A
   // duplicate of a row left unprocessed (dead or failed) is taken and run
@@ -131,7 +153,7 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
 
   let answer: EventAnswer;
   try {
-    answer = await dispatch(deps, event, acct as { place_id: string; last_event_created: number | null }, tag);
+    answer = await dispatch(deps, event, place, tag);
   } catch (err) {
     const message = errorMessage(err);
     console.error("[connect-events] settle_failed", tag, message);
@@ -146,6 +168,23 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
   if (doneErr) console.error("[connect-events] processed_at", tag, doneErr.message);
   console.log("[connect-events] done", tag, JSON.stringify(answer.body));
   return answer;
+}
+
+/** account.updated on a place's other account (MESITA-7108). It needs no replay
+ *  guard: the work is a fresh read of Stripe, and the swap happens once. */
+async function otherAccountUpdated(deps: EventDeps, other: OtherAccountRow, tag: string): Promise<EventAnswer> {
+  if (other.status !== "pending") {
+    console.log("[connect-events] archived_account", tag);
+    return ignored("archived_account");
+  }
+  const { promoted } = await checkPendingAccount(deps.admin, deps.stripe, other, deps.livemode);
+  console.log("[connect-events] pending_account", tag, JSON.stringify({ place_id: other.place_id, promoted }));
+  if (promoted) {
+    // As account.updated does for the current account: never blocking.
+    await registerAndStamp(deps.admin, deps.stripe, { placeId: other.place_id, accountId: other.stripe_account_id, livemode: deps.livemode })
+      .catch((err) => console.error("[connect-events] express_domains_failed", JSON.stringify({ place_id: other.place_id, error: String(err).slice(0, 200) })));
+  }
+  return { status: 200, body: { ok: true, place_id: other.place_id, outcome: promoted ? "account_promoted" : "account_pending" } };
 }
 
 /** An event for an account that is no place's (MESITA-5722): a partner's

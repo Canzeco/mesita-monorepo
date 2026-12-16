@@ -39,6 +39,7 @@ import { googleStub } from "./google-stub.ts";
 import type { LaneItem, LaneKind } from "./name-lane.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readByGoogleIds } from "../places/google-ids.ts";
 
 const GOOGLE_TEXT_MAX = 20;
 
@@ -537,14 +538,13 @@ async function fetchListedByGoogleIds(
   admin: SupabaseClient,
   placeIds: string[],
 ): Promise<ListedRow[] | null> {
-  const { data, error } = await readPlaces(admin, LISTED_COLUMNS)
-    // The path that resolves a Google hit onto a Mesita row: the lane fields
-    // and the Discovery › General inputs.
-    .in("google_place_id", placeIds)
-    .eq("state", "active");
+  // The path that resolves a Google hit onto a Mesita row: the lane fields
+  // and the Discovery › General inputs.
+  const { data, error } = await readByGoogleIds<ListedRow>(admin, placeIds, (column, values) =>
+    readPlaces(admin, LISTED_COLUMNS).in(column, values).eq("state", "active"));
   if (error) {
     console.error("[name-pipeline] enrich:", error.message);
     return null;
   }
-  return (data ?? []) as ListedRow[];
+  return data ?? [];
 }

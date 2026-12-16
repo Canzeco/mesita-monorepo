@@ -43,6 +43,23 @@ export function usdMonthly(key: PlatformPriceKey, locale = "en-US"): string {
   return `US$${dollars.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+// WHAT A REFERRAL CODE TAKES OFF AND WHAT IT EARNS (MESITA-7113). TWINS of
+// PARTNER_DISCOUNT_PERCENT and PARTNER_COMMISSION_PERCENT in
+// supabase/supabase/functions/_shared/partners/code.ts: the place pays 20%
+// less, and whoever shared the code gets 50% of what it paid. The Referrals
+// page says the money from these; `platform-prices.test.ts` and
+// `referral-link-card.test.ts` pin them.
+export const REFERRAL_DISCOUNT_PERCENT = 20;
+export const REFERRAL_EARN_PERCENT = 50;
+
+/** 800 for adding a place, 8000 with Premier: what one purchase made with a
+ *  code earns, in cents. Add with Premier costs Premier's price (the add is
+ *  inside it), so it earns the same. */
+export function referralEarnCents(key: PlatformPriceKey): number {
+  const paid = (PLATFORM_PRICE_CENTS[key] * (100 - REFERRAL_DISCOUNT_PERCENT)) / 100;
+  return Math.round((paid * REFERRAL_EARN_PERCENT) / 100);
+}
+
 // MESITA'S FEE ON A VOUCHER, A CARD BILL AND A BID (MESITA-6614, MESITA-6725).
 // TWINS of MESITA_FEE_BPS_VOUCHER (5%), MESITA_FEE_BPS_BILL (5%) and
 // MESITA_FEE_BPS_BID (10%) in

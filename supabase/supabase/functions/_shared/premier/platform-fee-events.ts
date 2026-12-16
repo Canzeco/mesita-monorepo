@@ -3,6 +3,7 @@
 // place's account, and the purchase rows it names. Split from
 // platform-events.ts (MESITA-7048).
 
+import { readOtherAccount } from "../business/payments-other-accounts.ts";
 import { StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { feeAtCharge, type FeeLedgerRow, recordFeeReturned } from "../wallet/fee.ts";
@@ -36,7 +37,8 @@ async function feeCharge(
   const { data: acct, error: acctErr } = await deps.admin.from("place_payment_accounts").select("stripe_account_id")
     .eq("stripe_account_id", account).maybeSingle();
   if (acctErr) throw new Error(`account_read: ${acctErr.message}`);
-  if (!acct) {
+  // MESITA-7108: or an account the place had before.
+  if (!acct && !(await readOtherAccount(deps.admin, account))) {
     console.log("[platform-events] unknown_account", tag, account);
     return ignored("unknown_account");
   }

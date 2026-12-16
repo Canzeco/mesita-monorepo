@@ -11,6 +11,7 @@ import {
 } from "./discovery-general-gate.ts";
 import { fetchTextSearch, LISTED_COLUMNS, type ListedRow } from "./name-pipeline-google.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readByGoogleIds } from "../places/google-ids.ts";
 
 /**
  * The Name pipeline for a caller that is not a search bar — the Chat Agent
@@ -36,19 +37,18 @@ export async function nameGooglePlaces(
   const { items: hits } = await fetchTextSearch(query, keyRes.key, map, origin, cap);
   const order = [...new Set(hits.map((h) => h.placeId).filter(Boolean))];
   if (order.length === 0) return [];
-  const base = readPlaces(admin, `${LISTED_COLUMNS}, description`)
-    .in("google_place_id", order)
-    .eq("state", "active");
-  const { data, error } = await (applyGeneralGateQuery(
-    base as unknown as GeneralGateQuery,
-    general,
-  ) as unknown as typeof base);
+  const { data, error } = await readByGoogleIds<ListedRow>(admin, order, (column, values) => {
+    const base = readPlaces(admin, `${LISTED_COLUMNS}, description`)
+      .in(column, values)
+      .eq("state", "active");
+    return applyGeneralGateQuery(base as unknown as GeneralGateQuery, general) as unknown as typeof base;
+  });
   if (error) {
     console.error("[name-pipeline] name google:", error.message);
     return [];
   }
   const rank = new Map(order.map((id, i) => [id, i]));
-  return ((data ?? []) as unknown as ListedRow[])
+  return (data ?? [])
     .filter((row) => row.google_place_id && rank.has(row.google_place_id))
     .sort((a, b) => rank.get(a.google_place_id!)! - rank.get(b.google_place_id!)!)
     .slice(0, cap);

@@ -11,7 +11,7 @@ import { OnboardingView } from "./OnboardingView";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Payments" };
+export const metadata = { title: "Commerce" };
 
 // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
 // page called Payments"). Mesita never bills a place (MESITA-5423).

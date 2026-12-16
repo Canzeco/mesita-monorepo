@@ -32,7 +32,7 @@ export function searchFactLine(place: Place): string | null {
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
 // - Google's reviews, Instagram's and Facebook's followers on one light line
 //   (SocialNumbers). A number we don't have is a dash beside a grey logo;
-// - Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
+// - under a thin line, Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
 // All but the buttons is one link that selects the place and opens it; the
 // buttons never do. The selected place's card wears an ink ring.
 
@@ -40,9 +40,10 @@ export function searchFactLine(place: Place): string | null {
 export const CARD = "bg-card flex flex-col overflow-hidden rounded-[20px] border border-[#ebebeb]";
 /** The photo, edge to edge. */
 export const PHOTO_H = "h-[196px]";
-/** Under the photo: 16px at the sides and foot, 12px between the blocks. */
-export const CARD_BODY = "flex flex-col gap-3 px-4 pt-3.5";
-export const CARD_FOOT = "px-4 pt-3 pb-4";
+/** Under the photo: 16px at the sides, 12px between the blocks. */
+export const CARD_BODY = "flex flex-col gap-3 px-4 pt-3.5 pb-3.5";
+/** The buttons, under a thin line across the card (MESITA-7112), 16px on every side. */
+export const CARD_FOOT = "border-t border-[#ebebeb] p-4";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-0.5";
 

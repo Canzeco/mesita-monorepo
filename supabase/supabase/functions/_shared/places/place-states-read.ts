@@ -65,7 +65,7 @@ export async function readPlaceStatesFacts(
     // Signed only at the current terms version (MESITA-5134): a place signed
     // at an older one reads unsigned until it re-signs. The current version
     // is the newest stored row (MESITA-5709), read beside the signatures.
-    admin.from("loyalty_cards_contracts").select("place_id, terms_version").in("place_id", ids).is("ended_at", null),
+    admin.from("loyalty_cards_contracts").select("place_id, terms_version, owner_current").in("place_id", ids).is("ended_at", null),
     readCurrentTerms(admin).then(
       (t) => ({ data: t, error: null }),
       (err: unknown) => ({ data: null, error: { message: err instanceof Error ? err.message : String(err) } }),
@@ -101,8 +101,9 @@ export async function readPlaceStatesFacts(
   }
   const currentVersion = terms.data?.version;
   const signed = new Set(
-    ((contracts.data ?? []) as { place_id: string; terms_version: string }[])
-      .filter((r) => r.terms_version === currentVersion)
+    ((contracts.data ?? []) as { place_id: string; terms_version: string; owner_current?: boolean }[])
+      // MESITA-7108: a former owner's signature is not the place's.
+      .filter((r) => r.terms_version === currentVersion && r.owner_current !== false)
       .map((r) => r.place_id),
   );
   const owners = new Set<string>();

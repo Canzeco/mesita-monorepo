@@ -31,7 +31,7 @@ Pato's model: Mesita pays Stripe's processing fee. On Stripe that is the account
 
 Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (1000). They are never knobs.
 
-- `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Payments as `fee_rates`, so Switches reads 5% · 5% · 10%.
+- `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Commerce as `fee_rates`, so Switches reads 5% · 5% · 10%.
 - `cashback_defaults` holds 500 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
 - Admin › Payments shows the fee locked ("Nobody can change it").
 - The public site's twins are `VOUCHER_FEE_BPS`, `BILL_FEE_BPS` and `BID_FEE_BPS` in `apps/web-landing/src/lib/platform-prices.ts`. Its test fails when they disagree with the server ([Plans and prices](plans-and-prices-page.md)).
@@ -54,7 +54,7 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 ## What a place sees
 
-- **Switches** on Business › Payments: each row's Mesita fee from `fee_rates`, and the explanation says what the place receives now: "The guest pays MX$200 now. You receive MX$190 now, after Mesita's 5% (MX$10). Mesita pays the card fee. You owe them MX$220…" (the server's split, catalog `fee_cents` / `place_cents`).
+- **Switches** on Business › Commerce: each row's Mesita fee from `fee_rates`, and the explanation says what the place receives now: "The guest pays MX$200 now. You receive MX$190 now, after Mesita's 5% (MX$10). Mesita pays the card fee. You owe them MX$220…" (the server's split, catalog `fee_cents` / `place_cents`).
 - **The Bids Accept window**: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Mesita pays the card fee."
 - **The fee breakdown** (`ledger` on `business-payments-get`) shows each row's Mesita fee: what its charge carried less what a refund returned, 0 on a charge that carried none ([The fee breakdown](../credits/fee-breakdown.md)).
 
@@ -64,4 +64,4 @@ A refund Mesita makes of a charge that carried the fee asks Stripe to return the
 
 ## No monthly fee
 
-Mesita's fee is taken only on the charge. Nothing bills a place monthly, no card is kept with Mesita for fees, Business › Payments has no Mesita fee row, and an unpaid fee never pauses bids. `fee.test.ts` pins that no monthly fee function, door or job exists.
+Mesita's fee is taken only on the charge. Nothing bills a place monthly, no card is kept with Mesita for fees, Business › Commerce has no Mesita fee row, and an unpaid fee never pauses bids. `fee.test.ts` pins that no monthly fee function, door or job exists.

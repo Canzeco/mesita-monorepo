@@ -68,7 +68,7 @@ import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { runInBackground } from "../core/background.ts";
 import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
-import { readPlaces } from "./place-read.ts";
+import { findPlaceByGooglePlaceId, type HeldPlace, placeHeldUnderOldId } from "./google-ids.ts";
 import { BUILDING_STATE, isPlaceOpenable } from "./place-state.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response
@@ -90,12 +90,7 @@ export function googleReviewsAtCreate(
   });
 }
 
-export type CreatedPlace = {
-  id: string;
-  slug: string;
-  name: string;
-  state: string;
-};
+export type CreatedPlace = HeldPlace;
 
 // The `enrichment` block every create response carries. `building` is true
 // while the place's first build runs (MESITA-6926): the place answers state
@@ -167,22 +162,6 @@ export function existingFromDuplicate(
   };
 }
 
-/**
- * The one reader behind get-or-create (MESITA-2298): the Mesita row that
- * already owns a Google Place ID, or null. A query failure is NOT "not
- * found" — it throws, so the caller never creates a duplicate on a 42703.
- */
-export async function findPlaceByGooglePlaceId(
-  admin: SupabaseClient,
-  googlePlaceId: string,
-): Promise<CreatedPlace | null> {
-  const { data, error } = await readPlaces(admin, "id, slug, name, state")
-    .eq("google_place_id", googlePlaceId)
-    .maybeSingle();
-  if (error) throw new Error(`profiles lookup failed: ${error.message}`);
-  return (data as CreatedPlace | null) ?? null;
-}
-
 export async function createMinimalPlace(opts: {
   admin: SupabaseClient;
   // The product caller's EF name — the log prefix for this create.
@@ -207,22 +186,21 @@ export async function createMinimalPlace(opts: {
   // ── Early dedupe (idempotency on google_place_id): reject already-onboarded
   // places BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
-  const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
-  if (existing && !isPlaceOpenable(existing.state)) {
-    return { ok: false, status: 409, body: placeNotListedBody(existing) };
-  }
-  if (existing) {
-    return {
-      ok: false,
-      status: 409,
-      body: {
+  const held = (existing: CreatedPlace): CreatePlaceOutcome =>
+    isPlaceOpenable(existing.state)
+      ? {
         ok: false,
-        code: "place_already_exists",
-        error: "This place is already on Mesita.",
-        existing,
-      },
-    };
-  }
+        status: 409,
+        body: {
+          ok: false,
+          code: "place_already_exists",
+          error: "This place is already on Mesita.",
+          existing,
+        },
+      }
+      : { ok: false, status: 409, body: placeNotListedBody(existing) };
+  const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
+  if (existing) return held(existing);
 
   // ── 1) Minimal seed — Google basics only. fetchGoogleBasics builds the
   // identity spine directly (no EF hop). No Apify/Firecrawl/Perplexity here —
@@ -245,6 +223,26 @@ export async function createMinimalPlace(opts: {
       body: { ok: false, code: basicsRes.code, error: basicsRes.error },
     };
   }
+
+  // ── The same place under another ID (MESITA-7107): Google may answer a
+  // newer ID than the one asked, or this listing may be a place Mesita holds
+  // whose ID Google changed. Either way it is already on Mesita. ──
+  const basics = basicsRes.basics;
+  const known = basics.google_place_id !== googlePlaceId
+    ? await findPlaceByGooglePlaceId(admin, basics.google_place_id)
+    : null;
+  const renamed = known ?? await placeHeldUnderOldId(admin, {
+    id: basics.google_place_id,
+    name: basics.google_name,
+    lat: basics.lat,
+    lng: basics.lng,
+    address: basics.address,
+    phone: basics.phone,
+  }, GOOGLE_KEY);
+  if (renamed === "unknown") {
+    return { ok: false, status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't check that place right now. Try again." } };
+  }
+  if (renamed) return held(renamed);
 
   // ── CREATE step 1 — DETAILS' LIVENESS subprocess. Still active? ────────
   // The same gate ENRICH runs at function 1, at the only moment it is cheaper

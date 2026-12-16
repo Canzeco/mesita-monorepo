@@ -30,6 +30,6 @@ On in production: the four a migration in the repo leaves on. Every other flag i
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
 
-Not a flag: `genesis_onboard`. Payments shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Payments](../business-app/onboarding-payments.md)).
+Not a flag: `genesis_onboard`. Commerce shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Commerce](../business-app/onboarding-payments.md)).
 
 The exact readers of each flag are the `reader` text in `flags.ts`; that file is the authority when this table and it disagree.

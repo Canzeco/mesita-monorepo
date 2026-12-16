@@ -112,12 +112,12 @@ export function AgreementRow({
     <li id="loyalty-cards-agreement" className={ACCOUNT_ROW} data-place-state="loyalty_cards_contract">
       <span className={LABEL}>Credit Account</span>
       <div className="min-w-0">
-        <p className="break-words">{resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
+        <p className="break-words">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
         {date ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem] tabular-nums">{date}</p> : null}
       </div>
       <div className={CONTROLS}>
         <span data-agreement-state={contract.signed ? "signed" : resign ? "resign" : "unsigned"}>
-          <StatusBox label={contract.signed ? "Signed" : resign ? "New version" : "Not signed"} color={contract.signed ? "green" : resign ? "amber" : "grey"} />
+          <StatusBox label={contract.signed ? "Signed" : contract.new_owner ? "New owner" : resign ? "New version" : "Not signed"} color={contract.signed ? "green" : contract.new_owner || resign ? "amber" : "grey"} />
         </span>
         {onView && hasSignature(contract) ? (
           <button type="button" className={cn(ACTION, QUIET)} onClick={onView} data-agreement-view>
@@ -134,7 +134,7 @@ export function AgreementRow({
   );
 }
 
-export function AgreementDialog({ contract, currency, flow }: { contract: LoyaltyCardsContract; currency: string; flow: UseAgreement }) {
+export function AgreementDialog({ contract, currency, owes, flow }: { contract: LoyaltyCardsContract; currency: string; /** The credit guests hold here, for a new owner (MESITA-7108). */ owes: string | null; flow: UseAgreement }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   useModalKeys(box, flow.agreeing, flow.cancel);
@@ -167,6 +167,11 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
         <p className="mt-2 font-medium" data-agreement-currency>
           Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
         </p>
+        {contract.new_owner && owes ? (
+          <p className="mt-2 font-medium" data-agreement-owes>
+            {t("credit.agreementOwes", { amount: owes })}
+          </p>
+        ) : null}
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus disabled={flow.signing} onClick={flow.cancel}>
             Cancel

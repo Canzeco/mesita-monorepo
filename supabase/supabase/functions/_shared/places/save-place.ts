@@ -16,7 +16,8 @@ import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_PROFILE_PATCH_KEYS, type PlaceProfilePatch, type PlaceRow } from "./place-row-shape.ts";
 import { writePlace } from "./place-doc.ts";
 import { ensureUniqueSlug, slugify } from "./place-slug.ts";
-import { readPlaces } from "./place-read.ts";
+import { findPlaceByGooglePlaceId, type HeldPlace } from "./google-ids.ts";
+import { errorMessage } from "../core/errors.ts";
 
 const PLACE_PROFILE_INSERT_KEYS = new Set<string>(PLACE_PROFILE_PATCH_KEYS);
 const PLACE_PROFILE_INSERT_DROP = new Set([
@@ -101,11 +102,13 @@ export async function savePlaceData(
   const state = CONTENT_STATES.has(contentState) ? contentState : "ready";
 
   // ── Idempotency: already onboarded? (read the joined view) ──
-  const { data: existing, error: existingError } = await readPlaces(admin, "id, slug, name, state")
-    .eq("google_place_id", googlePlaceId)
-    .maybeSingle();
-  // A failed read is not "not onboarded": answer 500 so a paid add retries.
-  if (existingError) return fail(500, { error: `place_lookup: ${existingError.message}` });
+  let existing: HeldPlace | null;
+  try {
+    existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
+  } catch (err) {
+    // A failed read is not "not onboarded": answer 500 so a paid add retries.
+    return fail(500, { error: `place_lookup: ${errorMessage(err)}` });
+  }
   if (existing) {
     return fail(409, {
       code: "place_already_exists",
@@ -145,13 +148,11 @@ export async function savePlaceData(
     // A failed create leaves nothing: writePlace deletes a half-written place.
     // Race guard: a concurrent create won the unique index — report as dup.
     if (placeRes.ok === false && placeRes.code === "23505" && /google_place_id/.test(placeRes.error)) {
-      const after = await readPlaces(admin, "id, slug, name, state")
-        .eq("google_place_id", googlePlaceId)
-        .maybeSingle();
+      const after = await findPlaceByGooglePlaceId(admin, googlePlaceId).catch(() => null);
       return fail(409, {
         code: "place_already_exists",
         error: "This place is already on Mesita.",
-        existing: after.data ?? null,
+        existing: after,
       });
     }
     if (placeRes.ok === false && placeRes.code === "23505" && /\bslug\b/.test(placeRes.error)) {

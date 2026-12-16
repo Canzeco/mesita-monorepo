@@ -1068,3 +1068,29 @@ Deno.test("MESITA-6768: the monthly fee bill is gone: no cron, no card doors, no
   assert(migration.includes("select cron.unschedule('charge-bid-fees')"), "the charge-bid-fees job is unscheduled");
   assertEquals(/place_bid_fee_charges c\s+where/.test(migration), false, "wallet_bid_open no longer pauses bids for a fee");
 });
+
+// ━━━ MESITA-7108: the place sells on another account now ━━━━━━━━━━━━━━━━━━━━
+
+Deno.test("an open purchase never charges an account the place no longer sells on", async () => {
+  for (const sellsOn of [null, "acct_new"]) {
+    // No PaymentIntent yet: none is created.
+    const opening = world(row());
+    const first = await runVoucherCard(opening.store, opening.stripe, { ...ARGS, sellsOn });
+    assertEquals([first.ok, "code" in first && first.code], [false, "closed"]);
+    assertEquals([opening.creates.length, opening.stripeCalls.length, opening.row(LEAD).status], [0, 0, "failed"]);
+
+    // One waiting for its card check: cancelled, never confirmed.
+    const open = world(row({ status: "open", stripe_payment_intent_id: "pi_1" }));
+    open.intentIs({ status: "requires_action" });
+    const second = await runVoucherCard(open.store, open.stripe, { ...ARGS, sellsOn });
+    assertEquals(second.ok, false);
+    assertEquals([open.calls.includes("cancel"), open.calls.includes("confirm"), open.row(LEAD).status], [true, false, "failed"]);
+
+    // One already paid: the guest's credit arrives.
+    const paid = world(row({ status: "open", stripe_payment_intent_id: "pi_1" }));
+    paid.intentIs({ status: "succeeded" });
+    const third = await runVoucherCard(paid.store, paid.stripe, { ...ARGS, sellsOn });
+    assert(third.ok && "card" in third && third.card.status === "succeeded");
+    assertEquals(paid.calls.includes("cancel"), false);
+  }
+});

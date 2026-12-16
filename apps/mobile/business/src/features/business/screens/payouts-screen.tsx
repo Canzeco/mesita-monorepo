@@ -144,7 +144,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.business, pressed && styles.dim]}>
               <Icon name="tag" size={16} color={colors.onBusiness} />
               <Text role="button" style={styles.onStripe}>
-                Turn on in Payments
+                Turn on in Commerce
               </Text>
             </Pressable>
           </View>
@@ -155,7 +155,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             <Text role="small" tone="muted">
               {t("monitor.offStripe")}.{" "}
               <Text role="small" style={styles.link} onPress={toPayments} accessibilityRole="link">
-                Turn on in Payments
+                Turn on in Commerce
               </Text>
             </Text>
           ) : null}
@@ -195,7 +195,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
                 </Text>
                 <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.business, pressed && styles.dim]}>
                   <Text role="button" style={styles.onStripe}>
-                    Payments
+                    Commerce
                   </Text>
                 </Pressable>
               </View>

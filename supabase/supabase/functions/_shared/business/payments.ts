@@ -34,10 +34,14 @@ export type AccountRow = {
   payouts_enabled: boolean;
   requirements_due: string[];
   disabled_reason: string | null;
+  /** MESITA-7108: the place's owner now is the one who connected or confirmed
+   *  this account. False reads `charges_enabled` false too (the database's
+   *  rule). Absent reads true. */
+  owner_confirmed?: boolean;
 };
 
 export const ACCOUNT_COLUMNS =
-  "place_id, stripe_account_id, livemode, account_country, charges_enabled, details_submitted, payouts_enabled, requirements_due, disabled_reason";
+  "place_id, stripe_account_id, livemode, account_country, charges_enabled, details_submitted, payouts_enabled, requirements_due, disabled_reason, owner_confirmed";
 
 /** What Stripe's Account object says, as the row stores it. */
 export function snapshotFromStripe(account: Record<string, unknown>, livemode: boolean): Omit<AccountRow, "place_id" | "stripe_account_id"> {
@@ -54,10 +58,13 @@ export function snapshotFromStripe(account: Record<string, unknown>, livemode: b
 }
 
 /** The one word the page shows for the account. */
-type AccountState = "none" | "onboarding" | "ready" | "restricted";
+type AccountState = "none" | "onboarding" | "ready" | "restricted" | "confirm";
 
-export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason"> | null): AccountState {
+/** `confirm` (MESITA-7108): the place has a new owner, who keeps this account
+ *  or connects another before cards work again. */
+export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason" | "owner_confirmed"> | null): AccountState {
   if (!row) return "none";
+  if (row.owner_confirmed === false) return "confirm";
   if (row.charges_enabled) return "ready";
   if (row.details_submitted || row.disabled_reason) return "restricted";
   return "onboarding";
@@ -67,12 +74,13 @@ export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_
  *  alone: None · Onboarding · In review · Connected · Action needed ·
  *  Payouts paused · Restricted. Cards work in connected, action_needed and
  *  payouts_paused. */
-export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
+export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
 
-function stripeStage(
-  row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason" | "payouts_enabled" | "requirements_due"> | null,
+export function stripeStage(
+  row: Pick<AccountRow, "charges_enabled" | "details_submitted" | "disabled_reason" | "payouts_enabled" | "requirements_due" | "owner_confirmed"> | null,
 ): StripeStage {
   if (!row) return "none";
+  if (row.owner_confirmed === false) return "confirm";
   if (!row.charges_enabled) {
     if (!row.details_submitted) return "onboarding";
     // Stripe is still checking what the owner sent: nothing to do but wait.
@@ -118,9 +126,12 @@ export async function refreshAccount(admin: SupabaseClient, stripe: StripeCall, 
   if (row.livemode !== livemode) return row;
   const account = await stripe("GET", `accounts/${row.stripe_account_id}`);
   const snapshot = snapshotFromStripe(account, livemode);
-  const { error } = await admin.from("place_payment_accounts").update(snapshot).eq("place_id", row.place_id);
+  const { error } = await admin.from("place_payment_accounts").update(snapshot)
+    .eq("place_id", row.place_id).eq("stripe_account_id", row.stripe_account_id);
   if (error) throw new Error(`place_payment_accounts: ${error.message}`);
-  return { ...row, ...snapshot };
+  // The database's rule on the same write (MESITA-7108): Stripe's word counts
+  // once the current owner confirmed the account.
+  return { ...row, ...snapshot, charges_enabled: snapshot.charges_enabled && row.owner_confirmed !== false };
 }
 
 /** Writes these columns on the account Stripe knows by this id (the Connect

@@ -16,6 +16,7 @@ import {
   type PlaceLite,
 } from "./discover-places-search.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readByGoogleIds } from "../places/google-ids.ts";
 
 // Batch cap. With concurrency 10 and ~3 pages × ~500ms per query, 200
 // queries land in roughly 30 seconds — comfortably inside the EF timeout
@@ -160,8 +161,11 @@ export async function discoverPlaces(
       // The ids ride the URL, so they are read ID_CHUNK at a time, in parallel.
       const reads = await Promise.all(
         chunked(ids, ID_CHUNK).map((some) =>
-          readPlaces(admin, "google_place_id, created_at, updated_at")
-            .in("google_place_id", some)
+          readByGoogleIds<{ id: string; google_place_id: string | null; created_at: string; updated_at: string }>(
+            admin,
+            some,
+            (column, values) => readPlaces(admin, "id, google_place_id, created_at, updated_at").in(column, values),
+          )
         ),
       );
       const failed = reads.find((r) => r.error);

@@ -37,6 +37,7 @@ const adminRead = z.object({
       facebook_found: z.boolean().nullish().catch(null),
       scores: z.unknown().optional(),
       foursquare_details: z.unknown().optional(),
+      google_id: z.unknown().optional(),
       visiting_hours: z.unknown().optional(),
       visiting_weights: z.unknown().optional(),
       hours: z.unknown().optional(),
@@ -91,6 +92,19 @@ export async function enrichPlace(placeId: string): Promise<void> {
 /** business-place-google-update: Google's factuals, never the photos; pins kept. */
 export async function updatePlaceGoogle(placeId: string): Promise<void> {
   await callBusiness("business-place-google-update", { placeId }, ok, { mutation: true });
+}
+
+const googleIdSet = z.object({ updated: z.boolean().nullish().catch(null), updateError: str });
+
+/** business-place-google-id-set: the place's right Google Place ID, then Fast Update (MESITA-7107). */
+export async function setPlaceGoogleId(placeId: string, googlePlaceId: string): Promise<{ updated: boolean; updateError: string | null }> {
+  const r = await callBusiness("business-place-google-id-set", { placeId, googlePlaceId }, googleIdSet, { mutation: true });
+  return { updated: r.updated === true, updateError: r.updateError ?? null };
+}
+
+/** The same door with `forget`: an ID that was never this place's leaves its history. */
+export async function forgetPlaceGoogleId(placeId: string, googlePlaceId: string): Promise<void> {
+  await callBusiness("business-place-google-id-set", { placeId, googlePlaceId, forget: true }, ok, { mutation: true });
 }
 
 /** business-place-listed-set: guest visibility (places.state). */

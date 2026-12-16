@@ -37,17 +37,17 @@ Not used: financial statements, credit-bureau checks, deposits, personal guarant
 
 A decided request is unread until someone who runs the place opens the page that shows it. The stamp is one per line, `place_credit_lines.decision_seen_at`, set through `business-credit-line-seen` (`markDecisionsSeen` stamps the shown decision and every earlier one). Only signed requests raise a notice; a granted, carried-over, withdrawn or ended line does not.
 
-While unread, the menu shows a dot on Payments, and the page opens with "Mesita approved your credit line of US$1,000." and "Accept it on Payments to make it live…", or "Mesita didn't approve your request…" with Mesita's reason. The Credit page also shows a rejected request's reason on the lines table and on the Credit line row, and links the signed agreement. Where Mesita staff signed on the owner's behalf, the agreement reads "by Mesita"; a staff email never reaches the console.
+While unread, the menu shows a dot on Commerce, and the page opens with "Mesita approved your credit line of US$1,000." and "Accept it in Commerce to make it live…", or "Mesita didn't approve your request…" with Mesita's reason. The Credit page also shows a rejected request's reason on the lines table and on the Credit line row, and links the signed agreement. Where Mesita staff signed on the owner's behalf, the agreement reads "by Mesita"; a staff email never reaches the console.
 
 ## The email
 
 After an approve or a reject commits, `admin-credit-line-decide` emails the address that signed the request (`signed_by_email`) once, through `_shared/admin/credit-line-notify.ts`:
 
-- Approved: subject "Mesita approved your credit line"; the body says "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Payments at that day's exchange rate ("about MX$18,000 today" for a place outside US dollars), and links the place's Payments.
-- Rejected: subject "Mesita didn't approve your credit line request"; the body gives the amount, "Mesita's reason: (note)", and a link to Payments to ask again.
+- Approved: subject "Mesita approved your credit line"; the body says "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Commerce at that day's exchange rate ("about MX$18,000 today" for a place outside US dollars), and links the place's Commerce.
+- Rejected: subject "Mesita didn't approve your credit line request"; the body gives the amount, "Mesita's reason: (note)", and a link to Commerce to ask again.
 
 The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
 
 ## After the first approval
 
-Business › Payments shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).
+Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).

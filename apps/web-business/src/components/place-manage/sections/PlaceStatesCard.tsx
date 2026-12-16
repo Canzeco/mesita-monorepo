@@ -33,6 +33,7 @@ const STRIPE_DETAIL: Record<StripeState, string> = {
   "Action needed": "Takes cards; Stripe wants more details by a deadline.",
   "Payouts paused": "Takes cards; Stripe holds payouts until the bank account is fixed.",
   Restricted: "Stripe switched the account off.",
+  "New owner": "The place changed owner; the new owner keeps this account or connects theirs.",
 };
 
 export function PlaceStatesCard({ place }: { place: AdminPlace }) {

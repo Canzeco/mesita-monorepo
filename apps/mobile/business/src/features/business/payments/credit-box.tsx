@@ -223,16 +223,48 @@ export function CreditBox({
     </Sheet>
   ) : null;
 
+  const agreeSheet = (
+    <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
+      <ScrollView contentContainerStyle={styles.sheet}>
+        <Text role="boxTitle" accessibilityRole="header">
+          Credit Account
+        </Text>
+        {contract.text ? (
+          <Text role="small" tone="muted">
+            {contract.text}
+          </Text>
+        ) : (
+          <Text role="small" tone="danger">
+            {t("credit.agreementLoadFailed")}
+          </Text>
+        )}
+        <Text role="label">
+          Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
+        </Text>
+        {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
+        <View style={styles.foot2}>
+          <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
+          <Pill head primary label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />
+        </View>
+      </ScrollView>
+    </Sheet>
+  );
+  // Web OnboardingView's signFirst (MESITA-7108): a line already waits.
+  const signOnly = !contract.signed && !signedHere && (pending !== null || toAccept !== null);
+
   if (setup !== null) {
     const off = !canEdit || !catalog || busy;
     return (
       <>
         {setup === "accept" ? (
           <Pill head primary label={accepting ? "Accepting…" : "Accept"} disabled={off} onPress={askAccept} />
+        ) : signOnly && setup === "open" ? (
+          <Pill head primary label="Sign" disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />
         ) : setup === "open" || setup === "rejected" ? (
           <Pill head primary label={setup === "rejected" ? "Request again" : "Open account"} disabled={off} onPress={() => setRequesting(true)} />
         ) : null}
         {requestSheet}
+        {agreeSheet}
       </>
     );
   }
@@ -241,7 +273,7 @@ export function CreditBox({
     <>
       <AccountRow
         label="Credit Account"
-        status={contract.signed ? { label: "Signed", tone: "green" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
+        status={contract.signed ? { label: "Signed", tone: "green" } : contract.new_owner ? { label: "New owner", tone: "amber" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
         actions={
           <>
             {hasSignature(contract) ? <Pill label="View agreement" onPress={() => setViewing(true)} /> : null}
@@ -249,7 +281,7 @@ export function CreditBox({
           </>
         }
       >
-        <Text role="small">{resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</Text>
+        <Text role="small">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</Text>
         {date ? (
           <Text role="voucherNote" tone="muted" style={styles.num}>
             {date}
@@ -305,29 +337,7 @@ export function CreditBox({
 
       <LinesTable lines={lines} t={t} lng={lng} />
 
-      <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
-        <ScrollView contentContainerStyle={styles.sheet}>
-          <Text role="boxTitle" accessibilityRole="header">
-            Credit Account
-          </Text>
-          {contract.text ? (
-            <Text role="small" tone="muted">
-              {contract.text}
-            </Text>
-          ) : (
-            <Text role="small" tone="danger">
-              {t("credit.agreementLoadFailed")}
-            </Text>
-          )}
-          <Text role="label">
-            Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
-          </Text>
-          <View style={styles.foot2}>
-            <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
-            <Pill head primary label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />
-          </View>
-        </ScrollView>
-      </Sheet>
+      {agreeSheet}
 
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet}>
