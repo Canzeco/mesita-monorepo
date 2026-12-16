@@ -24,7 +24,6 @@ import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settin
 import { getGeneral, leavePlace, saveGeneral, type GeneralPlace } from "../general/api";
 import { NotificationsCard } from "../general/notifications-card";
 import { TeamCard } from "../general/team-card";
-import { WaiterPhonesCard } from "../general/waiter-phones-card";
 import { attempt } from "../payments/rules";
 
 // MANAGE › GENERAL (web-business places/[id]/general, MESITA-4528, 6301,
@@ -33,9 +32,7 @@ import { attempt } from "../payments/rules";
 // its field on Change), Visibility's status box in its own card (MESITA-6693), Notifications
 // (your own switch per event, then Phone settings with Open; none for Mesita
 // staff), Team (your role in its grey line; owner, editors with Make owner and
-// Remove, invites with Cancel, all two taps; Invite editor), Waiter phones
-// (MESITA-6780: the paired phones; the owner pairs one by QR and removes
-// one), and Leave place
+// Remove, invites with Cancel, all two taps; Invite editor), and Leave place
 // (not for Mesita staff). The Place card is gone (MESITA-6552). One column on
 // the phone; All products is the header's quiet pill. Every rule is the
 // server's.
@@ -67,7 +64,6 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           <Reservations place={read.data} queryKey={key} t={t} />
           <NotificationsCard place={read.data} queryKey={key} t={t} />
           <TeamCard placeId={placeId} t={t} lng={lng} onChanged={() => void read.refetch()} />
-          <WaiterPhonesCard placeId={placeId} lng={lng} t={t} />
           {read.data.staff ? null : <LeaveCard placeId={placeId} owner={read.data.manager?.role === "owner"} t={t} />}
         </>
       )}

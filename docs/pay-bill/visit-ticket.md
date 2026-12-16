@@ -16,7 +16,7 @@ flowchart LR
 | Completed | Green | The bill was paid. Credit the place later took back or gave back is words on the row's line, never a status |
 | Cancelled | Red | Ended without payment, with a reason |
 
-A bill is Completed by the guest's card or credits when they cover it all, and at the table only by the waiter's I received after the guest's I paid: the guest's own session is refused at every waiter door, 403 `own_bill` ([How a bill is paid](pay-is-waiter-led.md#a-guest-is-never-their-own-waiter)), so a guest cannot open, send or Receive their own bill and mint a Completed visit nobody collected. A call with no session is refused too: only a phone the owner paired gets a waiter's key, 403 `pair_needed` otherwise ([Paired waiter phones](the-waiters-side.md#paired-waiter-phones)).
+A bill is Completed by the guest's card or credits when they cover it all, and at the table only by the waiter's I received after the guest's I paid: the guest's own session is refused at every waiter door, 403 `own_bill` ([How a bill is paid](pay-is-waiter-led.md#a-guest-is-never-their-own-waiter)), so a signed-in guest cannot open, send or Receive their own bill. A call with no session is any waiter: anyone who scans the QR can take the payment.
 
 A bill ends Cancelled in six ways: the guest's ✕, the waiter's ✕ (with one of six reasons), the clock running out at 10:00, the waiter or the guest silent past their grace on their turn, or the guest's Not my bill. Every one stores its reason ([Visit cancel reasons](visit-cancel-reasons.md)).
 

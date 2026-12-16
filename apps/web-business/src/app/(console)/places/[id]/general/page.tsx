@@ -9,7 +9,6 @@ import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
 import { NotificationsCard } from "./NotificationsCard";
-import { WaiterPhonesCard } from "./WaiterPhonesCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "General" };
@@ -17,7 +16,7 @@ export const metadata = { title: "General" };
 // General (MESITA-4528): the place's configuration on one page (MESITA-4534).
 // Plain cards, no lists and no section headings (MESITA-4553, Pato: "no
 // fucking logs nor weird sections in general"): Reservations, Visibility (its own card, MESITA-6693),
-// Notifications, Team, Waiter phones, then Leave place (no Place card, MESITA-6552). Each card keeps its old address as an anchor
+// Notifications, Team, then Leave place (no Place card, MESITA-6552). Each card keeps its old address as an anchor
 // (#reservations; #settings is Team), where /places/<id>/<tab> redirects.
 // MESITA-6301 (Pato's design review, 2026-12-07): the page is full width
 // (PlaceScroll), every card is SettingsRows' one pattern, and All products is
@@ -25,8 +24,8 @@ export const metadata = { title: "General" };
 // MESITA-6954 (Pato, 2026-12-14: "in general don't use two columns"): one
 // full-width column, top to bottom, Leave place last (two columns since
 // MESITA-6781).
-// MESITA-6780: Waiter phones sits under Team (#waiter-phones): the phones the
-// owner pairs with a QR, the only ones that scan guests and take payments.
+// No Waiter phones card (MESITA-7118): any phone that scans a guest's QR takes
+// the payment.
 export default async function GeneralPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const manage = await getManagePlace(id);
@@ -51,9 +50,6 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
         ) : null}
         <div id="settings" className="scroll-mt-4">
           <TeamCard placeId={id} />
-        </div>
-        <div id="waiter-phones" className="scroll-mt-4">
-          <WaiterPhonesCard placeId={id} />
         </div>
         {/* Staff without a seat have no place to leave. */}
         {manage.role !== "superadmin" ? <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} /> : null}

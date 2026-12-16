@@ -129,9 +129,6 @@
     "too_many_open": "Tienes otra cuenta abierta. Termínala primero.",
     "already_final": "Esta cuenta ya no está abierta",
     "refused": "No se pudo completar. Inténtalo de nuevo.",
-    "pair_needed": "Este teléfono no está vinculado con este lugar. Pide al dueño que lo vincule en Mesita Business › General › Teléfonos de meseros.",
-    "pair_gone": "Este QR de vinculación expiró. Pide uno nuevo al dueño.",
-    "already_used": "Este QR de vinculación ya se usó. Pide uno nuevo al dueño.",
     "not_accepted": "El cliente todavía no toca I paid"
   },
   "home": {
@@ -148,12 +145,5 @@
     "title": "Algo salió mal",
     "line": "Esta pantalla no cargó. Recarga para continuar donde estabas.",
     "reload": "Recargar"
-  },
-  "pair": {
-    "pairing": "Vinculando este teléfono…",
-    "paired": "Este teléfono está vinculado con {{place}}.",
-    "pairedLine": "Escanea el QR de Mesita de un cliente con la cámara de este teléfono para cobrarle.",
-    "failed": "No se pudo vincular este teléfono",
-    "tryAgain": "Intentar de nuevo"
   }
 }
