@@ -36,7 +36,7 @@ export type ChatPlaceRow = Record<string, unknown> & { id: string };
 /** The columns the tools read. `reservation_target` decides whether a table
  *  can be asked for and is never shown to the model. */
 export const CHAT_PLACE_COLUMNS =
-  "id, slug, name, address, lat, lng, timezone, hours, phone, family_keys, google_review_count, description, profile_photo, content_state, state, closed_at, reservations_enabled, reservation_target";
+  "id, slug, name, address, lat, lng, timezone, hours, phone, family_keys, category_label, google_review_count, description, profile_photo, content_state, state, closed_at, reservations_enabled, reservation_target";
 
 /** One of the guest's tickets, as listGuestReservations answers it. */
 export type ChatTicket = Record<string, unknown> & { id: string };

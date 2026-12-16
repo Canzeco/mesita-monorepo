@@ -53,6 +53,7 @@ import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { CONTINENTS } from "@/lib/cities";
+import { cardPhoto } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -95,6 +96,7 @@ import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
+import { placeOpenFact } from "../home/place-facts";
 import { useWide } from "../use-wide";
 import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
@@ -424,10 +426,13 @@ export function SearchClient({
   // the whole screen on a phone. "Here" is where the map last loaded.
   const [memoOpen, setMemoOpen] = useState(false);
   const memoButton = useRef<HTMLButtonElement | null>(null);
+  // The start shows one place of the map that is open now, with its photo.
+  const memoNear = catalog.find((p) => cardPhoto(p) && placeOpenFact(p)?.open) ?? null;
   const memoPanel = (
     <MemoPanel
       open={memoOpen}
       at={distanceCenter}
+      near={memoNear}
       onClose={() => {
         setMemoOpen(false);
         memoButton.current?.focus({ preventScroll: true });

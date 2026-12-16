@@ -64,8 +64,13 @@
     },
     "memo": {
       "openSpoken": "Ask Memo",
-      "hello": "I'm Memo. Tell me what you feel like and I'll find the place.",
-      "placeholder": "Write to Memo…",
+      "title": "What do you feel like?",
+      "line": "Tell me and I'll find the place.",
+      "placeholder": "Tacos, a birthday, a quiet bar…",
+      "more": "Ask for something else…",
+      "again": "Start over",
+      "around": "Open around here",
+      "seePlace": "See the place",
       "send": "Send",
       "close": "Close Memo",
       "thinking": "Thinking",
@@ -73,9 +78,15 @@
       "getApp": "Get the app",
       "failed": "Memo couldn't answer. Try again.",
       "try": {
-        "near": "A place for dinner around here",
+        "near": "Dinner around here",
         "date": "Somewhere quiet for a first date",
+        "group": "A table for a big group",
         "open": "What's open right now?"
+      },
+      "next": {
+        "other": "Something else",
+        "quiet": "Quieter",
+        "closer": "Closer"
       }
     },
     "search": {
