@@ -1,0 +1,62 @@
+# In collection
+
+A restaurant whose [Commerce account](commerce-accounts.md) ended and who does not [pay its debt](pay-the-debt.md) can be sent to an agency or a law firm. Staff decide it, by hand, and write down who and why. Mesita sends the agency nothing: staff download a **case file** and hand it over themselves.
+
+**Built, and off,** behind the flag `commerce_terminate`. While it is off every door answers 404 `not_available`.
+
+No account goes to collection by itself, and no number of days is set. The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
+
+## Send, and take back
+
+On Admin › Places › Credit Lines › All places, an ended account has **Collection**, which opens everything below under its row (`CollectionPanel.tsx`). Super admins only.
+
+| Action | From | To | Needs |
+| --- | --- | --- | --- |
+| **Send to collection** | Payment due | In collection | The name of the agency or law firm, and a note |
+| **Take back from collection** | In collection | Payment due | A note |
+
+Both go through `admin-commerce-collection` (`action`: `send` or `take_back`). Each one is a row of `commerce_collection_events`, with who and when. The rows are never changed or deleted.
+
+**Paying stays possible.** The owner and the guarantor see the same debt and the same Pay button, plus one line that says it is in collection; a transfer can be recorded too. A payment moves the account on as usual. If that payment is refunded or disputed later, the account goes back to Payment due, not to collection: staff decide again.
+
+**A partial recovery is open.** If an agency recovers only part of the debt, nothing records it today. A transfer must be the whole debt. What to do with a part, and how guests share it, is for Pato and the lawyer (question 27 of [For the lawyer: termination](../credits/for-the-lawyer-termination.md)).
+
+## Notices
+
+`commerce_account_notices` says who was told about the debt, when and how. It is append-only.
+
+- **By Mesita.** When an account ends owing money, the owner and the guarantor get a notice in the app ([What Mesita sends](../notifications/what-mesita-sends.md)), and each one writes a row. Nobody is told about an end they pressed themselves, so that writes no row.
+- **By hand.** **Add a notice** records one staff gave by phone, email or letter: to the owner or the guarantor, the day, and a note. It sends nothing.
+
+## The case file
+
+One web page in one file (HTML), in Spanish or in English. It opens in any browser without Mesita or the internet, and prints on paper or to PDF. `admin-commerce-case-file` builds it on the server each time, for any ended account, from `commerce_case_file` and `_shared/business/case-file.ts`. The same call writes the download in the history, so there is no file without a line that says who took it.
+
+| Part | What it says |
+| --- | --- |
+| The account | The restaurant, its address, the number of its Commerce account, its state, when it opened and ended, and who ended it |
+| The company | Legal name, tax id, who signs and their phone, as the owner wrote them in their last credit line request. Mesita has not checked them |
+| The contract | The whole text as signed, its version and SHA-256, with the signer's email and role, the time, the IP address and the device |
+| The guarantor | Legal name, phone, email, the text they signed and the same evidence; or that nobody signed |
+| The debt | The total and how it adds up: credit bought, bonuses, credit used, sales reversed, and the number of guests. Then Stripe's fee and the late charge, "Not set" when there is none |
+| Notices | Every notice of the list above |
+| Payments tried | Who tried, when, how much and how it ended |
+| Collection | Each time it was sent or taken back, with the agency, the note and who |
+
+Times are in UTC.
+
+**What it never says:** a guest's name, phone, email or id; what any one guest is owed; a bank account, a transfer's reference or a card; a Stripe id. The database names each field it gives, so a new column is never in the file by accident. Two things depend on people: a note that staff type is printed as it is, so the form says not to name a guest; and when one guest holds all the credit, the total is what that guest is owed.
+
+Every value is escaped, and the page loads nothing and runs no script.
+
+## The guarantor's page
+
+The person who [signed as guarantor](the-guarantor.md) pays in the Mesita app, at `/me/guarantor`. They get there from their notice, or by opening their own signed link in the app. The page says what the restaurant owes, that they signed for it and when, the card fee and the total, and **Pay**. After paying it says the money is on its way, with the day, and then that nothing is owed. It never says how many guests there are, nor who else tried to pay.
+
+`consumer-guarantor-debt-get` reads it and `consumer-guarantor-debt-start` opens the payment ([Pay the debt](pay-the-debt.md#for-the-guarantor)). Both ask the database whether this signed-in person signed for this account (`commerce_guarantor_account`). The link alone opens nothing: anybody else, and an account that is still open, read 404 `not_found`. The public page of the link on mesita.ai never mentions a debt.
+
+## Codes
+
+`not_available`, `bad_request`, `agency_required`, `note_required` (up to 1,000 characters), `bad_date`, `no_account`, `not_ended`, `not_payment_due`, `not_in_collection`, `no_guarantor`.
+
+Pinned by `tests/database/commerce_collection.test.sql` and `_shared/business/commerce-collection.test.ts`.

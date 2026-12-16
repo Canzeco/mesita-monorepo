@@ -4,6 +4,8 @@ What Mesita charges, and where each price lives. There are two kinds of money Me
 
 Each platform price is also a Stripe Price on Mesita's own account, made by the server when Admin › Payments saves it. The add-a-place Checkout charges the stored add Price; Premier's one-time Checkout charges an inline line at the saved amount. The public page `mesita.ai/pricing` lists the plans and their rules; it is anonymous, so it holds a twin of the prices and fees that a test keeps equal to the server's.
 
+One more amount is not a price: when a place pays the debt of an ended Commerce account by card, Stripe's fee is added on top, so Mesita gets the whole debt and earns nothing ([Pay the debt](../credit-lines/pay-the-debt.md#what-the-place-pays)).
+
 ## Topics
 
 - [Mesita's fee](mesitas-fee.md)

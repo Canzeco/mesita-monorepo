@@ -204,7 +204,7 @@ describe("links", () => {
     ["https://mesita.ai/discover/feed", "/?lens=nearby"],
     ["https://mesita.ai/discover/social", "/?lens=social"],
     ["https://mesita.ai/discover/search", "/search"],
-    ["https://mesita.ai/search/chat", "/search"],
+    ["https://mesita.ai/search/chat", "/ask"],
     ["https://mesita.ai/places", "/?lens=nearby"],
     ["https://mesita.ai/web", "/"],
     ["https://mesita.ai/web/me/profile", "/me/profile"],

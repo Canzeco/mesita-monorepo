@@ -29,6 +29,9 @@ The checks:
 | `refund_over_charge` | Refunded more than was charged |
 | `stripe_event_unfinished` | A Stripe event received but never finished |
 | `commerce_late_money` | Credit moved in a terminated Commerce account after the place paid its debt; written when the ledger line lands, not by the nightly run ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) |
+| `commerce_debt_review` | A payment of a Commerce debt that does not settle it: refund it in Stripe. Written when Stripe's word lands, as are the next two ([Pay the debt](../credit-lines/pay-the-debt.md#what-stripe-says)) |
+| `commerce_debt_overpaid` | A payment that settled a Commerce debt with money to spare |
+| `commerce_debt_disputed` | The bank took back the payment of a Commerce debt; the account owes again |
 | `credit_on_unpaid_purchase` | Credit on the ledger for a purchase that was never paid |
 | `partner_debt_other_currency`, `partner_commission_held` | Referral money that needs a person ([Taking a commission back](../referrals/taking-a-commission-back.md)) |
 

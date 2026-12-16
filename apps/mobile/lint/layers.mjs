@@ -18,6 +18,7 @@ export const FEATURES = [
   "place",
   "discovery",
   "reservations",
+  "ask",
   "offers",
   "wallet",
   "pay",

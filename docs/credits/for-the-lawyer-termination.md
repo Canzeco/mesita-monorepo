@@ -14,7 +14,7 @@ The contract wording we propose, in Spanish and English with every number left b
 - **Mesita pays the guests.** It pays only after the restaurant has paid it, and only guests who added their bank account. It never advances money. Staff press Pay by hand. The payment runs through Stripe Global Payouts, which Stripe has not approved yet.
 - **The word is Refund.** Each guest gets one Refund ticket per terminated account. It is not a refund of the original sale: the money goes through Mesita under the contract debt.
 - **The amount is the credit at face value,** bonus included. Whoever holds the credit is paid, bought or gifted. The other option is to return only what the guest paid.
-- **If the restaurant does not pay,** staff send the case to a collection agency by hand. There is no link to an agency.
+- **If the restaurant does not pay,** staff send the case to a collection agency or a law firm by hand, with a case file they download: the contract, both signatures, the debt as totals, the notices and the payments tried, and no guest's data ([In collection](../credit-lines/collection.md)). There is no link to an agency.
 - **Another account.** The same place may open a new one when the debt is paid and Google says the place is open. It has a new signature and a new guarantor.
 - **Currency.** The restaurant pays in pesos, Mesita's Stripe account holds US dollars, and guests are paid in pesos. Two conversions can leave the pot short. Who covers it is not decided.
 

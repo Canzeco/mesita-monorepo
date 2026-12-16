@@ -33,9 +33,9 @@ Which source can feed which signal is **derived** from the fields each source de
 - **Name** is [Search](../search/README.md).
 - **Map** ranks every ready place inside the ring on screen; distance only screens, it never scores. See [Map](../map/README.md).
 - **Catalog** ranks the whole Mesita catalog in one of two modes, Nearby or Popular, with no radius. See [The Home feed](home-feed.md).
-- **Deep** is marked not live (`live: false`): its only caller is the Chat Agent, and no guest screen reaches the Chat Agent. See [Chat agent](../chat-agent/README.md).
+- **Deep** is marked not live (`live: false`): that only keeps its controls off Admin › Discovery. Its one caller is the Chat Agent, which the phone's Memo button opens. See [Chat agent](../chat-agent/README.md).
 
-**Not pipelines.** Saved places are a saved collection, not a ranking. The **Chat Agent** sits above the pipelines: it reads the guest's intent and calls Name, the Catalog score and Deep; it never calls a source directly.
+**Not pipelines.** Saved places are a saved collection, not a ranking. The **Chat Agent** sits above the pipelines: its model asks for a search, and the search calls Name, the Catalog score and Deep. It reaches a source itself only to turn a named area into a point (Google).
 
 **Only Mesita places are ranked.** No pipeline calls Google Nearby Search. The Map and the Catalog read Mesita's ready places alone. Google is reached only by name: the Search bars and the Chat Agent's Name call.
 
@@ -48,7 +48,7 @@ Both gates live in `_shared/discovery/area-score.ts` and are pushed down into th
 
 ## The twenty-five families
 
-Families are the guest's words for kinds of place, and Discovery reads them in two ways: the Family gate (a chip narrows a feed) and the Chat Agent's intent (the model picks families from the same list). The list and its order are `CATALOG_FAMILY_FACTS`: Restaurants, Coffee, Bar, Breakfast, Brunch, Dinner, Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert, Club, Fun, Casino. Some stored slugs differ from their labels (Bar is `drinks`, Quick `quick_bite`, Dessert `sweet`, Club `night_out`).
+Families are the guest's words for kinds of place, and Discovery reads them in two ways: the Family gate (a chip narrows a feed) and the Chat Agent's search (the model picks families from the same list). The list and its order are `CATALOG_FAMILY_FACTS`: Restaurants, Coffee, Bar, Breakfast, Brunch, Dinner, Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert, Club, Fun, Casino. Some stored slugs differ from their labels (Bar is `drinks`, Quick `quick_bite`, Dessert `sweet`, Club `night_out`).
 
 What sits in no family is not a Mesita place: gyms, courts, studios, salons, barbers, tattoo shops and public places nobody runs, such as parks and plazas (`NO_FAMILY_TYPES` in `_shared/places/catalog-families-excluded.ts`), the venues that are not a table (`RETIRED_RAIL_TYPES`, beside it), and every hotel, shop, office, service and transit type. How a place gets its families, and the family dictionary, is [Families](../families/README.md).
 

@@ -2,7 +2,7 @@
 
 A place is the big box: its profile, its reviews, its reservations. Its **Commerce account** is a smaller box inside it, the part that sells: the Stripe connection, the signed Credit Account, the credit lines, and the credit guests hold, which the place owes them. A place may have several over the years and only one open at a time. Nothing moves from one to the next.
 
-**Diagram:** [commerce-account.mmd](commerce-account.mmd). From connecting Stripe to selling, what pauses it, and how it ends and another one opens. Terminate is built and off; paying the debt is designed and not built yet.
+**Diagram:** [commerce-account.mmd](commerce-account.mmd). From connecting Stripe to selling, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off.
 
 | State | What it means | Stored in `commerce_accounts.status` |
 | --- | --- | --- |
@@ -10,18 +10,22 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 | Active | It sells | `open` |
 | Paused | It sold before and cannot now: a Stripe problem, a new owner, a guarantor who has not signed yet, or Mesita stopped its sales | `open` |
 | Payment due | Terminated; the restaurant owes what its guests held | `payment_due` |
-| In collection | Terminated; it did not pay and staff took the case further | `in_collection` |
-| Clearing | Terminated; it paid and Stripe has not released the money | `clearing` |
+| In collection | Terminated; it did not pay and staff gave the case to an agency or a law firm | `in_collection` |
+| Clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |
 | Settled | Terminated; it owes nothing | `settled` |
 
-- **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
+- **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, paying the debt, and collection, all behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
 - **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
-- **Designed, not built yet:** the restaurant paying the debt (Payment due to Clearing to Settled, MESITA-7128), In collection, and Mesita paying each guest their refund (MESITA-7131). Today an ended account that owes money stays Payment due; one that owes nothing is Settled at once.
+- **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.
+- **Settled can go back to Payment due,** only when the payment that settled it was refunded or disputed: a card can be disputed after the money was released. A dispute won brings it back.
+- **In collection** is a decision of Mesita staff, with the name of the agency or law firm and a note; no number of days does it. The owner and the guarantor can still pay. A payment that goes back leaves the account at Payment due.
+- **Designed, not built yet:** Mesita paying each guest their refund (MESITA-7131).
 - While the debt is unpaid it follows the guests' credit: a card refund or a lost dispute lowers it, and at zero the account is Settled.
 - **The guarantor** is built and waits for the approved text: one person who signs the same Credit Account and answers with the company. Until that text is published no account needs one. Once its owner signs that text, no credit line is approved and no credit is sold until the guarantor signs. Another account, or a new owner, needs the signature again.
 - Setting up, Active and Paused are read from Stripe, the signature and the credit lines, and never stored.
+- An account that owes nothing when it ends is Settled at once.
 - A terminated account never opens again. The database refuses it.
 - Another account opens only when the last one is Settled, Google says the place is operating, the place is not closed, and a person at Mesita opens it with a note.
 - A new owner is not a new account: they confirm Stripe and sign the same one ([Place](place.md)).
 
-Docs: [The guarantor](../docs/credit-lines/the-guarantor.md) · [Commerce accounts](../docs/credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../docs/credit-lines/terminate-a-commerce-account.md) · [Credit lines](../docs/credit-lines/README.md) · [Stripe Connect](../docs/stripe-connect/README.md)
+Docs: [The guarantor](../docs/credit-lines/the-guarantor.md) · [Commerce accounts](../docs/credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../docs/credit-lines/terminate-a-commerce-account.md) · [Pay the debt](../docs/credit-lines/pay-the-debt.md) · [In collection](../docs/credit-lines/collection.md) · [Credit lines](../docs/credit-lines/README.md) · [Stripe Connect](../docs/stripe-connect/README.md)
