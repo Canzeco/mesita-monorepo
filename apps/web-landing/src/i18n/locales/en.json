@@ -139,8 +139,18 @@
       "referrals": "Referrals",
       "bids": "Bid Credits"
     },
+    "addYours": {
+      "ask": "Your place isn't on Mesita?",
+      "act": "Add it"
+    },
     "referralsPage": {
-      "title": "Earn 50%.",
+      "title": "Earn up to {{amount}} per place.",
+      "line": "Made for influencers, open to anyone who knows good restaurants.",
+      "earns": {
+        "added": "a place added",
+        "premier": "a place with Premier",
+        "ten": "10 places with Premier"
+      },
       "steps": {
         "share": "Share your code with a restaurant.",
         "add": "They add their place for 20% less.",

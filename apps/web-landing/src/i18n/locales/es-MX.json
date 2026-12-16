@@ -139,8 +139,18 @@
       "referrals": "Referrals",
       "bids": "Bid Credits"
     },
+    "addYours": {
+      "ask": "¿Tu lugar no está en Mesita?",
+      "act": "Agrégalo"
+    },
     "referralsPage": {
-      "title": "Gana 50%.",
+      "title": "Gana hasta {{amount}} por lugar.",
+      "line": "Hecho para influencers, abierto a quien conoce buenos restaurantes.",
+      "earns": {
+        "added": "un lugar agregado",
+        "premier": "un lugar con Premier",
+        "ten": "10 lugares con Premier"
+      },
       "steps": {
         "share": "Manda tu código a un restaurante.",
         "add": "Agrega su lugar por 20% menos.",

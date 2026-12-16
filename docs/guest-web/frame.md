@@ -17,9 +17,9 @@ It is 232px wide, each icon beside its word. There is no narrower side bar.
 
 The page you are on is bold on a faint white pill with a thicker icon (`use-lit-tab.ts`, reading `routes.ts`). Terms and Privacy are on the photo pages, not in the menu.
 
-**Referrals on Add:** one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover has no Add bar.
+**Referrals on Add:** one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens the Add a place modal.
 
-The Add a place modal opens from Discover's empty-area card. A page that fills the window (Discover, also behind a pasted place) takes the window's whole height from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-dvh`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
+The Add a place modal opens from Discover's empty-area card and the last row of its places column. A page that fills the window (Discover, also behind a pasted place) takes the window's whole height from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-dvh`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
 
 ## Below `lg`: the bottom bar
 
@@ -52,4 +52,4 @@ A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain wh
 
 ## Add a place
 
-`components/guest/add/AddPlaceDialog.tsx` is the frame's other modal, opened by `openAddPlace()` (`add/open-add-place.ts`); its one caller is Discover's empty-area card (`search/AddPlaceButton.tsx`). It also takes the way back from Stripe on any guest page, `/add` included. Its flow is [Add a place on the web](add-a-place.md).
+`components/guest/add/AddPlaceDialog.tsx` is the frame's other modal, opened by `openAddPlace()` (`add/open-add-place.ts`); its callers are Discover's empty-area card (`search/AddPlaceButton.tsx`) and the last row of its places column (`search/SearchListPanel.tsx`). It also takes the way back from Stripe on any guest page, `/add` included. Its flow is [Add a place on the web](add-a-place.md).
