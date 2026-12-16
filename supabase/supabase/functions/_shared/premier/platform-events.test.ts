@@ -199,6 +199,8 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
     if (op.table === "place_creation_payments" && op.kind === "select") {
       return { data: [...rows.values()].filter((r) => r.payment_intent_id === op.filters.payment_intent_id).map((r) => ({ ...r })) };
     }
+    // MESITA-7128: a dispute is looked up among the Commerce debt payments first; none here.
+    if (op.table === "commerce_debt_payments" && op.kind === "select") return { data: null };
     throw new Error(`unexpected ${op.kind} on ${op.table}`);
   };
   // premier_refill_settle, as SQL runs it: one purchase at a time, the days
@@ -477,13 +479,14 @@ Deno.test("MESITA-5786: a dispute or a refund on a purchase with no code touches
   assertEquals(w.admin.ops.filter((o) => o.table === "partner_commissions").length, 0);
 
   const b = await handlePlatformEvent(w.deps, event("charge.dispute.created", { id: "dp_2", object: "dispute", charge: "ch_2", payment_intent: "pi_pack", status: "needs_response" }));
-  assertEquals([b.body.outcome, b.body.commission], ["disputed", { outcome: "none" }]);
+  assertEquals([b.body.outcome, b.body.commission], ["disputed", null]);
   const looked = w.admin.ops.filter((o) => o.table === "partner_commissions");
   assertEquals(looked.map((o) => o.kind), ["select"]);
 
-  // The dispute closes, won: logged, nothing sent again by itself.
+  // The dispute closes: the purchase keeps its stamp, the commission is looked up again.
   const c = await handlePlatformEvent(w.deps, event("charge.dispute.closed", { id: "dp_2", object: "dispute", charge: "ch_2", payment_intent: "pi_pack", status: "won" }));
-  assertEquals(c.body.outcome, "dispute_closed_logged");
+  assertEquals([c.body.outcome, c.body.commission, w.packs.get(PACK)!.status], ["dispute_closed", null, "disputed"]);
+  assertEquals(w.admin.ops.filter((o) => o.table === "partner_commissions").map((o) => o.kind), ["select", "select"]);
   assertEquals(w.stripeCalls, []);
 });
 

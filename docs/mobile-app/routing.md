@@ -1,15 +1,16 @@
 # Routing
 
-The file tree under `consumer/src/app` is the route table: one file is one address, and typed routes make a wrong `href` a compile error. Tabs hold what a guest browses; tasks and objects open above the tabs; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
+The file tree under `consumer/src/app` is the route table: one file is one address, and typed routes make a wrong `href` a compile error. The tabs hold their own first pages and Me's; every other page opens above the tabs and slides in from the right; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
 
 ## The rules
 
+0. **Every page slides in from the right, and nothing rises from the bottom** (Pato, 2026-12-16, MESITA-7135). A route takes the stack's own push: no route sets `presentation` or `animation`, except the small windows and sign-in, which fade. A full-screen `Sheet` (`components/sheet.tsx`) slides the same way. A small card over the dimmed screen fades. The stock share sheet and Stripe's own sheets are the system's.
 1. **A tab's stack holds what stays under the tab bar.** The tab's screen and the pages browsed with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to its first page, from that tab or another: Me opens Me, never the Referrals page left open (`Bar` in `app/(tabs)/_layout.tsx`).
-2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts) and the cards are browsing and stay under Me. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Referrals › Back returns to Me (MESITA-6724).
-3. **A task opens as a modal.** A one-screen task is one file in a folder with a bare `_layout.tsx`, so the root Stack's screen name exists and its modal and guard apply (Reserve, which draws its own step header). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
+2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR, Bid Credits) and every ticket (`tickets/`). Pay opens these from its tab and so do a place, a push and Me, so they belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Referrals › Back returns to Me (MESITA-6724).
+3. **A folder is one root screen.** Each root folder has its own `_layout.tsx` stack, so the root Stack's screen name exists and its guard applies once to the whole folder (`pay`, `tickets`, `reserve`, sign-in). Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories and Location are root routes drawn as a `Window` (a `transparentModal` fading in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
-6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
+6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `pay/gift/[token]`).
 7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md); every shared link, with the app and without it, is [Links](../links/README.md).
 8. **A tap pushes; only Back, ✕ or a finished task pops.** A finished task that made something replaces itself with that thing, so Back never returns to a spent form.
 9. **Every incoming link passes through one file**, `consumer/src/app/+native-intent.tsx`.
@@ -18,7 +19,7 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 
 `+native-intent.tsx` rewrites an address to a live route (`readLink` in `features/auth/links.ts`) and hands the path to `auth` (`rememberTarget`), which keeps it only while the guest is not yet a member. No screen knows about old addresses. A link never acts: its params fill a form, and only a tap sends, reserves or pays.
 
-- **Old web addresses.** `links.ts` maps every address the old web guest app had to a native screen: `LEGACY` for fixed addresses, `LEGACY_PATTERNS` for ones with an id, the `/pay` and `/wallet` query forms, the `/web` and `/mob` prefixes. A printed table QR at `/pay/place/<id>` opens `pay/code`. Each captured id is decoded once and encoded once (`segment()`).
+- **Old web addresses.** `links.ts` maps every address the old web guest app had to a native screen: `LEGACY` for fixed addresses, `LEGACY_PATTERNS` for ones with an id, `MOVED` for the app's own older addresses (`/me/tickets`, `/me/visit`, `/me/card`, `/pay/receipt` and their like, which old pushes, notices and shared links still carry; the query is kept), the `/pay` and `/wallet` query forms, the `/web` and `/mob` prefixes. A printed table QR at `/pay/place/<id>` opens `pay/code`. Each captured id is decoded once and encoded once (`segment()`).
 - **Sign-in links.** `/sign?next=` keeps its return address: `next` is read as a same-site link and remembered.
 - **Purchases that leave the app.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens Search on that place. Stripe's bank-check return (`<scheme>://safepay`) is left to Stripe.
 - **Business addresses.** A business.mesita.ai link opens in Mesita's browser. In Mesita Business (`readBusinessLink`), `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments`; the web's Activity addresses, `/places/<id>/activity/<tab>`, are first read as `/places/<id>/<tab>` (`flatActivityLink`, called by Business's `+native-intent.tsx`), since the phone's routes stay one level deep ([Two apps](two-apps.md)).
@@ -37,31 +38,33 @@ consumer/src/app/
     _layout.tsx               the bar: Home · Search · Pay · Me
     (home)/index.tsx          Home (answers "/")
     search/index.tsx          Search: map, bar, results
-    pay/
-      index.tsx               the Pay tab
-      code.tsx                the guest's QR, and the bill it opens (no bar)
-      receipt.tsx             a paid bill (no bar)
-      bid.tsx                 Bid Credits: send a bid, the live bid
-      bid-how.tsx             How it works, from Bid Credits
-      bid-soon.tsx            Bid Credits while bids are off: a pushed page, never a sheet (MESITA-6959)
-      add-card.tsx            Add card from a bid: Me's screen, so Back returns to the bid
-      gift/[token].tsx        a gift link
+    pay/index.tsx             the Pay tab
     me/
       _layout.tsx             Me's stack
       index.tsx               Me; Reservations is a tile (MESITA-6716)
-      profile plan instagram phone notifications reservations tickets saved settings partners
-      visit credit gift bid card saved-card add-card contact integrations share delete
+      profile plan instagram phone notifications reservations saved settings partners
+      contact integrations share delete
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx  suspended.tsx
   categories.tsx  location.tsx                windows
+  pay/                                        everything Pay opens, over the bar
+    places.tsx                                the list of places: ?door=pay (Pay Bill) or prepay (Buy Credits)
+    code.tsx                                  the guest's QR, and the bill it opens
+    methods.tsx  add-card.tsx  saved-card.tsx Payment methods
+    bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
+    bid-soon.tsx                              Bid Credits while bids are off (MESITA-6959)
+    gift/[token].tsx                          a gift link
+  tickets/
+    index.tsx                                 the list, ?tab= picks a filter
+    visit  credit  bid  gift  receipt         one ticket of each kind
   place/
     add.tsx  add-done.tsx                     Add a place and its Checkout return
     upgrade.tsx                               Find your place
     [id]/ index menu contact offers upgrade
-  reserve/                                    modal task, members only
-    _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its modal and guard apply
+  reserve/
+    _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its guard applies
     [placeId].tsx                             one screen
   reservations/ index.tsx (→ /me/reservations), [id]/ index reschedule
   social/ person report

@@ -186,6 +186,8 @@ const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
   instagram_photo_asked_at: ["consumer_instagram"],
   // MESITA-5752: a partner code's discount on what a place pays Mesita.
   discount_cents: ["place_creation_payments", "premier_refill_purchases"],
+  // MESITA-7148: when staff answered a report.
+  resolved_at: ["reports"],
 };
 
 /** Dropped by a cut, then added back by a later migration. The cut lists stay

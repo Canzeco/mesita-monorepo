@@ -620,7 +620,8 @@ begin
   end if;
   v_refunded := greatest(coalesce((p_stripe ->> 'refunded_cents')::bigint, 0), p.refunded_cents);
 
-  if v_refunded >= p.total_cents then
+  -- All of what was charged went back, whatever was charged.
+  if v_refunded > 0 and v_refunded >= coalesce((p_stripe ->> 'amount_cents')::bigint, p.total_cents) then
     v_to := 'refunded';
   elsif v_dispute in ('open', 'lost') then
     v_to := 'disputed';

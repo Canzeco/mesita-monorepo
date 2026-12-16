@@ -4,15 +4,31 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 
 ## The whole path
 
-**Diagram:** [referral.mmd](referral.mmd). A guest shares a code, a place pays with 20% off, and the referrer earns 50% of what was paid once their Stripe account is ready.
+**Diagram:** [referral.mmd](referral.mmd). A guest shares a code, a place pays with 20% off, the referrer earns 50% of what was paid, and Mesita's staff pay it to the referrer's bank account once bank payouts are open.
 
 ## The commission
 
-**Diagram:** [referral-commission.mmd](referral-commission.mmd). The referrer's money, from the purchase to the transfer, and what a refund or dispute takes back.
+**Diagram:** [referral-commission.mmd](referral-commission.mmd). The referrer's money, from the purchase to their bank account, and what a refund or a dispute takes back. Nothing moves by itself: staff press Pay.
 
-## The referrer's Stripe account
+| Stored word | What people read |
+| --- | --- |
+| `clearing` | Clearing |
+| `needs_bank` | Needs bank account |
+| `ready` | Ready to pay |
+| `on_its_way` | On its way |
+| `paid` | Paid |
+| `on_hold` | On hold |
+| `problem` | We're fixing it (Problem in Admin) |
+| `void` | No commission |
 
-**Diagram:** [referral-stripe.mmd](referral-stripe.mmd). The referrer connects Stripe to receive money. The account is ready once Stripe can pay them out.
+- None of these words is stored on the commission: each is worked out from the row's facts and its payout.
+- **While bank payouts are closed**, `needs_bank` and `ready` read as one line, Kept for you, and nothing can be paid.
+- **A refund before the payout** makes the commission smaller. **After it**, the difference is owed back and comes off the referrer's next payout.
+- **A dispute after the payout** counts as owed back while it is open, and stops counting if Mesita wins.
+
+## The referrer's bank account
+
+**Diagram:** [referral-bank-account.mmd](referral-bank-account.mmd). The referrer adds a bank account on Stripe's form to be paid. They can change it, never remove it. While bank payouts are closed there is no form.
 
 ## The numbers
 
@@ -22,8 +38,9 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 | Premier, the add included | US$200 | US$160 | US$80 |
 
 - **Mesita pays Stripe's fee**, out of its own half.
-- A referrer can make a code and earn before connecting Stripe. The money waits until the account is ready.
+- A referrer can make a code and earn with no bank account. The money is kept until bank payouts are open and they add one.
+- The code belongs to the person: changing the bank account never loses a commission. A code that ended stops earning; what it earned stays owed.
 - A code works on the add and on the place's first Premier only, never on a later year, a voucher or a bill.
 - An owner may use their own code.
 
-Docs: [Referrals](../docs/referrals/README.md) · [The commission](../docs/referrals/commission.md) · [Connecting Stripe](../docs/referrals/connecting-stripe.md)
+Docs: [Referrals](../docs/referrals/README.md) · [The commission](../docs/referrals/commission.md) · [Taking a commission back](../docs/referrals/taking-a-commission-back.md) · [The bank account](../docs/referrals/bank-account.md)

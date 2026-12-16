@@ -2,8 +2,8 @@
 // Pato reads about the Partners program and the one switch he holds.
 //
 //   listPartnersForAdmin    admin-partners-list: every partner (the guest's
-//                           name, where their Stripe account stands), each of
-//                           their codes with its status and expiry, and, per
+//                           name, whether Stripe can pay them, their money by
+//                           state), each of their codes with its status and expiry, and, per
 //                           code and per partner, the number of purchases and
 //                           the totals paid and earned per currency, in
 //                           integer minor units with the currency code; and
@@ -28,34 +28,28 @@
 // create a new code from that moment. Deactivating twice is harmless: the
 // second call changes nothing and logs nothing.
 //
-// Commissions are read in this server's Stripe mode only (livemode), like
-// Admin › Credit lines; the answer says test_mode.
+// Commissions, bank accounts and payouts are read in the one Stripe mode the
+// buyers pay in (livemode); the answer says test_mode. Where a commission
+// stands and what a person is owed come from commission-ledger.ts, like the
+// phone's screens (MESITA-7132).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { personName, readAllPages } from "../admin/people.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 import { isUuid } from "../places/place-id.ts";
+import { type CommissionState, type CommissionTotals, readReferralBook, type ReferralBook } from "./commission-ledger.ts";
 
 export type PartnerCodeStatus = "active" | "expired" | "deactivated";
-/** none = no Stripe account yet; onboarding = an account Stripe cannot pay
- *  out to yet; ready = Stripe says it can receive transfers and pay out. */
-export type PartnerStripeStatus = "none" | "onboarding" | "ready";
 
 /** One currency's figures. paid_cents: what payers were charged with the
- *  code. commission_cents: what the partner earns and keeps: pending or
- *  transferred commissions, less what a refund or a dispute took back of
- *  them (the partner console's rule, reads.ts foldPurchases and the web
- *  app's commissionTotals). transferred_cents: of that, what Mesita's
- *  transfers moved to the partner's Stripe account and Stripe did not
- *  reverse: the commission less a debt netted out of it before its
- *  transfer, less what was reversed (MESITA-5935). */
+ *  code. commission_cents: what the partner earned and keeps, paid or not:
+ *  less what a refund or a lost dispute took back. */
 export type CurrencyTotals = {
   currency: string;
   purchases: number;
   paid_cents: number;
   commission_cents: number;
-  transferred_cents: number;
 };
 
 export type AdminPartnerCode = {
@@ -72,8 +66,6 @@ export type AdminPartnerCode = {
 
 /** What a commission was earned on (partner_commissions.purchase_kind). */
 export type PartnerPurchaseKind = "place_create" | "premier";
-/** Where a commission stands (partner_commissions.status). */
-export type PartnerCommissionStatus = "pending" | "transferred" | "reversed" | "owed_back" | "void";
 
 /** One purchase that used one of the partner's codes. */
 export type AdminPartnerCommission = {
@@ -84,20 +76,24 @@ export type AdminPartnerCommission = {
   amount_paid_cents: number;
   commission_cents: number;
   currency: string;
-  status: PartnerCommissionStatus;
-  transferred_at: string | null;
+  state: CommissionState;
+  /** When the payout that paid it reached the bank. */
+  paid_at: string | null;
 };
 
 export type AdminPartner = {
   id: string;
   consumer_id: string | null;
   name: string;
-  stripe_status: PartnerStripeStatus;
+  /** Stripe can pay their bank account now. */
+  bank_ready: boolean;
   deactivated_at: string | null;
   created_at: string;
   codes: AdminPartnerCode[];
   purchases: number;
   totals: CurrencyTotals[];
+  /** Their money by state, one entry per currency. */
+  money: CommissionTotals[];
   /** Every commission on the partner's codes, newest first (MESITA-5755). */
   commissions: AdminPartnerCommission[];
 };
@@ -105,9 +101,6 @@ export type AdminPartner = {
 type PartnerRow = {
   id: string;
   consumer_id: string | null;
-  stripe_account_id: string | null;
-  stripe_livemode: boolean;
-  payouts_ready: boolean;
   created_at: string;
   deactivated_at: string | null;
   consumer: { full_name: string | null; first_name: string | null; last_name: string | null } | null;
@@ -128,10 +121,7 @@ type CommissionAmounts = {
   amount_paid_cents: number;
   commission_cents: number;
   currency: string;
-  status: string;
-  taken_back_cents?: number | null;
-  reversed_cents?: number | null;
-  netted_cents?: number | null;
+  taken_back_cents: number;
 };
 
 type CommissionRow = CommissionAmounts & {
@@ -140,7 +130,6 @@ type CommissionRow = CommissionAmounts & {
   code: string;
   purchase_kind: PartnerPurchaseKind;
   created_at: string;
-  transferred_at: string | null;
 };
 
 /** A code's status at `now`: deactivated wins over expired. Pure. */
@@ -226,58 +215,29 @@ export function partnerCodeOf<T extends { deactivated_at: string | null }>(row: 
   return { ...row, deactivated_at: partnerLeftAt };
 }
 
-/** Where the partner's Stripe account stands. `livemode`, when given, is the
- *  server's Stripe mode: an account of the other mode cannot be paid with
- *  this key, so it reads none (MESITA-5894). Pure. */
-export function partnerStripeStatus(
-  row: { stripe_account_id: string | null; payouts_ready: boolean; stripe_livemode?: boolean },
-  livemode?: boolean,
-): PartnerStripeStatus {
-  if (!row.stripe_account_id) return "none";
-  if (livemode !== undefined && row.stripe_livemode !== undefined && row.stripe_livemode !== livemode) return "none";
-  return row.payouts_ready ? "ready" : "onboarding";
-}
-
-/** Commissions the partner keeps: recorded and not reversed, owed back or void. */
-const KEPT = new Set(["pending", "transferred"]);
-
-/** What the partner keeps of one commission: less what was taken back. Pure. */
-export function keptCents(r: Pick<CommissionAmounts, "commission_cents" | "taken_back_cents">): number {
-  return Math.max(0, r.commission_cents - (r.taken_back_cents ?? 0));
-}
-
-/** What one transferred commission's transfer left in the partner's
- *  account: what it moved (the commission less a debt netted out of it;
- *  nothing when a debt consumed it whole and no transfer was made) less what
- *  Stripe reversed. Pure. */
-export function sentCents(r: Pick<CommissionAmounts, "commission_cents" | "netted_cents" | "reversed_cents">): number {
-  return Math.max(0, r.commission_cents - (r.netted_cents ?? 0) - (r.reversed_cents ?? 0));
-}
-
 /** Sums commission rows per currency, currencies in alphabetical order. Pure. */
 export function totalsByCurrency(rows: CommissionAmounts[]): CurrencyTotals[] {
   const by = new Map<string, CurrencyTotals>();
   for (const r of rows) {
     const t = by.get(r.currency) ??
-      { currency: r.currency, purchases: 0, paid_cents: 0, commission_cents: 0, transferred_cents: 0 };
+      { currency: r.currency, purchases: 0, paid_cents: 0, commission_cents: 0 };
     t.purchases += 1;
     t.paid_cents += r.amount_paid_cents;
-    if (KEPT.has(r.status)) t.commission_cents += keptCents(r);
-    if (r.status === "transferred") t.transferred_cents += sentCents(r);
+    t.commission_cents += r.commission_cents - r.taken_back_cents;
     by.set(r.currency, t);
   }
   return [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
-/** Folds the three reads into the answer, newest partner first. `renewing`:
+/** Folds the reads into the answer, newest partner first. `renewing`:
  *  the codes in their grace that renew (readRenewingCodes); each reads
  *  active with the date the roll will write. Pure. */
 export function foldPartners(
   partners: PartnerRow[],
   codes: CodeRow[],
   commissions: CommissionRow[],
+  book: ReferralBook,
   now: number,
-  livemode?: boolean,
   renewing: ReadonlySet<string> = new Set(),
 ): AdminPartner[] {
   const codesOf = new Map<string, CodeRow[]>();
@@ -315,12 +275,13 @@ export function foldPartners(
         id: p.id,
         consumer_id: p.consumer_id,
         name: p.consumer ? personName(p.consumer) : p.consumer_id ? "No name yet" : "Deleted account",
-        stripe_status: partnerStripeStatus(p, livemode),
+        bank_ready: book.bankReady.has(p.id),
         deactivated_at: p.deactivated_at,
         created_at: p.created_at,
         codes: outCodes,
         purchases: allRows.length,
         totals: totalsByCurrency(allRows),
+        money: book.totals.get(p.id) ?? [],
         commissions: allRows
           .map((r): AdminPartnerCommission => ({
             id: r.id,
@@ -328,10 +289,10 @@ export function foldPartners(
             code: r.code,
             purchase_kind: r.purchase_kind,
             amount_paid_cents: r.amount_paid_cents,
-            commission_cents: r.commission_cents,
+            commission_cents: r.commission_cents - r.taken_back_cents,
             currency: r.currency,
-            status: r.status as PartnerCommissionStatus,
-            transferred_at: r.transferred_at,
+            state: book.commissions.get(r.id)?.state ?? "void",
+            paid_at: book.commissions.get(r.id)?.paid_at ?? null,
           }))
           .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)),
       };
@@ -351,7 +312,7 @@ export async function listPartnersForAdmin(
     [partners, codes, commissions] = await Promise.all([
       readAllPages<PartnerRow>((from, to) =>
         admin.from("partners")
-          .select("id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, created_at, deactivated_at, consumer:consumers(full_name, first_name, last_name)")
+          .select("id, consumer_id, created_at, deactivated_at, consumer:consumers(full_name, first_name, last_name)")
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<PartnerRow>
       ),
       readAllPages<CodeRow>((from, to) =>
@@ -361,7 +322,7 @@ export async function listPartnersForAdmin(
       ),
       readAllPages<CommissionRow>((from, to) =>
         admin.from("partner_commissions")
-          .select("id, partner_id, code, purchase_kind, amount_paid_cents, commission_cents, currency, status, created_at, transferred_at, taken_back_cents, reversed_cents, netted_cents")
+          .select("id, partner_id, code, purchase_kind, amount_paid_cents, commission_cents, currency, created_at, taken_back_cents")
           .eq("livemode", opts.livemode)
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<CommissionRow>
       ),
@@ -371,15 +332,16 @@ export async function listPartnersForAdmin(
   }
   const now = opts.now ?? Date.now();
   let renewing: Set<string>;
+  let book: ReferralBook;
   try {
-    renewing = await readRenewingCodes(admin, codes, now);
+    [renewing, book] = await Promise.all([readRenewingCodes(admin, codes, now), readReferralBook(admin, partners, opts.livemode, now)]);
   } catch (err) {
     return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
   }
   return json({
     ok: true,
     test_mode: !opts.livemode,
-    partners: foldPartners(partners, codes, commissions, now, opts.livemode, renewing),
+    partners: foldPartners(partners, codes, commissions, book, now, renewing),
   });
 }
 

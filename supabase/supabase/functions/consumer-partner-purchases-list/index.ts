@@ -14,12 +14,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
-import { listPartnerPurchases } from "../_shared/partners/reads.ts";
+import { listPartnerPurchases, partnerReadDeps } from "../_shared/partners/reads.ts";
 
 serveJson("consumer-partner-purchases-list", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
 
-  return await listPartnerPurchases({ admin: ctx.admin, stripe: null, livemode: paymentsLivemode() }, ctx.user);
+  return await listPartnerPurchases(partnerReadDeps(ctx.admin), ctx.user);
 });

@@ -5,5 +5,5 @@ import type { useRouter } from "expo-router";
  *  Tickets on the stack (MESITA-5315). */
 export function backToTickets(router: ReturnType<typeof useRouter>, tab: "visits" | "vouchers" | "gifts" | "bids"): void {
   if (router.canGoBack()) router.back();
-  else router.replace({ pathname: "/me/tickets", params: { tab } });
+  else router.replace({ pathname: "/tickets", params: { tab } });
 }

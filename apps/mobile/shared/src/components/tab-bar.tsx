@@ -42,14 +42,12 @@ type Props = {
   /** The unseen count as the screen reader speaks it ("3 unseen"), in the
    *  language on screen; Me's label carries it while the bubble shows. */
   unseenSpoken: string;
-  /** Hide the bar (a screen that owns the whole frame, as on the web). */
-  hidden: boolean;
 };
 
 export function TabBar(props: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  if (props.hidden || keyboard > 0) return null;
+  if (keyboard > 0) return null;
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.xs) }]} role="tablist">
       <View style={styles.row}>

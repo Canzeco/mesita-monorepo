@@ -3,13 +3,22 @@ title: "Referral: the commission"
 ---
 stateDiagram-v2
   accTitle: Referral: the commission
-  accDescr: The referrer's money, from the purchase to the transfer, and what a refund or dispute takes back.
+  accDescr: The referrer's money, from the purchase to their bank account, and what a refund or a dispute takes back. Nothing moves by itself: staff press Pay.
 
-  [*] --> pending: the purchase settles
-  pending --> transferred: the referrer's Stripe is ready
-  pending --> void: the purchase is refunded first
-  transferred --> reversed: a refund or dispute takes it back
-  transferred --> owed_back: Stripe cannot take it back
-  owed_back --> owed_back: the next commissions pay it off
+  [*] --> clearing: a purchase with the code settles
+  clearing --> needs_bank: the purchase is final and Stripe made the money available
+  clearing --> void: the purchase is refunded whole
+  needs_bank --> ready: the referrer adds a bank account
+  ready --> needs_bank: Stripe can no longer pay that account
+  ready --> on_its_way: staff press Pay, one payout for everything ready
+  on_its_way --> paid: the payout reaches the bank
+  on_its_way --> problem: Stripe refuses it
+  paid --> needs_bank: the bank sends it back
+  problem --> ready: staff fix it and the payout is canceled
+  clearing --> on_hold: the buyer disputes the charge
+  needs_bank --> on_hold: the buyer disputes the charge
+  ready --> on_hold: the buyer disputes the charge
+  on_hold --> ready: Mesita wins the dispute
+  on_hold --> void: Mesita loses the dispute
   void --> [*]
-  reversed --> [*]
+  paid --> [*]

@@ -12,7 +12,7 @@ import { displayPartnerCode, referralLink, type PartnerCode } from "../partners"
 
 // The pieces the three Referrals tabs share (MESITA-6341).
 
-/** Where the screen lives in the app; Stripe's hosted setup returns here. */
+/** Where the screen lives in the app; Stripe's bank form returns here. */
 export const HERE = "/me/partners";
 
 /** What a tab draws: the program on, off, or the standing unread. */
@@ -108,16 +108,6 @@ export function FailedLine({ text, onRetry }: { text: string; onRetry: () => voi
   );
 }
 
-/** One line of a plain list. */
-export function Dot({ children }: { children: string }) {
-  return (
-    <View style={parts.dotRow}>
-      <Text role="small" tone="muted">·</Text>
-      <Text role="small" style={parts.grow}>{children}</Text>
-    </View>
-  );
-}
-
 /** The live code with Copy and Share: large with how long it works (Setup),
  *  or one compact row (Payouts). Copy sends the code itself; Share sends a
  *  line with the code and its link, mesita.ai/r/<CODE> (MESITA-6283), which
@@ -175,7 +165,6 @@ export const parts = StyleSheet.create({
   pair: { flexDirection: "row", gap: space.sm },
   soon: { alignSelf: "flex-start", backgroundColor: colors.fill, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: space.xs },
   stepMark: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  dotRow: { flexDirection: "row", gap: space.sm },
   code: { letterSpacing: 1 },
   line: { borderTopWidth: 1, borderColor: colors.border, paddingTop: space.md, gap: space.xs },
   listBone: { height: 48 },

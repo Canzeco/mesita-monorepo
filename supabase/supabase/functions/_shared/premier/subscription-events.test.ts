@@ -353,6 +353,8 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
     // A charge no other ledger knows (the place-add and pack lookups).
     if (op.table === "place_creation_payments" && op.kind === "select") return { data: [] };
     if (op.table === "premier_refill_purchases" && op.kind === "select") return { data: null };
+    // MESITA-7128: a dispute is looked up among the Commerce debt payments first; none here.
+    if (op.table === "commerce_debt_payments" && op.kind === "select") return { data: null };
     throw new Error(`unexpected ${op.kind} on ${op.table}`);
   };
   const admin = fakeAdmin({ table, rpc: () => ({ error: { message: "no rpc here: the store is the twin" } }) });

@@ -19,12 +19,12 @@ insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, cu
   ('00000000-0000-4000-8000-0000000a7097', '00000000-0000-4000-8000-000000017097', 'voucher', 10000, 'mxn', '00000000-0000-4000-8000-0000001a7097', true);
 
 select ok(not has_function_privilege('authenticated', 'public.admin_closures(boolean)', 'execute')
-      and not has_table_privilege('authenticated', 'public.place_closed_reports', 'select'), 'service role only');
+      and not has_table_privilege('authenticated', 'public.reports', 'select'), 'service role only');
 
-insert into public.place_closed_reports (place_id, consumer_id) values
-  ('00000000-0000-4000-8000-000000017097', '00000000-0000-4000-8000-0000000a7097');
-select throws_ok($$insert into public.place_closed_reports (place_id, consumer_id) values
-  ('00000000-0000-4000-8000-000000017097', '00000000-0000-4000-8000-0000000a7097')$$, '23505', null, 'one waiting report per guest and place');
+insert into public.reports (category, sender, place_id, consumer_id) values
+  ('place_closed', 'guest', '00000000-0000-4000-8000-000000017097', '00000000-0000-4000-8000-0000000a7097');
+select throws_ok($$insert into public.reports (category, sender, place_id, consumer_id) values
+  ('place_closed', 'guest', '00000000-0000-4000-8000-000000017097', '00000000-0000-4000-8000-0000000a7097')$$, '23505', null, 'one waiting report per guest and place');
 select is((select (x ->> 'reports')::int from jsonb_array_elements(public.admin_closures(true) -> 'check') x
             where x ->> 'place_id' = '00000000-0000-4000-8000-000000017097'), 1, 'a reported place is listed to check');
 select is(public.place_archive('00000000-0000-4000-8000-000000017097') ->> 'code', 'credit_owed', 'a place whose guests hold credit is not deleted');
@@ -33,7 +33,7 @@ select is(public.admin_close_place('00000000-0000-4000-8000-000000017097', '0000
 select is((select status::text from public.places where id = '00000000-0000-4000-8000-000000017097'), 'paused', 'closing hides the place');
 update public.places set status = 'active' where id = '00000000-0000-4000-8000-000000017097';
 select is((select status::text from public.places where id = '00000000-0000-4000-8000-000000017097'), 'paused', 'a closed place cannot be made active');
-select is((select resolution from public.place_closed_reports where place_id = '00000000-0000-4000-8000-000000017097'), 'closed', 'closing answers the reports');
+select is((select resolution from public.reports where place_id = '00000000-0000-4000-8000-000000017097'), 'closed', 'closing answers the reports');
 select is((select (x ->> 'owed_cents')::int from jsonb_array_elements(public.admin_closures(true) -> 'closed') x
             where x ->> 'place_id' = '00000000-0000-4000-8000-000000017097'), 10000, 'the closed list says what its guests hold');
 select is(public.place_archive('00000000-0000-4000-8000-000000017097') ->> 'code', 'credit_owed', 'closed or not, it is not deleted');

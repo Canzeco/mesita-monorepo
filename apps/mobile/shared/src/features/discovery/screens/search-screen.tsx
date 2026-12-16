@@ -23,7 +23,7 @@ import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
-import type { CatalogPlace, Point } from "../model";
+import { cardOffers, type CatalogPlace, type Point } from "../model";
 import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
 import {
   ANCHOR_DROP_KM,
@@ -69,7 +69,8 @@ type Nav = {
   initialGid?: string | null;
 };
 
-type Pin = { id: string; lat: number; lng: number; name: string | null; premier: boolean; dot: boolean };
+/** `red`: Premier, or it sells credits (Pato, MESITA-7136). A dot has no card, so only Premier reddens it. */
+type Pin = { id: string; lat: number; lng: number; name: string | null; red: boolean; dot: boolean };
 
 /** The rail rests 8 + 4 above the map's foot (the web's bottom-2 and pb-1). */
 const RAIL_BOTTOM = 12;
@@ -152,7 +153,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
         if (row.kind === "location" || !row.onMesita || !row.mesitaId) return [];
         const own = raw.find((p) => p.id === row.mesitaId);
         const at = row.point ?? (own && own.lat !== null && own.lng !== null ? { lat: own.lat, lng: own.lng } : null);
-        return at ? [{ id: row.mesitaId, lat: at.lat, lng: at.lng, name: row.mainText, premier: row.premier, dot: false }] : [];
+        return at ? [{ id: row.mesitaId, lat: at.lat, lng: at.lng, name: row.mainText, red: row.premier || (own ? isRed(own) : row.card ? isRed(row.card) : false), dot: false }] : [];
       })
     : [];
   const catalogPins = pinsOf(places, answer?.dots ?? []);
@@ -740,30 +741,34 @@ function stubOf(row: Suggestion, point: Point): CatalogPlace {
   };
 }
 
+/** A place whose pin is red: Premier, or credits on sale. */
+const isRed = (place: CatalogPlace) => place.isPremier || cardOffers(place).length > 0;
+
 function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: string; lat: number; lng: number; premier: boolean }[]): Pin[] {
   const fromCards = places.flatMap((place) =>
     place.lat !== null && place.lng !== null
-      ? [{ id: place.id, lat: place.lat, lng: place.lng, name: place.name, premier: place.isPremier, dot: false }]
+      ? [{ id: place.id, lat: place.lat, lng: place.lng, name: place.name, red: isRed(place), dot: false }]
       : [],
   );
   const seen = new Set(fromCards.map((pin) => pin.id));
   const extra = dots
     .filter((dot) => !seen.has(dot.id))
-    .map((dot) => ({ id: dot.id, lat: dot.lat, lng: dot.lng, name: null, premier: dot.premier, dot: true }));
+    .map((dot) => ({ id: dot.id, lat: dot.lat, lng: dot.lng, name: null, red: dot.premier, dot: true }));
   return [...fromCards, ...extra];
 }
 
 /** A pin: the web's 7-radius disc with a 1.25 white stroke centred on its
- *  edge, in a 44 tap pad, or a 3-radius dot nobody taps. The key carries the
- *  colour, so a selection redraws the marker. */
+ *  edge, in a 44 tap pad, or a 3-radius dot nobody taps. The selected pin is
+ *  the same colour, larger (MESITA-7136: it was purple, a fourth colour). The
+ *  key carries the size and colour, so either change redraws the marker. */
 function PlaceMarker({ pin, selected, onPress }: { pin: Pin; selected: boolean; onPress: () => void }) {
-  const fill = selected ? colors.mapSelected : pin.premier ? colors.mapPremier : colors.mapPin;
-  // The web's stacking: dot 1, Premier dot 2, pin 10, Premier pin 11, you 100, selected 200.
-  const z = selected ? 200 : pin.dot ? (pin.premier ? 2 : 1) : pin.premier ? 11 : 10;
+  const fill = pin.red ? colors.mapOffer : colors.mapPin;
+  // The web's stacking: dot 1, red dot 2, pin 10, red pin 11, you 100, selected 200.
+  const z = selected ? 200 : pin.dot ? (pin.red ? 2 : 1) : pin.red ? 11 : 10;
   const pad = pin.dot ? 12 : 44;
   return (
     <Marker
-      key={`${pin.id}-${selected ? "on" : "off"}`}
+      key={`${pin.id}-${selected ? "on" : "off"}-${pin.red ? "red" : "ink"}`}
       coordinate={{ latitude: pin.lat, longitude: pin.lng }}
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={false}
@@ -772,7 +777,7 @@ function PlaceMarker({ pin, selected, onPress }: { pin: Pin; selected: boolean; 
       onPress={pin.dot || Platform.OS === "ios" ? undefined : onPress}
     >
       <View style={[styles.pad, { width: pad, height: pad }]}>
-        <View style={[pin.dot ? styles.dot : styles.disc, { backgroundColor: fill }]} />
+        <View style={[pin.dot ? styles.dot : styles.disc, selected && styles.discOn, { backgroundColor: fill }]} />
       </View>
     </Marker>
   );
@@ -867,6 +872,7 @@ const styles = StyleSheet.create({
   pad: { alignItems: "center", justifyContent: "center" },
   // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
   disc: { width: 15.25, height: 15.25, borderRadius: 7.625, borderWidth: 1.25, borderColor: colors.paper },
+  discOn: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   dot: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1, borderColor: colors.paper },
   nameBox: {},
   halo: { color: colors.paper },

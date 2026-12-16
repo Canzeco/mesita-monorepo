@@ -8,7 +8,7 @@ The Pay tab (`features/pay/screens/pay-screen.tsx`), white (E2, MESITA-6985), ho
 
 ## The place lists
 
-Buy Credits and Pay Bill each open one list of places (`features/pay/screens/places-screen.tsx`): the search, then a white card per place with the photo, the name and the guest's credits there, $0 included. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button.
+Buy Credits and Pay Bill each open one list of places, its own page (`/pay/places?door=prepay` or `pay`, `features/pay/screens/places-screen.tsx`): the search, then a white card per place with the photo, the name and the guest's credits there, $0 included. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button.
 
 - **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is grey, "Not sold here". The prices are `offers.voucher_cents` from `consumer-pay-places-list`, the stored price in the place's currency; a button with no price in the answer shows none.
 - **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). A place whose bill cannot be paid here stays listed with "No checkout here" and no button: the server's `checkout_ok` decides (`outside_ok` from an older server; missing both counts as payable).
@@ -66,7 +66,7 @@ When a watched side goes silent past its grace ([Live screens](../pay-bill/live-
 
 ## Bid Credits
 
-With the `bids` flag on, Pay's sky tile opens `/pay/bid` (`bid-screen.tsx`): send a bid to a place, then watch the live bid; a bid's ticket is `/me/bid`. The place screen's Bid Credits shows only where the place takes bids. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
+With the `bids` flag on, Pay's sky tile opens `/pay/bid` (`bid-screen.tsx`): send a bid to a place, then watch the live bid; a bid's ticket is `/tickets/bid`. The place screen's Bid Credits shows only where the place takes bids. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
 
 ## Adding a place
 
