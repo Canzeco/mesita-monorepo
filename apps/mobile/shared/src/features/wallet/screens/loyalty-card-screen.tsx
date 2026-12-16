@@ -254,7 +254,7 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
       {card.lockedCents > 0 ? (
         <>
           {locked ? null : <Text role="label" tone="onInk" style={styles.digits}>{t("pay.row.locked", { amount: moneyLabel(card.lockedCents, card.currency) })}</Text>}
-          <Text role="small" tone="onInkSoft">{t("pay.card.lockedLine")}</Text>
+          <Text role="small" tone="onInkSoft">{t(card.notRecovered ? "pay.card.notRecoveredLine" : "pay.card.lockedLine")}</Text>
           {card.refundIds.length > 0 ? (
             <Pressable accessibilityRole="link" onPress={() => go(refundPath(card.refundIds))} style={({ pressed }) => [styles.refund, pressed && pressedStyle]}>
               <Text role="label" tone="onInk">{t("pay.card.seeRefund")}</Text>

@@ -71,7 +71,7 @@ const balanceSchema = z.object({
   last_at: z.string().optional().catch(undefined),
   /** MESITA-7124: credit the place owes since its Commerce account ended. It
    *  spends nowhere and is in no other amount here. */
-  locked: z.object({ amount_cents: z.number(), since: z.string().catch(""), refund_ids: z.array(z.string()).catch([]) }).nullish().catch(null),
+  locked: z.object({ amount_cents: z.number(), since: z.string().catch(""), refund_ids: z.array(z.string()).catch([]), not_recovered: z.boolean().catch(false) }).nullish().catch(null),
 });
 export type WalletBalance = z.infer<typeof balanceSchema>;
 
@@ -130,6 +130,7 @@ const refundSchema = z.object({
   currency: z.string(),
   ticket_status: z.string(),
   ended_at: z.string().catch(""),
+  not_recovered_at: z.string().nullish().catch(null),
   place_paid_at: z.string().nullish().catch(null),
   available_on: z.string().nullish().catch(null),
   bounced: z.boolean().catch(false),
@@ -204,6 +205,8 @@ export type LoyaltyCard = {
   lockedCents: number;
   /** The Refund tickets that locked credit is paid through (MESITA-7131). */
   refundIds: string[];
+  /** Mesita could not recover any of it, and will not pay it (MESITA-7180). */
+  notRecovered: boolean;
   entries: WalletEntry[];
 };
 
@@ -234,6 +237,7 @@ export function toWallet(answer: WalletRead): Wallet {
       pinned: b.pinned === true,
       lockedCents: b.locked?.amount_cents ?? 0,
       refundIds: b.locked?.refund_ids ?? [],
+      notRecovered: b.locked?.not_recovered === true,
       entries: b.entries,
     })),
   };

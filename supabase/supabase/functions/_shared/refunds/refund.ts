@@ -27,6 +27,8 @@ export type RefundFacts = {
   currency: string;
   ended_at: string;
   account_status: string;
+  /** Staff said the place's debt could not be recovered (MESITA-7180). */
+  not_recovered_at: string | null;
   place_paid_at: string | null;
   /** The day Stripe says the place's money is in Mesita's hands. */
   available_on: string | null;
@@ -38,6 +40,8 @@ export type RefundFacts = {
 /** A refund's one state, with why when it needs a person (`reason`, the
  *  payout's code). Null: nothing is owed any more, so there is no ticket.
  *    waiting      the place has not paid, staff collecting it or not
+ *    not_recovered  staff could not recover the money, and Mesita does not
+ *                 pay it in the place's stead
  *    clearing     it paid, and Stripe has not released the money
  *    needs_bank   the guest adds a bank account, or fixes the one that failed
  *    ready        staff can press Pay
@@ -47,12 +51,13 @@ export type RefundFacts = {
  *  Money already with Stripe or paid stays so whatever the place does later;
  *  anything else follows the place's payment. Pure. */
 export function refundState(
-  r: Pick<RefundFacts, "amount_cents" | "account_status" | "payee" | "payout">,
+  r: Pick<RefundFacts, "amount_cents" | "account_status" | "not_recovered_at" | "payee" | "payout">,
   nowMs: number = Date.now(),
 ): { state: RefundState; reason: string | null } | null {
   if (r.amount_cents <= 0) return null;
   if (r.payout?.status !== "sending" && r.payout?.status !== "posted") {
     if (r.account_status === "clearing") return { state: "clearing", reason: null };
+    if (r.not_recovered_at) return { state: "not_recovered", reason: null };
     if (r.account_status !== "settled") return { state: "waiting", reason: null };
   }
   return payoutState(r.payee, r.payout, nowMs);
@@ -89,6 +94,8 @@ export type RefundTicket = {
   ticket_status: RefundState;
   /** When the place's account ended and the credit locked. */
   ended_at: string;
+  /** Only while not_recovered. */
+  not_recovered_at: string | null;
   place_paid_at: string | null;
   /** Only while clearing: a date is never said while waiting. */
   available_on: string | null;
@@ -114,7 +121,8 @@ export function refundTickets(rows: RefundFacts[], payoutsOpen: boolean, nowMs: 
       currency: r.currency.toUpperCase(),
       ticket_status: state,
       ended_at: r.ended_at,
-      place_paid_at: at.state === "waiting" ? null : r.place_paid_at,
+      not_recovered_at: at.state === "not_recovered" ? r.not_recovered_at : null,
+      place_paid_at: at.state === "waiting" || at.state === "not_recovered" ? null : r.place_paid_at,
       available_on: at.state === "clearing" ? r.available_on : null,
       bounced: state === "needs_bank" && r.payout?.status === "needs_bank",
       sent_at: sent?.created_at ?? null,

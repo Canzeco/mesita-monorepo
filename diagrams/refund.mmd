@@ -6,6 +6,7 @@ stateDiagram-v2
   accDescr: What Mesita owes one guest after a place's Commerce account ended with their credit in it, from the locked card to the money in their bank. Nothing is paid by itself: staff press Pay.
 
   state "Pending: the place has not paid Mesita" as waiting
+  state "Not recovered: Mesita could not get the money" as not_recovered
   state "Processing: the place paid, Stripe holds the money" as clearing
   state "Bank account needed" as needs_bank
   state "Processing: ready to pay" as ready
@@ -14,6 +15,9 @@ stateDiagram-v2
   state "In review: Mesita fixes it" as problem
 
   [*] --> waiting: the Commerce account ends and the guest's credit locks
+  waiting --> not_recovered: staff say the debt could not be recovered
+  not_recovered --> waiting: staff take the debt back from collection
+  not_recovered --> clearing: the place pays after all
   waiting --> clearing: the place pays the whole debt by card
   waiting --> needs_bank: staff record the place's bank transfer, no bank account yet
   waiting --> ready: staff record it, the bank account is there

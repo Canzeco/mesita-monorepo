@@ -68,18 +68,19 @@ Deno.test("a moved amount is refused with the new one; a deadlock is tried once 
 });
 
 Deno.test("locked credit sits beside the balances, never in them", () => {
-  const row = (n: number, place: string, amount_cents: number, at = "2026-12-16T00:00:00Z", status: PayoutRow["status"] | null = null) => ({
+  const row = (n: number, place: string, amount_cents: number, at = "2026-12-16T00:00:00Z", status: PayoutRow["status"] | null = null, not_recovered_at: string | null = null) => ({
     refund_id: id(n),
     place_id: place,
     amount_cents,
     currency: "mxn",
     ended_at: at,
+    not_recovered_at,
     payout: status ? { status } as PayoutRow : null,
   });
   const locked = lockedByPlace([
     row(91, PLACE, 19000),
     row(92, PLACE, 1000, "2026-12-15T00:00:00Z", "needs_bank"),
-    row(93, id(5), 500),
+    row(93, id(5), 500, undefined, null, "2026-12-17T00:00:00Z"),
     row(94, id(6), 0),
     // Money on its way or paid is not locked any more.
     row(95, id(6), 700, undefined, "sending"),
@@ -91,8 +92,8 @@ Deno.test("locked credit sits beside the balances, never in them", () => {
     "mxn",
   );
   assertEquals(withLocked(balances, locked).map((b) => [b.place_id, b.balance_cents, b.locked]), [
-    [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z", refund_ids: [id(91), id(92)] }],
-    [id(5), 0, { amount_cents: 500, since: "2026-12-16T00:00:00Z", refund_ids: [id(93)] }],
+    [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z", refund_ids: [id(91), id(92)], not_recovered: false }],
+    [id(5), 0, { amount_cents: 500, since: "2026-12-16T00:00:00Z", refund_ids: [id(93)], not_recovered: true }],
   ]);
   assertEquals(unpaidRefundWarning(locked).refund_ids, [id(91), id(92), id(93)]);
   assertEquals(unpaidRefundWarning(locked).refunds, [{ currency: "MXN", amount_cents: 20500 }]);

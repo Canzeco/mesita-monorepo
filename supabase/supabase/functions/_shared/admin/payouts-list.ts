@@ -27,7 +27,7 @@ import { personName, readAllPages } from "./people.ts";
 export type PayoutsPage = "refunds" | "referrals";
 export const PAGE_KIND: Record<PayoutsPage, PayoutKind> = { refunds: "refund", referrals: "referral" };
 
-export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "on_its_way" | "problem" | "paid";
+export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
 export type PayoutListRow = {
   key: string;
@@ -40,7 +40,7 @@ export type PayoutListRow = {
   currency: string;
   /** Already taken off `amount_cents` (a referral's ready row), or what keeps it on hold. */
   owed_back_cents: number;
-  /** The section's date: the day the money clears, was sent or was paid. */
+  /** The section's date: the day the money clears, was sent, was paid or was given up. */
   at: string | null;
   /** Why it stands there: Stripe's failure code, or one of not_confirmed ·
    *  check_stripe · no_account · account_closed · place_owes · bank_changed ·
@@ -118,6 +118,8 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
         return [{ ...row, why: at.reason ?? (who.closed ? "account_closed" : null) }];
       case "clearing":
         return [{ ...row, at: f.available_on }];
+      case "not_recovered":
+        return [{ ...row, at: f.not_recovered_at }];
       case "on_its_way":
         return [{ ...row, at: f.payout?.created_at ?? null }];
       case "paid":
@@ -301,7 +303,7 @@ async function readReferrerRows(admin: SupabaseClient, livemode: boolean, waitDa
   return referralRows(rows, await readReferralRows(admin, rows, livemode), waitDays, nowMs);
 }
 
-const SECTIONS: PayoutSection[] = ["ready", "needs_bank", "clearing", "on_hold", "waiting", "on_its_way", "problem", "paid"];
+const SECTIONS: PayoutSection[] = ["ready", "needs_bank", "clearing", "on_hold", "waiting", "not_recovered", "on_its_way", "problem", "paid"];
 /** How many paid rows the page carries; `paid_count` is all of them. */
 const PAID_SHOWN = 100;
 

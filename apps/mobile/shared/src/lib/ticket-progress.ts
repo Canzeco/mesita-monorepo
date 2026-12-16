@@ -54,6 +54,8 @@ const STOPS: { [T in TicketType]: Record<TicketStatusKey<T>, Stop> } = {
   // and a payout staff look at stand there, in their own colour.
   refund: {
     waiting: { at: 0 },
+    // MESITA-7180: the road stops there.
+    not_recovered: { at: 1, ends: true },
     clearing: { at: 1 },
     needs_bank: { at: 1 },
     ready: { at: 1 },

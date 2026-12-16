@@ -3,6 +3,8 @@
 // 20270203500000), each once:
 //
 //   refund_funded    the restaurant paid Mesita. Once per refund.
+//   refund_not_recovered  Mesita could not recover the money and will not
+//                    pay it (MESITA-7180). Once per refund.
 //   refund_paid      the money was paid to their bank. Once per payout.
 //   refund_returned  it did not reach their bank. Once per payout.
 //   bank_changed     their bank account changed, so a guest who did not do it
@@ -22,6 +24,7 @@ import { isUuid } from "../places/place-id.ts";
 
 const TEXT = {
   refund_funded: "refund.funded",
+  refund_not_recovered: "refund.not_recovered",
   refund_paid: "refund.paid",
   refund_returned: "refund.returned",
   bank_changed: "payee.bank_changed",
@@ -53,9 +56,10 @@ export function refundNoticeEvent(row: Record<string, unknown>): PushEvent | nul
   };
 }
 
-/** Which rows: the refunds an account's payment is for, one payout's (`key`),
+/** Which rows: the refunds an account's payment is for, or the ones staff
+ *  said are lost (`notRecoveredAccountId`), one payout's (`key`),
  *  or a guest's changed bank account. */
-export type RefundNoticesOf = { commerceAccountId: string } | { debtPaymentId: string } | { key: string } | { bankOf: string };
+export type RefundNoticesOf = { commerceAccountId: string } | { notRecoveredAccountId: string } | { debtPaymentId: string } | { key: string } | { bankOf: string };
 
 /** Pushes the rows just written. Never throws: the row is already there, and
  *  a push that fails is offered again when a device registers. */
@@ -72,6 +76,8 @@ export async function sendRefundNotices(admin: SupabaseClient, of: RefundNotices
       ? recent.eq("kind", "bank_changed").eq("consumer_id", of.bankOf)
       : "key" in of
       ? recent.in("kind", ["refund_paid", "refund_returned"]).eq("payload->>key", of.key)
+      : "notRecoveredAccountId" in of
+      ? recent.eq("kind", "refund_not_recovered").eq("payload->>commerce_account_id", of.notRecoveredAccountId)
       : recent.eq("kind", "refund_funded").eq("payload->>commerce_account_id", of.commerceAccountId));
     if (error) throw new Error(error.message);
     for (const row of Array.isArray(data) ? data : []) {

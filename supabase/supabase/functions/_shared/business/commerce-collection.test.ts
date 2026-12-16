@@ -88,6 +88,22 @@ Deno.test("sending names the agency, the note and who; a refusal writes no event
   }
 });
 
+Deno.test("only money staff could not recover tells its guests, and a refusal tells nobody", async () => {
+  const run = async (action: string, answer: Record<string, unknown>) => {
+    const reads: string[] = [];
+    const admin = fakeAdmin({
+      table: (op) => (reads.push(op.table), { data: [] }),
+      rpc: (name) => ({ data: name === "commerce_collection_move" ? answer : { ok: true, status: "in_collection", events: [], notices: [] } }),
+    });
+    const res = await handleCollection(admin.client, STAFF, { place_id: PLACE, commerce_account_id: ACCOUNT, action, note: "Why" }, () => Promise.resolve());
+    await new Promise((done) => setTimeout(done, 0));
+    return [res.status, reads];
+  };
+  assertEquals(await run("not_recovered", { ok: true }), [200, ["consumer_notifications"]]);
+  assertEquals(await run("take_back", { ok: true }), [200, []]);
+  assertEquals(await run("not_recovered", { ok: false, code: "payment_in_review" }), [409, []]);
+});
+
 Deno.test("no case file without the database's line of it", async () => {
   const at = { place_id: PLACE, commerce_account_id: ACCOUNT };
   const off = staff({ commerce_case_file: { ok: false, code: "not_available" } });

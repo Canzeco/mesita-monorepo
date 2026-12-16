@@ -21,6 +21,7 @@ Then every other row, in the section where it stands. An empty section is not sh
 | Clearing | Stripe has not released the money yet, with the day when there is one. A bank account that just changed waits here too, when a wait is set |
 | On hold (Referrals) | A purchase is in dispute, the person owes back more than they earned, the amount is under the least Mesita sends, or an earlier payment was never confirmed |
 | Waiting for the restaurant (Refunds) | The restaurant has not paid Mesita what it owes |
+| Not recovered (Refunds) | Staff said the restaurant's debt [could not be recovered](../credit-lines/collection.md#when-the-money-cannot-be-recovered), with the day. Mesita does not pay it, so there is no button |
 | On its way | Stripe has it |
 | Paid | The last 100, newest first |
 

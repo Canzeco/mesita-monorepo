@@ -1,9 +1,10 @@
 "use client";
 
 // Credit lines › All places, an ended Commerce account nobody paid
-// (MESITA-7130): send it to an agency or a law firm, take it back, write down
-// the notices given by hand, download the case file, and read who did what.
-// Mesita sends nothing from here and moves nothing by itself.
+// (MESITA-7130): send it to an agency or a law firm, take it back, say it
+// could not be recovered (MESITA-7180), write down the notices given by hand,
+// download the case file, and read who did what. Nothing moves by itself, and
+// only Could not be recovered tells anyone: the guests whose money it was.
 
 import { useEffect, useState } from "react";
 import { Button, ConfirmDialog, Notice, SelectField, Spinner, TextAreaField, TextField } from "@/components/admin-ui";
@@ -17,13 +18,16 @@ const WHO = { owner: "the owner", guarantor: "the guarantor" } as const;
 export function eventLine(e: CollectionState["events"][number]): string {
   const by = e.by_email ? ` by ${e.by_email}` : "";
   if (e.kind === "sent") return `Sent to ${e.agency}${by}`;
+  if (e.kind === "not_recovered") return `Could not be recovered${e.by_email ? `, said ${e.by_email}` : ""}`;
   return `${e.kind === "taken_back" ? "Taken back" : "Case file downloaded"}${by}`;
 }
 export function noticeLine(n: CollectionState["notices"][number]): string {
   return `Told ${WHO[n.sent_to]} ${HOW[n.how]}${n.by_email ? `, by ${n.by_email}` : ""}`;
 }
 
-type Asking = "send" | "take_back" | "notice";
+type Asking = "send" | "take_back" | "not_recovered" | "notice";
+
+const DONE = { send: "is in collection", take_back: "is out of collection, its payment due", not_recovered: "could not be recovered. Its guests are told" } as const;
 
 export function CollectionPanel({
   placeId,
@@ -85,7 +89,7 @@ export function CollectionPanel({
             if (!r.ok) return r.error;
             setState({ collection: r.collection });
             setAsking(null);
-            if (change.action !== "notice") await onChanged(`${placeName}'s account is ${change.action === "send" ? "in collection" : "out of collection, its payment due"}.`);
+            if (change.action !== "notice") await onChanged(`${placeName}'s account ${DONE[change.action]}.`);
             return null;
           }}
         />
@@ -112,6 +116,7 @@ export function CollectionView({
       <div className="flex flex-wrap gap-2">
         {c.status === "payment_due" ? <Button tone="secondary" size="sm" onClick={() => onAsk("send")}>Send to collection</Button> : null}
         {c.status === "in_collection" ? <Button tone="secondary" size="sm" onClick={() => onAsk("take_back")}>Take back from collection</Button> : null}
+        {c.status === "in_collection" && !c.not_recovered_at ? <Button tone="danger-ghost" size="sm" onClick={() => onAsk("not_recovered")}>Could not be recovered</Button> : null}
         <Button tone="secondary" size="sm" onClick={() => onAsk("notice")}>Add a notice</Button>
       </div>
       <div>
@@ -163,6 +168,11 @@ const ASK: Record<Asking, { title: (place: string) => string; body: string; conf
     confirm: "Send to collection",
   },
   take_back: { title: (p) => `Take ${p}'s debt back from collection?`, body: "Its payment is due again. Tell the agency yourself.", confirm: "Take it back" },
+  not_recovered: {
+    title: (p) => `Say ${p}'s debt could not be recovered?`,
+    body: "Each guest it was owed to is told now that Mesita couldn't recover their money and can't pay it. Mesita does not cover it. The restaurant still owes the debt and can still pay it; then the guests are paid.",
+    confirm: "Tell the guests",
+  },
   notice: { title: (p) => `Add a notice about ${p}'s debt`, body: "Write down one you already gave. Mesita sends nothing from here.", confirm: "Add it" },
 };
 
@@ -200,7 +210,7 @@ export function CollectionDialog({
         await onSave(
           action === "send"
             ? { action, agency: agency.trim(), note: note.trim() }
-            : action === "take_back"
+            : action === "take_back" || action === "not_recovered"
               ? { action, note: note.trim() }
               : { action, sent_to: sentTo, how, sent_on: sentOn, note: note.trim() },
         ),

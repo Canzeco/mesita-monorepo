@@ -70,6 +70,7 @@ function world(opts: { status?: string; flag?: boolean; amount?: number; guest?:
     currency: "mxn",
     ended_at: PAST,
     account_status: account.status,
+    not_recovered_at: null,
     place_paid_at: null,
     available_on: null,
     payee: payees[0] ?? null,
@@ -246,6 +247,7 @@ Deno.test("the state, and what the guest reads: no date while waiting, nothing o
     currency: "mxn",
     ended_at: PAST,
     account_status: "payment_due",
+    not_recovered_at: null,
     place_paid_at: "2026-12-10T00:00:00Z",
     available_on: "2026-12-20T00:00:00Z",
     payee: null,
@@ -261,6 +263,19 @@ Deno.test("the state, and what the guest reads: no date while waiting, nothing o
   assertEquals(refundTickets([{ ...base, account_status: "clearing" }], true)[0].available_on, "2026-12-20T00:00:00Z");
   // No bank account is asked for while nobody can add one.
   assertEquals([true, false].map((open) => refundTickets([{ ...base, account_status: "settled" }], open)[0].ticket_status), ["needs_bank", "ready"]);
+});
+
+Deno.test("what could not be recovered says so, asks for nothing, and a payment that comes later wins", () => {
+  const lost: RefundFacts = {
+    refund_id: REFUND, consumer_id: ANA, commerce_account_id: PLACE, place_id: PLACE, amount_cents: 22_000, currency: "mxn", ended_at: PAST,
+    account_status: "in_collection", not_recovered_at: "2026-12-16T00:00:00Z", place_paid_at: "2026-12-10T00:00:00Z", available_on: "2026-12-20T00:00:00Z",
+    payee: null, payout: null,
+  };
+  const [t] = refundTickets([lost], true);
+  assertEquals([t.ticket_status, t.not_recovered_at, t.place_paid_at, t.available_on, t.bounced], ["not_recovered", "2026-12-16T00:00:00Z", null, null, false]);
+  assertEquals(refundState({ ...lost, account_status: "clearing", not_recovered_at: null })?.state, "clearing");
+  // Money that already left is not lost, whatever staff say later.
+  assertEquals(refundState({ ...lost, payout: { status: "posted", stripe_payout_id: "po_1", created_at: PAST } as PayoutRow })?.state, "paid");
 });
 
 Deno.test("a push opens the refund and says no amount", () => {

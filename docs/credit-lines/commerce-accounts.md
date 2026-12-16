@@ -19,7 +19,7 @@ Cash bills, reservations and everything else that moves no credit store no Comme
 
 `commerce_accounts` has one row per account: the place, its `number` (1, 2, 3 and so on), its `status`, when it opened and who opened it. A terminated account also keeps who ended it (`terminated_by`, `terminated_role`, `owner` or `staff`), when, why, the Stripe mode, the amount owed fixed at that moment (`owed_cents`, `owed_currency`) and when it was settled. Only Edge Functions read it: row level security is on with no policy.
 
-`status` is one of `open`, `payment_due`, `in_collection`, `clearing` and `settled`. Setting up, Active and Paused are not stored: they are read from Stripe, the signature and the credit lines, which already say so.
+`status` is one of `open`, `payment_due`, `in_collection`, `clearing` and `settled`. Setting up, Active and Paused are not stored: they are read from Stripe, the signature and the credit lines, which already say so. `not_recovered_at` marks an account in collection whose money staff [could not recover](collection.md#when-the-money-cannot-be-recovered); the database clears it on any move out.
 
 The database holds these rules, whoever writes:
 

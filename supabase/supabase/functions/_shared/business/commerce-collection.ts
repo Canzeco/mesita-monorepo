@@ -1,11 +1,14 @@
 // An unpaid Commerce account in collection (MESITA-7130): staff send it to an
-// agency or a law firm, take it back, write down the notices they gave by
-// hand, and download its case file. Dark behind the `commerce_terminate` flag,
-// which every function in the database checks too. Nothing here sends a
-// message, moves money or runs by itself.
+// agency or a law firm, take it back, say the money could not be recovered
+// (MESITA-7180), write down the notices they gave by hand, and download its
+// case file. Dark behind the `commerce_terminate` flag, which every function
+// in the database checks too. Nothing here moves money or runs by itself, and
+// only not_recovered tells anyone: the guests whose Refund it was.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import { runInBackground } from "../core/background.ts";
+import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { isUuid } from "../places/place-id.ts";
 import { CASE_FILE_LANGS, caseFile, type CaseFileLang } from "./case-file.ts";
 import { TERMINATE_OFF } from "./commerce-terminate.ts";
@@ -20,6 +23,8 @@ const REFUSALS: Record<string, [number, string]> = {
   not_ended: [409, "This Commerce account is open"],
   not_payment_due: [409, "Only an account with its payment due goes to collection. Reload the page"],
   not_in_collection: [409, "This account is not in collection. Reload the page"],
+  already_not_recovered: [409, "Staff already said this debt could not be recovered. Reload the page"],
+  payment_in_review: [409, "A payment of this debt is under review. Decide about it first"],
   no_guarantor: [409, "Nobody signed as this account's guarantor"],
 };
 
@@ -51,9 +56,10 @@ export async function handleCollection(
   if (!isUuid(placeId) || !isUuid(accountId) || typeof action !== "string") return refuse("bad_request");
   const at = { p_place_id: placeId, p_commerce_account_id: accountId };
   const [note, agency] = [text(input.note), text(input.agency)];
-  if (action === "send" || action === "take_back") {
+  if (action === "send" || action === "take_back" || action === "not_recovered") {
     const done = await call(admin, "commerce_collection_move", { ...at, p_action: action, p_agency: agency, p_note: note, p_by: by });
     if (done.ok !== true) return refuse(String(done.code));
+    if (action === "not_recovered") runInBackground(sendRefundNotices(admin, { notRecoveredAccountId: accountId }));
   } else if (action === "notice") {
     const sentOn = text(input.sent_on);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(sentOn) || Number.isNaN(Date.parse(sentOn))) return refuse("bad_date");

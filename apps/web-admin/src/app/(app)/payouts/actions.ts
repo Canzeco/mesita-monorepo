@@ -7,7 +7,7 @@
 import { efInvoke } from "@/lib/supabase-ef";
 
 export type PayoutsPage = "refunds" | "referrals";
-export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "on_its_way" | "problem" | "paid";
+export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
 export type PayoutItem = {
   key: string;
