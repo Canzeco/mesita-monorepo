@@ -6,7 +6,7 @@ import type { RewardsSection } from "./rewards-section";
 
 export type { RewardsSection };
 
-export type PlaceMenuItem = PlaceDetail["products"]["menu"][number];
+type PlaceMenuItem = PlaceDetail["products"]["menu"][number];
 
 /** One line of the Offers page's basket (MESITA-3841): a voucher and how many. */
 export type VoucherBasketItem = {

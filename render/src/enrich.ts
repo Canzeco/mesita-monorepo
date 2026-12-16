@@ -83,7 +83,7 @@ export type EnrichJob = {
 };
 
 /** A finished place, ready for the one write. */
-export type BuiltEnrichment = {
+type BuiltEnrichment = {
   closed?: false;
   patch: Record<string, unknown>;
   mirrorPhotos: boolean;
@@ -100,7 +100,7 @@ export type BuiltEnrichment = {
 type StepRun = { step: string; ms: number; produced: string };
 
 /** A listing Google calls permanently closed. The run stops at Details. */
-export type ClosedListing = { closed: true };
+type ClosedListing = { closed: true };
 
 /** Liveness, step 1's subprocess: read off the same Place Details response. */
 export function isPermanentlyClosed(details: { businessStatus?: string }): boolean {

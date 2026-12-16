@@ -47,7 +47,7 @@ const CORE_TABS = [
   { key: "products", label: "Menu" },
 ] as const satisfies ReadonlyArray<PlaceTabDef>;
 
-export function placeTabs(): readonly PlaceTabDef[] {
+function placeTabs(): readonly PlaceTabDef[] {
   return CORE_TABS;
 }
 
