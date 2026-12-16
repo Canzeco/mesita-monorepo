@@ -3,7 +3,7 @@ title: "Place: the whole life"
 ---
 flowchart TD
   accTitle: Place: the whole life
-  accDescr: How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, and how it is disabled, closed, refunded and deleted.
+  accDescr: How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed, refunded and deleted.
 
   G["On Google only"] -->|"Admin, a guest, an owner or a web visitor adds it"| B["Building: hidden"]
   B -->|"the first build ends, about 2 minutes"| L["Live: guests see it"]
@@ -11,6 +11,8 @@ flowchart TD
   O -->|"connects Stripe"| S["Can charge cards"]
   S -->|"signs the Credit Account"| C["Credit Account signed"]
   C -->|"asks for a credit line, Mesita approves, the owner accepts"| V["Sells vouchers"]
+  V -.->|"the place changes owner"| N["New owner: card sales paused"]
+  N -->|"keeps or connects Stripe, and signs"| V
   L -.->|"Google says it closed, or a person hides it"| D["Disabled: hidden"]
   D -->|"a person enables it"| L
   L -.->|"Mesita closes it"| X["Closed: hidden, sells nothing"]
