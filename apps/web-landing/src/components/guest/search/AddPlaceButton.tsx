@@ -1,16 +1,15 @@
 "use client";
 
 import { Zap } from "lucide-react";
+import Link from "next/link";
 
-import { openAddPlace } from "../add/open-add-place";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 // ADD A PLACE IS THE CAROUSEL'S FIRST CARD (imported from the old guest web's
 // AddPlaceButton.tsx, f89818baa^; MESITA-6438; Pato, MESITA-2886): page 0, so
 // it waits off-screen to the left while the rail rests on place #1. It opens
-// the web's Add a place (MESITA-6500, AddPlaceDialog): the phone app's sign-in
-// and checkout, on the web.
+// the Add page (MESITA-7174).
 //
 // ALWAYS A PLACE CARD'S SIZE (Pato, MESITA-5292): it fills its box; in an
 // empty area SearchRailOverlay sizes the box with a hidden RailCardSkeleton.
@@ -32,9 +31,8 @@ export function AddPlaceButton({
         ? t("guest.search.add.nothing")
         : t("guest.search.add.notYet");
   return (
-    <button
-      type="button"
-      onClick={() => openAddPlace()}
+    <Link
+      href="/add"
       className={cn(
         "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex h-full min-h-0 w-full flex-col items-center justify-center gap-1 rounded-[12px] px-5 py-3 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
       )}
@@ -49,6 +47,6 @@ export function AddPlaceButton({
         <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
         {t("guest.search.add.button")}
       </span>
-    </button>
+    </Link>
   );
 }
