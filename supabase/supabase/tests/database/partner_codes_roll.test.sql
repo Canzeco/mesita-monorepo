@@ -14,11 +14,13 @@ create function pg_temp.partner(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000b' || lpad(p_n::text, 3, '0') || '5784')::uuid; $$;
 create function pg_temp.expires(p_code text) returns timestamptz language sql as $$
   select expires_at from public.partner_codes where code = p_code; $$;
-create function pg_temp.paid(p_n integer, p_code text, p_status text, p_at timestamptz) returns void language sql as $$
+-- A purchase with the code: its commission kept, taken back whole, or held
+-- by a dispute.
+create function pg_temp.paid(p_n integer, p_code text, p_what text, p_at timestamptz) returns void language sql as $$
   insert into public.partner_commissions
-    (partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, stripe_transfer_id, created_at)
-  values (pg_temp.partner(p_n), p_code, 'premier', gen_random_uuid(), 9000, 2700, 'usd', p_status,
-          case when p_status = 'transferred' then 'tr_' || replace(gen_random_uuid()::text, '-', '') end, p_at); $$;
+    (partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, taken_back_cents, disputed_at, created_at)
+  values (pg_temp.partner(p_n), p_code, 'premier', gen_random_uuid(), 9000, 2700, 'usd',
+          case when p_what = 'taken_back' then 2700 else 0 end, case when p_what = 'disputed' then now() end, p_at); $$;
 
 insert into auth.users (id) select pg_temp.guest(g) from generate_series(1, 9) g;
 insert into public.consumers (id) select pg_temp.guest(g) from generate_series(1, 9) g on conflict do nothing;
@@ -27,54 +29,54 @@ insert into public.partners (id, consumer_id) select pg_temp.partner(g), pg_temp
 -- The moment every expired code below expired: one hour ago.
 create temp table t_at as select date_trunc('second', now()) - interval '1 hour' as expired_at;
 
--- 1 EARNED: one pending purchase two months ago.
+-- 1 EARNED: one purchase two months ago.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'EARNED5784', pg_temp.partner(1), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(1, 'EARNED5784', 'pending', expired_at - interval '2 months') from t_at;
+select pg_temp.paid(1, 'EARNED5784', 'kept', expired_at - interval '2 months') from t_at;
 
--- 2 TRANSFERRED: one transferred purchase on its first day.
+-- 2 FIRST DAY: one purchase on its first day.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'TRANSF5784', pg_temp.partner(2), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(2, 'TRANSF5784', 'transferred', expired_at - interval '12 months') from t_at;
+select pg_temp.paid(2, 'TRANSF5784', 'kept', expired_at - interval '12 months') from t_at;
 
 -- 3 NOPAY: no purchase at all.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'NOPAY5784', pg_temp.partner(3), expired_at - interval '12 months', expired_at from t_at;
 
--- 4 UNPAID: only void, reversed and owed_back purchases.
+-- 4 UNPAID: only purchases whose commission was taken back whole or is disputed.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'UNPAID5784', pg_temp.partner(4), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(4, 'UNPAID5784', s, expired_at - interval '1 month') from t_at, unnest(array['void', 'reversed', 'owed_back']) s;
+select pg_temp.paid(4, 'UNPAID5784', s, expired_at - interval '1 month') from t_at, unnest(array['taken_back', 'disputed']) s;
 
--- 5 OFF: deactivated two hours before its date, with a pending purchase.
+-- 5 OFF: deactivated two hours before its date, with a purchase.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'OFF5784', pg_temp.partner(5), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(5, 'OFF5784', 'pending', expired_at - interval '1 month') from t_at;
+select pg_temp.paid(5, 'OFF5784', 'kept', expired_at - interval '1 month') from t_at;
 update public.partner_codes set deactivated_at = (select expired_at from t_at) - interval '1 hour', deactivated_by = 'partner'
  where code = 'OFF5784';
 
--- 6 LEFT: its partner left the program; a pending purchase.
+-- 6 LEFT: its partner left the program; a purchase.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'LEFT5784', pg_temp.partner(6), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(6, 'LEFT5784', 'pending', expired_at - interval '1 month') from t_at;
+select pg_temp.paid(6, 'LEFT5784', 'kept', expired_at - interval '1 month') from t_at;
 update public.partners set deactivated_at = now() where id = pg_temp.partner(6);
 
 -- 7 OLDWINDOW: renewed once; its only purchase is from the year before.
 insert into public.partner_codes (code, partner_id, created_at, expires_at, renewed_at)
   select 'OLDWIN5784', pg_temp.partner(7), expired_at - interval '24 months', expired_at, expired_at - interval '12 months' from t_at;
-select pg_temp.paid(7, 'OLDWIN5784', 'pending', expired_at - interval '13 months') from t_at;
+select pg_temp.paid(7, 'OLDWIN5784', 'kept', expired_at - interval '13 months') from t_at;
 
 -- 8 MOVEDON: earned, but its partner already made a new code after it ended.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'OLDCODE5784', pg_temp.partner(8), expired_at - interval '12 months', expired_at from t_at;
-select pg_temp.paid(8, 'OLDCODE5784', 'pending', expired_at - interval '1 month') from t_at;
+select pg_temp.paid(8, 'OLDCODE5784', 'kept', expired_at - interval '1 month') from t_at;
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'NEWCODE5784', pg_temp.partner(8), expired_at + interval '30 minutes', expired_at + interval '12 months' from t_at;
 
 -- 9 LIVE: not at its date yet, with a purchase.
 insert into public.partner_codes (code, partner_id, created_at, expires_at)
   select 'LIVE5784', pg_temp.partner(9), now() - interval '1 month', now() + interval '11 months' from t_at;
-select pg_temp.paid(9, 'LIVE5784', 'pending', now() - interval '1 day') from t_at;
+select pg_temp.paid(9, 'LIVE5784', 'kept', now() - interval '1 day') from t_at;
 
 -- ━━━ Access (auth) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -104,16 +106,16 @@ select ok((select (r->>'renewed')::int >= 2 from t_first), 'the run answers how 
 select ok((select (r->>'let_expire')::int >= 5 from t_first), 'the run answers how many it let expire');
 
 select is(pg_temp.expires('EARNED5784'), (select expired_at + interval '12 months' from t_at),
-  'money: a code with one pending purchase in its 12 months gets expires_at exactly 12 months after the old one');
+  'money: a code with one purchase in its 12 months gets expires_at exactly 12 months after the old one');
 select ok((select renewed_at is not null and renewed_at > (select expired_at from t_at) from public.partner_codes where code = 'EARNED5784'),
   'the renewal stamps renewed_at');
 select is(pg_temp.expires('TRANSF5784'), (select expired_at + interval '12 months' from t_at),
-  'a code whose purchase was already transferred renews, a purchase on its first day counts');
+  'a purchase on the code''s first day counts');
 
 select is(pg_temp.expires('NOPAY5784'), (select expired_at from t_at), 'a code with no purchase stays expired');
 select is((select renewed_at from public.partner_codes where code = 'NOPAY5784'), null::timestamptz, 'and is not stamped');
 select is(pg_temp.expires('UNPAID5784'), (select expired_at from t_at),
-  'money: a code with only void, reversed and owed_back purchases stays expired');
+  'money: a code whose commissions were all taken back or are disputed stays expired');
 select is(pg_temp.expires('OFF5784'), (select expired_at from t_at), 'a deactivated code is not renewed');
 select is(pg_temp.expires('LEFT5784'), (select expired_at from t_at), 'the code of a partner who left is not renewed');
 select is(pg_temp.expires('OLDWIN5784'), (select expired_at from t_at),
@@ -131,7 +133,7 @@ select lives_ok(
 );
 select lives_ok(
   $$ insert into public.partner_codes (code, partner_id, expires_at) values ('UNPAIDNEW5784', pg_temp.partner(4), now() + interval '12 months') $$,
-  'so can the partner whose purchases were all void or reversed'
+  'so can the partner whose commissions were all taken back or disputed'
 );
 select throws_ok(
   $$ insert into public.partner_codes (code, partner_id, expires_at) values ('EARNEDNEW5784', pg_temp.partner(1), now() + interval '12 months') $$,

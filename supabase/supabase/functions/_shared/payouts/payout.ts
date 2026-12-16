@@ -61,7 +61,7 @@ export type PayoutRow = {
   returned_at: string | null;
 };
 
-const PAYOUT_COLUMNS =
+export const PAYOUT_COLUMNS =
   "id, request_id, payee_id, livemode, kind, pays, amount_cents, currency, financial_account, stripe_payout_method_id, stripe_payout_id, status, failure_code, failure_detail, pressed_by, version, created_at, posted_at, returned_at";
 
 /** The currency both financial accounts pay from. */

@@ -1,12 +1,11 @@
-// The partner's commission, its rules (MESITA-7034, split from commission.ts):
-// the numbers, the row and purchase shapes, where a purchase stands, the
-// take-back arithmetic and the one log line. Pure, no reads or writes; the
-// money moves are commission.ts's, the Stripe reads commission-stripe.ts's,
-// the cron's sweep commission-sweep.ts's.
+// The referral commission, its rules (MESITA-7034, MESITA-7132): the numbers,
+// the row and purchase shapes, when a purchase is final, what a refund or a
+// dispute takes back and the one log line. Pure, no reads or writes: the
+// row's writes are commission.ts's, the Stripe reads commission-stripe.ts's,
+// what a person is owed commission-ledger.ts's.
 
-import { StripeError } from "../integrations/stripe/stripe.ts";
 import { PARTNER_COMMISSION_PERCENT } from "./code.ts";
-import type { PartnerCommissionStatus, PartnerPurchaseKind } from "./admin.ts";
+import type { PartnerPurchaseKind } from "./admin.ts";
 
 // ── The numbers ────────────────────────────────────────────────────────────
 
@@ -17,22 +16,10 @@ export function commissionCents(paidCents: number): number {
   return Math.floor((paidCents * PARTNER_COMMISSION_PERCENT + 50) / 100);
 }
 
-/** A commission's transfer_group: one transfer per commission row, found by
- *  it before any new transfer is asked for. */
-export const transferKey = (commissionId: string) => `partner-commission-${commissionId}`;
-
-/** The Stripe idempotency key of a commission's transfer request
- *  (MESITA-5935): the row, the destination account and the amount. A
- *  partner whose Stripe account changed, or a commission restated before its
- *  transfer, asks under a new key, so Stripe never answers idempotency_error
- *  for the old parameters' 24 hours. Two transfers for one row are still
- *  impossible: the transfer is made under the row's lease, after the
- *  transfer_group lookup finds any transfer already made. */
-export const transferIdempotencyKey = (commissionId: string, destination: string, cents: number) =>
-  `partner-commission-${commissionId}-${destination}-${cents}`;
-
 // ── The rows ───────────────────────────────────────────────────────────────
 
+/** One commission: the facts only. Where it stands is worked out from them
+ *  (partner_commission_standing in SQL, read by commission-ledger.ts). */
 export type CommissionRow = {
   id: string;
   partner_id: string;
@@ -40,30 +27,26 @@ export type CommissionRow = {
   purchase_kind: PartnerPurchaseKind;
   purchase_id: string;
   amount_paid_cents: number;
+  /** What was earned. Never changes after the row is written. */
   commission_cents: number;
   currency: string;
   livemode: boolean;
   stripe_charge_id: string | null;
-  stripe_transfer_id: string | null;
-  status: PartnerCommissionStatus;
   created_at: string;
-  /** MESITA-5786: what a refund or a dispute took back of this commission,
-   *  and how (reversed on Stripe, or owed and recovered from later ones). */
+  /** What a refund or a lost dispute took back of it. Only goes up. */
   taken_back_cents: number;
-  reversed_cents: number;
-  owed_back_cents: number;
-  recovered_cents: number;
-  /** The debt taken out of this commission before its transfer; null until
-   *  its transfer is first tried. */
-  netted_cents: number | null;
-  working_until: string | null;
-  /** When the take-back first settled in full (reversed or owed back);
-   *  written once (MESITA-5935). */
-  reversed_at?: string | null;
+  /** When the purchase became final. Null: not yet. */
+  final_at: string | null;
+  /** When Stripe makes the buyer's money available. Null: not read yet. */
+  available_on: string | null;
+  /** When the dispute now open on the charge began. Null: none is open. */
+  disputed_at: string | null;
+  /** The last payout that included it. */
+  payout_id: string | null;
 };
 
 export const COMMISSION_COLUMNS =
-  "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, stripe_transfer_id, status, created_at, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents, netted_cents, working_until, reversed_at";
+  "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, created_at, taken_back_cents, final_at, available_on, disputed_at, payout_id";
 
 /** A purchase as the commission reads it: the same shape for both tables. */
 export type CommissionPurchase = {
@@ -124,71 +107,25 @@ export function fromPlaceCreate(p: {
 }
 
 /** Where a purchase stands for its commission. Pure.
- *    due   the purchase is final: the transfer is made
- *    wait  paid, the thing bought not given yet: record, do not transfer
- *    void  refunded, refused, disputed or never paid: nothing is due
+ *    due   the purchase is final
+ *    wait  paid, the thing bought not given yet
+ *    void  refunded, refused or never paid: the commission goes back whole
  *  A created place whose plan is still starting (pending) or being refunded
- *  (refund_pending) waits: the plan's part may yet go back to the payer. */
+ *  (refund_pending) waits: the plan's part may yet go back to the payer. A
+ *  disputed purchase is final: it keeps that word even when Mesita wins, so
+ *  what Stripe says of the dispute decides the rest (disputeFacts). */
 export type PurchaseStage = "due" | "wait" | "void";
 export function purchaseStage(kind: PartnerPurchaseKind, status: string, planStatus: string | null = null): PurchaseStage {
+  if (status === "disputed") return "due";
   if (kind === "premier") {
     if (status === "granted") return "due";
     if (status === "open" || status === "paid") return "wait";
-    return "void"; // expired, refunded, refund_needed, disputed
+    return "void"; // expired, refunded, refund_needed
   }
-  if (status === "created") {
-    if (planStatus === "pending" || planStatus === "refund_pending") return "wait";
-    if (planStatus === "disputed") return "void";
-    return "due"; // none, granted, refunded (the kept part)
-  }
+  if (status === "created") return planStatus === "pending" || planStatus === "refund_pending" ? "wait" : "due";
   if (status === "open" || status === "paid" || status === "creating") return "wait";
-  return "void"; // expired, refund_pending, refunded, disputed
+  return "void"; // expired, refund_pending, refunded
 }
-
-/** One structured log line per event: `[partner-commission] <event> {json}`. */
-export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
-  console[level](`[partner-commission] ${event}`, JSON.stringify(fields));
-}
-
-/** The take-back split of a commission restated to `commissionCents`
- *  (MESITA-5950): taken_back_cents never above the new commission, and
- *  reversed, owed back and recovered never above what is left under it, so
- *  the write keeps partner_commissions_clawback_chk. Pure. */
-export function clampTakeBack(
-  row: Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
-  commissionCents: number,
-): Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents"> {
-  const taken = Math.max(0, Math.min(row.taken_back_cents ?? 0, commissionCents));
-  const reversed = Math.max(0, Math.min(row.reversed_cents ?? 0, taken));
-  const owed = Math.max(0, Math.min(row.owed_back_cents ?? 0, taken - reversed));
-  const recovered = Math.max(0, Math.min(row.recovered_cents ?? 0, owed));
-  return { taken_back_cents: taken, reversed_cents: reversed, owed_back_cents: owed, recovered_cents: recovered };
-}
-
-export type PartnerAccount = {
-  id: string;
-  stripe_account_id: string | null;
-  stripe_livemode: boolean;
-  payouts_ready: boolean;
-  deactivated_at: string | null;
-};
-
-/** Why a partner cannot receive this commission now, or null when it can. Pure. */
-export function partnerNotReady(partner: PartnerAccount | null, livemode: boolean): string | null {
-  if (!partner) return "no_partner";
-  if (partner.deactivated_at) return "partner_deactivated";
-  if (!partner.stripe_account_id || partner.stripe_livemode !== livemode) return "no_account";
-  if (!partner.payouts_ready) return "payouts_not_ready";
-  return null;
-}
-
-/** What the commission's transfer moves: the commission less the debt taken
- *  out of it, never negative. Pure. */
-export function transferCents(row: Pick<CommissionRow, "commission_cents" | "netted_cents">): number {
-  return Math.max(0, row.commission_cents - (row.netted_cents ?? 0));
-}
-
-export type TakeBackWhy = "refund" | "dispute";
 
 /** What a refund takes back of a commission: 50% of the refunded part of
  *  what the commission was counted on, half up, never more than the
@@ -201,35 +138,19 @@ export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents"
   return Math.min(row.commission_cents, commissionCents(refunded));
 }
 
-/** The status a commission's numbers give (partner_commission_status_after
- *  in SQL, the same rule). Pure. */
-export function statusAfter(
-  row: Pick<CommissionRow, "status" | "commission_cents" | "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
-): PartnerCommissionStatus {
-  if (row.status !== "transferred" && row.status !== "owed_back" && row.status !== "reversed") return row.status;
-  // Not settled yet (a Stripe failure the cron retries): it keeps its status.
-  if (row.reversed_cents + row.owed_back_cents < row.taken_back_cents) return row.status;
-  if (row.taken_back_cents < row.commission_cents || row.commission_cents === 0) return "transferred";
-  return row.owed_back_cents > row.recovered_cents ? "owed_back" : "reversed";
+/** Every dispute on a charge → what it means for the commission: one open
+ *  holds it, one lost takes it back whole, one won or closed without a loss
+ *  changes nothing. A status Mesita does not know reads open. Pure. */
+export type DisputeFacts = { state: "none" | "open" | "lost"; since: string | null };
+export function disputeFacts(disputes: Array<Record<string, unknown>>): DisputeFacts {
+  if (disputes.some((d) => d.status === "lost")) return { state: "lost", since: null };
+  const open = disputes.filter((d) => !["won", "warning_closed", "prevented", "charge_refunded"].includes(String(d.status)));
+  if (open.length === 0) return { state: "none", since: null };
+  const first = Math.min(...open.map((d) => Number(d.created)));
+  return { state: "open", since: new Date(Number.isFinite(first) ? first * 1000 : Date.now()).toISOString() };
 }
 
-/** The Stripe idempotency key of the reversal that brings a commission's
- *  taken-back total to `takenBackCents`: the same event twice asks once. */
-export const reverseKey = (commissionId: string, takenBackCents: number) => `partner-commission-reverse-${commissionId}-${takenBackCents}`;
-
-/** The Stripe error codes that say the partner's balance does not cover a
- *  transfer reversal (MESITA-5950): `balance_insufficient`, Stripe's error
- *  code for a transfer or payout the account's available balance cannot
- *  cover, and `insufficient_funds`, the same refusal in its other shape. */
-export const BALANCE_REFUSAL_CODES: ReadonlySet<string> = new Set(["balance_insufficient", "insufficient_funds"]);
-
-/** Stripe's refusal of a transfer reversal for the partner's balance, and
- *  nothing else (MESITA-5950). What is refused is owed back and comes off
- *  the partner's next commissions, Pato's rule (Genesis I3, point 20). Any
- *  other answer (a 400 for a request of ours Stripe will not take, a 5xx, a
- *  429, a network failure) is not the partner's debt: it is logged at error
- *  level (reversal_rejected / reversal_failed), the row keeps its take-back
- *  unsettled, and the sweep retries it every run. */
-export function isBalanceRefusal(err: unknown): boolean {
-  return err instanceof StripeError && BALANCE_REFUSAL_CODES.has(err.code);
+/** One structured log line per event: `[partner-commission] <event> {json}`. */
+export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
+  console[level](`[partner-commission] ${event}`, JSON.stringify(fields));
 }

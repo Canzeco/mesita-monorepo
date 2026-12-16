@@ -64,7 +64,7 @@ These are charged on Mesita's own Stripe account, in US dollars, to a restaurant
 
 ### Flow 5: referral commissions
 
-Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it by a Stripe Connect transfer from Mesita's account to the referrer's own Stripe account (a Mexican bank account, CLABE). Stripe asks a referrer for the RFC once MX$10,000 has been transferred. A refund takes the commission back. Planned, not live: commissions move to Stripe Global Payouts.
+Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it from its own Stripe balance straight to the referrer's Mexican bank account (Stripe Global Payouts); the referrer has no Stripe account. Not open yet: until Stripe approves Mesita, commissions are recorded and kept, and nothing has been paid. What Stripe asks a referrer for before it pays them is not known yet. A refund takes the commission back.
 
 ## The questions
 

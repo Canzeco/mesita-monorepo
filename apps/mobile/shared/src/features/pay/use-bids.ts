@@ -82,7 +82,7 @@ function placeBidRow(b: Bid, now: number): PlaceTicketRow {
     line,
     status: catalogStatus("bid", b.status ?? "expired"),
     at: b.created_at,
-    path: `/me/bid?id=${encodeURIComponent(b.id)}`,
+    path: `/tickets/bid?id=${encodeURIComponent(b.id)}`,
     muted: !won && !live,
   };
 }

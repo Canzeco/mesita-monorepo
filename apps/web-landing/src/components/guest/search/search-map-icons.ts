@@ -11,10 +11,8 @@ import {
   mapPinIcon,
 } from "@/lib/map-defaults";
 import {
-  pinFillColor,
+  pinRadius,
   pinToneColor,
-  pinStrokeColor,
-  pinStrokeWeight,
   type PinTone,
 } from "./search-pins";
 
@@ -47,21 +45,21 @@ function mapsPinIcon(
   };
 }
 
-/** `held` is the tapped pin (purple). Premier is amber (MESITA-5154, MESITA-5156, MESITA-5261). Every disk is the
- *  same size (MESITA-5001, Pato: the amber dot matches black, purple, blue). */
+/** `held` is the tapped pin: the same colour, larger (MESITA-7136). */
 export function placeIcon(tone: PinTone, held: boolean) {
   return mapsPinIcon(
-    pinFillColor(tone, held),
-    pinStrokeColor(held),
-    pinStrokeWeight(held),
+    pinToneColor(tone),
+    MAP_PIN_STROKE_COLOR,
+    undefined,
+    pinRadius(held),
   );
 }
 
-/** The dot (MESITA-3980): the pin's own colour — black, or amber for
- *  Premier (MESITA-3992) — ringed white so it reads on the basemap. */
+/** The dot (MESITA-3980): red for Premier, else black, ringed white so it
+ *  reads on the basemap. A dot carries no offers, so credits do not redden it. */
 export function dotIcon(premier: boolean) {
   const raw = mapDotIcon(
-    pinToneColor(premier ? "premier" : "mesita"),
+    pinToneColor(premier ? "red" : "black"),
     MAP_PIN_STROKE_COLOR,
     MAP_DOT_RADIUS,
   );
@@ -79,24 +77,24 @@ export function dotIcon(premier: boolean) {
 
 /**
  * THE STACK (Pato, MESITA-4014: "purple > blue > black > dots … and
- * remember red"): purple (the selected pin) over the blue you-are-here dot,
- * over red Premier pins, over black pins, over red dots, over black dots.
- * No black circle ever covers the blue or the purple. Every marker is drawn
+ * remember red"): the selected pin over the blue you-are-here dot,
+ * over red pins, over black pins, over red dots, over black dots.
+ * No black circle ever covers the blue or the selected one. Every marker is drawn
  * unoptimized so Maps honours one z order across all of them (an optimized
  * marker sits on its own canvas layer, outside the order).
  */
 export const Z = {
   dot: 1,
-  premierDot: 2,
+  redDot: 2,
   pin: 10,
-  premierPin: 11,
+  redPin: 11,
   you: 100,
   selected: 200,
 } as const;
 
 export function pinZ(tone: PinTone, held: boolean): number {
   if (held) return Z.selected;
-  return tone === "premier" ? Z.premierPin : Z.pin;
+  return tone === "red" ? Z.redPin : Z.pin;
 }
 
 export function userIcon() {

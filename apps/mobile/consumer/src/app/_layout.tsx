@@ -36,6 +36,9 @@ export const unstable_settings = { anchor: "(tabs)" };
 startReporting();
 void SplashScreen.preventAutoHideAsync();
 
+// A PAGE SLIDES IN FROM THE RIGHT (Pato, MESITA-7135: "eso tiene que ser un
+// estándar en toda la app"): the stack's own push, so no page here sets a
+// presentation or an animation. Only a small window over the screen fades.
 // The web's floating window over the dimmed screen.
 const WINDOW = { headerShown: false, presentation: "transparentModal", animation: "fade" } as const;
 
@@ -52,9 +55,12 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   // screen has its own Sign out.
   onboarding: { title: "About you", headerBackVisible: false, gestureEnabled: false },
   place: { headerShown: false },
+  // Pay's pages and Tickets stand above the tabs (MESITA-7135).
+  pay: { headerShown: false },
+  tickets: { headerShown: false },
   // The step wizard draws its own header (back, the place, the step
   // progress) — the web's ReserveStepNav, not a plain title bar.
-  reserve: { headerShown: false, presentation: "modal" },
+  reserve: { headerShown: false },
   reservations: { headerShown: false },
   social: { headerShown: false },
   wallet: { headerShown: false },

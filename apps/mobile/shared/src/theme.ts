@@ -328,11 +328,10 @@ export const colors = {
   testBanner: "#fde68a",
   testBannerInk: "#451a03",
 
-  /** Search map. Black places, amber Premier (MESITA-5156, MESITA-5261), purple selected (red read as Reserve), blue for you (MESITA-5154). */
+  /** Search map, three colours at most (Pato, MESITA-7136): black places, red for one that is Premier or sells credits, blue for you. The selected pin keeps its colour and grows. */
   mapPin: "#111111",
-  mapSelected: "#7c3aed",
+  mapOffer: WEB_COLORS.reserve,
   mapYou: "#007aff",
-  mapPremier: "#FF9F00",
   mapWait: "#cdeec4",
   mapLand: "#f8f8f7",
   mapWater: "#b9dcf5",

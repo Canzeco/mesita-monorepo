@@ -1,0 +1,13 @@
+---
+title: "Referral: the referrer's bank account"
+---
+stateDiagram-v2
+  accTitle: Referral: the referrer's bank account
+  accDescr: The referrer adds a bank account on Stripe's form to be paid. They can change it, never remove it. While bank payouts are closed there is no form.
+
+  [*] --> closed: makes a code
+  closed --> none: bank payouts open
+  none --> ready: adds a bank account Stripe can pay
+  ready --> ready: changes the account
+  ready --> needs_a_check: Stripe can no longer pay it
+  needs_a_check --> ready: fixes or changes the account

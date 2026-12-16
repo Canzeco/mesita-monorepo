@@ -1,13 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useEffect, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { Icon } from "@/components/icon";
-import { Sheet } from "@/components/sheet";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
-import { suggestPlaces, type Suggestion } from "@/features/discovery";
+import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -23,18 +22,13 @@ import { PlacePhoto } from "./photo";
  *  the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
  *  that voucher picked. */
-export function PlacesSheet({
+export function PlacesScreen({
   door,
-  open,
-  at,
-  onClose,
+  onBack,
   onPick,
   onPay,
 }: {
-  open: boolean;
-  /** The guest's place, rounded; null orders by name. */
-  at: { lat: number; lng: number } | null;
-  onClose: () => void;
+  onBack: () => void;
   /** A voucher's button: the place's offers with it picked. */
   onPick: (id: string, voucher: string) => void;
   /** Pay Bill: the QR for this place. */
@@ -43,6 +37,10 @@ export function PlacesSheet({
   door: PayDoor;
 }) {
   const t = useT();
+  const insets = useSafeAreaInsets();
+  const { location } = useActiveLocation();
+  // The guest's place, rounded; null orders by name.
+  const at = location ? { lat: location.lat, lng: location.lng } : null;
   const [query, setQuery] = useState("");
   // The search asks the server a moment after typing stops.
   const [q, setQ] = useState("");
@@ -60,14 +58,13 @@ export function PlacesSheet({
   // Pato: "you are actually loading all the instances and that is wrong"):
   // every place on both pages (MESITA-5243), sellers first on Buy Credits and
   // credit first on Pay Bill, in the server's order. The door's lane sets the
-  // Batch size; the next page is read at the foot. Nothing is read while the
-  // sheet is closed; a new door, place or search starts over.
+  // Batch size; the next page is read at the foot. A new
+  // place or search starts over.
   const pages = useInfiniteQuery({
     queryKey: ["pay-places-page", door, at?.lat ?? null, at?.lng ?? null, q],
     queryFn: ({ pageParam, signal }) => listPayPlacesPage({ at, door, offset: pageParam, q }, signal),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,
-    enabled: open,
   });
   const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
   // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the web's PayPick
@@ -79,7 +76,7 @@ export function PlacesSheet({
   const google = useQuery({
     queryKey: ["pay-google-hits", q, at?.lat ?? null, at?.lng ?? null],
     queryFn: ({ signal }) => suggestPlaces(q, token, at, signal, "fast"),
-    enabled: open && q.length > 0,
+    enabled: q.length > 0,
     staleTime: 60_000,
     retry: false,
   });
@@ -90,17 +87,8 @@ export function PlacesSheet({
   const onRetry = () => void pages.refetch();
 
   return (
-    <Sheet open={open} onClose={onClose} flush>
-      {door === "pay" ? (
-        <TaskHeader inSheet title={t("pay.payBill")} line={at ? t("pay.pick.nearYou") : null} back={onClose} />
-      ) : (
-        <View style={styles.head}>
-          <Text role="title" style={styles.title}>Buy Credits</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
-            <Icon strokeWidth={2.25} name="x" size={24} />
-          </Pressable>
-        </View>
-      )}
+    <View style={styles.page}>
+      <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -128,7 +116,9 @@ export function PlacesSheet({
         // Buy Credits: white cards on a grey ground (MESITA-5249). Pay Bill:
         // all white, each card with its thin edge (Pato, MESITA-7096).
         style={door === "prepay" ? styles.groundGrey : null}
-        contentContainerStyle={door === "prepay" ? styles.list : styles.listPay}
+        contentContainerStyle={[door === "prepay" ? styles.list : styles.listPay, { paddingBottom: insets.bottom + space.lg }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         // NOTHING TO SHOW (MESITA-6292, the web's PayPick): a search that
         // matched nothing says so; an empty list without a point asks for
@@ -150,7 +140,7 @@ export function PlacesSheet({
           )
         }
       />
-    </Sheet>
+    </View>
   );
 }
 
@@ -264,12 +254,10 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
 }
 
 const styles = StyleSheet.create({
-  head: { height: 56, flexDirection: "row", alignItems: "center", paddingLeft: space.lg },
-  title: { flex: 1 },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
+  page: { flex: 1, backgroundColor: colors.paper },
+  search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginTop: space.lg, marginBottom: space.md },
   searchPrepay: { borderRadius: radius.sm },
-  searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginTop: space.lg, marginBottom: 0 },
+  searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginBottom: 0 },
   // 12px off the sides, between cards and inside a card (MESITA-5249).
   list: { padding: space.md, gap: space.md },
   listPay: { padding: space.lg, gap: space.md },

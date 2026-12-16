@@ -23,7 +23,7 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 | Liked | `/me/saved`, the places the guest liked |
 | Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
 | Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
-| Tickets | `/me/tickets`, [Tickets](../tickets/README.md) |
+| Tickets | `/tickets`, [Tickets](../tickets/README.md) |
 | Business | `/business`, [the app's own Business side](../mobile-app/business-side.md) |
 | Settings | `/me/settings` |
 
@@ -33,7 +33,7 @@ Each cell is an icon chip and an English label (labels stay English in every lan
 
 Under the cells, in a white box with a hairline, the top card's size, with a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
-The saved card (`/me/card`) is not on Me: it opens from Pay's method card and from Buy's Change.
+Payment methods (`/pay/methods`) is not on Me: it opens from Pay's method card and from Buy's Change.
 
 ## The pages the cells open
 

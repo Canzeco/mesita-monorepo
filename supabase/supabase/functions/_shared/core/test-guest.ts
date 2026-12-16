@@ -61,7 +61,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-partner-code-check": "open",
   // MESITA-5722: the test guest opens no Stripe account to receive money;
   // reading its (absent) partner state is harmless.
-  "consumer-partner-onboarding-start": "credit",
   "consumer-partner-get": "open",
   // MESITA-5743: the test guest is never a partner, so it makes no code;
   // its (empty) lists are harmless to read.

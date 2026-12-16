@@ -1,17 +1,22 @@
-// The partner's commission, what Stripe says (MESITA-7034, split from
-// commission.ts): the charge a purchase was paid by, a transfer already made
-// for a row, and the one transfer request. The rows' writes are
-// commission.ts's.
+// The referral commission, what Stripe says (MESITA-7034, MESITA-7132): the
+// charge a purchase was paid by, when its money is available, and the
+// disputes on it. Reads only.
 
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { fromStripeAmount, toStripeAmount } from "../wallet/money.ts";
-import { type CommissionPurchase, type CommissionRow, transferCents, transferIdempotencyKey, transferKey } from "./commission-rules.ts";
-
-// ── What Stripe charged ────────────────────────────────────────────────────
+import { fromStripeAmount } from "../wallet/money.ts";
+import type { CommissionPurchase } from "./commission-rules.ts";
 
 /** What a charge put in Mesita's balance and kept: `amountCents` in the
  *  ledger's hundredths, in `currency`, the charge's settlement currency. */
-type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
+export type ChargeFacts = {
+  chargeId: string;
+  amountCents: number;
+  currency: string;
+  /** When Stripe makes the money available to Mesita. */
+  availableOn: string;
+  /** Whether anyone ever disputed it. */
+  disputed: boolean;
+};
 
 /** A charge (its balance_transaction expanded) → ChargeFacts. The amount is
  *  the balance transaction's gross, less the part refunded, pro rata in the
@@ -29,16 +34,22 @@ export function factsOfCharge(ch: Record<string, unknown>): ChargeFacts {
   if (!bt || typeof bt !== "object") throw new Error(`charge ${chargeId}: no balance transaction yet`);
   const btAmount = Number((bt as Record<string, unknown>).amount);
   const currency = String((bt as Record<string, unknown>).currency ?? "").toLowerCase();
-  if (!Number.isSafeInteger(btAmount) || btAmount <= 0 || !/^[a-z]{3}$/.test(currency)) {
-    throw new Error(`charge ${chargeId}: balance transaction ${btAmount} ${currency}`);
+  const available = Number((bt as Record<string, unknown>).available_on);
+  if (!Number.isSafeInteger(btAmount) || btAmount <= 0 || !/^[a-z]{3}$/.test(currency) || !Number.isSafeInteger(available) || available <= 0) {
+    throw new Error(`charge ${chargeId}: balance transaction ${btAmount} ${currency}, available_on ${available}`);
   }
   const settled = fromStripeAmount(btAmount, currency);
   const earning = Math.max(0, charged - refunded);
   const kept = earning >= charged ? settled : earning <= 0 ? 0 : Math.round((settled * earning) / charged);
-  return { chargeId, amountCents: kept, currency };
+  return { chargeId, amountCents: kept, currency, availableOn: new Date(available * 1000).toISOString(), disputed: ch.disputed === true };
 }
 
-export const EXPAND_BALANCE = { expand: ["balance_transaction"] };
+const EXPAND_BALANCE = { expand: ["balance_transaction"] };
+
+/** One charge, as Stripe says it now. */
+export async function readCharge(stripe: StripeCall, chargeId: string): Promise<ChargeFacts> {
+  return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE));
+}
 
 /** The charge that paid the purchase, as Stripe says it now. Throws when
  *  Stripe does not say paid. */
@@ -52,40 +63,14 @@ export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Pr
     if (latest && typeof latest === "object") return factsOfCharge(latest as Record<string, unknown>);
     const chargeId = typeof latest === "string" ? latest : p.charge_id;
     if (!chargeId) throw new Error(`payment_intent ${p.payment_intent_id}: no charge`);
-    return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE));
+    return await readCharge(stripe, chargeId);
   }
-  if (p.charge_id) return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`, EXPAND_BALANCE));
+  if (p.charge_id) return await readCharge(stripe, p.charge_id);
   throw new Error("no payment to read");
 }
 
-/** The transfer Stripe already holds for this commission (a run whose row
- *  write failed), found by its transfer_group, or null. */
-export async function findTransfer(stripe: StripeCall, row: CommissionRow): Promise<Record<string, unknown> | null> {
-  const list = await stripe("GET", "transfers", { transfer_group: transferKey(row.id), limit: 10 });
-  const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
-  return data.find((t) => (t.metadata as Record<string, unknown> | undefined)?.commission_id === row.id) ?? null;
-}
-
-/** The one transfer of a commission row, from Mesita's balance to the
- *  partner's account, drawn on the row's charge: the commission less the
- *  debt netted out of it (transferCents). */
-export function postTransfer(stripe: StripeCall, row: CommissionRow, destination: string): Promise<Record<string, unknown>> {
-  return stripe("POST", "transfers", {
-    amount: toStripeAmount(transferCents(row), row.currency),
-    currency: row.currency,
-    destination,
-    source_transaction: row.stripe_charge_id,
-    transfer_group: transferKey(row.id),
-    description: `Mesita partner commission · ${row.code}`,
-    metadata: {
-      mesita_kind: "partner_commission",
-      commission_id: row.id,
-      partner_id: row.partner_id,
-      code: row.code,
-      purchase_kind: row.purchase_kind,
-      purchase_id: row.purchase_id,
-      commission_cents: String(row.commission_cents),
-      netted_cents: String(row.netted_cents ?? 0),
-    },
-  }, { idempotencyKey: transferIdempotencyKey(row.id, destination, transferCents(row)) });
+/** Every dispute ever opened on a charge. */
+export async function readDisputes(stripe: StripeCall, chargeId: string): Promise<Array<Record<string, unknown>>> {
+  const list = await stripe("GET", "disputes", { charge: chargeId, limit: 100 });
+  return Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
 }

@@ -46,7 +46,7 @@ const ROUTES = [
   { key: "/", phone: "/", web: "/home/nearby" },
   { key: "/search", phone: "/search", web: "/search" },
   { key: "/pay", phone: "/pay", web: "/pay" },
-  { key: "/me/tickets?tab=reservations", phone: "/me/tickets?tab=reservations", web: "/me/reservations" },
+  { key: "/me/tickets?tab=reservations", phone: "/tickets?tab=reservations", web: "/me/reservations" },
   { key: "/me", phone: "/me", web: "/me" },
   { key: "/me/profile", phone: "/me/profile", web: "/me/profile" },
   {
@@ -56,7 +56,7 @@ const ROUTES = [
   },
   { key: "/me/plan", phone: "/me/plan", web: "/me/plan" },
   { key: "/me/settings", phone: "/me/settings", web: "/me/settings" },
-  { key: "/me/tickets", phone: "/me/tickets", web: "/me/tickets" },
+  { key: "/me/tickets", phone: "/tickets", web: "/me/tickets" },
   { key: "/place/:id", phone: "/place/:id", web: "/place/:id" },
   {
     key: "/place/:id/offers",

@@ -236,7 +236,7 @@ export interface PlaceCreateDb {
   /** Rows started in the last hour, by status (the cron's decline-rate line). */
   hourStatuses(sinceIso: string, livemode: boolean): Promise<PlaceCreateStatus[]>;
   /** MESITA-5768: the partner commission's step for a row that carries a
-   *  code, as the row now stands (commissionStep: record, transfer or void).
+   *  code, as the row now stands (commissionStep: record it and keep its facts).
    *  Never throws. Absent (the tests' stores): no commission. */
   partnerCommission?(stripe: StripeCall, row: PlaceCreateRow): Promise<void>;
   /** MESITA-6390: ties a payment row to its add flow, once (a row that has
