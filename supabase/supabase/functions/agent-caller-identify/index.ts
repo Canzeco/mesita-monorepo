@@ -1,10 +1,11 @@
 // Supabase Edge Function — agent-caller-identify (vendor caller)
 //
-// Caller = the inbound reservation agent (fleet key a3): a place phones
-// Mesita's one number. THE GATE for every inbound conversation (MESITA-3974):
-// who is calling is the caller id the platform fills in
-// ({{system__caller_id}}), never what the caller says. One lookup, among the
-// places' saved numbers (their phone or Reservations phone):
+// Caller = the inbound reservation agent (fleet key a3): a place or a guest
+// phones Mesita's one number. THE GATE for every inbound conversation
+// (MESITA-3974): who is calling is the caller id the platform fills in
+// ({{system__caller_id}}), never what the caller says. One lookup per
+// request, picked by `expect`. A place is looked up among the places' saved
+// numbers (their phone or Reservations phone):
 //
 //   { caller_phone, expect: "place" }  →  { kind: "place", place }
 //

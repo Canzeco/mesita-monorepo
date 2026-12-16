@@ -8,7 +8,7 @@
 // shared line (an office, a home): it is nobody, so nothing is read or booked
 // for it. Every tool re-derives the guest from the caller id on the server.
 //
-// Writes go through the guest's own doors, never their own: a booking is
+// Writes go through the guest's own doors, never a door of the line's: a booking is
 // createReservation (caps, hours, one live table per place, the test guest's
 // limit), a cancel is cancelAsGuest. A phone booking asks for the answer by
 // phone, so Outbound to Place (a1) rings the place and Outbound to Guest (a2)
