@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import type { Timer } from "../core/timing.ts";
 import { accountForRead, accountView } from "./payments.ts";
+import { syncPendingAccount } from "./payments-other-accounts.ts";
 import { readSettings } from "./payments-settings.ts";
 import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -158,11 +159,18 @@ export async function readPaymentsPage(
   const livemode = paymentsLivemode();
   const key = paymentsStripeKey();
   const now = new Date().toISOString();
-  const accountP = accountForRead(admin, placeId, key ? stripeClient(key) : null, livemode, (err) => {
-    // Stripe unreachable, or the account gone from this universe: answer
-    // what the row last said rather than nothing.
-    console.error(`[business-payments-get] refresh: ${errorMessage(err)}`);
-  }).then((a) => {
+  const stripe = key ? stripeClient(key) : null;
+  const readCurrent = () =>
+    accountForRead(admin, placeId, stripe, livemode, (err) => {
+      // Stripe unreachable, or the account gone from this universe: answer
+      // what the row last said rather than nothing.
+      console.error(`[business-payments-get] refresh: ${errorMessage(err)}`);
+    });
+  // MESITA-7108: another account being set up. Once Stripe lets it charge it
+  // becomes the current one here (the webhook does the same), so the current
+  // one is read after. With none being set up this is one indexed read.
+  const pendingP = syncPendingAccount(admin, stripe, placeId, livemode);
+  const accountP = pendingP.then(readCurrent).then((a) => {
     timer.mark("stripe");
     return a;
   });
@@ -376,8 +384,10 @@ export async function readPaymentsPage(
     // table; a voucher's is the place's own when its line fixed one.
     fee_rates: { bill_bps: MESITA_FEE_BPS_BILL, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
     ...sale,
+    // MESITA-7108: a new owner has not signed, so nothing on credit sells.
+    ...(contract.new_owner && state.vouchers_on_sale ? { vouchers_on_sale: false, vouchers_paused: "new_owner" } : {}),
     test_mode: !paymentsLivemode(),
-    account: accountView(account, paymentsLivemode()),
+    account: { ...accountView(account, paymentsLivemode()), pending: (await pendingP).view },
     settings,
     currency,
     credit_limit,

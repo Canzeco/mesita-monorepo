@@ -2,6 +2,7 @@
 // and the lines a place reads when an Accept does not win. Split out of
 // bids.ts (MESITA-7035).
 
+import { placesAwaitingOwnerSignature } from "./voucher-limit.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
@@ -63,6 +64,12 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
   const account = await readAccount(admin, placeId);
   if (!account || stripeStateOf(account, livemode) !== "charging") {
     return json({ ok: false, code: "needs_stripe", error: NEEDS_STRIPE_LINE }, 409);
+  }
+
+  // MESITA-7108: a new owner signs the Credit Account before the place sells
+  // credit again. The purchase's own lock refuses it too, as place_cap.
+  if ((await placesAwaitingOwnerSignature(admin, [placeId])).has(placeId)) {
+    return json({ ok: false, code: "needs_agreement", error: "This place has a new owner. The owner signs the Credit Account in Commerce first." }, 409);
   }
 
   const { data, error } = await admin.rpc("wallet_bid_accept_open", {

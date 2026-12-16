@@ -98,6 +98,10 @@ export type ContractView = {
   signed_by_mesita: boolean;
   signed_text: string | null;
   current_version: string;
+  /** MESITA-7108: the live signature is a former owner's. The place reads
+   *  unsigned, and the old signature (its date, email and text) is not the new
+   *  owner's to read. */
+  new_owner: boolean;
 };
 
 type ContractRow = {
@@ -106,6 +110,7 @@ type ContractRow = {
   signed_by_email?: string | null;
   signer_role?: string | null;
   text_sha256?: string | null;
+  owner_current?: boolean | null;
 };
 
 /** The text a signature stored the hash of, when its version agrees: the
@@ -127,6 +132,7 @@ export function contractViewOf(
   currentVersion: string,
   terms?: CreditAccountTerms | null,
 ): ContractView {
+  if (row?.owner_current === false) return { ...contractViewOf(null, currentVersion), new_owner: true };
   const current = !!row && row.terms_version === currentVersion;
   const mesita = row?.signer_role === "superadmin";
   return {
@@ -138,6 +144,7 @@ export function contractViewOf(
     signed_by_mesita: mesita,
     signed_text: signedTextOf(row, terms),
     current_version: currentVersion,
+    new_owner: false,
   };
 }
 
@@ -151,7 +158,7 @@ export async function readContract(
 ): Promise<ContractView> {
   const [current, { data, error }] = await Promise.all([
     terms ?? readCurrentTerms(admin),
-    admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, signer_role, text_sha256")
+    admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, signer_role, text_sha256, owner_current")
       .eq("place_id", placeId).is("ended_at", null).maybeSingle(),
   ]);
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);

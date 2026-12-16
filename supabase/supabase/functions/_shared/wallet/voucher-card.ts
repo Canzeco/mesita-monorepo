@@ -72,7 +72,7 @@ import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/s
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 import { type ChargedCard, chargedCardOf, inFlight, replayStatus, threeDSecureFor } from "./voucher-card-gates.ts";
-import { cancelQuietly, type CardBuyRefusal, type ExpressBuyOk, type ExpressStep, expressStepOf, logKeyMismatch, openExpressIntent, refuse, refuseFeeMoved, releaseAll, replayFeeGate, stepOf, type Units } from "./voucher-card-steps.ts";
+import { cancelQuietly, type CardBuyRefusal, type ExpressBuyOk, type ExpressStep, expressStepOf, logKeyMismatch, openExpressIntent, refuse, refuseFeeMoved, releaseAll, replayFeeGate, stepOf, stopUnpaid, type Units } from "./voucher-card-steps.ts";
 
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
  *  purchase of the same vouchers, still open under another request_id, which
@@ -116,6 +116,11 @@ export async function runVoucherCard(
     /** MESITA-5548: money_config.collect_fee as the caller read it. Absent
      *  or false: today's charge, no application fee. */
     collectFee?: boolean;
+    /** MESITA-7108: the account the place sells on now (sellingAccount), null
+     *  when a new owner has not settled it. A purchase opened on another one
+     *  takes no new money: it is cancelled, never confirmed. Absent: the
+     *  caller opened the row a moment ago. */
+    sellsOn?: string | null;
   },
 ): Promise<CardBuyOk | ExpressBuyOk | CardBuyRefusal> {
   const row = await store.read(args.purchaseId);
@@ -139,6 +144,7 @@ export async function runVoucherCard(
   const express = row.pay_source === "express";
   const amount = all.reduce((sum, r) => sum + r.amount_cents, 0);
   const bonus = all.reduce((sum, r) => sum + (r.bonus_cents ?? 0), 0);
+  const moved = args.sellsOn !== undefined && args.sellsOn !== account;
   const expressDone = (step: ExpressStep): ExpressBuyOk => ({ ok: true, purchase_id: row.id, express: step });
 
   if (row.stripe_payment_intent_id) {
@@ -161,7 +167,7 @@ export async function runVoucherCard(
     if (express) {
       const read = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, { expand: ["latest_charge"] }, { stripeAccount: account });
       // MESITA-5838: never hand the browser a charge whose fee is not the rows'.
-      const gate = await replayFeeGate(store, stripe, ref, all, read);
+      const gate = await replayFeeGate(store, stripe, ref, all, moved ? await stopUnpaid(stripe, ref, read) : read);
       if (!("pi" in gate)) return gate;
       const r = await expressStepOf(store, stripe, ref, gate.pi, {
         publishableKey: args.publishableKey,
@@ -174,12 +180,16 @@ export async function runVoucherCard(
     }
     const read = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, undefined, { stripeAccount: account });
     // MESITA-5838: never confirm, or hand back to confirm, a charge whose fee is not the rows'.
-    const gate = await replayFeeGate(store, stripe, ref, all, read);
+    const gate = await replayFeeGate(store, stripe, ref, all, moved ? await stopUnpaid(stripe, ref, read) : read);
     if (!("pi" in gate)) return gate;
     const r = await stepOf(store, stripe, ref, gate.pi, args.publishableKey);
     return r.ok ? done(r.step) : r;
   }
   if (row.status !== "opening" || row.stripe_checkout_session_id) return closed();
+  if (moved) {
+    await releaseAll(store, ref, "account_changed");
+    return closed();
+  }
   if (followers.some((f) => f.status !== "opening")) {
     // A follower the cron already failed: the basket is all or nothing.
     await releaseAll(store, ref, "basket_closed");
@@ -386,6 +396,7 @@ export async function openVoucherCard(
     publishableKey: args.publishableKey,
     nowMs: args.nowMs,
     collectFee: args.collectFee,
+    sellsOn: args.account.stripe_account_id,
   });
   if (!res.ok || !earlier) return res;
   // MESITA-5906: a card tap that resumed the twin names the card the twin

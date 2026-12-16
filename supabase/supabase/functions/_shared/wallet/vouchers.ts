@@ -25,7 +25,7 @@ import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
-import { readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
+import { placesAwaitingOwnerSignature, readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
 import { moneyLabel } from "../core/money-label.ts";
 
 
@@ -347,11 +347,12 @@ export async function voucherOffer(
  *  logged and reads null (the page still offers; the buy door re-checks). */
 export async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<CreditRoom> {
   try {
-    const [outstandingCents, terms] = await Promise.all([
+    const [outstandingCents, terms, unsigned] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode),
       readPlaceCreditTerms(admin, placeId, livemode),
+      placesAwaitingOwnerSignature(admin, [placeId]),
     ]);
-    return { outstandingCents, limitCents: terms.limitCents };
+    return { outstandingCents, limitCents: unsigned.has(placeId) ? 0 : terms.limitCents };
   } catch (err) {
     console.error("[vouchers] credit_room_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
     return null;

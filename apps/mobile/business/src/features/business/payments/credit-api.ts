@@ -12,6 +12,8 @@ import { readCreditLines, type AnswerValue, type CreditLineView } from "./credit
 export type LoyaltyCardsContract = {
   signed: boolean;
   outdated?: boolean;
+  /** MESITA-7108: the place has a new owner, who has not signed. */
+  new_owner?: boolean;
   signed_at: string | null;
   terms_version: string | null;
   text?: string;
@@ -24,6 +26,7 @@ export const contractSchema = z
   .object({
     signed: z.boolean().catch(false),
     outdated: z.boolean().optional().catch(undefined),
+    new_owner: z.boolean().optional().catch(undefined),
     signed_at: z.string().nullish().catch(null),
     terms_version: z.string().nullish().catch(null),
     text: z.string().optional().catch(undefined),

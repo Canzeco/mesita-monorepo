@@ -11,6 +11,7 @@ import { openVoucherCard, readFollowerVouchers, readRequestRow, runVoucherCard }
 import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore } from "./purchase-pi.ts";
 import { voucherOffer } from "./vouchers.ts";
+import { sellingAccount } from "./voucher-limit.ts";
 import { basketUnits, type BasketItem, type PurchaseOrigin, sameUnits } from "./voucher-basket.ts";
 import { buyRefusal, priceChanged } from "./voucher-open.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -133,6 +134,8 @@ export async function buyVoucher(
         publishableKey: paymentsPublishableKey(livemode),
         nowMs: Date.now(),
         collectFee: money.collect_fee,
+        // The gates above do not run again, but the owner may have changed.
+        sellsOn: await sellingAccount(admin, placeId),
       });
       if (!res.ok) return json({ ok: false, code: res.code, error: res.error, ...(res.detail ?? {}) }, res.status);
       if ("express" in res) {

@@ -27,6 +27,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -126,7 +127,7 @@ export function AccountsCard({
         </section>
       </Card>
 
-      <AgreementDialog contract={contract} currency={currency} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (

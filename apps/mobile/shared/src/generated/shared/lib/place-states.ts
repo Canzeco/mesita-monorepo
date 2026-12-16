@@ -16,8 +16,8 @@
 
 import { moneyState, type MoneySettings } from "../money-state";
 
-/** Stripe Account (docs/atlas/place-states.md; was "Place Stripe"): seven values, all from the account Stripe last
- *  reported. Pay Bill and Vouchers work in Connected, Action needed and
+/** Stripe Account (docs/atlas/place-states.md; was "Place Stripe"): eight values, all from the account Stripe last
+ *  reported but New owner, who has not confirmed it yet (MESITA-7108). Pay Bill and Vouchers work in Connected, Action needed and
  *  Payouts paused. */
 export type StripeState =
   | "None"
@@ -26,7 +26,8 @@ export type StripeState =
   | "Connected"
   | "Action needed"
   | "Payouts paused"
-  | "Restricted";
+  | "Restricted"
+  | "New owner";
 
 export const STRIPE_STATES: readonly StripeState[] = [
   "None",
@@ -36,6 +37,7 @@ export const STRIPE_STATES: readonly StripeState[] = [
   "Action needed",
   "Payouts paused",
   "Restricted",
+  "New owner",
 ];
 
 export type StripeStageKey =
@@ -45,6 +47,7 @@ export type StripeStageKey =
   | "connected"
   | "action_needed"
   | "payouts_paused"
+  | "confirm"
   | "restricted";
 
 const STAGE: Record<StripeStageKey, StripeState> = {
@@ -54,12 +57,13 @@ const STAGE: Record<StripeStageKey, StripeState> = {
   connected: "Connected",
   action_needed: "Action needed",
   payouts_paused: "Payouts paused",
+  confirm: "New owner",
   restricted: "Restricted",
 };
 
 /** The account as the server's accountView shapes it. */
 export type PlaceStatesAccount = {
-  state: "none" | "onboarding" | "ready" | "restricted";
+  state: "none" | "onboarding" | "ready" | "restricted" | "confirm";
   stage?: StripeStageKey;
   charges_enabled: boolean;
   payouts_enabled: boolean;
@@ -71,6 +75,7 @@ export function stripeState(a: PlaceStatesAccount | null): StripeState {
   if (a?.stage) return STAGE[a.stage];
   if (!a || a.state === "none") return "None";
   if (a.state === "restricted") return "Restricted";
+  if (a.state === "confirm") return "New owner";
   if (!a.details_submitted) return "Onboarding";
   if (!a.charges_enabled) return "In review";
   if (!a.payouts_enabled) return "Payouts paused";

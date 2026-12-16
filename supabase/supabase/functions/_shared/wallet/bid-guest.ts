@@ -2,6 +2,7 @@
 // consumer-bid-card, consumer-bid-cancel and consumer-bids-list (with the
 // places Pick places lists). Split out of bids.ts (MESITA-7035).
 
+import { placesAwaitingOwnerSignature } from "./voucher-limit.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
@@ -115,7 +116,9 @@ export async function sendBid(
     ((accounts ?? []) as Array<{ place_id: string; livemode: boolean; charges_enabled: boolean }>)
       .filter((a) => stripeStateOf(a, livemode) === "charging").map((a) => a.place_id),
   );
-  const notCharging = input.placeIds.filter((id) => !charging.has(id));
+  // MESITA-7108: nor a place whose new owner has not signed the Credit Account.
+  const unsigned = await placesAwaitingOwnerSignature(admin, input.placeIds);
+  const notCharging = input.placeIds.filter((id) => !charging.has(id) || unsigned.has(id));
   if (notCharging.length > 0) {
     return json({ ok: false, code: "place_unavailable", place_ids: notCharging, error: "Some of these places can't take bids. Pick others." }, 409);
   }
@@ -315,10 +318,11 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
     .eq("admin_vouchers_off", false).eq("stripe_payments", true).in("place_id", some)))
     .map((r) => r.place_id);
   if (switchedOn.length === 0) return [];
+  const unsigned = new Set((await Promise.all(chunked(switchedOn, ID_CHUNK).map((some) => placesAwaitingOwnerSignature(admin, some)))).flatMap((x) => [...x]));
   const profiles = (await readIdsIn<BidPlaceProfile>(
     switchedOn,
     (some) => readPlaces(admin, BID_PLACE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: BidPlaceProfile[] | null; error: { message: string } | null }>,
-  )).filter((p) => p.state === "active" && !p.closed_at && bidCurrency(p.currency) !== null);
+  )).filter((p) => p.state === "active" && !p.closed_at && !unsigned.has(p.id) && bidCurrency(p.currency) !== null);
   const saved = new Set(
     (await readIdsIn<{ place_id: string }>(profiles.map((p) => p.id), (some) =>
       admin.from("place_activity").select("place_id").eq("consumer_id", userId).eq("kind", "saved").in("place_id", some)))
