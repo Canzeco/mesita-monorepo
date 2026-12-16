@@ -2,14 +2,13 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { MonthBar, RESERVATIONS_PAGE, useGuestPlan, useNow, useReservationHalf, type Reservation } from "@/features/reservations";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, space } from "@/theme";
+import { colors, space } from "@/theme";
 
-import { TicketList } from "../components/ticket-list";
+import { TicketList, TicketListWait } from "../components/ticket-list";
 import { inOrder, reservationTicketRows } from "../ticket-rows";
 
 /** ME › RESERVATIONS (Pato, 2026-12-14, MESITA-6959): the guest's tables on
@@ -35,7 +34,7 @@ export function ReservationsScreen({ onReservation, onFind }: { onReservation: (
   const retry = () => failed.forEach((q) => void q.refetch());
   // THE CAP, SAID: a read that came back full may leave older ones unread.
   const capped = (past.data?.length ?? 0) >= RESERVATIONS_PAGE;
-  if (pending) return <View style={styles.fill}><Skeleton style={styles.bone} /></View>;
+  if (pending) return <View style={styles.fill}><TicketListWait /></View>;
   if (failed.length === parts.length) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={retry} />;
   if (rows.length === 0 && failed.length === 0) {
     return (
@@ -66,11 +65,10 @@ export function ReservationsScreen({ onReservation, onFind }: { onReservation: (
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
-  bone: { flex: 1, margin: space.sm, borderRadius: radius.panel },
+  fill: { flex: 1, backgroundColor: colors.paper },
   empty: { flex: 1, backgroundColor: colors.paper },
-  top: { padding: space.sm },
-  body: { padding: space.sm, gap: space.sm },
+  top: { paddingVertical: space.xs },
+  body: { paddingTop: space.xs, paddingBottom: space.lg, gap: space.sm },
   note: { textAlign: "center" },
-  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md },
+  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
 });

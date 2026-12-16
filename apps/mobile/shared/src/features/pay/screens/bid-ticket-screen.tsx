@@ -14,6 +14,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
+import { ticketProgress } from "@/lib/ticket-progress";
 
 import { BIDS_KEY, bidCredited, bidWon, bonusBpsAt, bonusCentsAt, cancelBid, cancelRefusal, wholePct, type Bid, type BidsRead, type BidStatus } from "../bids";
 import { cardDots } from "../method";
@@ -143,7 +144,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
           ];
 
   return (
-    <TicketPage title="Bid" line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} buttons={buttons}>
+    <TicketPage title="Bid" progress={ticketProgress("bid", status)} line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} buttons={buttons}>
       <TicketCard status={state} big={m(landed ? bid.amount_cents + bonus : bid.amount_cents)} lines={lines[status]} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={events()} />
     </TicketPage>

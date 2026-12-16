@@ -15,6 +15,7 @@ import { copy } from "@/lib/copied";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
+import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
 
 import { answerReservationChange, cancelReservation, confirmReservation, type Reservation, type ReservationAlternative } from "../api";
@@ -181,7 +182,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
 
   return (
     <>
-      <TicketPage title="Reservation" line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
+      <TicketPage title="Reservation" progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {picked ? (
           <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil} now={now} busy={busy !== null} onPick={setChoice} />

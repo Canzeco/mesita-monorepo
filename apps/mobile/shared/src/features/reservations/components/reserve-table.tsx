@@ -22,6 +22,7 @@ export function YourTable({ row, now }: { row: Reservation; now: number }) {
     <>
       <Box title={t("bookings.reserve.duplicateTitle")} line={t("bookings.reserve.duplicateLine")} />
       <TicketCard
+        onGrey
         status={reservationStatus(row, now)}
         big={timeLine(row.when, row.timezone)}
         lines={note ? [t(note.key, note.values ?? {})] : []}

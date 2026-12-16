@@ -322,13 +322,27 @@ const RUNNERS: Record<string, Runner> = {
     const area = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
     const center = area ?? deps.anchor;
     const query = text(args.query, 500);
-    const intent = parseChatIntent({ families: args.families, nearby: center !== null, qualitative: query });
-    // Deep reads the whole catalog, so an area asks for more and keeps the near ones.
-    const ids = await deps.search(query, intent, center, area ? deps.limit * 4 : deps.limit);
-    const rows = await placesInOrder(deps, state, ids, area, area ? NEAR_AREA_KM : null);
-    return rows.length > 0
-      ? { places: rows.map((r) => placeFacts(r, deps.now(), center, false)) }
-      : { places: [], note: "Mesita has no place like that there." };
+    const around = async (families: unknown) => {
+      const intent = parseChatIntent({ families, nearby: center !== null, qualitative: query });
+      // Deep reads the whole catalog, so an area asks for more and keeps the near ones.
+      const ids = await deps.search(query, intent, center, area ? deps.limit * 4 : deps.limit);
+      const rows = await placesInOrder(deps, state, ids, area, area ? NEAR_AREA_KM : null);
+      return rows.map((r) => placeFacts(r, deps.now(), center, false));
+    };
+    const places = await around(args.families);
+    if (places.length > 0) return { places };
+    // A kind is a strict filter: a taquería open for dinner may not be in
+    // Dinner, so an empty answer looks once more at every kind (MESITA-7169).
+    if (parseChatIntent({ families: args.families }).families.length > 0) {
+      const others = await around([]);
+      if (others.length > 0) {
+        return {
+          places: others,
+          note: "None of these is listed under the kind asked for. Offer one only if its facts fit what the guest wants, and say plainly when it is something else.",
+        };
+      }
+    }
+    return { places: [], note: "Mesita has no place like that there." };
   },
 
   find_area: async (deps, state, args) => {
