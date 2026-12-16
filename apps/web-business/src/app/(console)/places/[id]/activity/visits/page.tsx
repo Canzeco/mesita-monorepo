@@ -1,6 +1,7 @@
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/api/monitor";
+import { placeTabHref } from "@/lib/routes";
 import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
@@ -43,7 +44,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           placeId={id}
           initial={r.data}
           filter={filter}
-          clearHref={`/places/${encodeURIComponent(id)}/visits`}
+          clearHref={placeTabHref(id, "visits")}
         />
       </MonitorCard>
     </div>

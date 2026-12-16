@@ -6,23 +6,25 @@
 import { usePlaceTab } from "@/lib/place-tab";
 import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID } from "./HeaderActions";
-import { PLACE_TAB_META } from "./place-tab-meta";
+import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
+import { ActivityTabs } from "./ActivityTabs";
+import { usePaymentsLocked } from "@/lib/shell-place";
 import { useT } from "@/i18n/useT";
 import { MONITOR_TABS } from "@/lib/routes";
-import { PERIOD_SLOT_ID } from "./HeaderActions";
 
-export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
+export function PlaceTabTitle({ placeId, onboarded, right }: { placeId: string; onboarded: boolean; right?: React.ReactNode }) {
   // Bids and Past bids are tabs only while the `bids` flag is on (the guard
   // is in placeTabFromPathname, MESITA-5661): off, their address is a 404
   // like any unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
+  const locked = usePaymentsLocked(placeId, onboarded);
   if (!tab) return null;
-  // Each Activity page is its own menu row and wears its own name
-  // (MESITA-6846); they share the period, whose picker portals in under the
-  // header (PeriodPicker).
-  const performance = MONITOR_TABS.includes(tab);
-  const label = PLACE_TAB_META[tab].label;
+  // Activity is one page (MESITA-7147): its sub-pages share its name and the
+  // pills, and each keeps its own line. Locked, every sub-page is the same one
+  // panel (PaymentsLock), so there are no pills to pick from.
+  const activity = MONITOR_TABS.includes(tab);
+  const { label } = activity ? ACTIVITY_META : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   const sub = t(`tabs.${tab}`);
   // The slot a page portals its actions into (HeaderActions, MESITA-4555).
@@ -40,7 +42,7 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
         </div>
       }
     />
-    {performance ? <div id={PERIOD_SLOT_ID} className="mb-4 flex empty:hidden sm:mb-6 *:flex-1 md:*:flex-none" /> : null}
+    {activity && !locked ? <ActivityTabs placeId={placeId} tab={tab} /> : null}
     </>
   );
 }

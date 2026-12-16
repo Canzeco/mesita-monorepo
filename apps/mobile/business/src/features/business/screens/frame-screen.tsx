@@ -11,7 +11,7 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
@@ -150,7 +150,7 @@ function Frame({ children }: { children: ReactNode }) {
       <View style={styles.page}>
         {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) ? (
           <ScrollView style={styles.page} contentContainerStyle={styles.locked}>
-            <PageHead title={TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
+            <PageHead title={(isPerformance(openTab) ? ACTIVITY_META : TAB_META[openTab]).label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
             <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
           </ScrollView>
         ) : (

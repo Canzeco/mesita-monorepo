@@ -4,7 +4,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 
 **The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Commerce** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Commerce turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
 
-**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held an approved credit line. *Activity* is the group of read-only record pages (Monitor in the code).
+**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held an approved credit line. *Activity* is the one page of read-only record sub-pages (Monitor in the code).
 
 ## Map of every page
 
@@ -16,15 +16,15 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your Google email, Sign out, Language, your places, Open Mesita |
-| `/places/<id>/customers` | Customers | owner, editors, staff | Every guest with money or a like at the place |
-| `/places/<id>/views` | Views | team | Every open, like and share of the place |
-| `/places/<id>/visits` | Visits | team | Bills and how they were paid |
-| `/places/<id>/vouchers` | Vouchers | owner, editors, staff | Vouchers guests bought |
+| `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
+| `/places/<id>/activity/views` | Activity › Views | team | Every open, like and share of the place |
+| `/places/<id>/activity/visits` | Activity › Visits | team | Bills and how they were paid |
+| `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |
 | `/places/<id>/bids` | Bids | team (viewers cannot Accept) | Live bids, waiting for an answer (flag `bids`); where a place opens |
-| `/places/<id>/past-bids` | Past bids | team | Every bid sent and the four numbers (flag `bids`) |
-| `/places/<id>/gifts` | Gifts | owner, editors, staff | Credit guests sent to friends here |
-| `/places/<id>/payouts` | Payouts | owner, staff | Stripe payouts to the bank |
-| `/places/<id>/money` | Card payments | owner, staff | Stripe card charges (no menu row) |
+| `/places/<id>/activity/past-bids` | Activity › Bids | team | Every bid sent and the four numbers (flag `bids`) |
+| `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
+| `/places/<id>/activity/payouts` | Activity › Payouts | owner, staff | Stripe payouts to the bank |
+| `/places/<id>/activity/money` | Activity › Card payments | owner, staff | Stripe card charges (no pill; links reach it) |
 | `/places/<id>/profile` | Profile | team | The place editor and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
@@ -32,7 +32,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
-"Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
+Activity is one menu row and one page; its sub-pages are pills under the header, and their old addresses one level up (`/places/<id>/customers` and the rest) redirect ([Activity](monitor.md#the-pages)). "Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
 
 ## Topics
 

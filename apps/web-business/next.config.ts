@@ -44,7 +44,11 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   { source: "/places/:id/rewards", destination: "/places/:id/payments" },
   { source: "/places/:id/discounts", destination: "/places/:id/payments" },
   // Transactions became Money (Pato, MESITA-3308).
-  { source: "/places/:id/transactions", destination: "/places/:id/money" },
+  { source: "/places/:id/transactions", destination: "/places/:id/activity/money" },
+  // Activity is one page with sub-pages (MESITA-7147): each old address opens
+  // its sub-page, and /activity alone the first one.
+  { source: "/places/:id/activity", destination: "/places/:id/activity/customers" },
+  { source: "/places/:id/:tab(customers|views|visits|vouchers|past-bids|gifts|money|payouts)", destination: "/places/:id/activity/:tab" },
   { source: "/places/:id/preview", destination: "/places/:id/profile" },
   // Admin, never "internal", and only a place's (Pato, MESITA-3143: "its
   // only admin, and only at the place level"): the cross-place Claim

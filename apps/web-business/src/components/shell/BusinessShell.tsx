@@ -9,14 +9,12 @@
 //                            photo, the name on one line, the role, an up-down
 //                            caret; it opens /places, your places and a search
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
-//   ACTIVITY  Customers · Views · Visits · Vouchers · (Bids) · Gifts · Payouts
+//   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
+//            overwhelm); its sub-pages are pills under its header (ActivityTabs)
 //   MANAGE    Profile · Premier · Payments · General · Admin
-//     two titled groups (Pato, 2026-12-13, MESITA-6846), one row per page;
-//     Activity's past Bids only with the `bids` flag. Card payments has no
-//     row (links reach it) and lights Payouts.
 //     Payments shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and wears a blue "Complete" box until then; every
-//     Activity row wears a padlock until then too (MESITA-7102).
+//     (MESITA-6353) and wears a blue "Complete" box until then;
+//     Activity wears a padlock until then too (MESITA-7102).
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720), wearing
@@ -25,15 +23,15 @@
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
-// MESITA-3148's "no colour"): small-caps soft-white labels over Activity and
-// Manage, white rows, the open page a white-20% pill. There is no tab row
-// on the page: the menu is the only navigation ("don't make the horizontal
-// menu, it's redundant"); Preview is a button on Profile.
+// MESITA-3148's "no colour"): a small-caps soft-white label over
+// Manage, white rows, the open page a white-20% pill. Profile's sections and
+// Activity's sub-pages are pills on the page, never menu rows; Preview is a
+// button on Profile.
 //
 // The current place is the one in the URL, else the last place you opened
 // this visit, else the first you run. The menu is never empty (Pato,
-// MESITA-3137, reversing MESITA-3126): with no place at all both groups still
-// show, every row greyed until you choose one. Its name comes from the place
+// MESITA-3137, reversing MESITA-3126): with no place at all every row still
+// shows, greyed until you choose one. Its name comes from the place
 // layout (`ShellPlaceName`), so
 // staff see the real name of any place they open. From lg the side menu is
 // the only menu (MESITA-3119: no tab row beside it).
@@ -55,7 +53,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PlusIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
-import { PLACE_TAB_META } from "./place-tab-meta";
+import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { AppBar } from "./AppBar";
 import { PlaceCard } from "./PlaceCard";
@@ -67,6 +65,7 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
+  MONITOR_TABS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
   placeIdFromPathname,
@@ -96,7 +95,7 @@ function menu(
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
   /** Payments were never turned on here: Payments wears a blue "Complete" box
-   *  (MESITA-6729) and every Activity row a padlock (MESITA-7102). */
+   *  (MESITA-6729) and Activity a padlock (MESITA-7102). */
   locked = false,
   /** The Account row's face (MESITA-6846). */
   face: AccountFace | null = null,
@@ -128,23 +127,16 @@ function menu(
     switcher,
     add,
     place: {
-      // Pato, 2026-12-13 (MESITA-6846, the phone's twin): Activity and
-      // Manage, titled; every page shows even when its capability is off
+      // Activity is one row (MESITA-7147, the phone's twin), lit on all of its
+      // sub-pages, with no title over it; Manage is titled. Every page shows even when its capability is off
       // (MESITA-4732). Reviews lives inside Profile (MESITA-3393).
       sections: [
-        ...(bids.on ? [{ key: "live", label: null, rows: [{ ...tab("bids"), live: bids.live }] }] : []),
         {
-          key: "activity",
-          label: "Activity",
+          key: "records",
+          label: null,
           rows: [
-            tab("customers"),
-            tab("views"),
-            tab("visits"),
-            tab("vouchers"),
-            ...(bids.on ? [tab("past-bids")] : []),
-            tab("gifts"),
-            // Card payments (/money) has no row; links reach it and Payouts lights.
-            lit("payouts", ["payouts", "money"]),
+            ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
+            { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
           ],
         },
         {
@@ -279,7 +271,7 @@ export function BusinessShell({
               <PlaceCard s={switcher} />
             </div>
             {place.sections.map((s) => (
-              <div key={s.key} role="group" aria-label={s.label ?? "Bids"} className="mt-5 flex flex-col gap-0.5">
+              <div key={s.key} role="group" aria-label={s.label ?? "Activity"} className="mt-5 flex flex-col gap-0.5">
                 {s.label ? (
                   <span className="type-eyebrow text-muted-foreground px-3.5 pb-1">{s.label}</span>
                 ) : null}
