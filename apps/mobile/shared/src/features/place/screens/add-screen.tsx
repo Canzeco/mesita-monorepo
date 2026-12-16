@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
@@ -66,14 +66,16 @@ export function AddPlaceScreen({
         });
     }, after);
   };
-  useEffect(() => {
-    // What was typed in Search is looked up at once.
+  // What was typed in Search is looked up at once.
+  const askFirst = useEffectEvent(() => {
     if (initialTerm.trim().length >= 2) ask(initialTerm, 0);
+  });
+  useEffect(() => {
+    askFirst();
     return () => {
       if (timer.current) clearTimeout(timer.current);
       asked.current += 1;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
   const look = (value: string) => {
     setTerm(value);
