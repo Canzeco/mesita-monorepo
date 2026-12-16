@@ -66,7 +66,7 @@ export type LoyaltyCardsContract = {
 /** The Stripe Account's seven values (docs/atlas/place-states.md). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
 /** MESITA-7108: another Stripe account being set up beside the current one. */
-export type PendingAccount = { state: string; stage: string; requirements_due: number };
+type PendingAccount = { state: string; stage: string; requirements_due: number };
 export type PaymentAccount = {
   /** The stored account is from the other Stripe mode (a test account while
    *  payments run live, MESITA-6246): `state` reads none, and Connect Stripe

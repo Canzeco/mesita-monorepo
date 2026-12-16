@@ -10,7 +10,7 @@ import type { PayoutItem, PayoutsPage, PayPress, PayResult } from "./actions";
 export const PER_REQUEST = 5;
 
 /** What a row pays, whatever section it stands in. */
-export const rowId = (r: PayoutItem): string => r.refund_id ?? `${r.consumer_id}:${r.currency}`;
+const rowId = (r: PayoutItem): string => r.refund_id ?? `${r.consumer_id}:${r.currency}`;
 
 export type RowOutcome = { row: PayoutItem; result: PayResult };
 

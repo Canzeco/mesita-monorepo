@@ -15,13 +15,13 @@ const HOW: Record<CollectionState["notices"][number]["how"], string> = { in_app:
 const WHO = { owner: "the owner", guarantor: "the guarantor" } as const;
 
 /** One line of the history and, under it, what staff wrote. */
-export function eventLine(e: CollectionState["events"][number]): string {
+function eventLine(e: CollectionState["events"][number]): string {
   const by = e.by_email ? ` by ${e.by_email}` : "";
   if (e.kind === "sent") return `Sent to ${e.agency}${by}`;
   if (e.kind === "not_recovered") return `Could not be recovered${e.by_email ? `, said ${e.by_email}` : ""}`;
   return `${e.kind === "taken_back" ? "Taken back" : "Case file downloaded"}${by}`;
 }
-export function noticeLine(n: CollectionState["notices"][number]): string {
+function noticeLine(n: CollectionState["notices"][number]): string {
   return `Told ${WHO[n.sent_to]} ${HOW[n.how]}${n.by_email ? `, by ${n.by_email}` : ""}`;
 }
 
@@ -98,7 +98,7 @@ export function CollectionPanel({
   );
 }
 
-export function CollectionView({
+function CollectionView({
   collection: c,
   making,
   error,
@@ -176,7 +176,7 @@ const ASK: Record<Asking, { title: (place: string) => string; body: string; conf
   notice: { title: (p) => `Add a notice about ${p}'s debt`, body: "Write down one you already gave. Mesita sends nothing from here.", confirm: "Add it" },
 };
 
-export function CollectionDialog({
+function CollectionDialog({
   action,
   placeName,
   hasGuarantor,

@@ -15,9 +15,9 @@ export type GuarantorLink =
 
 type Answer = { link?: { state?: string; place_name?: string | null; asked_by?: string | null; text?: string; signed_at?: string | null } };
 
-/** Exported for the test: a link whose text did not arrive is an error, never
- *  a page that asks for a signature without it. */
-export function readGuarantorAnswer(answer: Answer | EFError | null): GuarantorLink {
+/** A link whose text did not arrive is an error, never a page that asks for
+ *  a signature without it. */
+function readGuarantorAnswer(answer: Answer | EFError | null): GuarantorLink {
   if (answer instanceof EFError) return answer.code === "gone" || answer.status === 400 || answer.status === 404 ? { kind: "gone" } : { kind: "error" };
   const link = answer?.link;
   if ((link?.state !== "open" && link?.state !== "signed") || !link.text || !link.place_name) return { kind: "error" };

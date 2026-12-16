@@ -67,7 +67,7 @@ export type AdminCreditLine = {
 /** MESITA-7125: a guarantor's link and, once signed, what proves who signed
  *  (internal.commerce_guarantors_evidence). `live`: the owner's signature
  *  beside it still stands. */
-export type GuarantorEvidence = {
+type GuarantorEvidence = {
   id: string;
   state: "invited" | "signed";
   live: boolean;
@@ -89,7 +89,7 @@ export type CommerceAccountStatus = "open" | "payment_due" | "in_collection" | "
 
 /** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
  *  the question's label as it was asked, the value, and the value as read. */
-export type CreditLineAnswer = { key: string; label: string; value: string | number | boolean; display: string };
+type CreditLineAnswer = { key: string; label: string; value: string | number | boolean; display: string };
 
 export type AdminCreditPlace = {
   place_id: string;
@@ -406,7 +406,7 @@ export type PlaceToCheck = {
   first_report_at: string | null;
 };
 
-export type ClosedPlace = {
+type ClosedPlace = {
   place_id: string;
   place_name: string;
   currency: string;

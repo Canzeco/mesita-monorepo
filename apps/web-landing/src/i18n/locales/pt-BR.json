@@ -96,7 +96,6 @@
       "noMap": "O mapa não está disponível agora",
       "youAreHere": "Você está aqui",
       "menu": "Menu",
-      "menuFiltered": "Menu, uma família escolhida",
       "families": "Famílias",
       "previous": "Lugar anterior",
       "next": "Próximo lugar",
@@ -249,149 +248,6 @@
       "backFailedLine": "Seu pagamento foi reembolsado ou não foi concluído.",
       "failed": "Não foi possível adicionar este lugar. Tente de novo."
     },
-    "business": {
-      "hero": {
-        "title": "Liquidez que chega com clientes futuros.",
-        "lede": "Seus clientes pagam hoje por refeições que vão ter depois. Você recebe o dinheiro agora. Eles ganham um bônus e um motivo para voltar.",
-        "noDebt": "Sem banco, sem empréstimo, sem ceder participação.",
-        "add": "Adicione seu lugar",
-        "claim": "Faça o Claim do seu lugar",
-        "availableIn": "Disponível em",
-        "segments": {
-          "restaurants": "Restaurantes",
-          "cafes": "Cafés",
-          "bars": "Bares"
-        }
-      },
-      "countries": {
-        "MX": "México",
-        "US": "Estados Unidos",
-        "CA": "Canadá"
-      },
-      "how": {
-        "title": "Dinheiro hoje. Clientes amanhã.",
-        "buy": {
-          "name": "Um cliente paga antes",
-          "line": "Ele compra crédito no seu lugar: {{price}} viram {{credit}} para gastar no seu cardápio."
-        },
-        "cash": {
-          "name": "Você recebe o dinheiro agora",
-          "line": "{{keep}} cai na sua própria conta Stripe quando ele compra, menos a taxa do Stripe."
-        },
-        "back": {
-          "name": "Ele volta",
-          "line": "Você paga em refeições, aos preços do seu cardápio. O crédito só vale no seu lugar e nunca expira."
-        }
-      },
-      "solutions": {
-        "title": "Business Solutions",
-        "lede": "Mais clientes na porta, e dinheiro antes de eles se sentarem.",
-        "discovery": {
-          "name": "Place Discovery",
-          "line": "Seja encontrado quando os clientes escolhem aonde ir.",
-          "items": {
-            "catalog": "Seu lugar está no catálogo desde o primeiro dia.",
-            "profile": "A IA monta seu perfil a partir da web. Faça o Claim de graça e deixe do seu jeito.",
-            "premier": "O Premier coloca seu lugar mais alto na Home e no mapa."
-          },
-          "chips": {
-            "profile": "Perfil",
-            "premier": "Premier"
-          }
-        },
-        "prepaid": {
-          "name": "Prepaid Sales",
-          "line": "Receba antes da refeição.",
-          "items": {
-            "regulars": "Seus clientes frequentes compram crédito para as próximas visitas.",
-            "keep": "{{keep}} cai na sua própria conta Stripe quando eles compram, menos a taxa do Stripe.",
-            "repay": "Você paga em refeições, aos preços do seu cardápio.",
-            "cap": "O Mesita limita o que você pode dever, então você nunca vende mais do que pode servir."
-          }
-        }
-      },
-      "mechanisms": {
-        "vouchers": {
-          "name": "Vouchers"
-        },
-        "bids": {
-          "name": "Bids"
-        },
-        "gifts": {
-          "name": "Gifts"
-        }
-      },
-      "modules": {
-        "title": "Business Modules",
-        "lede": "Um console para o seu lugar. Veja o que os clientes fazem e defina o que você oferece.",
-        "items": {
-          "bids": {
-            "name": "Bids",
-            "line": "Ofertas de pré-pagamento dos clientes, ao vivo e fechadas. Aceite uma e o dinheiro é seu."
-          },
-          "activity": {
-            "name": "Activity",
-            "line": "Visualizações, visitas, vouchers, presentes e repasses, dia a dia. Veja o que os clientes fazem no seu lugar."
-          },
-          "profile": {
-            "name": "Profile",
-            "line": "Fotos, horário, cardápio e contato. O que veem antes de vir."
-          },
-          "premier": {
-            "name": "Premier",
-            "line": "Seu plano e a data de fim. O Premier mostra seu lugar mais acima, marcado como Promovido."
-          },
-          "payments": {
-            "name": "Payments",
-            "line": "Conecte o Stripe e ligue ou desligue cada tamanho de voucher. O dinheiro cai na sua conta."
-          },
-          "general": {
-            "name": "General",
-            "line": "Pedidos de mesa, telefone de reservas, avisos e sua equipe. Quem cuida do lugar com você."
-          }
-        }
-      },
-      "pricing": {
-        "title": "Business Pricing",
-        "lede": "O Claim é grátis. Você paga ao Mesita só quando vende crédito.",
-        "free": {
-          "name": "Business Free",
-          "tag": "Comece aqui",
-          "price": "US$0",
-          "note": "{{fee}} de taxa da Mesita nos vouchers que você vende",
-          "noteBids": "{{fee}} em vouchers · {{bidFee}} em bids que a Mesita traz",
-          "items": {
-            "profile": "Perfil, montado por IA e com o seu Claim",
-            "credit": "Credit Vouchers e Gifts",
-            "creditBids": "Credit Vouchers, Bids e Gifts",
-            "console": "O console completo: Monitor e Manage",
-            "payouts": "Repasses para a sua própria conta Stripe"
-          },
-          "cta": "Faça o Claim do seu lugar"
-        },
-        "premier": {
-          "name": "Business Premier",
-          "tag": "Opcional",
-          "per": "/ ano",
-          "note": "Mais visibilidade na Mesita",
-          "items": {
-            "everything": "Tudo do Business Free",
-            "higher": "Posições mais altas na Home e no mapa"
-          },
-          "cta": "Obtenha o Premier"
-        }
-      },
-      "app": {
-        "title": "Baixe o app",
-        "line": "O Mesita é onde seus clientes encontram você, reservam e pagam adiantado. Escaneie o código ou escolha sua loja.",
-        "lineScan": "O Mesita é onde seus clientes encontram você, reservam e pagam adiantado. Escaneie o código com o celular."
-      },
-      "close": {
-        "title": "Receba dinheiro antes da refeição.",
-        "line": "Faça o Claim do seu lugar em minutos. É grátis.",
-        "claim": "Faça o Claim do seu lugar"
-      }
-    },
     "appAsk": {
       "reserveTitle": "Reserve em {{place}} pelo app",
       "reserveLine": "As mesas de {{place}} são reservadas no app da Mesita.",
@@ -405,27 +261,12 @@
       "steps": { "name": "Digite o nome do lugar.", "build": "Nossa IA monta o perfil completo.", "find": "Todos na Mesita podem encontrá-lo." },
       "placeholder": "Restaurante, café ou bar",
       "go": "Adicionar",
-      "aiPill": "Feito com IA",
       "results": {
         "searching": "Procurando…",
         "none": "Nenhum lugar com esse nome. Tente outra grafia ou digite também a cidade.",
         "onMesita": "Na Mesita",
         "open": "Abrir",
         "add": "Adicionar"
-      },
-      "uvps": {
-        "ai": {
-          "name": "A IA monta",
-          "line": "Da web inteira, em segundos."
-        },
-        "seen": {
-          "name": "Todos encontram",
-          "line": "No mapa de cada cliente, na hora."
-        },
-        "claim": {
-          "name": "O dono reivindica",
-          "line": "De graça, e vende visitas pré-pagas."
-        }
       },
       "choice": {
         "label": "O que adicionar",
@@ -447,7 +288,6 @@
       },
       "code": {
         "open": "Tem um código de indicação?",
-        "label": "Código de indicação",
         "placeholder": "Digite seu código",
         "apply": "Aplicar",
         "saved": "{{percent}}% de desconto, você economiza {{off}}",

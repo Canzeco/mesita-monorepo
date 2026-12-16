@@ -29,8 +29,8 @@ import type { PlaceTab } from "@/lib/routes";
  *  the icon is the Commerce banner's that leads here. */
 export const ACTIVITY_META: { label: string; icon: Icon } = { label: "Activity", icon: ChartBarIcon };
 
-// Discounts left with the discount product (MESITA-3299). Monitor is
-// Customers · Views · Visits · Vouchers · Gifts · Payouts, plain
+// Discounts left with the discount product (MESITA-3299). Activity's pills
+// are Customers · Views · Visits · Vouchers · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732). General wears the gear (Pato,
 // MESITA-4534: "general icon must be a gear").
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {

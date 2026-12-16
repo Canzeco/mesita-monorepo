@@ -96,7 +96,6 @@
       "noMap": "The map isn't available right now",
       "youAreHere": "You're here",
       "menu": "Menu",
-      "menuFiltered": "Menu, a family is chosen",
       "families": "Families",
       "previous": "Previous place",
       "next": "Next place",
@@ -249,149 +248,6 @@
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again."
     },
-    "business": {
-      "hero": {
-        "title": "Liquidity that comes with future customers.",
-        "lede": "Your guests pay you today for meals they'll have later. You get the money now. They get a bonus, and a reason to come back.",
-        "noDebt": "No bank, no loan, no equity.",
-        "add": "Add your place",
-        "claim": "Claim your place",
-        "availableIn": "Available in",
-        "segments": {
-          "restaurants": "Restaurants",
-          "cafes": "Cafés",
-          "bars": "Bars"
-        }
-      },
-      "countries": {
-        "MX": "Mexico",
-        "US": "United States",
-        "CA": "Canada"
-      },
-      "how": {
-        "title": "Cash today. Guests tomorrow.",
-        "buy": {
-          "name": "A guest prepays",
-          "line": "They buy credit at your place: {{price}} buys {{credit}} to spend on your menu."
-        },
-        "cash": {
-          "name": "You get the money now",
-          "line": "{{keep}} lands in your own Stripe account when they buy, less Stripe's card fee."
-        },
-        "back": {
-          "name": "They come back",
-          "line": "You repay in meals, at your menu prices. The credit spends only at your place, and it never expires."
-        }
-      },
-      "solutions": {
-        "title": "Business Solutions",
-        "lede": "More guests through the door, and cash before they sit down.",
-        "discovery": {
-          "name": "Place Discovery",
-          "line": "Be found when guests are choosing where to go.",
-          "items": {
-            "catalog": "Your place is in the catalog from day one.",
-            "profile": "AI builds your profile from the web. Claim it free, then make it yours.",
-            "premier": "Premier puts your place higher on Home and the map."
-          },
-          "chips": {
-            "profile": "Profile",
-            "premier": "Premier"
-          }
-        },
-        "prepaid": {
-          "name": "Prepaid Sales",
-          "line": "Get paid before the meal.",
-          "items": {
-            "regulars": "Regulars buy credit for their next visits.",
-            "keep": "{{keep}} lands in your own Stripe account when they buy, less Stripe's card fee.",
-            "repay": "You repay it in meals, at your menu prices.",
-            "cap": "Mesita caps what you can owe, so you never sell more than you can serve."
-          }
-        }
-      },
-      "mechanisms": {
-        "vouchers": {
-          "name": "Vouchers"
-        },
-        "bids": {
-          "name": "Bids"
-        },
-        "gifts": {
-          "name": "Gifts"
-        }
-      },
-      "modules": {
-        "title": "Business Modules",
-        "lede": "One console for your place. Watch what guests do, and set what you offer.",
-        "items": {
-          "bids": {
-            "name": "Bids",
-            "line": "What guests want to prepay, live and settled. Accept one and the money is yours."
-          },
-          "activity": {
-            "name": "Activity",
-            "line": "Views, visits, vouchers, gifts and payouts, day by day. See what guests do at your place."
-          },
-          "profile": {
-            "name": "Profile",
-            "line": "Photos, hours, menu and contact. What guests see before they come."
-          },
-          "premier": {
-            "name": "Premier",
-            "line": "Your plan and its end date. Premier shows your place higher, marked Promoted."
-          },
-          "payments": {
-            "name": "Payments",
-            "line": "Connect Stripe and turn each voucher size on or off. The money lands in your account."
-          },
-          "general": {
-            "name": "General",
-            "line": "Table requests, booking phone, notifications and your team. Who runs the place with you."
-          }
-        }
-      },
-      "pricing": {
-        "title": "Business Pricing",
-        "lede": "Free to claim. You pay Mesita only when you sell credit.",
-        "free": {
-          "name": "Business Free",
-          "tag": "Start here",
-          "price": "US$0",
-          "note": "{{fee}} Mesita fee on the vouchers you sell",
-          "noteBids": "{{fee}} on vouchers · {{bidFee}} on bids Mesita brings",
-          "items": {
-            "profile": "Profile, built by AI and claimed by you",
-            "credit": "Credit Vouchers and Gifts",
-            "creditBids": "Credit Vouchers, Bids and Gifts",
-            "console": "The full console: Monitor and Manage",
-            "payouts": "Payouts to your own Stripe account"
-          },
-          "cta": "Claim your place"
-        },
-        "premier": {
-          "name": "Business Premier",
-          "tag": "Optional",
-          "per": "/ year",
-          "note": "More visibility on Mesita",
-          "items": {
-            "everything": "Everything in Business Free",
-            "higher": "Higher spots on Home and the map"
-          },
-          "cta": "Get Premier"
-        }
-      },
-      "app": {
-        "title": "Download the App",
-        "line": "Mesita is where your guests find you, book and prepay. Scan the code, or pick your store.",
-        "lineScan": "Mesita is where your guests find you, book and prepay. Scan the code with your phone."
-      },
-      "close": {
-        "title": "Get cash before the meal.",
-        "line": "Claim your place in minutes. It is free.",
-        "claim": "Claim your place"
-      }
-    },
     "appAsk": {
       "reserveTitle": "Reserve at {{place}} in the app",
       "reserveLine": "Tables at {{place}} are booked in the Mesita app.",
@@ -405,27 +261,12 @@
       "steps": { "name": "Type the place’s name.", "build": "Our AI builds its full profile.", "find": "Everyone on Mesita can find it." },
       "placeholder": "Restaurant, café or bar",
       "go": "Add",
-      "aiPill": "Built by AI",
       "results": {
         "searching": "Searching…",
         "none": "No place by that name. Try another spelling or type the city too.",
         "onMesita": "On Mesita",
         "open": "Open",
         "add": "Add"
-      },
-      "uvps": {
-        "ai": {
-          "name": "The AI builds it",
-          "line": "From the whole web, in seconds."
-        },
-        "seen": {
-          "name": "Everyone finds it",
-          "line": "On every guest's map, at once."
-        },
-        "claim": {
-          "name": "The owner claims it",
-          "line": "For free, and sells prepaid visits."
-        }
       },
       "choice": {
         "label": "What to add",
@@ -447,7 +288,6 @@
       },
       "code": {
         "open": "Have a referral code?",
-        "label": "Referral code",
         "placeholder": "Type your code",
         "apply": "Apply",
         "saved": "{{percent}}% off, you save {{off}}",

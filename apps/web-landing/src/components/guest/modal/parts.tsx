@@ -87,7 +87,7 @@ export function ModalHead({
 }
 
 /** The main action: 52px, black, full width (no wine, MESITA-6952). */
-export const PRIMARY =
+const PRIMARY =
   "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-base font-bold text-white transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
 export const PRIMARY_INK = `${PRIMARY} bg-[#171717] focus-visible:ring-[#171717]`;
 /** The quiet second action: grey, full width. */
@@ -139,24 +139,5 @@ export function QrRow() {
       <AppQr size={56} className="p-1.5" />
       <p className="text-sm leading-5 text-[#5c5c5c]">{t("guest.apps.scan")}</p>
     </div>
-  );
-}
-
-/** Numbered steps: a grey disc, the step, its line. */
-export function Steps({ rows }: { rows: readonly { title: string; line: string }[] }) {
-  return (
-    <ol className="flex flex-col gap-3.5">
-      {rows.map(({ title, line }, i) => (
-        <li key={title} className="flex items-start gap-3">
-          <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[13px] font-extrabold text-[#171717]">
-            {i + 1}
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[15px] font-bold text-[#171717]">{title}</span>
-            <span className="text-sm leading-5 text-[#5c5c5c]">{line}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }
