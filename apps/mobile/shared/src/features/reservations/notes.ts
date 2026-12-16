@@ -17,6 +17,18 @@ const note = (key: string, values?: Record<string, string>): ReservationNote => 
   ...(values ? { values } : {}),
 });
 
+/** Why a table was not booked, in the server's words (MESITA-7176): one
+ *  sentence each under `bookings.note.end`. A reason this build does not know
+ *  reads the plain note. */
+const END_REASONS = new Set(["no_number", "test_no_phone", "closed", "our_side", "out_of_time", "no_answer", "nobody_books", "wrong_number", "unread", "offer_unanswered", "offer_gone"]);
+
+/** The ends where no call was made, so What happened never claims one. */
+const NO_CALL = new Set(["no_number", "test_no_phone", "closed"]);
+
+function endNote(r: Reservation, plain: string): ReservationNote {
+  return note(r.endReason && END_REASONS.has(r.endReason) ? `end.${r.endReason}` : plain);
+}
+
 /** The place offered other times and the call that brought them is over. */
 export function offerWaits(r: Reservation): boolean {
   return r.state === "pending" && r.alternatives.length > 0 && r.attemptsState !== "running";
@@ -57,13 +69,13 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
     }
     case "cancelled":
       // Every call went unanswered: nobody cancelled it (MESITA-7159).
-      if (r.state === "unreachable") return note("unreachable");
+      if (r.state === "unreachable") return endNote(r, "unreachable");
       // A table the place agreed to is owed the news; a request is not.
       return r.cancelledBy === "business" ? note("placeCancelled") : r.cancelledBy === "consumer" ? note(r.confirmedAt ? "youCancelledTold" : "youCancelled") : null;
     case "declined":
       return note("declined");
     case "expired":
-      if (r.state === "unresolved") return note("unresolved");
+      if (r.state === "unresolved") return endNote(r, "unresolved");
       return note("timeCame");
     case "completed":
       return note("completed");
@@ -81,6 +93,8 @@ export function reservationEvents(r: Reservation, nowMs: number): ReservationEve
   const key = reservationStatus(r, nowMs).key;
   const asked = ev("asked", { when: at(r.askedAt) });
   const called = r.callAttempts > 1 ? [ev("called", { values: { count: r.callAttempts } })] : [];
+  // An ended ticket names even one call; no answer names its own.
+  const ended = r.endReason && NO_CALL.has(r.endReason) ? [ev("noCall")] : r.callAttempts > 0 ? [ev("called", { values: { count: r.callAttempts } })] : [];
   const missed = r.callAttempts > 0 ? [...called, ev("noAnswer")] : [];
   const yes = r.confirmedAt ? [ev("saidYes", { when: at(r.confirmedAt) })] : [];
   const table = (state: ReservationEvent["state"]) => ev("table", { when: whenLine(r.when, r.timezone) || null, state });
@@ -97,12 +111,12 @@ export function reservationEvents(r: Reservation, nowMs: number): ReservationEve
     case "completed":
       return [...yes, table("done")];
     case "cancelled":
-      if (r.state === "unreachable") return [asked, ...called, ev("noAnswer")];
+      if (r.state === "unreachable") return [asked, ...ended, ev(r.endReason === "nobody_books" ? "nobodyBooks" : "noAnswer")];
       return [asked, ...yes, ev(r.cancelledBy === "business" ? "placeCancelled" : r.cancelledBy === "consumer" ? "youCancelled" : "cancelled", { when: at(r.cancelledAt) })];
     case "declined":
       return [asked, ev("saidNo", { state: "bad" })];
     case "expired":
-      return [asked, ...called, r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
+      return [asked, ...ended, r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
   }
 }
 

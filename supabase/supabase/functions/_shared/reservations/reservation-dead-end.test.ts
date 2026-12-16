@@ -13,15 +13,17 @@ import {
   notBookedCall,
 } from "./reservation-dead-end.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
+import { END_REASONS } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 
-const ALL: DeadEnd[] = ["no_number", "no_line", "outage", "no_key", "crash", "expired", "closed", "no_answer", "offer_unanswered"];
+const ALL: DeadEnd[] = ["no_number", "test_no_phone", "no_line", "outage", "no_key", "crash", "expired", "closed", "no_answer", "offer_unanswered"];
 
 Deno.test("every dead end is terminal: nothing scheduled, and with no guest named no guest call", () => {
   for (const d of ALL) {
     const p = deadEndPatch(d, "why");
     assertEquals(["unreachable", "unresolved"].includes(p.state as string), true, d);
     assertEquals(p.attempts_state, "exhausted", d);
+    assertEquals((END_REASONS as readonly unknown[]).includes(p.end_reason), true, d);
     assertEquals(p.next_attempt_at, null, d);
     assertEquals(p.callback_state, "skipped", d);
     assertEquals(p.callback_next_attempt_at, null, d);

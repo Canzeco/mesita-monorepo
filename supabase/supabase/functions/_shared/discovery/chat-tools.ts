@@ -225,6 +225,8 @@ function ticketFacts(t: ChatTicket) {
     name: [t.guest_first_name, t.guest_last_name].map((n) => text(n)).filter(Boolean).join(" ") || null,
     notes: text(t.notes, NOTES_MAX) || null,
     status: t.ticket_status ?? null,
+    // Why it ended with no table (END_REASONS, MESITA-7176).
+    why_no_table: t.end_reason ?? null,
   };
 }
 

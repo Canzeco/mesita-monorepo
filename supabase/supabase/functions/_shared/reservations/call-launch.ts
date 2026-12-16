@@ -20,7 +20,7 @@ import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { type GuestNameParts, ticketGuestName } from "./reservation-guest-name.ts";
 import { endAtDeadEnd } from "./reservation-dead-end.ts";
-import { dialNumber } from "./place-reservable.ts";
+import { dialNumber, testTarget } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
@@ -244,14 +244,14 @@ export async function launchReservationCall(
   // Reservations are received by phone; the place's channel pick decides
   // nothing. The test target is the test line, or (MESITA-4149) the phone of
   // the guest who made this reservation, who then plays the restaurant; a
-  // guest with no phone dead-ends like a place with no number.
-  const guestPlaysPlace = cfg.testCall.enabled && cfg.testCall.target === "guest";
+  // guest with no phone rings the test line instead (testTarget, MESITA-7176).
+  const test = testTarget(cfg.testCall, consumerNumber);
   const { number: businessNumber, via } = dialNumber({
     ticketPhone: r.place_phone,
     // A number pinned during a test dial is not the place's number (MESITA-4146).
     usePinned: cfg.testCall.enabled,
-    testNumber: cfg.testCall.enabled ? (guestPlaysPlace ? consumerNumber : cfg.testCall.number) : null,
-    testVia: guestPlaysPlace ? "test mode: the guest's phone" : "test-mode number",
+    testNumber: test.number,
+    testVia: test.via,
     place,
   });
   const dialsPlace = intent === "book" ||
@@ -284,7 +284,7 @@ export async function launchReservationCall(
               placePhotos: place?.photos ?? null,
             }),
         },
-        "no_number",
+        cfg.testCall.enabled ? "test_no_phone" : "no_number",
         `no number to dial (${via})`,
         {},
         // An App + call guest hears it from a2 (MESITA-5920).
