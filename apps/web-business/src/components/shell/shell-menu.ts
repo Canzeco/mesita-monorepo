@@ -25,7 +25,7 @@ export type AccountFace = { photo: string | null; initials: string };
  *  padlock; it stays a link, to the page that says how to open it. */
 export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: AccountFace };
 
-/** A titled group of rows; `label` null: rows above every group (live Bids). */
+/** A titled group of rows; `label` null: the rows above it (live Bids, Activity). */
 export type Section = { key: string; label: string | null; rows: Row[] };
 
 /** The Places row: the current place, or plain Places without one. */

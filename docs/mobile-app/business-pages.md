@@ -1,6 +1,6 @@
 # The Business side, page by page
 
-Each Business page on the phone and the `apps/web-business` parts it mirrors, plus the shared kit. Activity pages share one frame (four numbers, one card of rows, Export, live refresh); the others are the web's cards in the web's order, built from one card of settings rows (`components/settings-card.tsx`: a grey label and its control on the first line, the value under them). What each page means for an owner is [Business app](../business-app/README.md); the frame and the door are [Two sides](business-side.md).
+Each Business page on the phone and the `apps/web-business` parts it mirrors, plus the shared kit. Activity's sub-pages share one frame (the Activity header, the sub-page and period selects, four numbers, one card of rows, Export, live refresh); the others are the web's cards in the web's order, built from one card of settings rows (`components/settings-card.tsx`: a grey label and its control on the first line, the value under them). What each page means for an owner is [Business app](../business-app/README.md); the frame and the door are [Two sides](business-side.md).
 
 ## Monitor's shared parts
 

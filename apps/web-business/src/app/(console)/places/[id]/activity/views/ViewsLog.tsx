@@ -38,6 +38,7 @@ import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
+import { placeTabHref } from "@/lib/routes";
 
 const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2";
 
@@ -259,7 +260,7 @@ export function ViewsLog({
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
-          clearHref={`/places/${encodeURIComponent(placeId)}/views`}
+          clearHref={placeTabHref(placeId, "views")}
         />
       ) : null}
       {events.length === 0 ? (

@@ -10,12 +10,14 @@
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
+//   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
 // (MESITA-3143), a place's Products and Soon, now All (MESITA-3238), and a
 // place's Rewards and Discounts, gone with the discount product
-// (MESITA-3299)) redirect in one hop from next.config.ts `redirects()`.
+// (MESITA-3299), and Activity's pages from when each sat right under the
+// place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
@@ -48,14 +50,15 @@ export const ADD_PLACE = "/add";
 export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** The Activity pages (Monitor until MESITA-6731, Analytics until
- *  MESITA-6781): records, not configuration. One menu row, Activity; the
- *  pills under the header move between them. */
+/** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
+ *  MESITA-6781): records, not configuration. One menu row, Activity, and one
+ *  page at /places/<id>/activity/<tab>; the pills under its header move
+ *  between them, as Profile's do (MESITA-7147). */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The pages locked until the place turns payments on for the first time
- *  (MESITA-7102): all of Activity, and the live bids. Each wears a padlock in
- *  the menu and shows one "Set up payments" panel in place of the page. */
+ *  (MESITA-7102): all of Activity, and the live bids. Their menu rows (one
+ *  for Activity) wear a padlock and each page shows one "Set up payments" panel in place of the page. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", ...MONITOR_TABS];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
@@ -63,6 +66,7 @@ const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
+  if (MONITOR_TABS.includes(tab)) return `${base}/activity/${tab}`;
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
 }
 
@@ -93,7 +97,8 @@ export function returnUrl(path: string): string {
 /** The server's flags a place address depends on (business-identity-get). */
 export type PlaceTabFlags = { bids: boolean };
 
-/** Which view a place pathname shows, or null. `/places/<id>/<tab>`.
+/** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
+ *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/bids` and `/past-bids` are no tab with
  *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
  *  flag again. Components
@@ -101,9 +106,11 @@ export type PlaceTabFlags = { bids: boolean };
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
   if (parts[1] !== "places") return null;
-  const seg = parts[3];
+  const inActivity = parts[3] === "activity";
+  const seg = inActivity ? parts[4] : parts[3];
   if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
-  return (PLACE_TABS as readonly string[]).includes(seg ?? "") ? (seg as PlaceTab) : null;
+  const tab = PLACE_TABS.find((t) => t === seg);
+  return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;
 }
 
 /** The place id in a pathname, or null. */

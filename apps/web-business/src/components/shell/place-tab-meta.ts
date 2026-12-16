@@ -7,6 +7,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   BankIcon,
   CalendarCheckIcon,
+  ChartBarIcon,
   CreditCardIcon,
   DotsThreeCircleIcon,
   EyeIcon,
@@ -23,6 +24,10 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { PlaceTab } from "@/lib/routes";
+
+/** Activity, the one menu row and page title over MONITOR_TABS (MESITA-7147);
+ *  the icon is the Commerce banner's that leads here. */
+export const ACTIVITY_META: { label: string; icon: Icon } = { label: "Activity", icon: ChartBarIcon };
 
 // Discounts left with the discount product (MESITA-3299). Monitor is
 // Customers · Views · Visits · Vouchers · Gifts · Payouts, plain
