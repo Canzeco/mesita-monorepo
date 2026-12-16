@@ -166,7 +166,8 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.paper,
   },
-  input: { ...type.body, flex: 1, minWidth: 0, color: colors.ink, letterSpacing: 0 },
+  // No lineHeight: on iOS it pushes a TextInput's text below centre.
+  input: { ...type.body, lineHeight: undefined, flex: 1, minWidth: 0, color: colors.ink, letterSpacing: 0 },
   results: { marginTop: space.sm },
   row: {
     minHeight: 60,
