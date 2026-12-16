@@ -54,7 +54,14 @@ export type AdminCreditLine = {
    *  line's balance beyond the live lines' room); the live lines' used plus
    *  this is outstanding_cents. Absent from a server older than this read. */
   unlined_cents?: number | null;
+  /** MESITA-7123: the Commerce account the line belongs to. A line of one that
+   *  is not open is history. Absent from a server older than this read. */
+  commerce_account_number?: number;
+  commerce_account_status?: CommerceAccountStatus;
 };
+
+/** MESITA-7123: a place's Commerce account, as stored. */
+export type CommerceAccountStatus = "open" | "payment_due" | "in_collection" | "clearing" | "settled";
 
 /** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
  *  the question's label as it was asked, the value, and the value as read. */
@@ -73,6 +80,9 @@ export type AdminCreditPlace = {
   /** MESITA-5735: Mesita closed the place (MESITA-5579): when, by whom, why;
    *  null when open. Absent from a server older than this read. */
   closed?: PlaceClosed | null;
+  /** MESITA-7123: the place's newest Commerce account. Absent from a server
+   *  older than this read. */
+  commerce_account?: { number: number; status: CommerceAccountStatus } | null;
 };
 
 export type PlaceClosed = { at: string; by_email: string | null; note: string | null };
@@ -182,6 +192,17 @@ export async function closePlace(placeId: string, note: string): Promise<Result<
 export async function reopenPlace(placeId: string, note: string): Promise<Result<Record<never, never>>> {
   const r = await efInvoke<unknown>("admin-place-reopen", { place_id: placeId, note });
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
+/**
+ * Opens the place's next Commerce account (MESITA-7123) through
+ * admin-commerce-account-open: a note required; refused unless the last one is
+ * settled (not_settled) and Google says the place is operating
+ * (not_operating). It starts empty; the owner confirms Stripe and signs again.
+ */
+export async function openCommerceAccount(placeId: string, note: string): Promise<Result<{ number: number }>> {
+  const r = await efInvoke<{ number: number }>("admin-commerce-account-open", { place_id: placeId, note });
+  return r.ok ? { ok: true, number: r.data.number } : { ok: false, error: r.error, code: r.code };
 }
 
 /** The statement of what a place owes, guest by guest, through

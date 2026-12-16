@@ -4,7 +4,7 @@ The words every money screen and function uses, on the place's side and on the g
 
 ## The place's side
 
-A guest's credit at a place is the place's debt to that guest. Four numbers describe how much a place may still sell:
+A guest's credit at a place is the place's debt to that guest. It sits in the place's [Commerce account](../credit-lines/commerce-accounts.md), and every number on this page counts the open one only. Four numbers describe how much a place may still sell:
 
 - **Face value** is what a voucher puts on the guest's balance: price plus bonus. A MX$2,000 voucher with a +20% bonus has a face value of MX$2,400. Credit lines count face value, because the bonus is food the place owes too.
 - **Outstanding** is what counts against the limit: the credit the place owes its guests now (open gift links included), plus purchases still being paid while their hold lasts. One function answers it, `wallet_place_outstanding`. A purchase still being paid counts for capacity but is not owed: the amount a closing place owes leaves it out.

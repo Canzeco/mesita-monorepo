@@ -1,0 +1,30 @@
+---
+title: "Commerce account"
+---
+stateDiagram-v2
+  accTitle: Commerce account
+  accDescr: The part of a place that sells, from connecting Stripe to its first sale, what pauses it, and how it ends and another one opens. Everything inside Terminated is designed and not built yet.
+
+  state "Setting up" as SettingUp
+  state "The next account, Setting up" as Next
+  state "Terminated (designed, not built yet)" as Terminated {
+    state "Payment due" as PaymentDue
+    state "In collection" as InCollection
+    PaymentDue --> Clearing: the restaurant pays in full
+    PaymentDue --> InCollection: it does not pay, and staff decide
+    InCollection --> PaymentDue: staff call it back
+    InCollection --> Clearing: it pays
+    Clearing --> Settled: Stripe releases the money
+    Clearing --> PaymentDue: the payment fails or is disputed
+  }
+
+  [*] --> SettingUp: the place connects Stripe for the first time
+  SettingUp --> Active: Stripe charges, the Credit Account is signed, a credit line is accepted
+  Active --> Paused: a Stripe problem, a new owner, or Mesita stops its sales
+  Paused --> Active: fixed
+  Active --> PaymentDue: Terminate, guests hold credit
+  Paused --> PaymentDue: Terminate, guests hold credit
+  SettingUp --> Settled: Terminate, nothing is owed
+  Active --> Settled: Terminate, nothing is owed
+  Paused --> Settled: Terminate, nothing is owed
+  Settled --> Next: Google says the place operates, and Mesita opens another

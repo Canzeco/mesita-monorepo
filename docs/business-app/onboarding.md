@@ -22,9 +22,9 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 **Onboarded.** A place is onboarded once it has held an approved credit line, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Commerce shows only the steps; after, only the management view. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
 
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
-- `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version.
-- `has_approved_line`: a live approved line in this mode and the place's currency (`place_credit_lines_live`).
-- `ever_approved_line`: any line ever approved in this mode and currency (`place_credit_lines`).
+- `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Commerce account](../credit-lines/commerce-accounts.md).
+- `has_approved_line`: a live approved line of the open Commerce account, in this mode and the place's currency (`place_credit_lines_live`).
+- `ever_approved_line`: any line ever approved in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
 
 **Words.** Every sentence on these screens comes from the business catalogs in English, Spanish (Mexico) and Portuguese (Brazil). Buttons, menu words and box titles stay English.
 

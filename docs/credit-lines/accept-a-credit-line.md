@@ -12,7 +12,7 @@ While a line waits, its state is `to_accept`. The Credit line row reads "Mesita 
 
 - `not_owner` (403); `not_found` (404) when the line is not the place's in the payments mode;
 - a line already accepted answers itself (`replay: true`), before anything else is read;
-- `not_approved` (409, `status`) for a line that is pending, rejected, withdrawn or ended;
+- `not_approved` (409, `status`) for a line that is pending, rejected, withdrawn or ended; `commerce_account_terminated` (409) for a line of a [Commerce account](commerce-accounts.md) that is no longer open;
 - `currency_mismatch` when the place's currency is no longer the line's; `stripe_not_charging` and `needs_contract` from the onboarding state, read fresh;
 - `terms_changed` (409, the current version) when the confirm showed another version;
 - `fx_unavailable`, `fx_stale` (503), and `rate_changed` (409, with the day's `fx_rate`, `fx_date` and `local_cents`) when the confirm showed another day's rate or none. The page reads the new amount and waits for a new click.

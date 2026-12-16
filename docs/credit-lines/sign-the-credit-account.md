@@ -1,6 +1,6 @@
 # Sign the Credit Account
 
-The Credit Account is the credits agreement between a place and Mesita. Each owner signs it once per place, after Stripe is connected and before the first credit line request. It says that the credit guests buy at the place is the place's debt, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
+The Credit Account is the credits agreement between a place and Mesita. Each owner signs it once per [Commerce account](commerce-accounts.md), after Stripe is connected and before the first credit line request. It says that the credit guests buy at the place is the place's debt, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -17,13 +17,13 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 
 ## Signing
 
-`business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited.
+`business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited. The row names the Commerce account it was signed for, and each account has at most one live signature: when a new account opens, the place reads as unsigned and the owner signs again.
 
 The in-app signature is the signature. There is no DocuSign: it waits on the lawyer's text and an account.
 
 ## A new owner
 
-The Credit Account stays with the place for good: its credit lines, and the credit guests hold, are the place's whoever owns it. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
+A new owner is not a new Commerce account. The credit lines, and the credit guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
 
 While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the lines and switches stay as they were.
 

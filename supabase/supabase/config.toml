@@ -811,6 +811,11 @@ verify_jwt = true
 [functions.admin-place-reopen]
 verify_jwt = true
 
+# MESITA-7123: staff open a place's next Commerce account, only when the last
+# one is settled and Google says the place is operating. super_admins only.
+[functions.admin-commerce-account-open]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 

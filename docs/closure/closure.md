@@ -1,6 +1,6 @@
 # Closing a place
 
-Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. The credit its guests still hold there stays the place's debt to them, at face value.
+Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. The credit its guests still hold there stays the place's debt to them, at face value.
 
 ## Disabled is not closed
 
@@ -27,7 +27,7 @@ A closed place's row shows **Reopen**, with a required note. `admin-place-reopen
 
 `admin-place-closure-statement-get` (`admin_place_closure_statement`) answers, live and in the place's currency:
 
-- what the place owes: every ledger entry and every open gift link (on the sender's row, `open_gift_cents`);
+- what the place's open Commerce account owes: every ledger entry and every open gift link (on the sender's row, `open_gift_cents`);
 - purchases still being paid, shown apart and not owed;
 - each guest with a non-zero balance.
 
@@ -41,7 +41,7 @@ What the agreement says: the Credit Account makes guests' credit the place's deb
 
 ## Deleting a closed place
 
-Delete archives a place for good ([Place states](../atlas/place-states.md)), so it is refused while guests hold credit: `place_archive` answers 409 `credit_owed` for a place whose guests still hold live credit, and that place stays closed. Test-mode credit never blocks a delete.
+Delete archives a place for good ([Place states](../atlas/place-states.md)), so it is refused while guests hold credit: `place_archive` answers 409 `credit_owed` for a place whose guests still hold live credit in any of its Commerce accounts, or whose terminated account is not settled, and that place stays closed. Test-mode credit never blocks a delete.
 
 ## The checklist
 

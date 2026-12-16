@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { rate4 } from "./fx.ts";
 import { CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** pending · to_accept (approved, waiting for the owner, MESITA-6751) ·
  *  live (approved, accepted, not ended) · rejected · withdrawn · ended */
@@ -94,9 +95,10 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
   });
 }
 
+/** The lines of the place's open Commerce account (MESITA-7123), oldest first. */
 export async function readPlaceLines(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<CreditLineRow[]> {
-  const { data, error } = await admin.from("place_credit_lines").select(CREDIT_LINE_COLUMNS)
-    .eq("place_id", placeId).eq("livemode", livemode).order("signed_at", { ascending: true }).order("id", { ascending: true });
+  const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
+    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).order("signed_at", { ascending: true }).order("id", { ascending: true });
   if (error) throw new Error(`place_credit_lines: ${error.message}`);
   return (data ?? []) as CreditLineRow[];
 }

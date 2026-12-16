@@ -7,6 +7,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Balance } from "./wallet.ts";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
 export type Pin = { place_id: string; added_at: string };
 
@@ -97,8 +98,8 @@ export async function unpinLoyaltyCard(admin: SupabaseClient, consumerId: string
   return await admin.from("wallet_loyalty_cards").delete().eq("consumer_id", consumerId).eq("place_id", placeId);
 }
 
-/** The guest's money at a place in this universe, every entry summed (Pending
- *  included). A pin on a place where this is not zero cannot be removed. */
+/** The guest's money at a place in this universe, every entry of its open
+ *  Commerce account summed (Pending included). A pin on a place where this is not zero cannot be removed. */
 export async function balanceAt(
   admin: SupabaseClient,
   consumerId: string,
@@ -107,9 +108,10 @@ export async function balanceAt(
 ): Promise<{ ok: true; cents: number } | { ok: false; error: string }> {
   const { data, error } = await admin
     .from("wallet_entries")
-    .select("amount_cents")
+    .select(`amount_cents, ${OPEN_ACCOUNT}`)
     .eq("consumer_id", consumerId)
     .eq("place_id", placeId)
+    .eq(OPEN_ACCOUNT_STATUS, "open")
     .eq("livemode", livemode)
     .limit(5000);
   if (error) return { ok: false, error: `entries: ${error.message}` };

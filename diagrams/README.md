@@ -4,7 +4,8 @@ How each thing in Mesita starts, moves and ends. Each diagram is its own Mermaid
 
 | Page | Diagram files | What it follows |
 | --- | --- | --- |
-| [Place](place.md) | [place.mmd](place.mmd) · [place-closing.mmd](place-closing.mmd) | The whole Mesita place: its profile, owner, Stripe account, Credit Account, credit lines and closing |
+| [Place](place.md) | [place.mmd](place.mmd) · [place-closing.mmd](place-closing.mmd) | The whole Mesita place: its profile, its owner, the Commerce account inside it, and closing |
+| [Commerce account](commerce-account.md) | [commerce-account.mmd](commerce-account.mmd) | The part of a place that sells, from connecting Stripe to the next account after it |
 | [Reservation](reservation.md) | [reservation.mmd](reservation.mmd) | A table, from the guest's request to four hours after the meal |
 | [Visit](visit.md) | [visit.mmd](visit.mmd) · [visit-paying.mmd](visit-paying.mmd) | A bill paid at the table, from the QR to the receipt |
 | [Voucher](voucher.md) | [voucher.mmd](voucher.mmd) · [voucher-credit.mmd](voucher-credit.mmd) | Credit bought ahead, from the card to the bonus |

@@ -19,13 +19,13 @@
 // Response: { ok: true, limit_before_cents, limit_after_cents }
 // Errors: bad_request 400 · not_found 404 · not_pending 409 (status) ·
 //   not_approved 409 (status) · currency_mismatch 409 · stripe_not_charging
-//   409 · note_required 400
+//   409 · commerce_account_terminated 409 (approve) · note_required 400
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { type CreditLineErrorCode, creditLineError } from "../_shared/business/credit-lines.ts";
+import { COMMERCE_ACCOUNT_TERMINATED, type CreditLineErrorCode, creditLineError } from "../_shared/business/credit-lines.ts";
 import { notifyCreditLineDecision } from "../_shared/admin/credit-line-notify.ts";
 
 const ACTIONS = new Set(["approve", "reject", "end"]);
@@ -36,6 +36,7 @@ const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
   not_approved: "Only a live credit line can be ended",
   currency_mismatch: "The place's currency is no longer the line's",
   stripe_not_charging: "The place's Stripe account does not charge in this mode",
+  commerce_account_terminated: COMMERCE_ACCOUNT_TERMINATED,
 };
 
 serveJson("admin-credit-line-decide", async (req) => {

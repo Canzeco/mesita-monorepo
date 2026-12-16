@@ -2,6 +2,7 @@
 // place's live signature (MESITA-3589, MESITA-5709). Split from payments.ts (MESITA-7042).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** The place's credits agreement (MESITA-3589), "the Credit Account".
  *  v2, `package-2026-11` (Pato, gate uc2a, MESITA-5134): Mesita sets one
@@ -148,7 +149,8 @@ export function contractViewOf(
   };
 }
 
-/** The place's live agreement against the current stored version. Pass
+/** The live agreement of the place's open Commerce account (MESITA-7123)
+ *  against the current stored version. Pass
  *  `terms` (or its pending read) when the caller reads it too: one read, one
  *  version. */
 export async function readContract(
@@ -158,8 +160,8 @@ export async function readContract(
 ): Promise<ContractView> {
   const [current, { data, error }] = await Promise.all([
     terms ?? readCurrentTerms(admin),
-    admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, signer_role, text_sha256, owner_current")
-      .eq("place_id", placeId).is("ended_at", null).maybeSingle(),
+    admin.from("loyalty_cards_contracts").select(`signed_at, terms_version, signed_by_email, signer_role, text_sha256, owner_current, ${OPEN_ACCOUNT}`)
+      .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").is("ended_at", null).maybeSingle(),
   ]);
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
   return contractViewOf(data as ContractRow | null, current.version, current);

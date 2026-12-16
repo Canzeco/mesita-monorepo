@@ -12,13 +12,13 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, er
 
 - The owner, or Mesita staff, from Commerce: step 3 of the onboarding steps while the place is not onboarded, then the Credit card of the management view.
 - Stripe must charge (`stripe_not_charging`) and the Credit Account must be signed at the current version (`needs_contract`, [Sign the Credit Account](sign-the-credit-account.md)). Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
-- One request at a time per place per Stripe mode: a pending request (`pending_exists`), or an approved line the owner has not accepted yet (`accept_pending`). A pending request changes only by **Withdraw** (`business-credit-line-withdraw`, behind a confirm) and a new request.
+- One request at a time per Commerce account per Stripe mode: a pending request (`pending_exists`), or an approved line the owner has not accepted yet (`accept_pending`). A pending request changes only by **Withdraw** (`business-credit-line-withdraw`, behind a confirm) and a new request.
 
 ## Sizes, in order
 
 - The catalog is US$1,000, US$10,000 and US$100,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Payments shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000, US$10,000 or US$100,000").
-- A place asks for US$1,000 first. US$10,000 opens once the place holds a US$1,000 line from the catalog that Mesita approved and the owner accepted, and US$100,000 once it holds such a US$10,000 one. An approved line the owner never accepted opens nothing. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
-- An ended line still counts as held, on purpose: a place that once held a size has shown it can carry it. A carried-over (`legacy`) or granted (`manual`) line opens nothing. Several lines of one size are allowed. Lines of another size signed earlier stay as they are.
+- A place asks for US$1,000 first, in each [Commerce account](commerce-accounts.md): a new account starts the ladder again. US$10,000 opens once the account holds a US$1,000 line from the catalog that Mesita approved and the owner accepted, and US$100,000 once it holds such a US$10,000 one. An approved line the owner never accepted opens nothing. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
+- An ended line of the same account still counts as held, on purpose: a place that once held a size has shown it can carry it. A carried-over (`legacy`) or granted (`manual`) line opens nothing. Several lines of one size are allowed. Lines of another size signed earlier stay as they are.
 - The catalog marks each option open or closed for the place, with a `closed_code`: `needs_smaller` (the size below must be approved first) or `lines_unread` (the place's lines could not be read; only the first size stays open). The console writes the sentence in the owner's language from the code; the server's English `closed_reason` is for the wire only.
 
 ## The questionnaire
@@ -54,7 +54,7 @@ It also stores the preview it was sent at: `fx_rate`, `fx_date`, `fx_source` (`e
 | Code | Status | Meaning |
 | --- | --- | --- |
 | `stripe_not_charging` | 409 | Stripe does not charge in this mode yet |
-| `needs_contract` | 409 | Credit Account not signed at the current version |
+| `needs_contract` | 409 | Credit Account not signed at the current version, in the open Commerce account |
 | `amount_not_in_catalog` | 400 | Not a catalog size |
 | `size_locked` | 409 | The size below is not approved yet (`needs_usd_cents`) |
 | `pending_exists` | 409 | A request is already pending |

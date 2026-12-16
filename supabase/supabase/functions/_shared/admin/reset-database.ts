@@ -35,6 +35,8 @@ const OPEN_MONEY: { table: string; statuses: string[] }[] = [
 // this list is the live schema's as of MESITA-5966). A renamed or dropped
 // table makes the check fail closed, so a stale list refuses, never purges.
 const LIVEMODE_TABLES = [
+  // MESITA-7123: a terminated account carries the Stripe mode of its debt.
+  "commerce_accounts",
   "consumer_stripe_customers",
   "partner_commissions",
   "pay_bills",
