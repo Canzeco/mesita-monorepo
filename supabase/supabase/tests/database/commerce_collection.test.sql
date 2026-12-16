@@ -160,6 +160,7 @@ select is(public.commerce_guarantor_account(pg_temp.zoe(), null, pg_temp.hash('k
 create temp table paid as
   select (public.commerce_debt_payment_open(pg_temp.p(1), pg_temp.account(), 'guarantor', pg_temp.gabo(), false, 0) -> 'payment' ->> 'id')::uuid as id;
 select isnt((select id from paid), null, 'the guarantor pays while it is in collection');
+select public.commerce_debt_payment_session(id, 'cs_debt_7130') from paid;
 select is(pg_temp.says((select id from paid), '{"balance": {"available": false, "available_on": "2027-02-10T00:00:00Z", "currency": "usd", "amount_cents": 1324, "fee_cents": 102, "rate": 0.0555556}}'),
   'clearing|clearing', 'the account moves on');
 select is(pg_temp.move('take_back'), 'not_in_collection', 'a paid debt is not moved');

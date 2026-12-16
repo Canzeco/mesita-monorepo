@@ -37,7 +37,7 @@ The rows sum to the total. **Statement** is on every row of All places, with a C
 
 The statement's total: the credit its guests hold there at face value, MX$1 per credit (US$1 for a place that sells in dollars). Purchases still being paid are not part of it.
 
-What the agreement says: the Credit Account makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt and can still [pay it](../credit-lines/pay-the-debt.md).
+What the agreement says: the Credit Account makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
 
 ## Deleting a closed place
 
