@@ -20,7 +20,7 @@
 // row then credits or releases itself, so the settle paths read a follower
 // exactly as a lead (its PI's purchase_id is its lead's, not a mismatch).
 // What Stripe says is gone from the shared charge is spread over the rows in
-// one fixed order (spreadGone), the receiver and the refund doors alike.
+// one fixed order (spreadGone).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";

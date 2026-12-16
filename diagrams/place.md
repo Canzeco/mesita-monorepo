@@ -4,7 +4,7 @@ A **place** is everything Mesita knows and does with one restaurant. Its **profi
 
 ## The whole life
 
-**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed, refunded and deleted.
+**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted.
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
@@ -23,13 +23,12 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 | Reservations, Vouchers, Pay Bill | On · Off, each the owner's switch |
 | Mesita's locks | Vouchers locked · Pay Bill locked, over the owner's switches |
 | Closed (`closed_at`) | Open · Closed |
-| Refund ticket | None · Waiting for the place · Refunding · Completed · Cancelled |
 
 ## How it closes
 
-**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it, close it, and open a refund ticket when guests still hold credit.
+**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only when no guest holds credit there.
 
 - Neither Google nor a guest closes a place. Only a person at Mesita does.
-- A place whose guests still hold credit cannot be deleted.
+- A place whose guests still hold credit stays closed and cannot be deleted. Mesita refunds nobody.
 
 Docs: [Place states](../docs/atlas/place-states.md) · [Creation](../docs/creation/README.md) · [Verifications](../docs/verifications/README.md) · [Stripe Connect](../docs/stripe-connect/README.md) · [Credit lines](../docs/credit-lines/README.md) · [Closure](../docs/closure/README.md)

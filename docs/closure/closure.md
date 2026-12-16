@@ -1,6 +1,6 @@
 # Closing a place
 
-Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money: its [refund ticket](refund-ticket.md) does that afterwards. A closed place owes Mesita, in money, the credit its guests still hold there at face value.
+Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. The credit its guests still hold there stays the place's debt to them, at face value.
 
 ## Disabled is not closed
 
@@ -21,7 +21,7 @@ While `closed_at` is set those switches cannot change: `admin-place-offers-set` 
 
 ## Reopen
 
-A closed place's row shows **Reopen**, with a required note. `admin-place-reopen` calls `admin_reopen_place`, the one writer that clears `closed_at`, `closed_by` and `closed_note`, under the same locks the close takes, and records an `admin_operator_events` row with the closure's time and the note. The place stays hidden and both override switches stay as the close left them; staff enable the place and clear each switch afterwards. No money moves. A place whose refund ticket is open or being paid cannot reopen (409 `refund_live`): finish it, or cancel it while the place has not paid. Codes: `note_required`, `not_found`, `not_closed`, `refund_live`.
+A closed place's row shows **Reopen**, with a required note. `admin-place-reopen` calls `admin_reopen_place`, the one writer that clears `closed_at`, `closed_by` and `closed_note`, under the same locks the close takes, and records an `admin_operator_events` row with the closure's time and the note. The place stays hidden and both override switches stay as the close left them; staff enable the place and clear each switch afterwards. No money moves. Its guests' credit works again once the place is enabled and Pay Bill is switched on. Codes: `note_required`, `not_found`, `not_closed`.
 
 ## The statement
 
@@ -37,16 +37,14 @@ The rows sum to the total. **Statement** is on every row of All places, with a C
 
 The statement's total: the credit its guests hold there at face value, MX$1 per credit (US$1 for a place that sells in dollars). Purchases still being paid are not part of it.
 
-What the agreement says: the Credit Account makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing, and neither says the place pays Mesita when it closes. Asking the owner to pay is a request, and collecting it waits on [the lawyer's text](../credits/for-the-lawyer.md).
+What the agreement says: the Credit Account makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); Mesita collects nothing and pays nobody back.
 
 ## Deleting a closed place
 
-Delete archives a place for good ([Place states](../atlas/place-states.md)), so it waits for the guests. `place_archive` refuses a place whose guests still hold live credit (409 `credit_owed`) and one whose refund ticket is open or being paid (409 `refund_live`). Test-mode credit never blocks a delete.
+Delete archives a place for good ([Place states](../atlas/place-states.md)), so it is refused while guests hold credit: `place_archive` answers 409 `credit_owed` for a place whose guests still hold live credit, and that place stays closed. Test-mode credit never blocks a delete.
 
 ## The checklist
 
 1. **Check** that it closed for good ([Finding out](finding-out.md)).
 2. **Close** it, with a note.
-3. **Open its refund ticket** on Closures › Closed places, if it owes anything.
-4. **Collect** from the place, then **pay each guest** ([The refund ticket](refund-ticket.md)).
-5. **Delete** the place, once the ticket is completed, if it should leave the records staff search.
+3. **Delete** it, if no guest holds credit there and it should leave the records staff search. Otherwise it stays on Closures › Closed places.

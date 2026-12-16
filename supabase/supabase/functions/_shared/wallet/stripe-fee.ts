@@ -119,7 +119,7 @@ type FeeRow = { id: string; amount_cents: number; stripe_fee_cents: number | nul
 /** The rows of one charge and the once-only write, behind a seam the money
  *  tests fake. */
 export type StripeFeeStore = {
-  /** Every row the PaymentIntent pays, in the refund paths' one order. */
+  /** Every row the PaymentIntent pays, in one fixed order. */
   rows(paymentIntent: string): Promise<FeeRow[]>;
   /** Stores the fee on a row that holds none; a row that holds one is left alone. */
   write(id: string, fee: StoredStripeFee): Promise<void>;

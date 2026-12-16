@@ -86,7 +86,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 | `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
-| `settings` | Me and its pages: settings, plan, tickets, cards, gifts, refunds, Referrals, contact, integrations, share, delete |
+| `settings` | Me and its pages: settings, plan, tickets, cards, gifts, Referrals, contact, integrations, share, delete |
 | `business` | Mesita Business, in `business/src/features/business`: its routes `business/src/app` (`/business/*`, Sign in, `/kit`) |
 
 Where a route's feature is not obvious:

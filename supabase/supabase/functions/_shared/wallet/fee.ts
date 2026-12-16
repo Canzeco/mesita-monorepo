@@ -128,8 +128,7 @@ export function saleSplit(priceCents: number, feeBps: number): { fee_cents: numb
 /** The fee columns of a purchase (or payment) row. */
 export type FeeRow = { application_fee_cents?: number | null; fee_collected?: string | null };
 
-/** Whether this row's charge carried Mesita's fee, so its refund returns
- *  the fee's share (refund_application_fee). Pure. */
+/** Whether this row's charge carried Mesita's fee. Pure. */
 export function feeAtCharge(row: FeeRow): boolean {
   return row.fee_collected === FEE_AT_CHARGE && (row.application_fee_cents ?? 0) > 0;
 }

@@ -16,10 +16,10 @@ Mesita paying Stripe's card fee needs the place's account created with `fees.pay
 
 ## Refunds
 
-A full refund Mesita makes returns the 10% too (`refund_application_fee` on a marked row, `refundPurchase`); a partial refund returns Stripe's proportional share. What Stripe returned is written as `fee_refunded_cents`. A refund the place makes on its own Stripe dashboard and a lost dispute return no fee.
+Mesita makes no refunds. A refund the place makes on its own Stripe dashboard and a lost dispute return none of the 10% ([When Stripe reports a refund](../disputes-and-refunds/refunds.md)). Should a person return a fee by hand in Stripe, the webhook writes it as `fee_refunded_cents`.
 
 ## No monthly fee
 
 The 10% is taken on the charge and nowhere else. No card is kept with Mesita for fees, nothing is billed monthly, `wallet_bid_open` checks no fee, and the place screen never hides Bid Credits for one.
 
-Tests: `bid-charge.test.ts` (the 10% on the charge with collection on, none off), `money-admin.test.ts` (a full refund returns it), `fee.test.ts` (no monthly fee function, door or job exists).
+Tests: `bid-charge.test.ts` (the 10% on the charge with collection on, none off), `fee.test.ts` (no monthly fee function, door or job exists).

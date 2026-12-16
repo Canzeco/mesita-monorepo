@@ -11,8 +11,8 @@ stateDiagram-v2
   Processing --> Completed: paid, no bonus
   Processing --> Failed: the card did not go through
   B --> Completed: the bonus lands
-  B --> Refunded: refunded to the card
-  Completed --> Refunded: refunded to the card
+  B --> Refunded: the place refunds it in Stripe
+  Completed --> Refunded: the place refunds it in Stripe
   B --> Disputed: the bank opens a dispute
   Completed --> Disputed: the bank opens a dispute
   Disputed --> Completed: the place wins

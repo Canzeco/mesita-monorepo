@@ -9,7 +9,6 @@ How each thing in Mesita starts, moves and ends. Each diagram is its own Mermaid
 | [Visit](visit.md) | [visit.mmd](visit.mmd) · [visit-paying.mmd](visit-paying.mmd) | A bill paid at the table, from the QR to the receipt |
 | [Voucher](voucher.md) | [voucher.mmd](voucher.mmd) · [voucher-credit.mmd](voucher-credit.mmd) | Credit bought ahead, from the card to the bonus |
 | [Bid](bid.md) | [bid.mmd](bid.mmd) | Cash offered to several places, from Send to the winner |
-| [Refund](refund.md) | [refund.mmd](refund.mmd) · [refund-money.mmd](refund-money.mmd) | What a closed place owes its guests, and how they are paid |
 | [Referral](referral.md) | [referral.mmd](referral.mmd) · [referral-commission.mmd](referral-commission.mmd) · [referral-stripe.mmd](referral-stripe.mmd) | A code, the place it brings in, and the referrer's money |
 
 How to read them: a box is a status, an arrow is what moves it, a dotted arrow is an exception. The words people read are in the tables when they differ from the stored ones.

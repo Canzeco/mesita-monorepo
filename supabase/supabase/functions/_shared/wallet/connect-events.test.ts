@@ -322,7 +322,7 @@ Deno.test("fee: a refund made on the place's own Stripe account returned no appl
   assertEquals(calls, ["application_fees/fee_f"]);
 });
 
-Deno.test("fee: Mesita's own refund returned its share of the fee, and the row records exactly what Stripe says", async () => {
+Deno.test("fee: a refund that returned a share of the fee, and the row records exactly what Stripe says", async () => {
   const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
   const r = await handleConnectEvent(
     { admin: fake.client, stripe: feeStripe(250), livemode: false },
