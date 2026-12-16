@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
+import { Spinner } from "@/components/spinner";
 import { TaskFoot, type FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
@@ -411,8 +412,8 @@ export function ReserveScreen({
     if (offer && !busy) return { kind, label: t("bookings.reserve.getMore"), onPress: () => setProOpen(true) };
     if (isBlocked && !busy) return { kind, label: t("bookings.reserve.noneLeftMonth"), disabled: true, onPress: () => undefined };
     if (!last) {
-      const label = checking ? t("bookings.reserve.checkingReservations") : !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${asked}`;
-      return { kind, label, disabled: step === "when" && (checking || !draft.time), onPress: () => setStepAt(at + 1) };
+      const label = place.isPending ? t("bookings.reserve.checking") : checking ? t("bookings.reserve.checkingReservations") : !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${asked}`;
+      return { kind, label, disabled: step === "when" && (place.isPending || checking || !draft.time), onPress: () => setStepAt(at + 1) };
     }
     if (busy) return { kind, label: t("bookings.reserve.requesting"), busy, onPress: () => undefined };
     const label = checking
@@ -445,8 +446,9 @@ export function ReserveScreen({
         <>
           <MonthBar view={planView} says="left" />
           {others.length > 0 ? <YoursHere rows={others} now={now} onOpen={onOpenReservation} /> : null}
-          <WhenPicker options={options} hours={hours} tz={tz} date={draft.date} time={draft.time} onPick={set} />
-          {draft.time ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
+          {/* No time is offered before the place's hours are read (MESITA-7143). */}
+          {place.isPending ? <View style={styles.wait}><Spinner size="lg" /></View> : <WhenPicker options={options} hours={hours} tz={tz} date={draft.date} time={draft.time} onPick={set} />}
+          {draft.time && !place.isPending ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
         </>
       ) : step === "party" ? (
         <PeoplePicker party={party} notes={draft.notes} onParty={(n) => set({ party: String(n) })} onNotes={(notes) => set({ notes })} />
@@ -475,6 +477,7 @@ function retryLabel(iso: string, locale: string): string {
 }
 
 const styles = StyleSheet.create({
+  wait: { paddingVertical: space.xxl, alignItems: "center" },
   paid: { alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.xl, backgroundColor: colors.statusGreen },
   test: { gap: space.sm, padding: space.lg, borderRadius: radius.xl, backgroundColor: colors.testBanner },
 });

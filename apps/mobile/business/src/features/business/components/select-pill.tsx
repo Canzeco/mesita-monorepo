@@ -42,7 +42,7 @@ export function SelectPill<T extends string>({
         </Text>
         <Icon name="chevron-down" size={16} color={ink} strokeWidth={2.5} />
       </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.scrim}>
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
           <View accessibilityViewIsModal accessibilityLabel={label} style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]}>

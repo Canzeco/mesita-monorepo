@@ -47,6 +47,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 
 ## Small behaviours worth knowing
 
+- **Reserve waits for the hours.** Until the place's hours are read, the date and time step shows a spinner and its button says Checking…: it never offers a time from no hours, nor says No times left too early (MESITA-7143).
 - **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`shared/src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
 - **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
 - **Add a place** waits 250 ms before looking a name up and drops answers older than the latest; its place page draws grey shapes while Google answers, and still sells when Google does not.
