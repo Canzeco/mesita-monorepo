@@ -63,7 +63,7 @@ export async function archivePendingAccount(admin: SupabaseClient, pending: Othe
   if (error) throw new Error(`place_payment_accounts_other: ${error.message}`);
 }
 
-export type PendingView = { state: ReturnType<typeof accountState>; stage: ReturnType<typeof stripeStage>; requirements_due: number };
+type PendingView = { state: ReturnType<typeof accountState>; stage: ReturnType<typeof stripeStage>; requirements_due: number };
 
 /** Asks Stripe about a pending account and, once it can take cards, makes it
  *  the place's current one. `view` is what the page shows while it cannot; null

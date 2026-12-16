@@ -12,7 +12,7 @@ export const LANGUAGE = "es";
 const DIGITS_ES = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
 
 /** A phone the way a person says it: "más uno, seis dos ocho, …". */
-export function spokenPhone(e164: string): string {
+function spokenPhone(e164: string): string {
   const m = /^\+(1|\d{2})(\d{3})(\d{3})(\d{4})$/.exec(e164);
   if (!m) throw new Error(`spokenPhone: not a 10-digit line with its country code: ${e164}`);
   const say = (group: string) => [...group].map((d) => DIGITS_ES[Number(d)]).join(" ");

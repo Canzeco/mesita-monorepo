@@ -14,7 +14,7 @@ export type PayoutAccount = {
   commerce: Array<{ id: string; number: number; since: string }>;
 };
 
-export type NamedPayout = Payout & { account: RowAccount };
+type NamedPayout = Payout & { account: RowAccount };
 
 const PAGE = 10;
 const ONE = /^po_[A-Za-z0-9]+$/;
@@ -29,7 +29,7 @@ export function isPayoutCursor(v: unknown): v is string {
 /** Pure: the Commerce account a payout belongs to: the last one that had
  *  charged on its Stripe account when the payout was made. So what one account
  *  took stays its own after it ends, until the next one charges a card there. */
-export function payoutAccount(account: PayoutAccount, created: string | null): RowAccount {
+function payoutAccount(account: PayoutAccount, created: string | null): RowAccount {
   const at = created ? Date.parse(created) : NaN;
   const served = account.commerce.filter((c) => Date.parse(c.since) <= at);
   const c = served[served.length - 1] ?? account.commerce[0] ?? null;

@@ -59,7 +59,7 @@ export function refundNoticeEvent(row: Record<string, unknown>): PushEvent | nul
 /** Which rows: the refunds an account's payment is for, or the ones staff
  *  said are lost (`notRecoveredAccountId`), one payout's (`key`),
  *  or a guest's changed bank account. */
-export type RefundNoticesOf = { commerceAccountId: string } | { notRecoveredAccountId: string } | { debtPaymentId: string } | { key: string } | { bankOf: string };
+type RefundNoticesOf = { commerceAccountId: string } | { notRecoveredAccountId: string } | { debtPaymentId: string } | { key: string } | { bankOf: string };
 
 /** Pushes the rows just written. Never throws: the row is already there, and
  *  a push that fails is offered again when a device registers. */

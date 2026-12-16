@@ -128,7 +128,7 @@ export const SCREEN_RADIUS_KM_MIN = 0.05;
  *  MESITA-2825: "the edge of the circle must nto be touching the broders,
  *  add border margin"). The web guest app mirrored it as RING_INSET until
  *  MESITA-6289 deleted it. */
-export const SCREEN_RING_INSET = 0.9;
+const SCREEN_RING_INSET = 0.9;
 
 /**
  * THE SCREEN RADIUS (MESITA-2504): the distance from the cross to the

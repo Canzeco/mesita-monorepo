@@ -1,8 +1,7 @@
 // No DB rows from load, render, scroll, prefetch or select (MESITA-2298 §4,
-// MESITA-2302 §9). The two discovery EFs and the engine read; the only row
-// a load may mint is the per-IP Nearby ledger, behind
-// `consumeNearbyGoogleQuota`, which meters a billed Google call. The RPCs
-// allowed are `catalog_rank_lanes`
+// MESITA-2302 §9). The two discovery EFs and the engine read; a load mints
+// no row (the per-IP Nearby ledger went with Nearby Search, MESITA-2872). The
+// RPCs allowed are `catalog_rank_lanes`
 // (MESITA-4454), `map_rank_lanes` (MESITA-6206), `discovery_growth_bases` (MESITA-4514) and `deep_knn`
 // (MESITA-2330), STABLE functions: Postgres refuses a write inside them.
 import { assertEquals } from "jsr:@std/assert@1";

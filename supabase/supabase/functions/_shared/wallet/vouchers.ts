@@ -346,7 +346,7 @@ export async function voucherOffer(
 
 /** The place's room under its Credits Limit, best-effort: a failed read is
  *  logged and reads null (the page still offers; the buy door re-checks). */
-export async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<CreditRoom> {
+async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<CreditRoom> {
   try {
     const [outstandingCents, terms, unsigned] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode),

@@ -23,7 +23,7 @@ import { openPayout, type PayoutResult } from "../payouts/payout.ts";
 import { sendRefundNotices } from "./refund-notices.ts";
 import { readRefunds } from "./refund.ts";
 
-export type PayRefundRequest = {
+type PayRefundRequest = {
   /** One press of Pay: the same id again answers the same payout. */
   request_id: string;
   refund_id: string;

@@ -110,7 +110,7 @@ function balanceFact(charge: Obj | null, disputes: Obj[]): BalanceFact | null {
 
 /** What Stripe says now of one payment's Checkout. Null when the session
  *  names another payment: nothing it says is this row's. */
-export async function readDebtFacts(stripe: StripeCall, paymentId: string, sessionId: string): Promise<DebtFacts | null> {
+async function readDebtFacts(stripe: StripeCall, paymentId: string, sessionId: string): Promise<DebtFacts | null> {
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`, {
     expand: ["payment_intent.latest_charge.balance_transaction"],
   });

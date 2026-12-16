@@ -141,7 +141,7 @@ export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents"
 /** Every dispute on a charge → what it means for the commission: one open
  *  holds it, one lost takes it back whole, one won or closed without a loss
  *  changes nothing. A status Mesita does not know reads open. Pure. */
-export type DisputeFacts = { state: "none" | "open" | "lost"; since: string | null };
+type DisputeFacts = { state: "none" | "open" | "lost"; since: string | null };
 export function disputeFacts(disputes: Array<Record<string, unknown>>): DisputeFacts {
   if (disputes.some((d) => d.status === "lost")) return { state: "lost", since: null };
   const open = disputes.filter((d) => !["won", "warning_closed", "prevented", "charge_refunded"].includes(String(d.status)));

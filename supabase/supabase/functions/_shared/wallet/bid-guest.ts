@@ -277,7 +277,7 @@ export type BidPlace = {
 };
 
 /** How many places Pick places lists at most. */
-export const BID_PLACES_CAP = 300;
+const BID_PLACES_CAP = 300;
 
 /** Pick places' order (MESITA-6543): nearest first, a place without a point
  *  after them, then by name. Pure. */

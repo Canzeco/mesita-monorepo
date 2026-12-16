@@ -38,7 +38,7 @@ import type { StripeV2Call } from "../integrations/stripe/stripe-v2.ts";
 import { PAYEE_CURRENCY, type PayeeRow, type PayoutDeps, readPayee, refreshPayee } from "./payee.ts";
 
 export type PayoutKind = "refund" | "referral";
-export type PayoutStatus = "sending" | "posted" | "needs_bank" | "needs_staff" | "canceled";
+type PayoutStatus = "sending" | "posted" | "needs_bank" | "needs_staff" | "canceled";
 
 export type PayoutRow = {
   id: string;
@@ -95,7 +95,7 @@ const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(
  *    request_reused    this request_id opened a different payout
  *    stripe            Stripe failed or did not answer. With a `payout`, it may have been sent: press again, it never sends twice
  *    check_stripe      Stripe's answer was lost over 29 days ago: a person looks in Stripe first */
-export type PayoutRefusal =
+type PayoutRefusal =
   | "not_available"
   | "stripe_off"
   | "not_set_up"
@@ -140,7 +140,7 @@ function answer(payout: PayoutRow, joined: boolean): PayoutResult {
  *    problem     Mesita fixes it: `reason` is the code (not_confirmed: Stripe
  *                never answered, so staff press Pay again, which never sends
  *                twice; check_stripe: past 29 days a person looks in Stripe) */
-export type PayoutState = { state: "needs_bank" | "ready" | "on_its_way" | "paid" | "problem"; reason: string | null };
+type PayoutState = { state: "needs_bank" | "ready" | "on_its_way" | "paid" | "problem"; reason: string | null };
 
 /** `payout` is the last one opened for the thing being shown, or null. */
 export function payoutState(
@@ -207,7 +207,7 @@ export function whoFixes(code: string): "needs_bank" | "needs_staff" {
 
 /** The row's next values from Stripe's PayoutIntent as it is now. Throws when
  *  the intent is not this payout, or its status is one Mesita does not know. */
-export function patchFrom(row: PayoutRow, intent: Json, nowIso: string): Patch {
+function patchFrom(row: PayoutRow, intent: Json, nowIso: string): Patch {
   if (intent.livemode !== row.livemode) throw new Error(`payout ${row.id}: Stripe's payout is of the other mode`);
   const named = obj(intent.metadata).mesita_payout_id;
   if (named !== undefined && named !== row.id) throw new Error(`payout ${row.id}: ${intent.id} is another payout`);
@@ -263,7 +263,7 @@ async function store(deps: PayoutDeps, row: PayoutRow, intent: Json): Promise<Pa
 
 /** The body of Stripe's payout. Made only of the row, so the same payout is
  *  always the same request. Pure. */
-export function payoutParams(row: PayoutRow, recipientId: string): Json {
+function payoutParams(row: PayoutRow, recipientId: string): Json {
   return {
     from: { financial_account: row.financial_account, currency: SOURCE_CURRENCY },
     to: { recipient: recipientId, payout_method: row.stripe_payout_method_id, currency: PAYEE_CURRENCY },

@@ -14,9 +14,10 @@
 // distance is its screen circle, never its score. Paypage Inorganic (`pay`)
 // is a lane but not a feed: nothing weaves it.
 //
-// No imports on purpose: the admin keeps a plain twin
-// (apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts) and
-// `discovery-surface.contract.test.ts` pins the two equal.
+// No imports on purpose: the admin keeps a plain copy
+// (apps/web-admin/src/app/(app)/filters-config/discovery-feeds.ts) without
+// `homeFeedKey`, and `discovery-surface.contract.test.ts` pins FEED_KEYS,
+// FEEDS, splitBatch and perWeave equal.
 
 /** MESITA-6958 (Pato 2026-12-14): Home is one list, Places, while the
  *  catalog is thin. False = every Home rank (nearby, popular or no mode)

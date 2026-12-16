@@ -174,7 +174,7 @@ export type PlacePreview = {
 };
 
 /** What tells two listings apart (places/same-place.ts). Never sent to a client. */
-export type PreviewListing = { id: string; name: string; lat: number | null; lng: number | null; address: string | null; phone: string | null };
+type PreviewListing = { id: string; name: string; lat: number | null; lng: number | null; address: string | null; phone: string | null };
 
 type PlacePreviewResult =
   | { ok: true; preview: PlacePreview; listing: PreviewListing }

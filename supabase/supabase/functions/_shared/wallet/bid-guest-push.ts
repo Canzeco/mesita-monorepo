@@ -38,7 +38,7 @@ import { isUuid } from "../places/place-id.ts";
 const BID_ENDED_KIND = "bid_ended";
 
 /** At most this many pushes a tick; the rest wait for the next. */
-export const GUEST_DUE_PER_TICK = 200;
+const GUEST_DUE_PER_TICK = 200;
 
 type Obj = Record<string, unknown>;
 

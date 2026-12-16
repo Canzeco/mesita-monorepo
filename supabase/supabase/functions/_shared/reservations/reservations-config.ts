@@ -62,7 +62,7 @@ export type RetryConfig = {
   /** A ticket still unconfirmed this many minutes before the table's time
    *  ends and the guest is told. */
   expireBeforeMinutes: number;
-  /** The longest a call Mesita places may last (call-length.ts). */
+  /** The longest a call Mesita places may last (reservation-legs.ts callLengthOverride). */
   maxCallMinutes: number;
 };
 // decision (Pato, MESITA-7159): 3, 15, 30 and 5. The 2 hours are Genesis K2.

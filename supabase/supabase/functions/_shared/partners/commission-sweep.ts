@@ -17,9 +17,9 @@ const BACKFILL_DAYS = 30;
 /** How long one pass may start new rows (MESITA-5950). pg_cron's request
  *  gives up at 50 s; a pass stops starting rows at 40 s and the next one, 5
  *  minutes later, goes on with the row looked at longest ago. */
-export const SWEEP_BUDGET_MS = 40_000;
+const SWEEP_BUDGET_MS = 40_000;
 
-export type SweepOpts = {
+type SweepOpts = {
   livemode: boolean;
   limit: number;
   /** The backfill window's now (a fixed time in tests). */

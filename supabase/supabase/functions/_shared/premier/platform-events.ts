@@ -149,8 +149,6 @@ const HANDLERS: Record<string, Handler> = {
   "invoice.payment_failed": invoiceEvent,
 };
 
-export const PLATFORM_EVENT_TYPES = Object.keys(HANDLERS);
-
 /** The events of the payments universe: compared with deps.payments, not
  *  Premier's mode. */
 const PAYMENTS_EVENT_TYPES: ReadonlySet<string> = new Set(["application_fee.refunded", "application_fee.created"]);

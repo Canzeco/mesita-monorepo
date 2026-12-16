@@ -189,7 +189,7 @@ const LINES: Record<QuestionnaireLanguage, { debt: string; fee: string; late: st
 
 /** The Checkout's parameters: the debt, the fee and a late charge as their own
  *  lines, in the debt's currency only. Pure. */
-export function debtCheckoutParams(a: {
+function debtCheckoutParams(a: {
   payment: Pick<DebtPayment, "id" | "debt_cents" | "fee_cents" | "late_cents" | "currency">;
   accountId: string;
   placeId: string;
@@ -226,7 +226,7 @@ export function debtCheckoutParams(a: {
   };
 }
 
-export type DebtPayer = {
+type DebtPayer = {
   paidBy: "owner" | "guarantor";
   /** The payer's account. A guarantor may have none. */
   payerId: string | null;
@@ -345,7 +345,7 @@ export async function startDebtCheckout(
 
 // ── A transfer outside Stripe ──────────────────────────────────────────────
 
-export type TransferResult = { place_id: string; commerce_account_id: string; amount_cents: number; reference: string; note: string; already: boolean };
+type TransferResult = { place_id: string; commerce_account_id: string; amount_cents: number; reference: string; note: string; already: boolean };
 
 /** Records a debt paid by bank transfer. Staff only, and only the caller
  *  proves it. An open Checkout is ended first, so the debt is never paid

@@ -133,7 +133,7 @@ const NEXT_MATCH = llm(
 );
 
 /** What a caller with no account (or a shared number) hears (MESITA-7188). */
-export const LINE_NEEDS_ACCOUNT =
+const LINE_NEEDS_ACCOUNT =
   "Para reservar por teléfono, llame desde el número de su cuenta de Mesita. Si todavía no tiene cuenta, la crea en la app de Mesita; ahí también ve, cambia y cancela sus reservaciones.";
 
 /** How the guest lane reads the table it will ask for (MESITA-7188). */
