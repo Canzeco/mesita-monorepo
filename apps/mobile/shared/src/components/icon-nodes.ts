@@ -52,6 +52,7 @@ export const ICONS = {
   "copy": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]},
   "crown": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"}],["path",{"d":"M5 21h14"}]]},
   "delete": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"}],["path",{"d":"m12 9 6 6"}],["path",{"d":"m18 9-6 6"}]]},
+  "dollar-sign": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["line",{"x1":"12","x2":"12","y1":"2","y2":"22"}],["path",{"d":"M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"}]]},
   "download": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M12 15V3"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}],["path",{"d":"m7 10 5 5 5-5"}]]},
   "exclamation": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M12 6v8"}],["path",{"d":"M12 18h.01"}]]},
   "external-link": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]]},

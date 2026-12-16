@@ -7,7 +7,7 @@
 // the Offers page draws; a failed read never blocks a page (no line shows).
 
 import Link from "next/link";
-import { TagIcon } from "@phosphor-icons/react/dist/ssr";
+import { CurrencyDollarIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlacePayments } from "@/lib/api/payments";
 import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
 import { placeTabHref } from "@/lib/routes";
@@ -71,7 +71,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
             FOCUS_RING_CLASS,
           )}
         >
-          <TagIcon size={16} weight="bold" aria-hidden />
+          <CurrencyDollarIcon size={16} weight="bold" aria-hidden />
           Turn on in Commerce
         </Link>
       </div>

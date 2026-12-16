@@ -142,7 +142,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
               {t("monitor.offStripe")}
             </Text>
             <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.business, pressed && styles.dim]}>
-              <Icon name="tag" size={16} color={colors.onBusiness} />
+              <Icon name="dollar-sign" size={16} color={colors.onBusiness} />
               <Text role="button" style={styles.onStripe}>
                 Turn on in Commerce
               </Text>
