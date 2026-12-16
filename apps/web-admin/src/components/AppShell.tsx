@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
-import { AdminWordmark, Sidebar, useCreditLinesBadge } from "@/components/Sidebar";
+import { AdminWordmark, Sidebar, useRailBadges } from "@/components/Sidebar";
 import { Button, DRAWER_SURFACE_CLASS } from "@/components/admin-ui";
 
 type AppShellProps = {
@@ -24,9 +24,9 @@ export function AppShell({ children }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
-  // Both rails below are always mounted, so the badge is read here once per
+  // Both rails below are always mounted, so the badges are read here once per
   // navigation and passed to each, not fetched by each (MESITA-6013).
-  const creditBadge = useCreditLinesBadge(usePathname());
+  const badges = useRailBadges(usePathname());
 
   // `lg` is Tailwind's default 64rem.
   useEffect(() => {
@@ -77,7 +77,7 @@ export function AppShell({ children }: AppShellProps) {
     <div className="fixed inset-0 flex overflow-clip">
       {/* Desktop sidebar — visible lg+. The column owns the width; the rail fills it. */}
       <div className="hidden w-60 shrink-0 lg:flex">
-        <Sidebar creditBadge={creditBadge} />
+        <Sidebar {...badges} />
       </div>
 
       {/* Mobile / tablet drawer */}
@@ -108,7 +108,7 @@ export function AppShell({ children }: AppShellProps) {
           aria-modal="true"
           aria-label="Admin navigation"
         >
-          <Sidebar onNavigate={close} creditBadge={creditBadge} />
+          <Sidebar onNavigate={close} {...badges} />
           {/* bg-card: the secondary tone has no fill of its own, and on the
               dimmed scrim a bare outline read as nothing. top-6 lines it up
               with the wordmark row. */}
