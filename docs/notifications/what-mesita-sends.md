@@ -32,7 +32,7 @@ When a guest sends a bid to a place, every live member of that place's team whos
 
 ## Calls
 
-A reservation's news reaches a guest by phone only when they chose **App + call** on the Reserve page: a2 rings on a confirmed table, on other times offered, on an end without a table, and when the place cancels ([A reservation's calls](../voice-agent/reservation-calls.md)). The reminder call before a table is off unless switched on in the console.
+A reservation's news comes in the app. a2 phones the guest only when the place cancels a confirmed table; a booking from an older phone build that asked for a call is also rung on a confirmed table, on other times offered and on an end without a table ([A reservation's calls](../voice-agent/reservation-calls.md)). The reminder call before a table is off unless switched on in the console.
 
 ## Email
 

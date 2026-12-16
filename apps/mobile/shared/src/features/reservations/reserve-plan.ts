@@ -5,9 +5,9 @@
 // One is sold in the app (MESITA-6289): offerPro, the way back from
 // Checkout (returnOutcome) and Me › Plan's notices (planReturn).
 //
-//   capApplies   no live table here (a change never counts), the server
-//                sent both flags (an old EF fails open) and the admin
-//                testing switch is off
+//   capShown     the server sent both flags (an old EF fails open) and the
+//                limit is on (cap_lifted: Admin › System › Limits)
+//   capApplies   that, with no live table here (a change never counts)
 //   blocked      none left and the cap applies
 //   offerPro     Free, no operator cap, none left
 //
@@ -42,33 +42,32 @@ export function left(view: GuestPlanView): number {
   return Math.max(view.cap - view.used, 0);
 }
 
-/** The one gate for every count, notice, offer and disabled Reserve. */
+/** There is a count to show: MonthBar's gate. */
+export function capShown(view: GuestPlanView | null): boolean {
+  return flagsPresent(view) && view!.cap_lifted === false;
+}
+
+/** The one gate for every notice, offer and disabled Reserve. */
 export function capApplies(args: {
   view: GuestPlanView | null;
   checking: boolean;
   hasLiveTable: boolean;
 }): boolean {
-  const { view } = args;
-  return (
-    !args.checking &&
-    !args.hasLiveTable &&
-    flagsPresent(view) &&
-    view!.cap_lifted === false
-  );
+  return !args.checking && !args.hasLiveTable && capShown(args.view);
 }
 
 /** None left. Only meaningful when capApplies. */
 export function blocked(view: GuestPlanView | null): boolean {
-  return flagsPresent(view) && view!.cap_lifted === false && left(view!) === 0;
+  return capShown(view) && left(view!) === 0;
 }
 
 /** Mesita One would unblock this guest: offer it. The web also asks that
  *  `used` is under Mesita One's cap; consumer-plan-get sends only the guest's
  *  own cap, so that check is the server's (create refuses past the cap). */
 /** MESITA ONE IS OFF AT LAUNCH (MESITA-6959, Pato 2026-12-14: "remove it").
- *  Every guest gets 10 reservations a month (the server's
- *  RESERVATION_CAP_BY_PLAN), nothing offers the upgrade, and Me has no Plan
- *  tile. The code stays: turn this on to sell it again. */
+ *  Every guest gets the one number on Admin › System › Limits, nothing offers
+ *  the upgrade, and Me has no Plan tile. The code stays: to sell it again,
+ *  turn this on and give it a number of its own there. */
 export const MESITA_ONE_ON = false;
 
 export function offerPro(view: GuestPlanView | null, on: boolean = MESITA_ONE_ON): boolean {

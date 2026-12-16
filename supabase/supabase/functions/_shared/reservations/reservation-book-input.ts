@@ -22,9 +22,9 @@ export type CreateBody = {
   /** MESITA-3957: any · inside · outside · bar. */
   seating?: string;
   confirm_notify?: string;
-  /** MESITA-5295: the number to call the guest back on, typed on the You
-   *  step. Absent (older clients) = the profile's; "" = no number, so no
-   *  call to the guest. */
+  /** A number to call the guest back on, typed on an older build's Details
+   *  step (MESITA-5295). Absent = the account's, read when a call is placed;
+   *  "" = no number, so both answers come in the app. */
   consumer_phone?: string | null;
 };
 
@@ -71,10 +71,13 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
   if (rawPhone !== undefined && !noPhone && !callbackPhone) {
     return json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400);
   }
-  // No number, no call to the guest: both answers come in the app.
-  const guestNotify = callbackPhone === null ? "app" : body.consumer_notify === "app" ? "app" : "call";
-  // How a confirmed table reaches the guest (MESITA-4187): app unless asked.
-  const confirmNotify = callbackPhone !== null && body.confirm_notify === "call" ? "call" : "app";
+  // The news comes in the app (MESITA-7158): Reserve asks neither a number nor
+  // how to tell the guest. a2 phones only for an older build that still sends
+  // "call", and never with no number; a place that cancels a confirmed table
+  // rings the guest whatever these say.
+  const told = (choice: unknown) => callbackPhone !== null && choice === "call" ? "call" : "app";
+  const guestNotify = told(body.consumer_notify);
+  const confirmNotify = told(body.confirm_notify);
   const timeWindow = body.time_window_minutes === undefined || body.time_window_minutes === null
     ? DEFAULT_TIME_WINDOW
     : body.time_window_minutes;

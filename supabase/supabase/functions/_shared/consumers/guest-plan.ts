@@ -17,7 +17,6 @@
 // written in the database by hand (the admin console only shows the plan):
 // it never lapses here.
 
-import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
@@ -413,7 +412,9 @@ export function planCheckoutParams(args: {
 }
 
 /** Reservations that count against this month's cap: the guest's month is
- *  Mexico City's (MESITA-3626); cancelled and test tickets do not count. */
+ *  Mexico City's (MESITA-3626), and every request counts whatever it became;
+ *  only test tickets stay out (MESITA-7158). The count
+ *  reservation_insert_capped makes; change them together. */
 export async function reservationsThisMonth(
   admin: SupabaseClient,
   consumerId: string,
@@ -424,8 +425,7 @@ export async function reservationsThisMonth(
     .select("id", { count: "exact", head: true })
     .eq("consumer_id", consumerId)
     .eq("is_test", false)
-    .gte("created_at", monthStartIso)
-    .not("status", "in", UNCOUNTED_STATES_FILTER);
+    .gte("created_at", monthStartIso);
   if (error) throw new Error(`reservations_count: ${error.message}`);
   return count ?? 0;
 }

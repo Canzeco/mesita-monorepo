@@ -16,5 +16,5 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 ## Where the number is used
 
-- **A reservation asks for its callback number**: "Call me back at", filled from the profile and editable, sent as `consumer_phone` and written to `reservations.consumer_phone` before the call starts ([Reservations](../reservations/README.md)).
+- **A reservation never asks for it.** The news comes in the app. The voice agent calls this number only when the place cancels a confirmed table, and in the console's "Guest's phone" test mode ([Reservations](../reservations/guest-side.md#when-mesita-phones-the-guest)).
 - Settings' Account row shows the number, or how the guest signs in when there is none.
