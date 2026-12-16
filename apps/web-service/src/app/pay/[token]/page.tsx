@@ -14,7 +14,7 @@ import { awayBill, type BillDraft, type CancelWhy, closeBill, getBill, keepBillD
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key.
 // On load the page signs in by the QR (service-sign-in) and opens the bill
 // (service-bill-open), and the keys are up: the bill and its tip on one page,
-// and Send. Whose bill it is stands in the header, by first name. Nothing about the phone is kept here (its pairing is waiter-phone.ts). The
+// and Send. Whose bill it is stands in the header, by first name. Nothing about the phone is kept: any phone can be the waiter's. The
 // ticket's 10-minute clock starts at the scan: from the first read the page
 // counts it and reads the ticket, and any ending opens the bill's own screen,
 // which says why and offers Send again.

@@ -510,18 +510,6 @@ verify_jwt = false
 [functions.service-proof-seen-mark]
 verify_jwt = false
 
-[functions.service-phone-pair]
-verify_jwt = false
-
-[functions.business-waiter-pair-start]
-verify_jwt = true
-
-[functions.business-waiter-phones-list]
-verify_jwt = true
-
-[functions.business-waiter-phone-remove]
-verify_jwt = true
-
 [functions.consumer-bill-get]
 verify_jwt = true
 

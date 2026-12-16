@@ -1,12 +1,11 @@
 # Mesita Service, the waiter's page
 
-Mesita Service is the waiter's side of Pay Bill: a web page at service.mesita.ai, built from `apps/web-service`. There is nothing to download and no sign-in: the owner pairs the waiter's phone once (it opens `/pair/<token>` from the QR Business shows), then the waiter scans a guest's Pay Bill QR with that phone's camera and the page opens on that guest's bill. An unpaired phone reads "This phone isn't paired with this place". It only calls `service-*` Edge Functions, and every rule and peso on it is the server's. Its home page says what it is for: scan a guest's Mesita QR to send their bill.
+Mesita Service is the waiter's side of Pay Bill: a web page at service.mesita.ai, built from `apps/web-service`. There is nothing to download and no sign-in: the waiter scans a guest's Pay Bill QR with any phone's camera and the page opens on that guest's bill. It only calls `service-*` Edge Functions, and every rule and peso on it is the server's. Its home page says what it is for: scan a guest's Mesita QR to send their bill.
 
 The page is hidden from search engines, white on every screen, and speaks the waiter's language, picked from the browser (en, es-MX, pt-BR; `browserLanguage` in `src/i18n/languages.ts`). Bill, Tip, Payment and the ticket-status words stay English.
 
 ## The routes
 
-- **`/pair/<token>`** (`src/app/pair/[token]/page.tsx`): the owner's pairing QR lands here. The page calls `service-phone-pair` on load and keeps the place's key in localStorage (`src/lib/waiter-phone.ts`); it says which place the phone is paired with ([Paired waiter phones](the-waiters-side.md#paired-waiter-phones)).
 - **`/pay/<token>`** (`src/app/pay/[token]/page.tsx`): the scan lands here. On load the page signs in with the QR (`service-sign-in`, [The waiter's key and cancel](the-waiters-side.md)) and opens the bill (`service-bill-open`), and the keys are up: the bill and its tip on one page, under the guest's first name, and Send (`service-bill-send`; the keypad logic is `src/lib/waiter-pad.ts`). The typed amounts are kept in the tab as a draft, so a reload loses nothing. The staff key lives in the tab's sessionStorage only.
 - **`/bill/<id>`** (`src/app/bill/[id]/`: `BillScreen.tsx` draws it, `useBillSession.ts` holds its reads, sign-in and calls, `BillTicket.tsx` the ticket's guest and lines): the bill after it is sent, drawn by its state:
   - sent: "{name} is choosing how to pay", nothing to collect yet, with Edit bill. After a Not yet it reads "Waiting for {name} to pay you";
@@ -24,7 +23,7 @@ The ticket's 10-minute clock is the server's; the page counts it (`TicketClock.t
 
 ## Not here, by decision
 
-A waiter's account, name or code; a waiter charging a card; a staff payments list. Do not rebuild them.
+A waiter's account, name, code or paired phone; a waiter charging a card; a staff payments list. Do not rebuild them.
 
 ## Deploys
 
@@ -32,4 +31,4 @@ Vercel project `mesita-web-service` (Root Directory `apps/web-service`) at servi
 
 ## Files
 
-`src/app/` (the four routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-phone.ts` (pairings), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`, `pt-BR.json`; `words.ts`).
+`src/app/` (the three routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`, `pt-BR.json`; `words.ts`).

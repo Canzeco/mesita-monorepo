@@ -129,9 +129,6 @@
     "too_many_open": "You have another bill open. Finish it first.",
     "already_final": "This bill is no longer open",
     "refused": "That did not go through. Try again.",
-    "pair_needed": "This phone isn't paired with this place. Ask the owner to pair it in Mesita Business › General › Waiter phones.",
-    "pair_gone": "This pairing QR expired. Ask the owner for a new one.",
-    "already_used": "This pairing QR was already used. Ask the owner for a new one.",
     "not_accepted": "The guest hasn't tapped I paid yet"
   },
   "home": {
@@ -148,12 +145,5 @@
     "title": "Something went wrong",
     "line": "This screen did not load. Reload to pick up where you were.",
     "reload": "Reload"
-  },
-  "pair": {
-    "pairing": "Pairing this phone…",
-    "paired": "This phone is paired with {{place}}.",
-    "pairedLine": "Scan a guest's Mesita QR with this phone's camera to take their payment.",
-    "failed": "Couldn't pair this phone",
-    "tryAgain": "Try again"
   }
 }

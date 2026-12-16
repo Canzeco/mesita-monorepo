@@ -64,9 +64,9 @@ The app shares no link to a reservation. Two addresses still lead to one: the ca
 
 ## A table's QR
 
-Paying is waiter-led: the guest shows a QR on their own phone and the waiter's paired phone scans it ([Pay bill](../pay-bill/README.md)). Places print no code. The old printed codes, `/pay/place/<id>` and `/pay/bill/<id>`, still work: the web shows the app-only page, and the app opens Pay Bill for that place or bill.
+Paying is waiter-led: the guest shows a QR on their own phone and the waiter scans it with any phone ([Pay bill](../pay-bill/README.md)). Places print no code. The old printed codes, `/pay/place/<id>` and `/pay/bill/<id>`, still work: the web shows the app-only page, and the app opens Pay Bill for that place or bill.
 
-Two links belong to the waiter's side and never open the guest app: the pairing link an owner makes in Waiter phones, `service.mesita.ai/pair/<token>`, good for 15 minutes and for one phone, and the guest's own QR, which only a paired phone reads ([The waiter's key](../pay-bill/the-waiters-side.md)).
+One link belongs to the waiter's side and never opens the guest app: the guest's own QR, `service.mesita.ai/pay/<token>`, which any phone's camera opens ([The waiter's key](../pay-bill/the-waiters-side.md)).
 
 ## The rest
 

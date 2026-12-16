@@ -220,8 +220,6 @@ const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
 const ONE_WRITER: Record<string, string> = {
   // MESITA-6908: one row per hand edit a safety check refused.
   edition_refusals: "_shared/edition/check.ts",
-  // MESITA-6780: the place's paired waiter phones.
-  place_waiter_phones: "_shared/bills/waiter-phones.ts",
   app_config: "_shared/admin/write-config.ts",
   // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
   app_limit_takes: "_shared/core/limits.ts",

@@ -5,16 +5,13 @@
 // scan token for that QR's place (_shared/bills/scan-token.ts). The guest's own Pay
 // is the check on every bill.
 //
-// MESITA-6780: only a phone the place's owner paired gets the key. The call
-// carries the phone keys this phone keeps (one per place it is paired with);
-// none live for the QR's place answers 403 pair_needed, so a guest holding
-// only their own QR can never be their own waiter, session or not.
+// MESITA-7118 (Pato: "anyone can scan qr and accept money"): any phone that
+// scans the QR is the waiter. No phone is paired, no code is typed.
 //
-// Body: { token | bill_id, phone_keys: string[] }
+// Body: { token | bill_id }
 // Response: { ok: true, place: { id, name }, staff_token }
 //   400 bad_request · 403 own_bill (MESITA-6774: the caller's session is the
-//   QR's or bill's own guest) | pair_needed (MESITA-6780: this phone is not
-//   paired with the place) · 404 code_gone (the QR expired) | gone (the
+//   QR's or bill's own guest) · 404 code_gone (the QR expired) | gone (the
 //   place can't take payments) · 409 place_needed (the QR was opened on no place)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -25,7 +22,6 @@ import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill-input.ts";
 import { ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
 import { mintScanToken, readScanEpoch, scanTokenSecret } from "../_shared/bills/scan-token.ts";
-import { pairedPhone, readPhoneKeys } from "../_shared/bills/waiter-phones.ts";
 
 serveJson("service-sign-in", async (req) => {
   const ctx = openRequest(req);
@@ -58,16 +54,6 @@ serveJson("service-sign-in", async (req) => {
     const placeRes = await readVoucherPlace(admin, placeId);
     if (!placeRes.ok) throw new Error(placeRes.error);
     if (!placeRes.place) throw new Error("sign_in: place gone");
-    // MESITA-6780: the waiter's side proves it is the place's.
-    if (!(await pairedPhone(admin, placeId, readPhoneKeys(bodyRes.body.phone_keys), new Date().toISOString()))) {
-      console.log("[service-sign-in]", JSON.stringify({ outcome: "pair_needed", place_id: placeId }));
-      return json({
-        ok: false,
-        code: "pair_needed",
-        place: { id: placeId, name: placeRes.place.name ?? null },
-        error: "This phone isn't paired with this place. Ask the owner to pair it in Mesita Business › General › Waiter phones.",
-      }, 403);
-    }
     const token = await mintScanToken(scanTokenSecret(env.serviceKey), placeId, await readScanEpoch(admin, placeId), Date.now());
     console.log("[service-sign-in]", JSON.stringify({ outcome: "ok", place_id: placeId }));
     return json({ ok: true, place: { id: placeId, name: placeRes.place.name ?? null }, staff_token: token });

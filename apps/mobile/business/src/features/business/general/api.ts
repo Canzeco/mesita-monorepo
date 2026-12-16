@@ -155,37 +155,3 @@ export async function transferOwner(placeId: string, managerId: string): Promise
 export async function leavePlace(placeId: string): Promise<void> {
   await callBusiness("business-place-leave", { place_id: placeId }, ok, { mutation: true });
 }
-
-// WAITER PHONES (MESITA-6780, web general/WaiterPhonesCard): the phones
-// paired to scan guests' QR and take their payments. Any member reads them;
-// the owner (and staff) pair one with a one-time QR and remove one.
-const waiterPhone = z.object({
-  id: z.string(),
-  label: z.string().catch("Phone"),
-  paired_at: z.string(),
-  last_seen_at: z.string().nullish().catch(null),
-});
-export type WaiterPhone = z.infer<typeof waiterPhone>;
-export type WaiterPhones = { manage: boolean; phones: WaiterPhone[] };
-
-/** business-waiter-phones-list: the place's paired phones and whether you may change them. */
-export async function getWaiterPhones(placeId: string, signal?: AbortSignal): Promise<WaiterPhones> {
-  const r = await callBusiness(
-    "business-waiter-phones-list",
-    { place_id: placeId },
-    z.object({ can_manage: z.boolean().catch(false), phones: z.array(waiterPhone).nullish().catch(null) }),
-    { signal },
-  );
-  return { manage: r.can_manage, phones: r.phones ?? [] };
-}
-
-/** business-waiter-pair-start: a link good 15 minutes that pairs one phone once. */
-export async function startWaiterPairing(placeId: string): Promise<{ url: string; expiresAt: string }> {
-  const r = await callBusiness("business-waiter-pair-start", { place_id: placeId }, z.object({ pair_url: z.string(), expires_at: z.string() }), { mutation: true });
-  return { url: r.pair_url, expiresAt: r.expires_at };
-}
-
-/** business-waiter-phone-remove: that phone is signed out at once. */
-export async function removeWaiterPhone(placeId: string, phoneId: string): Promise<void> {
-  await callBusiness("business-waiter-phone-remove", { place_id: placeId, phone_id: phoneId }, ok, { mutation: true });
-}
