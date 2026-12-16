@@ -1,19 +1,21 @@
 -- MESITA-3307 — W3: place_money_summary is scoped to one place and one
 -- universe (a live row never appears under test), its (created_at, id)
 -- cursor pages equal timestamps once each and skips none, a tip stays out of
--- money received and the fee; nobody but the service role runs it.
+-- money received and the fee; wallet_refund_credit gives a credit-only
+-- payment back as credit with no Stripe call and replays once; nobody but
+-- the service role runs any of it.
 --
 -- MESITA-3548: an outside bill (the waiter's Received) counts in money
 -- received, its cash tip stays out of tips, and its row says the waiter
 -- confirmed it; a Pay at the table card row and cash row under one tab both
 -- count, only the card tip is a tip, and the tab is one bill in
--- received_share; a refunded outside bill counts nothing.
+-- received_share; an outside bill an operator refunded counts nothing.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a3307', 'maria.lopez@example.com'),
@@ -62,8 +64,9 @@ values ('00000000-0000-4000-8000-0000000b3307', '00000000-0000-4000-8000-0000000
 
 select ok(
   not has_function_privilege('authenticated', 'public.place_money_summary(uuid, timestamptz, timestamptz, boolean, timestamptz, uuid)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.place_money_summary(uuid, timestamptz, timestamptz, boolean, timestamptz, uuid)', 'EXECUTE'),
-  'client roles cannot run it'
+    and not has_function_privilege('anon', 'public.place_money_summary(uuid, timestamptz, timestamptz, boolean, timestamptz, uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.wallet_refund_credit(uuid)', 'EXECUTE'),
+  'client roles cannot run any W3 function'
 );
 
 -- ━━━ The summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -114,6 +117,28 @@ select is(
   'equal timestamps page once each, none skipped'
 );
 
+-- ━━━ The credit part's refund ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- Guest A pays MX$100 from credit only.
+insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, currency, status, paid_at)
+values ('00000000-0000-4000-8000-0000000f3307', '00000000-0000-4000-8000-0000000a3307',
+        '00000000-0000-4000-8000-000000013307', 10000, 10000, 0, 'mxn', 'paid', now());
+insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, payment_id, livemode)
+values ('00000000-0000-4000-8000-0000000a3307', '00000000-0000-4000-8000-000000013307', 'spend', -10000, 'mxn',
+        '00000000-0000-4000-8000-0000000f3307', false);
+insert into public.wallet_refund_attempts (id, payment_id, amount_cents)
+values ('00000000-0000-4000-8000-0000000c3307', '00000000-0000-4000-8000-0000000f3307', 10000);
+
+select is(wallet_refund_credit('00000000-0000-4000-8000-0000000c3307') ->> 'status', 'refunded',
+  'a full credit-only refund reads refunded');
+select is(
+  (select available_cents from wallet_balance('00000000-0000-4000-8000-0000000a3307', '00000000-0000-4000-8000-000000013307', 'mxn', false)),
+  22000,
+  'the guest''s balance is restored at once'
+);
+select is(wallet_refund_credit('00000000-0000-4000-8000-0000000c3307') ->> 'outcome', 'already_applied',
+  'a replayed attempt credits once');
+
 -- ━━━ The cash side (MESITA-3548) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -149,7 +174,7 @@ insert into public.wallet_payments (consumer_id, place_id, amount_cents, credit_
                                     stripe_account_id, charge_amount_cents, paid_at, created_at)
 values ('00000000-0000-4000-8000-0000000b3307', '00000000-0000-4000-8000-000000033548', 6000, 0, 6000, 'mxn', 'paid',
         'acct_test_3548', 6000, now(), '2026-11-04T12:00:00Z');
--- D: a refunded outside bill.
+-- D: an outside bill an operator refunded (the Received was wrong).
 insert into public.wallet_payments (consumer_id, place_id, amount_cents, credit_cents, card_cents, outside_cents,
                                     currency, status, paid_at, created_at)
 values ('00000000-0000-4000-8000-0000000b3307', '00000000-0000-4000-8000-000000033548', 7000, 0, 0, 7000, 'mxn',

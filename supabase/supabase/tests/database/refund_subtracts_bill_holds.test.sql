@@ -1,13 +1,14 @@
 -- MESITA-6602 (money): a refund or a lost dispute never hands back credit an
 -- accepted bill holds. wallet_refund_purchase reverses landed credit only out
 -- of what open or opening payments leave and books the rest uncovered
--- (needs_review). The open bill itself is left alone.
+-- (needs_review); wallet_refund_begin's spent-credit test counts the hold as
+-- spent. The open bill itself is left alone.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(6);
+select plan(10);
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000a' || p_n::text || '602')::uuid $$;
@@ -52,11 +53,24 @@ select is((select sum(amount_cents)::integer from public.wallet_entries where co
 select is((select status from public.wallet_payments where id = pg_temp.pay(1)), 'open',
   'the guest''s open bill is left alone');
 
--- The bill ends: the credit is the guest's again and the refund takes it all.
+-- ━━━ The refund claim: p_check_spent with an open credit bill ━━━━━━━━━━━━━━━
+
+create temp table b1 as select public.wallet_refund_begin(pg_temp.pid(2), null, 100000, 100000, null, true) as j;
+
+select is((select j ->> 'code' from b1), 'credit_spent',
+  'an admin refund of credit an open bill holds is refused credit_spent');
+select is((select (j ->> 'spent_cents')::integer from b1), 100000,
+  'with the held amount as spent');
+select is((select count(*)::integer from public.wallet_refund_attempts where purchase_id = pg_temp.pid(2)), 0,
+  'and no refund attempt is claimed');
+
+-- The bill ends: the credit is the guest's again and the refund may go.
 update public.wallet_payments set status = 'expired' where id = pg_temp.pay(2);
 
+select is((select (public.wallet_refund_begin(pg_temp.pid(2), null, 100000, 100000, null, true) ->> 'ok')::boolean), true,
+  'with the hold gone the same refund is claimed');
 select is((select (public.wallet_refund_purchase(pg_temp.pid(2), 100000) ->> 'reversed_cents')::integer), 115000,
-  'with the hold gone the same refund reverses the whole credit');
+  'and it reverses the whole credit');
 
 select * from finish();
 rollback;

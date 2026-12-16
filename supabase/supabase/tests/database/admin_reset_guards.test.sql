@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(23);
+select plan(24);
 
 insert into public.super_admins (email)
   select 'reset-guard-probe@mesita.test'
@@ -61,6 +61,18 @@ select ok(
   'an accepted live bill refuses the reset'
 );
 delete from public.pay_bills where id = '00000000-0000-4000-8000-0000000a3590';
+
+-- A pending refund attempt is a Stripe refund in flight.
+insert into public.wallet_purchases (id, place_id, amount_cents, currency, stripe_account_id, status, livemode)
+  values ('00000000-0000-4000-8000-000000103590', '00000000-0000-4000-8000-000000013590', 10000, 'mxn', 'acct_test3590', 'failed', true);
+insert into public.wallet_refund_attempts (id, purchase_id, amount_cents, status)
+  values ('00000000-0000-4000-8000-000000113590', '00000000-0000-4000-8000-000000103590', 100, 'pending');
+select ok(
+  public.admin_reset_database()->'open_money' @> '[{"table": "wallet_refund_attempts", "id": "00000000-0000-4000-8000-000000113590", "status": "pending"}]'::jsonb,
+  'a pending refund attempt refuses the reset'
+);
+update public.wallet_refund_attempts set status = 'failed' where id = '00000000-0000-4000-8000-000000113590';
+update public.wallet_purchases set livemode = false where id = '00000000-0000-4000-8000-000000103590';
 
 -- An open live voucher Checkout blocks too (the business plan's pledge leg
 -- left with MESITA-5423).
