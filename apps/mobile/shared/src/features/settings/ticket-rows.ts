@@ -9,13 +9,14 @@ import i18n from "@/lib/i18n/config";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import type { GiftLine, Ticket, WalletLine } from "./hub";
+import type { PartnerPurchase } from "./partners";
 
 // ONE ROW FOR EVERY TICKET (the canvas Pato approved, MESITA-6779): what it
 // is (heard, not drawn: the tab already says it), the place over one fact, the
 // signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
-export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "reservations";
+export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "reservations" | "referrals";
 
 export type TicketRow = {
   key: string;
@@ -34,7 +35,7 @@ export type TicketRow = {
   open: boolean;
   /** It waits for the guest's answer. */
   asks?: boolean;
-  from: Ticket | WalletLine | GiftLine | Bid | Reservation;
+  from: Ticket | WalletLine | GiftLine | Bid | Reservation | PartnerPurchase;
 };
 
 const PROCESSING = catalogStatus("voucher", "processing").label;

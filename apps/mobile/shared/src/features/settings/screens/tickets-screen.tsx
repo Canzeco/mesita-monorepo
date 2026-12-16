@@ -5,7 +5,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
+import type { IconName } from "@/components/icon";
+import { PageTabs } from "@/components/page-tabs";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
@@ -128,19 +129,7 @@ export function TicketsScreen({
   return (
     <View style={styles.fill}>
       <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-      {/* Person's and Referrals' tabs, one look for every page's own tabs
-          (Pato, MESITA-7141): equal widths, the icon, a line under the lit one. */}
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
-          const on = row.id === tab;
-          return (
-            <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(row.id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
-              <Icon name={row.icon} size={18} strokeWidth={2.25} color={on ? colors.ink : colors.muted} />
-              <Text role="label" tone={on ? "ink" : "muted"} numberOfLines={1}>{row.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <PageTabs tabs={TABS.filter((row) => row.id !== "bids" || bidsOn)} on={tab} onPick={setTab} />
       {pending ? (
         <TicketListWait />
       ) : broken ? (
@@ -181,9 +170,6 @@ export function TicketsScreen({
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
-  tabs: { flexDirection: "row", paddingHorizontal: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
-  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "center", gap: space.xs, borderBottomWidth: 2, borderBottomColor: "transparent" },
-  tabOn: { borderBottomColor: colors.ink },
   body: { paddingBottom: space.xl, gap: space.md },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center", marginHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },

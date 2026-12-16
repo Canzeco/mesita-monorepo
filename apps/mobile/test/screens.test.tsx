@@ -71,7 +71,7 @@ test.each(me)("Me: $kind", async (state) => {
 // shows. The bank account shows once a place paid with the code or one was
 // added, and its button only while bank payouts are open: closed, the page
 // says the money is kept and offers nothing to tap.
-const referrer = { partner: true, deactivated: false, code: null, payoutsOpen: false, bankAdded: false, bankReady: false, totals: [] };
+const referrer = { partner: true, deactivated: false, code: null, payoutsOpen: false, bankAdded: false, bankReady: false, totals: [], earns: [] };
 const earned = { ...referrer, totals: [{ currency: "usd", clearing_cents: 0, on_hold_cents: 0, needs_bank_cents: 4000, ready_cents: 0, problem_cents: 0, on_its_way_cents: 0, paid_cents: 0, owed_back_cents: 0 }] };
 const unread = { data: undefined, failed: false };
 const ready = { data: { kind: "ready" as const, data: { testMode: false, purchases: [] } }, failed: false };
@@ -89,7 +89,7 @@ test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps
   const view = await render(
     <QueryClientProvider client={queryClient}>
       <PartnersView standing={standing} standingFailed={false} purchases={purchases} payouts={moved} off={off}
-        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} />
+        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} onOpen={() => {}} />
     </QueryClientProvider>,
   );
   const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;
