@@ -1,48 +1,61 @@
 # For the lawyer: termination
 
-The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 35, and the first part keeps 1 to 18. Nothing here is legal advice.
+The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 37, and the first part keeps 1 to 18. Nothing here is legal advice.
 
-The contract wording we propose, in Spanish and English with every number left blank, is [the draft](draft-credit-account.md): send it with this text.
+## The contract
+
+We wrote the whole contract and ask the lawyer to review it, not to write it: [Spanish](draft-contract-spanish.md) and [English](draft-contract-english.md). Send both with this text. Every deadline, rate, law and court is a blank, `[____]`. It is one text for every country, with a schedule of rules by country at the end.
+
+What it does, and how it differs from what is built today:
+
+- **One natural person owes the debt,** personally and in full (Pato, 2026-12-17, MESITA-7241). Today's app has the restaurant's owner sign for the place, with no personal debt.
+- **No company is named.** The contract says it does not release the company that runs the restaurant.
+- **The person signs through Docusign,** which also checks their ID and a selfie. Today's signature is Mesita's own.
+- **The limit is US$10,000** per restaurant, the bonus included.
+
+**For the guest terms** (proposed). Your credit is the debt of the restaurant and of the person who signed for it, not of Mesita. If the restaurant's account ends, the credit can no longer be spent and Mesita claims it from that person. Mesita hands out what it recovers, after it receives it. Mesita does not advance money and does not promise that it will be paid. To receive your part, you add your bank account within `[____]`.
 
 ## The planned change (not live)
 
 - **Two lives.** A place is the restaurant on Google and on Mesita. Its Commerce account is what lets it sell: its Stripe connection, its signed Credit Account, its credit lines and the credit its guests hold. A place can have many Commerce accounts over time and one current one.
 - **Terminate.** The owner or Mesita staff can end a Commerce account for good. It cannot be undone. Selling on it stops and the amount owed is fixed.
 - **The debt is owed to Mesita.** On termination the restaurant owes the whole amount to Mesita, which claims it in its own name. The contract says so from the start.
-- **The guarantor.** A company and a natural person are liable. The person signs in the app, beside the owner, from a link the owner sends them ([The guarantor](../credit-lines/the-guarantor.md)). Built, and off until the text is approved.
+- **Who is liable.** One natural person, who signs the contract and owes the debt. What is built and off is an earlier design, a person who signs beside the owner from a link ([The guarantor](../credit-lines/the-guarantor.md)).
 - **The restaurant pays Mesita** in full through a Stripe Checkout, plus Stripe's fee. Paying late costs more. No number is set: the charges, interest and deadlines are parameters per country.
 - **Mesita pays the guests.** It pays only after the restaurant has paid it, and only guests who added their bank account. It never advances money. Staff press Pay by hand. The payment runs through Stripe Global Payouts, which Stripe has not approved yet.
 - **The word is Refund.** Each guest gets one Refund ticket per terminated account. It is not a refund of the original sale: the money goes through Mesita under the contract debt.
 - **The amount is the credit at face value,** bonus included. Whoever holds the credit is paid, bought or gifted. The other option is to return only what the guest paid.
-- **If the restaurant does not pay,** staff send the case to a collection agency or a law firm by hand, with a case file they download: the contract, both signatures, the debt as totals, the notices and the payments tried, and no guest's data ([In collection](../credit-lines/collection.md)). There is no link to an agency. If the agency says the money cannot be recovered, Mesita does not pay it in the restaurant's place: staff write that down and each guest is told, in the app, "We tried to get this money from the restaurant and couldn't, so we can't pay you. We're sorry." The restaurant still owes the debt.
-- **Another account.** The same place may open a new one when the debt is paid and Google says the place is open. It has a new signature and a new guarantor.
+- **If the restaurant does not pay,** staff send the case to a collection agency or a law firm by hand, with a case file they download: the contract, its signatures, the debt as totals, the notices and the payments tried, and no guest's data ([In collection](../credit-lines/collection.md)). There is no link to an agency. If the agency says the money cannot be recovered, Mesita does not pay it in the restaurant's place: staff write that down and each guest is told, in the app, "We tried to get this money from the restaurant and couldn't, so we can't pay you. We're sorry." The restaurant still owes the debt.
+- **Another account.** The same place may open a new one when the debt is paid and Google says the place is open. A person, the same or another, signs a new contract.
 - **Currency.** The restaurant pays in pesos, Mesita's Stripe account holds US dollars, and guests are paid in pesos. Two conversions can leave the pot short. Who covers it is not decided.
 
 ## The questions
 
-**H. Termination, the guarantor and the Refund**
+**H. Termination, the person liable and the Refund**
 
 19. On termination the restaurant owes the whole amount to Mesita, which claims it in its own name. Does this hold in Mexico? What wording does it need?
 20. Mesita receives that money and pays the guests. Does this make Mesita a regulated payments business, in Mexico or in the US? Question 1 assumed Mesita never holds the money.
-21. A natural person guarantees the debt. Is *obligado solidario* right, and do we also need a *pagaré*? Is an in-app signature enough for both?
+21. One natural person owes the debt personally, as their own obligation and not as a guarantor (clause 3). Does that wording hold in Mexico, the US and Canada? Is *obligado solidario* right beside it, and do we also need a *pagaré*?
 22. How much can Mesita charge for late payment (interest, collection charge, legal costs) without a court reducing it?
 23. Does Mesita owe guests anything if the restaurant never pays? Question 6 asks the same for a closed place today.
 24. The app calls it a "Refund". Is that a problem, given that Mesita was not the seller? Question 10 covers "Credits are not refundable."
 25. Do guests get back the full credit with the bonus, or only what they paid?
 26. What happens to money a guest never claims, and after how long? The same for an influencer's commission.
 27. If an agency recovers only part, how is it shared among guests?
-28. **Who the guarantor is.** Mesita records a person signed in with a phone proved by a code, the full legal name they type, an email if they give one, the exact text, the time, the IP address and the device. It stores no ID number and no ID photo. Is that enough to claim from them? If not, what else is needed (official ID, CURP, RFC, address, marital status), and how must it be kept?
-29. May the owner also be the guarantor, signing once for the company and once as a person? Or must it be someone else?
-30. The guarantor proves their phone when they sign in, which may be days before they sign. Must the code be asked again at the moment of signing?
-31. The place changes owner. The new owner signs and brings a new guarantor. Does the former guarantor still answer for the credit sold before?
-32. Can a guarantor withdraw, and what happens if they die? Deleting their Mesita account keeps the signature: is that allowed?
-33. The app records which person signed for the restaurant, and takes the company's legal name and RFC as typed by the owner. What proves that person can bind the company?
-34. Canzeco is a Delaware company and the restaurants are Mexican. Which law and which courts should the contract name? Must the Spanish text be the one that counts?
+28. **Who the person is.** Docusign checks their official ID and a selfie, and they sign through Docusign. Is that enough to claim from them in Mexico, or is a NOM-151 certificate or another kind of signature needed? What else must be recorded (CURP, RFC, address), and how must it be kept?
+29. The contract names no company and asks for no proof that the person owns the restaurant. Is it still good against the person? Can Mesita also claim from the company that received the money, without it having signed?
+30. The ID check and the signature are one step in Docusign. May the contract be signed days after the ID was checked, or must both happen together?
+31. The person sells or leaves the restaurant without ending the account. Does clause 11 keep them liable for credit sold before, and for credit sold after?
+32. What happens if the person dies? Deleting their Mesita account keeps the contract and the signature: is that allowed?
+33. If the person had no power to act for the restaurant, does their personal debt still stand?
+34. Canzeco is a Delaware company and the restaurants are in Mexico, the US or Canada. Is one contract with a schedule by country right? Which law and which courts go in each column? Which language counts in each, and does Quebec need French?
 35. When the money cannot be recovered, may Mesita tell the guest so and pay nothing? Are the words above safe, or must they say something else (for example, that the guest can still claim from the restaurant)? Must anything be proved first?
+36. The person is married. When must the spouse also sign, and what happens if they did not?
+37. Clause 9 says that paying Mesita counts as paying the guests. Does that bind guests who never signed this contract, and what must the guest terms say so that it does?
 
 ## What we need back
 
-- A written answer under each number, 19 to 35: yes or no first, then what to change.
-- The wording for the Credit Account, the guarantor's signature and the guest terms.
+- A written answer under each number, 19 to 37: yes or no first, then what to change.
+- Every `[____]` in the draft contract filled in, any clause corrected, and the guest terms.
 - Every registration or license this needs (20), with a deadline.
 - Which answers block the plan, so those come first.
