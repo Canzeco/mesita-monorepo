@@ -1,8 +1,7 @@
 // _shared/reservations/es-speak.ts — the date and time an agent SAYS OUT LOUD, in es-MX.
 //
 // Every Reservationist surface reads a slot back to a human: the Booker tells
-// the place when the table is for, the Confirmer reads it to the guest, and
-// the lookup tools hand the agent `date_es` / `time_es` to speak. That string
+// the place when the table is for, and the lookup tools hand the agent `date_es` / `time_es` to speak. That string
 // is a spoken word, not a rendered one — "sábado 2 de agosto", "8:30 p.m." —
 // so it is fixed to es-MX and America/Mexico_City rather than derived from the
 // place's longitude: the agents speak Mexico City time because the market is

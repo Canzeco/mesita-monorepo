@@ -16,9 +16,8 @@
 //
 // packages/place-profile's isReservable (src/lib/place-profile-actions.ts)
 // shows the Reserve tile on the same rule; the doors that count are
-// consumer-reservation-create, consumer-reservation-update and
-// agent-confirmer-reservation-confirm, since a stale tab or a direct call never
-// sees the tile. The clients print `error` for any code they don't branch on.
+// consumer-reservation-create and consumer-reservation-update, since a stale
+// tab or a direct call never sees the tile. The clients print `error` for any code they don't branch on.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
@@ -129,8 +128,7 @@ export function dialNumber(input: {
 
 /**
  * Reads the place and answers isListed AND isReservable; `error` on a failed
- * read. Create, reschedule, the a2 new-slot door and the booking call leg all
- * gate on it. The same
+ * read. Create, reschedule and the booking call leg all gate on it. The same
  * read carries the place's `hours` and `zone`, so the doors can judge the
  * requested time (_shared/reservations/reservation-hours.ts, MESITA-3953) without a second
  * query.

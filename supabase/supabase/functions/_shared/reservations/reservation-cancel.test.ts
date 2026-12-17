@@ -1,7 +1,7 @@
 // _shared/reservations/reservation-cancel.test.ts
 //
-// MESITA-5919: a cancel ends only a live table, once. Every door (the app,
-// a2 for the guest; a3 for the place) runs against one in-memory ticket
+// MESITA-5919: a cancel ends only a live table, once. Every door (the app for
+// the guest; a3 for the place) runs against one in-memory ticket
 // whose reservation_write judges the guards as the SQL does, under one
 // "lock"; fetch is stubbed so a notice call (the internal engine hop) and a
 // push are counted, never sent.
@@ -185,7 +185,7 @@ Deno.test("cancelGate: only a live, future table goes on to the write", () => {
 });
 
 for (const state of ["declined", "unreachable", "unresolved"]) {
-  Deno.test(`place cancel: a ${state} ticket is refused — no notification, no push, no a2 call`, async () => {
+  Deno.test(`place cancel: a ${state} ticket is refused — no notification, no push, no call`, async () => {
     const t = fakeTicket({ state });
     const res = await withFetch(async (hops) => {
       const r = await cancelForPlaceLine({ env: ENV, admin: t.admin }, { caller_phone: PLACE_PHONE, reference_code: CODE });

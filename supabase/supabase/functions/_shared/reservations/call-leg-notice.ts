@@ -18,8 +18,8 @@ import { bumpPlaceCalls, guardedRecord, OrphanedRunError, releasePlaceCall, reso
 // took (five minutes apart, open or closed, cap 2). A voicemail counts (it's
 // the place's own line). Platform failures park on the outage clock without
 // consuming notice attempts. Exhausted → 'failed', visible in the admin
-// needs-attention filter. The guest's side (a2 telling them the place
-// cancelled) is removed (MESITA-7294): the app tells them.
+// needs-attention filter. The guest hears it in the app, never by phone
+// (MESITA-7294).
 export async function runCancelNotice(input: {
   admin: SupabaseClient;
   reservationId: string;

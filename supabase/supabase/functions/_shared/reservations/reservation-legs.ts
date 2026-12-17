@@ -87,8 +87,8 @@ export function legDynamicVariables(
 }
 
 /**
- * Today in the place's zone, e.g. "sábado 2 de agosto (2026-08-02)": a2 turns
- * "mañana" into a date from this, not from the UTC clock (which is a day ahead
+ * Today in the place's zone, e.g. "sábado 2 de agosto (2026-08-02)": an agent
+ * turns "mañana" into a date from this, not from the UTC clock (which is a day ahead
  * of Mexico City after 18:00).
  */
 function todayLocal(zone: string | undefined, now: Date = new Date()): string {

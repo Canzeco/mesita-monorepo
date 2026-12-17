@@ -1,9 +1,9 @@
-// Shared implementation for the eleven-a1..a3 caller families — the THREE
-// Reservationist agents' mid-call server tools (plain webhook tools on the
-// ElevenLabs agents; MCP deliberately unused). One agent = one caller prefix:
+// Shared implementation for the eleven-a1 and eleven-a3 caller families —
+// the TWO Reservationist agents' mid-call server tools (plain webhook tools on
+// the ElevenLabs agents; MCP deliberately unused). One agent = one caller
+// prefix (Outbound to Guest, a2, was removed in MESITA-7294):
 //
 //   eleven-a1-*  c2b outbound — the Booker calls the place for the guest
-//   eleven-a2-*  b2c outbound — the Confirmer calls the human guest
 //   eleven-a3-*  inbound     — a place calls Mesita's one number from its
 //                saved phone; any other number is served nothing. The a4_*
 //                tool names are a3's, kept as they are.
@@ -325,7 +325,7 @@ export function cancelGate(state: string, reservedAt: string, nowMs: number): Ca
 }
 
 /** The line an agent says on a refused cancel (MESITA-5945), never the raw
- *  error: a2 and a3 read it from the 409's `say`. */
+ *  error: a3 reads it from the 409's `say`. */
 const REFUSED_SAY: Record<"final" | "passed", string> = {
   final: "Esa reservación ya terminó, así que no hay nada que cancelar.",
   passed: "La hora de esa reservación ya pasó, así que ya no se puede cancelar.",
@@ -412,8 +412,8 @@ export async function cancelTicket(
 }
 
 /**
- * The guest walks away from their own ticket — the tail the two guest-side
- * cancel doors share (app, a2 Confirmer). A CONFIRMED table means
+ * The guest walks away from their own ticket — the tail of the app's cancel
+ * door (consumer-reservation-cancel). A CONFIRMED table means
  * the place is holding it and must hear (docs/reservations/paths-end-to-end.md); so
  * does an open counter-offer — a1 asked the place to hold its options
  * (MESITA-3630; the engine speaks it as an "offer_release"). Other pending

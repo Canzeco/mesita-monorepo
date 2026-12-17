@@ -158,7 +158,6 @@ export async function answerReservation(
     ticket.reserved_at,
     body.new_date,
     body.new_time,
-    { trim: true },
     zone,
   );
   if (!next) {

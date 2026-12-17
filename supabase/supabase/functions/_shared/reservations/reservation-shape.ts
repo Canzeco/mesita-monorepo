@@ -104,7 +104,7 @@ export type ReservationAlternative = {
   note?: string;
 };
 
-/** One call of one leg (booking, guest call, notice or reminder): a row of
+/** One call of one leg (the booking call or the place's notice): a row of
  *  that leg's log (MESITA-5562). The engine opens it when it dials; the
  *  outcome door closes it with the last four fields (call-log.ts). */
 export type ReservationAttempt = {

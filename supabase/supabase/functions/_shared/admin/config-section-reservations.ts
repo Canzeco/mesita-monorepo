@@ -3,8 +3,7 @@
 // Was admin-web-get-reservations-config / admin-web-update-reservations-config
 // (MESITA-1724 collapse). The Reservationist knobs on
 // app_config.reservations_config: whether an operator's hand-picked channel
-// survives a re-enrich, test mode, the abuse limits, the reminder leg and the
-// cap escape hatch. The channel itself is phone, fixed in code (MESITA-842);
+// survives a re-enrich, test mode, the abuse limits and the cap escape hatch. The channel itself is phone, fixed in code (MESITA-842);
 // the priority / disabled knobs that ranked it are retired (MESITA-2144). See
 // 20260715120000_reservations_config.sql +
 // 20260805105000_reservations_phone_only.

@@ -107,8 +107,7 @@ export function owedCallStep(
  *   read / read_or_give_up   a placed call: its conversation is read
  *   reap                     never placed, claim stale or missing: rescheduled
  *   dialing                  never placed, claim fresh: its worker is alive
- * Null = the leg is not in flight (or is in a shape the engine never writes:
- * a guest call 'ringing' with no conversation id). Only `dialing` waits, and
+ * Null = the leg is not in flight (or is in a shape the engine never writes). Only `dialing` waits, and
  * for at most STALE_CLAIM_MS.
  */
 export function inFlightStep(
