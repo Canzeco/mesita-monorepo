@@ -5,7 +5,7 @@ stateDiagram-v2
   accTitle: Referral: the commission
   accDescr: The referrer's money, from the purchase to their bank account, and what a refund or a dispute takes back. Nothing moves by itself: staff press Pay.
 
-  [*] --> clearing: a purchase with the code settles
+  [*] --> clearing: a purchase with the code settles, paid by anyone but its referrer
   clearing --> needs_bank: the purchase is final and Stripe made the money available
   clearing --> void: the purchase is refunded whole
   needs_bank --> ready: the referrer adds a bank account

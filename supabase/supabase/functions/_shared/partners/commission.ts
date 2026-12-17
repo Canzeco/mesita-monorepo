@@ -6,7 +6,8 @@
 //
 //   recordCommission   the purchase's one row. The amount is what the charge
 //                      put in Mesita's balance, read from Stripe. A second
-//                      call finds the row and writes nothing.
+//                      call finds the row and writes nothing. A referrer who
+//                      paid with their own code gets no row (MESITA-6987).
 //   syncCommission     reads the charge and its disputes from Stripe and
 //                      writes what they say: how much was taken back, when
 //                      the money is available, whether a dispute is open. It
@@ -78,6 +79,14 @@ async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id
     : fromPlaceCreate(data as unknown as Parameters<typeof fromPlaceCreate>[0]);
 }
 
+/** The account that paid for a purchase; null when the row or its account is gone. */
+async function readPayer(admin: SupabaseClient, kind: PartnerPurchaseKind, id: string): Promise<string | null> {
+  const table = kind === "premier" ? REFILL_TABLE : PLACE_TABLE;
+  const { data, error } = await admin.from(table).select("consumer_id").eq("id", id).maybeSingle();
+  if (error) throw new Error(`${table} read: ${error.message}`);
+  return (data as { consumer_id?: string | null } | null)?.consumer_id ?? null;
+}
+
 // ── Record ─────────────────────────────────────────────────────────────────
 
 /** The purchase's commission row, written once. Null when the purchase
@@ -97,13 +106,22 @@ export async function recordCommission(
 
   const { data: codeRow, error: codeErr } = await admin
     .from("partner_codes")
-    .select("partner_id, code")
+    .select("partner_id, code, partner:partners(consumer_id)")
     .eq("code", p.partner_code)
     .maybeSingle();
   if (codeErr) throw new Error(`partner_codes read: ${codeErr.message}`);
-  const partnerId = (codeRow as { partner_id?: string } | null)?.partner_id;
+  const code = codeRow as { partner_id?: string; partner?: { consumer_id?: string | null } | null } | null;
+  const partnerId = code?.partner_id;
   if (!partnerId) {
     logEvent("code_unknown", { purchase_kind: p.kind, purchase_id: p.id, code: p.partner_code }, "error");
+    return null;
+  }
+  // MESITA-6987: your own code still takes the discount, but a referrer who
+  // pays with it earns nothing. "Own" is the paying account, never who owns
+  // the place.
+  const referrer = code?.partner?.consumer_id ?? null;
+  if (referrer && referrer === (await readPayer(admin, p.kind, p.id))) {
+    logEvent("own_code", { purchase_kind: p.kind, purchase_id: p.id, code: p.partner_code });
     return null;
   }
 

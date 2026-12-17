@@ -21,6 +21,9 @@ const PARTNER = "00000000-0000-4000-8000-0000000000a1";
 const CODE = "MESA2026";
 const PURCHASE = "00000000-0000-4000-8000-0000000000b1";
 const ROW = "00000000-0000-4000-8000-0000000000c1";
+/** The guest account behind PARTNER, and another guest who pays. */
+const REFERRER = "00000000-0000-4000-8000-0000000000d1";
+const PAYER = "00000000-0000-4000-8000-0000000000d2";
 /** The date Stripe gives for the buyer's money. */
 const AVAILABLE = Date.parse("2026-12-20T00:00:00Z") / 1000;
 
@@ -29,7 +32,7 @@ type Purchase = Record<string, unknown> & { id: string; status: string };
 /** The tables as Postgres answers them: one commission per purchase, and an
  *  UPDATE applied only while its filters hold. Every await yields, so two
  *  runners interleave. */
-function store(opts: { flag?: boolean; refills?: Purchase[]; places?: Purchase[] } = {}) {
+function store(opts: { flag?: boolean; refills?: Purchase[]; places?: Purchase[]; referrer?: string } = {}) {
   const commissions: Array<CommissionRow & { updated_at: string }> = [];
   const refills = opts.refills ?? [];
   const places = opts.places ?? [];
@@ -44,7 +47,9 @@ function store(opts: { flag?: boolean; refills?: Purchase[]; places?: Purchase[]
   const table = async (op: FakeOp): Promise<FakeResult> => {
     await new Promise((r) => setTimeout(r, 0));
     if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag ?? true } } };
-    if (op.table === "partner_codes") return { data: op.filters.code === CODE ? { partner_id: PARTNER, code: CODE } : null };
+    if (op.table === "partner_codes") {
+      return { data: op.filters.code === CODE ? { partner_id: PARTNER, code: CODE, partner: { consumer_id: opts.referrer ?? REFERRER } } : null };
+    }
     if (op.table === "premier_refill_purchases") return { data: refills.find((r) => fits(r, op.filters)) ?? null };
     if (op.table === "place_creation_payments") return { data: places.find((r) => fits(r, op.filters)) ?? null };
     if (op.table !== "partner_commissions") throw new Error(`no such table here: ${op.table}`);
@@ -231,6 +236,20 @@ Deno.test("commission: settling twice, and two runners at once, leave one commis
   const p = fromRefillPurchase(premier() as never);
   await Promise.all([commissionStep(s.fake.client, st.stripe, p), commissionStep(s.fake.client, st.stripe, p)]);
   assertEquals([s.commissions.length, s.commissions[0].commission_cents], [1, 44955]);
+});
+
+Deno.test("commission: a referrer who pays with their own code earns nothing, on Premier and on a new place; Stripe is not asked", async () => {
+  const s = store({ refills: [premier({ consumer_id: REFERRER })], places: [placeRow({ consumer_id: REFERRER })] });
+  const st = fakeStripe({ charged: 16000 });
+  assertEquals(await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ consumer_id: REFERRER }) as never)), null);
+  assertEquals(await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(placeRow({ consumer_id: REFERRER }) as never)), null);
+  assertEquals([s.commissions.length, st.calls.length], [0, 0]);
+});
+
+Deno.test("commission: someone else's code still earns its referrer 50%, whoever owns the place", async () => {
+  const s = store({ refills: [premier({ consumer_id: PAYER })] });
+  await commissionStep(s.fake.client, fakeStripe({ charged: 16000 }).stripe, fromRefillPurchase(premier({ consumer_id: PAYER }) as never));
+  assertEquals([s.commissions.length, s.commissions[0].partner_id, s.commissions[0].commission_cents], [1, PARTNER, 8000]);
 });
 
 Deno.test("commission: no code, or genesis_partners off, records nothing and asks Stripe nothing", async () => {
