@@ -29,8 +29,4 @@ export const OFFERS_FAQS: readonly Faq[] = [
       </p>
     ),
   },
-  {
-    q: "Is there cashback?",
-    a: <p>Not in the MVP. It is off.</p>,
-  },
 ];

@@ -6,7 +6,6 @@
 // export only async functions.
 
 import { isRecord } from "@/lib/config-coerce";
-import { money } from "@/lib/format";
 
 /** The four numbers, in basis points. Stored as `returning_bps` for the
  *  cashback (a renamed key resets live config). NO WELCOME IN THE MVP
@@ -36,34 +35,6 @@ const PACKAGE_SEED: CashbackDefaults = {
   medium_bonus_bps: 2000,
   big_bonus_bps: 2000,
 };
-
-/** Each voucher's bonus field in the package. */
-const BONUS_FIELD: Record<string, PackageField> = {
-  voucher_200: "small_bonus_bps",
-  voucher_1000: "medium_bonus_bps",
-  voucher_5000: "big_bonus_bps",
-};
-const COST_NAME: Record<string, string> = { voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
-
-/** WHAT A VOUCHER COSTS THE PLACE (MESITA-5145), from the one global row:
- *  "Big: the guest pays MX$10,000 and gets MX$15,000 to spend. The bonus
- *  costs the place MX$5,000 at menu prices." Prices are the catalog's MXN
- *  line; a voucher without one is skipped. */
-export function voucherCostLines(
-  d: CashbackDefaults,
-  vouchers: readonly { key: string; prices: Record<string, { price_cents: number }> }[],
-): { key: string; text: string }[] {
-  return vouchers.flatMap((v) => {
-    const field = BONUS_FIELD[v.key];
-    const price = v.prices.MXN?.price_cents;
-    if (!field || !price) return [];
-    const bonus = Math.floor((price * d[field]) / 10000);
-    return [{
-      key: v.key,
-      text: `${COST_NAME[v.key]}: the guest pays ${money(price, "MXN")} and gets ${money(price + bonus, "MXN")} to spend. The bonus costs the place ${money(bonus, "MXN")} at menu prices.`,
-    }];
-  });
-}
 
 /** Anything else the server sends is dropped; a missing field reads the seed. */
 export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | undefined): CashbackDefaults | null {

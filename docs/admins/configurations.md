@@ -41,8 +41,8 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 **Payments** (`/payments`) is the money page for every place: `/payments-config` and `/pricing` redirect here. An open voucher dispute shows first as an alert. Then five groups:
 
 - **Prices**: the price boxes (below).
-- **What every place sells**: the **Vouchers** catalog the prices make (`admin-voucher-prices-get`); **Cost to the place** (the bonus is paid in food, at menu prices); and the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
-- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), the **Checkout copy** card, and the currencies.
+- **What every place sells**: the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
+- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)) and the **Checkout copy** card.
 - **How it is going**: **Voucher sales** by week (`admin-voucher-sales-get`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), and **Money issues**.
 - **Adds and Premier**: **Places added per week**, the **Add and upgrade funnels** (`admin-pricing-funnel`) and **Premier subscriptions** (resync, release and override through `admin-premier-ops`).
 
