@@ -37,7 +37,7 @@ When a guest sends a bid to a place, every live member of that place's team whos
 
 ## Calls
 
-None to a guest (Pato, 2026-12-17, MESITA-7235). A reservation's news comes as the rows and pushes above, a place's cancellation included. The calls that used to follow are built and switched off: [Calls to guests](../../future/guest-calls.md).
+None to a guest (Pato, 2026-12-17, MESITA-7235). A reservation's news comes as the rows and pushes above, a place's cancellation included. The calls that used to follow were removed: [Calls to guests](../../future/guest-calls.md).
 
 ## Email
 

@@ -1,7 +1,6 @@
 // The reservation agents, config-as-code.
 //
 //   a1 (es-mx) · outbound to places   books, moves or cancels a table
-//   a2 (es-mx) · outbound to guests   what the place said, reminders
 //   a3 (es-mx) · inbound              a place calling Mesita's one number
 //                                     from its saved phone; any other
 //                                     number is told where to go
@@ -9,7 +8,8 @@
 //
 // One file per thing: facts.ts (what every agent knows), closing.ts (how to
 // hang up), settings.ts (voice, LLM, ASR, turn), tools.ts (the webhook
-// tools), graph.ts (workflow blocks), a1..a3.ts (each agent whole).
+// tools), graph.ts (workflow blocks), a1.ts and a3.ts (each agent whole).
+// Outbound to Guest (a2) was removed (MESITA-7294): Mesita calls places only.
 //
 // internal-reservationist-sync makes ElevenLabs match this on every
 // run: mode "fleet" pushes prompt, first message, settings and tools and
@@ -17,7 +17,6 @@
 // agent's one doc; "workflows" pushes each graph.
 
 import { A1 } from "./a1.ts";
-import { A2 } from "./a2.ts";
 import { A3 } from "./a3.ts";
 import { FACTS } from "./facts.ts";
 import type { FleetAgent, FleetAgentKey, FleetWorkflow } from "./graph.ts";
@@ -46,10 +45,10 @@ import { TOOL_NAMES, toolConfigs } from "./tools.ts";
 import { FLEET_TESTS } from "./tests.ts";
 import { POST_CALL_DOOR_VERSION, POST_CALL_WEBHOOK } from "./post-call-webhook.ts";
 
-export const FLEET: FleetAgent[] = [A1, A2, A3];
+export const FLEET: FleetAgent[] = [A1, A3];
 
 /** Knowledge content version — rides in every doc name (a1-kb-v9 …). */
-export const KB_VERSION = 21;
+export const KB_VERSION = 22;
 
 export function kbDocName(key: FleetAgentKey): string {
   return `${key}-kb-v${KB_VERSION}`;

@@ -936,10 +936,6 @@ verify_jwt = true
 # requires x-agent-secret (see _shared/reservations/agent-tools.ts).
 [functions.agent-booker-outcome-report]
 verify_jwt = true
-[functions.agent-confirmer-reservation-cancel]
-verify_jwt = true
-[functions.agent-confirmer-reservation-confirm]
-verify_jwt = true
 [functions.agent-place-reservation-cancel]
 verify_jwt = true
 [functions.agent-place-reservation-change]

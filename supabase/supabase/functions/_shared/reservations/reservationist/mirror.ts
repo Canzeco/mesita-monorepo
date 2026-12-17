@@ -27,7 +27,6 @@ import { POST_CALL_WEBHOOK, postCallWebhookUrl } from "./post-call-webhook.ts";
 
 const DIRECTION: Record<string, string> = {
   a1: "Mesita calls the place",
-  a2: "Mesita calls the guest",
   a3: "the place calls Mesita",
 };
 

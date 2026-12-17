@@ -17,17 +17,19 @@ import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { changeToSpeech } from "./reservation-change.ts";
 import { runIntents } from "./call-legs.ts";
-import { type GuestCallContext, runCallbackRetry, runReminder } from "./call-leg-guest.ts";
 import { runCancelNotice } from "./call-leg-notice.ts";
-import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { asLog, firstCallOfRound } from "./call-log.ts";
 import { callsAllowed } from "./reservation-retry.ts";
 import { offersNotTaken } from "./call-launch-gates.ts";
 
-// intent: "book" (default) = the two-leg booking run · "callback_retry" =
-// re-ring the guest on a still-live verdict (leg 3) · "cancel_notice" = tell
-// the side that DIDN'T cancel (legs 5/6, notice_kind picks a1-place/a2-guest).
+// intent: "book" (default) = the two-leg booking run · "cancel_notice" = tell
+// the place about a cancel, a release, a kept table or a taken offer (leg 5).
+// "callback_retry" and "reminder" rang the guest with a2, which is removed
+// (MESITA-7294): a ticket the cron still wakes for one is closed as skipped,
+// as is a guest_cancel notice (call-launch.ts).
 export type Intent = "book" | "callback_retry" | "cancel_notice" | "reminder";
+/** The errands that still place a call: both ring the place with a1. */
+export type PlaceIntent = "book" | "cancel_notice";
 
 export type PlaceRow = {
   name?: string | null;
@@ -103,15 +105,12 @@ type LaunchCtx = {
   via: string;
   consumerNumber: string;
   bookerAgentId: string;
-  confirmerAgentId: string;
-  guestNotify: "call" | "app";
   runId: string;
   modificationOfIso: string | null;
   legVars: ReservationLegVars;
 };
 
-// Legs 5/6 · claim the owed cancellation notice, then ring the side that
-// didn't cancel in the background.
+// Leg 5 · claim the owed notice, then ring the place in the background.
 async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   const {
     admin,
@@ -123,29 +122,16 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
     placeId,
     placeTz,
     businessNumber,
-    consumerNumber,
     bookerAgentId,
-    confirmerAgentId,
     runId,
     modificationOfIso,
     legVars,
   } = ctx;
-  const kind = r.notice_kind as NoticeKind;
-  // change_declined tells the PLACE the guest kept the original table
+  // change_declined tells the place the guest kept the original table
   // (MESITA-4073), offer_taken which offered time the guest took
-  // (MESITA-5918); only guest_cancel rings the guest.
-  const placeSide = kind !== "guest_cancel";
-  const toNumber = placeSide ? businessNumber : consumerNumber;
-  // A guest with no phone is told in the app, like any other news: nothing
-  // failed, so nothing lands on Needs attention (MESITA-7158).
-  if (!toNumber && !placeSide) {
-    await writeReservation(admin, {
-      mode: "update",
-      id: reservationId,
-      patch: { notice_state: "skipped", notice_next_at: null, last_call_state: "cancel notice (guest) — no phone on the account; told in the app" },
-    });
-    return json({ ok: true, skipped: "guest has no phone" });
-  }
+  // (MESITA-5918). A guest_cancel notice never reaches here (call-launch.ts).
+  const kind = r.notice_kind as Exclude<NoticeKind, "guest_cancel">;
+  const toNumber = businessNumber;
   if (!toNumber) {
     await writeReservation(admin, {
       mode: "update",
@@ -203,7 +189,7 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
       priorLog: asLog(r.notice_log),
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       toNumber,
-      agentId: placeSide ? bookerAgentId : confirmerAgentId,
+      agentId: bookerAgentId,
       legVars: noticeLegVars,
       placeTz,
       reservedAtIso: r.reserved_at,
@@ -226,165 +212,6 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
         : offerRelease
         ? alternativesToSpeech(normalizeAlternatives(r.alternatives))
         : "",
-    }),
-  );
-  return json({ ok: true, started: true, intent, reservation_id: reservationId });
-}
-
-// Leg 3 · claim a parked guest callback, then re-ring the guest in the
-// background.
-async function launchCallbackRetry(ctx: LaunchCtx): Promise<Response> {
-  const {
-    admin,
-    reservationId,
-    r,
-    intent,
-    elevenKey,
-    placeTz,
-    consumerNumber,
-    confirmerAgentId,
-    guestNotify,
-    runId,
-    legVars,
-  } = ctx;
-  // Why a2 rings (MESITA-4188): a confirmed table, a place's other times, or
-  // no table at all. Each reads the guest's own choice: "When you're booked"
-  // is confirm_notify (MESITA-4187); "If we can't book you" is consumer_notify.
-  const context: GuestCallContext = r.state === "confirmed"
-    ? "confirmation"
-    : NOT_BOOKED_STATES.includes(r.state)
-    ? "not_booked"
-    : "counter_offer";
-  const callNotify: "call" | "app" = context === "confirmation"
-    ? (r.confirm_notify === "call" ? "call" : "app")
-    : guestNotify;
-  if (callNotify === "app") {
-    await writeReservation(admin, {
-      mode: "update",
-      id: reservationId,
-      patch: {
-        callback_state: "skipped",
-        callback_next_attempt_at: null,
-        last_call_state: "callback retry — guest prefers app-only; no call",
-      },
-    });
-    return json({ ok: true, skipped: "guest prefers app-only" });
-  }
-  if (!consumerNumber) {
-    await writeReservation(admin, {
-      mode: "update",
-      id: reservationId,
-      patch: {
-        callback_state: "skipped",
-        callback_next_attempt_at: null,
-        last_call_state: "callback retry — no guest number",
-      },
-    });
-    return json({ ok: true, skipped: "no guest number" });
-  }
-  // Claim it CAS-style — a single `.eq()` match beyond id, so this is the
-  // writeReservation door itself, not a hand-built query.
-  const callbackClaim = await writeReservation(admin, {
-    mode: "update",
-    id: reservationId,
-    patch: {
-      callback_state: "calling",
-      callback_next_attempt_at: null,
-      callback_conversation_id: null,
-      run_id: runId,
-      claimed_at: new Date().toISOString(),
-    },
-    match: { callback_state: "scheduled" },
-    guards: otherLegsIdle("callback_state"),
-    select: "id",
-  });
-  if (!callbackClaim.ok || !callbackClaim.row) {
-    return json({ ok: true, skipped: "callback already claimed, or another leg is calling" });
-  }
-  runInBackground(
-    runCallbackRetry({
-      admin,
-      reservationId,
-      runId,
-      key: elevenKey,
-      context,
-      alternativesText: context === "counter_offer"
-        ? alternativesToSpeech(normalizeAlternatives(r.alternatives))
-        : "",
-      consumerNumber,
-      confirmerAgentId,
-      legVars,
-      attemptsDone: typeof r.callback_attempts === "number" ? r.callback_attempts : 0,
-      priorLog: asLog(r.callback_log),
-      outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
-      placeTz,
-      reservedAtIso: r.reserved_at,
-      guestNotify: callNotify,
-    }),
-  );
-  return json({ ok: true, started: true, intent, reservation_id: reservationId });
-}
-
-// Leg 7 · claim the scheduled reminder, then ring the guest in the background.
-async function launchReminder(ctx: LaunchCtx): Promise<Response> {
-  const {
-    admin,
-    reservationId,
-    r,
-    intent,
-    elevenKey,
-    cfg,
-    placeTz,
-    consumerNumber,
-    confirmerAgentId,
-    guestNotify,
-    runId,
-    legVars,
-  } = ctx;
-  if (guestNotify === "app") {
-    await writeReservation(admin, {
-      mode: "update",
-      id: reservationId,
-      patch: {
-        reminder_state: "skipped",
-        reminder_at: null,
-        last_call_state: "reminder — guest prefers app-only; no call",
-      },
-    });
-    return json({ ok: true, skipped: "guest prefers app-only" });
-  }
-  const reminderClaim = await writeReservation(admin, {
-    mode: "update",
-    id: reservationId,
-    patch: {
-      reminder_state: "calling",
-      reminder_at: null,
-      reminder_conversation_id: null,
-      run_id: runId,
-      claimed_at: new Date().toISOString(),
-    },
-    match: { reminder_state: "scheduled" },
-    guards: otherLegsIdle("reminder_state"),
-    select: "id",
-  });
-  if (!reminderClaim.ok || !reminderClaim.row) {
-    return json({ ok: true, skipped: "reminder already claimed, or another leg is calling" });
-  }
-  runInBackground(
-    runReminder({
-      admin,
-      reservationId,
-      runId,
-      key: elevenKey,
-      consumerNumber,
-      confirmerAgentId,
-      legVars,
-      priorLog: asLog(r.reminder_log),
-      outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
-      reservedAtIso: r.reserved_at,
-      placeTz,
-      guestNotify,
-      reminderEnabled: cfg.reminder.enabled,
     }),
   );
   return json({ ok: true, started: true, intent, reservation_id: reservationId });
@@ -497,9 +324,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
 
 // One launcher per intent; each claims its ticket compare-and-swap style and
 // hands the leg runner (call-legs.ts, call-leg-*.ts) to the background task.
-export const LAUNCH: Record<Intent, (ctx: LaunchCtx) => Promise<Response>> = {
+export const LAUNCH: Record<PlaceIntent, (ctx: LaunchCtx) => Promise<Response>> = {
   cancel_notice: launchCancelNotice,
-  callback_retry: launchCallbackRetry,
-  reminder: launchReminder,
   book: launchBook,
 };

@@ -171,6 +171,12 @@ export type ReservationWriteResult =
   | { ok: true; row: Record<string, unknown> | null }
   | { ok: false; error: string; code?: string };
 
+/** A guarded write whose guards no longer held (MESITA-5944): with `select`,
+ *  writeReservation answers ok:false code PGRST116 rather than a null row. */
+export function lostRace(write: ReservationWriteResult): boolean {
+  return (!write.ok && write.code === "PGRST116") || (write.ok && !write.row);
+}
+
 type ReservationWriteArgs =
   | { mode: "insert"; patch: ReservationPatch; select?: string }
   | {

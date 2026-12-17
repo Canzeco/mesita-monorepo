@@ -4,10 +4,9 @@ A reservation is Mesita's most complex ticket: one booking with one status the g
 
 ## Who works it
 
-Three voice agents (`elevenlabs/fleet.json`) on one number, all introducing themselves as "Mesita":
+Two voice agents (`elevenlabs/fleet.json`) on one number, both introducing themselves as "Mesita":
 
 - **a1**, Outbound to Place, calls the place: book a table, move it, release it or tell the place about a cancel.
-- **a2**, Outbound to Guest, would call the guest. It is switched off ([Calls to guests](../../future/guest-calls.md)).
 - **a3**, Inbound from Place, answers calls to Mesita's number from the number Mesita has saved for a place (cancel, change, ask about a booking). Any other caller hears that reservations are in the app.
 
 The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
@@ -23,7 +22,7 @@ The server stores `reservations.status` as one of six values: `pending`, `confir
 | Confirmed | Green | no | The place said yes and the time is still ahead (or less than four hours past). |
 | Completed | Green | yes | Four hours after a confirmed table's time. |
 | Declined | Red | yes | The place said no (`declined`). |
-| Cancelled | Grey | yes | The guest cancelled (in the app, or on a call from a2), the place called to cancel (`cancelled_by = business`), or the place never answered Mesita's calls (`unreachable`). The note says which. |
+| Cancelled | Grey | yes | The guest cancelled in the app, the place called to cancel (`cancelled_by = business`), or the place never answered Mesita's calls (`unreachable`). The note says which. |
 | Expired | Grey | yes | Every other end: an unclear call, a wrong number, an outage, offers nobody picked, a failed move (`unresolved`); or a pending table whose time came. |
 
 Two moves come from the clock alone: a pending ticket past its time (or past an open counter-offer's deadline, when that is later) reads Expired, and a confirmed one reads Completed four hours after its time (`PASSED_GRACE_MS`). Neither needs a write. "Needs an answer" is never a status of its own: a counter-offer keeps the ticket Pending and a place's proposed change keeps it Confirmed, and the note under the status asks the guest.

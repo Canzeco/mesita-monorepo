@@ -24,7 +24,6 @@ import {
 } from "./agent-tools.ts";
 import { placeZone } from "../core/local-time.ts";
 import { writeReservation } from "./reservation-doc.ts";
-import { guestCalls } from "./guest-calls.ts";
 import { judgeProposal, proposePatch } from "./reservation-change.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { rankTickets, type SearchClues } from "./reservation-search.ts";
@@ -183,9 +182,9 @@ export async function cancelForPlaceLine(
   // hours ago). Refused before any write, notification, push or call — and
   // again under the write, which lands only on a live ticket.
   const res = cancelGate(ticket.state, ticket.reserved_at, Date.now()) ??
-    // Leg 6: the place calls it off, so the GUEST must hear: the notification
-    // below, and a2's ring only while guests are called (guest-calls.ts).
-    await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), guestCalls.open ? "guest_cancel" : null);
+    // The place calls it off, so the guest must hear: the notification below
+    // (Mesita calls no guest, MESITA-7294).
+    await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), null);
   if (res.kind !== "cancelled") {
     return cancelRefusalReply(res, { reference_code: ticket.reference_code })!;
   }

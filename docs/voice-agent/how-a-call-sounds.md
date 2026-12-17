@@ -15,7 +15,7 @@ Every agent starts in Spanish (`LANGUAGE = "es"`), Mexican, formal *usted*. When
 
 ## Turns
 
-- **Calls out wait first.** a1 and a2 have no first message: on a call Mesita places, the agent waits for the other side to speak, at most 3 seconds (`TURN_OUTBOUND.initial_wait_time`), and then greets. a3 greets at once: «¡Hola! Soy Mesita. ¿En qué le puedo ayudar?».
+- **Calls out wait first.** a1 has no first message: on a call Mesita places, the agent waits for the other side to speak, at most 3 seconds (`TURN_OUTBOUND.initial_wait_time`), and then greets. a3 greets at once: «¡Hola! Soy Mesita. ¿En qué le puedo ayudar?».
 - **Turn model.** ElevenLabs' `turn_v3`, normal eagerness, a 7-second turn timeout (`TURN`).
 - **Interruptions.** The other side can cut in at any time: the `interruption` client event is on, and every tool carries `interruption_mode: "allow"`. When interrupted, the agent stops, listens and answers what was said; it does not restart its sentence.
 - **Waiting.** Asked to hold, or while a recording or hold music plays, a1 says nothing and waits with the `skip_turn` system tool, one minute at most (`HOLD_WAIT_SECONDS`). Then it asks once whether anyone is there and, with no answer, ends the call as no answer. A line where nobody speaks gets the greeting and one question.

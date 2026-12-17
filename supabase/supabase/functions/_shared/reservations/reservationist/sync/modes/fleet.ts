@@ -169,7 +169,7 @@ export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
     });
   }
 
-  // 3 · The call engine reads agents.a1/.a2 ids from here.
+  // 3 · The call engine reads agents.a1's id from here.
   const { error: saveErr } = await saveAgentsConfig({
     ...agentsConfig,
     agents: agentsOut,

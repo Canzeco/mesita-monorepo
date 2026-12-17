@@ -35,7 +35,7 @@ After that the owner or an operator decides. How a place enters Mesita: [Creatio
 
 ## The doors that refuse an Off place
 
-`consumer-reservation-create`, `consumer-reservation-update` and `agent-confirmer-reservation-confirm` (a new time the guest asks a2 for by phone) refuse a place that is off with 409 `reservations_off`, before anything is written. The booking call reads the same rule before every dial (`runIntents` in `_shared/reservations/call-legs.ts`) and ends the ticket with the note "Reservations is off — not calling".
+`consumer-reservation-create` and `consumer-reservation-update` refuse a place that is off with 409 `reservations_off`, before anything is written. The booking call reads the same rule before every dial (`runIntents` in `_shared/reservations/call-legs.ts`) and ends the ticket with the note "Reservations is off — not calling".
 
 ## The place's time zone
 
