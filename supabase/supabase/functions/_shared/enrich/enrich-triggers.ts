@@ -193,7 +193,8 @@ export const TRIGGER_META: Record<
     // LIVE (MESITA-1188), and the only row honoured by WITHHOLDING work rather
     // than scheduling it. business-place-update (places/place-update-apply.ts)
     // resolves subprocessesFor(triggers, "on_update") and skips the re-embed
-    // when `embedding` is off; no reader acts on `social`. It seeds no
+    // when `embedding` is off; `embedding` is its one live cell (MESITA-7289
+    // locked `social`, which nothing read). It seeds no
     // run and re-derives nothing: an edit is ground truth, so the update path
     // does its work inline. lockedCell() forces the other seven cells false,
     // which is what stops a wired row re-scraping over the human who just
@@ -261,7 +262,10 @@ function lockedCell(
   if (trigger === "on_update") {
     // An edit is ground truth. Re-deriving anything would overwrite the person
     // who just told us the answer — the one way this system loses information.
-    if (sub === "embedding" || sub === "social") return null;
+    // `embedding` is the one cell a save reads (MESITA-7289: `social` had no
+    // reader, so it is locked off with the rest rather than left as a switch
+    // that does nothing).
+    if (sub === "embedding") return null;
     return {
       value: false,
       reason:
@@ -308,7 +312,7 @@ export const ENRICHMENT_TRIGGERS_DEFAULTS: EnrichmentTriggersConfig = {
     "photos",
     "embedding",
   ]),
-  on_update: row(0, ["social", "embedding"]),
+  on_update: row(0, ["embedding"]),
   on_visit: row(168, ["google"]),
   on_order: row(168, ["google"]),
   on_reservation_ok: row(336, ["google"]),

@@ -135,6 +135,7 @@ Deno.test("on_update: the seven locked cells stay false even when stored true", 
       "images",
       "synthesis",
       "photos",
+      "social",
     ]
   ) {
     assertEquals(
@@ -143,18 +144,15 @@ Deno.test("on_update: the seven locked cells stay false even when stored true", 
       `on_update.${locked} must stay locked off — an edit is ground truth`,
     );
   }
-  // The two the operator actually owns survive the same pass.
-  assertEquals(out.on_update.subprocesses.social, true);
+  // The one cell the operator actually owns survives the same pass.
   assertEquals(out.on_update.subprocesses.embedding, true);
 });
 
-Deno.test("on_update: the matrix still offers social + embedding", () => {
-  // The social cell stays in the matrix. admin-web-update-place no longer
-  // buys a scrape from it (MESITA-2183): a changed URL empties that source,
-  // and the Reviews tab is the only fetch. Embedding is still gated on
-  // `.includes("embedding")`.
+Deno.test("on_update: the matrix offers embedding only", () => {
+  // No save buys a scrape from `social` (MESITA-2183), so the cell is locked
+  // off (MESITA-7289). Embedding is still gated on `.includes("embedding")`.
   const buys = subprocessesFor(ENRICHMENT_TRIGGERS_DEFAULTS, "on_update").sort();
-  assertEquals(buys, ["embedding", "social"]);
+  assertEquals(buys, ["embedding"]);
 });
 
 Deno.test("on_update: a disabled row buys nothing, so the update path does neither side effect", () => {
@@ -163,9 +161,9 @@ Deno.test("on_update: a disabled row buys nothing, so the update path does neith
   assertEquals(subprocessesFor(cfg, "on_update"), []);
 });
 
-Deno.test("on_update: turning one cell off leaves the other side effect alone", () => {
+Deno.test("on_update: a stored social=true is normalized off, embedding kept", () => {
   const cfg = structuredClone(ENRICHMENT_TRIGGERS_DEFAULTS);
-  cfg.on_update.subprocesses.social = false;
+  cfg.on_update.subprocesses.social = true;
   const buys = subprocessesFor(normalizeEnrichmentTriggers(cfg), "on_update");
   assertEquals(buys.includes("social"), false);
   assertEquals(buys.includes("embedding"), true);
