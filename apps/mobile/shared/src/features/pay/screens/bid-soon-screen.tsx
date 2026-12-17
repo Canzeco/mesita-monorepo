@@ -9,8 +9,9 @@ import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import { BID_INTEREST_KEY, readBidInterest, saveBidInterest } from "../bids";
 
-/** BID CREDITS IS COMING SOON (MESITA-6839): what a bid is, in a title and two
- *  short paragraphs (Pato's words, MESITA-7259: no auction lesson, no bars, no
+/** BID CREDITS IS COMING SOON (MESITA-6839): what a bid is, in a title and three
+ *  short paragraphs on one example, the highest amount (Pato, MESITA-7266;
+ *  MESITA-7259: no auction lesson, no bars, no
  *  steps; it never says when the bonus lands), since bids are off at launch.
  *  Its foot asks one thing (MESITA-7224): Tell me when it's ready saves the
  *  guest once, so the count says who wants bids; once saved it says so and
@@ -38,6 +39,7 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
           <Text role="title" accessibilityRole="header">{t("bids.soon.title")}</Text>
           <Text role="body">{t("bids.soon.how")}</Text>
           <Text role="body">{t("bids.soon.bonus")}</Text>
+          <Text role="body">{t("bids.soon.free")}</Text>
         </View>
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.md }]}>

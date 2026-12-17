@@ -96,7 +96,7 @@ export function PlacesScreen({
   return (
     <View style={styles.page}>
       <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
-      {door === "pay" ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
+      <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
       <TextInput
         value={query}
         onChangeText={setQuery}
