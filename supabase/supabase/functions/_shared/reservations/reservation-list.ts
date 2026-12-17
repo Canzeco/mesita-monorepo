@@ -118,9 +118,7 @@ export async function listGuestReservations(
    *  sits in their history, never cut off by `limit`. */
   id?: string,
 ): Promise<Response> {
-  // NO place embed — reservations→places is a two-hop FK chain and PostgREST
-  // rejects it ("no relationship … in the schema cache"). attachPlaces does the
-  // lookup; see _shared/reservations/reservation-places.ts.
+  // No place embed: attachPlaces reads the places (reservation-places.ts).
   let q = admin
     .from("reservations")
     .select(

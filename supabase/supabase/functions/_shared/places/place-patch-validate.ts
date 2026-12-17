@@ -184,7 +184,7 @@ function checkPlaceNameSourceInvariant(patch: Record<string, unknown>): string |
   const g = typeof patch.google_name === "string" ? patch.google_name.trim() : "";
   if (!n && !g) {
     return "name and google_name cannot both be empty in the same patch " +
-      "(place_profiles_name_present — the place would have no name)";
+      "(places_name_present — the place would have no name)";
   }
   return null;
 }

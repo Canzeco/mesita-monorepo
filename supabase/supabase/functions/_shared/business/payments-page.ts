@@ -349,7 +349,7 @@ export async function readPaymentsPage(
   const outstanding = waveB?.outstanding ?? null;
   const catalogBase = waveB?.catalogBase ?? null;
   if (limitRes.error) console.error(`[business-payments-get] place_credit_limit_info: ${limitRes.error.message}`);
-  if (profileRes.error) console.error(`[business-payments-get] place_profiles: ${profileRes.error.message}`);
+  if (profileRes.error) console.error(`[business-payments-get] places: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
