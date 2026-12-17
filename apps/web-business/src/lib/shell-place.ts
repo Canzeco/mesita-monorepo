@@ -203,7 +203,7 @@ export function markOnboarded(id: string, onboarded: boolean) {
   for (const fn of listeners) fn();
 }
 
-/** Whether this place's Activity is locked (MESITA-7102): payments were never
+/** Whether this place's PAYMENTS_LOCKED_TABS are locked (MESITA-7102): payments were never
  *  turned on here, the same fact as Payments' Complete box. The menu and the
  *  lock read it with this hook, so they draw again when the answer changes. */
 export function usePaymentsLocked(placeId: string | null, served?: boolean): boolean {

@@ -15,7 +15,7 @@
 //            over them (Pato, 2026-12-16, MESITA-7177)
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then;
-//     Activity wears a padlock until then too (MESITA-7102).
+//     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720), wearing
@@ -93,7 +93,7 @@ function menu(
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
   /** Payments were never turned on here: Payments wears a blue "Complete" box
-   *  (MESITA-6729) and Activity a padlock (MESITA-7102). */
+   *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
   /** The Account row's face (MESITA-6846). */
   face: AccountFace | null = null,
