@@ -88,7 +88,7 @@ export async function buildPlaceOverview(
   // which reads as 0 — the State box and the catalog table MUST show the same
   // number either way.
   if (enrichmentRow.error) {
-    console.error("[place-overview] place_profiles.enrichment:", enrichmentRow.error.message);
+    console.error("[place-overview] enrichment:", enrichmentRow.error.message);
   }
   if (assetsRow.error) {
     console.error("[place-overview] place_media_assets:", assetsRow.error.message);

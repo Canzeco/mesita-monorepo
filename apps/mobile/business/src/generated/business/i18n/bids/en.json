@@ -31,7 +31,7 @@
   "rightNow": "right now",
   "neverCash": "from your menu, never in cash",
   "payBack": "You get the money now. You pay it back <b>in food from your menu</b>, never in cash.",
-  "acceptGet": "The guest pays {{paid}}. You receive <b>{{cash}} now</b>, after Mesita's 10% ({{fee}}). Mesita pays the card fee.",
+  "acceptGet": "The guest pays {{paid}}. You receive <b>{{cash}} now</b>, after Mesita's 10% ({{fee}}). Stripe's card fee is yours.",
   "acceptOwe_one": "You owe <b>{{credit}} in food from your menu</b>: {{now}} now and the {{bonus}} bonus in {{count}} hour. This cannot be undone.",
   "acceptOwe_other": "You owe <b>{{credit}} in food from your menu</b>: {{now}} now and the {{bonus}} bonus in {{count}} hours. This cannot be undone.",
   "how1Title": "A guest bids",

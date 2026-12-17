@@ -1,30 +1,9 @@
 // Attaching the place summary to reservation rows.
 //
-// WHY THIS EXISTS: a PostgREST embed `place:place_profiles(...)` from
-// `reservation_tickets` is IMPOSSIBLE — the FK chain is two hops,
-//
-//   reservation_tickets.place_id → places.id → place_profiles.id  (places_place_fk)
-//
-// (The table was `reservations` and the column `project_id` when this was
-// written; both were renamed and the comment was not — MESITA-1718.)
-//
-// so the embed fails at runtime with "Could not find a relationship between
-// 'reservation_tickets' and 'place_profiles' in the schema cache" (hit live
-// 2026-07-27 the moment the consumer Reservations tab was ungated — the error
-// named `reservations` then; the table is `reservation_tickets` now). `slug`
-// isn't on `place_profiles` either — it lives on `places`. Both facts make the
-// one-query embed a trap; this helper does the explicit lookup instead, exactly
-// like the call engine (internal-reservation-call-place) already does for a
-// single row.
-//
-// One extra query per list: the place entity embedded with its profile — that
-// direction DOES have a usable FK. Callers select `place_id` on their rows and get
-// back the same flat `place` shape clients already speak.
-//
-// Note which side each column lives on; it is easy to get wrong:
-//   place_profiles   → name, category, photos, address, price_level, lat, lng,
-//                      timezone, hours
-//   places → slug
+// One extra query per list: callers select `place_id` on their rows and get back
+// the flat `place` shape clients already speak. Every column is read from
+// `places` itself; the `place_profiles` view was dropped (20261203100000), and
+// an embed of it failed silently, so every row lost its place (MESITA-7085).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { rowPlaceId } from "../places/place-id.ts";
@@ -32,9 +11,7 @@ import { placeZone } from "../core/local-time.ts";
 
 type PlaceSummary = {
   id: string;
-  /** From places. */
   slug: string | null;
-  /** From place_profiles. */
   name: string | null;
   category: string | null;
   photos: string[] | null;
@@ -48,6 +25,8 @@ type PlaceSummary = {
    *  times inside them. Null when the place has none. */
   hours: unknown;
 };
+
+type PlaceRow = Omit<PlaceSummary, "timezone"> & { timezone: string | null };
 
 type RowWithPlace = {
   project_id?: string | null;
@@ -70,48 +49,18 @@ export async function attachPlaces<T extends RowWithPlace>(
   const byId = new Map<string, PlaceSummary>();
 
   if (ids.length > 0) {
-    // places.id → place_profiles.id is a real FK, so THIS embed resolves. slug comes
-    // from places; the rest from place_profiles.
-    const { data } = await admin
+    const { data, error } = await admin
       .from("places")
-      .select(
-        "id, slug, place:place_profiles(id, name, google_name, category, photos, address, price_level, lat, lng, timezone, hours)",
-      )
+      .select("id, slug, name, category, photos, address, price_level, lat, lng, timezone, hours")
       .in("id", ids);
-    type Row = {
-      id: string;
-      slug: string | null;
-      place:
-        | {
-          id: string;
-          name: string | null;
-          google_name: string | null;
-          category: string | null;
-          photos: string[] | null;
-          address: string | null;
-          price_level: number | null;
-          lat: number | null;
-          lng: number | null;
-          timezone: string | null;
-          hours: unknown;
-        }
-        | null;
-    };
-    for (const p of (data ?? []) as unknown as Row[]) {
-      // `name` is Google's name, copied from google_name (MESITA-6669).
-      const placeName = p.place?.name ?? null;
+    // Logged, never thrown: a booking already written must still answer.
+    if (error) console.error(`[reservation-places] places: ${error.message}`);
+    for (const p of (data ?? []) as PlaceRow[]) {
       byId.set(p.id, {
-        id: p.id,
-        slug: p.slug ?? null,
-        name: placeName === "(unnamed)" ? null : placeName,
-        category: p.place?.category ?? null,
-        photos: p.place?.photos ?? null,
-        address: p.place?.address ?? null,
-        price_level: p.place?.price_level ?? null,
-        lat: p.place?.lat ?? null,
-        lng: p.place?.lng ?? null,
-        timezone: placeZone(p.place),
-        hours: p.place?.hours ?? null,
+        ...p,
+        // `name` is Google's name, copied from google_name (MESITA-6669).
+        name: p.name === "(unnamed)" ? null : p.name,
+        timezone: placeZone(p),
       });
     }
   }
