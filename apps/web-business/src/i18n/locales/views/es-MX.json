@@ -1,9 +1,4 @@
 {
-  "verb": {
-    "viewed": "vio",
-    "saved": "dio me gusta",
-    "shared": "compartió"
-  },
   "title": {
     "viewed": "{{name}} vio tu lugar",
     "saved": "{{name}} le dio me gusta a tu lugar",
