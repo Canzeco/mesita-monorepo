@@ -39,9 +39,9 @@ export const EXPRESS_WALLETS: readonly { key: ExpressWallet; name: string }[] = 
 ];
 
 /** The three numbers and the range the server refuses each by. */
-export const MONEY_NUMBER_KEYS = ["guest_pay_window_minutes", "guest_grace_seconds", "waiter_grace_seconds"] as const;
+const MONEY_NUMBER_KEYS = ["guest_pay_window_minutes", "guest_grace_seconds", "waiter_grace_seconds"] as const;
 export type MoneyNumberKey = (typeof MONEY_NUMBER_KEYS)[number];
-export type MoneyRange = { min: number; max: number };
+type MoneyRange = { min: number; max: number };
 export type MoneyLimits = Record<MoneyNumberKey, MoneyRange>;
 
 /** The newest stored USD → `quote` rate, 4 decimals, with the ECB day it was

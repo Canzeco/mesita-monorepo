@@ -11,7 +11,7 @@ import type { PlaceLite } from "@/lib/places-types";
 // Google hits Mesita holds. A Google hit Mesita holds is that Mesita place; a place neither Google source returns is not found. Nearby
 // is not one: it takes a point, not a name, and Map owns it.
 
-export type FindSource = "autocomplete" | "text";
+type FindSource = "autocomplete" | "text";
 
 /** What a word search shows. The catalogue is the empty list, not a search.
  *  Autocomplete is not a column, so the one rank column names the source it
@@ -81,7 +81,7 @@ export type FindRow = {
   ranks: Record<FindSource, number | null>;
 };
 
-export type FindNote = { tone: "error" | "muted"; text: string };
+type FindNote = { tone: "error" | "muted"; text: string };
 
 export type FindResult = {
   rows: FindRow[];

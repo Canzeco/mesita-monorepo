@@ -3,7 +3,6 @@
 // save again; these only keep the Save button honest.
 
 export type PricedVoucher = "voucher_200" | "voucher_1000" | "voucher_5000";
-export const PRICED_VOUCHERS: readonly PricedVoucher[] = ["voucher_200", "voucher_1000", "voucher_5000"];
 /** The vouchers with a box: Medium is off sale (MESITA-6667) and has none (MESITA-7271). */
 export const SOLD_VOUCHERS: readonly PricedVoucher[] = ["voucher_200", "voucher_5000"];
 export const VOUCHER_NAME: Record<PricedVoucher, string> = { voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
@@ -26,7 +25,7 @@ export type AddFunnel = {
 };
 
 /** A stored Stripe Price (MESITA-6460). */
-export type StripePrice = { price_id: string; product_id: string; unit_amount_cents: number };
+type StripePrice = { price_id: string; product_id: string; unit_amount_cents: number };
 
 export type Pricing = {
   /** Null when the server could not count. */

@@ -29,7 +29,7 @@ type Result<T> =
 
 // ── Place search ─────────────────────────────────────────────────────────
 // The row and its read live in place-hit.ts (MESITA-7206).
-export type { EnrichFunctionState, PlaceHit } from "./place-hit";
+export type { PlaceHit } from "./place-hit";
 
 /** Mesita catalog lookup by Google Place IDs — read-only, no create/enrich. */
 export async function searchPlacesByGoogleIds(

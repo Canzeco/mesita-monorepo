@@ -27,7 +27,7 @@ import { money as moneyText } from "@/lib/format";
 //     website scrape.
 //   • Perplexity Agent: PERPLEXITY_AGENT_USD per Scout or Resolver call.
 //   • OpenAI: gpt-6-luna for vision, sorting and synthesis (estimated).
-export const COST_RATES = {
+const COST_RATES = {
   // Google — Places API (New), Place Details. Field mask requests reviews +
   // editorialSummary + generativeSummary + reviewSummary → billed at the
   // Enterprise+Atmosphere SKU ($25/1k), NOT Pro ($17/1k).

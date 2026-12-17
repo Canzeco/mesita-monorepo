@@ -29,7 +29,7 @@ export type ActivityPerson = {
 
 /** The few fields of the event's place a row reads. The server sends the
  *  whole place card; the web draws its name and first photo. */
-export type ActivityPlace = {
+type ActivityPlace = {
   id: string;
   slug?: string | null;
   name: string;
