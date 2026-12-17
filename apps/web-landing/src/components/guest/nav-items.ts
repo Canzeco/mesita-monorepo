@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
-import { CirclePlus, Compass, Gift } from "lucide-react";
-import { PhoneB, PhoneC } from "./icons/phone-apps";
+import { AppWindow, CirclePlus, Compass, Gift, Smartphone } from "lucide-react";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
@@ -28,8 +27,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   ...(REFERRALS_OPEN
     ? [{ href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" } as const]
     : []),
-  // Consumers and Businesses (MESITA-6984): the two apps' pages, each icon a
-  // phone with the app's letter inside (MESITA-7185).
-  { href: routeHref("app"), Icon: PhoneC, labelKey: "guest.nav.consumerApp", tab: "app" },
-  { href: routeHref("business"), Icon: PhoneB, labelKey: "guest.nav.businessApp", tab: "business" },
+  // Consumers and Businesses (MESITA-6984): the two apps' pages. A phone,
+  // because guests use the phone app; a webpage, because places use Mesita on
+  // the web (MESITA-7249).
+  { href: routeHref("app"), Icon: Smartphone, labelKey: "guest.nav.consumerApp", tab: "app" },
+  { href: routeHref("business"), Icon: AppWindow, labelKey: "guest.nav.businessApp", tab: "business" },
 ];
