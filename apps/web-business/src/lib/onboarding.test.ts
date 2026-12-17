@@ -1,5 +1,5 @@
-// Onboard's locks (MESITA-5597): a place sells credits only after Stripe, a
-// signed Credit Account and an approved line, in that order. The page may
+// Onboard's locks (MESITA-5597): a place sells credits only after a signed
+// Credit Account, Stripe and an approved line, in that order (MESITA-7260). The page may
 // never draw a step open that the server has not said is reachable: an
 // unread step is unknown, not open.
 import { describe, expect, it } from "vitest";
@@ -27,21 +27,21 @@ describe("readOnboarding", () => {
 });
 
 describe("onboardSteps", () => {
-  it("a new place: step 1 open, steps 2 and 3 locked", () => {
-    expect(onboardSteps(state(false, false, false), [])).toMatchObject({ stripe: "open", account: "locked", line: "locked", complete: false });
+  it("a new place: the signature is open, Stripe and the line locked", () => {
+    expect(onboardSteps(state(false, false, false), [])).toMatchObject({ account: "open", stripe: "locked", line: "locked", complete: false });
   });
-  it("Stripe ready opens step 2 only", () => {
-    expect(onboardSteps(state(true, false, false), [])).toMatchObject({ stripe: "done", account: "open", line: "locked" });
+  it("a signature opens Stripe only", () => {
+    expect(onboardSteps(state(false, true, false), [])).toMatchObject({ account: "done", stripe: "open", line: "locked" });
   });
-  it("a signature opens step 3", () => {
-    expect(onboardSteps(state(true, true, false), [])).toMatchObject({ account: "done", line: "open", rejection: null });
+  it("Stripe already connected still waits for the signature", () => {
+    expect(onboardSteps(state(true, false, false), [])).toMatchObject({ account: "open", stripe: "done", line: "locked" });
   });
-  it("a signature without Stripe keeps step 3 locked", () => {
-    expect(onboardSteps(state(false, true, false), [])).toMatchObject({ account: "done", line: "locked" });
+  it("both open the line", () => {
+    expect(onboardSteps(state(true, true, false), [])).toMatchObject({ account: "done", stripe: "done", line: "open", rejection: null });
   });
   it("an unread step is unknown and opens nothing after it", () => {
-    expect(onboardSteps(state(null, false, false), [])).toMatchObject({ stripe: "unknown", account: "unknown", line: "locked" });
-    expect(onboardSteps(state(true, null, false), [])).toMatchObject({ account: "unknown", line: "unknown" });
+    expect(onboardSteps(state(false, null, false), [])).toMatchObject({ account: "unknown", stripe: "unknown", line: "locked" });
+    expect(onboardSteps(state(null, true, false), [])).toMatchObject({ account: "done", stripe: "unknown", line: "unknown" });
     expect(onboardSteps(state(true, true, null), [])).toMatchObject({ line: "unknown", complete: false });
   });
   it("a waiting request reads In review", () => {

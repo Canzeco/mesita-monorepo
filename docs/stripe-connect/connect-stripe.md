@@ -62,7 +62,7 @@ In the database, `stripe_charges_enabled` is what Stripe last said and `charges_
 
 `stripe_ready` is true when the place's account charges cards in the payments mode. It is read from the stored snapshot in `place_payment_accounts` (`charges_enabled`, `details_submitted`, `payouts_enabled`, `requirements_due`, `disabled_reason`), through one reader, `_shared/business/onboarding-state.ts`.
 
-The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Commerce opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (signing the Credit Account, requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
+The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Commerce opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
 
 ## The dashboard
 

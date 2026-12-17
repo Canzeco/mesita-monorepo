@@ -3,17 +3,14 @@
 // MESITA-3589: the owner agrees to the Loyalty Cards Agreement (Notion Core
 // §10: Loyalty Cards Agreement, Not signed · Signed).
 //
-// MESITA-5577 (Genesis A1, Pato 2026-12-04): Stripe comes first. A new
-// signature is refused (409 needs_stripe) until the place's Stripe account
-// charges in the payments livemode. This reverses the 2026-11-09 rule ("the
-// contract is independent of Stripe Connect") for new signatures only: a
-// signature already stored stays valid whatever Stripe says, and signing it
-// again answers already_signed.
+// MESITA-7260 (Pato, 2026-12-17): signing is the FIRST step and Stripe the
+// second, so this door never asks for Stripe (it reverses MESITA-5577).
 //
-// MESITA-7239 (Pato, 2026-12-17): the signature brings the place US$10,000 of
-// credit, in its own currency at the day's ECB rate, live at once
-// (place_credit_line_include). No rate today, nothing is signed. A signature
-// still without its line gets it when this is called again.
+// MESITA-7239: the signature brings the place US$10,000 of credit, in its own
+// currency at the ECB rate of the day the line opens. It opens here when
+// Stripe already charges, else on the Commerce page's first read after it
+// does (place_credit_line_include refuses it before). A signature still
+// without its line gets it when this is called again.
 //
 // The record keeps who agreed, when and to which version (the newest row of
 // credit_account_terms).
@@ -30,8 +27,8 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, contract: { signed, outdated, signed_at, terms_version }, outcome: signed|resigned|already_signed }
-// Errors: 409 { ok: false, code: "needs_stripe", error } — Stripe does not charge yet
-//   503 fx_unavailable | fx_stale (retry_after_s) · 409 currency_unsupported
+// Errors: 503 fx_unavailable | fx_stale (retry_after_s), only when already signed
+//   and the line still waits for the day's rate
 // The record keeps the signer's id, email and role (owner | superadmin), the
 // version, the sha256 of the exact text shown, the time, IP and user agent;
 // it is append-only (SQL), so a signature is never edited.

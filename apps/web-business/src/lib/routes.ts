@@ -12,6 +12,7 @@
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
+//   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
@@ -72,10 +73,10 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
 }
 
-/** Commerce's sub-pages (MESITA-7230, Pato 2026-12-17: "just as you have a menu
- *  for profile"): Setup (the steps, then the accounts behind them), Payments
- *  (what guests can pay you) and Terminate (ending the account and paying
- *  what it owes). `/payments` alone opens the one the place needs now. */
+/** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
+ *  (`setup`: the steps, then the accounts behind them) and Payments (`manage`:
+ *  what guests can pay you). `terminate` is a page Account links to at its
+ *  end. `/payments` alone opens the one the place needs now. */
 export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
@@ -83,10 +84,19 @@ export function commerceHref(placeId: string, view: CommerceView, anchor?: strin
   return `${placeTabHref(placeId, "payments")}/${view}${anchor ? `#${anchor}` : ""}`;
 }
 
-/** The sub-page Commerce opens on. Back from Stripe is always Setup's; a
+/** The sub-page Commerce opens on. Back from Stripe is always Account's; a
  *  place still in its steps starts there; any other manages its payments. */
 export function commerceLanding(onboarded: boolean, fromStripe: boolean): CommerceView {
   return fromStripe || !onboarded ? "setup" : "manage";
+}
+
+/** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
+ *  subpages… like in activity"). `/admin` alone is the first one. */
+export const ADMIN_VIEWS = ["scores", "status", "sources", "team", "data"] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
+export function adminHref(placeId: string, view: AdminView): string {
+  return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`

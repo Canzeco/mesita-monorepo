@@ -6,7 +6,7 @@ The place is the big box. Inside it sits a second box, its **Commerce account**:
 
 ## The whole life
 
-**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good.
+**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, signed, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good.
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 

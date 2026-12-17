@@ -5,13 +5,17 @@
 // draw the same row and sign through the same dialog).
 // Signed at an older terms version reads unsigned, "A new version is ready
 // to sign". The owner and Mesita staff sign; the server refuses anyone else,
-// and refuses a signature before Stripe takes payments (MESITA-5577).
+// and signing comes before Stripe (MESITA-7260).
+// ACCEPTED TWICE (MESITA-7260, Pato 2026-12-17: "just a modal with scroll where
+// you display TOS and i click accept twice"): Accept opens once the text was
+// scrolled to its end, then a plain No or Yes. No identity check for now; the
+// full contract and Docusign come later (MESITA-7261).
 //
 // MESITA-5895: both dialogs keep Tab and Escape inside the box
 // (useModalKeys), and a signature Mesita made for the place reads "by Mesita",
 // never a staff member's email.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
@@ -96,7 +100,7 @@ export function AgreementRow({
 }: {
   contract: LoyaltyCardsContract;
   canEdit: boolean;
-  /** Signing is the next step (Stripe takes cards): the button is ink, grey before. */
+  /** Signing is the next step: the button is ink, grey before. */
   next: boolean;
   flow: UseAgreement;
   /** MESITA-5604: opens the signed text; the link shows only with a signature. */
@@ -134,11 +138,43 @@ export function AgreementRow({
   );
 }
 
-export function AgreementDialog({ contract, currency, brings = null, owes, flow }: { contract: LoyaltyCardsContract; currency: string; /** The credit this signature brings (MESITA-7239). */ brings?: { usd: string; local: string | null } | null; /** The credit guests hold here, for a new owner (MESITA-7108). */ owes: string | null; flow: UseAgreement }) {
+type AgreementDialogProps = {
+  contract: LoyaltyCardsContract;
+  currency: string;
+  /** The credit this signature brings (MESITA-7239). */
+  brings?: { usd: string; local: string | null } | null;
+  /** The credit guests hold here, for a new owner (MESITA-7108). */
+  owes: string | null;
+  flow: UseAgreement;
+};
+
+/** Mounted only while it is open, so each opening starts unread. */
+export function AgreementDialog(props: AgreementDialogProps) {
+  return props.flow.agreeing ? <AgreementBox {...props} /> : null;
+}
+
+function AgreementBox({ contract, currency, brings = null, owes, flow }: AgreementDialogProps) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
-  useModalKeys(box, flow.agreeing, flow.cancel);
-  if (!flow.agreeing) return null;
+  const text = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const no = useRef<HTMLButtonElement>(null);
+  const [read, setRead] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  useModalKeys(box, true, flow.cancel);
+  // Read to the end: the text's last line came into view. A text that fits
+  // with no scroll is read at once. Focus starts on the text, so the arrow
+  // keys scroll it.
+  useEffect(() => {
+    text.current?.focus();
+    if (!end.current) return;
+    const seen = new IntersectionObserver(([e]) => e.isIntersecting && setRead(true), { root: text.current });
+    seen.observe(end.current);
+    return () => seen.disconnect();
+  }, []);
+  useEffect(() => {
+    if (confirming) no.current?.focus();
+  }, [confirming]);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={flow.cancel}>
       <div
@@ -146,17 +182,25 @@ export function AgreementDialog({ contract, currency, brings = null, owes, flow 
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-agreement-title"
-        className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
+        className="bg-background flex max-h-[85dvh] w-full max-w-xl flex-col rounded-2xl p-6 text-sm shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-agreement-title" className="text-base font-semibold">
-          Credit Account
+          Commerce terms
         </h2>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
             reads the page afresh (the dialog lives on Payments). */}
         {contract.text ? (
-          <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
+          <div
+            ref={text}
+            tabIndex={0}
+            role="region"
+            aria-labelledby="hc-agreement-title"
+            className="border-border mt-4 min-h-32 flex-1 overflow-y-auto rounded-xl border p-4 leading-relaxed whitespace-pre-line"
+            data-agreement-text
+          >
             {contract.text}
+            <div ref={end} className="h-px" aria-hidden />
           </div>
         ) : (
           <div className="mt-2" data-agreement-text-failed>
@@ -164,28 +208,47 @@ export function AgreementDialog({ contract, currency, brings = null, owes, flow 
           </div>
         )}
         {brings ? (
-          <p className="mt-2 font-medium" data-agreement-brings>
+          <p className="mt-4 font-medium" data-agreement-brings>
             {brings.local ? t("credit.agreementBrings", { usd: brings.usd, local: brings.local }) : t("credit.agreementBringsUsd", { usd: brings.usd })}
           </p>
         ) : null}
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
-        <p className="mt-2 font-medium" data-agreement-currency>
+        <p className={cn("font-medium", brings ? "mt-1" : "mt-4")} data-agreement-currency>
           Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
         </p>
         {contract.new_owner && owes ? (
-          <p className="mt-2 font-medium" data-agreement-owes>
+          <p className="mt-1 font-medium" data-agreement-owes>
             {t("credit.agreementOwes", { amount: owes })}
           </p>
         ) : null}
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus disabled={flow.signing} onClick={flow.cancel}>
-            Cancel
-          </button>
-          {/* No Agree to a text the owner could not read. */}
-          <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing || !contract.text} onClick={() => void flow.agree()}>
-            {flow.signing ? "Signing…" : "Agree"}
-          </button>
-        </div>
+        {confirming ? (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3" data-agreement-confirm>
+            <p className="font-semibold">{t("credit.agreementConfirm")}</p>
+            <div className="ml-auto flex gap-2">
+              <button ref={no} type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} disabled={flow.signing} onClick={() => setConfirming(false)}>
+                No
+              </button>
+              <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing} onClick={() => void flow.agree()}>
+                {flow.signing ? "Accepting…" : "Yes, I accept"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-muted-foreground" aria-live="polite">
+              {contract.text && !read ? t("credit.agreementScroll") : null}
+            </p>
+            <div className="ml-auto flex gap-2">
+              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} onClick={flow.cancel}>
+                Cancel
+              </button>
+              {/* No Accept to a text the owner could not read. */}
+              <button type="button" className={PILL_BUTTON_CLASS} disabled={!contract.text || !read} onClick={() => setConfirming(true)}>
+                Accept
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

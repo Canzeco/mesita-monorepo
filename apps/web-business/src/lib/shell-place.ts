@@ -184,7 +184,7 @@ export function markCreditDecisionShown(lineId: string) {
 }
 
 /** Whether this place is not onboarded yet, so the menu's Payments row wears
- *  its Complete box (MESITA-5683, MESITA-6729). `served` is the console
+ *  its Activate box (MESITA-5683, MESITA-6729). `served` is the console
  *  layout's answer from the place list (MESITA-5865), right from the first
  *  frame; an answer read in this visit since wins. Only a "not onboarded"
  *  counts: a place nobody answered for (Mesita staff on a place they do not
@@ -204,7 +204,7 @@ export function markOnboarded(id: string, onboarded: boolean) {
 }
 
 /** Whether this place's PAYMENTS_LOCKED_TABS are locked (MESITA-7102): payments were never
- *  turned on here, the same fact as Payments' Complete box. The menu and the
+ *  turned on here, the same fact as Payments' Activate box. The menu and the
  *  lock read it with this hook, so they draw again when the answer changes. */
 export function usePaymentsLocked(placeId: string | null, served?: boolean): boolean {
   return useSyncExternalStore(subscribe, () => needsOnboarding(placeId, served), () => !!placeId && served === false);

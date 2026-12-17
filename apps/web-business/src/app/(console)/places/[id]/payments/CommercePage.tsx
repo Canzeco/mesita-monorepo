@@ -2,8 +2,10 @@ import { getPlacePayments } from "@/lib/api/payments";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { commerceLanding, type CommerceView as View, placeTabHref } from "@/lib/routes";
+import { commerceHref, commerceLanding, type CommerceView as View, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
+import Link from "next/link";
+import { terminateState } from "@/lib/commerce-account";
 import { CommerceTabs } from "@/components/shell/CommerceTabs";
 import { SetUpPaymentsPanel } from "@/components/shell/PaymentsLock";
 import { LoadFailed } from "@/components/shell/Page";
@@ -19,11 +21,12 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 // Commerce (MESITA-7111; its address and code keep the name payments). Mesita
 // never bills a place (MESITA-5423). Configuration only (MESITA-3596): the
 // owner's money and its log are Activity's.
-// THREE SUB-PAGES (MESITA-7230, Pato 2026-12-17: "a top menu… Onboard, Manage,
-// Terminate"), each with its address, drawn here by `view`:
-//   setup      the three steps (./OnboardingView) until the place is
+// TWO PILLS, Account and Payments (MESITA-7260, Pato 2026-12-17: "think of
+// better names and better divisions… keep it clean"), and one page Account
+// links to at its end. Each has its address, drawn here by `view`:
+//   setup      Account: the three steps (./OnboardingView) until the place is
 //              onboarded, then the accounts they opened (./SetupPanel)
-//   manage     what guests can pay you (./PaymentsPanel); until the place is
+//   manage     Payments: what guests can pay you (./PaymentsPanel); until the place is
 //              onboarded, a padlock and "Activate Commerce first"
 //   terminate  how ending the account works, what guests hold, and the button
 //              (./TerminateView)
@@ -46,6 +49,12 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
   const inSteps = onboarded === false && stripeView !== null;
   const view = asked ?? commerceLanding(!inSteps, back !== null);
   const ended = payments.ok && payments.data.commerce && payments.data.commerce.status !== "open" ? payments.data.commerce : null;
+  // Ending the account is offered once there is one to end (terminateState).
+  const canEnd = payments.ok && !ended && view === "setup" && terminateState({
+    signed: payments.data.contract?.signed === true,
+    held_cents: payments.data.credit_limit?.outstanding_cents ?? 0,
+    commerce: payments.data.commerce,
+  }) !== "none";
   return (
     // One full-width column (MESITA-6298).
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -75,6 +84,11 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       ) : (
         <PaymentsPanel placeId={id} initial={payments.data} bids={bids} />
       )}
+      {canEnd ? (
+        <Link href={commerceHref(id, "terminate")} className="text-muted-foreground hover:text-foreground self-start px-1 text-sm underline underline-offset-4">
+          Terminate account
+        </Link>
+      ) : null}
     </div>
   );
 }
