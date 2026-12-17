@@ -11,4 +11,4 @@
 - **Expo first:** read the SDK's docs before using an API.
 - **Never:** a web target, Expo Go, `ios/` or `android/` in git, a secret in the bundle.
 - **Looks:** this app sets the guest look; the web copies it; the bottom bar and headers are drawn, never the system's (MESITA-5102).
-- **Business twin** (Rules §2): Business is the web's function in this app's look. A relevant change under `features/business` lands on `apps/web-business` too, in the same PR or a linked one under the issue; one side only says why in the PR.
+- **Mesita Business is deprecated** (Rules §2, docs/mobile-app/business-app-later.md): build nothing in `business/`; keep it compiling when `shared/` changes.

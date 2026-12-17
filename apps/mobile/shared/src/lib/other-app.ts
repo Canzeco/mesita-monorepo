@@ -3,19 +3,19 @@ import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
 // THE OTHER APP (docs/mobile-app/two-apps.md, MESITA-6832). Mesita and Mesita
-// Business are two store apps on one account. Each opens the other by its
-// scheme (app.config.ts `extra.otherScheme`, the same variant's) when it is
-// installed; when it is not, the same page on the web opens in the in-app
-// browser, and that page offers the download.
+// Business are two apps on one account. Mesita Business is deprecated
+// (MESITA-7226), so Mesita always opens the same page on business.mesita.ai,
+// in the in-app browser. Mesita Business still opens Mesita by its scheme
+// (app.config.ts `extra.otherScheme`) when it is installed, else the web.
 
 /** Which app this binary is: the guest's or a place's. */
 export const thisApp: "consumer" | "business" = Constants.expoConfig?.extra?.app === "business" ? "business" : "consumer";
 
 const otherScheme: string | null = Constants.expoConfig?.extra?.otherScheme ?? null;
 
-/** Opens `path` (`/business/claim/<id>`, `/`) in the other app, else `web`. */
+/** Opens `web`; from Mesita Business, `path` in Mesita first when it is installed. */
 export async function openOtherApp(path: string, web: string): Promise<void> {
-  if (otherScheme) {
+  if (otherScheme && thisApp === "business") {
     try {
       await Linking.openURL(`${otherScheme}://${path.replace(/^\//, "")}`);
       return;
