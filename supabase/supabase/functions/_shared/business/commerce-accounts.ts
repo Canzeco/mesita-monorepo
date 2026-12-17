@@ -48,3 +48,17 @@ export async function commerceEnded(admin: SupabaseClient, placeId: string): Pro
   const status = (data as { status?: unknown } | null)?.status;
   return typeof status === "string" && status !== "open";
 }
+
+/** The places whose Commerce account is active in this mode: the open account
+ *  has held a credit line the owner accepted, ended or not (the rule that
+ *  unlocks Commerce for the owner, MESITA-5865, on the open account alone).
+ *  `placeId` asks about one place. A failed read throws: a caller never takes
+ *  money on an unknown answer (MESITA-7240). */
+export async function commerceActivePlaces(admin: SupabaseClient, livemode: boolean, placeId?: string): Promise<Set<string>> {
+  let q = admin.from("place_credit_lines").select(`place_id, ${OPEN_ACCOUNT}`)
+    .eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "approved").not("accepted_at", "is", null);
+  if (placeId) q = q.eq("place_id", placeId);
+  const { data, error } = await q.limit(placeId ? 1 : 5000);
+  if (error) throw new Error(`place_credit_lines: ${error.message}`);
+  return new Set(((data ?? []) as unknown as { place_id: string }[]).map((r) => r.place_id));
+}

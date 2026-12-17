@@ -174,7 +174,7 @@ Deno.test("a failed write changes nothing and answers 500; a failed gate read op
 
 Deno.test("the door asks the gate before pay_bill_open runs", async () => {
   const src = await Deno.readTextFile(new URL("../../service-bill-open/index.ts", import.meta.url));
-  const gate = src.indexOf("readPayBillOff(admin, staff.placeId)");
+  const gate = src.indexOf("readPayBillClosed(admin, staff.placeId, livemode)");
   const open = src.indexOf('"pay_bill_open"');
   assertEquals(gate > 0 && open > gate, true);
   assertEquals(src.includes('billRefusal({ code: "pay_off" })'), true);

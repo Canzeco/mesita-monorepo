@@ -2,6 +2,7 @@
 // doors' refusal table.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 
 /** THE BILL-OPEN GATE (MESITA-5557, MESITA-5605): Pay Bill is off at this
  *  place. Two switches of the same place_settings row, Mesita's above the
@@ -25,6 +26,14 @@ export async function readPayBillOff(admin: SupabaseClient, placeId: string): Pr
   const { data, error } = await admin.from("place_settings").select("admin_pay_off, cash_payments").eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`place_settings: ${error.message}`);
   return payBillOffBy(data as { admin_pay_off?: unknown; cash_payments?: unknown } | null);
+}
+
+/** Everything that stops a bill at an active place, the switches first, then
+ *  Commerce (MESITA-7240, Pato 2026-12-17: a place with no Commerce account
+ *  has no Pay Bill, cash included). null = a bill can open. */
+export async function readPayBillClosed(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<PayBillOffBy | "commerce" | null> {
+  const [offBy, active] = await Promise.all([readPayBillOff(admin, placeId), commerceActivePlaces(admin, livemode, placeId)]);
+  return offBy ?? (active.has(placeId) ? null : "commerce");
 }
 
 export async function payBillOff(admin: SupabaseClient, placeId: string): Promise<boolean> {

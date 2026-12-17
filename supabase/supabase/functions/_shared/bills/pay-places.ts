@@ -18,8 +18,8 @@
 //
 // CHECKOUT (MESITA-5732): `checkout_ok` says Pay Bill is on at the place, by
 // the rule service-bill-open opens a bill by (checkoutOk below). It is not
-// `outside_ok`, which older clients still read. From Pay Bill the places with
-// checkout lead the list (orderForDoor).
+// `outside_ok`, which older clients still read. Pay Bill's list holds only the
+// places with checkout (placesForDoor, MESITA-7240).
 //
 // THE SCORE (MESITA-6911): a door's page is ordered by its lane's score,
 // Premier × Payments × Proximity, after the places the guest holds credit at
@@ -45,12 +45,13 @@ export type Coords = { lat: number; lng: number };
 
 /** CHECKOUT IS ON AT A PLACE (MESITA-5732): a waiter can open a bill there,
  *  so the guest's Pay button is true. One rule, service-bill-open's own: the
- *  place is active and nobody switched Pay Bill off. `offBy` is the bill-open
+ *  place is active, has a Commerce account and nobody switched Pay Bill off. `offBy` is the bill-open
  *  gate's answer for the place's place_settings row (`payBillOffBy`: Mesita's
  *  `admin_pay_off` first, then the owner's Pay Bill switch, `cash_payments`
- *  explicitly false; no row reads on). */
-export function checkoutOk(active: boolean, offBy: PayBillOffBy | null): boolean {
-  return active && offBy === null;
+ *  explicitly false; no row reads on). `commerce`: the place's Commerce account
+ *  is active (commerceActivePlaces, MESITA-7240). */
+export function checkoutOk(active: boolean, offBy: PayBillOffBy | null, commerce: boolean): boolean {
+  return active && commerce && offBy === null;
 }
 
 /** `{lat, lng}` from the body: both or neither. A malformed one is a 400
@@ -198,14 +199,20 @@ export function matchingName<T extends { name: string | null }>(list: T[], q: st
   return q ? list.filter((p) => (p.name ?? "").toLowerCase().includes(q)) : list;
 }
 
-/** THE DOOR SETS THE ORDER (MESITA-5207; scored since MESITA-6911). First
- *  the lead: from Pay Bill the places with checkout (MESITA-5732), and on
- *  both pages the places this guest already holds credit at. Then the lane's
+/** PAY BILL LISTS ONLY WHERE A BILL CAN BE PAID (Pato, 2026-12-17,
+ *  MESITA-7240): a place with no Commerce account, or with Pay Bill off, is
+ *  not there. Buy Credits keeps every place. */
+export function placesForDoor<T extends { checkout_ok: boolean }>(list: T[], door: PayDoor): T[] {
+  return door === "pay" ? list.filter((p) => p.checkout_ok) : list;
+}
+
+/** THE DOOR'S ORDER (MESITA-5207; scored since MESITA-6911). First
+ *  the lead: the places this guest already holds credit at. Then the lane's
  *  score, highest first (`scores`: Premier × Payments × Proximity,
  *  `paymentLaneScore`; a place with none reads 0). Ties keep the list's own
  *  order (nearest, then by name). Stable. */
-export function orderForDoor(list: PayPlace[], door: PayDoor, scores: ReadonlyMap<string, number>): PayPlace[] {
-  const lead = (p: PayPlace) => (door === "pay" && !p.checkout_ok ? 2 : 0) + (p.available_cents > 0 ? 0 : 1);
+export function orderForDoor(list: PayPlace[], scores: ReadonlyMap<string, number>): PayPlace[] {
+  const lead = (p: PayPlace) => (p.available_cents > 0 ? 0 : 1);
   const score = (p: PayPlace) => scores.get(p.place_id) ?? 0;
   return list.map((p, i) => ({ p, i }))
     .sort((a, b) => lead(a.p) - lead(b.p) || score(b.p) - score(a.p) || a.i - b.i)
