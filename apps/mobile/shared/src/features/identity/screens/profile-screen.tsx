@@ -1,7 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Picker } from "@expo/ui/community/picker";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
@@ -34,7 +33,6 @@ import { useT } from "@/lib/i18n/useT";
 //                              choices (MESITA-4369), never pills
 //     Year of birth            the row opens a window with the year wheel;
 //                              a minor's year is locked (MESITA-4850)
-//     Phone                    the row opens the Phone page (MESITA-6959)
 //     Privacy                  the row opens a window, saved on the pick
 //                              (MESITA-4854, two levels since MESITA-6264)
 //   Save, full width and round under the card: grey and off until a field
@@ -64,7 +62,6 @@ type Open = "sex" | "year" | "privacy" | null;
 
 /** First name, last name, sex, year of birth and privacy. The web's fields. */
 export function ProfileScreen() {
-  const router = useRouter();
   const t = useT();
   const profile = useMyProfile().data;
   const [typed, setTyped] = useState<Partial<Draft>>({});
@@ -171,14 +168,6 @@ export function ProfileScreen() {
           placeholder={t("me.profile.year")}
           locked={minor}
           onPress={() => setOpen("year")}
-        />
-        {/* Phone lives here, not on Me (MESITA-6959): the row opens the Phone page. */}
-        <PickRow
-          label="Phone"
-          value={profile?.phone?.trim() || null}
-          placeholder={t("me.phone.notSet")}
-          chevron="chevron-right"
-          onPress={() => router.push("/me/phone")}
         />
         {profile?.socialLevel ? (
           <PickRow
@@ -306,8 +295,8 @@ function TextRow({ label, ...input }: TextInputProps & { label: string }) {
 }
 
 /** A picked row: the label left, the value, a chevron; it opens a window. */
-function PickRow(props: { label: string; value: string | null; placeholder: string; locked?: boolean; chevron?: IconName; onPress: () => void }) {
-  const { label, value, placeholder, locked = false, chevron = "chevron-down", onPress } = props;
+function PickRow(props: { label: string; value: string | null; placeholder: string; locked?: boolean; onPress: () => void }) {
+  const { label, value, placeholder, locked = false, onPress } = props;
   return (
     <Pressable
       accessibilityRole="button"
@@ -323,7 +312,7 @@ function PickRow(props: { label: string; value: string | null; placeholder: stri
       <Text role={value ? "strong" : "body"} tone={value ? "ink" : "muted"} numberOfLines={1} style={styles.rowValue}>
         {value ?? placeholder}
       </Text>
-      {locked ? null : <Icon strokeWidth={2.25} name={chevron} size={16} color={colors.muted} />}
+      {locked ? null : <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />}
     </Pressable>
   );
 }

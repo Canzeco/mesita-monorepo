@@ -1,6 +1,6 @@
 # The phone number
 
-A guest's phone number is optional, and it is either Verified or Not verified. A guest who signs in by phone code has a verified number from the start. An Apple or Google guest can add one on Me › Phone; it stays Not verified until they type the code texted to it, and then it becomes a second way into the same account. The number is never shown to other guests.
+A guest's phone number is optional, and it is either Verified or Not verified. A guest who signs in by phone code has a verified number from the start. **A guest signs up with a phone or with Google or Apple, and is never asked to add a number later** (Pato, 2026-12-17, MESITA-7216). The number is never shown to other guests.
 
 ## Where it lives
 
@@ -8,7 +8,9 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 **Verified is read, never stored.** `consumer-profile-get` and `consumer-profile-update` answer `phone_verified`: true when `consumers.phone` is the Auth account's own number (`phoneVerified` in `_shared/consumers/sign-in-code.ts`).
 
-## Me › Phone
+## The Phone page
+
+Only one thing opens `/me/phone`: a place's guarantor who signs the contract and has no verified number, because the server refuses that signature without one (`needs_phone`, [The guarantor](../credit-lines/the-guarantor.md)). No row of Me, Profile or Settings leads to it.
 
 `apps/mobile/shared/src/features/settings/screens/phone-screen.tsx`: a centred hero, the phone in a grey circle, the number or "No phone yet", a pill (green Verified, amber Not verified) and "Optional. Only you and Mesita see it." No number: Add phone. A number: one card of rows, Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
 
@@ -18,4 +20,4 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 - **A reservation never asks for it.** The news comes in the app. The voice agent calls this number only when the place cancels a confirmed table, and in the console's "Guest's phone" test mode ([Reservations](../reservations/guest-side.md#when-mesita-phones-the-guest)).
 - **Tables booked by phone.** Once the number is Verified, the tables booked by calling Mesita Line from it before become this account's ([Anyone can book](../voice-agent/guest-calls-in.md#anyone-can-book)).
-- Settings' Account row shows the number, or how the guest signs in when there is none.
+- Settings' Account row says how the guest signs in and opens nothing: the verified number, else Google or Email with the address.

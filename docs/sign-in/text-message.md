@@ -4,7 +4,7 @@ Supabase Auth makes every phone code and checks it; Mesita only delivers it. Aut
 
 ## The hook
 
-`webhook-auth-sms-send` is called by Supabase Auth only, signed with `SEND_SMS_HOOK_SECRET` (Standard Webhooks); a bad signature is refused. Auth reads a hook's error only from a 200, so every refusal is a 200 carrying `{ error: { http_code, message } }`, and Auth shows the message. The code goes to the number Auth puts in `sms.phone`: for a phone being added on Me › Phone, the new number. A repeated `webhook-id` is a replay and is refused (409). An Auth test number never reaches the hook. Auth itself allows one code per number every 60 seconds.
+`webhook-auth-sms-send` is called by Supabase Auth only, signed with `SEND_SMS_HOOK_SECRET` (Standard Webhooks); a bad signature is refused. Auth reads a hook's error only from a 200, so every refusal is a 200 carrying `{ error: { http_code, message } }`, and Auth shows the message. The code goes to the number Auth puts in `sms.phone`: for a phone being added on the Phone page, the new number. A repeated `webhook-id` is a replay and is refused (409). An Auth test number never reaches the hook. Auth itself allows one code per number every 60 seconds.
 
 ## The two senders
 
