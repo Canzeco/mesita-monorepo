@@ -6,6 +6,6 @@
 - **Edge Functions:** `business-*` only, through the `Result`-style `src/lib/supabase-ef.ts`.
 - **The whole place page lives here** (`components/place-manage/`, moved from web-admin); staff also get Reviews and Internal. Admin only links here.
 - **Google accounts only:** every Business door refuses any other session (`google_only`).
-- **Premier is advertising:** guests see it marked Promoted (MESITA-6389); it never verifies a place. Only the owner buys it. Money is computed by the server.
+- **Premier is advertising:** guests see it with a Premier tag (MESITA-6389); it never verifies a place. Only the owner buys it. Money is computed by the server.
 - **Light theme, semantic tokens.** All lists every product, current and future; future ones are copy only.
 - **The one Business surface** (Rules §2): the phone app is deprecated. A change here owes it only `deno task sync-shared` when `src/i18n/locales` change.

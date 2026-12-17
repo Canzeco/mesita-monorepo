@@ -1691,7 +1691,7 @@
       "noCount": "no count yet",
       "noReviews": "no reviews yet"
     },
-    "promoted": "Promoted",
+    "premierTag": "Premier",
     "cardOffer": "Discounts"
   },
   "partners": {
@@ -1770,7 +1770,7 @@
     "renew": "Renew {{plan}}",
     "differenceOnly": "Same end date, you pay only the difference.",
     "renewAfter": "One more year, after the current one.",
-    "yellowTag": "marked Promoted on Home and the Map",
+    "yellowTag": "with a Premier tag on Home and the Map",
     "forOneYear": "{{price}} for one year",
     "priceEnds": "{{price}}, ends {{date}}",
     "buy": "Buy",
@@ -1804,7 +1804,7 @@
     "startFailed": "Couldn't open checkout. Try again.",
     "priceChanged": "The amount is now {{price}}. Check it and press again.",
     "alreadyTitle": "This place is already upgraded",
-    "alreadyLine": "It shows up higher, marked Promoted on Home and the Map.",
+    "alreadyLine": "It shows up higher, with a Premier tag on Home and the Map.",
     "oneMoreYear": "Buy one more year",
     "unknownTitle": "Plans can't be shown right now",
     "unknownLine": "We couldn't check who runs this place. Try again in a moment.",

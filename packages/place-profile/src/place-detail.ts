@@ -174,7 +174,7 @@ export type PlaceDetail = {
   is_enriched: boolean;
   /** Mesita Premier (MESITA-2925, the paid tier since MESITA-2789):
    *  `places.boost_tier`, 0 none · 1 Pro · 2 Max. Above 0 the place
-   *  wears "Promoted". Absent on callers that never read it. */
+   *  wears "Premier". Absent on callers that never read it. */
   boost_tier?: number;
   /** Consumer vote count. Progress toward the Crenup threshold. */
   request_count: number;

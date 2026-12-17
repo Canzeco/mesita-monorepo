@@ -1,8 +1,8 @@
 import { cn } from "../lib/cn";
-import { premierLabel, PROMOTED_LABEL } from "../premier";
+import { premierLabel, PREMIER_TAG } from "../premier";
 
 // THE PREMIER MARK: the rosette right after a place's name, then the small
-// word "Promoted" (MESITA-6389, Pato 2026-12-08). It draws for every Premier
+// word "Premier" (MESITA-6389, Pato 2026-12-08). It draws for every Premier
 // place (`boost_tier` 1..2, Premier or Max) and never names a level or a
 // multiplier. It is the place's one mark. Display only; it is never a button.
 //
@@ -10,7 +10,7 @@ import { premierLabel, PROMOTED_LABEL } from "../premier";
 // MESITA-2865), 20px after the name (MESITA-2628).
 //
 // `ad` paints the seal blue (Pato, 2026-11-26, MESITA-5018); the word stays
-// "Promoted" either way.
+// "Premier" either way.
 
 /** The scalloped seal both marks wear (Premier red, Mesita Payments green). */
 const SEAL_PATH =
@@ -68,9 +68,9 @@ export function PremierBadge({
       data-premier={tier}
     >
       {/* An ad slot wears the blue seal (MESITA-5018); a Premier place that
-          is not in one stays red. Both say "Promoted" (MESITA-6389). */}
+          is not in one stays red. Both say "Premier" (MESITA-6389). */}
       <PremierRosette decorative className={sealClassName} fill={ad ? AD_BLUE : PREMIER_RED} />
-      <span className="text-xs font-medium text-muted-foreground">{PROMOTED_LABEL}</span>
+      <span className="text-xs font-medium text-muted-foreground">{PREMIER_TAG}</span>
     </span>
   );
 }

@@ -8,7 +8,6 @@ import { placeTabHref } from "@/lib/routes";
 import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
-import { NotificationsCard } from "./NotificationsCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "General" };
@@ -16,7 +15,7 @@ export const metadata = { title: "General" };
 // General (MESITA-4528): the place's configuration on one page (MESITA-4534).
 // Plain cards, no lists and no section headings (MESITA-4553, Pato: "no
 // fucking logs nor weird sections in general"): Reservations, Visibility (its own card, MESITA-6693),
-// Notifications, Team, then Leave place (no Place card, MESITA-6552). Each card keeps its old address as an anchor
+// Team, then Leave place (no Place card, MESITA-6552; no Notifications, MESITA-7231: nothing sends them). Each card keeps its old address as an anchor
 // (#reservations; #settings is Team), where /places/<id>/<tab> redirects.
 // MESITA-6301 (Pato's design review, 2026-12-07): the page is full width
 // (PlaceScroll), every card is SettingsRows' one pattern, and All products is
@@ -42,12 +41,6 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
         <div id="reservations" className="flex scroll-mt-4 flex-col gap-4 sm:gap-6">
           <ReservationsPanel />
         </div>
-        {/* Your own switches; none for staff without a live seat (MESITA-6589). */}
-        {manage.notifications ? (
-          <div id="notifications" className="scroll-mt-4">
-            <NotificationsCard placeId={id} initial={manage.notifications} />
-          </div>
-        ) : null}
         <div id="settings" className="scroll-mt-4">
           <TeamCard placeId={id} />
         </div>

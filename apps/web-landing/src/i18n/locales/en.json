@@ -315,7 +315,7 @@
       "reserveInApp": "Reserve at {{place}} in the Mesita app",
       "creditsInApp": "{{words}} at {{place}} in the Mesita app",
       "open": "Open {{place}}",
-      "promoted": "Promoted",
+      "premierTag": "Premier",
       "reviews": "reviews",
       "followers": "followers",
       "discounts": "Discounts"

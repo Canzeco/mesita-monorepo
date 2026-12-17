@@ -7,7 +7,7 @@ What Discovery does not do today, and the traps an operator or a developer meets
 - **No Premier, no difference.** While no place holds Premier (or old Max days), every feed equals its Organic lane plus plain places in the ad slots.
 - **No preview of a lane.** The admin cannot preview a recipe before saving it. One place's numbers are on its Scores card in the Business app; the score overlay on Home's photos is the only live readout ([The score › Reading a score](the-score.md#reading-a-score)).
 - **If Home reads like a pure distance sort**, check the lane's Half distance first (a very small one turns the list into one), then the Google exponent, then the Distance exponent.
-- **Premier has no distance limit and no share cap** on Home: a far Max place can rank near the top of the ad slots, marked Promoted.
+- **Premier has no distance limit and no share cap** on Home: a far Max place can rank near the top of the ad slots, with a Premier tag.
 - **The order stops at 1,000 ids** (`CATALOG_ORDER_CAP`) and says so (`summary.capped`).
 - **Families are stored per place** (`family_keys`), not read from Google's live types, so a place's families change only when its profile is re-enriched or edited.
 - **Timing ignores holidays** and special closures: the Rush table is a normal week.

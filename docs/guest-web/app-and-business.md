@@ -39,7 +39,7 @@ The page names no bids, no fees and no plan prices, so no flag switches any of i
 They sit outside the guest group and answer in both switch states.
 
 - `/pricing` is [Plans and prices](../pricing/plans-and-prices-page.md).
-- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Promoted", which means a paid placement. Both are English only.
+- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Premier", which means a paid placement. Both are English only.
 - The site's share card, "Enjoy more and pay less.", is [Link previews › The site's card](../links/previews.md#the-sites-card).
 
 ## The older landing

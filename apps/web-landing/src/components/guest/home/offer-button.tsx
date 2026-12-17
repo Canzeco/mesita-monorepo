@@ -45,7 +45,7 @@ export function listCardReservable(place: {
 
 /** A Premier place on a card: the gold pill at the photo's top-left, Like's
  *  width, (100% − 25px) / 2, and its 32px (MESITA-5090, MESITA-5117). It
- *  says "Promoted" (MESITA-6389, the phone's place.promoted). A label: a tap
+ *  says "Premier" (MESITA-6389, the phone's place.premierTag). A label: a tap
  *  falls through to the photo.
  *
  *  `variant="grid"`: Home's grid card on the Round 4 board (MESITA-6573), a
@@ -63,7 +63,7 @@ export function PremierPill({ className, variant = "gold" }: { className?: strin
         )}
         data-card-premier
       >
-        <span className="truncate">{t("home.card.promoted")}</span>
+        <span className="truncate">{t("home.card.premierTag")}</span>
       </p>
     );
   return (
@@ -76,7 +76,7 @@ export function PremierPill({ className, variant = "gold" }: { className?: strin
       data-card-premier
     >
       <PremierRosette className="h-4 w-4 shrink-0" fill="#141414" check="#fff" decorative />
-      <span className="truncate">{t("home.card.promoted")}</span>
+      <span className="truncate">{t("home.card.premierTag")}</span>
     </p>
   );
 }

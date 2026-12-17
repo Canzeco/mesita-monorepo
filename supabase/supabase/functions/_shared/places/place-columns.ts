@@ -101,7 +101,7 @@ const COLUMNS: readonly string[] = [
   // old Max days only), written only by place_premier_recompute. A place is
   // Premier at 1 or more; the Inorganic lane multiplies it by the Premier
   // multiplier (premierFactorOf, _shared/premier/boost.ts), and cards and
-  // pins say Promoted, never the level. `places.selected` is read by no one
+  // pins say Premier, never the level. `places.selected` is read by no one
   // (MESITA-2925).
   "boost_tier",
   // Profile lifecycle (places.content_state: generating | ready | failed).

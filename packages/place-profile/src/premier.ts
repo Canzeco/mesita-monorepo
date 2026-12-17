@@ -5,7 +5,7 @@
 // Selected mark is gone; nothing else makes a place Premier.
 //
 // No multiplier reaches a reader (MESITA-6389, Pato 2026-12-08): guests see a
-// Premier place marked "Promoted"; owners read Pro "shows up higher" and Max
+// Premier place tagged "Premier"; owners read Pro "shows up higher" and Max
 // "shows up highest". The ranking's multipliers stay internal.
 
 /** The plan behind each `boost_tier`. */
@@ -43,6 +43,7 @@ export function premierLabel(tier: number | null | undefined): string | null {
   return tier === 1 || tier === 2 ? PREMIER_PLANS[tier] : null;
 }
 
-/** The small label a guest reads on a Premier place (MESITA-6389, was "Ad").
- *  English; the phone says it in the guest's language (`place.promoted`). */
-export const PROMOTED_LABEL = "Promoted";
+/** The small label a guest reads on a Premier place (MESITA-6389, "Promoted"
+ *  until Pato, 2026-12-17, MESITA-7229). A product name, the same in every
+ *  language. It is a paid placement, and the Terms say so. */
+export const PREMIER_TAG = "Premier";

@@ -54,7 +54,7 @@ With no location, Proximity is left out and the rest of the score still orders t
 - **Organic**: every gated place, scored by its lane with the Premier exponent at 0.
 - **Inorganic**: every gated place too, with no floor. The lane's own score, Premier boost included, puts Premier places first, then the nearest and most popular; a far place is lowered, never cut.
 - The SQL rank answers `inorganic` (every place, in the lane's order) and `premier` (the ids of places at tier 1 or 2: Premier, or old Max days). Only a Premier place in an ad slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. A place with no plan can land in an ad slot; it scores with the Inorganic row (`laneOf` says so) and shows as a plain card.
-- Every Premier place reads **Promoted** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
+- Every Premier place reads **Premier** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
 
 ## Home is one list
 

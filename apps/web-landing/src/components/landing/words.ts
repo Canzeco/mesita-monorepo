@@ -27,7 +27,7 @@ export type LandingLang = "en" | "es";
 const GUEST_SOLUTIONS_ES: Solution[] = [
   {
     name: "Global Discovery",
-    body: "Decide a dónde salir. Mesita tiene un catálogo de cada restaurante, café y bar de la ciudad, armado con fuentes públicas y al día, así que un lugar está ahí aunque no se haya registrado. Mira lo que está cerca o es popular, filtra por el tipo de lugar que buscas, usa el mapa o busca por nombre. Cada lugar tiene el mismo perfil: fotos, horarios, precios, reseñas de toda la web y lo que otros invitados cerca están viendo y dando me gusta. Los lugares que pagan por aparecer más arriba siempre dicen Promocionado.",
+    body: "Decide a dónde salir. Mesita tiene un catálogo de cada restaurante, café y bar de la ciudad, armado con fuentes públicas y al día, así que un lugar está ahí aunque no se haya registrado. Mira lo que está cerca o es popular, filtra por el tipo de lugar que buscas, usa el mapa o busca por nombre. Cada lugar tiene el mismo perfil: fotos, horarios, precios, reseñas de toda la web y lo que otros invitados cerca están viendo y dando me gusta. Los lugares que pagan por aparecer más arriba siempre dicen Premier.",
   },
   {
     name: "Reservations Agent",
@@ -42,7 +42,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
 const PLACE_SOLUTIONS_ES: Solution[] = [
   {
     name: "Place Discovery",
-    body: "Llena más mesas, con invitados nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, siempre con la etiqueta Promocionado. Los invitados que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al invitado una razón para volver, o para mandar a un amigo con un regalo.",
+    body: "Llena más mesas, con invitados nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, con la etiqueta Premier. Los invitados que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al invitado una razón para volver, o para mandar a un amigo con un regalo.",
   },
   {
     name: "Prepaid Sales",
@@ -57,7 +57,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: por ${usd("premier_pro_cents", "es-MX")} al año (${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
+    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, con la etiqueta Premier: por ${usd("premier_pro_cents", "es-MX")} al año (${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
   },
   {
     name: "Reservations",
@@ -100,12 +100,12 @@ const EN = {
     titleB: "going out.",
     lede: "Guests use it to find a place, book a table, save by paying ahead, and give credit to friends. Restaurants use it to get discovered, bring guests back, and get paid before the meal.",
     catalog:
-      "Mesita lists restaurants, cafés and bars in the city from public sources, so a place is listed before it signs up. Restaurants claim their profile for free, and can pay for Premier to rank higher. Paid placements are always labeled Promoted.",
+      "Mesita lists restaurants, cafés and bars in the city from public sources, so a place is listed before it signs up. Restaurants claim their profile for free, and can pay for Premier to rank higher. Paid placements are always labeled Premier.",
     families: ["Restaurants", "Tacos", "Dinner"],
     openUntil: "Open until 2 am",
     table: "Table for 4 · Fri 9:00 pm",
     confirmed: "Confirmed by phone ✓",
-    promoted: "Promoted",
+    premierTag: "Premier",
     highest: "Shows up higher",
   },
   guests: {
@@ -163,7 +163,7 @@ const EN = {
         who: "For restaurants",
         plans: [
           { name: "Free", price: "US$0", what: "Your profile, claimed and edited by you." },
-          { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: `Shows up higher on Home and the Map, marked Promoted. ${usdMonthly("premier_pro_cents")} a month, charged yearly.` },
+          { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: `Shows up higher on Home and the Map, with a Premier tag. ${usdMonthly("premier_pro_cents")} a month, charged yearly.` },
         ],
       },
       {
@@ -208,12 +208,12 @@ const ES: LandingWords = {
     titleB: "salir.",
     lede: "Los invitados la usan para encontrar un lugar, reservar una mesa, ahorrar pagando por adelantado y regalar crédito a sus amigos. Los restaurantes la usan para que los descubran, hacer que los invitados regresen y cobrar antes de la comida.",
     catalog:
-      "Mesita lista los restaurantes, cafés y bares de la ciudad a partir de fuentes públicas, así que un lugar aparece antes de registrarse. Los restaurantes reclaman su perfil gratis y pueden pagar Premier para aparecer más arriba. Los lugares pagados siempre dicen Promocionado.",
+      "Mesita lista los restaurantes, cafés y bares de la ciudad a partir de fuentes públicas, así que un lugar aparece antes de registrarse. Los restaurantes reclaman su perfil gratis y pueden pagar Premier para aparecer más arriba. Los lugares pagados siempre dicen Premier.",
     families: ["Restaurants", "Tacos", "Dinner"],
     openUntil: "Abierto hasta las 2 am",
     table: "Mesa para 4 · vie 9:00 pm",
     confirmed: "Confirmada por teléfono ✓",
-    promoted: "Promocionado",
+    premierTag: "Premier",
     highest: "Aparece más arriba",
   },
   guests: {
@@ -271,7 +271,7 @@ const ES: LandingWords = {
         who: "Para restaurantes",
         plans: [
           { name: "Free", price: "US$0", what: "Tu perfil, reclamado y editado por ti." },
-          { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: `Aparece más arriba en Home y en el mapa, marcado Promocionado. ${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año.` },
+          { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: `Aparece más arriba en Home y en el mapa, con la etiqueta Premier. ${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año.` },
         ],
       },
       {

@@ -1,0 +1,57 @@
+# Future
+
+**The systems Mesita might build, or bring back.** One file each, with the whole story: what it is, how it would work for each person, what already exists in the code, what is missing, why it waits and how to bring it. Nobody is offered any of this today. What is live is in [Docs](../docs/README.md), never here.
+
+A file here is a plan and a memory, not a promise. A line marked **Suggestion** is the writer's, not Pato's. An open question is one nobody has answered.
+
+## The list
+
+Three states. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Idea:** a sentence or two, with the design still to do.
+
+### For guests
+
+| System | State | What it waits for |
+| --- | --- | --- |
+| [Mesita Line](mesita-line.md), the universal booker | Built, switched off | A faster call, and booking at any restaurant |
+| [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
+| [Bids](bids.md) | Built, switched off (only a promo shows) | About 20 places in one city that sell vouchers and answer fast |
+| [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
+| [Mesita Stories](mesita-stories.md) | Designed, not built (older versions were built and removed) | Bills paid on Mesita, and Meta's message access |
+| [Loyalty cards](loyalty-cards.md) | Designed, not built | Places that already sell credit |
+| [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
+| [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
+
+### For places
+
+| System | State | What it waits for |
+| --- | --- | --- |
+| [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
+| [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
+| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea, shown as Coming | One of them chosen and designed |
+| [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
+
+### For the company
+
+| System | State | What it waits for |
+| --- | --- | --- |
+| [Email migration](email-migration.md) to mesita.ai | Designed, not built | A day to do it |
+
+## What is not here, on purpose
+
+- **VIP** is gone for good (Pato, 2026-12-17). No file plans it, and no plan here may depend on it.
+- **Premier, Gift Credits, Social and the Instagram handle** are part of the product. They are in [Docs](../docs/README.md).
+- **Small gaps inside a live system** stay in that system's Docs, for example [what reservations do not do yet](../docs/reservations/not-built.md) and [what the money side does not have](../docs/credits/not-built-and-gone.md), which also holds the MX$10,000 voucher that may return.
+
+## How a system leaves this folder
+
+1. Pato decides to build it or bring it back. It gets a Linear issue.
+2. The work is done like any other change. Its pages in `docs/` say how it works now.
+3. The same pull request deletes its file here and its row above. A system is never in both places as live and as future.
+
+A system dropped for good loses its file too. If the reason matters, one line goes in the Docs of the nearest system.
+
+## How a file here is written
+
+- One file a system, in plain words, under 2,000 words. The names are `FUTURE` in `scripts/sync-rules.ts`; a new system adds its name there and its row here.
+- When a system is already built, its mechanics stay in `docs/`. The file here tells the whole story and links them, so a fact is kept once.
+- No invented numbers or dates. No personal data: this repo is public.

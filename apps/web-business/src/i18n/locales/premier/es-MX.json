@@ -51,18 +51,18 @@
   "oneYear": "Un solo pago. No se renueva.",
   "feat": {
     "free": {
-      "1": "Tu perfil: fotos, menú, horarios y reseñas",
-      "2": "Aparece en Home, Search y el Mapa",
-      "3": "Se ordena igual que todos los lugares",
+      "1": "Tu perfil",
+      "2": "En Home, Search y el Mapa",
+      "3": "Orden normal",
       "4": "Reservaciones",
-      "5": "Pagos de clientes: cuentas, vouchers y bids",
-      "6": "Activity: clientes, vistas, visitas y depósitos",
+      "5": "Pagos de clientes",
+      "6": "Activity",
       "7": "Tu equipo"
     },
     "pro": {
       "1": "Todo lo de Gratis",
-      "2": "Alta visibilidad en Home y Search",
-      "3": "Marcado como Promoted ante los clientes"
+      "2": "Más arriba en Home y Search",
+      "3": "Etiqueta Premier"
     },
     "max": {
       "1": "Todo lo de Premier",

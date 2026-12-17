@@ -1701,7 +1701,7 @@
       "noCount": "sem número ainda",
       "noReviews": "sem avaliações ainda"
     },
-    "promoted": "Promovido",
+    "premierTag": "Premier",
     "cardOffer": "Descontos"
   },
   "partners": {
@@ -1781,7 +1781,7 @@
     "renew": "Renovar {{plan}}",
     "differenceOnly": "Mesma data de fim, você paga só a diferença.",
     "renewAfter": "Mais um ano, depois do atual.",
-    "yellowTag": "marcado como Promovido na Home e no Mapa",
+    "yellowTag": "com a etiqueta Premier na Home e no Mapa",
     "forOneYear": "{{price}} por um ano",
     "priceEnds": "{{price}}, termina em {{date}}",
     "buy": "Comprar",
@@ -1815,7 +1815,7 @@
     "startFailed": "Não foi possível abrir o pagamento. Tente de novo.",
     "priceChanged": "O valor agora é {{price}}. Confira e toque de novo.",
     "alreadyTitle": "Este lugar já tem Upgrade",
-    "alreadyLine": "Aparece mais acima, marcado como Promovido na Home e no Mapa.",
+    "alreadyLine": "Aparece mais acima, com a etiqueta Premier na Home e no Mapa.",
     "oneMoreYear": "Comprar mais um ano",
     "unknownTitle": "Não é possível mostrar os planos agora",
     "unknownLine": "Não conseguimos verificar quem gerencia este lugar. Tente de novo em instantes.",
