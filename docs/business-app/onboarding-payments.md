@@ -1,22 +1,30 @@
 # Onboarding: Commerce
 
-Stops 7 to 10 of the owner's path, all on the place's Commerce page: create the Stripe account, open the Credits account (one signature, which brings US$10,000 of credit), then turn payments on. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md) (the Credit Account, the lines and their capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Commerce page: accept the terms (which bring US$10,000 of credit), connect Stripe, then turn on what guests can pay. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md) (the Credit Account, the lines and their capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
 
 ## The steps view
 
-Until the place is onboarded (it has held a live credit line), Commerce opens on **Setup**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#three-sub-pages)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held a live credit line), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
 The view:
 
 - **The title**: "Three steps, then your payments switch on."
-- **One card of three rows:** **1 Create Stripe account** (`#onboard-step-1`), **2 Open your Credits account** (`#onboard-step-2`), **3 Turn on payments** (`#onboard-step-3`), each its circle, its name and one line. Only the step that wants something now is tinted wine and has the one button (Connect Stripe, Continue setup or Finish setup by Stripe's state; Open account). A done step wears a dark tick and says Done. Step 3 never has a button here: the signature makes the place onboarded and Commerce draws the Switches in place of this view.
-- **One signature** (MESITA-7239): step 2 says what it brings, "It comes with US$10,000 of credit for this place to sell: MX$180,000 at today's rate.", and **Open account** opens the agreement. Agree signs it and the credit is live. If the credit did not open, the page says so and the same button opens it. A request sent under the older steps still reads "Mesita is reviewing your request", then **Accept**.
+- **One card of three rows:** **1 Accept the terms** (`#onboard-step-1`), **2 Connect Stripe** (`#onboard-step-2`), **3 Turn on Commerce** (`#onboard-step-3`), each its circle, its name and one line. Only the step that wants something now is tinted wine and has the one button (Read and accept; Connect Stripe, Continue setup or Finish setup by Stripe's state). A done step wears a dark tick and says Done. Step 3 never has a button here: once Stripe is ready the credit opens, the place is onboarded and Commerce draws the Switches in place of this view.
+- **The terms first** (MESITA-7260): step 1 says what they bring, "They bring US$10,000 of credit for this place to sell.", and adds the amount in the place's currency only when Stripe is already ready, since the rate is the day's when the credit opens. If Stripe is ready and the credit did not open, the page says so and the same button opens it. A request sent under the older steps still reads "Mesita is reviewing your request", then **Accept**.
 
-- **A fourth row, off today:** when the Credit Account text in force asks for a guarantor, **Your guarantor signs** sits third and Turn on payments moves to four; the title says "Four steps". Its button is **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
+- **A fourth row, off today:** when the Credit Account text in force asks for a guarantor, **Your guarantor signs** sits third and Turn on Commerce moves to four; the title says "Four steps". Its button is **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
 Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can connect Stripe or sign. You can see where your place stands."
 
-## 7. Connect Stripe
+## 7. Accept the terms
+
+The terms are the Credit Account, the place's agreement with Mesita to run credits. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, the credit it brings, the currency the credits run in (for example MXN), "Signing fixes it.", Cancel and **Accept**. Accept stays off until the text was scrolled to its end; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account.
+
+- **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
+- **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.
+- **Refused:** `fx_unavailable` and `fx_stale`, only when the terms are already signed and the credit still waits for the day's rate. If the text fails to load, the dialog says "The agreement didn't load." and Accept stays off.
+
+## 8. Connect Stripe
 
 The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe mark, one line, a stage word and one purple button. The owner taps it, fills Stripe's own hosted form (business details, identity, bank account) and comes back.
 
@@ -25,17 +33,9 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 - **Back from Stripe** with `?stripe=return`: if the account is not ready, "Stripe is still checking your details. Reload this page in a moment." Nothing polls. With `?stripe=refresh` the link expired: "The Stripe setup link expired. Open it again."
 - **Refused:** a country Stripe Connect does not take here.
 
-## 8. Sign the Credit Account
-
-The Credit Account is the place's agreement with Mesita to run credits. **Open account** opens it (`payments/AgreementRow.tsx`): the text, the credit it brings in dollars and in the place's currency, the currency the credits run in (for example MXN), "Signing fixes it.", Cancel and **Agree**. One tap is the signature; the record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Setup.
-
-- **Function:** `business-loyalty-cards-contract-sign`.
-- **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.
-- **Refused:** `needs_stripe` when Stripe does not take payments yet; `fx_unavailable` and `fx_stale` when the day's rate could not be read, and then nothing is signed. The refusal shows after Agree. If the text fails to load, the dialog says "The agreement didn't load." and Agree stays off.
-
 ## 9. The US$10,000 is live
 
-The signature brings the place's credit line ([What the signature brings](../credit-lines/sign-the-credit-account.md#what-the-signature-brings)). Commerce swaps to Payments with no reload (on `/payments/setup` itself, to the accounts), and the [credit bar](payments.md#the-credit-bar) heads both. Nobody at Mesita decides anything. Asking for more credit is switched off ([the plan](../../future/credit-requests.md)).
+The terms bring the place's credit line once Stripe is ready: the Commerce page opens it on its first read after that ([What the signature brings](../credit-lines/sign-the-credit-account.md#what-the-signature-brings)). Commerce swaps to Payments with no reload (on `/payments/setup` itself, to the accounts), and the [credit bar](payments.md#the-credit-bar) heads both. Nobody at Mesita decides anything. Asking for more credit is switched off ([the plan](../../future/credit-requests.md)).
 
 ## 10. Turn the vouchers on
 

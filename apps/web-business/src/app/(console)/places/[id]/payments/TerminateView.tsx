@@ -1,4 +1,4 @@
-// Commerce › Terminate (MESITA-7230, Pato 2026-12-17: "in the case you want to
+// Ending the account, a page Commerce › Account links to (MESITA-7230, Pato 2026-12-17: "in the case you want to
 // terminate the commerce account, like the page to make all the refunds"): how
 // ending it works, in the steps' own card, with what guests hold today, and
 // the button. The button shows only when the server lets this person end the

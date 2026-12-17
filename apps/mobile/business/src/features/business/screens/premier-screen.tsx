@@ -33,7 +33,7 @@ const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "
  *  name their perks only (MESITA-6553). */
 const FEATURES: Record<"free" | "pro" | "max", string[]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
-  free: [1, 2, 3, 4, 5, 6, 7].map((n) => `premier.feat.free.${n}`),
+  free: [1, 2, 3].map((n) => `premier.feat.free.${n}`),
   pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
   max: [1, 2].map((n) => `premier.feat.max.${n}`),
 };

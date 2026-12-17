@@ -26,7 +26,7 @@ export type MyPlace = {
   decision_note: string | null;
   /** MESITA-5865: placeOnboarded, from the server's
    *  `onboarding.ever_approved_line`, so the menu knows from the first frame
-   *  whether Payments wears its Complete box. A failed or missing read is
+   *  whether Payments wears its Activate box. A failed or missing read is
    *  true. */
   onboarded: boolean;
 };

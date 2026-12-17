@@ -51,13 +51,9 @@
   "oneYear": "One payment. It doesn't renew.",
   "feat": {
     "free": {
-      "1": "Your profile",
-      "2": "On Home, Search and the Map",
-      "3": "Normal ranking",
-      "4": "Reservations",
-      "5": "Guest payments",
-      "6": "Activity",
-      "7": "Your team"
+      "1": "Your profile on Home, Search and the Map",
+      "2": "Reservations and guest payments",
+      "3": "Activity and your team"
     },
     "pro": {
       "1": "Everything in Free",

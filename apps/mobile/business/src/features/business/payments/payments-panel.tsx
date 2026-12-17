@@ -434,7 +434,7 @@ export function Panel({
                 : three.credits === "unknown"
                   ? t("onboard.line.unknown")
                   : three.credits === "locked"
-                    ? t("onboard.v5.creditsLocked")
+                    ? t("onboard.v5.creditsOpen")
                     : !data.contract.signed && data.lines.some((l) => l.state === "pending" || l.state === "to_accept")
                       ? t(data.contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
                       : t("onboard.v5.creditsOpen"),

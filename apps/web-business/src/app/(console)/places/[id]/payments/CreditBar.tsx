@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 // The credit bar (MESITA-7239, Pato 2026-12-17: "es importante que en la página
 // se vea cuánto crédito te va quedando disponible"): how much credit the place
-// can still sell, the first thing on Commerce › Setup and Payments once it has
+// can still sell, the first thing on Commerce › Account and Payments once it has
 // a live credit line. The one place on the page that says it. Server numbers
 // only; CommercePage draws it, so a refresh of the page moves it.
 export function CreditBar({ payments, t }: { payments: PlacePayments; t: TFunction }) {

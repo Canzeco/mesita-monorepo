@@ -44,7 +44,7 @@ export function readPlaceCommerce(raw: unknown): PlaceCommerce | null {
   return { ...(r as PlaceCommerce), can_terminate: r.can_terminate === true, can_pay: r.can_pay === true, debt: r.debt ?? null };
 }
 
-/** What Commerce › Terminate offers this person (MESITA-7230): the button, or
+/** What the Terminate page offers this person (MESITA-7230): the button, or
  *  why there is none. `closed` is the flag off: the server sends nothing about
  *  an open account then. Nothing signed and nothing held is no account; with
  *  the flag on, anyone but the owner is sent to the owner. */

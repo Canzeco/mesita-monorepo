@@ -455,11 +455,9 @@
     ],
     "components": {
       "_": "The brand components a web app is given, when not every one: only what its own code imports, so no app carries a generated file nothing uses (MESITA-6047). An app not named here gets them all.",
-      "web-landing": [
-        "MesitaLogo",
-        "MesitaMark",
-        "MesitaBetaTag"
-      ]
+      "web-landing": ["MesitaLogo"],
+      "web-business": ["MesitaMark", "MesitaBetaTag"],
+      "web-service": []
     }
   },
   "appIcons": {

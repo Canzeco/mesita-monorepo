@@ -18,8 +18,9 @@ const CODE_PAUSE_MS = 450;
 /** What each plan gives, as checklist rows. The paid
  *  levels (keyed pro and max, the catalog's names) name their perks only (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", string[]> = {
-  // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
-  free: [1, 2, 3, 4, 5, 6, 7].map((n) => `premier.feat.free.${n}`),
+  // Free still names everything a place gets (MESITA-6731), in three lines like
+  // Premier's (MESITA-7260, Pato: "write simpler cleaner for the plans").
+  free: [1, 2, 3].map((n) => `premier.feat.free.${n}`),
   pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
   max: [1, 2].map((n) => `premier.feat.max.${n}`),
 };
@@ -291,7 +292,7 @@ export function PlanTiers({
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
-              note={subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+              note={subscriptions ? t("premier.sub.renewsYearly") : p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={FEATURES[tier === 1 ? "pro" : "max"]}
               codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               dark
