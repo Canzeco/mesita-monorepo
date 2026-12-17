@@ -172,9 +172,10 @@ function newState(tokens: string[] = []): State {
 
 /** consumer_push_tokens, consumer_push_sends, consumer_notifications,
  *  reservations with their calls and changes (read only) and the claim. The claim is
- *  consumer_push_send_claim's rule, in one synchronous step as the database
+ *  consumer_push_event_claim's rule, in one synchronous step as the database
  *  runs it in one statement (pgTAP pins the SQL itself:
- *  tests/database/consumer_push_send_claim*.test.sql). Any other table throws. */
+ *  tests/database/consumer_push_event_claim.test.sql and
+ *  consumer_push_send_claim_concurrent.test.sql). Any other table throws. */
 function fakeAdmin(state: State) {
   const tables: string[] = [];
   const admin = {
