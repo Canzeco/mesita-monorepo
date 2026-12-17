@@ -88,10 +88,9 @@ export function PayScreen({
   return (
     <View style={styles.page}>
       {/* THE PAY PAGE (MESITA-6779; E2, MESITA-6985): no header, a white page
-          from the status bar down. A live bid,
-          Pay Bill (See your bill while a bill is open), Buy, Bid and Gift
-          Credits in three, then the grey Method and Tickets half tiles and
-          the grey My Credits box. */}
+          all the way. Pay Bill (See your bill while a bill is open) at
+          the very top, a live bid, Buy, Bid and Gift Credits in three, then
+          the grey Method and Tickets half tiles and the grey My Credits box. */}
       {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
           scroller's own height, so the Credits box ends above the tab bar
           and its rows scroll inside it. A screen too short for the tiles
@@ -99,23 +98,18 @@ export function PayScreen({
       <ScrollView
         style={styles.body}
         onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
-        contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
+        alwaysBounceVertical={false}
+        contentContainerStyle={[styles.bodyContent, pageHeight >= 560 ? { height: pageHeight } : null]}
       >
-        {live && bids.data ? (
-          <LiveBidRow
-            time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
-            pct={wholePct(bonusBpsAt(live, bids.data.readAt, now))}
-            onPress={onBid}
-          />
-        ) : null}
-        {/* ONE OVER THREE (Pato, MESITA-7232): Pay Bill takes the whole row,
-            then Buy, Bid and Gift Credits side by side. */}
+        {/* ONE OVER THREE (Pato, MESITA-7232): Pay Bill touches the top and
+            both sides of the screen, its rose behind the status bar; then
+            Buy, Bid and Gift Credits side by side. */}
         <Pressable
           accessibilityRole="button"
           testID="pay-bill"
           accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
           onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
-          style={({ pressed }) => [styles.tile, styles.tileBill, pressed && pressedStyle]}
+          style={({ pressed }) => [styles.tileBill, { paddingTop: insets.top + space.sm }, pressed && styles.billPressed]}
         >
           <View style={[styles.mark, { backgroundColor: colors.wine }]}>
             <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
@@ -128,6 +122,13 @@ export function PayScreen({
           </Text>
           {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
         </Pressable>
+        {live && bids.data ? (
+          <LiveBidRow
+            time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
+            pct={wholePct(bonusBpsAt(live, bids.data.readAt, now))}
+            onPress={onBid}
+          />
+        ) : null}
         <View style={styles.pair}>
           <CreditTile
             title="Buy Credits"
@@ -441,10 +442,11 @@ const styles = StyleSheet.create({
   live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   // Pay Bill: a 48 circle over a bold name and a line.
-  tile: { minHeight: 152, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
   // Wine, never black (Pato, MESITA-6968).
   // K7 pastels (MESITA-6983): rose, mint and sky tiles, dark words, a dark circle.
-  tileBill: { backgroundColor: colors.billWash },
+  tileBill: { marginHorizontal: -space.sm, paddingHorizontal: space.lg, paddingBottom: space.lg, borderBottomLeftRadius: radius.panel, borderBottomRightRadius: radius.panel, gap: space.xs, alignItems: "center", backgroundColor: colors.billWash },
+  // It fades when pressed: a shrink would pull it off the edges.
+  billPressed: { opacity: 0.85 },
   billLine: { color: colors.billInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
