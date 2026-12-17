@@ -34,7 +34,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 
 ## The two payment lanes
 
-Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Buy Credits lists every active place; Pay Bill lists only the places that can take a bill ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). Each is read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
+Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Both list every active place; Pay Bill puts the places that can take a bill first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). Each is read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
 
 **Score = Premier × Payments × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Payments is (1 + payment points)^Payments exponent.
 
