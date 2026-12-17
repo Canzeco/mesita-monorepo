@@ -1,44 +1,41 @@
 # Draft contract: Mexico
 
-**Versión 0.2. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para revisión del abogado (MESITA-3274): [questions for the lawyer](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same rules and clause numbers as [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
+**Versión 0.3. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
 
 ## Contrato de Cuenta Commerce de Mesita: México
 
 ### En palabras simples
 
-**Qué es Mesita.** Mesita es una plataforma de tecnología para restaurantes. Da la infraestructura para vender consumo por adelantado: los clientes encuentran un restaurante, le compran crédito y lo gastan ahí. Mesita registra cada crédito vendido y cada crédito gastado. Mesita no es un banco, no presta dinero y no es quien vende la comida.
+**Qué es Mesita.** Mesita es una plataforma de tecnología para restaurantes. Da la infraestructura para vender consumo por adelantado: los clientes encuentran un restaurante, le compran crédito y lo gastan ahí. Mesita no es un banco, no presta dinero y no vende la comida.
 
 **El trato.**
 
-1. **El Restaurante vende crédito por adelantado.** El cliente paga hoy. El dinero llega a la cuenta de Stripe del Restaurante, menos las comisiones.
+1. **El Restaurante vende crédito por adelantado.** El dinero llega a la cuenta de Stripe del Restaurante, menos las comisiones.
 2. **El cliente recibe un bono.** Puede gastar un poco más de lo que pagó.
-3. **El Restaurante paga ese crédito con comida y bebida, a los precios normales de su menú.** No lo paga con dinero mientras la cuenta está abierta.
+3. **El Restaurante paga ese crédito con comida y bebida, a los precios normales de su menú.**
 
-**Un ejemplo.** Un cliente paga $2,000 y recibe $2,400 de crédito. El Restaurante recibe los $2,000, menos la comisión de Mesita (5%, $100) y la de Stripe. A cambio, debe $2,400 de comida y bebida. Si el cliente viene y consume $600 de su menú, el Restaurante todavía le debe $1,800.
+**Un ejemplo.** Un cliente paga $2,000 y recibe $2,400 de crédito. El Restaurante recibe los $2,000, menos la comisión de Mesita (5%, $100) y la de Stripe. A cambio, debe $2,400 de comida y bebida. Si el cliente luego gasta $600, todavía le debe $1,800.
 
-**Qué firma usted.** El crédito que los clientes no han gastado es una deuda, y usted responde por ella en persona, hasta el Límite. Si la cuenta termina y queda crédito sin gastar, esa parte se paga con dinero.
+**Qué firma usted.** El crédito que los clientes no han gastado es una deuda, y usted la debe en persona, hasta el Límite. Se paga con comida mientras la cuenta está abierta, y con dinero solo si la cuenta termina con crédito sin gastar. Usted también cubre los reclamos sobre el Restaurante (cláusula 16).
 
-Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas, valen las cláusulas.
+Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 ### Datos de este contrato
 
-| Dato | Valor |
-| --- | --- |
-| Contrato | México, versión 0.2 |
-| Responsable ("usted") | {nombre completo, como aparece en su identificación} |
-| Identificación verificada | {tipo, país y fecha de verificación} |
-| Correo y teléfono para avisos | {correo} · {teléfono} |
-| Restaurante | {nombre y dirección en Mesita} · {identificador en Mesita} |
-| Cuenta Commerce | Número {1, 2, 3…} de este Restaurante |
-| Límite | US$10,000, igual a {monto en pesos mexicanos} al tipo de cambio del {fecha} ({fuente}) |
-| País del Restaurante | México |
-| Mesita | Canzeco Inc, sociedad de Delaware, Estados Unidos, con domicilio en `[____]` |
+- Contrato: México, versión 0.3
+- Responsable ("usted"): {nombre completo, como en su identificación}
+- Identificación verificada: {tipo, país y fecha}
+- Avisos: {correo} · {teléfono}
+- Restaurante: {nombre y dirección en Mesita} · {identificador en Mesita}
+- Cuenta Commerce: Número {1, 2, 3…} de este Restaurante
+- Límite: US$10,000, igual a {monto en pesos mexicanos} al tipo de cambio del {fecha} ({fuente})
+- Mesita: Canzeco Inc, sociedad de Delaware, Estados Unidos, con domicilio en `[____]`
 
 ### 1. Qué es este contrato
 
 1.1. Este contrato abre una Cuenta Commerce para el Restaurante. Con ella, el Restaurante vende crédito a sus clientes por medio de Mesita y cobra con su propia cuenta de Stripe.
 
-1.2. Usted firma **a título personal**. Usted declara que controla el Restaurante en Mesita y que puede tomar estas decisiones por él.
+1.2. Usted firma **a título personal**. Declara que controla el Restaurante en Mesita y puede tomar estas decisiones por él.
 
 1.3. Cada sucursal tiene su propia Cuenta Commerce y su propio contrato.
 
@@ -51,7 +48,7 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 ### 3. La Deuda es de usted
 
-3.1. **Usted debe la Deuda personalmente, de forma directa y por el total.** Es una obligación propia y principal, no una simple fianza. Responde con su patrimonio. Mientras la cuenta está abierta, se la debe a los clientes y la paga respetando el Crédito. Al terminar, se la debe a Mesita (cláusula 9).
+3.1. **Usted debe la Deuda personalmente, de forma directa y por el total.** Es una obligación propia y principal, no una simple fianza. Responde con su patrimonio. Mientras la cuenta está abierta, se la debe a los clientes y la paga respetando el Crédito, no con dinero. **Usted paga la Deuda con dinero solo si la cuenta termina con Crédito sin gastar:** entonces le debe ese monto a Mesita (cláusula 9).
 
 3.2. Si alguien más también debe la Deuda, como la empresa que opera el Restaurante, usted responde junto con ella como **obligado solidario**. Mesita puede cobrarle el total a usted sin cobrarle antes a nadie más. Usted renuncia a los beneficios de orden, excusión y división, hasta donde la ley lo permita.
 
@@ -67,9 +64,9 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 4.3. Mesita puede bajar el Límite o detener ventas nuevas, y le dirá por qué. Eso no cancela el Crédito ya vendido.
 
-4.4. El Límite puede cambiar sin terminar este contrato. Para subirlo, usted firma una ampliación corta; lo demás sigue igual.
+4.4. El Límite puede cambiar sin terminar este contrato. Para subirlo, usted firma una ampliación corta.
 
-4.5. El Límite controla cuánto Crédito se vende. No limita la comisión de Stripe ni los cargos por pagar tarde.
+4.5. El Límite no incluye la comisión de Stripe ni los cargos por pagar tarde.
 
 ### 5. Cómo se cuenta la Deuda
 
@@ -77,11 +74,11 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 5.2. Usted puede ver el Registro en Mesita en cualquier momento.
 
-5.3. El Registro es la prueba de la Deuda, salvo que se demuestre un error. Si ve un error, avise dentro de `[____]` días. Mesita lo revisa y, si lo hay, lo corrige con un movimiento nuevo, sin borrar el anterior.
+5.3. El Registro es la prueba de la Deuda, salvo que se demuestre un error. Avise de un error dentro de `[____]` días. Mesita lo corrige con un movimiento nuevo, sin borrar el anterior.
 
 ### 6. Respetar el Crédito
 
-6.1. El Restaurante paga el Crédito con comida y bebida. Lo acepta a su valor completo, en visitas en persona, a los precios normales de su menú: los mismos que paga cualquier cliente, sin cargos extra por usar Crédito. El Crédito no paga la propina.
+6.1. El Restaurante paga el Crédito con comida y bebida, en persona, a su valor completo y a los precios normales de su menú: los que paga cualquier cliente, sin cargos extra por usar Crédito. El Crédito no paga la propina.
 
 6.2. El Crédito no vence, no se cambia por efectivo y se gasta solo en el Restaurante. Un cliente puede regalarlo.
 
@@ -97,7 +94,7 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 7.3. Si Stripe limita o cierra la cuenta, las ventas se detienen hasta que conecte otra. La Deuda sigue.
 
-7.4. Los reembolsos y los contracargos salen de la cuenta de Stripe donde se hizo el cobro. Las comisiones de Stripe se rigen por el contrato entre Stripe y el titular de esa cuenta.
+7.4. Los reembolsos y los contracargos salen de la cuenta de Stripe donde se hizo el cobro. Las comisiones de Stripe siguen su contrato con el titular de esa cuenta.
 
 ### 8. La comisión de Mesita
 
@@ -105,7 +102,7 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 8.2. La comisión se descuenta en el momento del cobro. Los impuestos que correspondan se tratan como diga el Anexo.
 
-8.3. Para cobrar más que eso, Mesita necesita que usted firme de nuevo.
+8.3. Para cobrar más, Mesita necesita que usted firme de nuevo.
 
 ### 9. Terminar la cuenta
 
@@ -117,7 +114,7 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 9.4. Usted la paga dentro de `[____]` días, junto con la comisión que Stripe cobre por ese pago. No hay pagos parciales, salvo acuerdo por escrito.
 
-9.5. Lo que usted le paga a Mesita por la Deuda cuenta como pagado a los clientes. Mesita les paga después de recibirlo. Mesita no adelanta dinero.
+9.5. Lo que usted le paga a Mesita por la Deuda cuenta como pagado a los clientes. Mesita les paga después de recibirlo y nunca adelanta dinero.
 
 9.6. El Restaurante puede abrir otra Cuenta Commerce cuando la Deuda esté pagada, con un contrato nuevo.
 
@@ -125,13 +122,13 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 10.1. Además de la Deuda, usted debe los intereses, el cargo de cobranza y los gastos legales que diga el Anexo, dentro de lo que la ley permita.
 
-10.2. Pasados `[____]` días sin pago, Mesita puede encargar el cobro a una agencia o a un despacho de abogados y darles los datos necesarios para cobrar. No les da datos de los clientes.
+10.2. Pasados `[____]` días sin pago, Mesita puede encargar el cobro a una agencia o despacho de abogados, con los datos necesarios y nunca los de los clientes.
 
 ### 11. Si deja el Restaurante
 
 11.1. Vender el Restaurante, dejar de trabajar en él, cerrarlo o borrar su cuenta de Mesita **no borra la Deuda**.
 
-11.2. Antes de entregar el Restaurante, usted termina la Cuenta Commerce y paga la Deuda. La persona que sigue firma su propio contrato.
+11.2. Antes de entregar el Restaurante, usted termina la Cuenta Commerce y paga la Deuda.
 
 11.3. Otra persona puede tomar su lugar solo si ella y Mesita firman que asume la Deuda. Hasta entonces, usted sigue respondiendo.
 
@@ -143,7 +140,7 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 12.2. Su identificación, su imagen y sus datos son reales y suyos.
 
-12.3. Nadie lo obligó a firmar y entendió que responde con su patrimonio.
+12.3. Nadie lo obligó a firmar.
 
 12.4. Su estado civil es {estado civil y régimen}. Si la ley exige que firme su cónyuge, también firma este contrato.
 
@@ -157,9 +154,9 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 ### 14. Firma electrónica
 
-14.1. Usted firma por medio de Docusign. Las partes aceptan que esa firma las obliga igual que una firma a mano.
+14.1. Usted firma por medio de Docusign. Esa firma obliga a las partes igual que una firma a mano.
 
-14.2. El certificado de Docusign, con la fecha, la hora y la dirección IP, sirve como prueba de la firma.
+14.2. El certificado de Docusign, con fecha, hora y dirección IP, prueba la firma.
 
 14.3. Usted recibe una copia y puede descargarla cuando quiera.
 
@@ -175,26 +172,33 @@ Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas,
 
 15.5. **Ley, tribunales e idioma.** Son los del Anexo.
 
-15.6. **Todo el acuerdo.** Este contrato reemplaza cualquier acuerdo anterior sobre el Crédito de este Restaurante. El Crédito ya vendido en esta cuenta se incluye en la Deuda.
+15.6. **Todo el acuerdo.** Este contrato reemplaza cualquier acuerdo anterior sobre el Crédito de este Restaurante.
+
+### 16. Reclamos y Crédito no reclamado
+
+16.1. **Reclamos sobre el Restaurante.** Si un cliente o una autoridad le reclama a Mesita por la comida, el servicio o los impuestos del Restaurante, o por Crédito que no respetó, usted paga lo que eso le cueste a Mesita, con gastos legales razonables, pero no lo que Mesita causó. Mesita le avisa primero. Esto es aparte de la Deuda y del Límite.
+
+16.2. **Lo que Mesita puede deberle.** Como máximo, las comisiones que cobró a esta cuenta en los `[____]` meses antes del reclamo, y nunca ganancias perdidas. Este tope no cubre el fraude, el dinero que usted paga para los clientes (cláusula 9) ni lo que la ley no deja limitar.
+
+16.3. **Crédito no reclamado.** Si la ley exige reportar o entregar a una autoridad el Crédito sin gastar, usted lo hace mientras la cuenta está abierta. Cuando termina, lo hace Mesita con el dinero que usted pagó. Lo entregado baja la Deuda.
 
 ### Anexo: reglas para México
 
-| Tema | Regla |
-| --- | --- |
-| Ley que aplica | `[____]` |
-| Tribunales | `[____]` |
-| Idioma que prevalece | `[____]` |
-| Días para pagar la Deuda (9.4) | `[____]` |
-| Interés por pagar tarde (10.1) | `[____]` |
-| Cargo de cobranza (10.1) | `[____]` |
-| Gastos legales, máximo (10.1) | `[____]` |
-| Firma del cónyuge (12.4) | `[____]` |
-| Impuestos sobre la comisión (8.2) | `[____]` |
-| Textos que exige la ley | `[____]` |
+- Ley que aplica: `[____]`
+- Tribunales: `[____]`
+- Idioma que prevalece: `[____]`
+- Días para pagar la Deuda (9.4): `[____]`
+- Interés por pagar tarde (10.1): `[____]`
+- Cargo de cobranza (10.1): `[____]`
+- Gastos legales, máximo (10.1): `[____]`
+- Firma del cónyuge (12.4): `[____]`
+- Crédito no reclamado: cuándo y a qué autoridad (16.3): `[____]`
+- Impuestos sobre la comisión (8.2): `[____]`
+- Textos que exige la ley: `[____]`
 
 ### Firmas
 
-**Entiendo que debo personalmente todo el Crédito que los clientes tengan en este Restaurante.**
+**Entiendo que debo personalmente todo el Crédito que los clientes tengan en este Restaurante, y que pago con dinero lo que quede sin gastar si la cuenta termina.**
 
 Responsable: {nombre} · {firma de Docusign} · {fecha}
 

@@ -1,38 +1,35 @@
 # Draft contract: United States
 
-**Version 0.2. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer to review (MESITA-3274): [questions for the lawyer](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same rules and clause numbers as [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
+**Version 0.3. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
 
 ## Mesita Commerce Account Agreement: United States
 
 ### In plain words
 
-**What Mesita is.** Mesita is a technology platform for restaurants. It provides the infrastructure to sell meals ahead of time: guests find a restaurant, buy credit from it and spend it there. Mesita records every credit sold and every credit spent. Mesita is not a bank, does not lend money and is not the one selling the food.
+**What Mesita is.** Mesita is a technology platform for restaurants. It provides the infrastructure to sell meals ahead of time: guests find a restaurant, buy credit from it and spend it there. Mesita is not a bank, does not lend money and is not the one selling the food.
 
 **The deal.**
 
-1. **The Restaurant sells credit upfront.** The guest pays today. The money goes to the Restaurant's Stripe account, less the fees.
+1. **The Restaurant sells credit upfront.** The money goes to the Restaurant's Stripe account, less the fees.
 2. **The guest gets a bonus.** They can spend a little more than they paid.
-3. **The Restaurant repays that credit in food and drinks, at its normal menu prices.** It does not repay it in money while the account is open.
+3. **The Restaurant repays that credit in food and drinks, at its normal menu prices.**
 
-**An example.** A guest pays $100 and gets $120 of credit. The Restaurant receives the $100, less Mesita's fee (5%, $5) and Stripe's. In return, it owes $120 of food and drinks. If the guest comes and has $30 from the menu, the Restaurant still owes them $90.
+**An example.** A guest pays $100 and gets $120 of credit. The Restaurant receives the $100, less Mesita's fee (5%, $5) and Stripe's. In return, it owes $120 of food and drinks. If the guest then spends $30, it still owes them $90.
 
-**What you are signing.** Credit that guests have not spent is a debt, and you personally answer for it, up to the Limit. If the account ends with credit left unspent, that part is paid in money.
+**What you are signing.** Credit guests have not spent is a debt, and you owe it personally, up to the Limit. It is paid in food while the account is open, and in money only if the account ends with unspent credit. You also cover claims about the Restaurant (clause 16).
 
-This section explains the agreement. If anything here differs from the clauses, the clauses apply.
+If this section and the clauses differ, the clauses apply.
 
 ### Details of this agreement
 
-| Detail | Value |
-| --- | --- |
-| Agreement | United States, version 0.2 |
-| Responsible person ("you") | {full name, as on their ID} |
-| Verified ID | {type, country and date of the check} |
-| Email and phone for notices | {email} · {phone} |
-| Restaurant | {name and address on Mesita} · {its Mesita identifier} |
-| Commerce account | Number {1, 2, 3…} of this Restaurant |
-| Limit | US$10,000 |
-| Country of the Restaurant | United States |
-| Mesita | Canzeco Inc, a Delaware corporation, United States, with its address at `[____]` |
+- Agreement: United States, version 0.3
+- Responsible person ("you"): {full name, as on their ID}
+- Verified ID: {type, country and date of the check}
+- Email and phone for notices: {email} · {phone}
+- Restaurant: {name and address on Mesita} · {its Mesita identifier}
+- Commerce account: Number {1, 2, 3…} of this Restaurant
+- Limit: US$10,000
+- Mesita: Canzeco Inc, a Delaware corporation, United States, with its address at `[____]`
 
 ### 1. What this agreement is
 
@@ -51,7 +48,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 ### 3. The Debt is yours
 
-3.1. **You owe the Debt personally, directly and in full.** It is your own primary obligation, not only a guarantee. You answer for it with your own assets. While the account is open, you owe it to the guests and pay it by honoring the Credit. When the account ends, you owe it to Mesita (clause 9).
+3.1. **You owe the Debt personally, directly and in full.** It is your own primary obligation, not only a guarantee. You answer for it with your own assets. While the account is open, you owe it to the guests and pay it by honoring the Credit, not with money. **You pay the Debt in money only if the account ends with unspent Credit:** then you owe that amount to Mesita (clause 9).
 
 3.2. If someone else also owes the Debt, such as the company that runs the Restaurant, you are **jointly and severally liable** with them. Mesita may claim the whole amount from you without claiming from anyone else first. You waive any right to require that Mesita first pursue another person or divide the claim, as far as the law allows.
 
@@ -67,9 +64,9 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 4.3. Mesita may lower the Limit or stop new sales, and will tell you why. That does not cancel Credit already sold.
 
-4.4. The Limit can change without ending this agreement. To raise it, you sign a short amendment; the rest stays the same.
+4.4. The Limit can change without ending this agreement. To raise it, you sign a short amendment.
 
-4.5. The Limit controls how much Credit is sold. It does not cap Stripe's fee or the charges for paying late.
+4.5. The Limit does not cap Stripe's fee or the charges for paying late.
 
 ### 5. How the Debt is counted
 
@@ -77,11 +74,11 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 5.2. You can see the Record in Mesita at any time.
 
-5.3. The Record is the evidence of the Debt unless an error is shown. If you see an error, tell Mesita within `[____]` days. Mesita reviews it and, if there is one, corrects it with a new movement, without erasing the old one.
+5.3. The Record is the evidence of the Debt unless an error is shown. Tell Mesita about an error within `[____]` days. Mesita corrects it with a new movement, without erasing the old one.
 
 ### 6. Honoring the Credit
 
-6.1. The Restaurant repays Credit in food and drinks. It accepts it at its full value, for visits in person, at its normal menu prices: the same ones any guest pays, with no extra charge for using Credit. Credit does not pay the tip.
+6.1. The Restaurant repays Credit in food and drinks, in person, at full value and at its normal menu prices: the ones any guest pays, with no extra charge for using Credit. Credit does not pay the tip.
 
 6.2. Credit does not expire, cannot be exchanged for cash and is spent only at the Restaurant. A guest may give it to someone else.
 
@@ -97,7 +94,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 7.3. If Stripe limits or closes the account, sales stop until you connect another. The Debt continues.
 
-7.4. Refunds and card disputes are paid from the Stripe account where the charge was made. Stripe's fees follow the agreement between Stripe and the holder of that account.
+7.4. Refunds and card disputes are paid from the Stripe account where the charge was made. Stripe's fees follow its agreement with that account's holder.
 
 ### 8. Mesita's fee
 
@@ -105,7 +102,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 8.2. The fee is taken when the guest is charged. Any taxes are handled as the Schedule says.
 
-8.3. To charge more than that, Mesita needs your signature again.
+8.3. To charge more, Mesita needs your signature again.
 
 ### 9. Ending the account
 
@@ -117,7 +114,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 9.4. You pay it within `[____]` days, together with the fee Stripe charges on that payment. There are no partial payments unless agreed in writing.
 
-9.5. What you pay Mesita for the Debt counts as paid to the guests. Mesita pays them after it receives it. Mesita does not advance money.
+9.5. What you pay Mesita for the Debt counts as paid to the guests. Mesita pays them after it receives it and never advances money.
 
 9.6. The Restaurant may open another Commerce account once the Debt is paid, under a new agreement.
 
@@ -125,13 +122,13 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 10.1. Besides the Debt, you owe the interest, collection charge and legal costs stated in the Schedule, within what the law allows.
 
-10.2. After `[____]` days without payment, Mesita may hand the collection to an agency or law firm and give it the data it needs to collect. It does not give them guests' data.
+10.2. After `[____]` days without payment, Mesita may hand the collection to an agency or law firm, with the data it needs and never guests' data.
 
 ### 11. If you leave the Restaurant
 
 11.1. Selling the Restaurant, no longer working there, closing it or deleting your Mesita account **does not erase the Debt**.
 
-11.2. Before handing over the Restaurant, you end the Commerce account and pay the Debt. The next person signs their own agreement.
+11.2. Before handing over the Restaurant, you end the Commerce account and pay the Debt.
 
 11.3. Another person may take your place only if they and Mesita sign that they take on the Debt. Until then, you remain liable.
 
@@ -143,7 +140,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 12.2. Your ID, your image and your details are real and yours.
 
-12.3. Nobody forced you to sign, and you understand that you answer with your own assets.
+12.3. Nobody forced you to sign.
 
 12.4. Your marital status is {marital status and property regime}. If the law requires your spouse to sign, they also sign this agreement.
 
@@ -157,7 +154,7 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 ### 14. Electronic signature
 
-14.1. You sign through Docusign. The parties accept that this signature binds them as a handwritten one does.
+14.1. You sign through Docusign. That signature binds the parties as a handwritten one does.
 
 14.2. Docusign's certificate, with the date, time and IP address, is evidence of the signature.
 
@@ -175,25 +172,32 @@ This section explains the agreement. If anything here differs from the clauses, 
 
 15.5. **Law and courts.** They are the ones in the Schedule.
 
-15.6. **Whole agreement.** This agreement replaces any earlier one about the Credit of this Restaurant. Credit already sold in this account is part of the Debt.
+15.6. **Whole agreement.** This agreement replaces any earlier one about the Credit of this Restaurant.
+
+### 16. Claims and unclaimed Credit
+
+16.1. **Claims about the Restaurant.** If a guest or an authority claims against Mesita over the Restaurant's food, service or taxes, or Credit it did not honor, you pay what that costs Mesita, with reasonable legal costs, but not what Mesita caused. Mesita tells you first. This is separate from the Debt and the Limit.
+
+16.2. **What Mesita can owe you.** At most, the fees it charged this account in the `[____]` months before the claim, and never lost profits. This cap does not cover fraud, the money you pay for the guests (clause 9) or what the law does not let Mesita limit.
+
+16.3. **Unclaimed Credit.** If the law requires unspent Credit to be reported or handed to an authority, you do it while the account is open. After that, Mesita does it with the money you paid. What is handed over lowers the Debt.
 
 ### Schedule: rules for the United States
 
-| Topic | Rule |
-| --- | --- |
-| Governing law (which state) | `[____]` |
-| Courts | `[____]` |
-| Days to pay the Debt (9.4) | `[____]` |
-| Interest for paying late (10.1) | `[____]` |
-| Collection charge (10.1) | `[____]` |
-| Legal costs, at most (10.1) | `[____]` |
-| Spouse's signature (12.4) | `[____]` |
-| Taxes on the fee (8.2) | `[____]` |
-| Wording the law requires | `[____]` |
+- Governing law (which state): `[____]`
+- Courts: `[____]`
+- Days to pay the Debt (9.4): `[____]`
+- Interest for paying late (10.1): `[____]`
+- Collection charge (10.1): `[____]`
+- Legal costs, at most (10.1): `[____]`
+- Spouse's signature (12.4): `[____]`
+- Unclaimed Credit: when, and to which authority (16.3): `[____]`
+- Taxes on the fee (8.2): `[____]`
+- Wording the law requires: `[____]`
 
 ### Signatures
 
-**I understand that I personally owe all the Credit guests hold at this Restaurant.**
+**I understand that I personally owe all the Credit guests hold at this Restaurant, and that I pay in money what is left unspent if the account ends.**
 
 Responsible person: {name} · {Docusign signature} · {date}
 
