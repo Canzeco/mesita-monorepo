@@ -1,5 +1,5 @@
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
-import { Chip, EmptyState, Notice, PageContainer, PageHeader, SectionCard } from "@/components/admin-ui";
+import { EmptyState, Notice, PageContainer, PageHeader, SectionCard } from "@/components/admin-ui";
 import { formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 
@@ -43,13 +43,6 @@ function byPerson(rows: Manager[]): Person[] {
   return [...people.values()];
 }
 
-/** A live seat's `expires_at` is 'infinity' (NaN here), so it reads Active;
- *  Expired is left for an old row whose finite end date has passed. */
-function status(m: Manager) {
-  if (m.expiresAt && new Date(m.expiresAt).getTime() <= Date.now()) return <Chip tone="neutral">Expired</Chip>;
-  return <Chip tone="success">Active</Chip>;
-}
-
 /** Name and member number, then Email and Phone; long strings break, never widen the row. */
 function PersonCell({ p }: { p: Person }) {
   const lines = [
@@ -78,16 +71,13 @@ function PersonCell({ p }: { p: Person }) {
   );
 }
 
-/** Each place the person runs: the place and its status, then role, how it was proved and since when. */
+/** Each place the person runs: the place, then role, how it was proved and since when. */
 function PlaceLines({ places }: { places: Manager[] }) {
   return (
     <ul className="divide-border border-border bg-muted/30 divide-y rounded-xl border">
       {places.map((m) => (
         <li key={m.id} className="flex flex-col gap-1 px-3 py-2.5">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-foreground min-w-0 font-medium break-words">{m.place}</span>
-            {status(m)}
-          </div>
+          <span className="text-foreground min-w-0 font-medium break-words">{m.place}</span>
           <p className="type-label text-muted-foreground">
             {[
               m.role ? humanizeCode(m.role) : null,

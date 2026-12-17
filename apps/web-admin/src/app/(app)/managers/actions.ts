@@ -17,7 +17,6 @@ export type Manager = {
   role: string | null;
   method: string | null;
   verifiedAt: string | null;
-  expiresAt: string | null;
   createdAt: string;
 };
 

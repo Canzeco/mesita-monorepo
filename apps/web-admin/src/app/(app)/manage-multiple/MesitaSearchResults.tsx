@@ -7,7 +7,6 @@ import {
   BAD_WHEN_TRUE,
   GENERAL_STATE_FACTS,
   premierTierChip,
-  REVIEW_STATE_FACTS,
   STATE_FACT_FALSE_TONE,
 } from "@/lib/state-vocabulary";
 import { factOn, type Row } from "./mesita-search-facts";
@@ -15,8 +14,7 @@ import { StatePill } from "./PlaceFacts";
 import { PlaceStateCells, PlaceStateHeads, PlaceStatePill } from "./PlaceStateCells";
 
 // Every state of docs/atlas/place-states.md (MESITA-3595): the Profile States (Premier, a
-// tier, after Enriched, as on the card), then the six Place States, then
-// the three Reviews states.
+// tier, after Enriched, as on the card), then the six Place States.
 const HEAD = "px-3 py-3 text-center font-semibold whitespace-nowrap";
 const CELL = "px-3 py-3 text-center";
 const EDGE = "border-border/60 border-l";
@@ -35,7 +33,7 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
     // card's own border.
     <div className="border-border bg-card -mx-4 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-sm">
+        <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-muted-foreground bg-muted/30 text-left type-label font-semibold">
               <th className={`px-4 py-3 font-semibold ${PIN_PLACE_HEAD}`}>
@@ -48,11 +46,6 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                 </Fragment>
               ))}
               <PlaceStateHeads className={HEAD} edgeClassName={EDGE} />
-              {REVIEW_STATE_FACTS.map((f, i) => (
-                <th key={f.key} className={`${HEAD} ${i === 0 ? EDGE : ""}`}>
-                  {f.label}
-                </th>
-              ))}
             </tr>
           </thead>
           <tbody>
@@ -102,14 +95,6 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                     edgeClassName={EDGE}
                     empty={() => "—"}
                   />
-                  {REVIEW_STATE_FACTS.map((f, i) => (
-                    <td
-                      key={f.key}
-                      className={`${CELL} ${i === 0 ? EDGE : ""}`}
-                    >
-                      <StatePill on={hit[f.key] === true} />
-                    </td>
-                  ))}
                 </tr>
               );
             })}

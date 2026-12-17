@@ -174,7 +174,7 @@ export function CrenupClient({
                   term: "Starts",
                   detail: (
                     <>
-                      A person or Memo adds a place.{" "}
+                      A person adds a place.{" "}
                       <Link
                         href={DISCOVERY_SEARCH_BARS_HREF}
                         className="text-foreground underline underline-offset-2"
