@@ -9,6 +9,7 @@ We wrote the whole contract and ask the lawyer to review it, not to write it: on
 What it does, and how it differs from what is built today:
 
 - **One natural person owes the debt,** personally and in full (Pato, 2026-12-17, MESITA-7241). Today's app has the restaurant's owner sign for the place, with no personal debt.
+- **It opens in plain words.** The first section says what Mesita is and gives the deal with an example: credit sold upfront, repaid in food and drinks at normal menu prices. It calls Mesita a technology platform and never a fintech, until you answer question 20.
 - **No company is named.** The contract says it does not release the company that runs the restaurant.
 - **The person signs through Docusign,** which also checks their ID and a selfie. Today's signature is Mesita's own.
 - **The limit is US$10,000** per restaurant, the bonus included. It is the same for every restaurant at the start and can change later: Mesita may lower it alone, and raising it needs a short signed amendment (clauses 4.3 and 4.4).
