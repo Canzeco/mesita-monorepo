@@ -6,7 +6,7 @@ A bid is the sale where Mesita brought the guest, so it carries Mesita's highest
 
 `wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 10%) on the purchase row (`bidPlaceCents` is the place's share). `chargeBidPurchase` (`_shared/wallet/bid-charge.ts`) then charges the guest's saved card through `chargeFeeParams` (`fee.ts`): with `money_config.collect_fee` on, the row is marked `fee_collected = application_fee` before the PaymentIntent exists and the PaymentIntent carries `application_fee_amount` = the stored fee. Example: MX$1,000 accepted leaves MX$900 on the place's Stripe account and MX$100 with Mesita.
 
-The Accept window says it in one sentence: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Mesita pays the card fee. You owe MX$1,410 in food from your menu: MX$1,000 now and the MX$410 bonus in 1 hour. This cannot be undone." `business-bid-list` answers `place_cents` and `fee_cents` for it.
+The Accept window says it in one sentence: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Stripe's card fee is yours. You owe MX$1,410 in food from your menu: MX$1,000 now and the MX$410 bonus in 1 hour. This cannot be undone." `business-bid-list` answers `place_cents` and `fee_cents` for it.
 
 ## The switch
 

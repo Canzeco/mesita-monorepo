@@ -129,6 +129,9 @@ export type PlacePayments = {
   /** MESITA-6713: the Mesita fee each payment carries (basis points), for
    *  Payments › Switches; null from an older server. */
   fee_rates: FeeRates | null;
+  /** MESITA-7065: whether charges carry Mesita's fee today
+   *  (`money_config.collect_fee`). Off, the place receives the whole price. */
+  fee_charged: boolean;
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
@@ -264,6 +267,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
       fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
       fee_rates: readFeeRates((r.data as { fee_rates?: unknown }).fee_rates),
+      fee_charged: (r.data as { fee_charged?: unknown }).fee_charged === true,
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
       ...(["off", "stripe", "paused", "no_line", "limit", "new_owner", "guarantor", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
