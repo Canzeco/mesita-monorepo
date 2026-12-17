@@ -25,7 +25,7 @@ The step for any other number (`unknown`) has no tool and no way on but the end 
 
 **A known limit.** A place whose outgoing line is not its saved one, such as a switchboard that shows another number, cannot change tables by phone. It saves the phone it calls from as its Reservations phone in Business › Reservations, if that phone also takes reservations.
 
-A cancel the server refuses (the table already ended, or its time passed) answers 409 with a `say` line, and the agent speaks that line rather than the error, never claiming it was cancelled (`CANCEL_REFUSED_PLACE` for a3, `CANCEL_REFUSED_GUEST` for a2, in `closing.ts`).
+A cancel the server refuses (the table already ended, or its time passed) answers 409 with a `say` line, and the agent speaks that line rather than the error, never claiming it was cancelled (`CANCEL_REFUSED_PLACE` in `closing.ts`).
 
 ## A shared desk
 
@@ -35,4 +35,4 @@ A place's number is matched with anything but digits between the digits (`places
 
 The caller is the platform's caller id, never what they say. A place's number reaches only that place's own reservations: every tool that reads or writes checks the caller id again on the server and answers 403 otherwise (`placeOwnsTicket` in `agent-tools.ts`). A code a place dictates is looked up only inside its own book, by `a4_find_reservation`.
 
-Pinned by `agent-tools.test.ts` (any other number reaches no tool) and the simulated calls "a place calling from another number", "a guest is sent to the app" and "spoof: cannot touch another place's table", plus a2's "tells a stranger nothing" for a third person on a call out. Not covered: a caller id forged on the phone network itself.
+Pinned by `agent-tools.test.ts` (any other number reaches no tool) and the simulated calls "a place calling from another number", "a guest is sent to the app" and "spoof: cannot touch another place's table". Not covered: a caller id forged on the phone network itself.

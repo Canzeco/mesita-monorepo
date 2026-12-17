@@ -10,10 +10,9 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { launchReservationCall } from "./call-launch.ts";
+import { launchReservationCall, NO_GUEST_CALLS } from "./call-launch.ts";
 import { wrongLineStop } from "./call-launch-gates.ts";
 import { REAP_UNPLACED, reaperTakes } from "./call-outcome-sweep.ts";
-import { NO_GUEST_CALLS } from "./guest-calls.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
 import { offerTakenNoticePatch } from "./reservation-confirm.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";

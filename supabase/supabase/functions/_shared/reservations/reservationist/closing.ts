@@ -25,11 +25,6 @@ export const NATURAL =
 const CANCEL_REFUSED = (fallback: string) =>
   `La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «${fallback}» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.`;
 
-/** a2, after a refused cancel. */
-export const CANCEL_REFUSED_GUEST = CANCEL_REFUSED(
-  "No pude hacer esa cancelación en esta llamada; puede revisarlo desde la app de Mesita.",
-);
-
 /** a3, after a refused cancel. */
 export const CANCEL_REFUSED_PLACE = CANCEL_REFUSED(
   "No pude hacer esa cancelación en esta llamada; por favor vuelva a llamar en unos minutos.",

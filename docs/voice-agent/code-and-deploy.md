@@ -13,7 +13,7 @@ The agents are config-as-code: every prompt, setting, tool, workflow, guardrail 
 | `settings.ts` | Name, voice, Mesita's number as it is spoken, model, speech recognition, turns, languages, call caps, hold wait, system tools, guardrails, and what a call may override |
 | `tools.ts` | The webhook tools and the Edge Function behind each |
 | `graph.ts` | Workflow building blocks (talk steps, tool steps, edges) |
-| `a1.ts`, `a2.ts`, `a3.ts` | Each agent whole: name, first message, prompt, role lines, workflow |
+| `a1.ts`, `a3.ts` | Each agent whole: name, first message, prompt, role lines, workflow |
 | `index.ts` | Each agent's knowledge (facts + role lines), `KB_VERSION`, the prompt hash and the spec hash |
 | `post-call-webhook.ts` | The webhook spec ([The post-call webhook](post-call-webhook.md)) |
 | `tests.ts`, `tests-a3.ts` | The simulated calls ([Simulated calls](simulated-calls.md)); a3's live in `tests-a3.ts` and `tests.ts` spreads them back in place |
@@ -21,7 +21,7 @@ The agents are config-as-code: every prompt, setting, tool, workflow, guardrail 
 
 A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc is named with it (`a1-kb-v<N>`).
 
-**The mirror:** `elevenlabs/` at the repo root is generated from the source: `fleet.json` (the three agents, their tools, workflow steps and tests at a glance), `agents/a1.json` to `a3.json`, `tools.json` and `tests.json`, beside the folder's hand-written `CLAUDE.md`. The generated files are never hand-edited: `deno task sync-elevenlabs` rewrites it, and `mirror.test.ts` fails CI when it drifts, so a change to an agent shows in the PR as a diff of this folder.
+**The mirror:** `elevenlabs/` at the repo root is generated from the source: `fleet.json` (the two agents, their tools, workflow steps and tests at a glance), `agents/a1.json` to `a3.json`, `tools.json` and `tests.json`, beside the folder's hand-written `CLAUDE.md`. The generated files are never hand-edited: `deno task sync-elevenlabs` rewrites it, and `mirror.test.ts` fails CI when it drifts, so a change to an agent shows in the PR as a diff of this folder.
 
 ## The sync function
 
@@ -42,7 +42,7 @@ A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc 
 
 ## Inspect
 
-`inspect` reads every agent back from ElevenLabs and compares it with the repo. Each agent gets eight checks, and `in_sync` is true only when all pass for all three:
+`inspect` reads every agent back from ElevenLabs and compares it with the repo. Each agent gets eight checks, and `in_sync` is true only when all pass for both:
 
 - **prompt_hash**: the live prompt and first message hash to the repo's (the stored hash is shown beside both).
 - **tools**: the attached tools are exactly the agent's own.

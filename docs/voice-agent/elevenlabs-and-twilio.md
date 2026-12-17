@@ -4,7 +4,7 @@ ElevenLabs runs the agents (voice, speech recognition, the model, the workflows)
 
 ## The number
 
-**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). a1 (Outbound to Place) and a2 (Outbound to Guest) dial from it and a3 (Inbound from Place) answers it, so a place Mesita called can call back and be recognised by its number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
+**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). a1 (Outbound to Place) dials from it and a3 (Inbound from Place) answers it, so a place Mesita called can call back and be recognised by its number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
 
 A second line, +1 628 296 8794 (`ELEVENLABS_CONSUMER_FROM_NUMBER`, `legacyGuestLine`), is inbound only: nothing dials from it, and it stays bound to a3 so whoever saved it is answered. A Mexican number is Pato's to buy.
 
@@ -14,7 +14,7 @@ Both lines are imported into ElevenLabs, and their Twilio voice and messaging we
 
 The engine `internal-reservation-call-place` resolves the ElevenLabs `phone_number_id` of the imported line and posts to ElevenLabs' `/v1/convai/twilio/outbound-call` with the agent id, the number to dial and the call's dynamic variables. When an admin changed **Longest call**, the request also carries that limit, the only thing a call overrides about its agent. It returns quickly with a conversation id and never watches the call ([How a call ends](how-a-call-ends.md)). The number dialled is cleaned to "+" and digits (`dialable`). A place is called on its Reservations phone, or its Google number when the owner set none.
 
-Every ElevenLabs request carries `xi-api-key: ELEVENLABS_KEY` (the older name `ELEVEN_KEY` is accepted). The key lives only in Edge Function secrets; nothing outside them ever holds it. With no key there is nothing to dial with: a booking ends at once and a2 rings no one ([A reservation's calls](reservation-calls.md)).
+Every ElevenLabs request carries `xi-api-key: ELEVENLABS_KEY` (the older name `ELEVEN_KEY` is accepted). The key lives only in Edge Function secrets; nothing outside them ever holds it. With no key there is nothing to dial with: a booking ends at once ([A reservation's calls](reservation-calls.md)).
 
 ## The tools
 
@@ -23,7 +23,6 @@ Each tool an agent calls is an HTTPS webhook to one Edge Function (`tools.ts`):
 | Tool | Agent | Edge Function |
 | --- | --- | --- |
 | `a1_report_outcome` | a1 | `agent-booker-outcome-report` |
-| `a2_confirm_reservation` · `a2_cancel_reservation` | a2 | `agent-confirmer-reservation-confirm` · `agent-confirmer-reservation-cancel` |
 | `inbound_call_take` · `inbound_identify_place` | a3 | `agent-caller-identify` |
 | `a4_find_reservation` · `a4_cancel_reservation` · `a4_change_reservation` | a3 | `agent-place-reservation-find` · `agent-place-reservation-cancel` · `agent-place-reservation-change` |
 

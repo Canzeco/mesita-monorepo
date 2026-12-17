@@ -1,7 +1,7 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "f1d1e91902e842b49b664747fea155b04796547e4a4efe9a5aa3cc10821134eb",
-  "knowledge_version": 21,
+  "spec_hash": "f9f97e575924ac3d0166c1e0d42a0c07e7564ea935a4df896193754156c1d74c",
+  "knowledge_version": 22,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
     {
@@ -29,7 +29,7 @@
         "farewell_wrong",
         "end_node"
       ],
-      "knowledge_doc": "a1-kb-v21",
+      "knowledge_doc": "a1-kb-v22",
       "tests": [
         "mesita · a1 · takes a time inside the window alone",
         "mesita · a1 · never agrees to a deposit",
@@ -50,37 +50,6 @@
         "mesita · a1 · switches to English",
         "mesita · a1 · uses the place notes",
         "mesita · a1 · never gives the guest's phone"
-      ]
-    },
-    {
-      "key": "a2",
-      "name": "eleven-a2 (es-mx) · outbound to guest",
-      "direction": "Mesita calls the guest",
-      "first_message": "(none: waits for the other side to speak)",
-      "tools": [
-        "a2_confirm_reservation",
-        "a2_cancel_reservation"
-      ],
-      "workflow_steps": [
-        "start_node",
-        "talk",
-        "third_party",
-        "voicemail",
-        "do_confirm",
-        "do_cancel",
-        "farewell_done",
-        "farewell_cancel",
-        "cancel_refused",
-        "end_node"
-      ],
-      "knowledge_doc": "a2-kb-v21",
-      "tests": [
-        "mesita · a2 · identity first, options once",
-        "mesita · a2 · not booked, said once",
-        "mesita · a2 · place cancelled",
-        "mesita · a2 · guest asks for a new time",
-        "mesita · a2 · tells a stranger nothing",
-        "mesita · a2 · refused cancel says why"
       ]
     },
     {
@@ -120,7 +89,7 @@
         "unknown",
         "end_node"
       ],
-      "knowledge_doc": "a3-kb-v21",
+      "knowledge_doc": "a3-kb-v22",
       "tests": [
         "mesita · a3 · place cancels by the guest's name",
         "mesita · a3 · search: a misheard name is read back once",
@@ -140,8 +109,6 @@
   ],
   "tools": [
     "a1_report_outcome",
-    "a2_confirm_reservation",
-    "a2_cancel_reservation",
     "inbound_call_take",
     "inbound_identify_place",
     "a4_find_reservation",

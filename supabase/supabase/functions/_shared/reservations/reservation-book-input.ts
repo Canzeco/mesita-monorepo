@@ -3,7 +3,6 @@
 
 import { signInPhone } from "../consumers/sign-in-code.ts";
 import { json } from "../core/http.ts";
-import { guestCalls } from "./guest-calls.ts";
 import { readRequestId } from "./reservation-create.ts";
 import { DEFAULT_TIME_WINDOW, SEATING_VALUES, TIME_WINDOW_VALUES } from "./reservation-shape.ts";
 
@@ -72,12 +71,11 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
   if (rawPhone !== undefined && !noPhone && !callbackPhone) {
     return json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400);
   }
-  // The news comes in the app (MESITA-7158), and only there while Mesita calls
-  // no guest (guest-calls.ts): an older build that still sends "call" is told
-  // in the app too.
-  const told = (choice: unknown) => guestCalls.open && callbackPhone !== null && choice === "call" ? "call" : "app";
-  const guestNotify = told(body.consumer_notify);
-  const confirmNotify = told(body.confirm_notify);
+  // The news comes in the app (MESITA-7158), and only there: Mesita calls no
+  // guest (a2 removed, MESITA-7294). An older build that still sends "call"
+  // is told in the app too.
+  const guestNotify = "app" as const;
+  const confirmNotify = "app" as const;
   const timeWindow = body.time_window_minutes === undefined || body.time_window_minutes === null
     ? DEFAULT_TIME_WINDOW
     : body.time_window_minutes;

@@ -1,10 +1,9 @@
 // internal-reservation-call-place · the leg runners' shared plumbing, split
 // from call-legs.ts (MESITA-7036): the run_id-guarded ticket write, the
-// per-place daily call meter and the two calling lines.
+// per-place daily call meter and the calling line.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
-  consumerFromNumber,
   reservationFromNumber,
   resolvePhoneNumberId,
 } from "../integrations/elevenlabs/elevenlabs.ts";
@@ -102,26 +101,11 @@ export async function releasePlaceCall(
   if (error) console.error(`[reservation-call] place-call counter release failed: ${error.message}`);
 }
 
-// One line per audience: the place leg dials from the business line, the guest
-// leg from the consumer line. The business line is required; the consumer line
-// degrades to the business one rather than dropping a call that may matter.
+// The line every call dials from: Mesita's one number (MESITA-3974).
 export async function resolveLines(
   key: string,
-): Promise<{ ok: true; placeLineId: string; guestLineId: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; placeLineId: string } | { ok: false; error: string }> {
   const phoneRes = await resolvePhoneNumberId(key, reservationFromNumber());
   if (!phoneRes.ok) return { ok: false, error: phoneRes.error };
-  let guestLineId = phoneRes.id;
-  const consumerLine = consumerFromNumber();
-  if (consumerLine !== reservationFromNumber()) {
-    const consumerRes = await resolvePhoneNumberId(key, consumerLine);
-    if (consumerRes.ok) {
-      guestLineId = consumerRes.id;
-    } else {
-      console.error(
-        `[reservation-call] consumer line ${consumerLine} unresolved, ` +
-          `falling back to the business line: ${consumerRes.error}`,
-      );
-    }
-  }
-  return { ok: true, placeLineId: phoneRes.id, guestLineId };
+  return { ok: true, placeLineId: phoneRes.id };
 }

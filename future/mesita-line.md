@@ -42,7 +42,7 @@ What stays on the one number is Outbound to Place (a1), the heart of every reser
 - **The number rows:** `MESITA_LINE_OPEN`, `lib/mesita-line.ts`, Home's `line-row.tsx` in the phone app, and Discover's `LineRow.tsx` and the Consumers page's universal phone on mesita.ai.
 - **The tests:** the "line: …" simulated calls. The doc was `docs/voice-agent/guest-calls-in.md`.
 
-MESITA-7294 removes [calls to guests](guest-calls.md) (a2) the same way.
+[Calls to guests](guest-calls.md) (a2) were removed the same way (MESITA-7294).
 
 ## Why it went
 

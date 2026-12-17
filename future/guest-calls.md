@@ -1,10 +1,10 @@
 # Calls to guests
 
-**State: built, switched off** (Pato, 2026-12-17: "calls to guests is gone, only notifications"). Mesita phones restaurants. It never phones a guest.
+**State: built, then removed** (Pato, 2026-12-17: "calls to guests is gone, only notifications", then "remove it. its zombie now"; switched off in MESITA-7235, removed in MESITA-7294). Mesita phones restaurants. It never phones a guest. The agent and its code are deleted, and git still has them.
 
 ## What it is
 
-A voice agent that calls the guest with news about their table. It is the third of Mesita's phone agents: **Outbound to Guest**, called a2 in the code. The other two stay live: the one that calls restaurants, and the one that answers when a restaurant calls.
+A voice agent that calls the guest with news about their table. It was the third of Mesita's phone agents: **Outbound to Guest**, called a2 in the code. The other two stay live: Outbound to Place (a1), which calls restaurants, and Inbound from Place (a3), which answers when a restaurant calls.
 
 ## What a guest gets today instead
 
@@ -29,16 +29,17 @@ A notification on the phone, a row in Me › Notifications, and the answer on th
 
 **Booking by phone.** Anyone could call Mesita's number and ask for a table, and the answer came back as a call. With no calls to guests, a caller with no account would never hear the answer. So the line now says that tables are asked for in the app, and serves restaurants only ([Mesita Line](mesita-line.md), removed).
 
-## What exists today
+## What was removed
 
-- **The switch:** `guestCalls.open` in `supabase/supabase/functions/_shared/reservations/guest-calls.ts`. It is off, and it is read in three places:
-  - a new booking is stored as "tell me in the app", whatever an old build asks for (`reservation-book-input.ts`);
-  - a place's cancellation sends the notification and arms no call (`place-lane.ts`);
-  - the engine closes any call owed to a guest as skipped, without dialling (`call-launch.ts`).
-- **The code of the calls:** `call-leg-guest.ts` (the news and the reminder), the guest's side of `call-leg-notice.ts` (the cancellation), `reservation-callback.ts` (tries and quiet hours) and `notBookedCall` in `reservation-dead-end.ts`.
-- **The agent** a2 is still on ElevenLabs, with its words in `reservationist/a2.ts` and its simulated calls.
+Removed in MESITA-7294, all in git before that merge:
 
-## Why it waits
+- **The agent** a2 (`reservationist/a2.ts`), its tools `a2_confirm_reservation` and `a2_cancel_reservation`, their Edge Functions `agent-confirmer-reservation-confirm` and `agent-confirmer-reservation-cancel` (`guest-answer.ts`), and its simulated calls.
+- **The switch** `guestCalls.open` (`guest-calls.ts`). A new booking is always stored as "tell me in the app" (`reservation-book-input.ts`), and a place's cancellation arms no call (`place-lane.ts`).
+- **The calls:** `call-leg-guest.ts` (the news and the reminder) and the guest's side of `call-leg-notice.ts` (the cancellation). The engine closes any guest call a ticket still owes as skipped, without dialling (`call-launch.ts`).
+
+Still in the code, and never rung: the scheduling of a guest's call (`reservation-callback.ts`, `notBookedCall` in `reservation-dead-end.ts`, the reminder clock) and the columns that hold it.
+
+## Why it went
 
 - A notification is instant, free and quiet. A call costs money, interrupts, and is often not answered from an unknown number.
 - The app already shows everything the call said.
@@ -53,7 +54,7 @@ When real guests miss a cancellation because they did not see the notification, 
 ## Steps to bring it back
 
 1. Decide which calls return: all, or only the place's cancellation.
-2. Set `guestCalls.open` to true. If only some return, split the switch first.
+2. Bring back a2 and the calls from git, behind a switch.
 3. Update the tests that say no guest is ever called: `call-launch.test.ts`, `reservation-cancel.test.ts` and `reservation-cap.test.ts`.
 4. Run a2's simulated calls, then call a real phone with a test booking ([Simulated calls](../docs/voice-agent/simulated-calls.md)).
 5. Move these facts back to `docs/voice-agent/` and delete this file.
@@ -65,4 +66,4 @@ When real guests miss a cancellation because they did not see the notification, 
 
 ## Where the detail lives
 
-[A reservation's calls](../docs/voice-agent/reservation-calls.md) · [Three agents](../docs/voice-agent/three-agents.md) · [Notifications](../docs/notifications/README.md) · [Mesita Line](mesita-line.md).
+[A reservation's calls](../docs/voice-agent/reservation-calls.md) · [The agents](../docs/voice-agent/the-agents.md) · [Notifications](../docs/notifications/README.md) · [Mesita Line](mesita-line.md).

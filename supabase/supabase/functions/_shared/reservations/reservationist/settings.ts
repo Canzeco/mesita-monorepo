@@ -76,7 +76,7 @@ export const TURN = {
 };
 
 /**
- * Calls Mesita PLACES (a1, a2) open with no first message: the agent waits
+ * Calls Mesita places (a1) open with no first message: the agent waits
  * for the other side to speak ("¿Bueno?"), at most this many seconds, and
  * only then greets (MESITA-3961, Pato: "the agent starts speaking like
  * immediatly after the call starts, give him some seconds").

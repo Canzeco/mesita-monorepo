@@ -19,7 +19,7 @@ const EL_TIMEOUT_MS = 30_000;
 // is the only agents in the workspace.
 const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";
 
-// ONE NUMBER (MESITA-3974). a1 (places) and a2 (guests) both dial out from
+// ONE NUMBER (MESITA-3974). a1 (places) dials out from
 // +16282960710, and a3 answers it: a place calling from its saved phone. a1
 // says it out loud to the place (reservationist/settings.ts
 // MESITA_LINE_SPOKEN, MESITA-7159). The old guest-facing line
@@ -82,16 +82,11 @@ export function reservationAgentId(): string {
   return Deno.env.get("ELEVENLABS_AGENT_ID")?.trim() || DEFAULT_AGENT_ID;
 }
 
-/** Mesita's one reservations number (MESITA-3974): a1 dials places and a2
- *  dials guests from it, and the inbound agent (a3) answers it, so whoever
- *  Mesita called can call back and be recognised by their number. */
+/** Mesita's one reservations number (MESITA-3974): a1 dials places from it
+ *  and the inbound agent (a3) answers it, so a place Mesita called can call
+ *  back and be recognised by its number. */
 export function reservationFromNumber(): string {
   return Deno.env.get("ELEVENLABS_FROM_NUMBER")?.trim() || MESITA_LINE;
-}
-
-/** The number Mesita dials guests from: the same one number (MESITA-3974). */
-export function consumerFromNumber(): string {
-  return reservationFromNumber();
 }
 
 /** The old guest-facing line, if it was ever set. Nothing dials from it; it

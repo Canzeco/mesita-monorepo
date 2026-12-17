@@ -23,10 +23,11 @@ import { endAtDeadEnd } from "./reservation-dead-end.ts";
 import { dialNumber, testTarget } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
-import { deferToCallableHour } from "./reservation-callback.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { type Intent, LAUNCH, type PlaceRow, type TicketRow } from "./call-launch-intents.ts";
-import { guestCalls, NO_GUEST_CALLS } from "./guest-calls.ts";
+import { type Intent, LAUNCH, type PlaceIntent, type PlaceRow, type TicketRow } from "./call-launch-intents.ts";
+
+/** Why a guest's leg was closed without a ring, for the ticket's log. */
+export const NO_GUEST_CALLS = "Mesita does not call guests; told in the app";
 import { cancelNoticeInstead, noticeGate, wrongLineStop } from "./call-launch-gates.ts";
 
 type ConsumerName = GuestNameParts & { phone?: string | null };
@@ -53,7 +54,6 @@ export async function launchReservationCall(
   if (!r) return json({ ok: false, error: "reservation not found" }, 404);
   const placeId = rowPlaceId(r);
   if (!placeId) return json({ ok: false, error: "reservation has no place" }, 400);
-  const guestNotify: "call" | "app" = r.consumer_notify === "app" ? "app" : "call";
   // Per-intent gates — each errand has its own idea of a live ticket.
   if (intent === "book") {
     if (r.state !== "pending") {
@@ -126,16 +126,17 @@ export async function launchReservationCall(
     }
   }
 
-  // Mesita phones no guest (guest-calls.ts). An errand that would ring one is
-  // closed as skipped: the app already told them, and the sweep stops waking it.
-  if (!guestCalls.open) {
-    const closed: { patch: ReservationPatch; guards: FlatGuard[] } | null = intent === "callback_retry"
-      ? { patch: { callback_state: "skipped", callback_next_attempt_at: null }, guards: [{ field: "callback_state", op: "eq", v: "scheduled" }] }
-      : intent === "reminder"
-      ? { patch: { reminder_state: "skipped", reminder_at: null }, guards: [{ field: "reminder_state", op: "eq", v: "scheduled" }] }
-      : intent === "cancel_notice" && r.notice_kind === "guest_cancel"
-      ? { patch: { notice_state: "skipped", notice_next_at: null }, guards: [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }] }
-      : null;
+  // Mesita phones no guest (MESITA-7235; a2 removed, MESITA-7294). An errand
+  // that would ring one is closed as skipped: the app already told them, and
+  // the sweep stops waking it.
+  const closed: { patch: ReservationPatch; guards: FlatGuard[] } | null = intent === "callback_retry"
+    ? { patch: { callback_state: "skipped", callback_next_attempt_at: null }, guards: [{ field: "callback_state", op: "eq", v: "scheduled" }] }
+    : intent === "reminder"
+    ? { patch: { reminder_state: "skipped", reminder_at: null }, guards: [{ field: "reminder_state", op: "eq", v: "scheduled" }] }
+    : intent === "cancel_notice" && r.notice_kind === "guest_cancel"
+    ? { patch: { notice_state: "skipped", notice_next_at: null }, guards: [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }] }
+    : null;
+  if (closed || intent === "callback_retry" || intent === "reminder") {
     if (closed) {
       const done = await writeReservation(admin, {
         mode: "update",
@@ -144,9 +145,10 @@ export async function launchReservationCall(
         guards: closed.guards,
       });
       if (!done.ok && done.code !== "PGRST116") return json({ ok: false, error: done.error }, 500);
-      return json({ ok: true, skipped: NO_GUEST_CALLS });
     }
+    return json({ ok: true, skipped: NO_GUEST_CALLS });
   }
+  const placeIntent: PlaceIntent = intent;
 
   // A booking with no calling key ends here (MESITA-4144): a 503 would
   // leave the ticket pending until four hours after the table.
@@ -202,10 +204,6 @@ export async function launchReservationCall(
   }
   const settings = agentsRow as { agents_config?: unknown } | null;
 
-  if (intent === "reminder" && !cfg.reminder.enabled) {
-    return json({ ok: true, skipped: "reminder knob off" });
-  }
-
   const { data: placeRow, error: placeErr } = await readPlaces(admin, `name, photos, phone, reservation_target, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .eq("id", placeId)
     .maybeSingle();
@@ -222,22 +220,13 @@ export async function launchReservationCall(
   // cron within a minute of each parked clock coming due.
   if (cfg.limits.killSwitch) {
     const inHalfHour = new Date(Date.now() + 30 * 60_000).toISOString();
-    const parkPatch: ReservationPatch = intent === "book"
+    const parkPatch: ReservationPatch = placeIntent === "book"
       ? { attempts_state: "scheduled", next_attempt_at: inHalfHour }
-      : intent === "callback_retry"
-      ? { callback_state: "scheduled", callback_next_attempt_at: inHalfHour }
-      : intent === "reminder"
-      // A parked reminder still keeps the guest's quiet hours (MESITA-6188).
-      ? { reminder_state: "scheduled", reminder_at: deferToCallableHour(new Date(inHalfHour), placeZone(place)).at.toISOString() }
       : { notice_state: "scheduled", notice_next_at: inHalfHour };
     // Only a leg still WAITING is parked: a finished or in-flight one would
     // be brought back to life by the write (MESITA-6188).
-    const waiting: FlatGuard[] = intent === "book"
+    const waiting: FlatGuard[] = placeIntent === "book"
       ? [{ field: "state", op: "eq", v: "pending" }, { field: "attempts_state", op: "in", v: ["idle", "scheduled"] }]
-      : intent === "callback_retry"
-      ? [{ field: "callback_state", op: "eq", v: "scheduled" }]
-      : intent === "reminder"
-      ? [{ field: "reminder_state", op: "eq", v: "scheduled" }]
       : [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }];
     const parked = await writeReservation(admin, {
       mode: "update",
@@ -251,13 +240,12 @@ export async function launchReservationCall(
     return json({ ok: true, skipped: "kill switch on — parked 30 min" });
   }
 
-  // Fleet routing: calls to the place ride a1, calls to the guest a2 — ids
-  // written by sync-reservationist mode "fleet"; the fallback is a1's id.
+  // Fleet routing: every call rides a1, whose id sync-reservationist mode
+  // "fleet" writes; the fallback is the original agent's id.
   const fleet = ((settings?.agents_config as Record<string, unknown> | null)?.agents ?? null) as
     | Record<string, { id?: string } | undefined>
     | null;
   const bookerAgentId = fleet?.a1?.id?.trim() || reservationAgentId();
-  const confirmerAgentId = fleet?.a2?.id?.trim() || reservationAgentId();
 
   const consumer = (r.consumer ?? null) as ConsumerName | null;
   const consumerNumber = (r.consumer_phone ?? consumer?.phone ?? "").trim();
@@ -277,12 +265,11 @@ export async function launchReservationCall(
     testVia: test.via,
     place,
   });
-  const dialsPlace = intent === "book" ||
-    (intent === "cancel_notice" && r.notice_kind !== "guest_cancel" && r.notice_kind !== null);
+  const dialsPlace = placeIntent === "book" || r.notice_kind !== null;
   if (!businessNumber && dialsPlace) {
     // Only a place-dialing errand dies on a missing place number — and a
     // cancel notice must never corrupt attempts_state (it's 'cancelled').
-    if (intent === "book") {
+    if (placeIntent === "book") {
       // A dead end: end the ticket and tell the guest (MESITA-3619). Only a
       // ticket still pending and unclaimed ends here.
       await endAtDeadEnd(
@@ -325,7 +312,7 @@ export async function launchReservationCall(
     }
     return json({ ok: false, error: `no number to dial (${via})` }, 422);
   }
-  if (intent === "cancel_notice") {
+  if (placeIntent === "cancel_notice") {
     const stop = wrongLineStop(r, businessNumber);
     if (stop) {
       const flagged = await writeReservation(admin, {
@@ -371,7 +358,7 @@ export async function launchReservationCall(
     seatingEs: seatingEs(r.seating),
   };
 
-  return LAUNCH[intent]({
+  return LAUNCH[placeIntent]({
     admin,
     reservationId,
     r,
@@ -385,8 +372,6 @@ export async function launchReservationCall(
     via,
     consumerNumber,
     bookerAgentId,
-    confirmerAgentId,
-    guestNotify,
     runId,
     modificationOfIso,
     legVars,

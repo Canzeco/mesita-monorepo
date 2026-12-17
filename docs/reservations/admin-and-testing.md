@@ -38,7 +38,7 @@ Every booking made while test mode is on is stored `is_test = true`: it stays ou
 Supabase alone, plus the ElevenLabs post-call webhook: the same shape as the Enricher (claim the work, do it outside, one door back in), but the calls do not run on Render. The pieces:
 
 - `consumer-reservation-*` and `consumer-reservations-list`: the guest's doors.
-- `internal-reservation-call-place`: the call engine that places a1, a2 and notice calls.
+- `internal-reservation-call-place`: the call engine that places a1's booking and notice calls.
 - `cron-reservations-retry`: the minute cron that wakes parked calls and heals stuck ones ([Always moves](always-moves.md)).
 - `webhook-elevenlabs-post-call`: applies a finished call's result and writes [place notes](place-notes.md).
 - `agent-*` functions: the tools the voice agents call during a conversation.

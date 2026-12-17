@@ -1,5 +1,5 @@
-// The eight webhook tools the three agents call, on seven Edge Functions
-// (agent-booker-*, agent-confirmer-*, agent-caller-identify for two tools,
+// The six webhook tools the two agents call, on five Edge Functions
+// (agent-booker-outcome-report, agent-caller-identify for two tools,
 // agent-place-*). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
@@ -11,8 +11,6 @@
 
 export const TOOL_NAMES = [
   "a1_report_outcome",
-  "a2_confirm_reservation",
-  "a2_cancel_reservation",
   "inbound_call_take",
   "inbound_identify_place",
   "a4_find_reservation",
@@ -32,6 +30,9 @@ export const RETIRED_TOOLS: readonly string[] = [
   "line_find_place",
   "line_book_table",
   "line_guest_cancel",
+  // Outbound to Guest (a2), removed (MESITA-7294).
+  "a2_confirm_reservation",
+  "a2_cancel_reservation",
 ];
 
 /** Resolves a tool name to its live workspace id (throws when missing). */
@@ -55,7 +56,6 @@ const REFERENCE_CODE_FROM_RESULTS: Prop = {
   description:
     "El código de 8 dígitos de esa reservación, tomado de las reservaciones que regresó la verificación o la búsqueda. No se lo pidas a quien llama.",
 };
-const REASON: Prop = { type: "string", description: "Motivo breve, en sus palabras." };
 
 type ToolSpec = { name: ToolName; description: string; ef: string; schema: Record<string, unknown> };
 
@@ -103,29 +103,6 @@ const SPECS: ToolSpec[] = [
         description:
           "Solo con confirmed: condiciones que aceptaste, cortas («la mesa es por 2 horas», «tolerancia de 15 minutos»). Vacío si no hubo.",
       },
-    }),
-  },
-  {
-    name: "a2_confirm_reservation",
-    ef: "agent-confirmer-reservation-confirm",
-    description:
-      "Registra la respuesta del comensal. Sin cambios: acepta tal cual. Con new_date y/o new_time: eligió una opción del restaurante o propuso otra fecha u hora. Si regresa confirmed_on_the_spot=true la mesa ya quedó confirmada; si regresa parked=true, Mesita le confirma por la app.",
-    schema: body("Confirmación o cambio pedido por el comensal.", ["reference_code"], {
-      reference_code: REFERENCE_CODE_BOUND,
-      run_id: RUN_ID,
-      new_date: { type: "string", description: "Solo si cambia la fecha: AAAA-MM-DD." },
-      new_time: { type: "string", description: "Solo si cambia la hora: HH:mm de 24 horas." },
-      note: { type: "string", description: "Nota breve opcional." },
-    }),
-  },
-  {
-    name: "a2_cancel_reservation",
-    ef: "agent-confirmer-reservation-cancel",
-    description: "Cancela la reservación porque el comensal ya no la quiere. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
-    schema: body("Cancelación pedida por el comensal.", ["reference_code"], {
-      reference_code: REFERENCE_CODE_BOUND,
-      run_id: RUN_ID,
-      reason: REASON,
     }),
   },
   // a3's very first step (MESITA-6305): one slot of the caller's daily cap.
