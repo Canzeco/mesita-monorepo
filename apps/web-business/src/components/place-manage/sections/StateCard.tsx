@@ -147,7 +147,7 @@ export function StateCard({ place }: { place: AdminPlace }) {
     premier === "unknown"
       ? "Couldn't read the Premier tier."
       : premier
-        ? `Premier ${premierTierChip(premierTier)}: guests pay for its visibility and see it marked Premier. Payers are on the Premier view.`
+        ? `Premier ${premierTierChip(premierTier)}: guests pay for its visibility and see its Premier tag. Payers are on the Premier view.`
         : "Not Premier. Guests make a place Premier from its ⋯ menu.";
 
   return (

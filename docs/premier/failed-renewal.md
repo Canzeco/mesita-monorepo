@@ -4,7 +4,7 @@ When the yearly charge of a [Premier subscription](subscriptions.md) fails, the 
 
 ## The tier
 
-- **Stripe retries on its own schedule.** A failed renewal invoice turns the subscription `past_due` at Stripe; `invoice.payment_failed` and `customer.subscription.updated` land the row `past_due`. `place_premier_recompute` counts `past_due`, so the place keeps its tier, and the "Promoted" label, through every retry.
+- **Stripe retries on its own schedule.** A failed renewal invoice turns the subscription `past_due` at Stripe; `invoice.payment_failed` and `customer.subscription.updated` land the row `past_due`. `place_premier_recompute` counts `past_due`, so the place keeps its tier, and the "Premier" label, through every retry.
 - **A paid retry** (`invoice.paid`) turns the row `active` again; the period moves on.
 - **After the last retry Stripe cancels the subscription.** Stripe dunning is set to "cancel the subscription" after the last retry (a dashboard setting: set it in the test dashboard for the harness; the live account needs the same setting before the flag goes on). `customer.subscription.deleted` lands the row `canceled`, and the place's level drops to Standard in the same transaction (`premier_subscription_sync` calls `place_premier_recompute`; the webhook never writes `premier_tier`). If dunning were left on "mark unpaid", Stripe's `unpaid` maps to `past_due` and the tier would hold: the setting matters.
 

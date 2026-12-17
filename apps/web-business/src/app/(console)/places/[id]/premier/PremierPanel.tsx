@@ -12,7 +12,7 @@
 // any, the Upgrade days, running and queued: a
 // table from `sm`, one stacked row each below it, so nothing scrolls
 // sideways at 375 px.
-// Premier shows a place higher; guests see it marked Promoted, never a
+// Premier shows a place higher; guests see it with a Premier tag, never a
 // multiplier (MESITA-6389).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the

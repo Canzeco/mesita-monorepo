@@ -8,7 +8,7 @@
   "payouts": "Dinero que Stripe envía a tu banco.",
   "customers": "Clientes que guardaron, visitaron o compraron aquí.",
   "profile": "Lo que los clientes leen sobre tu lugar.",
-  "premier": "Premier: aparece más arriba en Home y Search, marcado como Promocionado.",
+  "premier": "Muestra tu lugar más arriba en Home y Search, con la etiqueta Premier.",
   "onboard": "Tres pasos antes de que los clientes puedan prepagar aquí: Stripe, tu Credit Account y tu primera línea de crédito.",
   "payments": "Tu cuenta de Stripe, tu Cuenta de Créditos y lo que vendes.",
   "general": "Reservas, visibilidad, notificaciones y tu equipo.",

@@ -55,7 +55,7 @@ type AreaPoolDiagnostics = AreaDiagnostics & {
 
 /** `ad: true` when a Premier place (tier 1, or 2 for old Max days) sits in
  *  an ad slot (the Inorganic lane, MESITA-4454): the only places that wear
- *  the blue seal (every Premier place reads "Promoted", MESITA-6389). A place with no plan can fill an ad slot
+ *  the blue seal (every Premier place reads "Premier", MESITA-6389). A place with no plan can fill an ad slot
  *  too (MESITA-5150) and shows as a plain card. */
 export type AreaPoolPlace = Record<string, unknown> & {
   id: string;

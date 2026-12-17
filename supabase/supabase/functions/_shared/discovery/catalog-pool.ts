@@ -38,7 +38,7 @@ type CatalogLaneStats = {
   /** Places in the Organic lane. */
   organic: number;
   /** Premier places past the gates (MESITA-5150: the Inorganic lane ranks
-   *  every place; these are the ones that read "Promoted"). */
+   *  every place; these are the ones that read "Premier"). */
   premier: number;
   /** Places in the Inorganic lane: every gated place (MESITA-5150). */
   inorganicTotal: number;
@@ -88,7 +88,7 @@ const homeFeed = (mode: RankMode) => {
  *  call per organic lane, each ranking Premier too (every place,
  *  MESITA-5150); Premier's order is the same in every answer, so the first
  *  one's is woven. `premier` is the Premier ids, the ones that read
- *  "Promoted". An organic lane gives its batch split by the feed's organic lane
+ *  "Premier". An organic lane gives its batch split by the feed's organic lane
  *  count (`splitBatch`; every Home feed has one, MESITA-5181).
  *  `answer` is the first SQL answer. */
 async function weaveCatalog(

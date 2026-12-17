@@ -9,7 +9,7 @@ import type { PlaceDetail } from "../../place-detail";
 import { formatPlacePriceChip } from "../../lib/place-price";
 import { formatDistanceKm } from "../../lib/format";
 import { toAmPm } from "../../lib/place-time";
-import { isPremierPlace, PROMOTED_LABEL } from "../../premier";
+import { isPremierPlace, PREMIER_TAG } from "../../premier";
 import { PremierRosette } from "../PremierBadge";
 
 import { profileChannelStats } from "./channel-stats";
@@ -134,7 +134,7 @@ export function ProfileSummary({
         data-profile-facts
       >
         {/* PREMIER LEADS THE CATEGORY (Pato, 2026-11-26, MESITA-5019):
-            the first tag before the category. The word is Promoted (MESITA-6389, was Premier), with
+            the first tag before the category. The word is Premier (MESITA-7229, was Promoted), with
             the red seal and no level (MESITA-3420). */}
         {isPremierPlace(place) ? (
           // YELLOW (Pato, 2026-11-27, MESITA-5095: "make it yellow"): the
@@ -142,7 +142,7 @@ export function ProfileSummary({
           // matches Home and Search.
           <ProfileFact data-profile-premier className="border-[#141414] bg-[#E9C46A] text-neutral-950">
             <PremierRosette decorative className="h-4 w-4" fill="#141414" check="#fff" />
-            {PROMOTED_LABEL}
+            {PREMIER_TAG}
           </ProfileFact>
         ) : null}
         {place.category && (

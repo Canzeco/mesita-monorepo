@@ -110,13 +110,13 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         )}
         {showScores ? <ScoreLabel area={place.area ?? null} ad={ad} lane={place.lane ?? undefined} rank={rank} /> : null}
         {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2; it
-            says "Promoted" (MESITA-6389, was "Premier")
+            says "Premier" (MESITA-7229, was "Promoted")
             (MESITA-5090, MESITA-5117). */}
         {place.isPremier ? (
           <View style={map ? styles.premierMap : styles.premierRow} pointerEvents="none">
             <View style={[styles.premier, map && styles.premierMapPill]}>
               <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
-              <Text style={styles.premierWord}>{i18n.t("place.promoted")}</Text>
+              <Text style={styles.premierWord}>{i18n.t("place.premierTag")}</Text>
             </View>
             {map ? null : <View style={styles.flex} />}
           </View>

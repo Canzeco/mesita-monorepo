@@ -59,7 +59,7 @@ A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; 
 
 These are charged on Mesita's own Stripe account, in US dollars, to a restaurant or to whoever adds it ([Pricing](README.md)):
 
-- **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Promoted" label.
+- **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Premier" label.
 - **Add a place**, US$20, once: listing a restaurant Mesita does not list yet.
 
 ### Flow 5: referral commissions

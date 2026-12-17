@@ -106,7 +106,7 @@ export default function TermsPage() {
         </p>
         <p>
           You can also buy a place Premier, which makes it more visible and is
-          always marked &quot;Promoted&quot;, which means it is a paid placement.
+          always marked &quot;Premier&quot;, which means it is a paid placement.
           Plans renew until you stop them.
         </p>
       </LegalSection>
