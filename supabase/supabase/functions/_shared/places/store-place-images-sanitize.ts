@@ -87,14 +87,6 @@ export function isHttpUrl(v: string): boolean {
   }
 }
 
-export function extFor(contentType: string): string {
-  if (contentType.includes("png")) return "png";
-  if (contentType.includes("webp")) return "webp";
-  if (contentType.includes("avif")) return "avif";
-  if (contentType.includes("gif")) return "gif";
-  return "jpg";
-}
-
 export function imageIdFromPath(path: string): string | null {
   const filename = path.split("/").pop() ?? "";
   const candidate = filename.includes(".")

@@ -243,10 +243,3 @@ export function isRankMode(v: unknown): v is RankMode {
   return typeof v === "string" && (RANK_MODES as readonly string[]).includes(v);
 }
 
-/** A Home chip's key → its mode (DX-c): `near` → nearby, anything else
- *  (`all`, a family key) → popular, what a family alone asks since
- *  MESITA-5181. Stored chip keys are never renamed. */
-export function rankModeForChip(key: string): RankMode {
-  if (key === "near") return "nearby";
-  return "popular";
-}
