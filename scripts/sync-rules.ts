@@ -296,6 +296,7 @@ export const FUTURE = [
   "bids",
   "business-api-and-pos",
   "business-phone-app",
+  "credit-requests",
   "email-migration",
   "events",
   "loyalty-cards",

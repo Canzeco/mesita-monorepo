@@ -6,7 +6,8 @@ Capacity is how much more credit a place may sell right now: its limit minus its
 
 - `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Commerce account, approved, accepted by the owner, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved line the owner has not accepted adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place's open account owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
-- Available = limit − outstanding.
+- Available = limit − outstanding. The owner reads it first on Business › Commerce, as the credit bar ([Commerce](../business-app/payments.md#the-credit-bar)); the guest reads it in one small line where they buy.
+- There is no limit on how much credit one guest holds at a place. A guest never owes: they pay first. What bounds one guest is the number of purchases a day ([Vouchers](../vouchers/README.md)) and the place's own room.
 
 The buy door, the offer read (`readCreditRoom`), and the Business Credit page all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
 

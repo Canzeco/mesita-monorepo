@@ -1,5 +1,7 @@
 # Accept a credit line
 
+> **Switched off** (MESITA-7239, the flag `credit_requests`). The Credit Account brings a place's credit ([Sign the Credit Account](sign-the-credit-account.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../../future/credit-requests.md)).
+
 After Mesita approves a request ([Staff decide a request](staff-decision.md)), the owner accepts the amount with one recorded click on Business › Commerce, on the web or the phone. Only then are the rate, the local amount and the terms fixed and the line live. The Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); accepting a line is not a second signature but a recorded acceptance of its amount under it. Whether that click is legally enough is the lawyer's question; the click ships meanwhile.
 
 ## What the owner sees
@@ -28,4 +30,4 @@ From that moment the line is in `place_credit_lines_live`, so it counts in the l
 
 ## Lines that need no click
 
-A line inserted already approved, a grant or a carried-over line, is accepted when it is written. Lines approved before acceptance existed kept their stored numbers and count as accepted at their approval.
+The line that comes with the Credit Account is accepted by the signature itself. A line inserted already approved, a grant or a carried-over line, is accepted when it is written. Lines approved before acceptance existed kept their stored numbers and count as accepted at their approval.

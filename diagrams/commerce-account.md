@@ -6,7 +6,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 
 | State | What it means | Stored in `commerce_accounts.status` |
 | --- | --- | --- |
-| Setting up | Stripe, the signature, the guarantor once the text asks for one, or the first credit line is missing | `open` |
+| Setting up | Stripe, the signature, the guarantor once the text asks for one, or the credit line is missing | `open` |
 | Active | It sells | `open` |
 | Paused | It sold before and cannot now: a Stripe problem, a new owner, a guarantor who has not signed yet, or Mesita stopped its sales | `open` |
 | Payment due | Terminated; the restaurant owes what its guests held | `payment_due` |
@@ -14,6 +14,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 | Clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |
 | Settled | Terminated; it owes nothing | `settled` |
 
+- **The signature brings the credit:** one line of US$10,000 for this place, live at once, with no approval. The only text signed today asks for no guarantor.
 - **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, paying the debt, and collection, all behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
 - **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
 - **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.

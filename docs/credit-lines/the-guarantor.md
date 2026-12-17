@@ -10,11 +10,10 @@ The requirement travels with the text. Each row of `credit_account_terms` has `r
 
 While the guarantor has not signed, the database refuses, whoever asks:
 
+- the US$10,000 line the owner's signature brings: the signature is saved and the line waits; once the guarantor has signed, the owner presses **Open account** again and it opens;
 - approving a request or granting a line (Admin), and accepting an approved one (the owner): `needs_guarantor`, 409;
 - any line going live (trigger `place_credit_lines_need_guarantor`);
 - selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-credit-account.md#a-new-owner)). Credit guests already hold works.
-
-A request can be sent before the guarantor signs, so both can go on at once.
 
 ## The owner's side
 
@@ -61,7 +60,7 @@ If a guarantor closes their Mesita account, the signature stays, like the owner'
 
 One reviewed migration inserts the approved text in `credit_account_terms` with `requires_guarantor` true. Nothing else changes. From then on:
 
-- a place signed at the older text keeps selling on its live lines, and a new request asks its owner to sign the new text;
+- a place signed at the older text keeps selling on its live lines;
 - once its owner signs the new text, the guarantor is required, and **its sales pause until they sign**. Tell owners first.
 
 ## Paying the debt
