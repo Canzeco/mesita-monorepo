@@ -112,8 +112,8 @@ export function placeCanonicalRef(
 
 type Query = Record<string, string | string[] | undefined>;
 
-/** The place an /place/<id> address names, or a redirect Home: `/` for an id
- *  that is no place address, `/?gone=<id>` for a place that is gone. With
+/** The place an /place/<id> address names, or a redirect to Discover: `/discover` for an id
+ *  that is no place address, `/discover?gone=<id>` for a place that is gone. With
  *  `canonical`, an address that is not the place's slug (its uuid, another
  *  spelling) answers a permanent redirect to `/place/<slug>`, its query kept
  *  so a share link's `?s=` is still counted there (MESITA-5060). */
@@ -122,9 +122,9 @@ export async function loadPlaceOrLeave(
   opts: { canonical?: { query: Query } } = {},
 ): Promise<PlaceDetail> {
   const id = safeDecode(rawId).trim();
-  if (!toCanonicalPlaceHrefOrNull(id)) redirect("/");
+  if (!toCanonicalPlaceHrefOrNull(id)) redirect("/discover");
   const record = await readPlaceRecordOnce(rawId);
-  if (!record) redirect(`/?${new URLSearchParams({ gone: id }).toString()}`);
+  if (!record) redirect(`/discover?${new URLSearchParams({ gone: id }).toString()}`);
   if (opts.canonical) {
     const slug = placeSlug(record.row);
     if (slug && slug !== id) {

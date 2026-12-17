@@ -39,7 +39,7 @@ export function GuarantorLinkView({ link, appLink }: { link: GuarantorLink; appL
       </div>
       {signed ? null : (
         <>
-          <Link href="/app" className="bg-foreground text-background flex h-12 w-full items-center justify-center rounded-xl px-5 text-base font-semibold">
+          <Link href="/consumer-app" className="bg-foreground text-background flex h-12 w-full items-center justify-center rounded-xl px-5 text-base font-semibold">
             {t("guest.guarantor.get")}
           </Link>
           <p className="text-muted-foreground text-center text-sm">

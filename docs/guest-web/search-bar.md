@@ -16,4 +16,4 @@ While Google looks the panel says "Searching…"; nothing found reads "No places
 
 The call goes past the anonymous gate (`invokeAddEF` in `lib/api/_invoke.ts`, the door Add a place already uses): the gate still answers the phone's signed-out Search with an empty list. Every call takes a slot of the server's per-caller limit `google_suggests_per_caller_hour` (Admin › Limits); over it the panel reads the failure line.
 
-The address carries the words: `/?q=<words>` opens with them in the field, filtered and focused with the caret at the end. As the field changes, `q` follows it in place (`history.replaceState`, so Back still leaves the page); a cleared field drops it.
+The address carries the words: `/discover?q=<words>` (or `/?q=`, which sends there) opens with them in the field, filtered and focused with the caret at the end. As the field changes, `q` follows it in place (`history.replaceState`, so Back still leaves the page); a cleared field drops it.

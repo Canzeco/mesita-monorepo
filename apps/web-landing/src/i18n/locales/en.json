@@ -13,7 +13,7 @@
       "referrals": "Referrals",
       "create": "Add",
       "consumer": "Consumer",
-      "consumerApp": "Consumers App",
+      "consumerApp": "Consumer App",
       "businessApp": "Business Portal"
     },
     "getApp": {
@@ -209,6 +209,7 @@
       "forConsumers": "Mesita for Consumers",
       "forBusinesses": "Mesita for Businesses",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
+      "openPortal": "Go to Business Portal",
       "soonLine": "For iPhone and Android.",
       "listing": {
         "consumerFor": "For iPhone and Android.",

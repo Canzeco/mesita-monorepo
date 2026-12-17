@@ -3,13 +3,11 @@
 // WHY THIS EXISTS: a `string[]` of speakable prose ("afuera a las 10") reads
 // fine to a human and is useless to code — nothing can tell whether the
 // guest's answer is one of the place's OWN offers or a brand-new idea, so
-// both get the same treatment: re-call the place, then call the guest back.
-// A guest who simply accepts 21:30 — a slot the place itself just
-// volunteered — would get TWO calls and the place a second call asking for
-// something it already offered. Four calls for one booking.
+// both would get the same treatment: re-call the place to ask for something
+// it already offered.
 //
 // Structured entries make the distinction decidable, which is what lets
-// agent-confirmer-reservation-confirm confirm on the spot (see matchesOffer).
+// consumer-reservation-confirm confirm on the spot (see matchesOffer).
 //
 // Legacy rows hold plain strings. Everything here accepts both shapes.
 
@@ -87,7 +85,7 @@ export function normalizeAlternatives(raw: unknown): PlaceAlternative[] {
   return out;
 }
 
-/** One speakable line for the a2 leg's `venue_alternatives` variable. */
+/** One speakable line for a call's `venue_alternatives` variable. */
 export function alternativesToSpeech(alts: PlaceAlternative[]): string {
   return alts
     .map((a) => {

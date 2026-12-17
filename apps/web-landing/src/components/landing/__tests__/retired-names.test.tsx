@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
-import Home from "@/app/page";
 import { BusinessPage } from "@/components/guest/business/BusinessPage";
 import { PricingPage } from "@/components/landing/pricing-page";
-import AppPage from "@/app/(guest)/app/page";
+import ConsumerAppPage from "@/app/(guest)/consumer-app/page";
 
 // RETIRED NAMES STAY OFF landing.mesita.ai. The page sells 🦚 Core's eleven products
 // (MESITA-3106), money products included. What Core retired must not come
@@ -33,11 +32,10 @@ function visible(el: ReactElement): string {
 
 describe("landing.mesita.ai names no retired product", () => {
   const pages: [string, ReactElement][] = [
-    ["/", <Home key="home" />],
     // The guest web's pages, rendered without their layout (it answers 404
     // while GUEST_WEB is off, as it is here).
-    ["/business", <BusinessPage key="business" />],
-    ["/app", <AppPage key="app" />],
+    ["/business-portal", <BusinessPage key="business" />],
+    ["/consumer-app", <ConsumerAppPage key="app" />],
     ["/pricing", <PricingPage key="pricing" lang="en" />],
     ["/pricing (es-MX)", <PricingPage key="pricing-es" lang="es-MX" />],
     ["/terms", <TermsPage key="terms" />],

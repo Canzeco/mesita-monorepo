@@ -42,9 +42,8 @@ Deno.test("match: the place's own offer, same day", () => {
   assertEquals(matchesOffer(alts, TICKET_DATE, "21:30", TICKET_DATE), true);
   // Zero-padding only — "9:30" is 09:30, NOT half past nine at night. Guessing
   // that a bare "9:30" meant the 21:30 on offer would confirm a table twelve
-  // hours from the one the guest agreed to, so it must NOT match. Converting
-  // "nueve y media de la noche" into 21:30 is a2's job before it calls the
-  // tool; the prompt demands 24-hour time for exactly this reason.
+  // hours from the one the guest agreed to, so it must NOT match. The app
+  // sends 24-hour time for exactly this reason.
   assertEquals(matchesOffer(alts, TICKET_DATE, "9:30", TICKET_DATE), false);
   assertEquals(normalizeAlternatives([{ time: "9:30" }])[0].time, "09:30");
 });

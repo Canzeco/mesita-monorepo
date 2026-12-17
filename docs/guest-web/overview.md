@@ -6,8 +6,8 @@
 
 `GUEST_WEB` is a server-only env value read in one place, `src/lib/guest-web.ts`. `on` shows the guest web; anything else, unset included, hides it. It is `on` in production. The browser never learns it.
 
-- **On.** `src/proxy.ts` rewrites `/` to the Discover page (`app/(guest)/search/page.tsx`), so `/` draws inside the guest layout and a place can open as a modal over the map. `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`.
-- **Off.** The `(guest)` layout calls `notFound()`, and the proxy answers every guest root (`g`, `r`, `place`, `pay`, `wallet`, `me`, `home`, `search`, `reserve`, `reservation`, `reservations`, `saved`, `sign`, from `GUEST_ROOTS` in `lib/app-return.ts`) with the plain "Open Mesita" page: one line, "This link opens in the Mesita app.", a button to the same path as a `mesita://` link, `no-store` and `no-referrer`. `/` itself is in the proxy's matcher but is no guest root, so with the switch off the proxy answers `/` with a plain-text 404. The older landing in `app/page.tsx` is therefore unreachable in both states ([The Consumers, Referrals and Business pages and the legal pages](app-and-business.md#the-older-landing)).
+- **On.** `src/proxy.ts` sends `/` to Discover at `/discover` (`app/(guest)/discover/page.tsx`) with a 307, and `/search`, `/home` and `/home/*` with a 308, keeping `?q=`.
+- **Off.** The `(guest)` layout calls `notFound()`, and the proxy answers every guest root (`g`, `r`, `place`, `pay`, `wallet`, `me`, `home`, `search`, `reserve`, `reservation`, `reservations`, `saved`, `sign`, from `GUEST_ROOTS` in `lib/app-return.ts`) with the plain "Open Mesita" page: one line, "This link opens in the Mesita app.", a button to the same path as a `mesita://` link, `no-store` and `no-referrer`. `/` itself is in the proxy's matcher but is no guest root, so with the switch off the proxy answers `/` with a plain-text 404; no page is drawn at `/` in either state.
 
 **Switching it.** Vercel binds env values to a deployment, so a changed `GUEST_WEB` needs a new deployment. `vercel redeploy` alone does not make one: the build runs `vercel.json`'s `ignoreCommand`, finds `apps/web-landing` and `packages/place-profile` unchanged since the last deployed commit, and cancels. Two ways work: deploy the same commit with `vercel deploy --prod` from a tarball of it (`git archive`), so the build has no previous commit to compare; or `vercel rollback` to the deployment built before the change, the fastest way back.
 
@@ -15,12 +15,12 @@
 
 | Address | What it is |
 | --- | --- |
-| `/` | Discover: the map, the search field, the places ([Discover](discover.md)); the proxy rewrites `/` to `app/(guest)/search`, and `/search` and `/home/*` 308 to `/` |
+| `/discover` | Discover: the map, the search field, the places ([Discover](discover.md)); `/` is a 307 to it, `/search` and `/home/*` 308s |
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
 | `/add` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)); `/create` answers 308 here with its query (MESITA-6890) |
 | `/referrals` | Goes on to `/add` while Referrals is closed. Open: what a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
-| `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
-| `/business` | Mesita Business, the pitch to restaurants; `/about` is a 308 to it |
+| `/consumer-app` | The Consumer App page: the phone app and what it does; the address the QR points at; `/app` and `/consumers` are 308s to it |
+| `/business-portal` | The Business Portal page, the pitch to restaurants; `/business`, `/businesses` and `/about` are 308s to it |
 | `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
 | `/terms`, `/privacy` | The legal pages |
@@ -32,7 +32,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 ## The calls
 
 - **One caller.** `src/lib/supabase/` builds a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` that never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` `invokeEF` sends every call to the `us-west-2` region.
-- **The anonymous gate.** Before each call `invokeEF` asks `@mesita/place-profile/lib/anonymous-gate`, the table the phone reads too, as an anonymous viewer. An **open** call goes out. A **quiet** one is answered on the spot with the gate's stand-in answer (an empty list, for example) or refused, and never leaves the browser. An **action** opens `/app` (`openApp` in `src/lib/anonymous.ts`), never a sign-in card.
+- **The anonymous gate.** Before each call `invokeEF` asks `@mesita/place-profile/lib/anonymous-gate`, the table the phone reads too, as an anonymous viewer. An **open** call goes out. A **quiet** one is answered on the spot with the gate's stand-in answer (an empty list, for example) or refused, and never leaves the browser. An **action** opens `/consumer-app` (`openApp` in `src/lib/anonymous.ts`), never a sign-in card.
 - **What the web calls.** Reads: `consumer-places-list` (Discover's map), `consumer-place-get` (a place), `consumer-catalog-list` (the sitemap), `consumer-activity-list` (a place's Social tab), `consumer-gift-preview-get` (a gift link). Memo: `consumer-memo-ask`, the chat on Discover, which writes only its limits' counters ([Discover](memo.md)). Writes: `consumer-activity-track` with `kind: "viewed"` and `consumer-share-open-track` (the two anonymous counters), and `consumer-premier-ad-record` (a Premier card's view and tap). Add a place's three calls and the place's Upgrade page's two skip the gate ([Add a place](add-a-place.md), [A place](place.md#the-upgrade-page)).
 - **Who may be called.** The web may name only the `consumer-*` functions the gate marks open or quiet, plus the five in `WEB_ANONYMOUS_ADD`. The `GUEST-WEB-ANONYMOUS` test in `ef-caller-acl.test.ts` fails on anything else ([Functions](../functions/README.md)).
 - **Counters only.** A visitor makes no row of their own. The view counter carries a random per-tab id (`sessionStorage` `mesita.anonymousId`); the share counter a random per-browser id (`localStorage` `mesita.visitor`). Neither names a person, and no cookie is set.
@@ -50,4 +50,4 @@ The web speaks the device's language and saves nothing: there is no picker. `src
 - `<html lang>`, the default title and description, and each guest page's `<title>` follow the request (`lib/request-language.ts`, the `guest.title.*` keys); the tab on Discover reads "Discover · Mesita". The root layout reads the request only with the switch on.
 - The share card (`openGraph`) stays English, for crawlers. `/terms` and `/privacy` say `lang="en"` on their own wrapper: they have no translation.
 - The words the phone keeps English stay English here: Reserve, the card's Open and Closed, the place tabs Overview · Reviews · Social · Menu, "per person", the Call and Website rows, gift status words. The place screen's open state and loading line come from `@mesita/place-profile`'s own catalog.
-- `/business` translates its sentences but keeps product, plan and module names English ([The Consumers, Referrals and Business pages and the legal pages](app-and-business.md)).
+- `/business-portal` translates its sentences but keeps product, plan and module names English ([The Consumers, Referrals and Business pages and the legal pages](app-and-business.md)).

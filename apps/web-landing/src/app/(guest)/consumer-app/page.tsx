@@ -4,9 +4,10 @@ import { titledMetadata } from "@/lib/request-language";
 import { LIVE_STORES, storeForUserAgent } from "@/lib/app-stores";
 import { AppDownload } from "@/components/guest/AppDownload";
 
-// /app (MESITA-6431, MESITA-6435): the download page Sign in opens and the QR
-// points at. A sibling of app/app/return/route.ts (/app/return, the phone's
-// way back from Stripe), which it never touches.
+// /consumer-app (MESITA-6431, MESITA-6435, MESITA-7297): the download page
+// Sign in opens and the QR points at. next.config.ts sends /app and
+// /consumers here with a 308, query kept (an old QR, `?all`); /app/return
+// (app/app/return/route.ts, the phone's way back from Stripe) stays apart.
 //
 // Once a store address is set (MESITA-6620, `lib/app-stores.ts`), a phone of
 // that store's OS is sent straight to it, read from the request's user agent
@@ -16,7 +17,7 @@ import { AppDownload } from "@/components/guest/AppDownload";
 
 // The title in the request's language (MESITA-6456).
 export const generateMetadata = titledMetadata("getApp", {
-  alternates: { canonical: "/app" },
+  alternates: { canonical: "/consumer-app" },
 });
 
 type Props = {

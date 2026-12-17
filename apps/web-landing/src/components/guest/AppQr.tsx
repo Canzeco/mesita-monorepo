@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** The address every QR and store button points at (MESITA-6431): one page
  *  we own. Today it says the app is coming; at launch (J11, MESITA-6443) it
  *  sends to the right store. The QR never changes. */
-export const APP_URL = "https://mesita.ai/app";
+export const APP_URL = "https://mesita.ai/consumer-app";
 
 /** The QR to mesita.ai/app: ink on a white tile with a hairline, as the
  *  phone app draws a code. */
