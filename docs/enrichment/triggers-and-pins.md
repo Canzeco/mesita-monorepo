@@ -7,7 +7,7 @@
 **Triggers:** `on_create` · `on_update` · `on_visit` · `on_order` · `on_reservation_ok` · `on_reservation_failed`.
 
 - `on_reservation_failed` is live: it runs the Google refetch ([when it runs](when-it-runs.md)). An empty resolved set runs nothing. Each row has a `cooldownHours` that `place_enrichment_run_open` enforces atomically against `place_enrichment_runs`; the cooldown is a required argument, so a new caller must state its window. The resolved set is recorded on the run row.
-- `on_update` is live and seeds nothing: the save (`business-place-update` → `_shared/places/place-update-apply.ts`) reads only its `embedding` cell, to decide whether a save re-embeds; a save never verifies links. Its other seven cells are locked off in code, so wiring the row can never re-scrape over the person who just corrected the record.
+- `on_update` is live and seeds nothing: the save (`business-place-update` → `_shared/places/place-update-apply.ts`) reads only its `embedding` cell, to decide whether a save re-embeds; a save never verifies links. Its other eight cells, `social` included, are locked off in code, so the row has no switch that does nothing and can never re-scrape over the person who just corrected the record.
 - `on_create` and `on_visit` only name who started a Render run (Create's build, a view's start); a run started by a person is `manual`. Their grid rows, like `on_order`'s and `on_reservation_ok`'s, save and read but nothing resolves them: a Render run always runs steps 1–8.
 - Views and admin Enrich open no run row at the start; Render's write stores the closed row.
 

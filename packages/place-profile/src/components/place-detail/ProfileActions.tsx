@@ -24,7 +24,7 @@ import { usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
-import { useTenMinuteClock } from "./ten-minute-clock";
+import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
 import { offersLabel } from "./offer-slides";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
@@ -418,7 +418,8 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
   const row = creditsRow(
     place.money?.balance,
     place.money?.currency || place.currency || DEFAULT_CURRENCY,
-    clock === null ? null : Date.now(),
+    // The same ten-minute step as the phone's offer row, so both show one time.
+    clock === null ? null : clock * TEN_MIN,
   );
   if (!row) return null;
   const here = t(row.here.key, row.here.values);
