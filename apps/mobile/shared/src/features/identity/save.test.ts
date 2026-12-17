@@ -61,15 +61,15 @@ test("a draft is checked field by field", () => {
 });
 
 // Sign-up (MESITA-6333): only the year of birth is asked and saved as
-// birth_year; the floor is current year − year >= 14, and no last name is
-// sent, so a stored one is never blanked.
-test("sign-up saves the year of birth alone, with no last name", () => {
+// birth_year; the floor is current year − year >= 14. Both names are asked
+// (MESITA-7256).
+test("sign-up saves both names and the year of birth alone", () => {
   const now = new Date(2026, 11, 7);
-  const draft = { firstName: " Ana ", sex: "female", birthYear: "1999" };
-  expect(checkSignUp(draft, now).details).toEqual({ firstName: "Ana", sex: "female", birthYear: 1999 });
+  const draft = { firstName: " Ana ", lastName: " López ", sex: "female", birthYear: "1999" };
+  expect(checkSignUp(draft, now).details).toEqual({ firstName: "Ana", lastName: "López", sex: "female", birthYear: 1999 });
   expect(checkSignUp({ ...draft, birthYear: "2012" }, now).details?.birthYear).toBe(2012);
   expect(checkSignUp({ ...draft, birthYear: "2013" }, now).errors?.birthYear).toContain("14");
-  expect(Object.keys(checkSignUp({ firstName: " ", sex: "x", birthYear: "" }, now).errors!)).toEqual(["firstName", "sex", "birthYear"]);
+  expect(Object.keys(checkSignUp({ firstName: " ", lastName: "", sex: "x", birthYear: "" }, now).errors!)).toEqual(["firstName", "lastName", "sex", "birthYear"]);
   for (const bad of ["1999-03-14", "99", "1899", "2030", "abcd"]) {
     expect(checkSignUp({ ...draft, birthYear: bad }, now).details).toBeNull();
   }

@@ -11,7 +11,7 @@ The guards live in one file, `consumer/src/app/_layout.tsx`. It reads `gate`, `s
 | Starting | Fonts, the stored session and the persisted reads still loading from the device. Nothing here waits for the network | The splash; the navigator is not rendered |
 | Update required | Any call answered `update_app` ([Surviving a backend that changes daily](surviving-backend-changes.md)) | Only `update` |
 | Suspended | Any call answered 403 `suspended` (the backend's `refuseSuspended`) | Only `suspended` |
-| Onboarding | A profile read that succeeded and lacks a first name, sex or year of birth (a last name is not required), or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
+| Onboarding | A profile read that succeeded and lacks a first name, a last name, sex or year of birth, or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
 | Open | Everything else, including a signed-in guest whose profile could not be read | Signed out: only `sign-in`. A member: the app |
 
 When two gates apply, the higher row wins. Each gate has one way out. Update required ends when an update is applied. Suspended ends on sign-out or account deletion, both on that screen (a suspended guest can still call `consumer-profile-get` and `consumer-account-delete`). Onboarding ends when the profile saves, or by Sign out on that screen, so a guest who typed the wrong number is not trapped.

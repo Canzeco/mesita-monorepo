@@ -1,17 +1,23 @@
-import { StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet } from "react-native";
 
 import { Text } from "@/components/text";
 import { slotParts } from "@/lib/clock";
 import { useT } from "@/lib/i18n/useT";
-import { colors, space } from "@/theme";
+import { radius, space } from "@/theme";
 
-import { openSlots, resolveSlot, WEEK_HEAD, type DateOption, type WeeklyHours } from "../slots";
+import { openSlots, resolveSlot, type DateOption, type WeeklyHours } from "../slots";
 import { Box } from "./box";
 import { Choice } from "./choice";
+import { SideRow } from "./side-row";
 
-/** THE DAY AND THE TIME, for a new table and for a moved one: every bookable
- *  day of the month ahead under its weekday (MESITA-5378), then one grid of
- *  the times still open that day, in clock order. */
+const DAY = 54;
+const TIME = 72;
+const TIME_LONG = 96;
+
+/** THE DAY AND THE TIME, for a new table and for a moved one: one sideways
+ *  row of every bookable day of the month ahead, then one of the times still
+ *  open that day, in clock order (MESITA-7256). */
 export function WhenPicker({ options, hours, tz, date, time, onPick }: {
   options: readonly DateOption[];
   hours: WeeklyHours | null;
@@ -21,70 +27,52 @@ export function WhenPicker({ options, hours, tz, date, time, onPick }: {
   onPick: (next: { date: string; time: string }) => void;
 }) {
   const t = useT();
+  const [seen, setSeen] = useState(0);
   const times = openSlots(date, hours, tz);
-  // AM and PM are said once, over their own times; a 24-hour language says neither.
+  // AM or PM is said once, by the title; a day with both says it on each time.
   const halves = [...new Set(times.map((slot) => slotParts(slot.time)[1]))];
+  const both = halves.length > 1;
   return (
     <>
-      <Box title={t("bookings.reserve.date")} aside={options[0]?.monthYear}>
-        <View style={styles.grid}>
-          {WEEK_HEAD.map((d) => (
-            <View key={d} style={styles.day} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text role="caption" tone="muted" style={styles.center}>{d}</Text>
-            </View>
-          ))}
-          {Array.from({ length: options[0]?.column ?? 0 }, (_, i) => <View key={`blank-${i}`} style={styles.day} />)}
-          {options.map((day, index) => {
+      <Box title={t("bookings.reserve.date")} aside={options[seen]?.monthYear}>
+        <SideRow width={DAY} count={options.length} on={options.findIndex((day) => day.iso === date)} onSee={setSeen}>
+          {options.map((day) => {
             const on = date === day.iso;
             return (
-              <View key={day.iso} style={styles.day}>
-                <Choice
-                  bare
-                  role="strong"
-                  label={String(day.day)}
-                  spoken={`${day.weekday} ${day.day} ${day.month}${day.disabled ? ", no times" : ""}`}
-                  on={on}
-                  dead={day.disabled}
-                  onPress={() => onPick({ date: day.iso, time: resolveSlot(day.iso, time || null, hours, tz) ?? "" })}
-                  style={styles.round}
-                >
-                  {/* Today's dot; the first of the next month says its month. */}
-                  {index === 0 ? <View style={[styles.today, on && styles.todayOn]} /> : day.day === 1 ? <Text role="meta" tone={on ? "onInk" : "muted"} style={styles.month}>{day.month}</Text> : null}
-                </Choice>
-              </View>
+              <Choice
+                key={day.iso}
+                role="heading"
+                over={day.weekday}
+                label={String(day.day)}
+                spoken={`${day.weekday} ${day.day} ${day.month}${day.disabled ? ", no times" : ""}`}
+                on={on}
+                dead={day.disabled}
+                onPress={() => onPick({ date: day.iso, time: resolveSlot(day.iso, time || null, hours, tz) ?? "" })}
+                style={styles.day}
+              >
+                <Text role="meta" tone={on ? "onInk" : "muted"}>{day.month}</Text>
+              </Choice>
             );
           })}
-        </View>
+        </SideRow>
       </Box>
-      <Box title={t("bookings.reserve.time")} aside={halves[0]} line={times.length === 0 ? t("bookings.reserve.noTimes") : null}>
-        {halves.map((half, i) => (
-          <View key={half} style={styles.half}>
-            {i > 0 ? <Text role="small" tone="muted" style={styles.end}>{half}</Text> : null}
-            <View style={styles.grid}>
-              {times.filter((slot) => slotParts(slot.time)[1] === half).map((slot) => (
-                <View key={slot.time} style={styles.slot}>
-                  <Choice label={slotParts(slot.time)[0]} spoken={slotParts(slot.time).join(" ").trim()} on={time === slot.time} onPress={() => onPick({ date, time: slot.time })} style={styles.pill} />
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
+      <Box title={t("bookings.reserve.time")} aside={both ? null : halves[0]} line={times.length === 0 ? t("bookings.reserve.noTimes") : null}>
+        {times.length > 0 ? (
+          <SideRow width={both ? TIME_LONG : TIME} count={times.length} on={times.findIndex((slot) => slot.time === time)}>
+            {times.map((slot) => {
+              const parts = slotParts(slot.time);
+              const whole = parts.join(" ").trim();
+              return <Choice key={slot.time} label={both ? whole : parts[0]} spoken={whole} on={time === slot.time} onPress={() => onPick({ date, time: slot.time })} style={[styles.time, both && styles.long]} />;
+            })}
+          </SideRow>
+        ) : null}
       </Box>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  // The cells pad their chips, so the grid's edge lines up with its title.
-  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3, rowGap: 6 },
-  day: { width: "14.2857%", alignItems: "center" },
-  center: { textAlign: "center" },
-  round: { width: 42, height: 42, borderRadius: 21 },
-  today: { position: "absolute", bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.reserve },
-  todayOn: { backgroundColor: colors.onInk },
-  month: { position: "absolute", bottom: -2 },
-  half: { gap: 6 },
-  end: { textAlign: "right" },
-  slot: { width: "20%", paddingHorizontal: 3 },
-  pill: { minHeight: 42, borderRadius: 21, paddingHorizontal: space.xs },
+  day: { width: DAY, minHeight: 76, gap: 2, paddingVertical: space.sm, borderRadius: radius.xl },
+  time: { width: TIME, minHeight: 46, borderRadius: 23 },
+  long: { width: TIME_LONG },
 });

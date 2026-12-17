@@ -111,13 +111,12 @@ Deno.test("an unfinished profile is not onboarded", async () => {
   assertEquals(res.body.onboarded, false);
 });
 
-// MESITA-6256: onboarding asks the first name only; the booking asks the
-// last. A first-name-only row is onboarded, or the guest loops back to /sign.
-Deno.test("a profile without a last name is onboarded", async () => {
+// MESITA-7256: onboarding asks both names, so the booking asks neither.
+Deno.test("a profile without a last name is not onboarded", async () => {
   const res = await handleSignin(GOOGLE, deps({ ...ROW, last_name: null }));
-  assertEquals(res.body.onboarded, true);
+  assertEquals(res.body.onboarded, false);
   const blank = await handleSignin(GOOGLE, deps({ ...ROW, last_name: "  " }));
-  assertEquals(blank.body.onboarded, true);
+  assertEquals(blank.body.onboarded, false);
 });
 
 Deno.test("the sign-in log names the providers, never the email or phone", async () => {

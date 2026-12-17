@@ -662,9 +662,7 @@
       "date": "Fecha",
       "duplicateLine": "Una mesa por lugar. Cambia esta o cancélala para reservar otra.",
       "duplicateTitle": "Ya tienes una mesa aquí",
-      "firstName": "Nombre",
       "howFlexible": "¿Qué tan flexible?",
-      "lastName": "Apellido",
       "leftThisMonth": "Te quedan {{left}} de {{cap}} reservas este mes",
       "usedThisMonth": "{{used}} de {{cap}} reservas este mes",
       "moreOn": "Más el {{date}}.",
@@ -676,19 +674,17 @@
       "testNoPhone": "Tu cuenta no tiene teléfono, así que Mesita llama al número de prueba de la consola. Quien conteste es el mesero.",
       "time": "Hora",
       "usedCap": "Ya usaste tus {{cap}} reservas de este mes.",
-      "willUpdate": "Actualizaremos esta reserva cuando el lugar responda.",
+      "willUpdate": "Te llega una notificación en cuanto se resuelva.",
       "prepayBefore": "Prepay ahora y tu bono de +{{pct}}% estará listo antes de que llegues.",
       "prepayNextVisit": "Prepay ahora: paga con crédito esta noche y tu bono de +{{pct}}% estará listo para tu próxima visita.",
       "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
       "limitReached": "Llegaste al límite de reservas de este mes.",
       "limitReachedToday": "Llegaste al límite de reservas de hoy. Podrás reservar de nuevo desde {{time}}.",
       "limitReachedTodayLater": "Llegaste al límite de reservas de hoy. Intenta de nuevo más tarde.",
-      "needName": "Agrega el nombre y apellido de la reserva.",
       "requestFailed": "No pudimos pedir la reserva.",
       "step": {
         "when": "Cuándo",
         "party": "Personas",
-        "you": "Detalles",
         "test": "Prueba"
       },
       "backTo": "Volver a {{step}}",
@@ -698,7 +694,6 @@
       "noneLeftMonth": "No te quedan reservaciones este mes",
       "requesting": "Solicitando…",
       "signInToReserve": "Inicia sesión para reservar",
-      "addName": "Agrega el nombre de la reservación",
       "onMesitaOne": "Tienes Mesita One.",
       "paymentProcessing": "Tu pago sigue en proceso. Vuelve a revisar en un minuto.",
       "paymentNotChecked": "Todavía no pudimos revisar tu pago.",
@@ -709,11 +704,13 @@
       "getMore": "Obtén más reservaciones",
       "notNow": "Ahora no",
       "tryAgain": "Intentar de nuevo",
-      "agentCalls": "Nuestro agente de IA llamará a este lugar para pedir la mesa.",
+      "agentCallsOn": "Nuestro agente telefónico de IA llama a {{place}} y pide tu mesa. Te llega una notificación en cuanto se resuelva, así que déjalas activadas.",
+      "turnOn": "Activa las notificaciones",
+      "turnOnLine": "Están apagadas, así que no sabrás cuándo responde el lugar.",
+      "agentCalls": "Nuestro agente telefónico de IA llama a {{place}} y pide tu mesa. Te llega una notificación en cuanto se resuelva, así que actívalas.",
       "checkingReservations": "Revisando tus reservaciones…",
       "howMany": "¿Cuántas personas?",
       "anythingElse": "¿Algo que deban saber?",
-      "underName": "Mesa a nombre de",
       "under": "A nombre de",
       "seeReservation": "Ver reserva",
       "savedHere": "Tu mesa está guardada aquí",
@@ -799,9 +796,9 @@
       "asking": "Les estamos pidiendo mover tu mesa. Hasta que digan que sí, sigue como estaba.",
       "callsAt": "Llamamos al restaurante: {{when}}.",
       "working": "Estamos en eso. Aquí verás la respuesta.",
-      "aboutToCall": "Estamos por llamar al restaurante.",
+      "aboutToCall": "Nuestro agente telefónico de IA está por llamar al restaurante.",
       "callingMove": "Les estamos pidiendo mover tu mesa. Hasta que digan que sí, sigue como estaba.",
-      "calling": "Estamos al teléfono con ellos ahora.",
+      "calling": "Nuestro agente telefónico de IA está hablando con ellos ahora.",
       "terms": "Tu mesa está reservada.\nSus condiciones: {{terms}}.",
       "placeCancelled": "El restaurante canceló esta mesa.",
       "declined": "El restaurante dijo que no.\nNo tienes mesa.",
@@ -822,7 +819,7 @@
       },
       "timeCame": "Llegó la hora antes de que dijeran que sí.\nNo tienes mesa.",
       "offered": "No hay lugar. Ofrecieron otros horarios.",
-      "booked": "Tu mesa está reservada.",
+      "booked": "Tu mesa está reservada.\nDa tu nombre al llegar.",
       "youCancelled": "Cancelaste esta mesa.",
       "completed": "Esperamos que la hayas pasado bien.",
       "youCancelledTold": "Cancelaste esta mesa.\nLe avisamos al restaurante por ti."
@@ -876,14 +873,6 @@
       "called_many": "Llamamos {{count}} veces",
       "inAMinute": "En un minuto"
     },
-    "month": {
-      "before": "Mes anterior",
-      "after": "Mes siguiente",
-      "none": "Sin mesas este día.",
-      "tables_one": "{{count}} mesa",
-      "tables_other": "{{count}} mesas",
-      "tables_many": "{{count}} mesas"
-    },
     "limits": {
       "none": "Sin límite por ahora",
       "noneLine": "Reserva todas las mesas que necesites.",
@@ -927,6 +916,11 @@
         "settledNote": "La deuda por la que firmaste está pagada.",
         "nothing": "Aquí no hay nada que pagar."
       }
+    },
+    "signal": {
+      "upcoming_one": "{{count}} próxima",
+      "upcoming_other": "{{count}} próximas",
+      "upcoming_many": "{{count}} próximas"
     },
     "spoken": {
       "unseen_one": "{{count}} sin ver",
@@ -1021,14 +1015,11 @@
     },
     "onboarding": {
       "nameTitle": "¿Cómo te llamas?",
-      "nameLine": "Tu nombre, como lo verán los lugares.",
       "sexTitle": "Tu sexo",
-      "sexLine": "Toca una opción para continuar.",
       "ageTitle": "¿En qué año naciste?",
-      "ageLine": "Debes tener {{age}} años o más.",
       "ageLabel": "Año de nacimiento",
       "instagramTitle": "Tu Instagram",
-      "instagramLine": "Opcional. Encuentra a tus amigos en Mesita.",
+      "usernameOptional": "usuario (opcional)",
       "under18": "Los perfiles de menores de 18 siempre son privados, así que tu Instagram no se mostrará.",
       "instagramFailed": "No pudimos guardar tu Instagram.",
       "instagramLater": "Puedes agregarlo después en Me.",
@@ -1185,9 +1176,6 @@
     },
     "contact": {
       "helpSub": "Reporta un problema o haz una pregunta"
-    },
-    "integrations": {
-      "mcpSub": "ChatGPT o Claude"
     },
     "privacy": {
       "instagram": "También aparece tu foto y un enlace a tu Instagram. Tu Instagram puede mostrar tu nombre completo.",
