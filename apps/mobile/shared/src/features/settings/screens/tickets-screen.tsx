@@ -22,16 +22,16 @@ import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRo
 
 // VOUCHERS · BIDS · VISITS · REFUNDS · GIFTS (Pato, 2026-12-14, MESITA-6959: no
 // All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
-// while the `bids` flag is on, Refunds only to a guest who has one
-// (MESITA-7131).
+// while the `bids` flag is on. Refunds always shows, empty for a guest with
+// none (Pato, 2026-12-16, MESITA-7212; it showed only with one).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
   { id: "vouchers", label: "Vouchers", icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
-  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: null, line: null, action: null },
+  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
-] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string | null; line: string | null; action: string | null }[];
+] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string | null }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
 type Tab = TicketsTab;
@@ -95,8 +95,8 @@ export function TicketsScreen({
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
   const bidsOn = !!bids.data;
   // A ?tab=bids link while the flag is off (the read answered null) opens
-  // Vouchers: the Bids tab is not on the bar then. Refunds too, with none.
-  const gone = (chosen === "bids" && bids.isSuccess && !bids.data) || (chosen === "refunds" && refunds.isSuccess && refunds.data.length === 0);
+  // Vouchers: the Bids tab is not on the bar then.
+  const gone = chosen === "bids" && bids.isSuccess && !bids.data;
   const tab: Tab = gone ? "vouchers" : chosen;
   // ONE MEAL, ONE TICKET (MESITA-6292): a payment that paid a visit is
   // written on it; every other payment is a row beside them.
@@ -138,18 +138,18 @@ export function TicketsScreen({
   return (
     <View style={styles.fill}>
       <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-      <PageTabs tabs={TABS.filter((row) => (row.id === "bids" ? bidsOn : row.id !== "refunds" || (refunds.data?.length ?? 0) > 0))} on={tab} onPick={setTab} />
+      <PageTabs tabs={TABS.filter((row) => row.id !== "bids" || bidsOn)} on={tab} onPick={setTab} />
       {pending ? (
         <TicketListWait />
       ) : broken ? (
         <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={retry} />
-      ) : rows.length === 0 && !more && failed.length === 0 && emptyTab?.empty ? (
+      ) : rows.length === 0 && !more && failed.length === 0 && emptyTab ? (
         // Liked's empty page (MESITA-6344), with the tab's one way to fill it.
         <EmptyState
           icon={emptyTab.icon}
           title={t(emptyTab.empty)}
           message={t(emptyTab.line)}
-          action={{ label: t(emptyTab.action), onPress: () => onEmpty(tab) }}
+          action={emptyTab.action ? { label: t(emptyTab.action), onPress: () => onEmpty(tab) } : undefined}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>

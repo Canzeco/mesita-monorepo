@@ -8,6 +8,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
+import { LineRow } from "./LineRow";
 import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
@@ -67,6 +68,7 @@ export function SearchListPanel({
       aria-busy={loading}
       data-search-list
     >
+      <LineRow className="mt-4 rounded-[20px] border border-[#ebebeb] p-4" />
       {firstLoad ? (
         <>
           {/* The count line's own height while it loads, so nothing shifts. */}
