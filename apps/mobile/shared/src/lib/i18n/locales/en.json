@@ -248,6 +248,7 @@
       "cash": "Cash pay"
     },
     "offersCredit": {
+      "youHave": "You have {{amount}} here",
       "landsAt": "{{amount}} lands at {{time}}",
       "landsSoon": "{{amount}} lands soon"
     },
@@ -1464,6 +1465,7 @@
     "minutes": "{{n}} min",
     "hours": "{{n}} hr",
     "row": {
+      "bonusAmount": "{{amount}} bonus",
       "waitingBill": "Waiting for the bill",
       "takenBack": "Credit taken back · {{amount}}",
       "givenBack": "Credit given back · {{amount}}",

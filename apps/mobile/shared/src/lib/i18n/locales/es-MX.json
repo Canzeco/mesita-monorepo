@@ -248,6 +248,7 @@
       "cash": "Pago en la mesa"
     },
     "offersCredit": {
+      "youHave": "Tienes {{amount}} aquí",
       "landsAt": "{{amount}} llega a las {{time}}",
       "landsSoon": "{{amount}} llega pronto"
     },
@@ -1475,6 +1476,7 @@
     "minutes": "{{n}} min",
     "hours": "{{n}} h",
     "row": {
+      "bonusAmount": "{{amount}} de bono",
       "waitingBill": "Esperando la cuenta",
       "takenBack": "Crédito retirado · {{amount}}",
       "givenBack": "Crédito devuelto · {{amount}}",
