@@ -14,6 +14,7 @@ import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
@@ -76,7 +77,8 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the identity card, the nine cells, then the Referrals box. */
+/** Me: the identity card, the nine cells, then the Referrals box while
+ *  Referrals is open (lib/referrals-open.ts). */
 export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -205,21 +207,23 @@ export function MeView({
           {/* REFERRALS, ONE BOX THE TOP CARD'S SIZE (MESITA-6716, Pato:
               "in a box the same size than the header"): white since
               MESITA-6968, the 50% big. */}
-          <Pressable
-            testID="me-referrals"
-            accessibilityRole="button"
-            accessibilityLabel={`Referrals. ${t("mePartners.earn")} 50%`}
-            onPress={nav?.onPartners}
-            style={({ pressed }) => [styles.card, pressed && pressedStyle]}
-          >
-            <View style={styles.cardText}>
-              <Text role="label" tone="muted">Referrals</Text>
-              <Text role="title" tone="ink" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
-            </View>
-            <View style={styles.go}>
-              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
-            </View>
-          </Pressable>
+          {REFERRALS_OPEN ? (
+            <Pressable
+              testID="me-referrals"
+              accessibilityRole="button"
+              accessibilityLabel={`Referrals. ${t("mePartners.earn")} 50%`}
+              onPress={nav?.onPartners}
+              style={({ pressed }) => [styles.card, pressed && pressedStyle]}
+            >
+              <View style={styles.cardText}>
+                <Text role="label" tone="muted">Referrals</Text>
+                <Text role="title" tone="ink" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
+              </View>
+              <View style={styles.go}>
+                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
+              </View>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
     </ScrollView>

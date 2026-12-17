@@ -1,6 +1,6 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it has no title bar (Pato, MESITA-7168); it shows, from right under the clock down: the identity card, a grid of nine cells, and one wide card, Referrals. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
+Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it has no title bar (Pato, MESITA-7168); it shows, from right under the clock down: the identity card, and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 
@@ -31,6 +31,8 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 Each cell is an icon over an English label (labels stay English in every language). Only two carry a badge: **Notifications** its unseen count, **Tickets** its open bills. A read not yet landed, or failed, leaves the cell plain.
 
 ## The Referrals card
+
+**Hidden today:** Referrals is not in the MVP (`REFERRALS_OPEN`, [Referrals](../referrals/README.md)). Open, it looks like this.
 
 Under the cells, in a white box with a hairline and a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
