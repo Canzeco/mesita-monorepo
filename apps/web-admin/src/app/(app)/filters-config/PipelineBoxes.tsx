@@ -3,11 +3,10 @@
 // Discovery: ONE page (MESITA-2327). Numbers first (MESITA-4694, Pato:
 // "make it cleaner … simpler"): every card shows its numbers, one short line
 // of help per field, a status line and Save; anything longer sits in a closed
-// "How it works" at the card's foot. Seven cards, in render order (page.tsx):
+// "How it works" at the card's foot. Six cards, in render order (page.tsx):
 //
 //   Score overlay       Home's score numbers on the photos → `general.showScores`
 //   Lanes               the lane rows, each with its batch → `params.recipes`
-//   Timing periods      read only, no Save (TimingWeightsBox.tsx)
 //   Feeds               how lanes weave, the ads gap, Home's Temperature →
 //                       `params.mix`; its Map section's pins and dots → two `map` keys
 //   Map                 reload timing → two `map` keys
@@ -27,7 +26,7 @@
 //
 // This file is what every card shares: the save scope, the editor, Save, the
 // small layout pieces and the lane names. Each card is its own file
-// (MESITA-7020): ScoreOverlayBox, LanesBox, TimingWeightsBox, FeedsBox,
+// (MESITA-7020): ScoreOverlayBox, LanesBox, FeedsBox,
 // MapDisplayBox, SearchbarsBox, SocialDiscoveryBox.
 
 import { createContext, useContext, useEffect, useId, useState } from "react";

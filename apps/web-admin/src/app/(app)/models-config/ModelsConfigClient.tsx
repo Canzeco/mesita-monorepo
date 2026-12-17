@@ -11,7 +11,6 @@ import {
   changedEnricherFields,
   memoDirty,
   runSave,
-  tierLabel,
   withMemo,
   type EnricherModelSettings,
   type ModelsConfig,
@@ -22,6 +21,8 @@ import {
 // Memo's model on models_config, the Enricher's on enrichment_config — saved
 // as independent halves by runSave (types.ts). The dead knobs (Edge Functions,
 // Ojo) are not shown; see the types.ts header for what still rides the blob.
+// Only the two choices have rows: the fixed models (the Enricher's writing
+// and photo model, the place search index) left with MESITA-7271.
 
 const UNAVAILABLE = "unavailable";
 // Wide enough that the longest web-search preset is read whole at desktop;
@@ -66,25 +67,6 @@ function JobRow({
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="text-muted-foreground type-eyebrow pt-5 pb-1">{children}</p>
-  );
-}
-
-// A fixed model: its name under the label on a phone, beside it from sm. A
-// long id breaks inside its row instead of widening the card.
-function ReadOnlyRow({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <dt className="text-sm">{label}</dt>
-      <dd
-        className={
-          value === null
-            ? "text-muted-foreground text-sm"
-            : "min-w-0 font-mono text-sm break-words sm:text-right"
-        }
-      >
-        {value ?? UNAVAILABLE}
-      </dd>
-    </div>
   );
 }
 
@@ -179,10 +161,6 @@ export function ModelsConfigClient({
 
   // One tier (MESITA-3966): the row names the model it runs (the saved
   // enricher model, MESITA-6529), nothing to pick.
-  const tierRow = (row: "writing" | "photos") => (
-    <p className="text-sm">{tierLabel(row, cfg?.enricher.model)}</p>
-  );
-
   const id = (k: string) => `${ids}-${k}`;
 
   return (
@@ -233,18 +211,6 @@ export function ModelsConfigClient({
       <GroupLabel>Enricher</GroupLabel>
       <div className="divide-border divide-y">
         <JobRow
-          label="Enricher writing"
-          usedBy="Writes each place's description and ranks its photos."
-        >
-          {enricher ? tierRow("writing") : <Unavailable />}
-        </JobRow>
-        <JobRow
-          label="Enricher photos"
-          usedBy="Reads each photo while a place is enriched."
-        >
-          {enricher ? tierRow("photos") : <Unavailable />}
-        </JobRow>
-        <JobRow
           id={enricher ? id("search") : undefined}
           label="Enricher web search"
           usedBy="Finds a place's links and press while it is enriched."
@@ -279,17 +245,6 @@ export function ModelsConfigClient({
         </Notice>
       )}
 
-      <GroupLabel>Not editable here</GroupLabel>
-      <p className="text-muted-foreground type-label">
-        Stored in config, not editable here; changing the index model needs a re-index.
-      </p>
-      <dl className="divide-border mt-1 divide-y">
-        <ReadOnlyRow label="Place search index" value={cfg ? cfg.embeddings.model : null} />
-        <ReadOnlyRow
-          label="Enricher (writing, photos, sorting)"
-          value={cfg ? cfg.enricher.model : null}
-        />
-      </dl>
 
       {/* One save for the whole card, inside it (docs/design/design-map-web-admin.md, skeleton (a)). */}
       <div className="border-border mt-5 border-t">

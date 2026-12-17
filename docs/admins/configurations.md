@@ -13,7 +13,7 @@ The Configurations group holds the live settings the server reads, one page per 
 
 ## The pages
 
-- **Models** (`/models-config`): one AI jobs card with one row per AI job that runs, each named by the job and its model. Two choices are editable: the model the Discovery chat answers with (saved on `models_config`) and the web-search preset the Enricher uses (saved on `enrichment_config`); the other models are fixed in code and shown read-only. One Save writes both halves. A change applies from the next run and changes what a run costs.
+- **Models** (`/models-config`): one AI jobs card with one row per AI job that runs, each named by the job and its model. Two choices are editable: the model the Discovery chat answers with (saved on `models_config`) and the web-search preset the Enricher uses (saved on `enrichment_config`); the other models are fixed in code and have no row. One Save writes both halves. A change applies from the next run and changes what a run costs.
 - **Atlas** (`/families`): the Mesita Families, the Google categories Mesita allows and does not allow, and the Mesita Tags, with the Limits card (how many families, Presentation characters and tags the Description step keeps on Create and on Enrich, under a hard maximum; saved through the `enricher` section). The family list is what the Description step picks from; each family's meaning is what the model reads. Read through `admin-families-get`. See [Families](../families/README.md) and [Atlas](../atlas/README.md).
 - **Creation** (`/enricher-config/creation`): how a new place is created and built: Create's steps 0–8, the build's settings (links, reviews, images, models and prompts) and its cost per place, and "Create the profile on open · admin app". See [Creation](../creation/README.md).
 - **Updation** (`/enricher-config/uprich`): Fast Update, Deep Update and Rebuild on one page, each with when it runs, what it touches, and a cost estimate per place built from the same rates as the Cost page (`enricher-config/cost-model.ts`). It shows only the prompts the backend ships. See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
@@ -29,7 +29,6 @@ One page, no subpages: a pinned jump row, the page's one "Config last saved" lin
 
 - **Score overlay**: show each place's score numbers over its photo on the phone's Home. Off by default.
 - **Lanes**: one row per lane: Places and Map and City, each Organic and Inorganic, then Buy Credits and Pay Bill. Each row holds its batch size, half distance and score exponents. An Organic lane's Premier exponent is fixed at 0, the Map's lanes take no distance numbers, and only Buy Credits and Pay Bill have a Payments exponent; those two edit just Batch size, Half distance, Distance exponent, Premier exponent and Payments exponent. Nearby's and Popular's lanes are hidden while Home is one list; their stored numbers are kept.
-- **Timing periods**: read-only.
 - **Feeds**: how each feed weaves its two lanes, the gap between ads, the Premier multiplier, Home's Temperature, and the Map's most pins and marks.
 - **Map**: when the Search map reloads.
 - **Search bars**: the guest Search bar (Autocomplete and Text Search, locations, minimum Google and the popularity root) and the Admin & Business search, one Save for both.
@@ -55,11 +54,9 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 The **Prices** group of Payments sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
 
-- **Small**, **Medium** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. Medium is off sale and sells nowhere; its box stays because the stored ladder Small ≤ Medium ≤ Big still holds. The three voucher boxes share one stamp.
-- **Mesita's fee**: on Buy Credits and Pay Bill, and on bids, shown locked; nobody can change it. It is charged on the price, never on the bonus. See [Mesita's fee](../pricing/README.md).
+- **Small** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. The two boxes share one stamp. Medium is off sale and has no box: a save that does not name it moves its stored price and bonus between Small's and Big's, so the ladder Small ≤ Medium ≤ Big never refuses a save (`mergeVoucherInput`, MESITA-7271).
 - **Price to add a place** and **Premier · US$ a year**: one US$ price each, the same in every country. Premier is the one plan (stored as `premier_pro_cents`). A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; each box shows the Price it charges, and a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).
 - **Max** is retired and has no box. `premier_max_cents` stays stored for places that still hold Max days, and a save that names it is refused 400 `plan_retired`. Premier may cost any allowed price: it no longer has to stay under Max.
-- **Credit line sizes**: read-only, set in code.
 
 A stale or missing stamp answers 409 `config_conflict`. When a bought voucher's bonus lands is a code constant, not on the page.
 
