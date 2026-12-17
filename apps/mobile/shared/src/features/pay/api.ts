@@ -518,11 +518,14 @@ type VoucherBuy = {
   requestId: string;
   cardId: string;
   voucher: string;
+  /** How many of it, 1 to 5, in one charge (MESITA-7238); one when left out. */
+  qty?: number;
+  /** One unit's price and credit: the server multiplies. */
   priceCents: number;
   creditCents: number;
 };
 
-/** Buys one voucher with a saved card. The same request id never charges
+/** Buys 1 to 5 of a voucher with a saved card. The same request id never charges
  *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
  *  offer; the Offers page sends none (MESITA-5430). */
 /** MESITA-5906: the card a resumed purchase is charged on. */
@@ -535,7 +538,7 @@ export function buyVoucher(
     place_id: args.placeId,
     request_id: args.requestId,
     card_pm_id: args.cardId,
-    items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
+    items: [{ voucher: args.voucher, qty: args.qty ?? 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
   };
   if (args.origin) body.origin = args.origin;
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
@@ -571,12 +574,12 @@ export type ExpressSetup =
   | { available: true; wallets: Wallet[]; country: string; currency: string; label: string }
   | { available: false; code: string };
 
-export function expressSetup(args: { placeId: string; voucher: string }, signal?: AbortSignal): Promise<ExpressSetup> {
+export function expressSetup(args: { placeId: string; voucher: string; qty: number }, signal?: AbortSignal): Promise<ExpressSetup> {
   return callEdge(
     "consumer-express-pay-setup",
     // `native`: the phone's own wallet sheet needs no web payment method
     // domain, so the server skips that check (MESITA-5929).
-    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }], native: true },
+    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: args.qty }], native: true },
     z.object({
       available: z.boolean().catch(false),
       code: z.string().nullish().catch(null),
@@ -611,12 +614,13 @@ const expressStepSchema = z.object({
 });
 export type ExpressStep = z.infer<typeof expressStepSchema>;
 
-/** Opens a wallet purchase of one voucher, or (the same request id again)
+/** Opens a wallet purchase of 1 to 5 of a voucher, or (the same request id again)
  *  reads where it stands. The amount is the server's, never the screen's. */
 export function buyVoucherExpress(args: {
   placeId: string;
   requestId: string;
   voucher: string;
+  qty: number;
   priceCents: number;
   creditCents: number;
 }): Promise<{ purchaseId: string; step: ExpressStep; earlier: boolean }> {
@@ -626,7 +630,7 @@ export function buyVoucherExpress(args: {
       place_id: args.placeId,
       request_id: args.requestId,
       express: true,
-      items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
+      items: [{ voucher: args.voucher, qty: args.qty, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
     },
     z.object({ purchase_id: z.string(), express: expressStepSchema, earlier: z.boolean().catch(false) }),
     { mutation: true },

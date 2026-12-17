@@ -7,7 +7,7 @@ import i18n from "@/lib/i18n/config";
 // that the purchase is closed (MESITA-5848: no other refusal frees it). The
 // id lives here, outside the screen: leaving the buy screen and coming back
 // sends the same one, and the same purchase answers. One entry per place,
-// voucher, card and price; gone with the app's memory, as the web's is with
+// voucher, quantity, card and price; gone with the app's memory, as the web's is with
 // its page. Then the server itself answers the next tap with the guest's
 // open purchase (one per guest, place and voucher).
 
@@ -17,9 +17,10 @@ export type BuyAttempt = { id: string; tries: number; held: boolean };
 
 const open = new Map<string, BuyAttempt>();
 
-/** What one attempt is: a new price, card or voucher is another purchase. */
-export function buyAttemptKey(a: { placeId: string; voucher: string; cardId: string; priceCents: number }): string {
-  return `${a.placeId}:${a.voucher}:${a.cardId}:${a.priceCents}`;
+/** What one attempt is: a new price, card, voucher or quantity is another
+ *  purchase (the server refuses another basket under the same request id). */
+export function buyAttemptKey(a: { placeId: string; voucher: string; qty: number; cardId: string; priceCents: number }): string {
+  return `${a.placeId}:${a.voucher}x${a.qty}:${a.cardId}:${a.priceCents}`;
 }
 
 export const buyAttempts = {

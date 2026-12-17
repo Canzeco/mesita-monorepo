@@ -15,17 +15,18 @@ Buy Credits and Pay Bill each open one list of places, its own page (`/pay/place
 
 ## A place's offers
 
-`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists the two vouchers, **Small · Big**, as one column of low white rows, always both (`ALWAYS_SHOWN` in the shared `lib/offers.ts`).
+`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists the two vouchers, **Small · Big**, as one column of green cards, always both (`ALWAYS_SHOWN` in the shared `lib/offers.ts`).
 
-- **The place's credit.** Above the rows, one grey line reads "MX$4,000 of MX$6,000 credits available": the offer read's `place_credit`, `available_cents` of `limit_cents`, worded by the shared `placeCreditWords`. An answer with no amounts, or a place with no limit, shows no line. Available counts purchases still being paid.
+- **The place's credit.** Above the rows, one small grey line reads "Taquería Orinoco has MX$4,000 left to sell": the offer read's `place_credit.available_cents`, worded by the shared `placeCreditWords`. An answer with no amounts, or a place with no limit, shows no line. Available counts purchases still being paid.
 - **A row** holds the size and its bonus percent, what the guest pays and gets, the split between now and the bonus that lands later, and the pick mark ([The place screen](place-screen.md)).
 - **One pick, one button.** A tap picks a row; another tap replaces the pick. One button at the bottom reads the picked offer and is the only way to buy; with nothing picked it reads "Select an offer", disabled. Rows lock while a charge is out.
+- **How many.** A minus and plus over the button take 1 to 5 of the pick (`payPick` in `features/place/pay-pick.ts`), capped by the offer's `stock.max_qty`; the button and the checkout show the totals.
 - **A voucher that cannot be bought** keeps its row, grey, with one word that says why (`offerLockWord` in the shared `lib/offers.ts`, English in every language): **Sold out** when its face value is over the place's available credit · **Not available** when the owner switched it off or Mesita's override is on · **Paused for now** under Mesita's buying pause or while Stripe is not charging, including a place with no Stripe account · **Not at this place yet** when the place cannot sell at all. A link that asks for a voucher opens with that row picked only when it can be bought.
 - **Two legal lines** under the button print the stored no-refund statement and invoice line from the offer read's `checkout_copy` (edited in Admin); an answer without them falls back to default wording.
 
 ## The checkout
 
-The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for one voucher: what you pay and get, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id` and the line's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's Credits. One request id per voucher, card and price, kept across an unknown outcome.
+The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's Credits. Several that no longer fit (`place_cap`) ask the guest to pick fewer. One request id per voucher, quantity, card and price, kept across an unknown outcome.
 
 ## A place's Credits and Send Gift
 

@@ -7,7 +7,7 @@ import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStat
 // keeps its request id, so a second tap, also after the buy screen was left,
 // replays the same purchase and never starts a second one.
 
-const KEY = buyAttemptKey({ placeId: "place-1", voucher: "voucher_1000", cardId: "pm_1", priceCents: 100_000 });
+const KEY = buyAttemptKey({ placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 });
 let n = 0;
 const newId = () => `id-${++n}`;
 
@@ -38,7 +38,7 @@ test("a second tap for the same voucher, card and price sends the same request i
 });
 
 test("another price, card, voucher or place is another purchase", () => {
-  const base = { placeId: "place-1", voucher: "voucher_1000", cardId: "pm_1", priceCents: 100_000 };
+  const base = { placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 };
   const keys = [base, { ...base, priceCents: 120_000 }, { ...base, cardId: "pm_2" }, { ...base, voucher: "voucher_200" }, { ...base, placeId: "place-2" }].map(buyAttemptKey);
   expect(new Set(keys).size).toBe(keys.length);
   expect(keys[0]).toBe(KEY);

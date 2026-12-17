@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
@@ -103,6 +103,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const narrow = useWindowDimensions().width < 380;
   // The guest's own pick; until the first tap (undefined), the asked offer.
   const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
+  // How many of the pick (MESITA-7238): back to one on another pick.
+  const [qty, setQty] = useState(1);
   // The last purchase seen paid here when the checkout opened (null: none
   // yet); undefined while no checkout is open.
   const paidAtCheckout = useRef<string | null | undefined>(undefined);
@@ -117,6 +119,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         if (!paidSinceCheckout(paidAtCheckout.current, paidPurchases.last(id))) return;
         paidAtCheckout.current = undefined;
         setPicked(null);
+        setQty(1);
       }),
     [id],
   );
@@ -162,7 +165,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const opener = (["voucher_5000", "voucher_200"] as const).find(buyable) ?? null;
   const want = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
   // The button's words and the checkout's key are one pick (MESITA-6373).
-  const pick = payPick(want, moneyBox?.catalog, currency, buyable);
+  const pick = payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
   const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable);
   const dim = moneyBox?.test_mode !== true;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
@@ -176,7 +179,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     // Measured (MESITA-4375, the web's offer_sheet_opened): the buy step opened.
     // Whether a card is saved is the buy screen's to know; it is not sent here.
     trackEvent("offer_sheet_opened", { place_id: id, voucher: key });
-    router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: key, name: NAME[key] } });
+    router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: key, qty: String(pick.qty), name: NAME[key] } });
   };
   // THE FINE PRINT (the web's `fine`): never expire, then no refund and the
   // invoice, centred under the button (or under the list with no bar).
@@ -237,6 +240,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
               accessibilityState={{ disabled: !can, checked: on }}
               disabled={!can}
               onPress={() => {
+                if (!on) setQty(1);
                 setPicked(key);
                 paidAtCheckout.current = undefined;
               }}
@@ -288,6 +292,21 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           list. */}
       {failed ? null : (
         <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
+          {/* HOW MANY (Pato, 2026-12-17, MESITA-7238): 1 to 5 of the pick in
+              one payment, never more than the place's credit fits. */}
+          {pick && anyBuyable ? (
+            <View style={styles.many} testID="offers-qty">
+              <View style={styles.manyWords}>
+                <Text role="strong">{`${pick.qty} × ${SHORT[pick.key]}`}</Text>
+                <Text role="caption" tone="muted">{prepaySplitWords(pick.total, currency, locale)}</Text>
+              </View>
+              <View style={styles.stepper}>
+                <Step icon="minus" label={t("place.offers.fewer")} off={pick.qty <= 1} onPress={() => setQty(pick.qty - 1)} />
+                <Text role="strong" style={[styles.tabular, styles.count]}>{String(pick.qty)}</Text>
+                <Step icon="plus" label={t("place.offers.more")} off={pick.qty >= pick.max} onPress={() => setQty(pick.qty + 1)} />
+              </View>
+            </View>
+          ) : null}
           {pick && anyBuyable ? (
             <Pressable accessibilityRole="button" onPress={buy} style={({ pressed }) => [styles.payButton, pressed && pressedStyle]} testID="offers-pay">
               <Text role="strong" tone="onPay" style={styles.tabular}>{pt("payOnly", { pay: pick.pay })}</Text>
@@ -301,6 +320,15 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         </View>
       )}
     </View>
+  );
+}
+
+/** One end of the quantity's stepper. */
+function Step({ icon, label, off, onPress }: { icon: "minus" | "plus"; label: string; off: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress} style={({ pressed }) => [styles.step, off && styles.stepOff, pressed && pressedStyle]}>
+      <Icon name={icon} size={20} strokeWidth={2.5} color={colors.ink} />
+    </Pressable>
   );
 }
 
@@ -326,6 +354,12 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ["tabular-nums"] },
   link: { textDecorationLine: "underline" },
   footer: { gap: 4, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
+  many: { flexDirection: "row", alignItems: "center", gap: space.md, paddingBottom: space.sm },
+  manyWords: { flex: 1, minWidth: 0 },
+  stepper: { flexDirection: "row", alignItems: "center" },
+  step: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
+  stepOff: { opacity: 0.35 },
+  count: { minWidth: 36, textAlign: "center" },
   payButton: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.pay },
   payOff: { backgroundColor: colors.inkTenth },
   fine: { paddingTop: 4 },
