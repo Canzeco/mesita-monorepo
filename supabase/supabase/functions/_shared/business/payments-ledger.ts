@@ -45,7 +45,6 @@ import type { StripeCall } from "../integrations/stripe/stripe.ts";
 export type LedgerKind = "bill" | "voucher" | "bid";
 export type LedgerPeriod = "day" | "week" | "month";
 export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
-export const LEDGER_KINDS: readonly LedgerKind[] = ["bill", "voucher", "bid"];
 
 /** The most rows the page is sent, newest first; the period sums count every row. */
 const LEDGER_ROWS_MAX = 100;

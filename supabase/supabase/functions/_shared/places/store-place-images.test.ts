@@ -2,7 +2,6 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { storeFirstPlaceImage } from "./store-place-images.ts";
 import {
-  extFor,
   imageIdFromPath,
   isHttpUrl,
   type PlaceImageAssetInput,
@@ -33,11 +32,6 @@ Deno.test("sanitiseUrls keeps http(s) only", () => {
 Deno.test("isHttpUrl rejects non-http schemes", () => {
   assertEquals(isHttpUrl("https://ok.test/x"), true);
   assertEquals(isHttpUrl("data:image/png;base64,abc"), false);
-});
-
-Deno.test("extFor maps common image types", () => {
-  assertEquals(extFor("image/png"), "png");
-  assertEquals(extFor("image/jpeg"), "jpg");
 });
 
 Deno.test("imageIdFromPath extracts sha256 stem", () => {

@@ -22,7 +22,7 @@ import {
   recipeScore,
   timingMultiplier,
 } from "./pipeline-signals-score.ts";
-import { cutAndShuffle, rankModeForChip } from "./pipeline-signals-weave.ts";
+import { cutAndShuffle } from "./pipeline-signals-weave.ts";
 
 const K = POPULARITY_HALF_REVIEWS_DEFAULT;
 const D = 10;
@@ -334,13 +334,6 @@ Deno.test("foursquare boost: null and 0 are 1×, 0.95 is about 1.36×, 1 is 2×"
   assertAlmostEquals(scored.final, google * 2, 1e-9);
   const none = recipeScore({ rating: 4, reviewCount: 100 }, null, false, 1, ORG);
   assertAlmostEquals(none.popularity, google, 1e-9);
-});
-
-Deno.test("rankModeForChip: near is nearby; all and any family key are popular (MESITA-5181)", () => {
-  assertEquals(rankModeForChip("near"), "nearby");
-  assertEquals(rankModeForChip("all"), "popular");
-  assertEquals(rankModeForChip("tacos"), "popular");
-  assertEquals(rankModeForChip("coffee"), "popular");
 });
 
 Deno.test("Timing: R^exp, uncapped; exponent 0 is off; no hours reads the floor (MESITA-5421, MESITA-5318)", () => {

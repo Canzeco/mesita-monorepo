@@ -152,21 +152,6 @@ export function localClock(
   }
 }
 
-// Place-local hour (0–23) at a GIVEN instant, for the reservation schedulers.
-//
-// It answers "what hour would this candidate call land on for the place", and
-// its fallback is the UTC hour: a quiet-hours guard that silently read midday
-// on a bad zone would authorise a 3 a.m. call, so it degrades to a real (if
-// wrong-offset) hour instead of a convenient one.
-export function placeLocalHour(at: Date, zone: string | null): number {
-  try {
-    const h = wallParts(at, zoneOr(zone)).hour;
-    return Number.isFinite(h) ? h : at.getUTCHours();
-  } catch {
-    return at.getUTCHours();
-  }
-}
-
 // ─── Open or closed ─────────────────────────────────────────────────
 
 /**
