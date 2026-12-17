@@ -88,9 +88,10 @@ export function PayScreen({
   return (
     <View style={styles.page}>
       {/* THE PAY PAGE (MESITA-6779; E2, MESITA-6985): no header, a white page
-          from the status bar down. The grey Method and Tickets half tiles,
-          a live bid, Pay Bill (See your bill while a bill is open), Buy,
-          Bid and Gift Credits in three, then the grey My Credits box. */}
+          from the status bar down. A live bid,
+          Pay Bill (See your bill while a bill is open), Buy, Bid and Gift
+          Credits in three, then the grey Method and Tickets half tiles and
+          the grey My Credits box. */}
       {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
           scroller's own height, so the Credits box ends above the tab bar
           and its rows scroll inside it. A screen too short for the tiles
@@ -100,11 +101,6 @@ export function PayScreen({
         onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
         contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
       >
-        {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
-        <View style={styles.pair}>
-          <MethodTile focused={focused} onPress={onMethod} />
-          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
-        </View>
         {live && bids.data ? (
           <LiveBidRow
             time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
@@ -164,6 +160,12 @@ export function PayScreen({
             mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.paper} />}
             onPress={onGift}
           />
+        </View>
+        {/* Method and Tickets under the credit tiles, over My Credits (Pato,
+            MESITA-7232): the colors together on top, the grey below. */}
+        <View style={styles.pair}>
+          <MethodTile focused={focused} onPress={onMethod} />
+          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
         </View>
         <View style={styles.box}>
           <View style={styles.boxHead}>
