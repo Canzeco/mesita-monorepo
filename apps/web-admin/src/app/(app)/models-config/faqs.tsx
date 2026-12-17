@@ -8,8 +8,7 @@ export const MODELS_FAQS: readonly Faq[] = [
       <>
         <p>
           Two things: the model <strong>Discovery chat</strong> answers with, and the preset the Enricher&apos;s{" "}
-          <strong>web search</strong> runs. Enricher writing and photos run one fixed model; the page names it and its
-          price, with nothing to pick.
+          <strong>web search</strong> runs. Every other AI job runs a model fixed in code, so it has no row.
         </p>
       </>
     ),
@@ -20,12 +19,6 @@ export const MODELS_FAQS: readonly Faq[] = [
       <>
         <p>
           <strong>Discovery chat</strong> answers guests in Home › Chat.
-        </p>
-        <p>
-          <strong>Enricher writing</strong> writes each place&apos;s description and ranks its photos.
-        </p>
-        <p>
-          <strong>Enricher photos</strong> reads each photo while a place is enriched.
         </p>
         <p>
           <strong>Enricher web search</strong> finds a place&apos;s links and press.

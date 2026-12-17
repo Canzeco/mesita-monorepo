@@ -4,6 +4,8 @@
 
 export type PricedVoucher = "voucher_200" | "voucher_1000" | "voucher_5000";
 export const PRICED_VOUCHERS: readonly PricedVoucher[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+/** The vouchers with a box: Medium is off sale (MESITA-6667) and has none (MESITA-7271). */
+export const SOLD_VOUCHERS: readonly PricedVoucher[] = ["voucher_200", "voucher_5000"];
 export const VOUCHER_NAME: Record<PricedVoucher, string> = { voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
 
 /** A stored price: `{ default }`, one for every country (MESITA-6388). */

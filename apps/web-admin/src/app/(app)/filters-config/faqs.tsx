@@ -287,8 +287,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           reads 10 an hour.
         </p>
         <p>
-          Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in five periods
-          (the Timing periods box). Each period is worth the same, 1/5:
+          Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in five periods,
+          fixed in code. Each period is worth the same, 1/5:
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>p0, now: the Rush of this hour when the place is open this minute, 0 when it is closed. Open or closed is the one on the card.</li>

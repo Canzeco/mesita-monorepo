@@ -36,7 +36,7 @@ export type PayPlace = {
    *  older server without `checkout_ok`. */
   outside_ok?: boolean;
   /** MESITA-5732: Pay Bill is on here, the rule a bill opens by; false
-   *  leaves the place out of Pay Bill (MESITA-7240). */
+   *  lists the place with Pay Bill marked off (MESITA-7257). */
   checkout_ok?: boolean;
   offers?: PayOffers | null;
   visit_line?: VisitLine;

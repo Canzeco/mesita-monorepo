@@ -18,8 +18,8 @@
 //
 // CHECKOUT (MESITA-5732): `checkout_ok` says Pay Bill is on at the place, by
 // the rule service-bill-open opens a bill by (checkoutOk below). It is not
-// `outside_ok`, which older clients still read. Pay Bill's list holds only the
-// places with checkout (placesForDoor, MESITA-7240).
+// `outside_ok`, which older clients still read. Pay Bill's list shows every
+// place, the ones with checkout first (orderForDoor, MESITA-7257).
 //
 // THE SCORE (MESITA-6911): a door's page is ordered by its lane's score,
 // Premier × Payments × Proximity, after the places the guest holds credit at
@@ -199,23 +199,18 @@ export function matchingName<T extends { name: string | null }>(list: T[], q: st
   return q ? list.filter((p) => (p.name ?? "").toLowerCase().includes(q)) : list;
 }
 
-/** PAY BILL LISTS ONLY WHERE A BILL CAN BE PAID (Pato, 2026-12-17,
- *  MESITA-7240): a place with no Commerce account, or with Pay Bill off, is
- *  not there. Buy Credits keeps every place. */
-export function placesForDoor<T extends { checkout_ok: boolean }>(list: T[], door: PayDoor): T[] {
-  return door === "pay" ? list.filter((p) => p.checkout_ok) : list;
-}
-
-/** THE DOOR'S ORDER (MESITA-5207; scored since MESITA-6911). First
+/** THE DOOR'S ORDER (MESITA-5207; scored since MESITA-6911). Pay Bill puts the
+ *  places that can take a bill before the ones that cannot (MESITA-7257). Then
  *  the lead: the places this guest already holds credit at. Then the lane's
  *  score, highest first (`scores`: Premier × Payments × Proximity,
  *  `paymentLaneScore`; a place with none reads 0). Ties keep the list's own
  *  order (nearest, then by name). Stable. */
-export function orderForDoor(list: PayPlace[], scores: ReadonlyMap<string, number>): PayPlace[] {
+export function orderForDoor(list: PayPlace[], scores: ReadonlyMap<string, number>, door: PayDoor): PayPlace[] {
+  const off = (p: PayPlace) => (door === "pay" && !p.checkout_ok ? 1 : 0);
   const lead = (p: PayPlace) => (p.available_cents > 0 ? 0 : 1);
   const score = (p: PayPlace) => scores.get(p.place_id) ?? 0;
   return list.map((p, i) => ({ p, i }))
-    .sort((a, b) => lead(a.p) - lead(b.p) || score(b.p) - score(a.p) || a.i - b.i)
+    .sort((a, b) => off(a.p) - off(b.p) || lead(a.p) - lead(b.p) || score(b.p) - score(a.p) || a.i - b.i)
     .map(({ p }) => p);
 }
 

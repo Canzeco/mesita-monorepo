@@ -44,7 +44,7 @@
 //   its Commerce account is too (MESITA-7240) and neither Mesita (`admin_pay_off`) nor the owner (Pay Bill off)
 //   switched it off, the rule service-bill-open opens a bill by
 //   (checkoutOk). With door "pay"
-//   only those places come back, credit first. A search hit
+//   every place comes back, those places first (MESITA-7257). A search hit
 //   asks consumer-pay-place-name-get for the same flag.
 //   MESITA-5263: batch = the Paypage Inorganic lane's Batch size (Admin ›
 //   Discovery › Lanes): how many places Pay Bill and Buy Credits show at

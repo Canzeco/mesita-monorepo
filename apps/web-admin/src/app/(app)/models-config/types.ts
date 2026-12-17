@@ -10,19 +10,15 @@
 //   app_config.enrichment_config  enrichPerplexityPreset (the Enricher's web
 //                                 search). Saved as a PATCH through the
 //                                 enricher section.
-// The Enricher's writing and photos rows run the one tier (MESITA-3966) and
-// only name its model; nothing is picked, so no tier is held or sent here.
-// Shown read-only: embeddings.model (place search index) and enricher.model
-// (the model every Enricher step runs, MESITA-6529), both stored on models_config.
+// embeddings.model (place search index) and enricher.model (the model every
+// Enricher step runs, MESITA-6529) ride models_config unshown (MESITA-7271):
+// nothing picks them here, and a save sends them back as loaded.
 // models_config is saved WHOLE, as exactly these three models plus `v`.
 // Coercion drops every other key, so the dead supabase.model, ojo.model,
 // enricher.perplexity and memo.perplexity a stored blob may still carry are
 // never sent back (MESITA-2136, MESITA-2144).
 
 import type { PerplexityPreset } from "../enricher-config/actions";
-import { COST_RATES } from "../enricher-config/cost-model";
-import { money } from "@/lib/format";
-import { ENRICHER_TIER_MODELS } from "@/lib/synthesis-quality";
 
 /** The Enricher's one live pick — stored on enrichment_config, edited on this page. */
 export type EnricherModelSettings = {
@@ -111,24 +107,6 @@ export function changedEnricherFields(
     patch.perplexityPreset = next.perplexityPreset;
   }
   return patch;
-}
-
-// What the one tier costs, from Creation's cost model (one rate card, not two),
-// in the console's one money format: "~US$0.0015", never a bare "$" (MESITA-5759).
-const TIER_PRICE: Record<"writing" | "photos", string> = {
-  writing: `~${money(COST_RATES.synthEfficient * 100, "USD", { digits: 4 })} per place`,
-  photos: `~${money(COST_RATES.visionEfficient * 100, "USD", { digits: 4 })} per photo`,
-};
-
-/** The model a tier row runs and what it costs (one tier, MESITA-3966).
- *  `model` is the saved models_config.enricher.model, which every Enricher
- *  step runs (MESITA-6529); the rate card prices only the default model, so
- *  another one shows without a price rather than the default's. */
-export function tierLabel(row: "writing" | "photos", model?: string | null): string {
-  const runs = model || ENRICHER_TIER_MODELS.efficient;
-  return runs === ENRICHER_TIER_MODELS.efficient
-    ? `${runs} · ${TIER_PRICE[row]}`
-    : `${runs} · not on the rate card`;
 }
 
 type Saved<T> = { ok: true; data: T; updatedAt: string | null } | { ok: false; error: string };
