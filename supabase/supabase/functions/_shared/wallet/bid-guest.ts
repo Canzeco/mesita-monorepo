@@ -169,7 +169,7 @@ export async function sendBid(
       case "place_unavailable":
         return json({ ok: false, code: "place_unavailable", place_ids: res.place_ids ?? [], error: "Some of these places can't take bids. Pick others." }, 409);
       case "too_many_places":
-        return json({ ok: false, code: "bad_body", field: "place_ids", max_places: res.max_places ?? null, error: `Pick at most ${res.max_places ?? 10} places` }, 400);
+        return json({ ok: false, code: "bad_body", field: "place_ids", max_places: res.max_places ?? null, error: `Pick at most ${res.max_places ?? 20} places` }, 400);
       case "too_few_places":
         // MESITA-6646: a bid is a race, so it goes to at least two places.
         return json({ ok: false, code: "too_few_places", field: "place_ids", min_places: res.min_places ?? null, error: `Pick at least ${res.min_places ?? 2} places` }, 400);

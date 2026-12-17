@@ -12,7 +12,7 @@ A reservation moves no money, and a [refund](refund.md) starts with a place, not
 
 |  | Voucher | Bid | Visit | Gift |
 | --- | --- | --- | --- | --- |
-| Who starts | The guest buys | The guest sends to 2–10 places | The guest shows a QR, the waiter scans it | The guest sends a link |
+| Who starts | The guest buys | The guest sends to 2–20 places | The guest shows a QR, the waiter scans it | The guest sends a link |
 | Who confirms | The bank | An owner's Accept, then the bank | The guest's Pay, the waiter's Receive | A friend takes it |
 | When money moves | At Buy | At Accept, never at Send | At Pay (credit, cash or card) | Never: only credit moves |
 | Bonus | Fixed by Mesita's package | Falls 50% → 20% | None | None |
