@@ -8,10 +8,11 @@ The Pay tab (`features/pay/screens/pay-screen.tsx`), white, holds the rose **Pay
 
 ## The place lists
 
-Buy Credits and Pay Bill each open one list of places, its own page (`/pay/places?door=prepay` or `pay`, `features/pay/screens/places-screen.tsx`): the search, then a white card per place with the photo, the name and the guest's credits there, $0 included. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button. On Pay Bill a green strip, edge to edge between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233).
+Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each open every place in one list, in one card (`place-box.tsx`, MESITA-7257): photo, name, where it is, the guest's credits, then the button. A place where the list does nothing keeps its card, with one line why and no button. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button. On Pay Bill a green strip, edge to edge between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233).
 
-- **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is grey, "Not sold here". The prices are `offers.voucher_cents` from `consumer-pay-places-list`, in the place's currency.
-- **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). Only places that can take a bill are listed ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)): no Commerce account, no row.
+- **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is grey, "Not sold here". The prices are `offers.voucher_cents` from `consumer-pay-places-list`, in the place's currency. One that sells none says **No offers**.
+- **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). Places that can take a bill come first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)); the rest say **Pay Bill is off here**.
+- **On Gift Credits** the places where the guest holds credits come first, with **Gift Credits**; the rest say **No credits**. The green strip ("Tip: Buy credits first, then gift them.") opens the Buy Credits list. With `sending_live` off the page says only "Gift Credits is coming soon".
 
 ## A place's offers
 
@@ -32,7 +33,6 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 - `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to five round buttons, Buy Credits · Bid Credits · Pay Bill · Send Gift · View Place, each only where it works; the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows on the card with a lock and one line saying Mesita pays when the restaurant pays, and See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The bids come from the route, because the wallet feature cannot read `features/pay`.
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
-- `/wallet/send` is **Gift Credits** (`features/pay/screens/gift-places-screen.tsx`, MESITA-7242), in Pay Bill's cards. A gift comes out of credits held at that place: "Ready to gift" lists those places with **Gift Credits**, "Buy credits here first" lists places that sell credits with **Buy Credits** (their offers). Pay Bill's green strip ("Tip: Buy credits first, then gift them.") opens the Buy Credits list. While sending is closed the page says only "Gift Credits is coming soon".
 
 ## A gift link
 

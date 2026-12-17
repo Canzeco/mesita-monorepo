@@ -15,7 +15,7 @@ A replay of the same `request_id` answers `already_sent` with no key. Refusals:
 | --- | --- |
 | 400 `amount_required` | No whole amount above zero. |
 | 400 `above_cap` | More than one link can carry (`MAX_PAYMENT_INPUT_CENTS`, MX$100,000: a typo guard, never a product limit). |
-| 409 `not_live` | Live mode and `money_config.sending_live` is not on. Test mode always sends. |
+| 409 `not_live` | Live mode with `money_config.sending_live` off (on since 2026-12-17, MESITA-7257). Test mode always sends. |
 | 404 `place_gone` | The place is not there any more. |
 | 409 `insufficient` | More than the giftable amount; the answer's `spendable_cents` is what can be sent. |
 | 409 `commerce_account_terminated` | The place's Commerce account ended: the guest's credit there is locked and cannot be sent ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). |

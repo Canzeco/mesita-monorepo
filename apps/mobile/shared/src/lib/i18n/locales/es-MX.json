@@ -179,10 +179,11 @@
       "payAt": "Pagar la cuenta en {{place}}",
       "loadFailed": "No pudimos cargar los lugares",
       "noOffers": "Sin ofertas",
+      "noCredits": "Sin créditos",
+      "payOff": "Pay Bill no está activo aquí",
       "searchPlace": "Busca un lugar",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
-      "nonePay": "Ningún lugar cerca de ti acepta Pay Bill todavía",
       "noMatch": "Ningún lugar coincide con “{{query}}”",
       "notOn": "No está en",
       "notSold": "No se vende aquí",
@@ -375,11 +376,7 @@
       "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero."
     },
     "giftPick": {
-      "tip": "Primero compra créditos, luego regálalos.",
-      "ready": "Listos para regalar",
-      "buyFirst": "Primero compra créditos aquí",
-      "none": "Aún no tienes créditos para regalar",
-      "noneLine": "Compra créditos en un lugar y envía algunos a un amigo."
+      "tip": "Primero compra créditos, luego regálalos."
     }
   },
   "settings": {
