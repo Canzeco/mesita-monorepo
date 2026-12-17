@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { invokeEF } from "./_invoke";
 
-export type ActivityKind = "saved" | "viewed";
+type ActivityKind = "saved" | "viewed";
 
 /** A person as the server sends them to an anonymous caller. The web reads
  *  only `name`, `sex` and `age`; it never draws `avatarUrl` or `handle`, even
@@ -29,7 +29,7 @@ export type ActivityPerson = {
 
 /** The few fields of the event's place a row reads. The server sends the
  *  whole place card; the web draws its name and first photo. */
-export type ActivityPlace = {
+type ActivityPlace = {
   id: string;
   slug?: string | null;
   name: string;

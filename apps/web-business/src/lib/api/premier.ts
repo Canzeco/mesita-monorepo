@@ -14,7 +14,7 @@ import type { SeatRole } from "@/lib/roles";
 
 /** One run of guest Upgrade days, running or queued (MESITA-5423: a place
  *  never buys a plan; guests upgrade it, or Mesita gives it days). */
-export type PremierUpgrade = { tier: number; starts_at: string; ends_at: string; origin: RefillOrigin };
+type PremierUpgrade = { tier: number; starts_at: string; ends_at: string; origin: RefillOrigin };
 
 /** One plan as the server would sell it now (MESITA-5733): its kind, the
  *  amount in the smallest unit of `currency`, and the end date after buying.
@@ -42,7 +42,7 @@ export type SavedPartnerCode = {
 };
 
 /** What became of the Checkout the owner just came back from. */
-export type PremierPurchase = { status: string; line: string; tier: number; ends_at: string | null };
+type PremierPurchase = { status: string; line: string; tier: number; ends_at: string | null };
 
 /** The owner's shop, present only with genesis_premier_plans on (MESITA-5749). */
 export type PremierShop = {
@@ -99,7 +99,7 @@ export type PremierSubscription = {
   upgrade: "available" | "past_due" | null;
 };
 
-export type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
+type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
 
 type PremierRead = Omit<PlacePremier, "shop" | "catalog" | "subscriptions" | "subscription"> & {
   subscriptions?: boolean;

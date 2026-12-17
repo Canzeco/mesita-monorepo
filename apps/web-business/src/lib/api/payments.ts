@@ -86,7 +86,7 @@ export type PaymentAccount = {
   requirements_due: number;
 };
 /** Mesita's fee on each payment, in basis points (business-payments-get). */
-export type FeeRates = { bill_bps: number; voucher_bps: number; bid_bps: number };
+type FeeRates = { bill_bps: number; voucher_bps: number; bid_bps: number };
 
 function readFeeRates(raw: unknown): FeeRates | null {
   const o = (raw ?? null) as Record<string, unknown> | null;
@@ -175,7 +175,7 @@ function readPackage(v: unknown): OffersPackage | null {
  *  (MESITA-5695): `fee_cents` is Mesita's, `place_cents` the place's, the two
  *  add up to `price_cents`; both null when the server sent no split.
  *  `bonus_after_sec` is the bonus wait; null from an older server. */
-export type VoucherLine = {
+type VoucherLine = {
   price_cents: number;
   bonus_cents: number;
   credit_cents: number;

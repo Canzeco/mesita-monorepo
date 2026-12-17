@@ -33,7 +33,7 @@ type Result<T> =
 // ── Place load ───────────────────────────────────────────────────────────
 
 // One menu / catalog entry under products.menu (and legacy menus).
-export type AdminMenuItem = {
+type AdminMenuItem = {
   name?: string | null;
   url?: string | null;
   items?: unknown[] | null;

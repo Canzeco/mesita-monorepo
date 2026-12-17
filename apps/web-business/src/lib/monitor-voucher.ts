@@ -38,7 +38,7 @@ export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: s
 // Every amount reads in the purchase's own currency (MESITA-5850).
 
 export type SplitTone = "place" | "mesita" | "now" | "bonus";
-export type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
+type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
 export type SplitBar = { title: string; total: string; parts: SplitPart[]; caption?: string };
 type TicketField = { label: string; value: string; status?: StatusColor };
 type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };

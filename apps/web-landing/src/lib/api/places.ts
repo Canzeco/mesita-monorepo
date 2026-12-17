@@ -16,7 +16,7 @@ type PlaceLikeFace = {
   /** One or two capitals for a face with no photo. Absent on an older answer. */
   initials?: string | null;
 };
-export type PlaceLikes = {
+type PlaceLikes = {
   total: number;
   faces: PlaceLikeFace[];
   /** Null when the lead gave no first name; absent on an older answer. */
@@ -150,7 +150,7 @@ export type Place = {
 
 /** Why a card is on Home: the server's gates and signals, "n/a" as null,
  *  "n/a", never 0; the client never recomputes any of it. */
-export type AreaDiagnostics = {
+type AreaDiagnostics = {
   /** The families the Family gate read: a list, none primary (MESITA-2808). */
   familyKeys: string[];
   gates: {

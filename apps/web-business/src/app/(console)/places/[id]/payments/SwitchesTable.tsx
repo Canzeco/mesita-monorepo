@@ -17,7 +17,7 @@ import { bpsPct } from "@/lib/credit-lines";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
-export type PaymentKind = "bill" | "voucher" | "bid";
+type PaymentKind = "bill" | "voucher" | "bid";
 
 /** The tile behind each payment's mark (Pato: "Bill (black) · Voucher (green) · Bid (blue)"). */
 const TILE: Record<PaymentKind, string> = {

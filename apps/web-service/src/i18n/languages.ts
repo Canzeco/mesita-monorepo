@@ -13,7 +13,7 @@
 // the product names and the ticket statuses stay English in every language
 // (assets/i18n/glossary.json, held by deno task check-glossary).
 
-export const WAITER_LANGUAGES = ["en", "es-MX"] as const;
+const WAITER_LANGUAGES = ["en", "es-MX"] as const;
 
 export type WaiterLanguage = (typeof WAITER_LANGUAGES)[number];
 

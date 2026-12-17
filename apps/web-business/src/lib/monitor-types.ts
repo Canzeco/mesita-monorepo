@@ -5,7 +5,7 @@ import type { RowAccount } from "@/lib/row-account";
 
 // No credit ledger kind (MESITA-6038): no route ever rendered one, and
 // Credit (a card on Payments since MESITA-6275) is its own thing.
-export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
+const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
 
 export type LinkKind = "visit" | "payment" | "voucher" | "credit";
@@ -37,7 +37,7 @@ export type MonitorRow = {
 export type MonitorCursor = { rank: number; at: string; id: string } | null;
 
 /** Synthesized by the EF from the raw rows on every load (MESITA-4677). */
-export type VisitsAnalytics = {
+type VisitsAnalytics = {
   visits: number;
   open: number;
   guests: number;
@@ -50,7 +50,7 @@ export type VisitsAnalytics = {
   /** Paid in credit (MESITA-6549); absent from a server older than it. */
   credit_cents?: number;
 };
-export type VouchersAnalytics = {
+type VouchersAnalytics = {
   vouchers: number;
   guests: number;
   returning: number;
@@ -66,7 +66,7 @@ export type VouchersAnalytics = {
 /** One currency's total, as the server answers it (MESITA-5868). */
 export type CurrencyTotal = { currency: string; cents: number };
 /** Gifts (MESITA-5368), from every gift link at the place. */
-export type GiftsAnalytics = {
+type GiftsAnalytics = {
   gifts: number;
   claimed: number;
   waiting: number;

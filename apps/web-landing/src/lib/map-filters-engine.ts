@@ -11,7 +11,7 @@ import type { FamilyKey } from "@/lib/place-families";
 
 /** Search's two non-family modes, as on Home (MESITA-4592). The web has
  *  neither: a stored one reads as none (use-map-filters.ts). */
-export type MapSpecial = "saved" | "nearby";
+type MapSpecial = "saved" | "nearby";
 
 export type MapFilters = {
   /** Families: the guest families; empty = All. */
