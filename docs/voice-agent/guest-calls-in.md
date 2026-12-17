@@ -2,6 +2,8 @@
 
 **Not shown to guests today** (Pato, 2026-12-17, MESITA-7217): no screen of the app or mesita.ai shows the number (`MESITA_LINE_OPEN` in `lib/memo-open.ts`). The line still answers whoever calls it, places included.
 
+**It books no tables now** (MESITA-7235). A phone booking's answer came as a call back, and Mesita calls no guest ([Calls to guests](../../future/guest-calls.md)). `line_find_place` and `line_book_table` answer one sentence, that tables are asked for in the app. A guest still hears and cancels their own tables. The booking sections below describe what returns with `guestCalls.open`.
+
 Mesita Line is Mesita's one phone number working three ways: **Inbound from Any** (a3) answers whoever calls, **Outbound to Place** (a1) rings the place, and **Outbound to Guest** (a2) rings the guest. All three use +1 628 296 0710. This page covers the guest's side of Inbound from Any: who counts as a guest, what a guest and anyone else can do by phone, and what happens after a table is asked for. The place's side is [Place calls in](place-calls-in.md).
 
 ## Who is a guest

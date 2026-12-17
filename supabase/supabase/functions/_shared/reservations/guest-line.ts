@@ -18,6 +18,10 @@
 // decision: a hidden number, or one in a country Mesita does not ring, cannot
 // book: nobody could be called back.
 //
+// CLOSED TO BOOKINGS (MESITA-7235): a phone booking's answer was a call back,
+// and Mesita calls no guest now (guest-calls.ts). The line says so and points
+// to the app; reading and cancelling one's own tables still work.
+//
 // Writes go through the guest's own doors, never a door of the line's: a booking is
 // createReservation (caps, hours, one live table per place, the test guest's
 // limit), a cancel is cancelAsGuest. A phone booking asks for the answer by
@@ -53,6 +57,7 @@ import { withLegs } from "./reservation-legs-read.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
+import { guestCalls } from "./guest-calls.ts";
 import { slotInHours } from "./reservation-hours.ts";
 import { isListed, isReservable } from "./place-reservable.ts";
 import { resolveDay, resolveMinutes } from "./reservation-search.ts";
@@ -138,6 +143,9 @@ const CALLER_REFUSED_SAY = {
   hidden: "No veo el número desde el que llama, y Mesita le tiene que llamar de vuelta. Llame sin ocultar su número, o pida la mesa en la app de Mesita.",
   country: "Mesita no puede llamar de vuelta a ese número. Pida la mesa en la app de Mesita.",
 } as const;
+
+/** A table is asked for in the app, where its answer arrives. */
+const BOOK_IN_APP_SAY = "Por teléfono ya no pedimos mesas. Pídala en la app de Mesita: ahí mismo le llega la respuesta.";
 
 const callerRefused = (code: "hidden" | "country") => json({ ok: false, code: `caller_${code}`, say: CALLER_REFUSED_SAY[code] }, 403);
 
@@ -253,6 +261,7 @@ export async function findPlaceForGuest(
   callerPhone: unknown,
   ask: { place_name: string; date: string; time: string; party_size: number | null },
 ): Promise<Response> {
+  if (!guestCalls.open) return json({ ok: true, found: false, say: BOOK_IN_APP_SAY });
   const caller = await lineCaller(admin, callerPhone);
   if (caller.kind === "refused") return callerRefused(caller.code);
   const guest = caller.kind === "guest" ? caller.guest : null;
@@ -339,6 +348,7 @@ export async function bookForGuest(
     conversation_id: string;
   },
 ): Promise<Response> {
+  if (!guestCalls.open) return json({ ok: false, code: "book_in_app", say: BOOK_IN_APP_SAY }, 409);
   const caller = await lineCaller(admin, callerPhone);
   if (caller.kind === "refused") return callerRefused(caller.code);
   const known = caller.kind === "guest" ? caller.guest : null;

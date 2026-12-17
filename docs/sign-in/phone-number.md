@@ -18,6 +18,6 @@ Only one thing opens `/me/phone`: a place's guarantor who signs the contract and
 
 ## Where the number is used
 
-- **A reservation never asks for it.** The news comes in the app. The voice agent calls this number only when the place cancels a confirmed table, and in the console's "Guest's phone" test mode ([Reservations](../reservations/guest-side.md#when-mesita-phones-the-guest)).
+- **A reservation never asks for it.** The news comes in the app. Mesita calls this number only in the console's "Guest's phone" test mode, where the guest plays the restaurant ([Reservations](../reservations/guest-side.md#mesita-never-phones-the-guest)).
 - **Tables booked by phone.** Once the number is Verified, the tables booked by calling Mesita Line from it before become this account's ([Anyone can book](../voice-agent/guest-calls-in.md#anyone-can-book)).
 - Settings' Account row says how the guest signs in and opens nothing: the verified number, else Google or Email with the address.

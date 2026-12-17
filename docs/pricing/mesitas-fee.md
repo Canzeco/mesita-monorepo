@@ -54,8 +54,8 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 ## What a place sees
 
-- **Switches** on Business › Commerce: each row's Mesita fee from `fee_rates`, and the explanation says what the place receives now: "The guest pays MX$200 now. You receive MX$190 now, after Mesita's 5% (MX$10). Mesita pays the card fee. You owe them MX$220…" (the server's split, catalog `fee_cents` / `place_cents`).
-- **The Bids Accept window**: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Mesita pays the card fee."
+- **Switches** on Business › Commerce: each row's Mesita fee from `fee_rates`, and the explanation says what the place receives now. It follows the switch (`fee_charged` on `business-payments-get`). Off, as today: "The guest pays MX$200 now. You receive all of it now, less Stripe's card fee. Mesita's 5% is not charged yet. You owe them MX$220…" On: "You receive MX$190 now, after Mesita's 5% (MX$10). Stripe's card fee is yours." (the server's split, catalog `fee_cents` / `place_cents`). The card fee words are fixed text: change them when accounts where Mesita pays Stripe exist.
+- **The Bids Accept window**: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Stripe's card fee is yours." It does not read the switch: while the fee is off it must before bids open ([Launching bids](../bids/launching-bids.md)).
 - **The fee breakdown** (`ledger` on `business-payments-get`) shows each row's Mesita fee: what its charge carried less what a refund returned, 0 on a charge that carried none ([The fee breakdown](../credits/fee-breakdown.md)).
 
 ## Refunds and disputes

@@ -39,9 +39,9 @@ A row says the place, the people, the day and time, and the status. Two groups: 
 
 Times are on the place's clock, written as the guest's language writes them ("8:30 PM").
 
-## When Mesita phones the guest
+## Mesita never phones the guest
 
-The news always comes in the app, with a push; Reserve asks no phone and no choice. a2 phones the guest in one case: **the place cancels a confirmed table**. It rings the account's phone, and with no phone on the account the app alone tells them. A booking from an older build that asked for a call also gets one when the table is confirmed, when the place offers other times, and when it ends without a table. The reminder call is off unless switched on in the console.
+The news always comes in the app, with a push; Reserve asks no phone and no choice. No call follows, not even when the place cancels a confirmed table (Pato, 2026-12-17, MESITA-7235). A booking from an older build that asks for a call is told in the app too. The calls are built and switched off: [Calls to guests](../../future/guest-calls.md).
 
 ## What the guest reads
 
