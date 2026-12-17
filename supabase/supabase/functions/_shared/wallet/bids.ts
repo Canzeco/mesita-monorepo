@@ -56,7 +56,7 @@ export async function readRules(admin: SupabaseClient) {
     // MESITA-6773: the amounts in each currency bids are on in; a bid's
     // currency is its places'.
     amounts_by_currency: Object.fromEntries(Object.entries(BID_AMOUNTS_BY_CURRENCY).map(([c, list]) => [c, [...list]])),
-    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 50, hold_min: 0, min_places: 2, max_places: 10 }),
+    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 50, hold_min: 0, min_places: 2, max_places: 20 }),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };

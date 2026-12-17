@@ -26,10 +26,8 @@ Nothing changes. It gets the same phone call for a table.
 | Perk | State |
 | --- | --- |
 | More reservations a month | The reason to buy it. The number is not set |
-| [Mesita Bids](bids.md) | Later. Name an amount, send it to up to 10 places, and the first to accept gives extra credits |
+| [Mesita Bids](bids.md) | Later. Name an amount, send it to up to 20 places, and the first to accept gives extra credits |
 | [The MCP connector](mcp-connector.md) | Later. The guest's own AI assistant finds places, checks credits and books |
-
-An older plan said a bid could go to up to 20 places. The built system sends to 2 to 10, and that is the number to use.
 
 ## What exists today
 

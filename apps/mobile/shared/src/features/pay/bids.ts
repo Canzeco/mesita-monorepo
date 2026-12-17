@@ -30,7 +30,7 @@ const rulesSchema = z.object({
   hold_min: z.number().catch(0),
   /** A bid goes to at least this many places (MESITA-6646). */
   min_places: z.number().catch(2),
-  max_places: z.number().catch(10),
+  max_places: z.number().catch(20),
   bonus_after_sec: z.number().catch(3600),
 });
 export type BidRules = z.infer<typeof rulesSchema>;
