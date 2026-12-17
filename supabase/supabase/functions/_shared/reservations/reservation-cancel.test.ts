@@ -214,7 +214,7 @@ Deno.test("place cancel: a table whose time has passed is refused (a no-show, no
   assertEquals(res.hops.length, 0);
 });
 
-Deno.test("place cancel: a live table is cancelled, the guest told once and rung once", async () => {
+Deno.test("place cancel: a live table is cancelled, the guest told once and never rung (MESITA-7235)", async () => {
   const t = fakeTicket({ state: "confirmed" });
   const res = await withFetch(async (hops) => ({
     r: await cancelForPlaceLine({ env: ENV, admin: t.admin }, { caller_phone: PLACE_PHONE, reference_code: CODE }),
@@ -222,9 +222,9 @@ Deno.test("place cancel: a live table is cancelled, the guest told once and rung
   }));
   assertEquals(res.r.status, 200);
   assertEquals(t.db.state, "cancelled");
-  assertEquals(t.db.notice, { subkind: "guest_cancel", status: "pending", attempts: 0 });
+  assertEquals(t.db.notice.status, "none");
   assertEquals(t.notifications.length, 1);
-  assertEquals(engineHops(res.hops).length, 1);
+  assertEquals(engineHops(res.hops).length, 0);
 });
 
 for (const state of ["declined", "unreachable", "unresolved"]) {

@@ -1,6 +1,6 @@
 # Mesita Line, the universal booker
 
-**State: built, switched off.** No screen shows the number (`MESITA_LINE_OPEN`). The line still answers whoever calls it, because restaurants use it every day.
+**State: built, switched off.** No screen shows the number (`MESITA_LINE_OPEN`). The line still answers whoever calls it, because restaurants use it every day. Since 2026-12-17 it books no tables for guests, because its answer came as a call back and [Mesita calls no guest](guest-calls.md).
 
 It is first on the list of what comes after the MVP. It has had other names: Memo Universal Line, Mesita Universal Booker. The code and the Docs call it **Mesita Line**.
 
@@ -10,7 +10,7 @@ It is first on the list of what comes after the MVP. It has had other names: Mem
 
 The whole idea is bigger than what is built: **any restaurant, even one that is not on Mesita.** Today it books only at places already on Mesita.
 
-## How it works today
+## How it works when it is on
 
 ### Anyone who calls
 
@@ -39,8 +39,8 @@ Three agents on ElevenLabs, dialled through Twilio, all on the one number:
 | Agent | What it does | Now |
 | --- | --- | --- |
 | Outbound to Place (a1) | Calls the restaurant to book, move or cancel | Live, the heart of every reservation |
-| Inbound from Any (a3) | Answers the number: places, guests, anyone | Live for places; the guest's side works and is not announced |
-| Outbound to Guest (a2) | Calls the guest with the answer or a reminder | Only for bookings that ask for a call, which every phone booking does |
+| Inbound from Any (a3) | Answers the number: places, guests, anyone | Live for places; a guest can hear and cancel their tables, not book |
+| Outbound to Guest (a2) | Calls the guest with the answer or a reminder | Switched off |
 
 - **The switch:** `MESITA_LINE_OPEN` in `lib/memo-open.ts`, one copy in the phone app (`apps/mobile/shared/src/`) and one in `apps/web-landing/src/`. True brings the number back above Home's cards, on Discover and on the website's Consumers page.
 - **The guest's functions:** `agent-caller-identify`, `agent-guest-place-find`, `agent-guest-reservation-create` and `agent-guest-reservation-cancel`.
@@ -53,7 +53,7 @@ The mechanics are in [Guest calls in](../docs/voice-agent/guest-calls-in.md) and
 
 **Pato tested it and it was too slow** (2026-12-17). A person waits through the questions, the search and the read-back, and then waits again for the call back. The app does the same with a few taps. A guest who finds the line slow once does not call again.
 
-For the MVP the two agents that matter are the ones that talk to places. Calls to guests are the last thing to turn off, and only once push notifications reach phones, because until then the call may be the only answer a guest gets.
+For the MVP the two agents that matter are the ones that talk to places. Calls to guests were turned off too, the same day.
 
 ## What is missing
 
@@ -78,7 +78,7 @@ When a test call feels as quick as talking to a good host. **Suggestion:** time 
 
 1. Measure where the seconds go: hearing, thinking, searching, speaking.
 2. Shorten it. Then test with real phones, in Spanish and in English.
-3. Set `MESITA_LINE_OPEN` to true in both files. Ship a new build of the app; the website changes on merge.
+3. Bring back [calls to guests](guest-calls.md), or another way to answer a caller with no app. Then set `MESITA_LINE_OPEN` to true in both files. Ship a new build of the app; the website changes on merge.
 4. Watch the first week: how many call, how many book, how many hang up and where.
 5. Then, as its own project, any restaurant. Design first how a place that is not on Mesita is found, called and shown on the guest's ticket.
 

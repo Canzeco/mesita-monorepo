@@ -8,11 +8,9 @@
 //   { caller_phone, reference_code, reason? }
 //
 // The ticket's place must own the calling line (places.phone or the
-// reservation_target endpoint), else 403. cancelled_by = business — and
-// the guest is then CALLED: cancelTicket owes notice_kind='guest_cancel' and
-// the engine (intent cancel_notice) puts a2 on the line with call_context
-// "cancelled_by_venue" (docs/reservations/paths-end-to-end.md). The guest's
-// Me › Notifications row is written here too (outcome place_cancelled).
+// reservation_target endpoint), else 403. cancelled_by = business, and
+// the guest is told by a notification (outcome place_cancelled), never by a
+// call (_shared/reservations/guest-calls.ts).
 // Auth: anon bearer + x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
