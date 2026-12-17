@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import en from "@/i18n/locales/credit/en.json";
 import esMX from "@/i18n/locales/credit/es-MX.json";
-import ptBR from "@/i18n/locales/credit/pt-BR.json";
 import { createConsoleI18n } from "@/i18n/config";
 import { afterSend, blockSentence, closedReason, creditLineCase, money, REQUEST_LIMIT, retryDay, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
@@ -74,7 +73,6 @@ describe("afterSend", () => {
   it("a refused size reads in the owner's language with both amounts, from the server's needs_usd_cents (MESITA-5956)", () => {
     const locked = { ok: false as const, error: "US$100,000 opens once Mesita approves a US$10,000 line", code: "size_locked", extra: { needs_usd_cents: 1_000_000 } };
     expect(afterSend(locked, [], { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe("US$100,000 se abre cuando Mesita apruebe una línea de US$10,000");
-    expect(afterSend(locked, [], { usdCents: 10_000_000, t: createConsoleI18n("pt-BR").t }).dialogError).toBe("US$100,000 abre quando a Mesita aprovar uma linha de US$10,000");
     // No size named (an older server) or no size sent: the server's sentence.
     expect(afterSend({ ...locked, extra: null }, [], { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe(locked.error);
     expect(afterSend(locked).dialogError).toBe(locked.error);
@@ -96,8 +94,8 @@ describe("afterSend", () => {
     });
     expect(afterSend({ ok: false, error: "server text", code: "request_limit", extra: null }).limitRetryAt).toBeNull();
   });
-  it("the limit sentence is one catalog key in all three languages, each naming the day (MESITA-5895)", () => {
-    for (const catalog of [en, esMX, ptBR]) {
+  it("the limit sentence is one catalog key in both languages, each naming the day (MESITA-5895)", () => {
+    for (const catalog of [en, esMX]) {
       expect(catalog.requestLimit).toContain("{{date}}");
       expect(catalog.requestLimitSoon).not.toContain("{{date}}");
     }

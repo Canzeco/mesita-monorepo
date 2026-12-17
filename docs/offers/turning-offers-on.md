@@ -33,7 +33,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 
 The two vouchers are rows of Commerce › Payments › Switches (`SwitchesTable.tsx`), between Bill and Bid: Voucher - Small and Voucher - Big, each with its green mark, the bonus as a green chip by the name, one paragraph built from the server's split (catalog `fee_cents` / `place_cents`): "The guest pays MX$2,000 now. You receive MX$1,900 now, after Mesita's 5% (MX$100). Mesita pays the card fee. You owe them MX$2,400 to spend at your place. The credit never expires." (without the split, the shorter "The guest pays MX$2,000 now. You owe them MX$2,400 to spend at your place. The credit never expires."), Mesita's fee from the server (`fee_rates`) and the switch. Bill and Bid say the same of their own fee. A voucher that is off is never hidden.
 
-When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once this place has a live credit line." with a link to the Credit Account; with `limit`, the used-up line. The page's sentences read in English, Spanish and Portuguese (`offers.*` in the web-business catalogs).
+When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once this place has a live credit line." with a link to the Credit Account; with `limit`, the used-up line. The page's sentences read in English and Spanish (`offers.*` in the web-business catalogs).
 
 ## Mesita's override
 

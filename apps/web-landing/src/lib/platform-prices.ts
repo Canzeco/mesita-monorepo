@@ -23,7 +23,7 @@ export const PLATFORM_PRICE_CENTS = {
 
 export type PlatformPriceKey = keyof typeof PLATFORM_PRICE_CENTS;
 
-/** "US$1,000" (en, es-MX) or "US$1.000" (pt-BR): whole dollars, grouped as
+/** "US$1,000" (en, es-MX): whole dollars, grouped as
  *  the reader's language groups them. */
 export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   const dollars = PLATFORM_PRICE_CENTS[key] / 100;

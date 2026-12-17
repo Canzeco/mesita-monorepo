@@ -22,7 +22,7 @@ In staff words (`VISIT_CANCEL_REASONS` in `packages/place-profile/src/lib/ticket
 
 ## Who reads it
 
-- **The guest** reads the reason, never the note, as a sentence said to them, in English, Spanish or Portuguese (pt-BR reads `pt`), from the catalog's `VISIT_CANCEL_GUEST` through `visitCancelGuestSentence`: "You cancelled this visit. Nothing was paid." · "Cancelaste esta visita. No se pagó nada."
+- **The guest** reads the reason, never the note, as a sentence said to them, in English or Spanish, from the catalog's `VISIT_CANCEL_GUEST` through `visitCancelGuestSentence`: "You cancelled this visit. Nothing was paid." · "Cancelaste esta visita. No se pagó nada."
 - **The waiter** reads the reason, never the note, in staff words ([The waiter's key and cancel](the-waiters-side.md)).
 - **The place's Monitor** reads both ([Monitor and admin tickets](../tickets/monitor-tickets.md)).
 

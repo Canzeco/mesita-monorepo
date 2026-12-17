@@ -1,6 +1,6 @@
 # How each app picks its language
 
-Every app maps a language tag to a catalog the same way, then decides whose tag to read. The mapping is by base language: `en-*` reads English, `es-*` reads `es-MX`, `pt-*` reads `pt-BR`, and any other language reads English. A list of tags (a phone's settings, a browser's Accept-Language) is read in order, highest q-value first, and the first tag with a catalog wins, so a French browser that also lists Spanish reads Spanish. What differs per app is where the choice comes from.
+Every app maps a language tag to a catalog the same way, then decides whose tag to read. The mapping is by base language: `en-*` reads English, `es-*` reads `es-MX`, and any other language reads English. A list of tags (a phone's settings, a browser's Accept-Language) is read in order, highest q-value first, and the first tag with a catalog wins, so a French browser that also lists Spanish reads Spanish. Portuguese is the one exception: `pt-*` reads English on the spot, whatever follows it in the list, because Mesita once had it and took it out. What differs per app is where the choice comes from.
 
 | App | Who decides | Where a choice is stored | Gate |
 |---|---|---|---|
@@ -24,17 +24,17 @@ Both flags live in `app_config.feature_flags`, are declared in `FLAGS` (`supabas
 The pick lives in `apps/mobile/shared/src/lib/i18n/language.ts` (`activeLanguage`, `deviceLanguage`):
 
 1. Flag off: English.
-2. Else the saved `consumers.locale`, if it is one of the three codes.
+2. Else the saved `consumers.locale`, if it is one of the two codes.
 3. Else the phone's first language with a catalog, from expo-localization's `useLocales`, in the order the phone's settings list them.
 4. Else English.
 
 `useFollowLanguage` (`src/features/settings/language.ts`), mounted once by the root layout, switches i18next to that pick. It follows the flag for any session with a guest row, anonymous and onboarding included. Signed out, or before the profile is read, the app reads English. A change to the phone's languages is followed live.
 
-**Settings › Language** sits under Phone (`src/features/settings/components/language-row.tsx`). It offers Device language, English, Español and Português (Brasil), each named in its own language so a guest who cannot read the current one still finds theirs. The phone's own picker opens over the row. A tap writes the cached profile first, so the app switches at once, then saves `locale` through `consumer-profile-update` (Device language saves `null`). Saves run one after the other, so the server ends on the last tap. If the last save is refused, the app goes back to the locale the server last kept and shows an alert. `consumer-profile-update` refuses anything other than the three codes or `null` with a 400 and writes nothing.
+**Settings › Language** sits under Phone (`src/features/settings/components/language-row.tsx`). It offers Device language, English and Español, each named in its own language so a guest who cannot read the current one still finds theirs. The phone's own picker opens over the row. A tap writes the cached profile first, so the app switches at once, then saves `locale` through `consumer-profile-update` (Device language saves `null`). Saves run one after the other, so the server ends on the last tap. If the last save is refused, the app goes back to the locale the server last kept and shows an alert. `consumer-profile-update` takes the two codes or `null`. It stores `pt-BR` as `en`, because phone builds from before 2026-12-17 still offer Portuguese; it refuses anything else with a 400 and writes nothing. Those older builds keep their own Portuguese sentences until the guest updates the app.
 
 The cached profile is persisted, so after the flag is turned off a cold start reads the last language until the profile is read again.
 
-**The iOS permission prompts** (camera, location, photo library) follow the phone's own language, not the app's setting. Their Spanish and Portuguese strings are Expo `locales` in `app.config.ts` (`locales/es.json`, `locales/pt-BR.json`), with `CFBundleAllowMixedLocalizations` on. Android's own permission dialogs carry no app text.
+**The iOS permission prompts** (camera, location, photo library) follow the phone's own language, not the app's setting. Their Spanish strings are Expo `locales` in `shared/app-config.js` (`consumer/locales/es.json`), with `CFBundleAllowMixedLocalizations` on. Android's own permission dialogs carry no app text.
 
 ## The phone app, Business side
 
@@ -45,7 +45,7 @@ The Business side (`src/features/business`) reads the web console's own catalogs
 The server decides and the browser follows, so the first paint and later switches agree. `getConsoleLanguage` (`apps/web-business/src/i18n/server.ts`), cached once per request:
 
 1. Flag off: English, and the cookie is never read.
-2. Else the cookie `mesita_business_lang` (`en`, `es-MX` or `pt-BR`).
+2. Else the cookie `mesita_business_lang` (`en` or `es-MX`; a cookie that still holds `pt-BR` reads `en`).
 3. Else the first Accept-Language tag with a catalog.
 4. Else English.
 
@@ -53,7 +53,7 @@ The server decides and the browser follows, so the first paint and later switche
 
 **Why a cookie.** A console account is an auth user with `place_members` rows and no profile row to hold a setting. The cookie sits on the console's own domain for a year (`LANGUAGE_COOKIE_MAX_AGE`), survives sign-out, and is absent for "Browser language".
 
-**Account › Language** (`src/components/shell/LanguageRow.tsx`) is a select with Browser language, English, Español and Português (Brasil), hidden while the flag is off. A pick writes or clears the cookie and switches the console at once, with no reload.
+**Account › Language** (`src/components/shell/LanguageRow.tsx`) is a select with Browser language, English and Español, hidden while the flag is off. A pick writes or clears the cookie and switches the console at once, with no reload.
 
 **Static routes.** Only the `(console)` layout and its pages call `getConsoleLanguage`; reading cookies elsewhere would force every route to render per request. The landing (`/`) and `/auth/*` build static in English with `html lang="en"`. `PublicI18n` (`src/i18n/I18nProvider.tsx`) then reads the saved cookie in the browser and switches to it; a browser with no saved choice stays English.
 

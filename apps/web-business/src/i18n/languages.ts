@@ -6,9 +6,11 @@
 // (MESITA-5898).
 //
 // The active language is the owner's saved choice, else the browser's first
-// language that has a catalog (es-* is es-MX, pt-* is pt-BR, en-* is en),
-// else English. Behind the `business_language` flag: off, it is English for
-// everyone and the choice is never read.
+// language that has a catalog (es-* is es-MX, en-* is en), else
+// English. Portuguese, gone since MESITA-7237, reads English wherever it is
+// still said: a browser's list, or a cookie that holds pt-BR. Behind the
+// `business_language` flag: off, it is English for everyone and the choice is
+// never read.
 //
 // WHERE THE CHOICE LIVES: a cookie on the console's own domain. A console
 // account is an auth user with place_members rows and no profile row to hold
@@ -17,7 +19,7 @@
 
 import type { PlaceProfileLocale } from "@mesita/place-profile";
 
-export const CONSOLE_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export const CONSOLE_LANGUAGES = ["en", "es-MX"] as const;
 
 export type ConsoleLanguage = (typeof CONSOLE_LANGUAGES)[number];
 
@@ -45,7 +47,6 @@ export const LANGUAGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const LANGUAGE_NAMES: Readonly<Record<ConsoleLanguage, string>> = {
   en: "English",
   "es-MX": "Español",
-  "pt-BR": "Português (Brasil)",
 };
 
 /** Whether a value is one of the console's languages (MESITA-5898: the one
@@ -56,6 +57,7 @@ export function isConsoleLanguage(value: unknown): value is ConsoleLanguage {
 
 /** The saved choice, or null for none (or anything that is not a language). */
 export function readChoice(value: string | null | undefined): ConsoleLanguage | null {
+  if (value === "pt-BR") return "en"; // A choice saved before MESITA-7237.
   return isConsoleLanguage(value) ? value : null;
 }
 
@@ -72,8 +74,7 @@ export function choiceFromCookieHeader(cookie: string): ConsoleLanguage | null {
 function languageFromTag(tag: string): ConsoleLanguage | null {
   const base = tag.trim().toLowerCase().split(/[-_]/)[0];
   if (base === "es") return "es-MX";
-  if (base === "pt") return "pt-BR";
-  if (base === "en") return "en";
+  if (base === "en" || base === "pt") return "en";
   return null;
 }
 
@@ -103,8 +104,8 @@ export function acceptLanguageTags(header: string | null | undefined): string[] 
 }
 
 /** The place screen's own catalog for a console language: place-profile
- *  carries the same three (en, es-MX, pt-BR), so the
- *  preview reads the console's language (MESITA-5898). */
+ *  carries the same two (en, es-MX), so the preview
+ *  reads the console's language (MESITA-5898). */
 export function placeProfileLocale(lang: ConsoleLanguage): PlaceProfileLocale {
   return lang;
 }

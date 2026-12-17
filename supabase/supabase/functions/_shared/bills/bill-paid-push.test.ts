@@ -147,7 +147,7 @@ Deno.test("money: the sentence carries MX$ or US$, never a bare $, in every lang
   assertEquals(billPaidPushMessage("Bill Paid Probe", { amountCents: 115000, currency: "MXN" }).body, "MX$1,150 paid.");
   assertEquals(billPaidPushMessage("Bill Paid Probe", { amountCents: 2950, currency: "usd" }).body, "US$29.50 paid.");
   assertEquals(billPaidPushMessage("Bill Paid Probe", { amountCents: 115000, currency: "mxn" }, "es-MX").body, "MX$1,150 pagados.");
-  assertEquals(billPaidPushMessage("Bill Paid Probe", { amountCents: 2900, currency: "USD" }, "pt-BR").body, "US$29 pagos.");
+  assertEquals(billPaidPushMessage("Bill Paid Probe", { amountCents: 2900, currency: "USD" }, "es-MX").body, "US$29 pagados.");
   for (const currency of ["MXN", "USD"]) {
     const m = billPaidPushMessage(null, { amountCents: 115000, currency });
     assertMatch(m.body, /^(MX|US)\$/);

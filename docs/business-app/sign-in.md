@@ -36,8 +36,8 @@ A signed-out visit to any console address goes to `/?next=<path>`, and the path 
 
 ## Account
 
-`/account` (the menu's Account row) shows the Google email and Sign out, and, while the `business_language` flag is on, the Language row: Browser language, English, Español or Português (Brasil). A pick switches the console at once and is kept in a cookie on this browser. Under it, the places this account runs, each with its role, and **Open Mesita**, the switch to the guest web. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
+`/account` (the menu's Account row) shows the Google email and Sign out, and, while the `business_language` flag is on, the Language row: Browser language, English or Español. A pick switches the console at once and is kept in a cookie on this browser. Under it, the places this account runs, each with its role, and **Open Mesita**, the switch to the guest web. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
 
 ## Languages
 
-Every sentence comes from the console's catalogs in `src/i18n/locales/<area>/` (`en.json`, `es-MX.json`, `pt-BR.json`). Buttons, menu words, box titles and product names stay in English by design. How Mesita's languages work is [Languages](../languages/README.md).
+Every sentence comes from the console's catalogs in `src/i18n/locales/<area>/` (`en.json`, `es-MX.json`). Buttons, menu words, box titles and product names stay in English by design. How Mesita's languages work is [Languages](../languages/README.md).

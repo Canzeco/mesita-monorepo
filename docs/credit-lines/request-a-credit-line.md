@@ -29,7 +29,7 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, er
 There is no external KYC provider. Each request carries answers to a short questionnaire defined in one module, `_shared/business/credit-questionnaire.ts`: legal name, RFC, years in operation, number of locations, monthly sales (ranges in the place's currency), average bill, whether it issues CFDI invoices, the signer's name and role, a contact phone, and what the line is for.
 
 - The dialog draws whatever questions the server sends, pre-filled from the place's last answers.
-- The owner reads questions, hints and refusals in the console's language (en, es-MX or pt-BR, the body's `lang`).
+- The owner reads questions, hints and refusals in the console's language (en or es-MX, the body's `lang`).
 - A missing or bad answer is 400 `bad_questionnaire` naming the question.
 - Answers are stored on the line (`place_credit_lines.questionnaire`) by question key, with the English label and the English reading of each answer, so staff read the same words whatever the owner's language. They are frozen with the line.
 

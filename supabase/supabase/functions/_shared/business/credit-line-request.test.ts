@@ -310,17 +310,17 @@ Deno.test("request: lang reads the refusal in the owner's language, the stored r
   assertEquals(stored.find((a) => a.key === "legal_name")?.label, "Legal name of the business");
   assertEquals(stored.find((a) => a.key === "issues_invoices")?.display, "Yes");
   assertEquals(stored.map((a) => a.key), answered().map((a) => a.key));
-  const bad = await requestCreditLine(deps(), { ...bare, answers: { ...ANSWERS, years_operating: 1.5 }, lang: "pt-BR" });
+  const bad = await requestCreditLine(deps(), { ...bare, answers: { ...ANSWERS, years_operating: 1.5 }, lang: "es-MX" });
   assertEquals(bad.ok ? null : [bad.code, bad.error, bad.extra], [
-    "bad_questionnaire", `"Anos de operação" deve ser um número inteiro`, { field: "years_operating", reason: "wrong_type" },
+    "bad_questionnaire", `"Años en operación" debe ser un número entero`, { field: "years_operating", reason: "wrong_type" },
   ]);
   // The line asked in Spanish, retried from an English console, is the same request.
   const line = row({ questionnaire: JSON.parse(JSON.stringify(stored)) });
   const again = deps({ byRequestId: () => Promise.resolve(line) });
   assertEquals(await requestCreditLine(again, { ...ask, lang: "en" }), { ok: true, replay: true, line });
   assertEquals(again.inserted.length, 0);
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, lang: "pt-BR" }), {
-    request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null, lang: "pt-BR",
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, lang: "es-MX" }), {
+    request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null, lang: "es-MX",
   });
 });
 

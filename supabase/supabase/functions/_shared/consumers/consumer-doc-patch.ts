@@ -130,15 +130,24 @@ export const REMOVED_FIELD_APPEAR_ANONYMOUS = {
 
 const SEX_VALUES = new Set(["male", "female", "other"]);
 
-/** The three languages a guest can choose (MESITA-5707, Genesis L2): the
- *  catalogs' own codes, and the DB CHECK's (consumers_locale_known). Spanish
- *  is `es-MX`, the catalog that exists; any `es-*` device maps to it. */
-export const GUEST_LOCALES = ["en", "es-MX", "pt-BR"] as const;
+/** The two languages a guest can choose (MESITA-5707, Genesis L2): the
+ *  catalogs' own codes. Spanish is `es-MX`, the catalog that exists; any
+ *  `es-*` device maps to it. The DB CHECK (consumers_locale_known) still
+ *  allows a third, pt-BR, which nothing writes since MESITA-7237. */
+export const GUEST_LOCALES = ["en", "es-MX"] as const;
 export type GuestLocale = typeof GUEST_LOCALES[number];
 
-/** One of the three codes, exactly as written (no trimming, no case fold). */
-export function isGuestLocale(v: unknown): v is GuestLocale {
+/** One of the two codes, exactly as written (no trimming, no case fold). */
+function isGuestLocale(v: unknown): v is GuestLocale {
   return typeof v === "string" && (GUEST_LOCALES as readonly string[]).includes(v);
+}
+
+/** A sent or stored language as one of the two codes; null when it is
+ *  neither. Portuguese is English (MESITA-7237): older phone builds still
+ *  offer it and send pt-BR, so it is accepted, never refused. */
+export function guestLocaleOf(v: unknown): GuestLocale | null {
+  if (isGuestLocale(v)) return v;
+  return v === "pt-BR" || v === "pt" ? "en" : null;
 }
 
 // Consumer QR codes: sequential 8 digits, canonical form 0000-0000 … 9999-9999.
@@ -317,11 +326,11 @@ export function validateConsumerPatch(
     patch.instagram_followers_emulated = v as number | null;
   }
   if ("locale" in raw) {
-    const v = raw.locale;
-    if (v !== null && !isGuestLocale(v)) {
+    const locale = guestLocaleOf(raw.locale);
+    if (raw.locale !== null && locale === null) {
       return { ok: false, error: `locale must be ${GUEST_LOCALES.join(", ")} or null` };
     }
-    patch.locale = v;
+    patch.locale = locale;
   }
   if ("deleted_at" in raw) {
     const v = raw.deleted_at;

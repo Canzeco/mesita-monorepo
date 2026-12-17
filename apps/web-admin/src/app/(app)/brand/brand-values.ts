@@ -52,7 +52,7 @@ export const VOICE: { rule: string; detail: string }[] = [
   {
     rule: "English is the base.",
     detail:
-      "Every string is written in English first. Spanish and Brazilian Portuguese are made from the English catalog and the glossary, and a person reviews them.",
+      "Every string is written in English first. Spanish is made from the English catalog and the glossary, and a person reviews it.",
   },
   {
     rule: "Spanglish by design.",

@@ -42,7 +42,7 @@
 
 import type { SocialFacts } from "../social/social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type ConsumerPatch, type GuestLocale, isGuestLocale, validateConsumerPatch } from "./consumer-doc-patch.ts";
+import { type ConsumerPatch, type GuestLocale, guestLocaleOf, validateConsumerPatch } from "./consumer-doc-patch.ts";
 import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy, PHOTO_ASK_GAP_MS } from "../social/instagram-photo.ts";
 import { PHOTO_WIDTHS, sizePath } from "../places/photo-sizes.ts";
 import { consumerSelect, foldInstagram, followerRead, splitPatch } from "./consumer-instagram.ts";
@@ -287,7 +287,7 @@ export async function readGuestLocale(
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   const locale = (data as { locale?: unknown } | null)?.locale;
-  return { ok: true, locale: isGuestLocale(locale) ? locale : null };
+  return { ok: true, locale: guestLocaleOf(locale) };
 }
 
 /** Several guests' saved languages in one read (MESITA-6545: a place's team
@@ -304,7 +304,8 @@ export async function readGuestLocales(
     .in("id", consumerIds);
   if (error) return { ok: false, error: error.message };
   for (const row of (data ?? []) as { id?: unknown; locale?: unknown }[]) {
-    if (typeof row.id === "string" && isGuestLocale(row.locale)) locales.set(row.id, row.locale);
+    const locale = guestLocaleOf(row.locale);
+    if (typeof row.id === "string" && locale) locales.set(row.id, locale);
   }
   return { ok: true, locales };
 }

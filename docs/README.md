@@ -15,7 +15,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 - [Mobile app](mobile-app/README.md): how the phone app is built: stack, routing, data, builds, stores.
 - [Guest web](guest-web/README.md): mesita.ai, the landing and the browse-only guest web.
 - [Links](links/README.md): every link Mesita shares, and what it does with the app and without it.
-- [Languages](languages/README.md): the translation system: English, Spanish and Brazilian Portuguese, the catalogs, the glossary, syncing and checks.
+- [Languages](languages/README.md): the translation system: English and Mexican Spanish, the catalogs, the glossary, syncing and checks.
 
 ## Places
 

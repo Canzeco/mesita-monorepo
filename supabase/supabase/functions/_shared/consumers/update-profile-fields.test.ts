@@ -266,14 +266,16 @@ Deno.test("parseAvatarUrl: instagram- names are the server's copies, any case or
   assertEquals(parseAvatarUrl(base + "avatar-1.jpg", USER_ID, SUPABASE_URL).ok, true);
 });
 
-// MESITA-5707: the guest's language. One of the three catalog codes, or null
-// to follow the device again; nothing else is guessed or normalized.
+// MESITA-5707: the guest's language. One of the two catalog codes, or null
+// to follow the device again. pt-BR, which older phone builds send, is stored
+// as en (MESITA-7237); nothing else is guessed or normalized.
 const REFUSED_LOCALES: unknown[] = ["fr", "es", "", 5, "EN", "pt-br", " en", true, {}, ["en"]];
 
-Deno.test("parseLocale: the three codes and null pass; absent is untouched", () => {
-  for (const code of ["en", "es-MX", "pt-BR"] as const) {
+Deno.test("parseLocale: the two codes and null pass; pt-BR is en; absent is untouched", () => {
+  for (const code of ["en", "es-MX"] as const) {
     assertEquals(parseLocale(code), { ok: true, locale: code });
   }
+  for (const old of ["pt-BR", "pt"]) assertEquals(parseLocale(old), { ok: true, locale: "en" });
   assertEquals(parseLocale(null), { ok: true, locale: null });
   assertEquals(parseLocale(undefined), { ok: true, locale: undefined });
 });
@@ -290,8 +292,8 @@ Deno.test("parseLocale: fr, es, an empty string and a number are a 400 bad_local
 
 Deno.test("buildProfilePatch: a language alone is a patch; null clears it; absent leaves it", () => {
   const none = { firstName: null, lastName: null, sex: null, birthday: null };
-  const set = buildProfilePatch({ locale: "pt-BR" }, { ...none, locale: "pt-BR" });
-  assertEquals(set.ok && set.patch, { locale: "pt-BR" });
+  const set = buildProfilePatch({ locale: "es-MX" }, { ...none, locale: "es-MX" });
+  assertEquals(set.ok && set.patch, { locale: "es-MX" });
   const cleared = buildProfilePatch({ locale: null }, { ...none, locale: null });
   assertEquals(cleared.ok && cleared.patch, { locale: null });
   const other = buildProfilePatch({ sex: "female" }, { ...none, sex: "female" });

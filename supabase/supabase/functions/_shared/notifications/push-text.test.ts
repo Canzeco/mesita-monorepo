@@ -5,18 +5,20 @@ import { devicePushes, type GuestDevice } from "./push.ts";
 import { pickPushLocale, PUSH_LOCALES, PUSH_TEXT, pushLocaleOf, pushText, type PushTextKey } from "./push-text.ts";
 
 Deno.test("the saved language wins, else the device's, else English", () => {
-  assertEquals(pickPushLocale("es-MX", "pt-BR"), "es-MX");
-  assertEquals(pickPushLocale(null, "pt-BR"), "pt-BR");
+  assertEquals(pickPushLocale("es-MX", "en"), "es-MX");
+  assertEquals(pickPushLocale(null, "es-MX"), "es-MX");
   assertEquals(pickPushLocale(null, null), "en");
-  // Something that is not one of the three codes is no choice.
+  // Something that is not one of the two codes is no choice, a row with the
+  // old pt-BR included.
   assertEquals(pickPushLocale("fr", "de"), "en");
+  assertEquals(pickPushLocale(null, "pt-BR"), "en");
 });
 
 Deno.test("a phone's tag maps to a catalog by its base language", () => {
   assertEquals(pushLocaleOf("es-AR"), "es-MX");
-  assertEquals(pushLocaleOf("pt_PT"), "pt-BR");
+  assertEquals(pushLocaleOf("pt_PT"), "en");
   assertEquals(pushLocaleOf("en-GB"), "en");
-  assertEquals(pushLocaleOf("pt-BR"), "pt-BR");
+  assertEquals(pushLocaleOf("pt-BR"), "en");
   assertEquals(pushLocaleOf("fr-FR"), null);
   assertEquals(pushLocaleOf(42), null);
   assertEquals(pushLocaleOf("x".repeat(40)), null);
@@ -34,7 +36,7 @@ Deno.test("every language has every sentence, with the same slots", () => {
 });
 
 // Genesis Rule 4 (L6): an amount keeps its currency, in every language.
-Deno.test("money: an amount in a push keeps MX$ or US$ in the three languages", () => {
+Deno.test("money: an amount in a push keeps MX$ or US$ in both languages", () => {
   const pesos = moneyLabel(115_000, "MXN");
   const dollars = moneyLabel(2_950, "USD");
   for (const locale of PUSH_LOCALES) {
@@ -55,7 +57,7 @@ Deno.test("a missing amount stays a visible slot, never a guessed number", () =>
 Deno.test("two devices in different languages each get their own; the saved choice covers both", () => {
   const devices: GuestDevice[] = [
     { token: "ExponentPushToken[es]", locale: "es-MX" },
-    { token: "ExponentPushToken[pt]", locale: "pt-BR" },
+    { token: "ExponentPushToken[en]", locale: "en" },
     { token: "ExponentPushToken[old]", locale: null },
   ];
   const built: string[] = [];
@@ -65,13 +67,13 @@ Deno.test("two devices in different languages each get their own; the saved choi
   };
   const bodies = (pushes: { message: { body: string } }[]) => pushes.map((push) => push.message.body);
 
-  assertEquals(bodies(devicePushes(devices, { enabled: true, saved: null }, message)), ["es-MX", "pt-BR", "en"]);
-  assertEquals(built, ["es-MX", "pt-BR", "en"]);
+  assertEquals(bodies(devicePushes(devices, { enabled: true, saved: null }, message)), ["es-MX", "en", "en"]);
+  assertEquals(built, ["es-MX", "en"]);
 
   built.length = 0;
-  assertEquals(bodies(devicePushes(devices, { enabled: true, saved: "pt-BR" }, message)), ["pt-BR", "pt-BR", "pt-BR"]);
+  assertEquals(bodies(devicePushes(devices, { enabled: true, saved: "es-MX" }, message)), ["es-MX", "es-MX", "es-MX"]);
   // One message per language, built once.
-  assertEquals(built, ["pt-BR"]);
+  assertEquals(built, ["es-MX"]);
 
   // The guest_language flag off: English for every device, as the app.
   assertEquals(bodies(devicePushes(devices, { enabled: false, saved: "es-MX" }, message)), ["en", "en", "en"]);

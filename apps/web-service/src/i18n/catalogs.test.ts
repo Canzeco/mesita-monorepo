@@ -1,4 +1,4 @@
-// The waiter page's three catalogs (MESITA-5845). The glossary check (deno
+// The waiter page's two catalogs (MESITA-5845). The glossary check (deno
 // task check-glossary) holds the keys and the English words; these hold what
 // it cannot: a missing sentence reads in English, never as its key, and the
 // red end screen names every stored reason in every language.
@@ -10,9 +10,9 @@ import { acceptLanguageTags, browserLanguage } from "./languages";
 import { reasonLabel, refusalText } from "./words";
 
 describe("the waiter page's language", () => {
-  it("follows the browser: Spanish, Portuguese, else English", () => {
+  it("follows the browser: Spanish, else English, Portuguese included", () => {
     expect(browserLanguage(acceptLanguageTags("es-MX,es;q=0.9,en;q=0.8"))).toBe("es-MX");
-    expect(browserLanguage(acceptLanguageTags("pt-BR,pt;q=0.9"))).toBe("pt-BR");
+    expect(browserLanguage(acceptLanguageTags("pt-BR,pt;q=0.9"))).toBe("en");
     expect(browserLanguage(acceptLanguageTags("fr-FR,de;q=0.9"))).toBe("en");
     expect(browserLanguage(acceptLanguageTags(null))).toBe("en");
   });
@@ -23,10 +23,10 @@ describe("the waiter page's language", () => {
     expect(i18n.t("scan.noBill")).toBe("No bill here");
   });
 
-  it("names every stored cancel reason in all three, as the staff label reads in English", () => {
+  it("names every stored cancel reason in both languages, as the staff label reads in English", () => {
     for (const [reason, english] of Object.entries(VISIT_CANCEL_REASONS)) {
       expect(reasonLabel(reason)).toBe(english);
-      for (const lang of ["es-MX", "pt-BR"] as const) {
+      for (const lang of ["es-MX"] as const) {
         expect(WAITER_CATALOGS[lang].reason).toHaveProperty(reason);
       }
     }
@@ -38,15 +38,15 @@ describe("the waiter page's language", () => {
     expect(refusalText({ code: "checkout_limit", error: "x" }, t)).toBe(WAITER_CATALOGS["es-MX"].common.checkoutLimit);
     expect(refusalText({ code: "guest_busy", error: "x" }, t)).toBe(WAITER_CATALOGS["es-MX"].refusal.guest_busy);
     expect(refusalText({ code: "not_a_code", error: "Server words." }, t)).toBe("Server words.");
-    for (const lang of ["es-MX", "pt-BR"] as const) {
+    for (const lang of ["es-MX"] as const) {
       expect(Object.keys(WAITER_CATALOGS[lang].refusal).sort()).toEqual(Object.keys(WAITER_CATALOGS.en.refusal).sort());
     }
   });
 
   // MESITA-5938: the home and the payment proof explain themselves in the
   // waiter's language too.
-  it("says the home and the proof in Spanish and Portuguese", () => {
-    for (const lang of ["es-MX", "pt-BR"] as const) {
+  it("says the home and the proof in Spanish", () => {
+    for (const lang of ["es-MX"] as const) {
       for (const part of ["home", "proof"] as const) {
         const en: Record<string, string> = WAITER_CATALOGS.en[part];
         for (const [key, words] of Object.entries(WAITER_CATALOGS[lang][part] as Record<string, string>)) {
@@ -58,7 +58,7 @@ describe("the waiter page's language", () => {
   });
 
   it("keeps the one money format in every language", () => {
-    for (const lang of ["es-MX", "pt-BR"] as const) {
+    for (const lang of ["es-MX"] as const) {
       const money = entryMoney("mxn", 100_000, 15_000, createWaiterI18n(lang).t);
       expect(money?.tip).toContain("MX$150");
       expect(money?.bill).toContain("MX$1,000");

@@ -149,7 +149,7 @@ export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { 
   const amount = moneyLabel(account.owed_cents, account.currency);
   const owes = account.status === "payment_due" || account.status === "in_collection";
   const sentBack = payment?.status === "refunded" || payment?.status === "disputed";
-  // A date inside a sentence: Portuguese ends the month in its own period.
+  // A date inside a sentence: a short month may end in its own period.
   const on = (iso: string, zone: string) => day(iso, zone, lng).replace(/\.$/, "");
   // Stripe's day is a UTC day; read in the place's time it would be the one before.
   const arrives = payment?.available_on ? on(payment.available_on, "UTC") : null;

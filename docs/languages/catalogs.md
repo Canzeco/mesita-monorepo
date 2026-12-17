@@ -4,11 +4,11 @@ Every translated sentence lives in a catalog: one file (or one map) per language
 
 ## The system
 
-The apps use i18next with react-i18next. Each app starts its instance in English, with English as `fallbackLng`, so a key a translation lacks reads English, never the key itself. Plurals use i18next's suffixes (`_one`, `_other`, and `_many` in Spanish and Portuguese). `packages/place-profile` has no i18n library: it is a plain React package, so the Next hosts that import it gain no dependency. It is a flat map per language with its own hook.
+The apps use i18next with react-i18next. Each app starts its instance in English, with English as `fallbackLng`, so a key a translation lacks reads English, never the key itself. Plurals use i18next's suffixes (`_one`, `_other`, and `_many` in Spanish). `packages/place-profile` has no i18n library: it is a plain React package, so the Next hosts that import it gain no dependency. It is a flat map per language with its own hook.
 
 ## The catalogs, app by app
 
-**Phone app** (`apps/mobile/shared/src/lib/i18n/`). One file per language in `locales/` (`en.json`, `es-MX.json`, `pt-BR.json`), nested by namespace: `app`, `bids`, `bookings`, `create`, `guest`, `home`, `me`, `mePartners`, `notifications`, `partners`, `pay`, `place`, `search`, `settings`, `signIn`, `social`, `tickets`, `upgrade`. The instance is `config.ts`; screens call `useT()` (`useT.ts`), and `useLocale()` gives the active code.
+**Phone app** (`apps/mobile/shared/src/lib/i18n/`). One file per language in `locales/` (`en.json`, `es-MX.json`), nested by namespace: `app`, `bids`, `bookings`, `create`, `guest`, `home`, `me`, `mePartners`, `notifications`, `partners`, `pay`, `place`, `search`, `settings`, `signIn`, `social`, `tickets`, `upgrade`. The instance is `config.ts`; screens call `useT()` (`useT.ts`), and `useLocale()` gives the active code.
 
 - Code outside a component reads `i18n.t` when it runs. A code-to-sentence map, such as the refusal maps in `features/pay/api.ts` and `features/wallet/api.ts`, is built with `catalogMap` (`catalog-map.ts`): each read returns the sentence in the language on screen at that moment.
 - `components/` sits below the features and takes its few sentences from the root layout's `WordsProvider`.
@@ -16,7 +16,7 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 - The Business side reads the web console's catalogs, synced to `src/generated/business/i18n` (see below).
 - Dates and numbers use `dateTag` / `guestTag` (`date-tag.ts`): the active language when the runtime accepts it, else `en-US`, so a bad tag never throws.
 
-**Business Console** (`apps/web-business/src/i18n/`). One folder per namespace in `locales/`, each holding `en.json`, `es-MX.json`, `pt-BR.json` and an `index.ts` that pairs them: `account`, `add`, `all`, `appbar`, `bids`, `claim`, `credit`, `customers`, `errors`, `general`, `language`, `ledger`, `monitor`, `offers`, `onboard`, `onboarding`, `payouts`, `places`, `premier`, `profile`, `search`, `signin`, `tabs`, `views`. `catalogs.ts` lists the folders and merges them, so a key is still `<namespace>.<key>`. Folders exist so two PRs adding sentences to two pages never edit the same file; a new namespace adds its folder and one line to each list in `catalogs.ts`.
+**Business Console** (`apps/web-business/src/i18n/`). One folder per namespace in `locales/`, each holding `en.json`, `es-MX.json` and an `index.ts` that pairs them: `account`, `add`, `all`, `appbar`, `bids`, `claim`, `credit`, `customers`, `errors`, `general`, `language`, `ledger`, `monitor`, `offers`, `onboard`, `onboarding`, `payouts`, `places`, `premier`, `profile`, `search`, `signin`, `tabs`, `views`. `catalogs.ts` lists the folders and merges them, so a key is still `<namespace>.<key>`. Folders exist so two PRs adding sentences to two pages never edit the same file; a new namespace adds its folder and one line to each list in `catalogs.ts`.
 
 - Components call `useT()` (`useT.ts`); server components call `getServerT()` (`server.ts`). Both read the same catalogs, so a server page and its client children say the same sentence.
 - A `lib/` function that builds a sentence takes the caller's `t` and defaults to `EN_T` (`english.ts`), so a test and an English reader read the same words from the catalog, never from a second literal.

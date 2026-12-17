@@ -6,8 +6,8 @@ import {
   EMULATED_FOLLOWERS_MAX,
   GUEST_LOCALES,
   type GuestLocale,
+  guestLocaleOf,
   isEmulatedFollowers,
-  isGuestLocale,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
 } from "./consumer-doc-patch.ts";
 
@@ -70,8 +70,8 @@ export type UpdateProfileBody = {
   // Not verified; null or "" removes it. Verified is never written: it is
   // read from Auth (the guest typed an SMS code for this number).
   phone?: string | null;
-  // MESITA-5707: the guest's language, en | es-MX | pt-BR. null goes back to
-  // the device's language; anything else is refused.
+  // MESITA-5707: the guest's language, en | es-MX. null goes back to the
+  // device's language; pt-BR is stored as en; anything else is refused.
   locale?: unknown;
 };
 
@@ -485,14 +485,16 @@ export function parseProfilePhone(
 }
 
 /** MESITA-5707: the guest's language. Absent = untouched; null = back to the
- *  device's language; else exactly one of GUEST_LOCALES. "es", "fr", "", a
- *  number and a differently cased code are refused: nothing is guessed. */
+ *  device's language; else exactly one of GUEST_LOCALES. pt-BR, which
+ *  older phone builds send, is en (MESITA-7237). "es", "fr", "", a number and
+ *  a differently cased code are refused: nothing is guessed. */
 export function parseLocale(
   raw: unknown,
 ): { ok: true; locale: GuestLocale | null | undefined } | { ok: false; response: Response } {
   if (raw === undefined) return { ok: true, locale: undefined };
   if (raw === null) return { ok: true, locale: null };
-  if (!isGuestLocale(raw)) {
+  const locale = guestLocaleOf(raw);
+  if (locale === null) {
     return {
       ok: false,
       response: json({
@@ -502,5 +504,5 @@ export function parseLocale(
       }, 400),
     };
   }
-  return { ok: true, locale: raw };
+  return { ok: true, locale };
 }

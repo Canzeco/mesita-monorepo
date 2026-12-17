@@ -15,7 +15,7 @@ No multiplier or score is named; the outcomes are said in plain words. What Prem
 
 - The route sits outside the guest web's `(guest)` group, like `/terms`, so it answers whatever the guest web switch (`GUEST_WEB`) says.
 - The footer's "Plans and prices" links it, as does a line under the Pricing table on the About page (`src/components/landing/pricing.tsx`); the sitemap lists it (`src/lib/sitemap-static.ts`).
-- Language: `?lang=en|es-MX|pt-BR` when given (a shareable link), else the request's `Accept-Language`, else English. Product names stay English in every language.
+- Language: `?lang=en|es-MX` when given (a shareable link; an old `pt-BR` link reads English), else the request's `Accept-Language`, else English. Product names stay English in every language.
 
 ## What it says
 
@@ -33,7 +33,7 @@ Always said:
 
 ## The prices
 
-Prices are in US dollars, paid by card. No converted price is shown, and every amount carries "US$", grouped as the reader's language groups it (pt-BR "US$1.000").
+Prices are in US dollars, paid by card. No converted price is shown, and every amount carries "US$", with commas between thousands ("US$1,000").
 
 The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents` = Premier, and `premier_max_cents`, kept as a twin but shown nowhere) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Payments change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
 

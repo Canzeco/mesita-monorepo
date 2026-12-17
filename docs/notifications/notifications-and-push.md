@@ -8,7 +8,7 @@ The phone app (`apps/mobile/shared/src/features/notifications/push.ts`) sends th
 
 `consumer-push-register` (body `{ install_id, token, locale?, app? }`) is the only way in, through `_shared/consumers/push-tokens.ts`, the one writer of `consumer_push_tokens`:
 
-- One row per person and install, with the token and the phone's language stored as `en`, `es-MX` or `pt-BR` (null when it is none of them).
+- One row per person and install, with the token and the phone's language stored as `en` or `es-MX` (null when it is neither; Portuguese is stored as `en`).
 - **Each row says which app registered it** (`app`: `consumer` for Mesita, `business` for Mesita Business, from the build's `thisApp`; a build that sends none counts as `consumer`). A person with both apps has a row for each. Guest notices (reservations, credits, bills, Premier, the catch-up) go to `consumer` rows only. A team's bid push goes to the member's `business` rows, and to their `consumer` rows only while they have no `business` row, so a Business phone that has not registered since the split still hears its team (`membersDevices`, `pickTeamDevices` in `_shared/notifications/push.ts`). A `business` registration runs no guest catch-up.
 - **A phone belongs to whoever is signed in on it.** Any other person's row with this install or this token is deleted first, so someone who signed out before their unregister reached the server stops getting pushes the moment someone else signs in.
 - A person keeps their newest 10 installs; older ones are dropped.
@@ -47,7 +47,7 @@ A place's team hears about bids through `sendToMembers`, not `sendPush` ([What M
 ## Where the code lives
 
 - `_shared/notifications/push.ts`: the sender, the claim, Expo, the catch-up loop, team sends.
-- `_shared/notifications/push-text.ts`: every push sentence in `en`, `es-MX` and `pt-BR` (`PUSH_LOCALES`).
+- `_shared/notifications/push-text.ts`: every push sentence in `en` and `es-MX` (`PUSH_LOCALES`).
 - `_shared/notifications/policy.ts`: the switches.
 - Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/premier/renewal-reminder.ts`, `_shared/premier/subscription-notices.ts`, `_shared/wallet/bid-team-push.ts`.
 - Tables: `consumer_notifications`, `consumer_push_tokens`, `consumer_push_sends`.

@@ -20,7 +20,7 @@
 // add or remove a question. Never reuse a key for a different question: the
 // key is what pre-fills the next request from the last one.
 //
-// MESITA-5955: the list reads in the owner's language (en, es-MX, pt-BR):
+// MESITA-5955: the list reads in the owner's language (en, es-MX):
 // the console sends its language (`lang`) and the doors pass it here. Only
 // the words change; the keys, kinds, limits and option values are the same
 // in every language, and answers are matched by key, never by label, so a
@@ -55,16 +55,15 @@ const SALES_RANGES: readonly { value: string; from: number | null; to: number | 
 ];
 
 /** The languages the list reads in (MESITA-5955), the console's own. */
-export const QUESTIONNAIRE_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export const QUESTIONNAIRE_LANGUAGES = ["en", "es-MX"] as const;
 export type QuestionnaireLanguage = (typeof QUESTIONNAIRE_LANGUAGES)[number];
 
-/** The body's `lang`, read: one of the three, else English (an older console
- *  sends none). "es" and "pt" read as their one catalog. */
+/** The body's `lang`, read: Spanish for "es" and any "es-*", else English
+ *  (an older console sends none, or pt-BR). */
 export function questionnaireLanguage(raw: unknown): QuestionnaireLanguage {
   if (typeof raw !== "string") return "en";
   const tag = raw.trim().toLowerCase();
   if (tag === "es" || tag.startsWith("es-")) return "es-MX";
-  if (tag === "pt" || tag.startsWith("pt-")) return "pt-BR";
   return "en";
 }
 
@@ -154,36 +153,6 @@ const COPY: Record<QuestionnaireLanguage, Copy> = {
     pickOne: (l) => `Elige una opción para "${l}"`,
     noAnswers: "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna",
     changed: "Las preguntas cambiaron. Recarga la página y responde de nuevo",
-  },
-  "pt-BR": {
-    labels: {
-      legal_name: "Razão social da empresa",
-      tax_id: "RFC",
-      years_operating: "Anos de operação",
-      locations: "Número de unidades",
-      monthly_sales: "Vendas mensais médias",
-      average_bill: "Conta média por mesa",
-      issues_invoices: "A empresa emite notas fiscais (CFDI)?",
-      signer: "Nome e cargo de quem assina",
-      contact_phone: "Telefone de contato, de preferência WhatsApp",
-      use_of_line: "Para que a linha de crédito será usada, em uma frase",
-    },
-    averageBillHint: "Na sua moeda, sem centavos",
-    under: (m) => `Menos de ${m}`,
-    over: (m) => `Mais de ${m}`,
-    between: (a, b) => `De ${a} a ${b}`,
-    yes: "Sim",
-    no: "Não",
-    answer: (l) => `Responda "${l}"`,
-    mustBeText: (l) => `"${l}" deve ser texto`,
-    tooLong: (l, max) => `"${l}" pode ter no máximo ${max} caracteres`,
-    oneLine: (l) => `"${l}" deve ser uma única linha de texto`,
-    wholeNumber: (l) => `"${l}" deve ser um número inteiro`,
-    outOfRange: (l, min, max) => `"${l}" deve estar entre ${min} e ${max}`,
-    yesOrNo: (l) => `"${l}" deve ser sim ou não`,
-    pickOne: (l) => `Escolha uma opção para "${l}"`,
-    noAnswers: "Responda às perguntas para enviar o pedido. Recarregue a página se não vir nenhuma",
-    changed: "As perguntas mudaram. Recarregue a página e responda de novo",
   },
 };
 

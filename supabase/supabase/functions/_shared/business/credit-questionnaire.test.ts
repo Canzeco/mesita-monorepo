@@ -213,7 +213,7 @@ const shape = (q: Question) => {
   return "options" in rest ? { ...rest, options: rest.options.map((o) => o.value) } : rest;
 };
 
-Deno.test("questionnaire language: es-MX and pt-BR ask the same questions with the same keys, kinds, limits and options, only in other words", () => {
+Deno.test("questionnaire language: es-MX asks the same questions with the same keys, kinds, limits and options, only in other words", () => {
   const en = creditQuestions("MXN", "en");
   assertEquals(en, creditQuestions("MXN"), "English unless named");
   for (const lang of QUESTIONNAIRE_LANGUAGES) {
@@ -232,15 +232,15 @@ Deno.test("questionnaire language: es-MX and pt-BR ask the same questions with t
 
 Deno.test("questionnaire language: refusals read in the owner's language; what is stored is English for staff (MESITA-5956)", () => {
   const list = creditQuestions("MXN");
-  const refusal = (answers: unknown, lang: "es-MX" | "pt-BR") => {
+  const refusal = (answers: unknown, lang: "es-MX") => {
     const r = checkQuestionnaire(answers, list, lang);
     return r.ok ? null : r.error;
   };
   assertEquals(refusal({ ...ANSWERS, locations: 0 }, "es-MX"), `"Número de sucursales" debe estar entre 1 y 10000`);
-  assertEquals(refusal({ ...ANSWERS, tax_id: " " }, "pt-BR"), `Responda "RFC"`);
+  assertEquals(refusal({ ...ANSWERS, tax_id: " " }, "es-MX"), `Responde "RFC"`);
   assertEquals(refusal({ ...ANSWERS, issues_invoices: "sí" }, "es-MX"), `"¿El negocio emite facturas (CFDI)?" debe ser sí o no`);
   assertEquals(refusal(null, "es-MX"), "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna");
-  assertEquals(refusal({ ...ANSWERS, seats: 3 }, "pt-BR"), "As perguntas mudaram. Recarregue a página e responda de novo");
+  assertEquals(refusal({ ...ANSWERS, seats: 3 }, "es-MX"), "Las preguntas cambiaron. Recarga la página y responde de nuevo");
   const en = checkQuestionnaire(ANSWERS, list);
   if (!en.ok) throw new Error("fixture");
   for (const lang of QUESTIONNAIRE_LANGUAGES) {
@@ -255,9 +255,9 @@ Deno.test("questionnaire language: refusals read in the owner's language; what i
   assertEquals(sameAnswers(en.questionnaire, ANSWERS), true);
 });
 
-Deno.test("questionnaire language: the body's lang reads as one of the three, else English", () => {
+Deno.test("questionnaire language: the body's lang reads as es-MX for any Spanish, else English, pt-BR included", () => {
   assertEquals(
     ["es-MX", "es", "es-AR", "pt-BR", "pt", "PT-pt", "en", "fr", undefined, 7, ""].map(questionnaireLanguage),
-    ["es-MX", "es-MX", "es-MX", "pt-BR", "pt-BR", "pt-BR", "en", "en", "en", "en", "en"],
+    ["es-MX", "es-MX", "es-MX", "en", "en", "en", "en", "en", "en", "en", "en"],
   );
 });

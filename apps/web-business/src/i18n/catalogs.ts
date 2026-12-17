@@ -1,6 +1,6 @@
 // THE CATALOGS, one folder per page or namespace (MESITA-5898). Each folder
-// under ./locales holds that namespace's en.json, es-MX.json and pt-BR.json
-// and an index.ts that pairs them; this file only lists the folders, one
+// under ./locales holds that namespace's en.json and es-MX.json and
+// an index.ts that pairs them; this file only lists the folders, one
 // line each in alphabetical order, and builds each language's catalog from
 // them. A key is still "<namespace>.<key>" (t("account.about")).
 //
@@ -71,9 +71,8 @@ function catalogFor(lang: ConsoleLanguage): ConsoleCatalog {
   return Object.fromEntries(Object.entries(NAMESPACES).map(([name, languages]) => [name, languages[lang]]));
 }
 
-/** The three catalogs, built once per module load. */
+/** The two catalogs, built once per module load. */
 export const CONSOLE_CATALOGS: Readonly<Record<ConsoleLanguage, ConsoleCatalog>> = {
   en: catalogFor("en"),
   "es-MX": catalogFor("es-MX"),
-  "pt-BR": catalogFor("pt-BR"),
 };

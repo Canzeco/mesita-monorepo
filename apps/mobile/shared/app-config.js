@@ -123,11 +123,10 @@ function appConfig(own) {
       },
     },
     // MESITA-5833: the camera, location and photo-library purpose strings in
-    // Spanish (every Spanish phone, es-MX's words) and Brazilian Portuguese;
-    // English stays the strings above and in the plugins. Android's own
+    // Spanish (every Spanish phone, es-MX's words); English stays the strings above and in the plugins. Android's own
     // permission dialogs carry no app text.
     // Mesita Business keeps the English strings: its pages are English first.
-    ...(business ? {} : { locales: { es: "./locales/es.json", "pt-BR": "./locales/pt-BR.json" } }),
+    ...(business ? {} : { locales: { es: "./locales/es.json" } }),
     android: {
       package: variant.id,
       ...(appLinks

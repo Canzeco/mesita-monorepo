@@ -3,7 +3,7 @@
 // into a sentence; a translation that drops or renames the placeholder would
 // print a bare number or the raw {{amount}}. So every placeholder of every
 // English sentence is in each translation, and the money sentences the
-// Credit and Monitor pages build keep MX$ and US$ in Spanish and Portuguese.
+// Credit and Monitor pages build keep MX$ and US$ in Spanish.
 import { describe, expect, it } from "vitest";
 import { CONSOLE_CATALOGS } from "./catalogs";
 import { createConsoleI18n } from "./config";

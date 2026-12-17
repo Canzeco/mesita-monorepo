@@ -1,5 +1,5 @@
 // THE SYSTEM (MESITA-5825): the Consumer App's choice, i18next +
-// react-i18next, with the console's own instance and its own three catalogs
+// react-i18next, with the console's own instance and its own two catalogs
 // (./catalogs.ts, one folder per namespace, MESITA-5898). English is the fallback, so a key
 // a catalog has not got yet reads in English.
 //
@@ -19,7 +19,6 @@ export function createConsoleI18n(lng: ConsoleLanguage): I18n {
     resources: {
       en: { translation: CONSOLE_CATALOGS.en },
       "es-MX": { translation: CONSOLE_CATALOGS["es-MX"] },
-      "pt-BR": { translation: CONSOLE_CATALOGS["pt-BR"] },
     },
     lng,
     fallbackLng: "en",

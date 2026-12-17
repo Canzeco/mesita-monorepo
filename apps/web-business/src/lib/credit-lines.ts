@@ -206,8 +206,8 @@ type AfterSend = {
 export const TERMS_CHANGED = "credit.termsChangedOpen";
 
 /** MESITA-5766, MESITA-5895: the dialog's marker for request_limit, and the
- *  catalog key of its sentence: the one source of the words in en, es-MX and
- *  pt-BR, which name the day from `limitRetryAt` (`credit.requestLimit`, or
+ *  catalog key of its sentence: the one source of the words in en and
+ *  es-MX, which name the day from `limitRetryAt` (`credit.requestLimit`, or
  *  `credit.requestLimitSoon` when the server sent no day). */
 export const REQUEST_LIMIT = "credit.requestLimit";
 export const REQUEST_LIMIT_SOON = "credit.requestLimitSoon";
