@@ -5,10 +5,12 @@
 // pills under the header, with the period at its end (PeriodPicker portals
 // into PERIOD_SLOT_ID). Below `md` the pills are Profile's black select beside
 // the period. Each pill is a link, since every sub-page is its own read with
-// its own address. Bids only with its flag (MESITA-6544). Until the place
-// turns payments on, only Customers and Views (MESITA-7223).
+// its own address. Bids only with its flag (MESITA-6544). Every page has
+// its pill from day one (Pato, 2026-12-17, MESITA-7228): until the place turns
+// payments on, the money ones wear a padlock and open PaymentsLock's panel.
 
 import Link from "next/link";
+import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { PAYMENTS_LOCKED_TABS, placeTabHref, type PlaceTab } from "@/lib/routes";
@@ -21,13 +23,14 @@ const PILLS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", 
 export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: PlaceTab; locked: boolean }) {
   const router = useRouter();
   const flags = usePlaceTabFlags();
-  const pills = PILLS.filter((k) => (k !== "past-bids" || flags.bids) && !(locked && PAYMENTS_LOCKED_TABS.includes(k)));
+  const pills = PILLS.filter((k) => k !== "past-bids" || flags.bids);
   return (
     <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
       <nav aria-label="Activity" className={PILL_ROW_CLASS}>
         {pills.map((k) => (
           <Link key={k} href={placeTabHref(placeId, k)} aria-current={k === tab ? "page" : undefined} className={pillClass(k === tab)}>
             {PLACE_TAB_META[k].label}
+            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label="Locked" className="ml-1.5 inline-block align-[-2px]" /> : null}
           </Link>
         ))}
       </nav>
@@ -36,8 +39,7 @@ export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: P
         label="Activity page"
         className="min-w-0 flex-1 md:hidden"
         value={tab}
-        // A page with no pill (Card payments, a locked one) that a link
-        // reached: its select still names it.
+        // Card payments has no pill; when a link reached it, the select names it.
         options={(pills.includes(tab) ? pills : [...pills, tab]).map((k) => [k, PLACE_TAB_META[k].label])}
         onPick={(k) => router.push(placeTabHref(placeId, k))}
       />
