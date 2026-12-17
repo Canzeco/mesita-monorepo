@@ -77,19 +77,18 @@ function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
     if (price === null) return [];
     const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
     const credit = cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
-    // MESITA-6768: Mesita's share is taken at the charge, so the place reads
-    // what it receives now, the server's split (catalog fee_cents/place_cents).
+    // What the place receives now (MESITA-6768, MESITA-7065): the server's
+    // split (catalog fee_cents/place_cents) while charges carry Mesita's fee,
+    // the whole price while they do not. Stripe's card fee is the place's.
     const feeBps = initial.fee_rates?.voucher_bps ?? initial.fee_bps ?? null;
+    const pays = moneyLabel(price, currency);
+    const gets = moneyLabel(credit, currency);
     const explanation =
-      cat?.fee_cents != null && cat.place_cents != null && feeBps !== null
-        ? t("offers.explainVoucherNet", {
-            pays: moneyLabel(price, currency),
-            net: moneyLabel(cat.place_cents, currency),
-            pct: pct(feeBps),
-            fee: moneyLabel(cat.fee_cents, currency),
-            gets: moneyLabel(credit, currency),
-          })
-        : t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) });
+      cat?.fee_cents == null || cat.place_cents == null || feeBps === null
+        ? t("offers.explainVoucher", { pays, gets })
+        : initial.fee_charged
+          ? t("offers.explainVoucherNet", { pays, net: moneyLabel(cat.place_cents, currency), pct: pct(feeBps), fee: moneyLabel(cat.fee_cents, currency), gets })
+          : t("offers.explainVoucherNoFee", { pays, pct: pct(feeBps), gets });
     return [{ key: r.key, name: r.name, bonus: `+${pct(bps)}`, explanation }];
   });
 }
@@ -185,7 +184,7 @@ export function PaymentsPanel({
       key: CARDS_KEY,
       kind: "bill",
       name: PAYMENT_NAMES.bill,
-      explanation: t("offers.explainBill"),
+      explanation: t(initial.fee_charged ? "offers.explainBill" : "offers.explainBillNoFee"),
       feeBps: rates?.bill_bps ?? null,
       on: cardsOn,
       locked: pending || (!cardsOn && (!takesCards || payBill.byMesita)),
@@ -211,7 +210,7 @@ export function PaymentsPanel({
             key: BIDS_KEY,
             kind: "bid" as const,
             name: PAYMENT_NAMES.bid,
-            explanation: t("offers.explainBid"),
+            explanation: t(initial.fee_charged ? "offers.explainBid" : "offers.explainBidNoFee"),
             feeBps: rates?.bid_bps ?? null,
             on: bidsOn,
             locked: pending,
