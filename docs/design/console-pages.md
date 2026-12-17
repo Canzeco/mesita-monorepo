@@ -78,7 +78,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/payments/[view]` | Commerce › Setup · Payments · Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
 | `/places/[id]/general` | General | `(console)/places/[id]/general` | page | Reservations, Visibility, Team and Leave place |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
-| `/places/[id]/all` | All | `(console)/places/[id]/all` | page | Every Mesita Suite product, current and coming |
+| `/places/[id]/all` | — | `next.config.ts` | redirect | to `general`; the page is gone (MESITA-7236) |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `(console)/places/[id]/reservations` | redirect | to `general#reservations` |

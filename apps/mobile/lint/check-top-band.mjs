@@ -85,7 +85,6 @@ export const BUSINESS_OWN_TOP_BAND = {
   "business/place/[placeId]/onboard.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/payments.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/general.tsx": "components/top-bar.tsx",
-  "business/place/[placeId]/all.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/admin.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/index.tsx": "components/top-bar.tsx",
 };

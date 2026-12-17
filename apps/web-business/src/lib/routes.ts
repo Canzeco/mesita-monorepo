@@ -48,7 +48,7 @@ export const ADD_PLACE = "/add";
 // Bids is the live page, the menu's first row; past bids and their numbers are
 // Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
-export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until

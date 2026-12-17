@@ -15,7 +15,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import { PLACES, TAB_META, placeHref } from "../access/menu";
+import { PLACES, TAB_META } from "../access/menu";
 import { businessKeys, useBusinessIdentity } from "../access/queries";
 import { forgetPlace } from "../access/side";
 import { useBusinessT, type BusinessT } from "../access/words";
@@ -39,7 +39,6 @@ import { attempt } from "../payments/rules";
 // server's.
 
 export function GeneralScreen({ placeId }: { placeId: string }) {
-  const router = useRouter();
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
@@ -51,7 +50,7 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
   const meta = TAB_META.general;
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} right={<Pill head label="All products" onPress={() => router.push(placeHref(placeId, "all") as Href)} />} />
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
       {read.isPending ? (
         <>
           <Skeleton style={styles.bone} />
