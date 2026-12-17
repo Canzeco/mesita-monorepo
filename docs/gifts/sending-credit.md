@@ -21,7 +21,9 @@ A replay of the same `request_id` answers `already_sent` with no key. Refusals:
 | 409 `commerce_account_terminated` | The place's Commerce account ended: the guest's credit there is locked and cannot be sent ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). |
 | 409 `too_many_open` | The sender already has 10 open links at this place (`GIFT_MAX_OPEN`); the answer carries `max_open`. |
 
-**What is giftable.** Under `wallet_lock`, the most a guest can send at a place is their spendable credit there less the face value still standing of their own purchases there paid inside the dispute window (`money_config.gift_dispute_window_days`, 90 days when unset; face value is price plus bonus, less what a refund or lost dispute took). It is a balance rule, not tracking of each voucher: a recent purchase later spent still counts. Older vouchers and gifts received stay giftable. The balance is read under the lock, so two racing sends cannot both pass. The phone's refusals name the server's numbers, for example "You have {{max}} links waiting here. Take one back first."
+**What is giftable.** All of it, at once (Pato, 2026-12-17, MESITA-7218): under `wallet_lock`, the most a guest can send at a place is their spendable credit there, bonus included, however recently it was bought. The balance is read under the lock, so two racing sends cannot both pass. The phone's refusals name the server's numbers, for example "You have {{max}} links waiting here. Take one back first."
+
+There was a wait until then, and the rule is still in `wallet_send_credit`, set to nothing: `money_config.gift_dispute_window_days` is 0 (migration `20270205130000_gifts_immediate.sql`; unset it means 90). With a number of days, the face value still standing of the sender's own purchases there paid inside them is taken off what can be sent. **What no wait costs:** credit bought with a stolen card can be sent and spent before the bank takes the money back, so the contracts must say who covers that loss ([Credits › For the lawyer](../credits/for-the-lawyer.md)).
 
 ## Take
 
