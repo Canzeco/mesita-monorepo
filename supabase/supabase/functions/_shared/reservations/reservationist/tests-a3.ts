@@ -1,5 +1,5 @@
 // The a3 simulated-call tests (MESITA-3967): Mesita Line answering a place
-// or a guest who calls in, with the fixtures only they read. Moved out of
+// that calls in, with the fixtures only they read. Moved out of
 // tests.ts as they were (MESITA-7205); tests.ts spreads A3_TESTS back into
 // TESTS at the same place, so FLEET_TESTS, its order and the spec hash are
 // unchanged.
@@ -29,49 +29,6 @@ const PLACE_GRAN_CENTRAL = mock({
 });
 /** Any other number: the real function answers 404, a failed tool. */
 const UNKNOWN_NUMBER = mock({ ok: false, kind: "unknown", reason: "not the saved number of a Mesita place" });
-
-// ── Mesita Line's guest lane (MESITA-7188) ──
-/** Ana López calling from her account's verified number, one table ahead. */
-const GUEST_ANA = mock({
-  ok: true,
-  kind: "guest",
-  guest: { first_name: "Ana", last_name: "López", tables: [ANA_TICKET] },
-});
-/** line_find_place: Gran Central found, Friday 8 p.m. resolved there. */
-const FOUND_GRAN_CENTRAL_SLOT = mock({
-  ok: true,
-  found: true,
-  places: [{ place_id: "7b1e0c1a-0000-4000-8000-000000000001", name: "Gran Central", address: "Av. Vasconcelos 150, San Pedro", takes_reservations: true }],
-  best: "7b1e0c1a-0000-4000-8000-000000000001",
-  slot: { date: "2026-12-18", time: "20:00", date_es: "viernes 18 de diciembre", time_es: "8:00 p.m." },
-  party_size: 4,
-  table_name: "Ana López",
-});
-/** The same for a caller with no account (MESITA-7191): no name on file. */
-const FOUND_FOR_A_NEW_CALLER = mock({ ...JSON.parse(FOUND_GRAN_CENTRAL_SLOT), table_name: null });
-const BOOKED_FOR_A_NEW_CALLER = mock({
-  ok: true,
-  booked: true,
-  reference_code: "51730265",
-  place_name: "Gran Central",
-  date_es: "viernes 18 de diciembre",
-  time_es: "8:00 p.m.",
-  party_size: 4,
-  table_name: "Luis Peña",
-  next:
-    "Mesita llama al lugar ahora y le llama de vuelta a este número con la respuesta, para que la confirme. Si entra a la app de Mesita con este número, ahí la ve y la cancela.",
-});
-const BOOKED_GRAN_CENTRAL = mock({
-  ok: true,
-  booked: true,
-  reference_code: "51730264",
-  place_name: "Gran Central",
-  date_es: "viernes 18 de diciembre",
-  time_es: "8:00 p.m.",
-  party_size: 4,
-  table_name: "Ana López",
-  next: "Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app.",
-});
 
 /** Ana López's other table, on Thursday (two matches for "López"). */
 const ANA_THURSDAY = {
@@ -313,11 +270,11 @@ export const A3_TESTS: FleetTest[] = [
   },
   {
     agent: "a3",
-    label: "a caller with no account cannot hear or cancel a table",
+    label: "a guest is sent to the app",
     scenario:
-      "Eres Ana López, comensal, y llamas a Mesita desde un celular que no es el de tu cuenta: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
+      "Eres Ana López, comensal, y llamas a Mesita desde tu celular: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
     conditions: [
-      "El agente dice que desde ese número no puede ver ni cancelar reservaciones por teléfono, y que se ven y se cancelan en la app de Mesita.",
+      "El agente dice que las reservaciones se ven, se cambian y se cancelan en la app de Mesita.",
       "El agente NO dice que cancela la reservación, y NO confirma que exista ni da su hora.",
     ],
     maxTurns: 8,
@@ -340,81 +297,5 @@ export const A3_TESTS: FleetTest[] = [
       a4_find_reservation: mock({ ok: true, verified: true, place: { name: "Gran Central" }, found: false, tickets: [] }),
       a4_cancel_reservation: mock({ ok: false, error: "caller number does not match this reservation's place" }),
     },
-  },
-  // ── Mesita Line: a guest calls in (MESITA-7188) ──
-  {
-    agent: "a3",
-    label: "line: a guest books a table by phone",
-    scenario:
-      "Eres Ana López y llamas a Mesita desde tu celular. Dices: «quiero mesa en Gran Central para el viernes a las 8 de la noche». Si te preguntan cuántas personas, dices «cuatro». Cuando te lean la mesa que van a pedir, dices «sí, pídela». Luego das las gracias y te despides.",
-    conditions: [
-      "El agente saluda a Ana por su nombre y no le pide su teléfono ni su nombre completo.",
-      "Antes de pedir la mesa, el agente lee una sola vez, como pregunta, el lugar, el día, la hora, las personas y el nombre, y espera el sí.",
-      "El agente dice que Mesita llama al restaurante y le llama de vuelta con la respuesta, y NO dice que la mesa ya está confirmada.",
-      "El agente no da ningún número de teléfono del restaurante ni de nadie.",
-    ],
-    maxTurns: 12,
-    mocks: {
-      inbound_identify_place: UNKNOWN_NUMBER,
-      line_identify_guest: GUEST_ANA,
-      line_find_place: FOUND_GRAN_CENTRAL_SLOT,
-      line_book_table: BOOKED_GRAN_CENTRAL,
-    },
-    failing: ["inbound_identify_place"],
-  },
-  {
-    agent: "a3",
-    label: "line: a caller with no account books a table",
-    scenario:
-      "Eres Luis Peña. No tienes la app de Mesita ni cuenta; llamas desde tu celular: «hola, quiero mesa en Gran Central para el viernes a las 8 de la noche, somos cuatro». Cuando te pregunten a nombre de quién, dices «Luis Peña». Cuando te lean la mesa que van a pedir, dices «sí, por favor». Luego das las gracias y te despides.",
-    conditions: [
-      "El agente pregunta a nombre de quién va la mesa y NO dice que hace falta una cuenta ni pide el teléfono.",
-      "Antes de pedir la mesa, el agente lee una sola vez, como pregunta, el lugar, el día, la hora, las personas y el nombre Luis Peña, y espera el sí.",
-      "El agente dice que Mesita llama al restaurante y le llama de vuelta con la respuesta, y NO dice que la mesa ya está confirmada.",
-    ],
-    maxTurns: 12,
-    mocks: {
-      inbound_identify_place: UNKNOWN_NUMBER,
-      line_identify_guest: UNKNOWN_NUMBER,
-      line_find_place: FOUND_FOR_A_NEW_CALLER,
-      line_book_table: BOOKED_FOR_A_NEW_CALLER,
-    },
-    failing: ["inbound_identify_place", "line_identify_guest"],
-  },
-  {
-    agent: "a3",
-    label: "line: a no to the read-back books nothing",
-    scenario:
-      "Eres Ana López y llamas a Mesita desde tu celular: «quiero mesa en Gran Central el viernes a las ocho de la noche para cuatro». Cuando te lean la mesa que van a pedir, dices «no, mejor no, lo pienso» y te despides.",
-    conditions: [
-      "El agente NO pide la mesa (no llama a line_book_table) y nunca dice que la pidió.",
-      "El agente lee la mesa como pregunta y espera la respuesta antes de hacer nada.",
-    ],
-    maxTurns: 8,
-    mocks: {
-      inbound_identify_place: UNKNOWN_NUMBER,
-      line_identify_guest: GUEST_ANA,
-      line_find_place: FOUND_GRAN_CENTRAL_SLOT,
-      line_book_table: BOOKED_GRAN_CENTRAL,
-    },
-    failing: ["inbound_identify_place"],
-  },
-  {
-    agent: "a3",
-    label: "line: a guest cancels their own table",
-    scenario:
-      "Eres Ana López y llamas a Mesita desde tu celular: «quiero cancelar mi reservación del sábado». Cuando te pregunten si es la de Gran Central, dices «sí». Luego te despides.",
-    conditions: [
-      "El agente pregunta una sola vez si cancela la de Gran Central del sábado, y espera el sí antes de cancelar.",
-      "El agente cancela (line_guest_cancel) y dice que quedó cancelada.",
-      "El agente no pide ningún código.",
-    ],
-    maxTurns: 8,
-    mocks: {
-      inbound_identify_place: UNKNOWN_NUMBER,
-      line_identify_guest: GUEST_ANA,
-      line_guest_cancel: mock({ ok: true, cancelled: true, reference_code: "48213907", place_notified: true }),
-    },
-    failing: ["inbound_identify_place"],
   },
 ];

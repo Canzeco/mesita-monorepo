@@ -78,7 +78,6 @@ import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
-import { LineRow } from "./LineRow";
 import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { placeOpenFact } from "../home/place-facts";
@@ -394,7 +393,6 @@ export function SearchClient({
           <SearchCities city={city} label={cityLabel} onPick={jumpToCity} inHeader />
         </div>
       </PhoneMesitaHeader>
-      <LineRow className="border-hairline h-12 border-b px-4 md:hidden" />
       {/* The map, then from md its places column beside it. */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div

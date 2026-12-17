@@ -144,9 +144,6 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // The calendar feed (MESITA-3954): the token owner's upcoming tables, the
   // same columns Upcoming lists minus notes and names. Error checked.
   "_shared/reservations/ical-feed.ts",
-  // Mesita Line (MESITA-7188): the calling guest's own live tables, read for
-  // the phone agent; remapped by fromPlaceIdRow, error thrown.
-  "_shared/reservations/guest-line.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {
@@ -208,9 +205,6 @@ const CONSUMER_READ_ALLOWLIST = [
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
   // error checked. Writes go through writeConsumerPlan (consumer-doc.ts).
   "_shared/consumers/plan-read.ts", // consumer-plan-get
-  // Mesita Line (MESITA-7191): the id of the account the line made for a
-  // calling number, by line_phone. Error thrown; writes go through writeConsumer.
-  "_shared/consumers/line-account.ts",
   "_shared/consumers/plan-checkout.ts", // consumer-plan-start
   "consumer-plan-cancel/index.ts",
   // Closing an account (MESITA-5976): endGuestPlan reads the caller's OWN
@@ -249,10 +243,6 @@ const CONSUMER_READ_ALLOWLIST = [
   // chose to show their profile to the places they bid to. Read-only, error
   // logged (a failed read shows "Private guest").
   "_shared/wallet/bids.ts",
-  // Mesita Line (MESITA-7188): which account a caller id is — id, first and
-  // last name and saved phone of live accounts on that number. Read-only,
-  // error thrown (the call then reaches no guest tool).
-  "_shared/reservations/guest-line.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).

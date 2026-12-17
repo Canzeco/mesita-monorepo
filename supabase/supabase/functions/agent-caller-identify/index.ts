@@ -1,11 +1,10 @@
 // Supabase Edge Function — agent-caller-identify (vendor caller)
 //
-// Caller = the inbound reservation agent (fleet key a3): a place or a guest
-// phones Mesita's one number. THE GATE for every inbound conversation
-// (MESITA-3974): who is calling is the caller id the platform fills in
-// ({{system__caller_id}}), never what the caller says. One lookup per
-// request, picked by `expect`. A place is looked up among the places' saved
-// numbers (their phone or Reservations phone):
+// Caller = the inbound reservation agent (fleet key a3): a place phones
+// Mesita's one number. THE GATE for every inbound conversation (MESITA-3974):
+// who is calling is the caller id the platform fills in
+// ({{system__caller_id}}), never what the caller says. One lookup, among the
+// places' saved numbers (their phone or Reservations phone):
 //
 //   { caller_phone, expect: "place" }  →  { kind: "place", place }
 //
@@ -13,16 +12,8 @@
 //          a restaurant group shares answers for all its places at once
 //          (names joined, each ticket names its place, MESITA-4143)
 // Any other number answers 404 (MESITA-7159): the workflow's failure edge
-// asks again with expect "guest".
-//
-//   { caller_phone, expect: "guest" }  →  { kind: "guest", guest }
-//
-//   guest  Mesita Line (MESITA-7188): the number is the verified phone of
-//          exactly one live account; their first and last name and live
-//          tables. No account, or a number on several accounts, answers
-//          404 and the workflow takes the step that reads and cancels nothing,
-//          and can only book (MESITA-7191)
-//          (_shared/reservations/guest-line.ts).
+// takes the step that reads and changes nothing. A guest's own number is one
+// of those: guests have the app, the line does not serve them.
 //
 // expect "call" (MESITA-6305) is a3's very first step, inbound_call_take:
 // it identifies nobody, it takes one slot of the caller's daily cap
@@ -40,7 +31,6 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { identifyCaller } from "../_shared/reservations/inbound-caller.ts";
-import { identifyGuest } from "../_shared/reservations/guest-line.ts";
 import { takeInboundCall } from "../_shared/reservations/inbound-cap.ts";
 
 serveJson("agent-caller-identify", async (req) => {
@@ -60,6 +50,5 @@ serveJson("agent-caller-identify", async (req) => {
     return json({ ok: false, kind: "unknown", reason: "caller number unavailable" }, 404);
   }
 
-  if (body.expect === "guest") return await identifyGuest(admin, tail);
   return await identifyCaller(admin, tail);
 });

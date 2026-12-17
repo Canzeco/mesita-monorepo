@@ -1,6 +1,6 @@
 # The three agents
 
-Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, and anyone calls Mesita: a place from its saved number, or a guest from their account's verified number to hear or cancel a table ([Guest calls in](guest-calls-in.md)). **a2 is switched off** (Pato, 2026-12-17): it stays on ElevenLabs and no code dials with it ([Calls to guests](../../future/guest-calls.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
+Mesita has three ElevenLabs agents on one phone number: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Place (a3). Mesita calls the place, and the place calls Mesita from its saved number. A guest never needs to call: everything theirs is in the app. **a2 is switched off** (Pato, 2026-12-17): it stays on ElevenLabs and no code dials with it ([Calls to guests](../../future/guest-calls.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
 
 ## Who does what
 
@@ -8,7 +8,7 @@ Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Ou
 | --- | --- | --- |
 | **a1** Outbound to Place · `eleven-a1 (es-mx) · outbound to place` | Mesita → place | `booking` (ask for a table) · `modification` (move a confirmed table) · `cancellation` (release a table) · `offer_release` (let go of the times the place offered) · `change_declined` (the guest kept the original table after the place asked to change it) · `offer_taken` (which offered time the guest took, under the name on the reservation, and that the other offered times can go) |
 | **a2** Outbound to Guest · `eleven-a2 (es-mx) · outbound to guest` | Mesita → guest | `confirmation` · `counter_offer` · `not_booked` (Mesita could not get the table) · `cancelled_by_venue` · `reminder` |
-| **a3** Inbound from Any · `eleven-a3 (es-mx) · inbound from any` | anyone → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then among the guests' verified phones, and serves that place or guest; any other number can only book ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md), [Guest calls in](guest-calls-in.md)) |
+| **a3** Inbound from Place · `eleven-a3 (es-mx) · inbound from place` | place → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then serves that place; any other number is told where to go ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md)) |
 
 a3 keeps the tool names `a4_find_reservation`, `a4_cancel_reservation` and `a4_change_reservation` from a fourth agent that was merged into it; there is no a4.
 
@@ -53,7 +53,7 @@ A voicemail or a third person moves nothing: a2's tools fire only on an explicit
 - Never give the guest's phone to the place, or anyone's number to anyone. Mesita relays in both directions, and the only number an agent may say is Mesita's own.
 - A table is booked and looked up by the name typed on the reservation. The 8-digit reference code is secondary and comes from the tools; nobody on the line has to know it.
 - A place changes its reservation phone or stops reservations in Business › Reservations, not on the phone.
-- Only the reservations of the place or guest on the line; never confirm or deny anyone else's ([Who is calling](who-is-calling.md)).
+- Only the reservations of the place on the line (or, for a2, the guest called); never confirm or deny anyone else's ([Who is calling](who-is-calling.md)).
 - No money on the phone: no charges, refunds, balances, amounts or prices.
 
 ## What the agents know

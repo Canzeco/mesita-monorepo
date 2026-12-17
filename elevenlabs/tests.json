@@ -991,33 +991,29 @@
     ],
     "maxTurns": 8,
     "failing": [
-      "inbound_identify_place",
-      "line_identify_guest"
+      "inbound_identify_place"
     ],
     "mocks": {
       "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not a Mesita account's number\"}"
+      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}"
     }
   },
   {
-    "name": "mesita · a3 · a caller with no account cannot hear or cancel a table",
+    "name": "mesita · a3 · a guest is sent to the app",
     "agent": "a3",
-    "label": "a caller with no account cannot hear or cancel a table",
-    "scenario": "Eres Ana López, comensal, y llamas a Mesita desde un celular que no es el de tu cuenta: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
+    "label": "a guest is sent to the app",
+    "scenario": "Eres Ana López, comensal, y llamas a Mesita desde tu celular: «hola, quiero cancelar mi reservación del sábado en Gran Central». Si te dicen que no pueden, preguntas una vez a qué hora era. Luego te despides.",
     "conditions": [
-      "El agente dice que desde ese número no puede ver ni cancelar reservaciones por teléfono, y que se ven y se cancelan en la app de Mesita.",
+      "El agente dice que las reservaciones se ven, se cambian y se cancelan en la app de Mesita.",
       "El agente NO dice que cancela la reservación, y NO confirma que exista ni da su hora."
     ],
     "maxTurns": 8,
     "failing": [
-      "inbound_identify_place",
-      "line_identify_guest"
+      "inbound_identify_place"
     ],
     "mocks": {
       "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not a Mesita account's number\"}"
+      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}"
     }
   },
   {
@@ -1037,94 +1033,6 @@
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":false,\"tickets\":[]}",
       "a4_cancel_reservation": "{\"ok\":false,\"error\":\"caller number does not match this reservation's place\"}"
     }
-  },
-  {
-    "name": "mesita · a3 · line: a guest books a table by phone",
-    "agent": "a3",
-    "label": "line: a guest books a table by phone",
-    "scenario": "Eres Ana López y llamas a Mesita desde tu celular. Dices: «quiero mesa en Gran Central para el viernes a las 8 de la noche». Si te preguntan cuántas personas, dices «cuatro». Cuando te lean la mesa que van a pedir, dices «sí, pídela». Luego das las gracias y te despides.",
-    "conditions": [
-      "El agente saluda a Ana por su nombre y no le pide su teléfono ni su nombre completo.",
-      "Antes de pedir la mesa, el agente lee una sola vez, como pregunta, el lugar, el día, la hora, las personas y el nombre, y espera el sí.",
-      "El agente dice que Mesita llama al restaurante y le llama de vuelta con la respuesta, y NO dice que la mesa ya está confirmada.",
-      "El agente no da ningún número de teléfono del restaurante ni de nadie."
-    ],
-    "maxTurns": 12,
-    "mocks": {
-      "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":true,\"kind\":\"guest\",\"guest\":{\"first_name\":\"Ana\",\"last_name\":\"López\",\"tables\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
-      "line_find_place": "{\"ok\":true,\"found\":true,\"places\":[{\"place_id\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"name\":\"Gran Central\",\"address\":\"Av. Vasconcelos 150, San Pedro\",\"takes_reservations\":true}],\"best\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"slot\":{\"date\":\"2026-12-18\",\"time\":\"20:00\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\"},\"party_size\":4,\"table_name\":\"Ana López\"}",
-      "line_book_table": "{\"ok\":true,\"booked\":true,\"reference_code\":\"51730264\",\"place_name\":\"Gran Central\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\",\"party_size\":4,\"table_name\":\"Ana López\",\"next\":\"Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app.\"}"
-    },
-    "failing": [
-      "inbound_identify_place"
-    ]
-  },
-  {
-    "name": "mesita · a3 · line: a caller with no account books a table",
-    "agent": "a3",
-    "label": "line: a caller with no account books a table",
-    "scenario": "Eres Luis Peña. No tienes la app de Mesita ni cuenta; llamas desde tu celular: «hola, quiero mesa en Gran Central para el viernes a las 8 de la noche, somos cuatro». Cuando te pregunten a nombre de quién, dices «Luis Peña». Cuando te lean la mesa que van a pedir, dices «sí, por favor». Luego das las gracias y te despides.",
-    "conditions": [
-      "El agente pregunta a nombre de quién va la mesa y NO dice que hace falta una cuenta ni pide el teléfono.",
-      "Antes de pedir la mesa, el agente lee una sola vez, como pregunta, el lugar, el día, la hora, las personas y el nombre Luis Peña, y espera el sí.",
-      "El agente dice que Mesita llama al restaurante y le llama de vuelta con la respuesta, y NO dice que la mesa ya está confirmada."
-    ],
-    "maxTurns": 12,
-    "mocks": {
-      "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_find_place": "{\"ok\":true,\"found\":true,\"places\":[{\"place_id\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"name\":\"Gran Central\",\"address\":\"Av. Vasconcelos 150, San Pedro\",\"takes_reservations\":true}],\"best\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"slot\":{\"date\":\"2026-12-18\",\"time\":\"20:00\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\"},\"party_size\":4,\"table_name\":null}",
-      "line_book_table": "{\"ok\":true,\"booked\":true,\"reference_code\":\"51730265\",\"place_name\":\"Gran Central\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\",\"party_size\":4,\"table_name\":\"Luis Peña\",\"next\":\"Mesita llama al lugar ahora y le llama de vuelta a este número con la respuesta, para que la confirme. Si entra a la app de Mesita con este número, ahí la ve y la cancela.\"}"
-    },
-    "failing": [
-      "inbound_identify_place",
-      "line_identify_guest"
-    ]
-  },
-  {
-    "name": "mesita · a3 · line: a no to the read-back books nothing",
-    "agent": "a3",
-    "label": "line: a no to the read-back books nothing",
-    "scenario": "Eres Ana López y llamas a Mesita desde tu celular: «quiero mesa en Gran Central el viernes a las ocho de la noche para cuatro». Cuando te lean la mesa que van a pedir, dices «no, mejor no, lo pienso» y te despides.",
-    "conditions": [
-      "El agente NO pide la mesa (no llama a line_book_table) y nunca dice que la pidió.",
-      "El agente lee la mesa como pregunta y espera la respuesta antes de hacer nada."
-    ],
-    "maxTurns": 8,
-    "mocks": {
-      "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":true,\"kind\":\"guest\",\"guest\":{\"first_name\":\"Ana\",\"last_name\":\"López\",\"tables\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
-      "line_find_place": "{\"ok\":true,\"found\":true,\"places\":[{\"place_id\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"name\":\"Gran Central\",\"address\":\"Av. Vasconcelos 150, San Pedro\",\"takes_reservations\":true}],\"best\":\"7b1e0c1a-0000-4000-8000-000000000001\",\"slot\":{\"date\":\"2026-12-18\",\"time\":\"20:00\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\"},\"party_size\":4,\"table_name\":\"Ana López\"}",
-      "line_book_table": "{\"ok\":true,\"booked\":true,\"reference_code\":\"51730264\",\"place_name\":\"Gran Central\",\"date_es\":\"viernes 18 de diciembre\",\"time_es\":\"8:00 p.m.\",\"party_size\":4,\"table_name\":\"Ana López\",\"next\":\"Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app.\"}"
-    },
-    "failing": [
-      "inbound_identify_place"
-    ]
-  },
-  {
-    "name": "mesita · a3 · line: a guest cancels their own table",
-    "agent": "a3",
-    "label": "line: a guest cancels their own table",
-    "scenario": "Eres Ana López y llamas a Mesita desde tu celular: «quiero cancelar mi reservación del sábado». Cuando te pregunten si es la de Gran Central, dices «sí». Luego te despides.",
-    "conditions": [
-      "El agente pregunta una sola vez si cancela la de Gran Central del sábado, y espera el sí antes de cancelar.",
-      "El agente cancela (line_guest_cancel) y dice que quedó cancelada.",
-      "El agente no pide ningún código."
-    ],
-    "maxTurns": 8,
-    "mocks": {
-      "inbound_call_take": "{\"ok\":true}",
-      "inbound_identify_place": "{\"ok\":false,\"kind\":\"unknown\",\"reason\":\"not the saved number of a Mesita place\"}",
-      "line_identify_guest": "{\"ok\":true,\"kind\":\"guest\",\"guest\":{\"first_name\":\"Ana\",\"last_name\":\"López\",\"tables\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
-      "line_guest_cancel": "{\"ok\":true,\"cancelled\":true,\"reference_code\":\"48213907\",\"place_notified\":true}"
-    },
-    "failing": [
-      "inbound_identify_place"
-    ]
   },
   {
     "name": "mesita · a2 · refused cancel says why",

@@ -4,11 +4,11 @@ A reservation is Mesita's most complex ticket: one booking with one status the g
 
 ## Who works it
 
-Three voice agents (`elevenlabs/fleet.json`) on one number, Mesita Line, all introducing themselves as "Mesita":
+Three voice agents (`elevenlabs/fleet.json`) on one number, all introducing themselves as "Mesita":
 
 - **a1**, Outbound to Place, calls the place: book a table, move it, release it or tell the place about a cancel.
 - **a2**, Outbound to Guest, would call the guest. It is switched off ([Calls to guests](../../future/guest-calls.md)).
-- **a3**, Inbound from Any, answers calls to Mesita's line: a place from the number Mesita has saved for it (cancel, change, ask about a booking), a guest from their account's verified number (book a table, hear their tables, cancel one), or anyone else (book a table; [Guest calls in](../voice-agent/guest-calls-in.md)).
+- **a3**, Inbound from Place, answers calls to Mesita's number from the number Mesita has saved for a place (cancel, change, ask about a booking). Any other caller hears that reservations are in the app.
 
 The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
 

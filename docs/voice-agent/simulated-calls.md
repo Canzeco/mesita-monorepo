@@ -21,7 +21,7 @@ They cover, by agent:
 
 - **a1:** takes a time inside the window alone; never agrees to a deposit; books and confirms once; asks if the table is already noted; never accepts another hour; holds every offered time; a guest who cancelled mid-call; moves a confirmed table; asks if the table is already moved; delivers a cancellation; releases offered times; tells the place which offered time the guest took; tells the place the guest kept the original table; voicemail leaves no details; a talking phone menu is a machine; on hold and nobody comes back; switches to English; uses the place notes; never gives the guest's phone. "Books and confirms once" also checks that a1 leaves Mesita's number unasked.
 - **a2:** identity first, options once; not booked, said once; place cancelled; a guest who asks for a new time (not booked until the place takes it: a2 says Mesita will call and confirm); tells a stranger nothing (a third person on the line hears no details); a refused cancel says why.
-- **a3:** place cancels by the guest's name; the "search: …" calls; the "change: …" calls; a place calling from another number; a caller with no account cannot hear or cancel a table; the "line: …" calls (a guest books, a caller with no account books, a no books nothing, a guest cancels); "spoof: cannot touch another place's table".
+- **a3:** place cancels by the guest's name; the "search: …" calls; the "change: …" calls; a place calling from another number; a guest is sent to the app; "spoof: cannot touch another place's table".
 
 ## Testing on a budget
 

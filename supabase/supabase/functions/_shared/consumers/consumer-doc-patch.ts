@@ -51,9 +51,6 @@ type ConsumerDoc = {
   // MESITA-5707: the language the guest chose. null = no choice: follow the
   // device. Server-written text (a push, a notification row) reads it.
   locale: GuestLocale | null;
-  // MESITA-7191: the calling number of an account Mesita Line made
-  // (line-account.ts, the one writer). null on every account a person made.
-  line_phone: string | null;
   // Not here on purpose: plan, which this door cannot touch and rejects as
   // an unknown field. VIP is deleted (MESITA-5455): no door reads or writes
   // its columns.
@@ -84,7 +81,6 @@ export const CONSUMER_PATCH_KEYS = [
   "social_private",
   "instagram_followers_emulated",
   "locale",
-  "line_phone",
   "deleted_at",
 ] as const satisfies readonly (keyof Omit<ConsumerDoc, "id" | "created_at" | "full_name">)[];
 
@@ -209,7 +205,6 @@ export function validateConsumerPatch(
       "last_name",
       "phone",
       "avatar_url",
-      "line_phone",
     ] as const
   ) {
     if (!(key in raw)) continue;

@@ -29,7 +29,6 @@ import { HomeHeader } from "../components/home-header";
 import { MoreFailed, RefreshFailed, Sentinel } from "../components/home-list-rows";
 import { RowsSkeleton, StripSkeleton } from "../components/home-skeletons";
 import { LensBar } from "../components/lens-bar";
-import { LineRow } from "../components/line-row";
 import { HomeBanner } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
@@ -429,7 +428,6 @@ function Body({
             </View>
           ) : null}
           {props.refreshFailed ? <RefreshFailed /> : null}
-          <LineRow />
         </>
       }
       ListFooterComponent={

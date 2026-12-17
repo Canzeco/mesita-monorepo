@@ -49,7 +49,7 @@ import { POST_CALL_DOOR_VERSION, POST_CALL_WEBHOOK } from "./post-call-webhook.t
 export const FLEET: FleetAgent[] = [A1, A2, A3];
 
 /** Knowledge content version — rides in every doc name (a1-kb-v9 …). */
-export const KB_VERSION = 20;
+export const KB_VERSION = 21;
 
 export function kbDocName(key: FleetAgentKey): string {
   return `${key}-kb-v${KB_VERSION}`;

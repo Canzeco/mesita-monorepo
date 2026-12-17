@@ -22,8 +22,6 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
-import { MESITA_LINE_OPEN } from "@/lib/memo-open";
-import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
 import { openAppDialog } from "./app/open-app-dialogs";
 import { APP_URL, AppQr } from "./AppQr";
 
@@ -133,34 +131,6 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
   );
 }
 
-/** THE UNIVERSAL PHONE (MESITA-7209, Pato 2026-12-16: "leave big phone
- *  number"): Mesita Line, big, a tap calls it. The line books for anyone
- *  it can ring back (MESITA-7191), so no account is needed. The max-height classes
- *  on this page give it room on a small iPhone and a short laptop window, so
- *  the page still never scrolls. */
-function UniversalPhone() {
-  const t = useT();
-  // Closed (MESITA-7217): the stores follow what the app does.
-  if (!MESITA_LINE_OPEN) return null;
-  return (
-    <a
-      href={`tel:${MESITA_LINE}`}
-      className="mt-1 mb-2 flex flex-col items-center rounded-[18px] bg-[#fef2f4] px-3 py-2.5 text-center transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#940543] focus-visible:ring-offset-2 max-md:[@media(max-height:700px)]:py-1.5 md:m-0 md:rounded-[20px] md:p-5 md:[@media(max-height:860px)]:p-3"
-      data-universal-phone
-    >
-      <span className="text-[13.5px] leading-[18px] font-bold md:text-[17px] md:leading-6">
-        {t("guest.apps.listing.call.title")}
-      </span>
-      <span className="text-[34px] leading-[40px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-[#940543] tabular-nums max-md:[@media(max-height:700px)]:text-[30px] max-md:[@media(max-height:700px)]:leading-[34px] md:text-[40px] md:leading-[50px] xl:text-[48px] xl:leading-[58px]">
-        {MESITA_LINE_SHOWN}
-      </span>
-      <span className="text-[12.5px] leading-[17px] text-[#5c5c5c] md:text-[15px] md:leading-[22px]">
-        {t("guest.apps.listing.call.line")}
-      </span>
-    </a>
-  );
-}
-
 type Kind = "consumer" | "business";
 
 const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
@@ -253,7 +223,6 @@ export function AppListing({ kind }: { kind: Kind }) {
           ))}
         </ul>
 
-        {consumer ? <UniversalPhone /> : null}
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing").
             Beside the side bar three do not fit one row until 2xl: Web takes

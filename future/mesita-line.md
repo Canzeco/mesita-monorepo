@@ -1,16 +1,16 @@
 # Mesita Line, the universal booker
 
-**State: built, switched off.** No screen shows the number (`MESITA_LINE_OPEN`). The line still answers whoever calls it, because restaurants use it every day. Since 2026-12-17 it books no tables for guests, because its answer came as a call back and [Mesita calls no guest](guest-calls.md).
+**State: built, then removed** (Pato, 2026-12-17: "the universal is gone. It was deprecated" … "remove it. its zombie now"; MESITA-7292). The guest lane, the accounts it made and the number rows in the app and on mesita.ai are deleted, and git still has all of it. The number itself stays: restaurants call it every day, and a3, now Inbound from Place, answers them as before.
 
-It is first on the list of what comes after the MVP. It has had other names: Memo Universal Line, Mesita Universal Booker. The code and the Docs call it **Mesita Line**.
+It has had other names: Memo Universal Line, Mesita Universal Booker. The code and the Docs call it **Mesita Line**.
 
 ## What it is
 
 **One phone number anyone can call to book a table.** No app, no account, no download. You call +1 628 296 0710 and an AI voice agent answers. You tell it where, when, how many and a name. It reads the booking back. You say yes, and Mesita calls the restaurant, asks for the table and calls you back with the answer.
 
-The whole idea is bigger than what is built: **any restaurant, even one that is not on Mesita.** Today it books only at places already on Mesita.
+The whole idea is bigger than what is built: **any restaurant, even one that is not on Mesita.** It booked only at places already on Mesita.
 
-## How it works when it is on
+## How it worked
 
 ### Anyone who calls
 
@@ -32,24 +32,19 @@ They can only book. Mesita makes a quiet account for that number, so the limits 
 
 It calls the same number, from the phone Mesita has for it, to find, change or cancel a table. **This half is live and stays on.**
 
-## What exists today
+## What was removed
 
-Three agents on ElevenLabs, dialled through Twilio, all on the one number:
+What stays on the one number is Outbound to Place (a1), the heart of every reservation, and Inbound from Place (a3) ([Voice agent](../docs/voice-agent/README.md)). Removed in MESITA-7292, all in git before that merge:
 
-| Agent | What it does | Now |
-| --- | --- | --- |
-| Outbound to Place (a1) | Calls the restaurant to book, move or cancel | Live, the heart of every reservation |
-| Inbound from Any (a3) | Answers the number: places, guests, anyone | Live for places; a guest can hear and cancel their tables, not book |
-| Outbound to Guest (a2) | Calls the guest with the answer or a reminder | Switched off |
+- **a3's guest lane:** the steps for a guest or any other caller in `reservationist/a3.ts`, the tools `line_identify_guest`, `line_find_place`, `line_book_table` and `line_guest_cancel`, `_shared/reservations/guest-line.ts`, and `expect: "guest"` in `agent-caller-identify`.
+- **The guest's functions:** `agent-guest-place-find`, `agent-guest-reservation-create` and `agent-guest-reservation-cancel`.
+- **Accounts by number:** `_shared/consumers/line-account.ts`, and the claim at sign-in. MESITA-7293 drops the column `consumers.line_phone` and `consumer_line_claim`.
+- **The number rows:** `MESITA_LINE_OPEN`, `lib/mesita-line.ts`, Home's `line-row.tsx` in the phone app, and Discover's `LineRow.tsx` and the Consumers page's universal phone on mesita.ai.
+- **The tests:** the "line: …" simulated calls. The doc was `docs/voice-agent/guest-calls-in.md`.
 
-- **The switch:** `MESITA_LINE_OPEN` in `lib/memo-open.ts`, one copy in the phone app (`apps/mobile/shared/src/`) and one in `apps/web-landing/src/`. True brings the number back above Home's cards, on Discover and on the website's Consumers page.
-- **The guest's functions:** `agent-caller-identify`, `agent-guest-place-find`, `agent-guest-reservation-create` and `agent-guest-reservation-cancel`.
-- **Accounts by number:** `_shared/consumers/line-account.ts`, the column `consumers.line_phone`, and `consumer_line_claim`, which moves the tables to the real account.
-- **The tests:** simulated calls for booking, refusing, cancelling, and a stranger who asks for someone's tables.
+MESITA-7294 removes [calls to guests](guest-calls.md) (a2) the same way.
 
-The mechanics are in [Guest calls in](../docs/voice-agent/guest-calls-in.md) and the rest of [Voice agent](../docs/voice-agent/README.md).
-
-## Why it waits
+## Why it went
 
 **Pato tested it and it was too slow** (2026-12-17). A person waits through the questions, the search and the read-back, and then waits again for the call back. The app does the same with a few taps. A guest who finds the line slow once does not call again.
 
@@ -78,7 +73,7 @@ When a test call feels as quick as talking to a good host. **Suggestion:** time 
 
 1. Measure where the seconds go: hearing, thinking, searching, speaking.
 2. Shorten it. Then test with real phones, in Spanish and in English.
-3. Bring back [calls to guests](guest-calls.md), or another way to answer a caller with no app. Then set `MESITA_LINE_OPEN` to true in both files. Ship a new build of the app; the website changes on merge.
+3. Bring back the guest lane and the number rows from git, and [calls to guests](guest-calls.md) or another way to answer a caller with no app. Ship a new build of the app; the website changes on merge.
 4. Watch the first week: how many call, how many book, how many hang up and where.
 5. Then, as its own project, any restaurant. Design first how a place that is not on Mesita is found, called and shown on the guest's ticket.
 
@@ -87,9 +82,9 @@ When a test call feels as quick as talking to a good host. **Suggestion:** time 
 - How fast is fast enough?
 - A Mexican number? Today it is a number in the United States, which may cost a guest in Mexico to call and look strange.
 - For a restaurant that is not on Mesita: does Mesita add the place, or keep only the booking?
-- Should the answer come back by call, by text message or on WhatsApp? Today only the call and the app exist.
+- Should the answer come back by call, by text message or on WhatsApp? Only the call and the app existed.
 - One name for it. "Universal" was the idea's name; the Docs say Mesita Line.
 
 ## Where the detail lives
 
-[Voice agent](../docs/voice-agent/README.md) · [Guest calls in](../docs/voice-agent/guest-calls-in.md) · [Place calls in](../docs/voice-agent/place-calls-in.md) · [Reservations](../docs/reservations/README.md).
+[Voice agent](../docs/voice-agent/README.md) · [Place calls in](../docs/voice-agent/place-calls-in.md) · [Reservations](../docs/reservations/README.md).
