@@ -15,7 +15,7 @@ async function pageLanguage(
 ): Promise<AppLanguage> {
   const asked = (await searchParams).lang;
   const one = Array.isArray(asked) ? asked[0] : asked;
-  if (one === "pt-BR") return "en";
+  if (one === "pt-BR" || one === "pt") return "en";
   return isAppLanguage(one) ? one : requestLanguage();
 }
 
