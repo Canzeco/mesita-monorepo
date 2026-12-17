@@ -75,7 +75,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/profile` | Profile | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, marked Promoted: the plan and its price |
 | `/places/[id]/payments` | Commerce | `(console)/places/[id]/payments` | page | Stripe, the Credit Account and its credit lines, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
-| `/places/[id]/general` | General | `(console)/places/[id]/general` | page | Reservations, Notifications, Team and Leave place |
+| `/places/[id]/general` | General | `(console)/places/[id]/general` | page | Reservations, Visibility, Team and Leave place |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | All | `(console)/places/[id]/all` | page | Every Mesita Suite product, current and coming |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
