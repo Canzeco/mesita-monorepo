@@ -11,6 +11,7 @@
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
+//   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
@@ -69,6 +70,23 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   if (MONITOR_TABS.includes(tab)) return `${base}/activity/${tab}`;
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
+}
+
+/** Commerce's sub-pages (MESITA-7230, Pato 2026-12-17: "just as you have a menu
+ *  for profile"): Setup (the steps, then the accounts behind them), Payments
+ *  (what guests can pay you) and Terminate (ending the account and paying
+ *  what it owes). `/payments` alone opens the one the place needs now. */
+export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+export type CommerceView = (typeof COMMERCE_VIEWS)[number];
+
+export function commerceHref(placeId: string, view: CommerceView, anchor?: string): string {
+  return `${placeTabHref(placeId, "payments")}/${view}${anchor ? `#${anchor}` : ""}`;
+}
+
+/** The sub-page Commerce opens on. Back from Stripe is always Setup's; a
+ *  place still in its steps starts there; any other manages its payments. */
+export function commerceLanding(onboarded: boolean, fromStripe: boolean): CommerceView {
+  return fromStripe || !onboarded ? "setup" : "manage";
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`

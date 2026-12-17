@@ -44,5 +44,12 @@
   "review": "Mesita got a payment and is checking it. Don't pay again.",
   "ask": "You can't pay this by card yet. Ask Mesita how to pay it.",
   "returned": "The last payment was sent back, so this is owed again.",
-  "reopen": "To sell again, ask Mesita for a new account."
+  "reopen": "To sell again, ask Mesita for a new account.",
+  "step1": "Vouchers, Pay Bill and gifts stop at once, and your guests' credit locks.",
+  "step2": "All the credit your guests hold here, bonus included. You pay it to Mesita in one payment.",
+  "step2Held": "Today your guests hold {{amount}}, bonus included. You pay it to Mesita in one payment.",
+  "step3": "Once your payment arrives, Mesita returns the money to each guest. You don't refund anyone yourself.",
+  "no_owner": "Only the owner can terminate the account.",
+  "no_none": "You have no Commerce account yet, so there is nothing to terminate.",
+  "no_closed": "Terminating isn't open yet. To stop selling today, turn each payment off in Payments: credit your guests hold keeps working."
 }

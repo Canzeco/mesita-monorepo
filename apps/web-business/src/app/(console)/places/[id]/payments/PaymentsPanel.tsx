@@ -1,6 +1,7 @@
 "use client";
 
-// Payments, the onboarded view (MESITA-6713, Pato 2026-12-11 on the design
+// Commerce › Payments (MESITA-7230; its accounts moved to Setup,
+// ./SetupPanel). The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5: "one table for switches", the rest in one Accounts box).
 // One column, top to bottom:
 //   Switches   ./SwitchesTable: Bill (`pay_cards`), Voucher - Small
@@ -9,8 +10,6 @@
 //              are not selling sits above the table.
 // No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
 // Analytics on the Payments page"): the numbers live under Activity.
-//   Accounts   ./AccountsCard: Stripe account, Credit Account, Credit line,
-//              then the bid fee card with its flag
 //   Activity   ./ActivityBanner: See activity, See payouts (MESITA-6807)
 // No "cash payments to mark Received" (Pato: "that doesn't happen"): a cash
 // payment still waiting shows under the table only if one exists.
@@ -31,9 +30,8 @@ import { useRef, useState } from "react";
 import { TestBand } from "@mesita/place-profile";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { ACTION, QUIET, WAITING } from "./rows";
-import { useRouter } from "next/navigation";
-import { openStripe, type StripeAct, stripeAsks, StripeRow } from "./StripeRow";
-import { AccountsCard } from "./AccountsCard";
+import Link from "next/link";
+import { commerceHref } from "@/lib/routes";
 import { ActivityBanner } from "./ActivityBanner";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -99,27 +97,24 @@ function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
 export function PaymentsPanel({
   placeId,
   initial,
-  back,
   bids = false,
 }: {
   placeId: string;
   initial: PlacePayments;
-  back: "return" | "refresh" | null;
   /** The `bids` flag (MESITA-6544): the Bid row. */
   bids?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
-  const router = useRouter();
   const [settings, setSettings] = useState<PaymentSettings>(initial.settings);
   const [cashDue, setCashDue] = useState(initial.cash_due ?? []);
   const currency = initial.currency ?? "MXN";
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [askingOff, setAskingOff] = useState<SwitchKey | null>(null);
-  const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
+  const [busy, setBusy] = useState<SwitchKey | null>(null);
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(back === "refresh" ? t("offers.stripeExpired") : null);
+  const [error, setError] = useState<string | null>(null);
   const { account, can_edit: canEdit } = initial;
   const testMode = offersTestBand(initial);
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
@@ -141,8 +136,7 @@ export function PaymentsPanel({
   const atLimit = sale.why === "limit" || (sale.why === undefined && !!creditLimit && creditLimit.limit_cents !== null && creditLimit.outstanding_cents >= creditLimit.limit_cents);
   const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
 
-  /** Everything the server holds now: after an unknown outcome, and when
-   *  Accounts moves (a signature, a line). */
+  /** Everything the server holds now, after an unknown outcome. */
   async function refetch(): Promise<PlacePayments | null> {
     const r = await attempt(getPlacePayments(placeId, language));
     if (!r.ok) return null;
@@ -178,28 +172,11 @@ export function PaymentsPanel({
     }
   }
 
-  async function stripe(act: StripeAct) {
-    const asks = stripeAsks(account, act);
-    if (asks && !window.confirm(t(asks))) return;
-    setBusy("stripe");
-    setError(null);
-    const r = await openStripe(placeId, act, "payments");
-    if (!r.ok) {
-      setBusy(null);
-      return setError(r.error);
-    }
-    if (r.data.url) return window.location.assign(r.data.url);
-    // Kept (MESITA-7108): the server's answer redraws the page.
-    await refetch();
-    router.refresh();
-    setBusy(null);
-  }
-
-  /** A link to the row that fixes a lock (Accounts, below). */
-  const step = (text: string, href: string) => (
-    <a className="underline underline-offset-2" href={href}>
+  /** A link to the row that fixes a lock, on Setup. */
+  const step = (text: string, anchor: string) => (
+    <Link className="underline underline-offset-2" href={commerceHref(placeId, "setup", anchor)}>
       {text}
-    </a>
+    </Link>
   );
   const toggle = (key: SwitchKey, on: boolean, ask = true) => () => (on && ask ? setAskingOff(key) : void setOffer(key, !on));
 
@@ -250,27 +227,27 @@ export function PaymentsPanel({
   const notes: React.ReactNode[] = [];
   // MESITA-7108: after a handover one line says what pauses and who resumes it.
   const handover = account.state === "confirm" ? "stripe" : takesCards && contract.new_owner ? "sign" : null;
-  if (handover) notes.push(handover === "stripe" ? step(t("offers.newOwnerStripe"), "#stripe-account") : step(t("offers.newOwnerSign"), "#loyalty-cards-agreement"));
-  else if (!takesCards) notes.push(step(t("offers.needStripe"), "#stripe-account"));
-  else if (!contract.signed) notes.push(step(t("offers.needAgreement"), "#loyalty-cards-agreement"));
+  if (handover) notes.push(handover === "stripe" ? step(t("offers.newOwnerStripe"), "stripe-account") : step(t("offers.newOwnerSign"), "loyalty-cards-agreement"));
+  else if (!takesCards) notes.push(step(t("offers.needStripe"), "stripe-account"));
+  else if (!contract.signed) notes.push(step(t("offers.needAgreement"), "loyalty-cards-agreement"));
   if (payBill.byMesita) notes.push(t("offers.payBillByMesita"));
   if (anyVoucherOn && !onSale && !handover) {
     notes.push(
       noLine ? (
         <span data-offers-no-line>
-          {t("offers.pausedNoLine")} {step(t("offers.pausedNoLineLink"), "#credit-lines")}.
+          {t("offers.pausedNoLine")} {step(t("offers.pausedNoLineLink"), "credit-lines")}.
         </span>
       ) : atLimit && creditLimit ? (
         <span>
-          {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })} {step(t("offers.pausedLimitLink"), "#credit-lines")}.
+          {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })} {step(t("offers.pausedLimitLink"), "credit-lines")}.
         </span>
       ) : sale.why === "guarantor" ? (
-        step(t("guarantor.paused"), "#guarantor")
+        step(t("guarantor.paused"), "guarantor")
       ) : sale.why === "paused" ? (
         t("offers.pausedMesita")
       ) : (
         <span>
-          {t("offers.pausedStripe")} {step(t("offers.pausedStripeLink"), "#stripe-account")}
+          {t("offers.pausedStripe")} {step(t("offers.pausedStripeLink"), "stripe-account")}
         </span>
       ),
     );
@@ -338,15 +315,6 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-
-      {/* ACCOUNTS */}
-      <AccountsCard
-        placeId={placeId}
-        initial={initial}
-        onChange={() => void refetch()}
-        stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onAct={(act) => void stripe(act)} />}
-      />
-
       {/* ACTIVITY */}
       <ActivityBanner placeId={placeId} />
 
@@ -384,8 +352,6 @@ export function PaymentsPanel({
           </div>
         </div>
       ) : null}
-      {/* Back from Stripe's setup and the account is not ready yet (MESITA-5661). */}
-      {back === "return" && account.state !== "ready" && !error ? <p className="text-muted-foreground text-sm">{t("onboard.stripeChecking")}</p> : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>

@@ -44,5 +44,12 @@
   "review": "Mesita recibió un pago y lo está revisando. No pagues otra vez.",
   "ask": "Todavía no puedes pagar esto con tarjeta. Pregunta a Mesita cómo pagarlo.",
   "returned": "El último pago fue devuelto, así que esto se debe otra vez.",
-  "reopen": "Para volver a vender, pide a Mesita una cuenta nueva."
+  "reopen": "Para volver a vender, pide a Mesita una cuenta nueva.",
+  "step1": "Los vouchers, Pay Bill y los regalos se detienen de inmediato, y el crédito de tus clientes se bloquea.",
+  "step2": "Todo el crédito que tus clientes tienen aquí, bono incluido. Se lo pagas a Mesita en un solo pago.",
+  "step2Held": "Hoy tus clientes tienen {{amount}}, bono incluido. Se lo pagas a Mesita en un solo pago.",
+  "step3": "Cuando llega tu pago, Mesita le devuelve el dinero a cada cliente. Tú no reembolsas a nadie.",
+  "no_owner": "Solo el dueño puede terminar la cuenta.",
+  "no_none": "Todavía no tienes una cuenta de Commerce, así que no hay nada que terminar.",
+  "no_closed": "Terminar la cuenta todavía no está disponible. Para dejar de vender hoy, apaga cada pago en Payments: el crédito que tienen tus clientes sigue funcionando."
 }

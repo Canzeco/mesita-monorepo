@@ -10,14 +10,14 @@ import Link from "next/link";
 import { CurrencyDollarIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlacePayments } from "@/lib/api/payments";
 import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
-import { placeTabHref } from "@/lib/routes";
+import { commerceHref } from "@/lib/routes";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { getServerT } from "@/i18n/server";
 import { MonitorCard } from "./MonitorList";
 
-/** The Offers boxes a Monitor page can point at (ids on /places/<id>/payments). */
-type OffersAnchor = "stripe-account" | "visit-checkout" | "prepaid-vouchers";
+/** The Offers boxes a Monitor page can point at (ids on Commerce: Stripe on Setup, the rest on Payments). */
+type OffersAnchor = "stripe-account" | "prepaid-vouchers";
 
 /** `line` is a catalog key (MESITA-5832), said in the owner's language. */
 type CapabilityOffState = { line: "monitor.offStripe" | "monitor.offVouchers"; anchor: OffersAnchor };
@@ -34,7 +34,7 @@ export function monitorCapabilityOff(kind: "vouchers" | "payouts", p: PlacePayme
 }
 
 function offersHref(placeId: string, anchor: OffersAnchor): string {
-  return `${placeTabHref(placeId, "payments")}#${anchor}`;
+  return commerceHref(placeId, anchor === "stripe-account" ? "setup" : "manage", anchor);
 }
 
 /** The empty frame: the table's header row (when it is a table), the line and the button. */

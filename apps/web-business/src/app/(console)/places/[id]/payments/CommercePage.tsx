@@ -1,0 +1,77 @@
+import { getPlacePayments } from "@/lib/api/payments";
+import { flagOn } from "@/lib/identity";
+import { placeOnboarded } from "@/lib/onboarding";
+import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
+import { commerceLanding, type CommerceView as View, placeTabHref } from "@/lib/routes";
+import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
+import { CommerceTabs } from "@/components/shell/CommerceTabs";
+import { SetUpPaymentsPanel } from "@/components/shell/PaymentsLock";
+import { LoadFailed } from "@/components/shell/Page";
+import { getServerT } from "@/i18n/server";
+import { PaymentsPanel } from "./PaymentsPanel";
+import { OnboardingView } from "./OnboardingView";
+import { CommerceEnded } from "./CommerceEnded";
+import { SetupPanel } from "./SetupPanel";
+import { TerminateView } from "./TerminateView";
+import { CreditDecisionNotice } from "./CreditDecisionNotice";
+
+// Commerce (MESITA-7111; its address and code keep the name payments). Mesita
+// never bills a place (MESITA-5423). Configuration only (MESITA-3596): the
+// owner's money and its log are Activity's.
+// THREE SUB-PAGES (MESITA-7230, Pato 2026-12-17: "a top menu… Onboard, Manage,
+// Terminate"), each with its address, drawn here by `view`:
+//   setup      the three steps (./OnboardingView) until the place is
+//              onboarded, then the accounts they opened (./SetupPanel)
+//   manage     what guests can pay you (./PaymentsPanel); until the place is
+//              onboarded, a padlock and "Activate Commerce first"
+//   terminate  how ending the account works, what guests hold, and the button
+//              (./TerminateView)
+// `/payments` alone has no view: it opens the one the place needs now
+// (commerceLanding), so the steps still swap to the switches when the owner
+// accepts a line. An ended account is one page at every address
+// (./CommerceEnded), with no menu.
+// "Onboarded" is the code's one rule, placeOnboarded: the place has held an
+// approved credit line. One-way (MESITA-5865); an unread step counts as
+// onboarded, so a failed read never hides the switches.
+// The account drawn here is fresh from Stripe (business-payments-get). The
+// menu's Connect Stripe dot comes from the layout's older read, so when the
+// two disagree the place is asked once more (MESITA-5661) and the dot goes on
+// this load; `getManagePlace` is the layout's request-cached read, no new call.
+export async function CommercePage({ id, view: asked, stripe }: { id: string; view?: View; stripe?: string }) {
+  const [t, manage, payments, bids] = await Promise.all([getServerT(), getManagePlace(id), getPlacePayments(id), flagOn("bids")]);
+  const stripeView = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
+  const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
+  const back = stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null;
+  const inSteps = onboarded === false && stripeView !== null;
+  const view = asked ?? commerceLanding(!inSteps, back !== null);
+  const ended = payments.ok && payments.data.commerce && payments.data.commerce.status !== "open" ? payments.data.commerce : null;
+  return (
+    // One full-width column (MESITA-6298).
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
+      {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
+      {ended ? null : <CommerceTabs placeId={id} view={view} locked={inSteps} />}
+      {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
+      {!payments.ok ? (
+        // A failed read: the kit's LoadFailed (MESITA-5795).
+        <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
+      ) : ended ? (
+        // MESITA-7124: the account ended; its debt is paid here, and nothing else
+        // works until the next one.
+        <CommerceEnded placeId={id} account={ended} timezone={payments.data.timezone} />
+      ) : view === "terminate" ? (
+        <TerminateView placeId={id} payments={payments.data} />
+      ) : inSteps ? (
+        view === "setup" ? (
+          <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
+        ) : (
+          <SetUpPaymentsPanel placeId={id} body={t("offers.lockedBody")} />
+        )
+      ) : view === "setup" ? (
+        <SetupPanel placeId={id} initial={payments.data} back={back} />
+      ) : (
+        <PaymentsPanel placeId={id} initial={payments.data} bids={bids} />
+      )}
+    </div>
+  );
+}

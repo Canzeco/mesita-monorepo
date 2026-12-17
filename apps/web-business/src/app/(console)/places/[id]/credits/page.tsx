@@ -5,5 +5,5 @@ import { redirect } from "next/navigation";
 // lands on that card.
 export default async function CreditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(`/places/${encodeURIComponent(id)}/payments#credits-account`);
+  redirect(`/places/${encodeURIComponent(id)}/payments/setup#credits-account`);
 }

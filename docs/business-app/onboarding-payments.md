@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Commerce page: create the 
 
 ## The steps view
 
-Until the place is onboarded (it has held an approved credit line), `/places/<id>/payments` shows only `payments/OnboardingView.tsx`. No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held an approved credit line), Commerce opens on **Setup**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#three-sub-pages)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
 The view:
 
@@ -42,11 +42,11 @@ A credit line is how much guest credit Mesita lets the place carry. The row (`pa
 - **Functions:** `business-payments-get` (the lines, the limit and the catalog with `can_request` and `blocked_by`), `business-credit-line-request`, `business-credit-line-withdraw`, `business-credit-line-accept`. Mesita decides in Admin › Credit Lines ([Admins](../admins/README.md)).
 - **Row states, first match wins:** the limit could not be read; the currency is not supported; Stripe does not take payments ("Connect Stripe first"); the agreement is not signed ("Sign the Credit Account first"); the catalog did not load; approved and waiting for the owner ("Mesita approved US$1,000 · accept it to make it live", **Accept**, which shows the amount at today's rate and asks first); waiting ("US$10,000 sent 4 Dec · waiting for Mesita", **Withdraw**, which asks first); no line (Request, with "Last request not approved" and Mesita's reason after a rejection); a live line ("X of Y used · Mesita fee N%", **Request more**).
 - **Refused:** `not_owner`, `stripe_not_charging`, `needs_contract`, `currency_unsupported`, `pending_exists` (one request at a time), `accept_pending` (an approved line waits to be accepted), `request_limit` (the place reached its limit of requests for now), `fx_unavailable`, `fx_stale`, `rate_changed` (the dialog shows the new rate), `terms_changed`, `request_id_conflict`, `amount_not_in_catalog`, `bad_questionnaire` (the question is marked). When the server would refuse, the send button is off and the dialog says why.
-- **Waiting:** no time is promised. While a request waits, the page reads the lines again when the owner returns to the tab and once a minute while in view. After a decision the owner sees a notice on Commerce and a dot on its menu row until it is read (`business-credit-line-seen`). An approved line turns step 2's button into **Accept**; once the owner accepts it, the line is live and the page swaps to the management view with no reload.
+- **Waiting:** no time is promised. While a request waits, the page reads the lines again when the owner returns to the tab and once a minute while in view. After a decision the owner sees a notice on Commerce and a dot on its menu row until it is read (`business-credit-line-seen`). An approved line turns step 2's button into **Accept**; once the owner accepts it, the line is live and Commerce swaps to Payments with no reload (on `/payments/setup` itself, to the accounts).
 
 ## 10. Turn the vouchers on
 
-Now the management view shows **Switches** (`#prepaid-vouchers`): Voucher - Small and Voucher - Big are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
+Now Commerce › Payments shows **Switches** (`#prepaid-vouchers`): Voucher - Small and Voucher - Big are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** turns on the vouchers to sell. A switch saves at once; Off asks first.

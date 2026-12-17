@@ -52,5 +52,6 @@
   "explainVoucherNet": "El cliente paga {{pays}} ahora. Recibes {{net}} ahora, después del {{pct}} de Mesita ({{fee}}). Mesita paga la comisión de la tarjeta. Le debes {{gets}} para gastar en tu lugar. El crédito nunca vence.",
   "explainBid": "El cliente puja un precio por una mesa y lo paga por adelantado, antes de llegar. Lo recibes al momento, después de la comisión de Mesita. Mesita paga la comisión de la tarjeta.",
   "feeFree": "Gratis",
-  "setupTitle": "Tres pasos y tus pagos se activan."
+  "setupTitle": "Tres pasos y tus pagos se activan.",
+  "lockedBody": "Termina los pasos en Setup y elige aquí qué te pueden pagar tus clientes."
 }

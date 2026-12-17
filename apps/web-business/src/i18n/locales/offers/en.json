@@ -52,5 +52,6 @@
   "explainVoucherNet": "The guest pays {{pays}} now. You receive {{net}} now, after Mesita's {{pct}} ({{fee}}). Mesita pays the card fee. You owe them {{gets}} to spend at your place. The credit never expires.",
   "explainBid": "The guest bids a price for a table and pays it up front, before they arrive. You receive it at once, after Mesita's fee. Mesita pays the card fee.",
   "feeFree": "Free",
-  "setupTitle": "Three steps, then your payments switch on."
+  "setupTitle": "Three steps, then your payments switch on.",
+  "lockedBody": "Finish the steps in Setup, then choose here what guests can pay you."
 }
