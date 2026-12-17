@@ -23,7 +23,7 @@ A phone or browser in Portuguese read it with nothing to set. A guest could also
 
 ## What exists today
 
-- **In git, everything.** The last commit on `main` with all the catalogs is `0e7680303f`. The change that removed them is MESITA-7237, so its diff is the full list of what to put back.
+- **In git, everything.** The last commit on `main` with all the catalogs is `967030c6c8`. The change that removed them is MESITA-7237, so its diff is the full list of what to put back.
 - **In the database, room for it.** The columns `consumers.locale` and `consumer_push_tokens.locale` still accept `pt-BR`. Nothing writes it, and no guest had chosen it on the day it was removed.
 - **In the code, a soft landing.** A phone, browser, cookie, link or request that still says Portuguese reads English and is never refused. Older phone builds keep their Portuguese sentences until the guest updates; their choice is stored as English, so their pushes arrive in English.
 
@@ -48,7 +48,7 @@ When Mesita opens in a city where people read Portuguese, or when enough guests 
 ## Steps to bring it back
 
 1. Read [Adding a language](../docs/languages/managing-translations.md), which lists every place that names the languages.
-2. Take the old catalogs from git: `git ls-tree -r --name-only 0e7680303f | grep pt-BR` lists the files, and `git show 0e7680303f:<file>` prints one. The words kept inside code files are in the removal's diff.
+2. Take the old catalogs from git: `git ls-tree -r --name-only 967030c6c8 | grep pt-BR` lists the files, and `git show 967030c6c8:<file>` prints one. The words kept inside code files are in the removal's diff.
 3. Put back each language list and picker, and the server's list, emails and pushes. Change the lines that now read Portuguese as English, and their tests.
 4. Put back the glossary's excused lines for Portuguese (`assets/i18n/glossary.json`).
 5. Run `deno task check-glossary`. It names every key that was added or removed since. Translate the new ones, and look again at sentences whose English changed, which no check reports.
