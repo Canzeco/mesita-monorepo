@@ -55,5 +55,5 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 - **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes), an on/off switch that saves at once, and its hits in the last 24 hours and 7 days. A limit with no row reads "Not set up". A 409 shows a warning with Reload; flipping the switch keeps an unsaved number. No rule text is written into the page.
 - **Recent hits**: the last 50, with the limit, the time and the subject (shortened, full value on hover).
-- **Suspended guests**: the strictest limit. A suspended guest keeps their credits but cannot use the app until reinstated here with **Reinstate** (`admin-consumer-reinstate`).
-- **Closed tickets**: shows only while it has rows.
+- **Suspended guests**: the strictest limit. A suspended guest keeps their credits but cannot use the app until reinstated here with **Reinstate** (`admin-consumer-reinstate`). Nothing suspends a guest today, so the list stays empty ([The account](../consumers/the-account.md#other-guest-tables)).
+- **Closed tickets**: shows only while it has rows; nothing records a closure today, so it never shows.
