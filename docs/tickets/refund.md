@@ -35,7 +35,7 @@ Worked out on each read by `refundState` (`_shared/refunds/refund.ts`) and never
 ## What the guest sees
 
 - **The locked card** (`/wallet/place/<id>`) shows the amount with a lock and **See your Refund**. When none of it could be recovered, its line says so and that Mesita can't pay it.
-- **Tickets** has a **Refunds** filter. A guest with none reads what a Refund is for (MESITA-7212).
+- **Tickets** has a **Refunds** filter. A guest with none reads what a Refund is for (MESITA-7212) and its four steps, Pending · Processing · Sent · Completed, each with what happens, then that Mesita can't pay what the restaurant never pays (`refund-road.tsx`, MESITA-7234).
 - **The page** (`/tickets/refund?id=`) is the one ticket design: the progress bar (Pending · Processing · Sent · Completed; Bank account needed and In review stand on Processing in amber; Not recovered takes the place of Processing, in red, with nothing after it), the status, the amount and one sentence; the place's Loyalty Card; the bank account; and What happened (locked, the restaurant paid, sent, paid; or locked and that the money could not be recovered, with the day). In review and Not recovered add **Write to us**.
 - **The bank account** is the card of [Me › Referrals](../referrals/bank-account.md), one component for both (`bank-account-card.tsx`). It shows until the money leaves, from Pending on, so a guest can be ready early. Not recovered does not show it: there is nothing to be ready for. While payouts are closed it has no button and gives no date.
 
