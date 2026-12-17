@@ -81,12 +81,6 @@
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "search.add.placeholder",
-      "term": "Search",
-      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.buy.spentInPerson",
       "term": "Credits",
       "reason": "The money in a sentence, not the Credits screen's name (MESITA-5833)."
@@ -210,12 +204,6 @@
       "key": "pay.guest.confirmedByStaff",
       "term": "Confirmed",
       "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "search.paid.pay",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
