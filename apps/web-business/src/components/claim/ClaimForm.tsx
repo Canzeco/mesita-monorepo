@@ -57,7 +57,7 @@ const NO_FIELDS: ManualFields = { name: "", role: "", contact: "", note: "" };
 
 /** `flowId` (MESITA-6467): Upgrade started this claim. The call and the
  *  request carry it, and the verified panel continues to the place's Premier
- *  page with it, where the owner picks Pro or Max and pays. */
+ *  page with it, where the owner buys Premier. */
 export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flowId?: string | null }) {
   const t = useT();
   const router = useRouter();
