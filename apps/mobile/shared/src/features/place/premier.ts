@@ -5,7 +5,7 @@ import { callEdge } from "@/lib/edge";
 
 // PREMIER'S UPGRADE PAGE (MESITA-6289, the deleted web guest app's lib/api/boost.ts and
 // use-place-boost.ts; docs/premier/upgrade-page.md). A signed-in guest buys a
-// year of Mesita Pro or Max for a place nobody owns yet, or for their own
+// year of Premier (Max is retired) for a place nobody owns yet, or for their own
 // claimed place. Every amount, date, refusal and outcome line is the
 // server's (consumer-premier-refill-get · -start); nothing here computes
 // money. Tier on the wire is 1 = Pro, 2 = Max.
