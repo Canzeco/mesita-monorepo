@@ -29,7 +29,7 @@ Both take `{place_id, action, tier?, return_url?}` and run `handleRenewal`.
 |---|---|
 | `renewal_off`, `renewal_on` | on the place's paid row (`active` or `past_due`): Stripe's `cancel_at_period_end` first, then the row from Stripe's answer (`premier_subscription_sync`). Answers `{ok, renews, status, current_period_end}`. `renewal_on` is refused 409 `take_over_scheduled` while a take-over is open or scheduled (two subscriptions would bill the same year), then 403 `not_payer` for an owner who does not pay. `renewal_off` on a row that never paid anything cancels it now ([A first charge that failed](take-over.md#a-first-charge-that-failed)). |
 | `renewal_off` by a take-over's payer | cancels the take-over before it bills ([Cancel a take-over](take-over.md#cancel-a-take-over)); answers `{ok, renews: false, status: "canceled", current_period_end, subscription_id, take_over: true}` |
-| `take_over` | the owner takes billing over: `tier` 1 or 2, `return_url` a Mesita address. Answers `{ok, url, mode: "subscription", flow_id, expires_at, starts_at, resumed?}` ([Take over billing](take-over.md)) |
+| `take_over` | the owner takes billing over: `tier` 1 (2, the retired Max, answers 400 `tier_retired`), `return_url` a Mesita address. Answers `{ok, url, mode: "subscription", flow_id, expires_at, starts_at, resumed?}` ([Take over billing](take-over.md)) |
 
 A place with no paid row answers 404 `no_subscription`; a missing Stripe key 503 `not_configured`; a Stripe failure on the toggle 503 `stripe_unavailable`.
 

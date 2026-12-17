@@ -268,9 +268,16 @@ Deno.test("the owner never turns a guest's card back on (403 not_payer); their o
   assertEquals((await press(unclaimed, PAYER, { action: "renewal_on" })).status, 200);
 });
 
-Deno.test("take-over: the payer's renewal off first, a pending_scheduled row, billing from the payer's period end", async () => {
+Deno.test("take-over: the retired Max (tier 2) answers tier_retired and asks Stripe nothing", async () => {
   const w = world({ seats: [seat(OWNER)] });
   const r = await press(w, OWNER, { action: "take_over", tier: 2, return_url: RETURN });
+  assertEquals([r.status, r.body.code], [400, "tier_retired"]);
+  assertEquals(w.calls, []);
+});
+
+Deno.test("take-over: the payer's renewal off first, a pending_scheduled row, billing from the payer's period end", async () => {
+  const w = world({ seats: [seat(OWNER)] });
+  const r = await press(w, OWNER, { action: "take_over", tier: 1, return_url: RETURN });
   assertEquals(r.status, 200);
   assertEquals(r.body.starts_at, PERIOD_END);
   assertEquals(w.calls, ["POST subscriptions/sub_payer", "POST checkout/sessions"]);
@@ -284,11 +291,11 @@ Deno.test("take-over: the payer's renewal off first, a pending_scheduled row, bi
   assertEquals((subData.metadata as Obj).take_over_of, RES);
   assertEquals((sent.metadata as Obj).take_over_of, RES);
   assertEquals((sent.metadata as Obj).payer_id, OWNER);
-  assertEquals((sent.metadata as Obj).tier, "2");
+  assertEquals((sent.metadata as Obj).tier, "1");
 
   const pending = [...w.rows.values()].find((x) => x.status === "pending_scheduled")!;
   assert(pending, "the take-over is stored pending_scheduled");
-  assertEquals([pending.payer_id, pending.tier, pending.stripe_checkout_session_id], [OWNER, 2, "cs_take_over"]);
+  assertEquals([pending.payer_id, pending.tier, pending.stripe_checkout_session_id], [OWNER, 1, "cs_take_over"]);
 });
 
 Deno.test("no take-over for a payer who owns the place, under 48 hours, for a non-owner, or with the flag off", async () => {
