@@ -23,6 +23,9 @@ export const MONEY_CODES = [
   // The place's outstanding credit across guests would pass its Credits
   // Limit after this buy (MESITA-3947; the MESITA-3305 test-mode cap before)
   "place_cap",
+  // The guest would hold more than 10 Big vouchers of credit at this place,
+  // by buying or by taking a gift (MESITA-7247; with held_cents, limit_cents)
+  "guest_cap",
   // The amount
   "below_minimum",
   "amount_required",

@@ -115,6 +115,7 @@ export function giftRefusalStatus(code: string | undefined): number {
     case "taken":
     case "too_many_open":
     case "own_gift":
+    case "guest_cap":
     case "claimed":
     case "taken_back":
       return 409;

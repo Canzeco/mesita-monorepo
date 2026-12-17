@@ -41,6 +41,7 @@
       "inCredits": "{{amount}} in credits"
     },
     "giftRefusal": {
+      "guest_cap": "That's more credit than you can hold at this place. Spend some there first, then take this gift.",
       "claimed": "Someone already took this credit.",
       "gone": "That link isn't here.",
       "place_gone": "That place isn't here.",
@@ -98,6 +99,7 @@
       "fromFriend": "of credit at {{place}}, from a friend. Spend it there with Pay."
     },
     "buyRefusal": {
+      "guest_cap": "That's more credit than you can hold at this place. Spend some here first, or buy fewer.",
       "walletOff": "Apple Pay and Google Pay are off for now. Pay with your card.",
       "wallet_declined": "Your wallet's card was declined. Nothing was charged. Try your saved card.",
       "below_minimum": "This amount is below the card minimum.",

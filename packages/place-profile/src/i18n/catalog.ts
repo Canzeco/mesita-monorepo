@@ -137,6 +137,7 @@ export type PlaceProfileCatalogKey =
   | "lockUsed"
   | "lockOff"
   | "lockPaused"
+  | "lockGuestFull"
   | "lockNotHere"
   | "waitNow"
   | "waitHour"
@@ -288,6 +289,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockUsed: "You had yours here",
     lockOff: "Not available",
     lockPaused: "Paused for now",
+    lockGuestFull: "Over what you can hold here",
     lockNotHere: "Not at this place yet",
     waitNow: "now",
     waitHour: "in 1 hour",
@@ -434,6 +436,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockUsed: "Ya tuviste el tuyo aquí",
     lockOff: "No disponible",
     lockPaused: "En pausa por ahora",
+    lockGuestFull: "Pasa de lo que puedes tener aquí",
     lockNotHere: "Aún no en este lugar",
     waitNow: "ahora",
     waitHour: "en 1 hora",

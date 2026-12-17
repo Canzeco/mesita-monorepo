@@ -34,7 +34,7 @@
 // Refusals: 400 invalid · 401 · 403 viewer_only ("Viewers can't accept a
 //   bid.": owners and editors accept, MESITA-6944) | google_only ·
 //   404 not_found | not_available · 409 needs_stripe | taken | expired |
-//   cancelled | failed | place_cap | card_declined | try_again |
+//   cancelled | failed | place_cap | guest_cap | card_declined | try_again |
 //   in_progress ·
 //   503 payments not configured
 

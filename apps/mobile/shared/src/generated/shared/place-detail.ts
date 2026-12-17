@@ -69,6 +69,9 @@ export type PlaceMoney = {
    *  limit, centavos of `currency`; null when the server could not read it,
    *  absent on older reads. */
   place_credit?: { available_cents: number; limit_cents: number } | null;
+  /** MESITA-7247: what the signed-in guest holds here and the most they may
+   *  hold (10 Big vouchers); null signed out, absent on older reads. */
+  guest_credit?: { held_cents: number; limit_cents: number } | null;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;

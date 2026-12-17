@@ -252,7 +252,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
       // MESITA-5848: only a closed purchase frees the request id; any other
       // refusal keeps it and says its line.
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
-      if (code === "price_changed" || code === "place_cap") void detail.refetch();
+      if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
       // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
@@ -300,7 +300,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
-      if (code === "price_changed" || code === "place_cap") void detail.refetch();
+      if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
       if (code === "disabled") void setup.refetch();
       if (!alive.current) return;
       setError(refusalLine(code, err));

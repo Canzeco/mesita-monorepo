@@ -13,6 +13,7 @@ const REFUSAL: Record<string, string> = {
   claimed: "Someone already took this credit.",
   taken_back: "Your friend took this credit back.",
   own_gift: "This is your own link. Send it to a friend.",
+  guest_cap: "That's more credit than you can hold at this place. Spend some there first, then take it.",
   too_many_tries: "Too many wrong links. Try again in an hour.",
 };
 
@@ -104,7 +105,7 @@ function answer(data: unknown, error: { message: string } | null, livemode: bool
   }
   const res = data as {
     ok: boolean; code?: string; outcome?: string; gift_id?: string; place_id?: string;
-    amount_cents?: number; currency?: string;
+    amount_cents?: number; currency?: string; held_cents?: number; limit_cents?: number;
   };
   console.log("[consumer-gift-claim]", JSON.stringify({ outcome: res.outcome ?? res.code }));
   if (!res.ok) {
@@ -112,6 +113,7 @@ function answer(data: unknown, error: { message: string } | null, livemode: bool
       ok: false,
       code: res.code,
       error: REFUSAL[res.code ?? ""] ?? "Couldn't take the credit",
+      ...(res.code === "guest_cap" ? { held_cents: res.held_cents, limit_cents: res.limit_cents, currency: res.currency } : {}),
     }, giftRefusalStatus(res.code));
   }
   return json({

@@ -17,7 +17,9 @@
 //   mine: the caller sent it; yours: the caller already took it.
 // Response (claim): { ok: true, outcome: "claimed" | "already_claimed",
 //                     gift_id, place_id, amount_cents, currency, test_mode }
-//   400 · 401 sign_in · 404 gone · 409 claimed | taken_back | own_gift · 500
+//   400 · 401 sign_in · 404 gone · 409 claimed | taken_back | own_gift |
+//   guest_cap (MESITA-7247: the gift would pass what one guest may hold at
+//   the place; it stays open; +held_cents, limit_cents, currency) · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

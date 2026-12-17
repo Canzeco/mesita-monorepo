@@ -109,6 +109,11 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const pcLimit = pc ? cents(pc.limit_cents) : null;
   const placeCredit: PlaceMoney["place_credit"] =
     pcAvailable !== null && pcLimit !== null ? { available_cents: Math.min(pcAvailable, pcLimit), limit_cents: pcLimit } : m.place_credit === null ? null : undefined;
+  // MESITA-7247: the guest's own limit here, two whole numbers or nothing.
+  const gc = m.guest_credit && typeof m.guest_credit === "object" ? (m.guest_credit as Record<string, unknown>) : null;
+  const gcHeld = gc ? cents(gc.held_cents) : null;
+  const gcLimit = gc ? cents(gc.limit_cents) : null;
+  const guestCredit: PlaceMoney["guest_credit"] = gcHeld !== null && gcLimit !== null ? { held_cents: gcHeld, limit_cents: gcLimit } : undefined;
   // MESITA-5655: the two legal lines; absent when the answer has none.
   const checkoutCopy = checkoutCopyFrom(m.checkout_copy);
   const unavailable: PlaceMoney["unavailable"] = {};
@@ -168,6 +173,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(paused !== undefined ? { vouchers_paused: paused } : {}),
     ...(stock !== undefined ? { stock } : {}),
     ...(placeCredit !== undefined ? { place_credit: placeCredit } : {}),
+    ...(guestCredit !== undefined ? { guest_credit: guestCredit } : {}),
     ...(checkoutCopy ? { checkout_copy: checkoutCopy } : {}),
     unavailable,
     catalog,

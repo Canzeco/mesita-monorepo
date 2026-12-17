@@ -242,11 +242,18 @@ export async function openPurchaseRow(
     p_limit_cents: limit,
   });
   if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
-  const res = (data ?? {}) as { ok?: boolean; code?: string; purchase_id?: string };
+  const res = (data ?? {}) as { ok?: boolean; code?: string; purchase_id?: string; held_cents?: number; limit_cents?: number };
   if (res.ok && typeof res.purchase_id === "string") return { ok: true, duplicate: false, purchaseId: res.purchase_id };
   // MESITA-5848: an open twin names its lead; the guest's own request_id does not.
   if (res.code === "duplicate") return typeof res.purchase_id === "string" ? { ok: true, duplicate: true, twinId: res.purchase_id } : { ok: true, duplicate: true };
   if (res.code === "place_cap") return capped;
+  // MESITA-7247: the guest's own limit here, 10 Big vouchers of credit.
+  if (res.code === "guest_cap") {
+    return {
+      ok: false, status: 409, code: "guest_cap", error: "That's more credit than you can hold here. Spend some first.",
+      detail: { held_cents: res.held_cents, limit_cents: res.limit_cents, currency: args.currency },
+    };
+  }
   // Welcome's once-per-guest index; unreachable since MESITA-6212 (no
   // Welcome row is opened), kept so an old answer still reads honestly.
   if (res.code === "welcome_used") return { ok: false, status: 409, ...REFUSAL_FOR.used };
