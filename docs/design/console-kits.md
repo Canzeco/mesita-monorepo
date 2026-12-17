@@ -29,7 +29,7 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 - **Failed read:** the shell's `LoadFailed` (`components/shell/Page.tsx`): a destructive card with the page's sentence ("X didn't load." / "X no cargó." / "X não carregou.", the page named in English in every language, per `failureLines` in `assets/i18n/glossary.json`), the server's words, and one Try again that repeats the same read. A failure under an open modal or a draft passes `onRetry`, so Try again repeats the read in place. `MonitorError` draws `LoadFailed` for a failure and a quiet card for the owner-only refusal, which is not an error.
 - **Loading:** `MonitorLoading` or `PlacePageLoading`, every bone the kit's `BONE_CLASS`.
 - **Off:** a page whose capability is off draws `CapabilityOff`.
-- **Controls:** Export, Older, the modal's Close and its links are 44px touch targets with the kit focus ring. A secondary action is the shell's 44px quiet pill, `QUIET_PILL_CLASS` (Sign out, All products, Try again). The row modal is a bottom sheet on a phone, clear of the home indicator.
+- **Controls:** Export, Older, the modal's Close and its links are 44px touch targets with the kit focus ring. A secondary action is the shell's 44px quiet pill, `QUIET_PILL_CLASS` (Sign out, Try again). The row modal is a bottom sheet on a phone, clear of the home indicator.
 - **Money:** every amount reads MX$ or US$ through `moneyLabel`. A voucher's money bar shows the place's part in status green, Mesita's in brand pink, and the bonus in Buy Credits green.
 
 ## Admin

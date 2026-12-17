@@ -34,11 +34,12 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   { source: "/places/:id", destination: "/places/:id/profile" },
   // Billing folded into Premier (MESITA-3620); old Checkout returns ride along.
   { source: "/places/:id/billing", destination: "/places/:id/premier" },
-  // Future, Products and Soon are All (MESITA-3238). Payments is a page again
-  // (MESITA-3296).
-  { source: "/places/:id/future", destination: "/places/:id/all" },
-  { source: "/places/:id/products", destination: "/places/:id/all" },
-  { source: "/places/:id/soon", destination: "/places/:id/all" },
+  // All products and its older names are gone (MESITA-7236): General, where
+  // its link was. Payments is a page again (MESITA-3296).
+  { source: "/places/:id/all", destination: "/places/:id/general" },
+  { source: "/places/:id/future", destination: "/places/:id/general" },
+  { source: "/places/:id/products", destination: "/places/:id/general" },
+  { source: "/places/:id/soon", destination: "/places/:id/general" },
   // Rewards and Discounts left with the discount product (MESITA-3299):
   // money is Payments. Visits is a live page again (MESITA-3301).
   { source: "/places/:id/rewards", destination: "/places/:id/payments" },

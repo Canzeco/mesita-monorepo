@@ -1,15 +1,12 @@
 # Place modules
 
-**State: ideas.** Ten products for restaurants that Mesita Business already names as Coming. None has a design, a price, a date or any code behind it.
+**State: ideas.** Ten products for restaurants. None has a design, a price, a date or any code behind it.
 
-## Where they are shown
+## Where they were shown
 
-In Mesita Business, **All products** (`/places/<id>/all`) lists what a place can use today and, under it, these ten with a grey Coming box. They are words only: no link, no form, no sign-up.
+Nowhere in Mesita Business now (Pato, 2026-12-17, MESITA-7236). Until then a page there, **All products** (`/places/<id>/all`), listed what a place could use and, under it, these ten with a grey Coming box. They were words only: no link, no form, no sign-up. It made owners ask for things that do not exist. The page and its sentences are in git at commit `bd2741a8e7`, in `apps/web-business/src/app/(console)/places/[id]/all/` and `apps/web-business/src/i18n/locales/all/`.
 
-- The names are in `apps/web-business/src/app/(console)/places/[id]/all/ProductCatalog.tsx`.
-- The sentences are under `future` in `apps/web-business/src/i18n/locales/all/en.json`, and in the Spanish and Portuguese files beside it.
-
-A guest sees one of them too: the **Menu** tab of every place describes Smart Menu and ends in "Coming soon".
+A guest still sees one of them: the **Menu** tab of every place describes Smart Menu and ends in "Coming soon".
 
 ## The ten at a glance
 
@@ -122,8 +119,8 @@ Not decided. **Suggestion:** Smart Menu. It is the one guests already read about
 2. Ask five places how they do that job today.
 3. Give it its own file in this folder, with a design, and take its section out of here.
 4. Build the smallest version that one place would use every day.
-5. When it ships, its page goes in `docs/`, its tile moves from Coming to current, and its file here goes.
+5. When it ships, its page goes in `docs/`, and its file here goes.
 
 ## Where the detail lives
 
-[Mesita Business › General and All products](../docs/business-app/general.md) · [The place screen](../docs/mobile-app/place-screen.md) · [Business API, MCP and POS integration](business-api-and-pos.md).
+[Mesita Business › General](../docs/business-app/general.md) · [The place screen](../docs/mobile-app/place-screen.md) · [Business API, MCP and POS integration](business-api-and-pos.md).
