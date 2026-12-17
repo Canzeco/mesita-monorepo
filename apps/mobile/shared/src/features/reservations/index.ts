@@ -13,3 +13,4 @@ export { MonthBar } from "./components/month-bar";
 export { cancelPlan, startPlan } from "./plan";
 export { MESITA_ONE_ON, PENDING_RECHECK_MS, PENDING_RECHECKS, planReturn, resetDay } from "./reserve-plan";
 export type { GuestPlanView } from "./reserve-plan";
+export { CalendarMark } from "./components/calendar-mark";

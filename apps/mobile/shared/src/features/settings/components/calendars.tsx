@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { colors, space } from "@/theme";
 
-import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
+import { CALENDARS_KEY, CalendarMark, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
 import { openExternal } from "@/lib/open-external";
 
 /** Google, Apple and Outlook, on Reservations › Calendar and Integrations (MESITA-6795). A
@@ -118,6 +118,7 @@ function CalendarRow({
     const sub = feed.on ? synced(feed.last_read_at) : t("bookings.calendar.off", { app: row.app });
     return (
       <View style={styles.row}>
+        <View style={styles.mark}><CalendarMark of={row.kind} /></View>
         <View style={styles.words}>
           <Text role="label">{row.label}</Text>
           <Text role="caption" tone="muted">{sub}</Text>
@@ -135,6 +136,8 @@ function CalendarRow({
   return (
     <SettingsRow
       icon="calendar"
+      mark={<CalendarMark of={row.kind} />}
+      bare
       label={row.label}
       sub={added ? t("bookings.calendar.finish", { app: row.app }) : t("bookings.calendar.notConnected")}
       onPress={onAdd}
@@ -145,7 +148,8 @@ function CalendarRow({
 const styles = StyleSheet.create({
   bone: { height: 200 },
   page: { gap: space.sm },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md },
+  mark: { width: 36, alignItems: "center" },
   words: { flex: 1, gap: 2 },
   reset: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
 });

@@ -22,7 +22,7 @@ Every question is a white box on the grey page. The page never asks for a phone 
 
 **You already have a table here.** When the guest already holds a live table at this place, that is the only screen, with no segments: "One table per place. Change this one, or cancel it to book another.", that table's ticket, a red **Change it** (Move your table) and an outlined **Cancel it** (the table's page, where the cancel happens). Any other upcoming table at this place, one whose time just passed, is listed on When as "Your reservations here". While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
 
-**Move your table** (`reschedule-screen.tsx`) asks with the same day, time and people boxes, sends only what changed, and its button waits until something did.
+**Move your table** (`reschedule-screen.tsx`) asks everything Reserve asks, on one page with the booked answers filled in (Pato, MESITA-7256): day, time, how flexible, people and the note. It sends what changed and how flexible it is, and its button waits until something did.
 
 **The Reserve red** is the brand's `reserve` colour, #DA3743 with white text (`assets/brand/brand.json`, the phone's `colors.reserve`). It marks every selected choice and the button that asks for the table; never errors, never fake urgency.
 
@@ -45,7 +45,7 @@ Every question is a white box on the grey page. The page never asks for a phone 
 
 **App only.** `confirm_notify` (a confirmed table) and `consumer_notify` (other times, or no table) are stored `app`, even when an older phone build sends `call`. A `consumer_phone` one of them sends must still be whole, with its country code, else 400 `bad_phone`; nothing rings it ([Mesita never phones the guest](guest-side.md#mesita-never-phones-the-guest)).
 
-`seating` (`any` · `inside` · `outside` · `bar`) exists on the ticket but the page does not ask it, so tickets carry `any`. The name and the window are set on a new request only, never on a change.
+`seating` (`any` · `inside` · `outside` · `bar`) exists on the ticket but the page does not ask it, so tickets carry `any`. The name is set on a new request only, never on a change. A change carries the window too, also for a table the place already holds; one that sends none (an older build) asks the exact time.
 
 **The gates, in order.** A repeated `request_id` returns the reservation it already made (`replayed: true`), before any other gate. A live reservation at the same place, at any time, answers 409 `already_reserved`: one live table per place. Then the place must exist (404 `place_not_found`), have a finished profile (409 `profile_not_ready`), take reservations (409 `reservations_off`, [The place's side](place-side.md)), and be open at that time (409 `place_closed`); the time must be inside the horizon; the name must be whole; and the guest must be inside the monthly cap and the daily create limit ([The monthly cap and cancels](reservation-cap.md)). Mesita's own test guest (the account store reviewers use) may book only at a place marked as a test place (`refuseOutsideTestPlace`).
 

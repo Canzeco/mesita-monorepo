@@ -362,10 +362,10 @@ export async function launchReservationCall(
     modificationOf: modificationOfIso
       ? { dateEs: esDate(modificationOfIso, placeTz), timeEs: esTime(modificationOfIso, placeTz) }
       : null,
-    // MESITA-3957: what a1 may take alone. A move or a guest's own pick asks
-    // the exact time (the guest already chose it).
+    // MESITA-3957: what a1 may take alone. A move takes the window the guest
+    // picked with it (MESITA-7256); a guest's own pick of an offer stores 0.
     ...(() => {
-      const edges = modificationOfIso ? null : windowEdges(r.reserved_at, r.time_window_minutes);
+      const edges = windowEdges(r.reserved_at, r.time_window_minutes);
       return edges ? { windowFromEs: esTime(edges.from, placeTz), windowToEs: esTime(edges.to, placeTz) } : {};
     })(),
     seatingEs: seatingEs(r.seating),

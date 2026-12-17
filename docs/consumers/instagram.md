@@ -15,7 +15,7 @@ A guest's Instagram is just a handle they typed. It is saved Not verified and ne
 
 ## The mark: Verified or Not verified
 
-Two states, nothing between. `InstagramMark` (`apps/mobile/shared/src/components/instagram-mark.tsx`) is a small circle beside the handle: a black ✓ for Verified, a grey ? for Not verified; on Me's ink card Verified is a white circle with an ink ✓. Tapping it explains it: "This Instagram account is verified on Mesita: its owner proved it by message." or "This Instagram account hasn't been verified."
+Two states, nothing between. `InstagramMark` (`apps/mobile/shared/src/components/instagram-mark.tsx`) is a small circle beside the handle: a black ✓ for Verified, a dark grey ? for Not verified; on Me's ink card Verified is a white circle with an ink ✓. Tapping it explains it: "This Instagram account is verified on Mesita: its owner proved it by message." or "This Instagram account hasn't been verified."
 
 - It sits where the handle is the subject: Me's top card, Me › Instagram and Social's person card. Social's feed rows show no mark.
 - Verified means `instagram_proved_at` is set. Social's functions (`consumer-activity-list`, `consumer-person-get`) read it through `withInstagramProof` (`_shared/social/place-activity-read.ts`) as `person.instagramVerified`; a failed read shows Not verified.

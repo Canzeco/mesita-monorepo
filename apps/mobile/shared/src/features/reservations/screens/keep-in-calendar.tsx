@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { AppState, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { CalendarMark } from "../components/calendar-mark";
+import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { space } from "@/theme";
@@ -76,8 +78,11 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
         <>
           {live.map((row) => (
             <View key={row.kind} style={styles.live}>
-              <Text role="label">{t("bookings.calendar.inYour", { app: row.app })}</Text>
-              <Text role="caption" tone="muted">{synced(data![row.kind].last_read_at!)}</Text>
+              <CalendarMark of={row.kind} />
+              <View style={styles.words}>
+                <Text role="label">{t("bookings.calendar.inYour", { app: row.app })}</Text>
+                <Text role="caption" tone="muted">{synced(data![row.kind].last_read_at!)}</Text>
+              </View>
             </View>
           ))}
           <Text role="caption" tone="muted">{t("bookings.calendar.updatesThere")}</Text>
@@ -94,25 +99,23 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
               ? t("bookings.calendar.finishOnce", { app: ROWS.find((r) => r.kind === added)!.app })
               : t("bookings.calendar.keepExplain")}
           </Text>
-          {rows.map((row) => {
-            const feed = data?.[row.kind];
-            const off = !!feed?.last_read_at && !feed.on;
-            return (
-              <Button
-                key={row.kind}
-                label={row.label}
-                kind="secondary"
-                disabled={!feed?.url || pending === row.kind}
-                busy={pending === row.kind}
-                testID={`keep-in-calendar-${row.kind}`}
-                onPress={() => {
-                  if (!feed?.url) return;
-                  if (off) return turnOn(row.kind);
-                  void subscribe(row.kind, row.app, feed.url);
-                }}
-              />
-            );
-          })}
+          <SettingsGroup>
+            {rows.map((row) => {
+              const feed = data?.[row.kind];
+              const off = !!feed?.last_read_at && !feed.on;
+              const url = feed?.url;
+              return (
+                <SettingsRow
+                  key={row.kind}
+                  icon="calendar"
+                  mark={<CalendarMark of={row.kind} />}
+                  bare
+                  label={row.label}
+                  onPress={!url || pending === row.kind ? undefined : () => (off ? turnOn(row.kind) : void subscribe(row.kind, row.app, url))}
+                />
+              );
+            })}
+          </SettingsGroup>
         </>
       )}
       {failure ? <Text role="small" tone="danger" accessibilityRole="alert">{failure}</Text> : null}
@@ -122,7 +125,8 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
 
 const styles = StyleSheet.create({
   box: { gap: space.sm, paddingVertical: space.sm },
-  live: { gap: 2 },
+  live: { flexDirection: "row", alignItems: "center", gap: space.md },
+  words: { flex: 1, gap: 2 },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   linkText: { textDecorationLine: "underline" },
 });
