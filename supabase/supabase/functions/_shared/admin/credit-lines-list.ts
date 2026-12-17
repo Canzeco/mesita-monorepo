@@ -126,7 +126,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       inChunks((c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at, not_recovered_at").in("place_id", c)),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-  if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
+  if (profilesRes.error) return json({ ok: false, error: `places: ${profilesRes.error.message}` }, 500);
   if (roomRes.error) return json({ ok: false, error: `place_credit_room_batch: ${roomRes.error.message}` }, 500);
   if (offersRes.error) return json({ ok: false, error: `place_settings: ${offersRes.error.message}` }, 500);
   if (closedRes.error) return json({ ok: false, error: `places: ${closedRes.error.message}` }, 500);

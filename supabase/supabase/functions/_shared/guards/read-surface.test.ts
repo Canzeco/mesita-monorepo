@@ -344,7 +344,6 @@ async function findSwallowedReads(): Promise<string[]> {
  */
 const SWALLOWED_TODAY = [
   "_shared/reservations/agent-tools.ts",
-  "_shared/reservations/reservation-places.ts",
   "_shared/reservations/place-lane.ts",
 ];
 
