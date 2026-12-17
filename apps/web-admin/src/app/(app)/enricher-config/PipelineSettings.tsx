@@ -172,8 +172,7 @@ export function PipelineSettings({
         <Collapsible id="k-models" summary="Models and prompts">
           <div className="space-y-2">
             <KnobElsewhere>
-              Research uses the <b>Search model</b> and descriptions the <b>Text model</b>, both
-              set in Models. Vectors are locked to <b>text-embedding-3-small</b>.
+              Research runs the <b>web-search preset</b> set in Models. Every other model is fixed in code.
             </KnobElsewhere>
           </div>
           <PromptDisclosure prompt={promptFor("scout")} preset={settings.perplexityPreset} />

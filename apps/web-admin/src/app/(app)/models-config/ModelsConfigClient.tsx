@@ -7,11 +7,9 @@ import { SaveRow } from "@/components/admin-ui/config";
 import { updateEnricherModelSettings, updateModelsConfig } from "./actions";
 import {
   ENRICHER_PERPLEXITY_PRESETS,
-  OPENAI_CHAT_MODELS,
   changedEnricherFields,
   memoDirty,
   runSave,
-  withMemo,
   type EnricherModelSettings,
   type ModelsConfig,
 } from "./types";
@@ -21,8 +19,9 @@ import {
 // Memo's model on models_config, the Enricher's on enrichment_config — saved
 // as independent halves by runSave (types.ts). The dead knobs (Edge Functions,
 // Ojo) are not shown; see the types.ts header for what still rides the blob.
-// Only the two choices have rows: the fixed models (the Enricher's writing
-// and photo model, the place search index) left with MESITA-7271.
+// Only the web-search preset has a row: the fixed models left with
+// MESITA-7271, and Memo's model with MESITA-7306 while Memo chat is off
+// (memo.model still rides the blob and is saved back as loaded).
 
 const UNAVAILABLE = "unavailable";
 // Wide enough that the longest web-search preset is read whole at desktop;
@@ -95,12 +94,7 @@ export function ModelsConfigClient({
   const [savedEnricher, setSavedEnricher] = useState(initialEnricher);
   const [stamp, setStamp] = useState(initialUpdatedAt);
   const [pending, startTransition] = useTransition();
-  const [modelsError, setModelsError] = useState<string | null>(null);
   const [enricherError, setEnricherError] = useState<string | null>(null);
-  const [savedNote, setSavedNote] = useState<{ models: boolean; enricher: boolean }>({
-    models: false,
-    enricher: false,
-  });
   const [ok, setOk] = useState(false);
 
   const busy = pending || !loaded;
@@ -112,14 +106,7 @@ export function ModelsConfigClient({
     (memoDirty(saved, cfg) ||
       Object.keys(changedEnricherFields(savedEnricher, enricher)).length > 0);
 
-  const edited = () => {
-    setOk(false);
-    setSavedNote({ models: false, enricher: false });
-  };
-  const setMemo = (patch: Partial<ModelsConfig["memo"]>) => {
-    edited();
-    setCfg((c) => (c ? withMemo(c, patch) : c));
-  };
+  const edited = () => setOk(false);
   const patchEnricher = (patch: Partial<EnricherModelSettings>) => {
     edited();
     setEnricher((s) => (s ? { ...s, ...patch } : s));
@@ -127,7 +114,6 @@ export function ModelsConfigClient({
 
   const save = () => {
     if (!cfg || !saved || !enricher || !savedEnricher) return;
-    setModelsError(null);
     setEnricherError(null);
     startTransition(async () => {
       const out = await runSave(
@@ -143,21 +129,10 @@ export function ModelsConfigClient({
         setSavedEnricher(out.savedEnricher);
         setEnricher(out.savedEnricher);
       }
-      setModelsError(out.modelsError);
       setEnricherError(out.enricherError);
-      setSavedNote({ models: out.modelsSaved, enricher: out.enricherSaved });
       setOk(!out.modelsError && !out.enricherError);
     });
   };
-
-  // memo.model is a free string; one off the catalog is shown as what it is.
-  const memoModels: { value: string; label: string }[] =
-    cfg && !(OPENAI_CHAT_MODELS as readonly string[]).includes(cfg.memo.model)
-      ? [
-          { value: cfg.memo.model, label: `${cfg.memo.model} (current, not in list)` },
-          ...OPENAI_CHAT_MODELS.map((m) => ({ value: m, label: m })),
-        ]
-      : OPENAI_CHAT_MODELS.map((m) => ({ value: m, label: m }));
 
   // One tier (MESITA-3966): the row names the model it runs (the saved
   // enricher model, MESITA-6529), nothing to pick.
@@ -167,44 +142,11 @@ export function ModelsConfigClient({
     <SectionCard
       icon={<Cpu />}
       title="AI jobs"
-      subtitle="Two choices: the model Discovery chat answers with, and the web-search preset the Enricher uses. A change applies from the next run and changes what each run costs."
+      subtitle="One choice: the web-search preset the Enricher uses. A change applies from the next run."
     >
       {loadError && (
         <Notice tone="error" className="mt-4">
           {loadError}
-        </Notice>
-      )}
-
-      <GroupLabel>Discovery</GroupLabel>
-      <div className="divide-border divide-y">
-        <JobRow
-          id={cfg ? id("memo-model") : undefined}
-          label="Discovery chat"
-          usedBy="Memo, the chat on Home › Chat."
-        >
-          {cfg ? (
-            <SelectField
-              id={id("memo-model")}
-              value={cfg.memo.model}
-              disabled={busy}
-              onChange={(model) => setMemo({ model })}
-            >
-              {memoModels.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-          ) : (
-            <Unavailable />
-          )}
-        </JobRow>
-      </div>
-      {modelsError && (
-        <Notice tone="error" className="mt-4">
-          {`Couldn't save Discovery chat: ${modelsError}.${
-            savedNote.enricher ? " Enricher changes were saved." : ""
-          }`}
         </Notice>
       )}
 
@@ -239,9 +181,7 @@ export function ModelsConfigClient({
       </div>
       {enricherError && (
         <Notice tone="error" className="mt-4">
-          {`Couldn't save Enricher web search: ${enricherError}.${
-            savedNote.models ? " Discovery chat changes were saved." : ""
-          }`}
+          {`Couldn't save Enricher web search: ${enricherError}.`}
         </Notice>
       )}
 
@@ -257,8 +197,7 @@ export function ModelsConfigClient({
         />
         {ok && !dirty && (
           <p className="text-muted-foreground type-label mt-2 leading-relaxed">
-            Saved. Discovery chat uses it from the next message; Enricher from the
-            next place enriched.
+            Saved. The Enricher uses it from the next place enriched.
           </p>
         )}
       </div>

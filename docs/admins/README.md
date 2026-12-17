@@ -4,7 +4,9 @@ The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita'
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. A control that is saved but not read by any code says so beside itself ("Not wired"); one that the server obeys says "Enforced".
 
-The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Payouts**, **Configurations**, **System** and **Activity**, with Account at the foot. Design rules every console page follows live in [Design](../design/README.md).
+The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Payouts**, **Configurations**, Memo's page (`/memo-config`, the chat agent's voice and its search) is off the rail while Memo chat is switched off; its address still opens it. [Configurations](configurations.md)
+
+**System** and **Activity**, with Account at the foot. Design rules every console page follows live in [Design](../design/README.md).
 
 ## Page map
 
@@ -35,7 +37,6 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Rebuild run. [Configurations](configurations.md)
 - Edition (`/edition-config`): the safety checks on hand-uploaded photos and typed text, and the photo limits. [Configurations](configurations.md)
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Configurations](configurations.md)
-- Memo (`/memo-config`): the chat agent's voice and its search. [Configurations](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Configurations](configurations.md)
 - Payments (`/payments`): every price on the platform, what every place sells, the money switches, checkout copy, sales, money issues, the add and upgrade funnels. [Configurations](configurations.md), [Money and Notifications](money-and-notifications.md)
 

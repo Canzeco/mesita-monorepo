@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Check, Copy, Download, SlidersHorizontal, Star } from "lucide-react";
+import { Check, Copy, Download, SlidersHorizontal } from "lucide-react";
 
-import { Button, Chip, SectionCard, Stat } from "@/components/admin-ui";
+import { Button, SectionCard, Stat } from "@/components/admin-ui";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import type { SearchResponse } from "@/lib/places-types";
 
@@ -87,15 +87,6 @@ export function ResultSummary({
             <SlidersHorizontal aria-hidden className="h-3 w-3" />
             Discovery › place rules
           </Link>
-          {result.minRating > 0 && (
-            <Chip>
-              <Star aria-hidden className="h-3 w-3 fill-current" />
-              {result.minRating.toFixed(1)}+
-            </Chip>
-          )}
-          {result.minUserRatingCount > 0 && (
-            <Chip>{result.minUserRatingCount.toLocaleString()}+ reviews</Chip>
-          )}
           <span className="text-muted-foreground">
             · {result.filteredOutCount.toLocaleString()} of{" "}
             {totalRawCount.toLocaleString()} removed by Discovery&apos;s place rules
