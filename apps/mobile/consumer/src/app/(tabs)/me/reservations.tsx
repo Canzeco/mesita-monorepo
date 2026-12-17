@@ -16,7 +16,6 @@ export default function Route() {
       initialTab={reservationsTab(tab)}
       onReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
       onFind={() => router.navigate("/")}
-      onCalendars={() => router.push("/me/integrations")}
     />
   );
 }

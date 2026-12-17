@@ -9,6 +9,7 @@ import type { IconName } from "@/components/icon";
 import { PageTabs } from "@/components/page-tabs";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
+import { useMarkAreaSeen } from "@/features/notifications";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
 import { walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -70,6 +71,7 @@ export function TicketsScreen({
 }) {
   const t = useT();
   const router = useRouter();
+  useMarkAreaSeen("tickets");
   const [chosen, setTab] = useState<Tab>(initialTab);
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).

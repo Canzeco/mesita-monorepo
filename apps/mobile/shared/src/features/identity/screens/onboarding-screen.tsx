@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { Picker } from "@expo/ui/community/picker";
 import Animated, { Easing, FadeInDown, FadeInUp } from "react-native-reanimated";
@@ -13,12 +13,12 @@ import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import { birthYears, checkSignUp, googleFirstNameOf, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
+import { birthYears, checkSignUp, googleNameOf, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 // FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256), the web's
-// OnboardForm: Name (first only) · Sex · Year of birth · Instagram, one question per
+// OnboardForm: Name (first and last) · Sex · Year of birth · Instagram, one question per
 // screen, in MESITA-5299's Typeform shell: a thin progress line, a number
 // badge, a big title, one grey line, underline answers, A/B/C rows for sex,
 // the next step rising in from below and ‹ Back beside the button. A tap on
@@ -26,8 +26,10 @@ import { useT } from "@/lib/i18n/useT";
 // is asked (Pato, 2026-12-07, MESITA-6333: "don't ask month nor day"): one
 // wheel of years, never one under 14 (iOS's SwiftUI wheel, Android's picker),
 // saved as birth_year (model.ts checkSignUp). The ground is Mesita pink and
-// the button white (MESITA-6333: "not black and green"). No last
-// name (the booking asks it) and no phone step. Nothing is sent until Create
+// the button white (MESITA-6333: "not black and green"). Both
+// names (Pato, 2026-12-17, MESITA-7256), so Reserve asks neither; no phone
+// step. Next stays off until the page is answered. A guest from before, with
+// everything but a last name, sees the first page alone. Nothing is sent until Create
 // account; then the details, then the handle (queries.ts createAccount). If
 // the handle fails the account exists: "Try again" or "Skip", no Back
 // (Android's Back does nothing here). The handle is saved shown for an adult
@@ -74,9 +76,14 @@ export function OnboardingScreen() {
   const { create, finish } = useCreateAccount();
   const busy = create.isPending || finish.isPending;
 
-  // A Google account's first name prefills Name (the deleted web guest app's OnboardForm).
-  const googleFirstName = googleFirstNameOf(useAuthMetadata());
-  const draft: SignUpDraft = { ...signUpDraftOf(profile, googleFirstName), ...typed };
+  // A Google account's name prefills the first page.
+  const stored = signUpDraftOf(profile, googleNameOf(useAuthMetadata()));
+  const draft: SignUpDraft = { ...stored, ...typed };
+  const lastNameField = useRef<ComponentRef<typeof TextInput>>(null);
+  // Only a name is missing: the first page is the whole of it (MESITA-7256).
+  const was = checkSignUp(stored).errors;
+  const nameOnly = profile !== undefined && !was?.sex && !was?.birthYear;
+  const count = nameOnly ? 1 : COUNT;
   const set = (key: keyof SignUpDraft) => (value: string) => {
     setTyped((t) => ({ ...t, [key]: value }));
     setError(null);
@@ -109,7 +116,7 @@ export function OnboardingScreen() {
   }, [busy, phase, step]);
 
   function stepError(): string | null {
-    if (step === 0 && errors?.firstName) return errors.firstName;
+    if (step === 0 && (errors?.firstName || errors?.lastName)) return errors.firstName ?? errors.lastName ?? null;
     if (step === SEX_STEP && errors?.sex) return errors.sex;
     if (step === YEAR_STEP && errors?.birthYear) return errors.birthYear;
     if (step === COUNT - 1 && typedHandle && !handle) return t("me.onboarding.notAHandle");
@@ -133,10 +140,10 @@ export function OnboardingScreen() {
     }
     const gap = stepError();
     if (gap) return setError(gap);
-    if (step < COUNT - 1) return go(step + 1);
+    if (step < count - 1) return go(step + 1);
     if (!details) {
       // A field emptied after its step: go back to it.
-      return go(errors?.firstName ? 0 : errors?.sex ? SEX_STEP : YEAR_STEP);
+      return go(errors?.firstName || errors?.lastName ? 0 : errors?.sex ? SEX_STEP : YEAR_STEP);
     }
     create.mutate(
       { details, instagram: choice },
@@ -156,15 +163,15 @@ export function OnboardingScreen() {
   }
 
   const meta = STEPS[step];
-  const label = phase === "a1" ? "Try again" : step === COUNT - 1 ? "Create account" : "Next";
+  const label = phase === "a1" ? "Try again" : nameOnly ? "Save" : step === COUNT - 1 ? "Create account" : "Next";
   // The sex step has no button: a row is the answer and the way on.
   const showPrimary = phase === "a1" || step !== SEX_STEP;
   const bottom = keyboard > 0 ? keyboard : insets.bottom;
 
   return (
     <View style={[styles.ground, { paddingTop: insets.top, paddingBottom: bottom }]}>
-      <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: COUNT, now: step + 1 }}>
-        <View style={[styles.fill, { width: `${((step + 1) / COUNT) * 100}%` }]} />
+      <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: count, now: step + 1 }}>
+        <View style={[styles.fill, { width: `${((step + 1) / count) * 100}%` }]} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <Animated.View
@@ -172,7 +179,7 @@ export function OnboardingScreen() {
           entering={(dir === 1 ? FadeInUp : FadeInDown).duration(MOTION.duration).easing(MOTION.easing)}
           style={styles.block}
         >
-          <View style={styles.badge} accessibilityLabel={t("me.onboarding.stepSpoken", { n: step + 1, count: String(COUNT) })}>
+          <View style={styles.badge} accessibilityLabel={t("me.onboarding.stepSpoken", { n: step + 1, count: String(count) })}>
             <Text role="label" tone="onPhoto">
               {String(step + 1)}
             </Text>
@@ -197,8 +204,26 @@ export function OnboardingScreen() {
                 autoCapitalize="words"
                 autoFocus
                 returnKeyType="next"
-                onSubmitEditing={next}
+                submitBehavior="submit"
+                onSubmitEditing={() => lastNameField.current?.focus()}
                 testID="first-name"
+              />
+            ) : null}
+            {step === 0 ? (
+              <Underline
+                ref={lastNameField}
+                label={t("me.profile.field.lastName")}
+                value={draft.lastName}
+                onChangeText={set("lastName")}
+                placeholder="e.g. López"
+                maxLength={60}
+                textContentType="familyName"
+                autoComplete="family-name"
+                autoCapitalize="words"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={next}
+                testID="last-name"
               />
             ) : null}
 
@@ -299,7 +324,7 @@ export function OnboardingScreen() {
           ) : null}
           {showPrimary ? (
             <View style={styles.primary}>
-              <ActionButton label={label} busy={busy} onPress={next} testID="onboard-next" onPink />
+              <ActionButton label={label} busy={busy} disabled={phase === "steps" && step !== COUNT - 1 && stepError() !== null} onPress={next} testID="onboard-next" onPink />
             </View>
           ) : null}
         </View>
@@ -358,7 +383,7 @@ function YearField(props: { label: string; placeholder: string; value: string; o
 }
 
 /** A Typeform answer: a label, no box, a line under it that lights on focus. */
-function Underline({ label, ...input }: TextInputProps & { label: string }) {
+function Underline({ label, ref, ...input }: TextInputProps & { label: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -366,6 +391,7 @@ function Underline({ label, ...input }: TextInputProps & { label: string }) {
         {label}
       </Text>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={colors.onPhotoPlaceholder}
         selectionColor={colors.onPhoto}

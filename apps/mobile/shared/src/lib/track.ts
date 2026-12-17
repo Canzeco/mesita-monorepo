@@ -14,7 +14,6 @@ export type AnalyticsEvent =
   | "home_card_save"
   | "location_gate_chosen"
   | "offer_sheet_opened"
-  | "reserve_you_view"
   | "reserve_pro_shown"
   | "reserve_upgrade_tap";
 

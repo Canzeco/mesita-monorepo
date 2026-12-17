@@ -14,8 +14,28 @@ import { listNotices, type Notice } from "./api";
 // under their id (MESITA-5992): the next account on this phone starts its own.
 
 const KEY = "mesita.notifications-seen-at";
-const keyOf = (guestId: string) => `${KEY}:${guestId}`;
-const seenKey = (guestId: string | null) => ["notices-seen-at", guestId] as const;
+
+/** Whose news a notice is: Me's Reservations and Tickets cells wear their own
+ *  count (MESITA-7256), which opening that page clears; opening Notifications
+ *  clears every one. */
+export type NewsArea = "reservations" | "tickets";
+const AREA: Record<string, NewsArea> = {
+  reservation: "reservations",
+  booking: "reservations",
+  credit_ready: "tickets",
+  credit_arrived: "tickets",
+  ticket_ended: "tickets",
+  bill_paid: "tickets",
+  bid_ended: "tickets",
+  credit_locked: "tickets",
+  refund_funded: "tickets",
+  refund_not_recovered: "tickets",
+  refund_paid: "tickets",
+  refund_returned: "tickets",
+};
+
+const keyOf = (guestId: string, area?: NewsArea) => (area ? `${KEY}.${area}:${guestId}` : `${KEY}:${guestId}`);
+const seenKey = (guestId: string | null, area?: NewsArea) => ["notices-seen-at", guestId, area ?? "all"] as const;
 
 /** The signed-in guest's id; none before their profile is read. */
 function useGuestId(): string | null {
@@ -57,7 +77,8 @@ function foldNoticeRead(client: QueryClient, foldMs: number = FOLD_MS): void {
   );
 }
 
-export function useUnseenCount(enabled: boolean): number {
+/** What this device has not shown: every notice, or one area's. */
+export function useUnseenCount(enabled: boolean, area?: NewsArea): number {
   const client = useQueryClient();
   useLiveEvent(LIVE.notification, () => {
     if (enabled) foldNoticeRead(client);
@@ -65,20 +86,27 @@ export function useUnseenCount(enabled: boolean): number {
   const guestId = useGuestId();
   const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal), enabled });
   const seen = useQuery({ queryKey: seenKey(guestId), queryFn: () => plain.get(keyOf(guestId ?? "")), enabled: enabled && guestId !== null });
-  if (!enabled || !notices.data || guestId === null || seen.isPending) return 0;
-  return notices.data.filter((row) => isUnseen(row.when, seen.data ?? null)).length;
+  const areaSeen = useQuery({ queryKey: seenKey(guestId, area), queryFn: () => plain.get(keyOf(guestId ?? "", area)), enabled: enabled && guestId !== null && area !== undefined });
+  if (!enabled || !notices.data || guestId === null || seen.isPending || (area && areaSeen.isPending)) return 0;
+  return notices.data.filter((row) => (!area || (AREA[row.kind] === area && isUnseen(row.when, areaSeen.data ?? null))) && isUnseen(row.when, seen.data ?? null)).length;
 }
 
 /** Notifications calls this once its list is on screen. */
-export function useMarkSeen(rows: readonly Notice[] | undefined): void {
+export function useMarkSeen(rows: readonly Notice[] | undefined, area?: NewsArea): void {
   const client = useQueryClient();
   const guestId = useGuestId();
   const newest = rows?.reduce<string | null>((max, row) => (max === null || row.when > max ? row.when : max), null) ?? null;
   useEffect(() => {
     if (!newest || !guestId) return;
     // Never move the mark backwards (the deleted web guest app's notifications-seen.ts).
-    const seen = client.getQueryData<string | null>(seenKey(guestId));
+    const seen = client.getQueryData<string | null>(seenKey(guestId, area));
     if (seen && !isUnseen(newest, seen)) return;
-    void plain.set(keyOf(guestId), newest).then(() => client.setQueryData(seenKey(guestId), newest));
-  }, [client, newest, guestId]);
+    void plain.set(keyOf(guestId, area), newest).then(() => client.setQueryData(seenKey(guestId, area), newest));
+  }, [client, newest, guestId, area]);
+}
+
+/** Reservations and Tickets call this: their own news is on screen. */
+export function useMarkAreaSeen(area: NewsArea): void {
+  const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal) });
+  useMarkSeen(notices.data?.filter((row) => AREA[row.kind] === area), area);
 }

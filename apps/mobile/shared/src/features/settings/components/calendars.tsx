@@ -14,7 +14,7 @@ import { colors, space } from "@/theme";
 import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
 import { openExternal } from "@/lib/open-external";
 
-/** Google, Apple and Outlook, the first rows of Integrations (MESITA-6795). A
+/** Google, Apple and Outlook, on Reservations › Calendar and Integrations (MESITA-6795). A
  *  calendar that has read its link switches on and off. */
 export function Calendars() {
   const t = useT();
@@ -87,9 +87,12 @@ export function Calendars() {
           />
         ))}
       </SettingsGroup>
-      <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
-        <Text role="caption" tone="muted">Make new links</Text>
-      </Pressable>
+      {/* Only once a calendar has read its link is there one to replace. */}
+      {ROWS.some((row) => rows[row.kind].last_read_at) ? (
+        <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
+          <Text role="caption" tone="muted">Make new links</Text>
+        </Pressable>
+      ) : null}
       {said ? <Text role="small">{t(said.key, { app: said.app })}</Text> : null}
     </View>
   );

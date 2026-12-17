@@ -1,7 +1,7 @@
 // WHEN THIS DEVICE REGISTERS FOR PUSH (MESITA-5626).
 //
-// The ask for permission has one place: "Allow notifications" on the
-// Notifications screen (askForPush). Nothing else ever shows the system's
+// The ask for permission has one button: "Allow notifications"
+// (components/allow-push.tsx), on Notifications and on Reserve (askForPush). Nothing else ever shows the system's
 // prompt, so a guest who said no is not asked again on every launch.
 //
 // A member (an account past onboarding; one mid-onboarding is anonymous to
@@ -102,7 +102,7 @@ export async function pushPermission(notifications: Load = load): Promise<PushPe
   }
 }
 
-/** "Allow notifications": the one place the system's prompt is shown. Says
+/** "Allow notifications": the one button that shows the system's prompt. Says
  *  where the phone stands after it. A failure is reported, reads "ask" and
  *  does not throw. */
 export async function askForPush(languages: string, notifications: Load = load): Promise<PushPermission> {

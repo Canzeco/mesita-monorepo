@@ -31,10 +31,9 @@ import {
   RESERVATION_LIMIT_MESSAGE,
   type ReserveWindow,
 } from "../api";
-import { Box } from "../components/box";
+import { AgentCalls } from "../components/agent-calls";
 import { MonthBar } from "../components/month-bar";
 import { PeoplePicker } from "../components/people-picker";
-import { ReserveDetails } from "../components/reserve-details";
 import { ReserveOne } from "../components/reserve-one";
 import { ReserveSent, type Booked } from "../components/reserve-sent";
 import { YoursHere, YourTable } from "../components/reserve-table";
@@ -47,8 +46,10 @@ import { blocked, capApplies, left, MESITA_ONE_ON, offerPro, returnOutcome } fro
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { isLive } from "../status";
 
-// RESERVE (the Pay canvas, MESITA-6796): one question a screen, When, People
-// and Details, then Sent. Three other screens can stand in its place:
+// RESERVE (the Pay canvas, MESITA-6796): one question a screen, When and
+// People, then Sent. The table is under the profile's own name, which sign-up
+// asks whole (Pato, 2026-12-17, MESITA-7256), and no step's button opens before
+// its answers are in. Three other screens can stand in its place:
 //   table  a live table already exists here (MESITA-3640): change or cancel it.
 //   test   the server's test_call flag (MESITA-5000): one more step, saying
 //          Mesita calls the guest's own number instead of the place's.
@@ -56,12 +57,11 @@ import { isLive } from "../status";
 //          One card. Upgrade opens Stripe Checkout in an auth sheet; this
 //          screen stays mounted under it, so the half-made table is still here
 //          when it comes back with ?plan=cs_…, read through returnOutcome.
-type Step = "when" | "party" | "you" | "test";
+type Step = "when" | "party" | "test";
 // The words are catalog keys, read and spoken in the guest's language.
 const STEP_LABEL: Record<Step, string> = {
   when: "bookings.reserve.step.when",
   party: "bookings.reserve.step.party",
-  you: "bookings.reserve.step.you",
   test: "bookings.reserve.step.test",
 };
 
@@ -72,8 +72,6 @@ type Draft = {
   time: string;
   party: string;
   notes: string;
-  firstName: string;
-  lastName: string;
 };
 
 /** One modal. The draft lives in the route, so signing in does not wipe it. */
@@ -105,7 +103,11 @@ export function ReserveScreen({
 }) {
   const t = useT();
   const locale = useLocale();
-  const profile = useMyProfile().data;
+  const me = useMyProfile();
+  const profile = me.data;
+  const firstName = profile?.firstName?.trim() ?? "";
+  const lastName = profile?.lastName?.trim() ?? "";
+  const named = firstName !== "" && lastName !== "";
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const [stepAt, setStepAt] = useState(0);
@@ -160,23 +162,14 @@ export function ReserveScreen({
   // an untouched wizard asks nothing, only a guest's own change does.
   const seeded = useRef<{ date: string; time: string } | null>(null);
 
-  const steps: readonly Step[] = testCall ? ["when", "party", "you", "test"] : ["when", "party", "you"];
+  const steps: readonly Step[] = testCall ? ["when", "party", "test"] : ["when", "party"];
   const at = Math.min(stepAt, steps.length - 1);
   const step = steps[at];
   const last = at === steps.length - 1;
   // The wizard is on screen, not one of the screens that stand in its place.
   const asking = !existing && !showPro && !booked;
 
-  useEffect(() => {
-    if (profile && !draft.firstName && profile.firstName) onChange({ ...draft, firstName: profile.firstName, lastName: profile.lastName ?? "" });
-  }, [profile, draft, onChange]);
-
-  // MESITA-6292: the reserve funnel's events (consumer-event-track's
-  // allowlist): Details seen, and the Mesita One step shown.
-  const seesDetails = !existing && !showPro && step === "you";
-  useEffect(() => {
-    if (seesDetails) trackEvent("reserve_you_view", { blocked: isBlocked });
-  }, [seesDetails, isBlocked]);
+  // MESITA-6292: the reserve funnel's events (consumer-event-track's allowlist).
   useEffect(() => {
     if (showPro) trackEvent("reserve_pro_shown");
   }, [showPro]);
@@ -228,14 +221,10 @@ export function ReserveScreen({
 
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const send = async () => {
-    if (existing || checking) return;
+    if (existing || checking || !named) return;
     const party = Number(draft.party);
     if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > MAX_PARTY) {
       setError("bookings.reserve.needWhen");
-      return;
-    }
-    if (!draft.firstName.trim() || !draft.lastName.trim()) {
-      setError("bookings.reserve.needName");
       return;
     }
     setBusy(true);
@@ -247,8 +236,8 @@ export function ReserveScreen({
         reservedAt,
         partySize: party,
         notes: draft.notes,
-        firstName: draft.firstName,
-        lastName: draft.lastName,
+        firstName,
+        lastName,
         requestId: draft.requestId,
         windowMinutes,
       });
@@ -256,7 +245,7 @@ export function ReserveScreen({
         id,
         reservedAt,
         party,
-        name: `${draft.firstName.trim()} ${draft.lastName.trim()}`,
+        name: `${firstName} ${lastName}`,
         testCall,
         // What is left: the count before this table, less the one it used. A
         // test booking uses none.
@@ -415,15 +404,17 @@ export function ReserveScreen({
       const label = place.isPending ? t("bookings.reserve.checking") : checking ? t("bookings.reserve.checkingReservations") : !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${asked}`;
       return { kind, label, disabled: step === "when" && (place.isPending || checking || !draft.time), onPress: () => setStepAt(at + 1) };
     }
+    // The profile gives the name; a read that failed is asked again here.
+    if (!named && me.isError) return { kind, label: t("bookings.reserve.tryAgain"), busy: me.isFetching, onPress: () => void me.refetch() };
     if (busy) return { kind, label: t("bookings.reserve.requesting"), busy, onPress: () => undefined };
     const label = checking
       ? t("bookings.reserve.checkingReservations")
       : !draft.time
           ? t("bookings.reserve.noTimesLeft")
-          : !draft.firstName.trim() || !draft.lastName.trim()
-            ? t("bookings.reserve.addName")
+          : !named
+            ? t("bookings.reserve.checking")
             : `Reserve · ${asked}`;
-    return { kind, label, disabled: checking || !draft.time, onPress: () => void send() };
+    return { kind, label, disabled: checking || !draft.time || !named, onPress: () => void send() };
   };
   return (
     <Screen
@@ -451,13 +442,10 @@ export function ReserveScreen({
           {draft.time && !place.isPending ? <WindowPicker time={draft.time} value={windowMinutes} onChange={setWindowMinutes} /> : null}
         </>
       ) : step === "party" ? (
-        <PeoplePicker party={party} notes={draft.notes} onParty={(n) => set({ party: String(n) })} onNotes={(notes) => set({ notes })} />
-      ) : step === "you" ? (
         <>
-          <ReserveDetails firstName={draft.firstName} lastName={draft.lastName} onName={set} />
-          {/* The call is the product (MESITA-4474): said once, by the button
-              that sends it; not before a test, or in a month already full. */}
-          {last && !isBlocked ? <Box title={t("bookings.reserve.weCall")} line={t("bookings.reserve.agentCalls")} /> : null}
+          <PeoplePicker party={party} notes={draft.notes} onParty={(n) => set({ party: String(n) })} onNotes={(notes) => set({ notes })} />
+          {/* Said where the guest is about to send it; not in a month already full. */}
+          {isBlocked ? null : <AgentCalls place={placeName || t("bookings.reserve.thePlace")} />}
         </>
       ) : (
         <View style={styles.test}>

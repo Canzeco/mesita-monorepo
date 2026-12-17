@@ -11,8 +11,8 @@ export function Choice({
   onPress,
   spoken,
   dead = false,
-  bare = false,
   role = "label",
+  over,
   style,
   children,
 }: {
@@ -22,8 +22,8 @@ export function Choice({
   spoken?: string;
   /** Cannot be chosen: struck through. */
   dead?: boolean;
-  /** No ground until it is chosen: a calendar's day, a segment. */
-  bare?: boolean;
+  /** A small word over the label: a day's weekday. */
+  over?: string;
   role?: ComponentProps<typeof Text>["role"];
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -35,8 +35,9 @@ export function Choice({
       accessibilityLabel={spoken ?? label}
       disabled={dead}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, !bare && styles.rest, style, on && styles.on, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.choice, styles.rest, style, on && styles.on, pressed && pressedStyle]}
     >
+      {over ? <Text role="meta" tone={on ? "onInk" : "muted"} numberOfLines={1}>{over}</Text> : null}
       <Text role={role} tone={on ? "onInk" : dead ? "muted" : "ink"} numberOfLines={1} style={dead && styles.dead}>{label}</Text>
       {children}
     </Pressable>

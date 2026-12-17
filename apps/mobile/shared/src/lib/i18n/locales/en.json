@@ -659,9 +659,7 @@
       "date": "Date",
       "duplicateLine": "One table per place. Change this one, or cancel it to book another.",
       "duplicateTitle": "You already have a table here",
-      "firstName": "First name",
       "howFlexible": "How flexible?",
-      "lastName": "Last name",
       "leftThisMonth": "{{left}} of {{cap}} reservations left this month",
       "usedThisMonth": "{{used}} of {{cap}} reservations this month",
       "moreOn": "More on {{date}}.",
@@ -673,19 +671,17 @@
       "testNoPhone": "Your account has no phone, so Mesita calls the test number from the console. Whoever answers is the waiter.",
       "time": "Time",
       "usedCap": "You've used your {{cap}} reservations this month.",
-      "willUpdate": "We'll update this reservation once the place answers.",
+      "willUpdate": "You get a notification as soon as it's settled.",
       "prepayBefore": "Prepay now, your +{{pct}}% bonus is ready before you arrive.",
       "prepayNextVisit": "Prepay now: pay with credit tonight, your +{{pct}}% bonus is ready for your next visit.",
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
       "limitReachedToday": "You've reached today's reservation limit. You can book again from {{time}}.",
       "limitReachedTodayLater": "You've reached today's reservation limit. Try again later.",
-      "needName": "Add the first and last name the table is under.",
       "requestFailed": "Couldn't request the reservation.",
       "step": {
         "when": "When",
         "party": "People",
-        "you": "Details",
         "test": "Test"
       },
       "backTo": "Back to {{step}}",
@@ -695,7 +691,6 @@
       "noneLeftMonth": "No reservations left this month",
       "requesting": "Requesting…",
       "signInToReserve": "Sign in to reserve",
-      "addName": "Add the name the table is under",
       "onMesitaOne": "You're on Mesita One.",
       "paymentProcessing": "Your payment is still processing. Check back in a minute.",
       "paymentNotChecked": "We couldn't check your payment yet.",
@@ -706,11 +701,13 @@
       "getMore": "Get more reservations",
       "notNow": "Not now",
       "tryAgain": "Try again",
-      "agentCalls": "Our AI agent will call this place to request the table.",
+      "agentCallsOn": "Our AI phone agent calls {{place}} and asks for your table. You get a notification as soon as it's settled, so keep them on.",
+      "turnOn": "Turn on notifications",
+      "turnOnLine": "They are off, so you won't hear when the place answers.",
+      "agentCalls": "Our AI phone agent calls {{place}} and asks for your table. You get a notification as soon as it's settled, so turn them on.",
       "checkingReservations": "Checking your reservations…",
       "howMany": "How many people?",
       "anythingElse": "Anything they should know?",
-      "underName": "Table under the name",
       "under": "Under",
       "seeReservation": "See reservation",
       "savedHere": "Your table is saved here",
@@ -795,9 +792,9 @@
       "asking": "We're asking them to move your table. Until they say yes, it stays as it was.",
       "callsAt": "We call the restaurant at {{when}}.",
       "working": "We're on it. You'll see the answer here.",
-      "aboutToCall": "We're about to call the restaurant.",
+      "aboutToCall": "Our AI phone agent is about to call the restaurant.",
       "callingMove": "We're asking them to move your table. Until they say yes, it stays as it was.",
-      "calling": "We're on the phone with them now.",
+      "calling": "Our AI phone agent is on the phone with them now.",
       "terms": "Your table is booked.\nTheir terms: {{terms}}.",
       "placeCancelled": "The restaurant cancelled this table.",
       "declined": "The restaurant said no.\nYou have no table.",
@@ -818,7 +815,7 @@
       },
       "timeCame": "Its time came before they said yes.\nYou have no table.",
       "offered": "Not free. They offered other times.",
-      "booked": "Your table is booked.",
+      "booked": "Your table is booked.\nGive your name when you arrive.",
       "youCancelled": "You cancelled this table.",
       "completed": "Hope you had a good time.",
       "youCancelledTold": "You cancelled this table.\nWe tell the restaurant for you."
@@ -871,13 +868,6 @@
       "timeCame": "Its time came",
       "inAMinute": "In a minute"
     },
-    "month": {
-      "before": "Month before",
-      "after": "Month after",
-      "none": "No tables this day.",
-      "tables_one": "{{count}} table",
-      "tables_other": "{{count}} tables"
-    },
     "limits": {
       "none": "No limit right now",
       "noneLine": "Book as many tables as you need.",
@@ -921,6 +911,10 @@
         "settledNote": "The debt you signed for is paid.",
         "nothing": "There is nothing to pay here."
       }
+    },
+    "signal": {
+      "upcoming_one": "{{count}} upcoming",
+      "upcoming_other": "{{count}} upcoming"
     },
     "spoken": {
       "unseen_one": "{{count}} unseen",
@@ -1015,7 +1009,7 @@
     },
     "onboarding": {
       "nameTitle": "What's your name?",
-      "nameLine": "Your first name, as places will see it.",
+      "nameLine": "Your first and last name. Places book your table under it.",
       "sexTitle": "Your sex",
       "sexLine": "Tap one to continue.",
       "ageTitle": "What year were you born?",
@@ -1177,9 +1171,6 @@
     },
     "contact": {
       "helpSub": "Report a problem or ask a question"
-    },
-    "integrations": {
-      "mcpSub": "ChatGPT or Claude"
     },
     "privacy": {
       "instagram": "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name.",

@@ -20,9 +20,10 @@ import { space } from "@/theme";
 
 import { answerReservationChange, cancelReservation, confirmReservation, type Reservation, type ReservationAlternative } from "../api";
 import { CALENDARS_KEY, loadCalendars } from "../calendar";
+import { TurnOnPush } from "../components/agent-calls";
 import { AskedChange } from "../components/asked-change";
 import { OfferedTimes, offerLabel } from "../components/offered-times";
-import { canCancelNow, canRescheduleNow, changeWaits, reservationEvents, reservationNote } from "../notes";
+import { awaitingPlace, canCancelNow, canRescheduleNow, changeWaits, reservationEvents, reservationNote } from "../notes";
 import { reservationKeys, useReservation } from "../queries";
 import { isLive, isOver, reservationStatus } from "../status";
 import { useNow } from "../use-now";
@@ -174,6 +175,8 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
   const facts: TicketFact[] = [
     { label: t("bookings.look.day"), value: dayLine(row.when, row.timezone) },
     ...(row.party == null ? [] : [{ label: t("bookings.look.people"), value: String(row.party) }]),
+    // Who to ask for at the door (MESITA-7256).
+    ...(row.guestName && !isOver(phase) ? [{ label: t("bookings.reserve.under"), value: row.guestName }] : []),
     ...(row.reference && !picked && !change && !["declined", "cancelled", "expired"].includes(phase)
       ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2"), spoken: t("bookings.detail.copyReference", { code: row.reference }), onPress: () => copy(row.reference!) }]
       : []),
@@ -184,6 +187,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
     <>
       <TicketPage title="Reservation" progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
+        {awaitingPlace(row, now) && !picked ? <TurnOnPush /> : null}
         {picked ? (
           <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil} now={now} busy={busy !== null} onPick={setChoice} />
         ) : null}
