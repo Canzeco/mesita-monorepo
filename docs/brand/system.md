@@ -53,6 +53,6 @@ Each web app's `src/components/brand/` holds:
 - `MesitaMark`: the M; it accepts and ignores `strokeWidth`, so it sits in a row of lucide icons.
 - `MesitaWordmark`, `MesitaBetaTag`, and `brand-data.ts` (the brand as data: `BRAND_PINK_RAMP`, `BRAND_ACTIONS`, `BRAND_STATUSES`, `BRAND_TYPE`, `BRAND_BETA_TAG` and the rest, for pages that display the brand).
 
-An app gets only the components `brand.json` `targets.components` gives it; an app not named there gets every one. web-landing is given `MesitaLogo`, `MesitaMark` and `MesitaBetaTag`. The script deletes a component an app is no longer given, and `--check` counts one left behind as drift.
+An app gets only the components `brand.json` `targets.components` gives it; an app not named there gets every one. web-admin gets every one; web-landing is given `MesitaLogo`, web-business `MesitaMark` and `MesitaBetaTag`, and web-service none, each only what its own code imports. The script deletes a component an app is no longer given, and `--check` counts one left behind as drift.
 
 The phone reads `apps/mobile/shared/src/generated/brand.ts` and passes its values through `apps/mobile/shared/src/theme.ts`. Its own design system is [Mobile app › Design system](../mobile-app/design-system.md).
