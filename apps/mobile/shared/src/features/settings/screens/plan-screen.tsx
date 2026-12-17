@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -25,8 +25,6 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, radius, space } from "@/theme";
 
-import { listPremierSubscriptions, premierName, type PremierSubscriptionRow, setPremierRenewal } from "../premier-subscriptions";
-
 // ME › PLAN (MESITA-6289, the deleted web guest app's PlanModal + ProOffer). Top to bottom:
 // two photo boxes (MESITA-6959): Mesita Free with this month's usage and the reset day, then Mesita
 // One card with the action the guest's plan calls for — Upgrade (Free),
@@ -36,10 +34,9 @@ import { listPremierSubscriptions, premierName, type PremierSubscriptionRow, set
 // Upgrade opens Stripe Checkout in an auth sheet; it comes back to
 // /me/plan?plan=<session>, which the read confirms. A pending payment is
 // read again every 4 s, 15 times, then Check again.
-// Under Mesita One, the Premier the guest pays for places (MESITA-6473,
-// consumer-premier-subscriptions-list): "Premier Pro" / "Premier Max", the
-// place, the renewal date and the renewal toggle, or "Managed by the owner"
-// once the place is claimed. Drawn only when the list has a row.
+// While Mesita One is off (MESITA_ONE_ON) the page draws nothing: nothing
+// links here then. The Premier a guest paid for a place left with the
+// subscription path (MESITA-7304).
 
 const PLAN_PATH = "/me/plan";
 
@@ -79,14 +76,8 @@ export function PlanScreen({
       q.state.data?.confirmed === "pending" && q.state.dataUpdateCount - recheckBase < PENDING_RECHECKS ? PENDING_RECHECK_MS : false,
   });
   const copy = useErrorCopy(query.error);
-  // Mesita One off: the page is the guest's Premier subscriptions, nothing to sell.
-  if (!MESITA_ONE_ON) {
-    return (
-      <ScrollView style={styles.white} contentContainerStyle={styles.page}>
-        <PremierBox locale={locale} />
-      </ScrollView>
-    );
-  }
+  // Mesita One off: nothing to sell, nothing to show.
+  if (!MESITA_ONE_ON) return <ScrollView style={styles.white} contentContainerStyle={styles.page} />;
   if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const view = query.data;
@@ -164,7 +155,6 @@ export function PlanScreen({
     <ScrollView style={styles.white} contentContainerStyle={styles.page}>
       <FreeBox view={view} locale={locale} />
       <OneBox view={view}>{action}</OneBox>
-      <PremierBox locale={locale} />
       <View accessibilityLiveRegion="polite" style={styles.notes}>
         {error ? (
           <View style={[styles.box, styles.errorBox]}>
@@ -183,78 +173,6 @@ export function PlanScreen({
         ) : null}
       </View>
     </ScrollView>
-  );
-}
-
-/** The Premier subscriptions the guest pays; nothing while there are none
- *  (or the flag is off). A failed read draws nothing: Mesita One stays. */
-function PremierBox({ locale }: { locale: string }) {
-  const t = useT();
-  const query = useQuery({ queryKey: ["premier-subscriptions"], queryFn: ({ signal }) => listPremierSubscriptions(signal) });
-  const rows = query.data ?? [];
-  if (rows.length === 0) return null;
-  return (
-    <View style={styles.card}>
-      <Text role="label">{t("me.plan.premier.title")}</Text>
-      {rows.map((r, i) => (
-        <PremierRow key={r.id} row={r} locale={locale} first={i === 0} />
-      ))}
-    </View>
-  );
-}
-
-function PremierRow({ row, locale, first }: { row: PremierSubscriptionRow; locale: string; first: boolean }) {
-  const t = useT();
-  const queryClient = useQueryClient();
-  const flip = useMutation({
-    mutationFn: () => setPremierRenewal(row.place_id, !row.renews),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["premier-subscriptions"] }),
-  });
-  const date = row.period_end
-    ? new Date(row.period_end).toLocaleDateString(locale === "en" ? "en-US" : locale, { month: "short", day: "numeric", year: "numeric" })
-    : null;
-  return (
-    <View style={[styles.premierRow, !first && styles.premierDivider]}>
-      <View style={styles.row}>
-        <Text role="strong">{premierName(row.tier)}</Text>
-        <Text role="small" tone="muted" style={styles.words} numberOfLines={1}>
-          {row.place_name ?? ""}
-        </Text>
-      </View>
-      {date ? (
-        <Text role="caption" tone="muted">
-          {row.status === "scheduled"
-            ? t("me.plan.premier.starts", { date })
-            : t(row.renews ? "me.plan.premier.renews" : "me.plan.premier.ends", { date })}
-        </Text>
-      ) : null}
-      {row.status === "past_due" ? (
-        <Text role="caption" tone="danger">
-          {t("me.plan.premier.pastDue")}
-        </Text>
-      ) : null}
-      {row.managed_by_owner ? (
-        <Text role="caption" tone="muted">
-          {t("me.plan.premier.managed")}
-        </Text>
-      ) : null}
-      {/* MESITA-6482: the payer can always turn renewal off, after a claim
-          too; the server says which way the toggle works (can_toggle). */}
-      {row.can_toggle ? (
-        row.renews ? (
-          <Pressable accessibilityRole="button" disabled={flip.isPending} onPress={() => flip.mutate()} hitSlop={12} testID="premier-renewal-off">
-            <Text role="label" style={styles.underline}>{t("me.plan.premier.turnOff")}</Text>
-          </Pressable>
-        ) : (
-          <Button label={t("me.plan.premier.turnOn")} busy={flip.isPending} onPress={() => flip.mutate()} testID="premier-renewal-on" />
-        )
-      ) : null}
-      {flip.error ? (
-        <Text role="caption" tone="danger">
-          {flip.error instanceof Error ? flip.error.message : String(flip.error)}
-        </Text>
-      ) : null}
-    </View>
   );
 }
 
@@ -385,8 +303,6 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   underline: { textDecorationLine: "underline" },
   notes: { gap: space.sm },
-  premierRow: { gap: 4, paddingTop: space.sm },
-  premierDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, marginTop: space.sm },
   box: { borderRadius: radius.xl, padding: space.md, gap: space.xs },
   errorBox: { backgroundColor: colors.dangerSoft },
   infoBox: { backgroundColor: colors.fill },
