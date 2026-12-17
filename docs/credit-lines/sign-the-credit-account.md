@@ -11,12 +11,13 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 
 ### The planned order (not built)
 
-Pato's outline for the new onboarding (2026-12-17, MESITA-7243). Today Stripe comes first and the signature is Mesita's own.
+The new onboarding is three steps (Pato, 2026-12-17, MESITA-7243). Today Stripe comes first and the signature is Mesita's own.
 
-1. **Contract.** One person proves who they are and signs through Docusign.
-2. **Stripe.** They connect the account that receives the money.
-3. **Credit limit.** Mesita gives US$10,000, the same for every place. There is nothing to choose or ask for.
-4. **Turn on Commerce.** The place starts to sell.
+1. **Sign the contract.** One person proves who they are and signs through Docusign.
+2. **Connect Stripe.** They connect the account that receives the money.
+3. **Turn on Commerce.** The place starts to sell.
+
+The US$10,000 limit comes with the signature, the same for every place. It has no step or screen of its own. There is one level: nobody sells on a lighter contract with a smaller limit first.
 
 ## What the signature brings
 
