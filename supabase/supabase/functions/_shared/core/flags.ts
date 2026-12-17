@@ -28,11 +28,6 @@ type FlagInfo = {
 
 /** Every flag that exists. A name that is not here is not a flag. */
 export const FLAGS = {
-  // Spec A1 step 2, open question 15: the credits agreement's document.
-  credit_account_document: {
-    about: "Business app: the credits agreement document in Onboard step 2.",
-    reader: null,
-  },
   // Spec H and I: Premier quotes renewals and the owner buys from the
   // Business app. The add-a-place checkout sells the place only or + Premier
   // whatever this flag says (MESITA-6697).
