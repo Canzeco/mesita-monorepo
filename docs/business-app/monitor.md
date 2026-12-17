@@ -1,6 +1,6 @@
 # Activity
 
-Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is the same three things: a header with Export, one row of four numbers (Views has three, Likes two, Card payments none), and one table. Views, Likes and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). The records start before the claim: guests' views, likes and shares are kept for every Mesita place, owned or not, and no page filters by the claim date. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (views and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is the same three things: a header with Export, one row of four numbers (Views has three, Likes and Card payments none), and one table. Views, Likes and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). The records start before the claim: guests' views, likes and shares are kept for every Mesita place, owned or not, and no page filters by the claim date. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (views and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
@@ -12,9 +12,9 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 - **The phone** is the same: one Activity row, and under the header a select of the sub-pages beside the period ([The business side](../mobile-app/business-side.md)).
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
-- **Views**: the log of every open of the place and every share, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a view, a reload included; Shares counts guests. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the guest web's per-browser visitor id (`anonymous_id`), with no face, handle or customer key; a reopen by the same id within 30 minutes is one view. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only where Social would show it (`place_shown_handle`: a Public adult's saved, shared handle). The owner sees that handle in full.
-- **Likes**: who liked the place, from the same log and by the same naming rule, apart so views never bury it (Pato, 2026-12-17, MESITA-7262). No Action column. An unlike removes that guest's likes. The server splits the pages by `list`; an older phone build sends none and gets both.
-- **Visits**: bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Bill (Cash · Credit) · Tip · Total · ID · Status. No Card column; a payment never mixes card and cash, and a visit row sums its paid payments.
+- **Views**: the log of every open of the place, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a view, a reload included. A share is only a number on top (Shares, counting guests), never a row. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the guest web's per-browser visitor id (`anonymous_id`), with no face, handle or customer key; a reopen by the same id within 30 minutes is one view. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only where Social would show it (`place_shown_handle`: a Public adult's saved, shared handle). The owner sees that handle in full.
+- **Likes**: who liked the place, from the same log and by the same naming rule, apart so views never bury it (Pato, 2026-12-17, MESITA-7262). Its count is the table's title, and nothing of Views repeats (MESITA-7272). An unlike removes that guest's likes. The server splits the pages by `list`; an older phone build sends none and gets both.
+- **Visits**: bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own card terminal, and Mesita never knows which (Pato, 2026-12-17, MESITA-7272). A payment never mixes a Mesita card and money outside.
 - **Vouchers**: each voucher a guest bought, linked to the credit it added.
 - **Gifts**: every gift link at the place: From, To ("Not taken yet" while open), the amount and its status (Received, Waiting, Taken back).
 - **Payouts**: payouts to the bank, read live from Stripe on the place's account and the owner's earlier ones; when one does not answer, the others show with a line saying so. Columns: Bank ••last4 · Started (the place's time) · Arrives (Stripe's date, UTC) · Amount · Status, with the failure message in the row's modal. **Open Stripe** joins the header when an account is connected.
@@ -32,13 +32,12 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number, 
 |---|---|
 | Customers | Customers · Visits · Spent · You owe in food (the credit guests hold here) |
 | Views | Views · Guests who viewed · Shares |
-| Likes | Likes · Guests who viewed |
 | Visits | Visits · Bills · Paid in credit · Tips |
 | Vouchers | Vouchers sold · Guests paid ("you got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
 | Gifts | Gifts sent · Received · Waiting · Taken back |
 | Payouts | Available · Pending · On the way · Paid out, live from Stripe in each currency the account holds; a Stripe failure drops the numbers, never the list |
 
-Card payments has no numbers.
+Card payments and Likes have no numbers.
 
 ## The period
 

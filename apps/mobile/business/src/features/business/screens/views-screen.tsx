@@ -4,7 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { GuestAvatar, type StatusTone } from "@/components/badges";
+import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { Skeleton } from "@/components/skeleton";
@@ -42,8 +42,8 @@ function handleLine(e: ViewEvent, t: BusinessT): string | null {
 const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 
 /** ACTIVITY › VIEWS and LIKES (web views/page.tsx, likes/page.tsx + ViewsLog):
- *  the numbers, then who viewed or shared the place, or who liked it
- *  (MESITA-7262, Pato: "divide views and likes"); Views' ?customer= shows one
+ *  Views' numbers and who viewed; Likes' count and who liked (MESITA-7262,
+ *  MESITA-7272, Pato: "one for views and one for likes"); Views' ?customer= shows one
  *  guest. */
 export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
   const customer = customerParam(customerRaw);
@@ -63,8 +63,9 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
     getNextPageParam: (last) => last.next ?? undefined,
   });
   const events = log.data?.pages.flatMap((p) => p.events) ?? [];
-  // The log carries no count: the whole number is known once nothing older is left.
-  const total = knownTotal(null, events.length, Boolean(log.hasNextPage));
+  // The log carries no count: the whole number is known once nothing older is
+  // left. Likes' comes with the summary.
+  const total = knownTotal(list === "likes" ? (summary.data?.likes ?? null) : null, events.length, Boolean(log.hasNextPage));
   const tz = summary.data?.timezone ?? "America/Mexico_City";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
@@ -86,20 +87,13 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
     >
       {log.data ? (
         <>
-          {customer ? null : s && a ? (
+          {customer || list === "likes" ? null : s && a ? (
             <StatGrid
-              stats={
-                list === "likes"
-                  ? [
-                      { label: "Likes", value: count(s.likes) },
-                      { label: "Guests who viewed", value: count(a.viewers) },
-                    ]
-                  : [
-                      { label: "Views", value: count(a.views), wide: true },
-                      { label: "Guests who viewed", value: count(a.viewers) },
-                      { label: "Shares", value: count(s.shares) },
-                    ]
-              }
+              stats={[
+                { label: "Views", value: count(a.views), wide: true },
+                { label: "Guests who viewed", value: count(a.viewers) },
+                { label: "Shares", value: count(s.shares) },
+              ]}
             />
           ) : summary.isError ? (
             <View style={styles.missing} accessibilityRole="text">
@@ -119,7 +113,7 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
             {events.length === 0 ? (
               <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(list === "likes" ? "views.emptyLikes" : "views.empty")} />
             ) : (
-              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng, list)} onOpen={({ e }) => setOpenId(eventId(e))} />
+              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
             )}
             <TableFoot
               t={t}
@@ -138,21 +132,12 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   );
 }
 
-/** What happened, as the row's status box (web ViewsLog ACTION): a view
- *  grey, a like red, a share blue; the words stay English (column words). */
-const ACTION: Record<ViewEvent["kind"], { label: string; tone: StatusTone }> = {
-  viewed: { label: "Viewed", tone: "grey" },
-  saved: { label: "Liked", tone: "red" },
-  shared: { label: "Shared", tone: "blue" },
-};
-
 /** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
 const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`);
 
 /** One event as the web's phone row (MESITA-6550/6551): "#code · when"
- *  under the name, what happened in its box on the right, Instagram as a
- *  line under it. */
-function eventRow(e: ViewEvent, i: number, timezone: string, lng: string, list: ViewsList): PhoneRow {
+ *  under the name, Instagram as a line under it. */
+function eventRow(e: ViewEvent, i: number, timezone: string, lng: string): PhoneRow {
   const ig = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean).join(" · ");
   return {
     key: `${i}|${e.kind}|${e.at}`,
@@ -161,8 +146,6 @@ function eventRow(e: ViewEvent, i: number, timezone: string, lng: string, list: 
     name: e.person.name,
     quiet: !e.customer,
     sub: guestLine(e.customer, when(e.at, timezone, lng)),
-    // Every row of Likes is a like, so it says nothing more.
-    ...(list === "views" ? { status: ACTION[e.kind] } : {}),
     lines: [{ label: "Instagram", value: ig || "—" }],
   };
 }

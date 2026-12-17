@@ -77,15 +77,16 @@ export function guestText(row: MonitorRow): string {
 
 export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   // How each bill was paid (MESITA-4684, Pato: "Like amount paid in x, in y,
-  // in z … the tip is another type of payment"): Cash and Credit under one
-  // Bill header, read from the bill row (MESITA-4682); the tip stands apart.
+  // in z … the tip is another type of payment"): outside Mesita, or in Mesita
+  // by card or credit (MESITA-7272), read from the bill row (MESITA-4682); the tip stands apart.
   visits: [
     whenColumn<MonitorRow>("When", (r) => r.at),
-    // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
-    // cash, but never mesita pay, mesita pay only for vouchers"): no Card
-    // column; Cash is what was paid outside (cash or the place's terminal).
-    { label: "Cash", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "outside_cents"), r.currency)) },
-    { label: "Credit", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "credit_cents"), r.currency)) },
+    // Pato, 2026-12-17: "outside mesita, inside mesita with card or with
+    // credits … describe things as they are". Outside is cash or the place's own
+    // card terminal: Mesita never knows which.
+    { label: "Outside Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "outside_cents"), r.currency)) },
+    { label: "Card", group: "In Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "card_cents"), r.currency)) },
+    { label: "Credit", group: "In Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "credit_cents"), r.currency)) },
     { label: "Tip", numeric: true, text: (r) => dash(payloadNumber(r, "tip_cents"), r.currency) },
     {
       label: "Total",

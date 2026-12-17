@@ -102,17 +102,17 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
   return [
     { label: "Bill", value: bill },
     { label: "Tip", value: part("tip_cents") },
-    ...(cents(row, "card_cents") > 0 ? [{ label: "Card", value: part("card_cents") }] : []),
-    { label: "Cash", value: part("outside_cents") },
-    { label: "Credit", value: part("credit_cents") },
+    { label: "Outside Mesita", value: part("outside_cents") },
+    { label: "Card in Mesita", value: part("card_cents") },
+    { label: "Credit in Mesita", value: part("credit_cents") },
     ...cashback,
     { label: "Total", value: billed ? money(collectedCents(row), row.currency) : "—", strong: true, rule: true },
   ];
 }
 
 /** One visit as the web's phone row (MESITA-6550/6551): the face, the name
- *  and "#code · when"; the total and the status box on the right; Bill ·
- *  Cash, Bill · Credit, Tip and ID as lines under it. */
+ *  and "#code · when"; the total and the status box on the right; Outside
+ *  Mesita, In Mesita · Card, In Mesita · Credit, Tip and ID as lines under it. */
 function visitRow(row: MonitorRow, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   const split = isSplit(row);
   const dash = (k: string) => (split || cents(row, k) <= 0 ? "—" : money(cents(row, k), row.currency));
@@ -125,8 +125,9 @@ function visitRow(row: MonitorRow, timezone: string, lng: string, accounts: numb
     main: split ? money(cents(row, "shares_total_cents"), row.currency) : row.payload.bill_cents == null ? "—" : money(collectedCents(row), row.currency),
     status: status(row),
     lines: [
-      { label: "Bill · Cash", value: dash("outside_cents"), numeric: true },
-      { label: "Bill · Credit", value: dash("credit_cents"), numeric: true },
+      { label: "Outside Mesita", value: dash("outside_cents"), numeric: true },
+      { label: "In Mesita · Card", value: dash("card_cents"), numeric: true },
+      { label: "In Mesita · Credit", value: dash("credit_cents"), numeric: true },
       { label: "Tip", value: cents(row, "tip_cents") > 0 ? money(cents(row, "tip_cents"), row.currency) : "—", numeric: true },
       ...accountRowLine(row, accounts),
       { label: "ID", value: shortId(row.id), mono: true },

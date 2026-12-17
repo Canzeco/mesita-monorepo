@@ -53,9 +53,9 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
     <dl className="flex flex-col">
       <Line label="Bill" value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
       <Line label="Tip" value={part("tip_cents")} />
-      {payloadNumber(row, "card_cents") > 0 ? <Line label="Card" value={part("card_cents")} /> : null}
-      <Line label="Cash" value={part("outside_cents")} />
-      <Line label="Credit" value={part("credit_cents")} />
+      <Line label="Outside Mesita" value={part("outside_cents")} />
+      <Line label="Card in Mesita" value={part("card_cents")} />
+      <Line label="Credit in Mesita" value={part("credit_cents")} />
       {cashbackLine}
       <Line label="Total" value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>
