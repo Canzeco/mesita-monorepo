@@ -17,6 +17,7 @@
 // a signed-in guest who hides their profile.
 //
 // Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
+//         list?: "views" (opens and shares) | "likes" (MESITA-7262; default all three kinds),
 //         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754; default all) }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
@@ -31,7 +32,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
-import { decodeCursor, listPlaceViewsLog } from "../_shared/business/place-views-log.ts";
+import { decodeCursor, isViewsList, listPlaceViewsLog } from "../_shared/business/place-views-log.ts";
 
 serveJson("business-place-views-log-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -40,7 +41,8 @@ serveJson("business-place-views-log-list", async (req) => {
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, before, customer, period } = bodyRes.body;
+  const { place_id: placeId, before, customer, period, list } = bodyRes.body;
+  if (list != null && !isViewsList(list)) return json({ ok: false, error: "list must be views or likes" }, 400);
   if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (before !== undefined && decodeCursor(before) === null) {
@@ -57,5 +59,5 @@ serveJson("business-place-views-log-list", async (req) => {
     if (!place.ok) return json({ ok: false, error: place.error }, 500);
     since = periodSince(period, place.place?.timezone, new Date());
   }
-  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since });
+  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
 });

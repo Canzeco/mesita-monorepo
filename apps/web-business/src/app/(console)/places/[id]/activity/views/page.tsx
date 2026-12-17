@@ -11,8 +11,8 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Views" };
 
-// Views (MESITA-3206; one list, MESITA-4538): who viewed, liked and shared,
-// newest first. ?customer=<key> shows one guest's views. Analytics on top
+// Views (MESITA-3206; one list, MESITA-4538): who viewed and shared,
+// newest first; likes are their own page (MESITA-7262). ?customer=<key> shows one guest's views. Analytics on top
 // (MESITA-4675, Pato: "do add analytics at the top"), computed from the raw
 // events on every load; hidden while one guest is filtered. A summary that
 // fails to load while the list loads says so in one quiet line (MESITA-5779).
@@ -22,7 +22,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   const customer = customerParam(sp.customer);
   // MESITA-6754: the totals, analytics and log follow the period; the chart keeps 30 days.
   const period = await pagePeriod(sp);
-  const [views, log] = await Promise.all([getPlaceViews(id, period), listPlaceViewsLog(id, undefined, customer, period)]);
+  const [views, log] = await Promise.all([getPlaceViews(id, period), listPlaceViewsLog(id, "views", undefined, customer, period)]);
   if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
   const timezone = views.ok ? views.data.timezone : "America/Mexico_City";
   return (
@@ -31,10 +31,11 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
         <ExportButton placeId={id} kind="views" filter={{ customer, period }} name="views" timezone={timezone} />
       </MonitorToolbar>
       <PeriodPicker value={period} />
-      {customer ? null : views.ok ? <ViewsAnalytics data={views.data} /> : <ViewsSummaryMissing />}
+      {customer ? null : views.ok ? <ViewsAnalytics data={views.data} list="views" /> : <ViewsSummaryMissing />}
       <ViewsLog
         key={`${customer ?? ""}|${period}`}
         placeId={id}
+        list="views"
         timezone={timezone}
         initial={log.data}
         customer={customer}

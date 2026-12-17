@@ -10,6 +10,7 @@ export const PLACE_TABS = [
   "bids",
   "customers",
   "views",
+  "likes",
   "visits",
   "vouchers",
   "past-bids",
@@ -28,6 +29,8 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
   views: { label: "Views", icon: "eye", line: "views" },
+  // Apart from Views (Pato, MESITA-7262).
+  likes: { label: "Likes", icon: "heart", line: "likes" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // MESITA-6544: the web's HandCoinsIcon, behind the `bids` flag.
@@ -109,13 +112,13 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
  *  Activity's money lists. Until then those lists are not in Activity's
  *  select, and each page, opened by link, shows one "Set up Commerce" panel.
- *  Customers and Views are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  Customers, Views and Likes are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
