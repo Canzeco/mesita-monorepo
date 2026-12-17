@@ -298,6 +298,7 @@ export const FUTURE = [
   "business-phone-app",
   "email-migration",
   "events",
+  "guest-calls",
   "loyalty-cards",
   "mcp-connector",
   "memo-chat",

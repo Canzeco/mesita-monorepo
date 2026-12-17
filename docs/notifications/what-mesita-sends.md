@@ -29,7 +29,7 @@ The push's title is the place's name ("Mesita" when there is none) and its body 
 
 A guest's own cancel writes no row. Amounts in a sentence are written by `moneyLabel` with their currency; a row that names no amount is not pushed, because a guessed number is worse than none. The Premier flows are [Premier](../premier/README.md); the money rows are [Credits](../credits/README.md) and [Pay bill](../pay-bill/README.md).
 
-A reservation row is a copy of what the reservation already holds: a failed write is logged and never fails the run that recorded the outcome, and a row that was not written is not pushed. The reservation pushes go out whatever the guest chose on Reserve (app only, or app and call): an app guest has no other channel, and a call guest can miss the ring.
+A reservation row is a copy of what the reservation already holds: a failed write is logged and never fails the run that recorded the outcome, and a row that was not written is not pushed. The reservation pushes are the only way Mesita reaches a guest who is not in the app.
 
 ## Push without a row: bids to a place's team
 
@@ -37,7 +37,7 @@ When a guest sends a bid to a place, every live member of that place's team whos
 
 ## Calls
 
-A reservation's news comes in the app. a2 phones the guest only when the place cancels a confirmed table; a booking from an older phone build that asked for a call is also rung on a confirmed table, on other times offered and on an end without a table ([A reservation's calls](../voice-agent/reservation-calls.md)). The reminder call before a table is off unless switched on in the console.
+None to a guest (Pato, 2026-12-17, MESITA-7235). A reservation's news comes as the rows and pushes above, a place's cancellation included. The calls that used to follow are built and switched off: [Calls to guests](../../future/guest-calls.md).
 
 ## Email
 

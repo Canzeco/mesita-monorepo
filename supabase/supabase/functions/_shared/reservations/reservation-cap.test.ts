@@ -39,15 +39,14 @@ Deno.test("a number that cannot be read throws: no paid call past an unread cap"
   await assertRejects(() => monthlyReservationCap(client, {}));
 });
 
-// A call to the guest is paid too: only an older build that asks for one gets
-// it (MESITA-7158).
-Deno.test("a booking with no phone and no choice is app only; an older build's call still counts", () => {
+// A call to the guest is paid too, and Mesita makes none (MESITA-7235).
+Deno.test("every booking is told in the app only, whatever an older build asks", () => {
   const read = (over: Record<string, unknown>) => {
     const r = readCreateInput({ project_id: "p", reserved_at: new Date(Date.now() + 86_400_000).toISOString(), party_size: 2, ...over });
     if (r instanceof Response) throw new Error(`refused ${r.status}`);
     return [r.guestNotify, r.confirmNotify, r.callbackPhone];
   };
   assertEquals(read({}), ["app", "app", undefined]);
-  assertEquals(read({ consumer_notify: "call", confirm_notify: "call" }), ["call", "call", undefined]);
+  assertEquals(read({ consumer_notify: "call", confirm_notify: "call" }), ["app", "app", undefined]);
   assertEquals(read({ consumer_notify: "call", confirm_notify: "call", consumer_phone: "" }), ["app", "app", null]);
 });
