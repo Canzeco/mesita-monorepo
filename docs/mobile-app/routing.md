@@ -50,7 +50,7 @@ consumer/src/app/
   onboarding.tsx  update.tsx  suspended.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
-  ask.tsx                                     Memo
+  ask.tsx                                     Memo (closed today: goes to Search)
   pay/                                        everything Pay opens, over the bar
     places.tsx                                the list of places: ?door=pay (Pay Bill) or prepay (Buy Credits)
     code.tsx                                  the guest's QR, and the bill it opens

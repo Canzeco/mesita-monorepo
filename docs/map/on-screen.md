@@ -17,9 +17,9 @@ A screen-fixed dashed ring sits centred on the cross, its diameter 0.9 of the sm
 
 ## The header
 
-On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Beside it a black **Memo** button opens the chat ([Chat agent](../chat-agent/README.md)); it goes while the bar is open. Under it, a **Menu** chip stays pinned and the family chips slide beside it; a chip picks one family, sent as `familyKeys`. While the guest types, the results box covers the chip row ([Search](../search/README.md)).
+On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Beside it a black **Memo** button, hidden today, opens the chat ([Chat agent](../chat-agent/README.md)); it goes while the bar is open. Under it, a **Menu** chip stays pinned and the family chips slide beside it; a chip picks one family, sent as `familyKeys`. While the guest types, the results box covers the chip row ([Search](../search/README.md)).
 
-mesita.ai's Discover header is the search field with the **Memo** button at its right, and the city chips under it from tablet width (`SearchHeader.tsx`): no family chips, Menu or Locate there.
+mesita.ai's Discover header is the search field (with the **Memo** button at its right while Memo chat is open), and the city chips under it from tablet width (`SearchHeader.tsx`): no family chips, Menu or Locate there.
 
 ## When the map reloads
 

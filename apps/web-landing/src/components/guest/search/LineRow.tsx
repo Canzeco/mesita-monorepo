@@ -3,6 +3,7 @@
 import { Phone } from "lucide-react";
 
 import { useT } from "@/i18n/useT";
+import { MESITA_LINE_OPEN } from "@/lib/memo-open";
 import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,8 @@ import { cn } from "@/lib/utils";
  *  under the header; from md the first row of the places column. */
 export function LineRow({ className }: { className?: string }) {
   const t = useT();
+  // Closed (MESITA-7217): no number.
+  if (!MESITA_LINE_OPEN) return null;
   return (
     <a
       href={`tel:${MESITA_LINE}`}

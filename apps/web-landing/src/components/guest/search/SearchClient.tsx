@@ -46,6 +46,7 @@ import { MAP_USER_ZOOM } from "@/lib/map-defaults";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { CONTINENTS } from "@/lib/cities";
 import { cardPhoto } from "@/lib/place-placeholder";
+import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useMapFilters } from "@/lib/use-map-filters";
@@ -353,12 +354,12 @@ export function SearchClient({
   };
 
   // MEMO (MESITA-7170): the chat in the places column's spot from md, over
-  // the whole screen on a phone. "Here" is where the map last loaded.
+  // the whole screen on a phone; hidden while closed (MESITA-7217). "Here" is where the map last loaded.
   const [memoOpen, setMemoOpen] = useState(false);
   const memoButton = useRef<HTMLButtonElement | null>(null);
   // The start shows one place of the map that is open now, with its photo.
   const memoNear = catalog.find((p) => cardPhoto(p) && placeOpenFact(p)?.open) ?? null;
-  const memoPanel = (
+  const memoPanel = MEMO_OPEN && (
     <MemoPanel
       open={memoOpen}
       at={distanceCenter}
@@ -405,7 +406,11 @@ export function SearchClient({
             data-search-left
           >
             <SearchHeader
-              memo={<MemoButton ref={memoButton} open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />}
+              memo={
+                MEMO_OPEN ? (
+                  <MemoButton ref={memoButton} open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />
+                ) : null
+              }
               chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
               bar={
                 <SearchBar

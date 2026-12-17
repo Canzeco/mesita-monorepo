@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { useActiveLocation, useOpenAround } from "@/features/discovery";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
+import { MEMO_OPEN } from "@/lib/memo-open";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, space, text } from "@/theme";
 
 import { ask, sendProposal, type AskPlace, type AskProposal, type AskTurn } from "../api";
@@ -50,11 +51,18 @@ const turnsOf = (lines: readonly Line[]): AskTurn[] =>
 /** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
  *  and puts a table on a card; only the card's button sends it. Its look is
  *  the web's MemoPanel (MESITA-7184). */
-export function AskScreen({ onPlace, onReserve, onReservation }: {
+type AskNav = {
   onPlace: (id: string) => void;
   onReserve: (id: string) => void;
   onReservation: (id: string) => void;
-}) {
+};
+
+/** Closed (MESITA-7217), an old link to the chat lands on Search. */
+export function AskScreen(nav: AskNav) {
+  return MEMO_OPEN ? <AskOpen {...nav} /> : <Redirect href="/search" />;
+}
+
+function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
   const t = useT();
   const { location } = useActiveLocation();
   const queryClient = useQueryClient();

@@ -1,5 +1,7 @@
 # Chat agent
 
+**Not in the MVP** (Pato, 2026-12-17, MESITA-7217): no guest screen opens the chat. `MEMO_OPEN` is false in `lib/memo-open.ts`, in the phone app (no pill on Search, `/ask` goes to Search) and on mesita.ai (no button on Discover). The Edge Function, the settings and these pages stay. **To bring it back:** set both to true.
+
 **The Chat Agent is Memo, Mesita's AI agent in the guest app and on mesita.ai.** Memo is its name on screen and in its own voice; Mesita is the app and the company. A guest writes what they want in their own words ("somewhere quiet for a first date near me", "una mesa para dos hoy a las 8 en Pinto"), and Memo finds the place, checks the time and prepares the table. It can also list, change and cancel the guest's own reservations. Members use it in the phone app, from the **Memo** button beside Search's bar. On mesita.ai a visitor with no account uses it from the same button on [Discover](../guest-web/memo.md): there it finds places and checks hours, and the booking happens in the app.
 
 **It proposes; only the guest's tap books.** The model can put a card on the screen with a new table, a change or a cancellation. Nothing is sent until the guest taps the button on that card, and the button calls the same Edge Function as the Reserve page ([Reservations](../reservations/README.md)). The chat's own function never writes a reservation.

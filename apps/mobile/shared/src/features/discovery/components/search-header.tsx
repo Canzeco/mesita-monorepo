@@ -9,6 +9,7 @@ import { colors, disabledOpacity, maxFontSizeMultiplier, radius, shadow, text, w
 
 import { isSpecial, type Chip, type ChipKey } from "../families";
 import { useT } from "@/lib/i18n/useT";
+import { MEMO_OPEN } from "@/lib/memo-open";
 
 export type Locate = "idle" | "locating" | "located" | "blocked";
 
@@ -33,7 +34,7 @@ type Props = {
 /** The floating bar: one pill, Search icon · the field · Locate as a round
  *  button inside it on the right (MESITA-6960: Pato's design 2; bar and chips
  *  a little see-through, `colors.mapGlass`), with Memo a black pill beside
- *  it (MESITA-7163), then Menu pinned and the chips sliding beside it. */
+ *  it while it is open (MESITA-7163, MESITA-7217), then Menu pinned and the chips sliding beside it. */
 export function SearchHeader({ field, ...props }: Props) {
   const t = useT();
   const [focused, setFocused] = useState(false);
@@ -102,7 +103,7 @@ export function SearchHeader({ field, ...props }: Props) {
             </Pressable>
           )}
         </View>
-        {focused || props.chipsHidden ? null : (
+        {!MEMO_OPEN || focused || props.chipsHidden ? null : (
           <Pressable accessibilityRole="button" accessibilityLabel={t("search.ask.openSpoken")} onPress={props.onAsk} testID="ask" style={({ pressed }) => [styles.ask, pressed && styles.pressedFill]}>
             <Icon strokeWidth={2} name="sparkles" size={16} color={colors.onInk} />
             <Text role="label" tone="onInk">
