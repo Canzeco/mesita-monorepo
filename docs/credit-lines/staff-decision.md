@@ -50,7 +50,7 @@ After an approve or a reject commits, `admin-credit-line-decide` emails the addr
 - Approved: subject "Mesita approved your credit line"; the body says "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Commerce at that day's exchange rate ("about MX$18,000 today" for a place outside US dollars), and links the place's Commerce.
 - Rejected: subject "Mesita didn't approve your credit line request"; the body gives the amount, "Mesita's reason: (note)", and a link to Commerce to ask again.
 
-The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
+The language follows the line's currency (MXN es-MX, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
 
 ## After the first approval
 

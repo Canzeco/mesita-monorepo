@@ -39,7 +39,7 @@ It does not check which family a screen sets its words in.
 
 How Mesita writes, in every screen, notification, email and export. Code comments cite this section as "Design §B Voice".
 
-- **English is the base.** Every string is written in English first. Spanish (es-MX) and Brazilian Portuguese (pt-BR) are made from the English catalog and the glossary, and a person reviews them. How catalogs work is [Languages](../languages/README.md).
+- **English is the base.** Every string is written in English first. Spanish (es-MX), the one other language, is made from the English catalog and the glossary, and a person reviews it. How catalogs work is [Languages](../languages/README.md).
 - **Spanglish by design.** Navigation, buttons, product names and every ticket status stay English in every language; only explanations and longer text are translated. The words that never change are `assets/i18n/glossary.json` `terms` plus every status label of the ticket catalog, and `deno task check-glossary` holds every catalog to them. A Business page's load-failure line names the page in English in every language (`failureLines`).
 - **Every amount carries its currency:** MX$1,000 or US$1,000, never a bare $1,000. The currency comes first and a whole amount has no cents. `moneyLabel` (`packages/place-profile/src/lib/money.ts`) writes it in the UI, notifications, logs and exports.
 - **Mesita is a Beta.** The word is Beta, never alpha, never BETA, shown once per screen by the tag beside the wordmark ([the Beta tag](beta-tag.md)).

@@ -19,7 +19,7 @@ The answer is `{ ok: true, invite: { id, email, role, created_at }, emailed }`, 
 
 ## The email
 
-`_shared/business/invite-email.ts` writes it and sends it through the one email sender, `_shared/integrations/email/email.ts` (Resend), with the idempotency key `place-invite-<invite id>`. The subject is "<inviter> invited you to <place> on Mesita"; the body says "<inviter> added you to <place> as an Editor" (or a Viewer) and what that role does, has one wine button, "Join the team", to `https://business.mesita.ai/join/<invite id>`, and a footer that says to sign in with Google with this email and the date the link ends. The inviter is the sender's name (owner or staff), else the part of their email before the @. The language follows the place's currency (`emailLanguage`: MXN Spanish, BRL Portuguese, else English).
+`_shared/business/invite-email.ts` writes it and sends it through the one email sender, `_shared/integrations/email/email.ts` (Resend), with the idempotency key `place-invite-<invite id>`. The subject is "<inviter> invited you to <place> on Mesita"; the body says "<inviter> added you to <place> as an Editor" (or a Viewer) and what that role does, has one wine button, "Join the team", to `https://business.mesita.ai/join/<invite id>`, and a footer that says to sign in with Google with this email and the date the link ends. The inviter is the sender's name (owner or staff), else the part of their email before the @. The language follows the place's currency (`emailLanguage`: MXN Spanish, else English).
 
 The sender sends nothing unless `EMAIL_API_KEY` and `EMAIL_FROM` are set, and never throws; then `emailed` is `skipped` and the person still joins by signing in. The Team card says which happened ([The Team card](the-team-card.md)).
 

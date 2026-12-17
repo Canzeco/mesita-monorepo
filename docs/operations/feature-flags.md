@@ -19,7 +19,7 @@ On in production: the three a migration in the repo leaves on. Every other flag 
 | Flag | State | What it switches |
 | --- | --- | --- |
 | `bill_realtime` | on | Each Pay Bill bill's live topic ([Realtime](../realtime/bill-topic.md)). Off is the kill switch: both Pay Bill screens fall back to their 5-second read. |
-| `guest_language` | on | The phone app reads in the guest's language (English, Spanish or Brazilian Portuguese), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
+| `guest_language` | on | The phone app reads in the guest's language (English or Spanish), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
 | `genesis_partners` | off (not in the MVP, `20270205120000_partners_off.sql`; the screens hide it too, `REFERRALS_OPEN`) | Referral (partner) codes, commissions and Me › Referrals ([Referrals](../referrals/README.md)). |
 | `realtime` | off (`20270201140300_realtime_off_until_enabled.sql`: Realtime is disabled for the Supabase project; enable it there before a migration turns this on) | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |

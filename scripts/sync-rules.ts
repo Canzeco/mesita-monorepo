@@ -305,6 +305,7 @@ export const FUTURE = [
   "mesita-one",
   "mesita-stories",
   "place-modules",
+  "portuguese",
   "referrals",
 ];
 

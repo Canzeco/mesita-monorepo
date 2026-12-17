@@ -26,7 +26,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 - `has_approved_line`: a live approved line of the open Commerce account, in this mode and the place's currency (`place_credit_lines_live`).
 - `ever_approved_line`: any line ever approved in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
 
-**Words.** Every sentence on these screens comes from the business catalogs in English, Spanish (Mexico) and Portuguese (Brazil). Buttons, menu words and box titles stay English.
+**Words.** Every sentence on these screens comes from the business catalogs in English and Spanish (Mexico). Buttons, menu words and box titles stay English.
 
 ## Rough spots
 

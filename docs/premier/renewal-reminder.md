@@ -41,7 +41,7 @@ The push: switch `premier_renewal_reminder` ("Premier renews in seven days", on 
 
 ## On the phone
 
-Me › Notifications reads the row (`apps/mobile/shared/src/features/notifications/copy.ts`, `notifications.premierRenews`) as "{place} · Your Premier Pro renews on Jun 1, 2027 for US$200." in en, es-MX and pt-BR: its own catalog still says "Premier {tier}" with Pro or Max, so it does not yet match the push. Tapping it opens the renewal toggle: Me › Plan for the payer, the place's Premier page (`/business/place/[placeId]/premier`) for the owner. The guest web has no Notifications list, so there is nothing to match there.
+Me › Notifications reads the row (`apps/mobile/shared/src/features/notifications/copy.ts`, `notifications.premierRenews`) as "{place} · Your Premier Pro renews on Jun 1, 2027 for US$200." in en and es-MX: its own catalog still says "Premier {tier}" with Pro or Max, so it does not yet match the push. Tapping it opens the renewal toggle: Me › Plan for the payer, the place's Premier page (`/business/place/[placeId]/premier`) for the owner. The guest web has no Notifications list, so there is nothing to match there.
 
 ## Tests
 

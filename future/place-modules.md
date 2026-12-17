@@ -7,7 +7,7 @@
 In Mesita Business, **All products** (`/places/<id>/all`) lists what a place can use today and, under it, these ten with a grey Coming box. They are words only: no link, no form, no sign-up.
 
 - The names are in `apps/web-business/src/app/(console)/places/[id]/all/ProductCatalog.tsx`.
-- The sentences are under `future` in `apps/web-business/src/i18n/locales/all/en.json`, and in the Spanish and Portuguese files beside it.
+- The sentences are under `future` in `apps/web-business/src/i18n/locales/all/en.json`, and in the Spanish file beside it.
 
 A guest sees one of them too: the **Menu** tab of every place describes Smart Menu and ends in "Coming soon".
 

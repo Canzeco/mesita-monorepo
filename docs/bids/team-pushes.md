@@ -12,7 +12,7 @@ A guest sends a bid and puts the phone down. Each ending is one Me › Notificat
 | Card declined at Accept | `bid_ended`, outcome `failed`, naming the place that tried | "{Place} · Your card was declined, so your bid is closed. Nothing was charged." (`bid.failed`) |
 | Expired | `bid_ended`, outcome `expired` | "Mesita · No place accepted your bid. Nothing was charged." (`bid.expired`) |
 
-The title is the place's name where there is one; an expiry has none. When the bonus lands is the row's own `bonus_wait_minutes`, written by `waitText` ("1 hour", "3 hours", "45 minutes"), never typed, so the push can never disagree with the money. A voucher's credit push reads its wait the same way: "Bonus of MX$150 in 3 hours." A row with no wait names none. The sentences exist in en, es-MX and pt-BR; each device gets the guest's language, as for every push. A cancelled bid writes nothing: the guest cancelled it.
+The title is the place's name where there is one; an expiry has none. When the bonus lands is the row's own `bonus_wait_minutes`, written by `waitText` ("1 hour", "3 hours", "45 minutes"), never typed, so the push can never disagree with the money. A voucher's credit push reads its wait the same way: "Bonus of MX$150 in 3 hours." A row with no wait names none. The sentences exist in en and es-MX; each device gets the guest's language, as for every push. A cancelled bid writes nothing: the guest cancelled it.
 
 **One row, one push, per bid.**
 
@@ -37,7 +37,7 @@ Each place a bid was sent to hears about it three times while the bid is live, a
 | 2 | when the bonus is halfway down its fall: at or under start − (start − floor) / 2, as integers, which is 35% and minute 30 with today's numbers | "Bid now at 35% · MX$1,350 credit" (`bid.team_sixty`) |
 | 3 | in the bid's last 5 minutes (`LAST_MINUTES`), counted from `expires_at`: minute 55 of the hour, the bonus at 22.5% and still falling | "Last 5 minutes: MX$1,000 at 22%" (`bid.team_last`) |
 
-Every number is the bid's own at the moment of the push: the amount, the bonus now as a whole percent rounded down, the credit, the minutes left. The title is the place's name ("Mesita" without one). The sentences exist in en, es-MX ("Nueva oferta…", "La oferta va en…", "Últimos 5 minutos…") and pt-BR; each member gets their own language.
+Every number is the bid's own at the moment of the push: the amount, the bonus now as a whole percent rounded down, the credit, the minutes left. The title is the place's name ("Mesita" without one). The sentences exist in en and es-MX ("Nueva oferta…", "La oferta va en…", "Últimos 5 minutos…"); each member gets their own language.
 
 **Who hears it.** Only the members who can accept it: the place's owner and editors, and Mesita staff on any seat of the place (a seat whose `consumer_id` is a bound `super_admins.user_id`). A viewer is never pushed: the push would bring them to an Accept that answers `viewer_only`. They still see the bid on Bids, with Accept greyed ([Accepting a bid](accepting.md#who-accepts)). Each of those seats (`place_members` with no `revoked_at`) still needs its own New bid switch on (`place_members.notify`, read by `teamSwitchesFrom` in `_shared/business/team-push.ts`); `bidRecipientsFrom` in `_shared/wallet/bid-team-push.ts` is the rule. Never the guest who bid. A person on two teams named in one bid hears each stage once. The console's switch `bid_team` turns them all off; it is on by default.
 

@@ -26,7 +26,7 @@ Bid Credits is **blue** everywhere (`colors.bid`, white words; the soft pill is 
 
 ## Words
 
-The copy is under `bids.*` in the three catalogs (en, es-MX, pt-BR). Ticket-status words (Live, Sent, Search…) stay English, so the copy avoids them elsewhere ("Your bid", "Places", "Bid made"). "Bid Credits" stays English in every language, as the glossary keeps product names.
+The copy is under `bids.*` in the two catalogs (en, es-MX). Ticket-status words (Live, Sent, Search…) stay English, so the copy avoids them elsewhere ("Your bid", "Places", "Bid made"). "Bid Credits" stays English in every language, as the glossary keeps product names.
 
 ## A team member's push
 

@@ -2,7 +2,7 @@
 
 Mesita Service is the waiter's side of Pay Bill: a web page at service.mesita.ai, built from `apps/web-service`. There is nothing to download and no sign-in: the waiter scans a guest's Pay Bill QR with any phone's camera and the page opens on that guest's bill. It only calls `service-*` Edge Functions, and every rule and peso on it is the server's. Its home page says what it is for: scan a guest's Mesita QR to send their bill.
 
-The page is hidden from search engines, white on every screen, and speaks the waiter's language, picked from the browser (en, es-MX, pt-BR; `browserLanguage` in `src/i18n/languages.ts`). Bill, Tip, Payment and the ticket-status words stay English.
+The page is hidden from search engines, white on every screen, and speaks the waiter's language, picked from the browser (en, es-MX; `browserLanguage` in `src/i18n/languages.ts`). Bill, Tip, Payment and the ticket-status words stay English.
 
 ## The routes
 
@@ -31,4 +31,4 @@ Vercel project `mesita-web-service` (Root Directory `apps/web-service`) at servi
 
 ## Files
 
-`src/app/` (the three routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`, `pt-BR.json`; `words.ts`).
+`src/app/` (the three routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`; `words.ts`).

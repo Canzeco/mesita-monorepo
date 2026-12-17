@@ -27,7 +27,7 @@ Guests have no bio. Tags and families are picked from Mesita's lists and links a
 - **Switched off**, or no kind on: no call is made and the edit passes.
 - **Settings unreadable:** the defaults are used, so the checks stay on.
 
-The apps say the line in the person's language by its code: the phone in `apps/mobile/shared/src/lib/edge.ts` (`app.error.photoRefused` and its three siblings), Business web in `lib/attempt.ts` (`errors.photoRefused` …), in English, Spanish and Portuguese.
+The apps say the line in the person's language by its code: the phone in `apps/mobile/shared/src/lib/edge.ts` (`app.error.photoRefused` and its three siblings), Business web in `lib/attempt.ts` (`errors.photoRefused` …), in English and Spanish.
 
 ## What OpenAI judges
 

@@ -11,7 +11,7 @@ The agents should sound like a good host, not a phone tree: a woman's voice that
 
 ## Languages
 
-Every agent starts in Spanish (`LANGUAGE = "es"`), Mexican, formal *usted*. When the other side speaks English, or does not understand the Spanish greeting, the agent says once "Hello, this is Mesita." and carries on in English: the `language_detection` system tool switches it, and `LANGUAGE_PRESETS` holds the English preset. No other language is set up; a Portuguese speaker hears Spanish or English. The simulated call "switches to English" and the place-search call "an English-speaking place" cover it.
+Every agent starts in Spanish (`LANGUAGE = "es"`), Mexican, formal *usted*. When the other side speaks English, or does not understand the Spanish greeting, the agent says once "Hello, this is Mesita." and carries on in English: the `language_detection` system tool switches it, and `LANGUAGE_PRESETS` holds the English preset. No other language is set up; anyone else hears Spanish or English. The simulated call "switches to English" and the place-search call "an English-speaking place" cover it.
 
 ## Turns
 
