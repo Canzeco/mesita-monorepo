@@ -27,11 +27,6 @@ export function isPremierPlace(place: { boost_tier?: number | null }): boolean {
   return premierTier(place) > 0;
 }
 
-/** "Pro", or null when the place is not Premier. */
-export function premierLevel(tier: number | null | undefined): string | null {
-  return tier === 1 || tier === 2 ? PREMIER_LEVELS[tier] : null;
-}
-
 /** The plan's full name: Premier (MESITA-6696); Premier Max only on old Max days. */
 export const PREMIER_PLANS: Readonly<Record<1 | 2, string>> = {
   1: "Premier",

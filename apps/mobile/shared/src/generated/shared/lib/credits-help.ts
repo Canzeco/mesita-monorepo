@@ -80,9 +80,6 @@ const ENGLISH = creditsHelp("en");
 /** The in-person rule in English. */
 export const IN_PERSON: { readonly title: string; readonly text: string } = ENGLISH.inPerson;
 
-/** The one line under the Offers list, in English. */
-export const CREDITS_FOOTER: string = ENGLISH.footer;
-
 /** THE TWO LEGAL LINES (MESITA-5655, Genesis B6): the no-refund statement and
  *  the invoice line, in English and Spanish. The server sends them from
  *  money_config.checkout_copy (Admin › Offers edits them, MESITA-5600) on the
@@ -135,9 +132,6 @@ export function checkoutLines(
     invoice: copy?.invoice?.[lang] ?? CHECKOUT_COPY_FALLBACK.invoice[lang],
   };
 }
-
-/** How credits work, in English. */
-export const CREDIT_RULES: readonly { title: string; text: string }[] = ENGLISH.rules;
 
 /** Settings › FAQs, in English. */
 export const CREDITS_FAQS: readonly { q: string; a: string }[] = ENGLISH.faqs;

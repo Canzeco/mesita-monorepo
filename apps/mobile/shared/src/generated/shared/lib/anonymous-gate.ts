@@ -17,7 +17,6 @@
 // `unknown` (a session whose profile read failed) is not anonymous: its
 // actions go through, only tracking stays quiet (MESITA-4246, E7).
 
-import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 
 export type Viewer = "anonymous" | "member" | "unknown";
 
@@ -151,41 +150,4 @@ export function anonymousGate(
   if (QUIET.has(fn)) return { kind: "quiet", answer: QUIET_ANSWER[fn] ?? null };
   if (ACTION.has(fn)) return { kind: "sign", intent: null };
   return { kind: "quiet", answer: null };
-}
-
-/** How long a pending Save waits for the visitor to come back signed in.
- *  One use, never in a link, so a link cannot make anyone save (E5). */
-export const SIGN_INTENT_TTL_MS = 30 * 60_000;
-
-/** Why the "Sign in to …" card is up. */
-export type SignGateReason =
-  | "save"
-  | "reserve"
-  | "offers"
-  | "pay"
-  | "social"
-  | "gift"
-  | "place"
-  | "plain";
-
-// SIGN IN FIRST, ASKED NOT FORCED (MESITA-4288): an anonymous visitor's gated
-// tap opens a card saying what the sign-in is for, an ink Sign in and a grey
-// Not now. It names no method (MESITA-4317). The title and the line are
-// explanations and read in the visitor's language from the place catalog
-// (MESITA-5954); "Sign in" and "Not now", the buttons, stay English.
-const SIGN_GATE_KEYS: Record<SignGateReason, { title: PlaceProfileCatalogKey; line: PlaceProfileCatalogKey }> = {
-  save: { title: "signGateSaveTitle", line: "signGateSaveLine" },
-  reserve: { title: "signGateReserveTitle", line: "signGateReserveLine" },
-  offers: { title: "signGateOffersTitle", line: "signGateOffersLine" },
-  pay: { title: "signGatePayTitle", line: "signGatePayLine" },
-  social: { title: "signGateSocialTitle", line: "signGateSocialLine" },
-  gift: { title: "signGateGiftTitle", line: "signGateGiftLine" },
-  place: { title: "signGateSaveTitle", line: "signGateSaveLine" },
-  plain: { title: "signGatePlainTitle", line: "signGatePlainLine" },
-};
-
-/** The sign-in card's words for `reason`, in `locale` (English with none). */
-export function signGateCopy(reason: SignGateReason, locale?: string | null): { title: string; line: string } {
-  const keys = SIGN_GATE_KEYS[reason] ?? SIGN_GATE_KEYS.plain;
-  return { title: placeProfileWord(locale, keys.title), line: placeProfileWord(locale, keys.line) };
 }

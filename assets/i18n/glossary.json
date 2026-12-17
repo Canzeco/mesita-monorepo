@@ -163,12 +163,6 @@
       "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
     },
     {
-      "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
-      "key": "signGatePayLine",
-      "term": "Pay",
-      "reason": "The verb at the start of a sentence, not the Pay tab or the Pay Bill button: the sign-in card's line says what signing in is for (MESITA-5954)."
-    },
-    {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "search.placeholder",
       "term": "Search",

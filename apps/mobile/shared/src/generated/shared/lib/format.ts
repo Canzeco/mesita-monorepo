@@ -2,10 +2,6 @@ export function firstInitial(name: string, fallback = "·"): string {
   return name.trim().slice(0, 1).toUpperCase() || fallback;
 }
 
-export function formatRating(rating: number | null | undefined): string | null {
-  return rating != null ? rating.toFixed(1) : null;
-}
-
 const FUTURE_SKEW_MS = 5 * 60_000;
 
 export function relativeLabel(iso: string | undefined): string | undefined {

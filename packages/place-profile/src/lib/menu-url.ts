@@ -81,19 +81,3 @@ export function menuKindLabel(kind: MenuKind): string {
       return "Google Drive";
   }
 }
-
-export function menuSubtitle(opts: {
-  kind: MenuKind;
-  pages: number | null;
-  updated_label?: string;
-}): string {
-  const parts: string[] = [];
-  if (opts.kind === "image") {
-    const n = opts.pages && opts.pages > 0 ? opts.pages : 1;
-    parts.push(n === 1 ? "1 page" : `${n} pages`);
-  } else {
-    parts.push(menuKindLabel(opts.kind));
-  }
-  if (opts.updated_label?.trim()) parts.push(opts.updated_label.trim());
-  return parts.join(" · ");
-}
