@@ -114,7 +114,8 @@ export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offer
  *  exponent 2), Premier long and steep with the plan factor squared
  *  (1 · 4 · 9) and Google and Foursquare softened. The two payment lanes
  *  read only Half distance, Distance exponent, Premier exponent and Payments
- *  exponent (MESITA-6911; Pato's starting values 0.5 · 5 · 2 · 10). */
+ *  exponent (MESITA-6911). Starting values 0.5 · 5 · 0 · 10: Premier exponent 0,
+ *  so only distance and Payments act at the start (Pato, 2026-12-14). */
 export const DEFAULT_RECIPES: Recipes = {
   // Home's one list (MESITA-6958, Pato 2026-12-14): half at 3 km on a gentle
   // slope, so a clearly better place a short drive away can still lead.

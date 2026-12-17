@@ -37,7 +37,7 @@ export const COUNTRIES: Country[] = [
   { code: "DO", name: "Dominican Republic", flag: "🇩🇴", dial: "1" },
   { code: "PR", name: "Puerto Rico", flag: "🇵🇷", dial: "1" },
   // Common visitor origins.
-  { code: "UK", name: "United Kingdom", flag: "🇬🇧", dial: "44" },
+  { code: "GB", name: "United Kingdom", flag: "🇬🇧", dial: "44" },
   { code: "FR", name: "France", flag: "🇫🇷", dial: "33" },
   { code: "IT", name: "Italy", flag: "🇮🇹", dial: "39" },
   { code: "DE", name: "Germany", flag: "🇩🇪", dial: "49" },
