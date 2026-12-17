@@ -184,7 +184,7 @@
       "noMatch": "Ningún lugar coincide con “{{query}}”",
       "notOn": "No está en",
       "notSold": "No se vende aquí",
-      "tip": "Compra créditos antes de pagar la cuenta para recibir un bono.",
+      "tip": "Primero compra créditos y recibe un bono.",
       "tipWord": "Consejo:",
       "nearYou": "Cerca de ti",
       "credits": "{{amount}} en créditos"

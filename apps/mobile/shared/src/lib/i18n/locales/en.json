@@ -184,7 +184,7 @@
       "noMatch": "No place matches “{{query}}”",
       "notOn": "Not on",
       "notSold": "Not sold here",
-      "tip": "Buy credits before you pay and get a bonus.",
+      "tip": "Buy credits first and get a bonus.",
       "tipWord": "Tip:",
       "nearYou": "Near you",
       "credits": "{{amount}} credits"
