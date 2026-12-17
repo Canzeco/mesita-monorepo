@@ -22,7 +22,7 @@ Every screen draws the same small set of states: a skeleton while it first loads
 
 ## Sign-in and onboarding
 
-Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step the country code defaults from the phone's region; the chip reads "+52 ⌄" with no flag (iOS drew the emoji as "?") and opens the app's own country sheet, the same chip as Me › Phone. A wrong and an expired code share one message; Resend appears after 60 seconds (`RESEND_SECONDS`); too many tries says so; the code field autofills from the SMS on both platforms; "Wrong number?" returns to the phone step. Onboarding shows field errors inline, keeps what was typed when a save fails, and refuses an age under 14 (`MIN_AGE`). The flows are [Sign-in](../sign-in/README.md).
+Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step the country code defaults from the phone's region; the chip reads "+52 ⌄" with no flag (iOS drew the emoji as "?") and opens the app's own country sheet, the same chip as the Phone page. A wrong and an expired code share one message; Resend appears after 60 seconds (`RESEND_SECONDS`); too many tries says so; the code field autofills from the SMS on both platforms; "Wrong number?" returns to the phone step. Onboarding shows field errors inline, keeps what was typed when a save fails, and refuses an age under 14 (`MIN_AGE`). The flows are [Sign-in](../sign-in/README.md).
 
 ## The gate screens
 

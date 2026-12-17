@@ -26,7 +26,7 @@ The other reservation limits (reschedules per reservation per day, calls per pla
 Testers use their own phones, so their numbers never sit in the console. **Who the agent calls** (`reservations_config.testCall`) has three modes:
 
 1. **Test number** (`enabled: true, target: "number"`): every call to a place rings the one test number typed under it.
-2. **Guest's phone** (`enabled: true, target: "guest"`): every call to a place rings the phone of the guest who booked, so each tester plays the restaurant on their own phone. It is the account's phone (Me › Profile › Phone): Reserve asks for none. An account with no phone rings the saved test number instead, so a test always rings someone; only with neither does the booking end with no call, and its ticket says so.
+2. **Guest's phone** (`enabled: true, target: "guest"`): every call to a place rings the phone of the guest who booked, so each tester plays the restaurant on their own phone. It is the account's phone (the one they signed in with): Reserve asks for none. An account with no phone rings the saved test number instead, so a test always rings someone; only with neither does the booking end with no call, and its ticket says so.
 3. **Production** (`enabled: false`): the place's real number.
 
 In both test modes the Reserve page adds its yellow Test step and Sent says Mesita calls a test phone, not the place ([The Reserve page](reserve-page.md)). Calls to the guest (a2) always ring the guest. An absent `target` reads as the test number. A ticket keeps the number its first call dialled (`place_phone`), so changing the mode never moves a ticket already in progress. Guest phones are stored as bare digits and the dialler adds the "+" (`dialable`).

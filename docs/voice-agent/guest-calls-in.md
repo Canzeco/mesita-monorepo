@@ -33,7 +33,7 @@ A caller with no Mesita account books in the same steps, caps and waits as a gue
 - **The owner.** A reservation needs one, so the first booking makes an account for the number (`_shared/consumers/line-account.ts`): a `consumers` row with `line_phone`, one per number, whose Auth user has no phone. It is never Verified and nobody can sign in to it. The caps count on it, so they bound one number.
 - **The number is not proved.** A caller id can be faked, so a person could be booked a table they never asked for. The place is rung first, then the caller, as for every phone booking; on that call they confirm or cancel, and «yo no la pedí» cancels. On a later call from the number nothing is read or cancelled.
 - **Where it may ring.** Only the countries a sign-in code is texted to ([Code limits](../sign-in/code-limits.md)), so a faked number never makes Mesita dial a premium line.
-- **The tables become theirs.** When a person proves the number by SMS, at sign-in or on Me › Phone, the next profile read moves those tables to their account and deletes the line's (`consumer_line_claim`).
+- **The tables become theirs.** When a person proves the number by SMS, at sign-in or on the Phone page, the next profile read moves those tables to their account and deletes the line's (`consumer_line_claim`).
 
 ## After the call
 

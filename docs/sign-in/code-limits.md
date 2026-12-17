@@ -1,6 +1,6 @@
 # Where a code may go, and how many
 
-Every text costs money, and bots ask for codes to costly numbers to make it (SMS pumping). So before Twilio is ever called, `deliverSignInCode` (`supabase/supabase/functions/_shared/consumers/sign-in-code.ts`, run by `webhook-auth-sms-send`) applies three fences in order: the number's country, a per-number hourly limit, and a daily limit for everyone. A refused code sends nothing. A broken counter never locks sign-in. These rules apply to every code, sign-in and Me › Phone's `phone_change` alike.
+Every text costs money, and bots ask for codes to costly numbers to make it (SMS pumping). So before Twilio is ever called, `deliverSignInCode` (`supabase/supabase/functions/_shared/consumers/sign-in-code.ts`, run by `webhook-auth-sms-send`) applies three fences in order: the number's country, a per-number hourly limit, and a daily limit for everyone. A refused code sends nothing. A broken counter never locks sign-in. These rules apply to every code, sign-in and the Phone page's `phone_change` alike.
 
 ## 1. Allowed countries
 

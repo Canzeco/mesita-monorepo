@@ -25,8 +25,6 @@ export type SettingsNav = {
   /** The Premier the guest pays for places (MESITA-6959): the Plan page,
    *  shown only while the guest has one. */
   onSubscriptions?: () => void;
-  /** The Phone row opens the Phone page (MESITA-6289). */
-  onPhone?: () => void;
   /** Share Mesita and Delete account (MESITA-6292). */
   onShare?: () => void;
   onDelete?: () => void;
@@ -37,9 +35,10 @@ export type SettingsNav = {
 export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const t = useT();
   const profile = useMyProfile().data;
-  const phone = profile?.phone?.trim() || null;
-  // No phone: the row says how the guest signs in, Google or Email, with
-  // the address (the deleted web guest app's PhoneRow, MESITA-6292).
+  // HOW THE GUEST SIGNS IN, one row that opens nothing (Pato, MESITA-7216): the
+  // verified phone, else Google or Email with the address. A number is never
+  // added inside the app.
+  const phone = (profile?.phoneVerified && profile.phone?.trim()) || null;
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
   const premier = useQuery({ queryKey: ["premier-subscriptions"], queryFn: ({ signal }) => listPremierSubscriptions(signal) });
@@ -55,11 +54,11 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           no card title that repeats its one row. */}
       <Section label="Account">
         <SettingsGroup>
-          {account && !phone ? (
-            <SettingsRow icon="mail" label={account.via} sub={account.email} onPress={nav.onPhone} />
-          ) : (
-            <SettingsRow icon="phone" label="Phone" sub={phone || t("me.phone.notSet")} onPress={nav.onPhone} />
-          )}
+          {phone ? (
+            <SettingsRow icon="phone" label="Phone" sub={phone} />
+          ) : account ? (
+            <SettingsRow icon="mail" label={account.via} sub={account.email} />
+          ) : null}
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
           {subscriptions > 0 && nav.onSubscriptions ? (

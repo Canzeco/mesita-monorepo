@@ -30,7 +30,6 @@ export type MeNav = {
   onProfile: () => void;
   onPlan: () => void;
   onInstagram: () => void;
-  onPhone: () => void;
   onNotifications: () => void;
   onTickets: () => void;
   onSaved: () => void;
@@ -47,7 +46,8 @@ type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: Icon
 
 /** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
  *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
- *  left with Mesita One (MESITA_ONE_ON); Phone is a row inside Profile.
+ *  left with Mesita One (MESITA_ONE_ON); Phone is how
+ *  a guest signs in, never a cell or a Profile row (MESITA-7216).
  *  Referrals is the one box under the grid. */
 const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
