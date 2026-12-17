@@ -33,7 +33,7 @@ export function PlaceView({
   const more = usePlaceMoreMenu(place, placeRef);
   usePlaceTracking(place.id, track);
   // In the tablet's slide-over, Back slides the panel out first.
-  const plainBack = useCallback(() => goBack(router, "/"), [router]);
+  const plainBack = useCallback(() => goBack(router, "/discover"), [router]);
   const onBack = useSlideOverClose(plainBack);
   // The Social tab (MESITA-6440): the same reduced rows as Home › Social,
   // for this place alone.

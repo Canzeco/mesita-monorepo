@@ -25,7 +25,7 @@ export function SideBar() {
       data-guest-side-bar
     >
       <Link
-        href={routeHref("home")}
+        href={routeHref("discover")}
         className="flex items-center gap-2.5 rounded-lg px-3 py-1 text-2xl tracking-[-0.03em] text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark
       >
@@ -34,8 +34,7 @@ export function SideBar() {
       </Link>
       <nav aria-label={t("guest.nav.label")} className="flex flex-col gap-1.5">
         {NAV_ITEMS.map(({ href, Icon, labelKey, tab }) => {
-          // A place opened over the map lights `search`, which is Discover.
-          const on = lit === tab || (tab === "home" && lit === "search");
+          const on = lit === tab;
           return (
             <Link
               key={href}
