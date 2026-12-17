@@ -8,7 +8,7 @@ The app's gate (`gateOf` in `apps/mobile/shared/src/features/auth/model.ts`) ope
 
 ## The four pages
 
-Each page is on Mesita pink with a white button in pink type, a thin progress line, a number badge, and ‹ Back beside the button (Android's back button also steps back).
+Each page is on Mesita pink with a white button in pink type, a thin progress line, a number badge, a title with no line under it (Pato, 2026-12-17), and ‹ Back beside the button (Android's back button also steps back).
 
 1. **Name**, first and last, so a reservation never asks (Pato, 2026-12-17, MESITA-7256). Prefilled from a Google account's given and family names (else its full name split before the last word); Apple and the phone send none. A guest from before who lacks only a last name sees this page alone, with **Save**. This page also offers "Not you? Sign out".
 2. **Sex.** Three rows, Female · Male · Other; a tap picks and moves on, so this page has no button.

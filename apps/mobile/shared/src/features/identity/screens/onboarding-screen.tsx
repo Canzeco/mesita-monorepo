@@ -13,14 +13,15 @@ import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import { birthYears, checkSignUp, googleNameOf, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
+import { birthYears, checkSignUp, googleNameOf, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 // FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256), the web's
 // OnboardForm: Name (first and last) · Sex · Year of birth · Instagram, one question per
 // screen, in MESITA-5299's Typeform shell: a thin progress line, a number
-// badge, a big title, one grey line, underline answers, A/B/C rows for sex,
+// badge, a big title and nothing under it (Pato, 2026-12-17: "remove subtitles,
+// keep screen clean"), underline answers, A/B/C rows for sex,
 // the next step rising in from below and ‹ Back beside the button. A tap on
 // a sex row picks it and moves on (no button there). Only the YEAR of birth
 // is asked (Pato, 2026-12-07, MESITA-6333: "don't ask month nor day"): one
@@ -43,12 +44,10 @@ function adultBy(year: number | null): boolean {
 // ─── Copy, one block, the same order as the web ────────────────────────────
 // Catalog keys (MESITA-5833), read with t().
 const STEPS = [
-  { title: "me.onboarding.nameTitle", line: "me.onboarding.nameLine" },
-  { title: "me.onboarding.sexTitle", line: "me.onboarding.sexLine" },
-  { title: "me.onboarding.ageTitle", line: "me.onboarding.ageLine" },
-  // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
-  // but don't love to be observed"): the line says what the guest gets.
-  { title: "me.onboarding.instagramTitle", line: "me.onboarding.instagramLine" },
+  { title: "me.onboarding.nameTitle" },
+  { title: "me.onboarding.sexTitle" },
+  { title: "me.onboarding.ageTitle" },
+  { title: "me.onboarding.instagramTitle" },
 ] as const;
 const UNDER_18_NOTE = "me.onboarding.under18";
 const INSTAGRAM_FAILED = "me.onboarding.instagramFailed";
@@ -187,9 +186,6 @@ export function OnboardingScreen() {
           <Text role="title" tone="onPhoto" accessibilityRole="header" style={styles.title}>
             {t(meta.title)}
           </Text>
-          <Text tone="onInkSoft" style={styles.line}>
-            {t(meta.line, { age: MIN_AGE })}
-          </Text>
 
           <View style={styles.answers}>
             {/* Side by side, so both show above the keyboard. */}
@@ -277,7 +273,8 @@ export function OnboardingScreen() {
                       setInstagram(v.replace(/^@+/, ""));
                       setError(null);
                     }}
-                    placeholder="username"
+                    // Optional is said here, since nothing sits under the title.
+                    placeholder={t("me.onboarding.usernameOptional")}
                     placeholderTextColor={colors.onPhotoPlaceholder}
                     selectionColor={colors.onPhoto}
                     autoCapitalize="none"
@@ -421,7 +418,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.onPhotoTint,
   },
   title: { marginTop: 12 },
-  line: { marginTop: 8 },
   answers: { marginTop: 32, gap: 24 },
   names: { flexDirection: "row", gap: 16 },
   field: { gap: 8 },
