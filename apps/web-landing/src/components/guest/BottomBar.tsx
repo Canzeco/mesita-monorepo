@@ -12,7 +12,7 @@ import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
-// Referrals · Consumers · Businesses (nav-items.ts). The web is browse-only and counts no
+// Referrals · Consumers App · Business Portal (nav-items.ts). The web is browse-only and counts no
 // tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
 // screen is narrow, bottom menu"); from lg it is the side bar (shell/SideBar).
 export function BottomBar() {
@@ -51,8 +51,10 @@ export function BottomBar() {
           const active = litTab === item.tab;
           // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid white circle
           // with a wine icon, a semibold white label and a 4px bar on top.
+          // Each item is as wide as its word, so "Business Portal" fits on a
+          // small phone (MESITA-7264).
           const className = cn(
-            "type-meta relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
+            "type-meta relative flex min-w-0 flex-auto flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
             active ? "text-white" : "text-white/75 hover:text-white",
           );
           const here = pathname === item.href;
