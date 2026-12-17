@@ -192,39 +192,40 @@ export function OnboardingScreen() {
           </Text>
 
           <View style={styles.answers}>
+            {/* Side by side, so both show above the keyboard. */}
             {step === 0 ? (
-              <Underline
-                label={t("me.profile.field.firstName")}
-                value={draft.firstName}
-                onChangeText={set("firstName")}
-                placeholder="e.g. Ana"
-                maxLength={60}
-                textContentType="givenName"
-                autoComplete="given-name"
-                autoCapitalize="words"
-                autoFocus
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => lastNameField.current?.focus()}
-                testID="first-name"
-              />
-            ) : null}
-            {step === 0 ? (
-              <Underline
-                ref={lastNameField}
-                label={t("me.profile.field.lastName")}
-                value={draft.lastName}
-                onChangeText={set("lastName")}
-                placeholder="e.g. López"
-                maxLength={60}
-                textContentType="familyName"
-                autoComplete="family-name"
-                autoCapitalize="words"
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={next}
-                testID="last-name"
-              />
+              <View style={styles.names}>
+                <Underline
+                  label={t("me.profile.field.firstName")}
+                  value={draft.firstName}
+                  onChangeText={set("firstName")}
+                  placeholder="Ana"
+                  maxLength={60}
+                  textContentType="givenName"
+                  autoComplete="given-name"
+                  autoCapitalize="words"
+                  autoFocus
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => lastNameField.current?.focus()}
+                  testID="first-name"
+                />
+                <Underline
+                  ref={lastNameField}
+                  label={t("me.profile.field.lastName")}
+                  value={draft.lastName}
+                  onChangeText={set("lastName")}
+                  placeholder="López"
+                  maxLength={60}
+                  textContentType="familyName"
+                  autoComplete="family-name"
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={next}
+                  testID="last-name"
+                />
+              </View>
             ) : null}
 
             {step === SEX_STEP ? (
@@ -386,7 +387,7 @@ function YearField(props: { label: string; placeholder: string; value: string; o
 function Underline({ label, ref, ...input }: TextInputProps & { label: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, styles.half]}>
       <Text role="label" tone="onInkSoft">
         {label}
       </Text>
@@ -422,7 +423,9 @@ const styles = StyleSheet.create({
   title: { marginTop: 12 },
   line: { marginTop: 8 },
   answers: { marginTop: 32, gap: 24 },
+  names: { flexDirection: "row", gap: 16 },
   field: { gap: 8 },
+  half: { flex: 1 },
   underline: { letterSpacing: 0,
     color: colors.onPhoto,
     paddingVertical: 8,
