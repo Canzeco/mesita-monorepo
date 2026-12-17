@@ -77,7 +77,6 @@
       "takeFailed": "No pudimos tomar el crédito. Inténtalo de nuevo.",
       "packedTitle": "Empaquetado",
       "packedWaiting": "Está esperando en los regalos abiertos de Send Gift.",
-      "chooseCard": "Elige una tarjeta para enviar",
       "failed": "No se pudo enviar. Inténtalo de nuevo.",
       "firstGetsIt": "El primero en abrirlo se lo queda. Hasta entonces puedes recuperarlo.",
       "giftAt": "Envía un regalo en",
@@ -172,11 +171,6 @@
       "claimedNoPlace": "Reclamado: {{amount}} de crédito. Alguien ya lo tomó.",
       "openCard": "Abrir Credits"
     },
-    "home": {
-      "buyAtPlace": "Compra créditos en un lugar",
-      "buyLine": "Compra créditos en su página y recibe un bono.",
-      "getGift": "Recibe un regalo"
-    },
     "pick": {
       "loading": "Cargando lugares.",
       "buyAt": "Comprar créditos en {{place}}",
@@ -216,10 +210,8 @@
     "wallet": {
       "title": "Credits",
       "creditsFailed": "No pudimos cargar tus créditos",
-      "buyFirst": "Primero compra créditos en un lugar.",
       "creditFailed": "No pudimos cargar tu crédito",
       "hasCredit": "Esta tarjeta tiene crédito, así que se queda en tu Wallet.",
-      "noCards": "Aún no tienes Credits",
       "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
       "sendingClosed": "Gift Credits llega muy pronto",
       "sendingClosedLine": "Pronto podrás enviar a un amigo tus créditos en un lugar, con un enlace.",
@@ -254,11 +246,6 @@
       "amount": "Monto",
       "method": "Método",
       "cash": "Pago en la mesa"
-    },
-    "addCard": {
-      "title": "Los Credits se agregan solos",
-      "line": "La tarjeta de un lugar aparece aquí la primera vez que obtienes créditos ahí.",
-      "giftLine": "Un amigo te envía créditos para un lugar."
     },
     "offersCredit": {
       "landsAt": "{{amount}} llega a las {{time}}",
@@ -383,6 +370,13 @@
       "timeOutBack": "Se acabaron los 10 minutos. Mesita no cobró nada y tus {{amount}} de créditos están de vuelta.",
       "creditsBack": "Tus {{amount}} de créditos están de vuelta.",
       "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero."
+    },
+    "giftPick": {
+      "tip": "Primero compra créditos, luego regálalos.",
+      "ready": "Listos para regalar",
+      "buyFirst": "Primero compra créditos aquí",
+      "none": "Aún no tienes créditos para regalar",
+      "noneLine": "Compra créditos en un lugar y envía algunos a un amigo."
     }
   },
   "settings": {
