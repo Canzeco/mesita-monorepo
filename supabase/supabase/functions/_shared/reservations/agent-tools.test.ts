@@ -1,8 +1,7 @@
 // _shared/reservations/agent-tools.test.ts
 //
-// The inbound line serves a place calling from its saved number (MESITA-7159)
-// and a guest calling from their account's verified number (MESITA-7188), and
-// nobody else: the tool result, not the LLM, routes, and any other
+// The inbound line serves a place calling from its saved number and nobody
+// else (MESITA-7159): the tool result, not the LLM, routes, and any other
 // number reaches no tool that reads or writes a table. Plus the line helpers:
 // lineEndingPattern, lineName, and dialable.
 
@@ -14,7 +13,7 @@ import {
   placeOwnsTicket,
 } from "./agent-tools.ts";
 
-Deno.test("inbound: only a place's saved number or a guest's verified number reaches a table; any other number only books", async () => {
+Deno.test("inbound: only a place's saved number reaches a table; any other number reaches no tool", async () => {
   const { A3 } = await import("./reservationist/a3.ts");
   const wf = A3.workflow((n) => `tool_${n}`);
   const toolOf = (id: string) => (wf.nodes[id].tools as Array<{ tool_id: string }>)[0].tool_id;
@@ -29,14 +28,9 @@ Deno.test("inbound: only a place's saved number or a guest's verified number rea
   const identify = next(take, true);
   assertEquals(toolOf(identify), "tool_inbound_identify_place");
   assertEquals(next(identify, true), "triage_place");
-  // MESITA-7188: a number that is no place's is looked up among the guests.
-  const guest = next(identify, false);
-  assertEquals(toolOf(guest), "tool_line_identify_guest");
-  assertEquals(next(guest, true), "triage_guest");
-  assertEquals(next(guest, false), "unknown");
-  // The unknown step, the only way out of a failed check, ends or asks for a
-  // new table (MESITA-7191: "Let anyone book"); it holds no tool itself.
-  assertEquals(Object.values(wf.edges).filter((e) => e.source === "unknown").map((e) => e.target).sort(), ["end_node", "guest_find_place"]);
+  assertEquals(next(identify, false), "unknown");
+  // The unknown step only ends, and it is the only way out of a failed check.
+  assertEquals(Object.values(wf.edges).filter((e) => e.source === "unknown").map((e) => e.target), ["end_node"]);
   const cfg = wf.nodes.unknown.conversation_config as { agent: { prompt: { tool_ids: string[] } } };
   assertEquals(cfg.agent.prompt.tool_ids, []);
 });

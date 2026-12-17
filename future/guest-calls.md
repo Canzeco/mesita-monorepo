@@ -27,15 +27,14 @@ A notification on the phone, a row in Me › Notifications, and the answer on th
 
 ## What is closed with it
 
-**Booking by phone.** Anyone could call Mesita's number and ask for a table, and the answer came back as a call. With no calls to guests, a caller with no account would never hear the answer. So the line now says that tables are asked for in the app. A guest calling from their own number can still hear and cancel their tables, and restaurants use the line as before ([Mesita Line](mesita-line.md)).
+**Booking by phone.** Anyone could call Mesita's number and ask for a table, and the answer came back as a call. With no calls to guests, a caller with no account would never hear the answer. So the line now says that tables are asked for in the app, and serves restaurants only ([Mesita Line](mesita-line.md), removed).
 
 ## What exists today
 
-- **The switch:** `guestCalls.open` in `supabase/supabase/functions/_shared/reservations/guest-calls.ts`. It is off, and it is read in four places:
+- **The switch:** `guestCalls.open` in `supabase/supabase/functions/_shared/reservations/guest-calls.ts`. It is off, and it is read in three places:
   - a new booking is stored as "tell me in the app", whatever an old build asks for (`reservation-book-input.ts`);
   - a place's cancellation sends the notification and arms no call (`place-lane.ts`);
-  - the engine closes any call owed to a guest as skipped, without dialling (`call-launch.ts`);
-  - the phone line does not look for a place or book a table (`guest-line.ts`).
+  - the engine closes any call owed to a guest as skipped, without dialling (`call-launch.ts`).
 - **The code of the calls:** `call-leg-guest.ts` (the news and the reminder), the guest's side of `call-leg-notice.ts` (the cancellation), `reservation-callback.ts` (tries and quiet hours) and `notBookedCall` in `reservation-dead-end.ts`.
 - **The agent** a2 is still on ElevenLabs, with its words in `reservationist/a2.ts` and its simulated calls.
 

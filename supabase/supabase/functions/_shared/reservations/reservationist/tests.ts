@@ -47,7 +47,6 @@ export function testName(t: FleetTest): string {
 }
 
 const mock = (v: unknown) => JSON.stringify(v);
-const UNKNOWN_GUEST = mock({ ok: false, kind: "unknown", reason: "not a Mesita account's number" });
 
 const REPORTED = mock({ ok: true, recorded: { reference_code: "48213907", verdict: "confirmed", alternatives: [] } });
 
@@ -555,14 +554,6 @@ const TESTS: FleetTest[] = [
  *  and hangs up before the test begins (MESITA-7165). */
 const CALL_TAKEN = mock({ ok: true });
 
-/** A number that is no place's is looked up among the guests next
- *  (MESITA-7188): a test of some other number answers that it is no guest's
- *  either, unless it says otherwise. */
-function withGuestLookup(t: FleetTest): FleetTest {
-  if (!t.failing?.includes("inbound_identify_place") || t.mocks?.line_identify_guest) return t;
-  return { ...t, mocks: { ...t.mocks, line_identify_guest: UNKNOWN_GUEST }, failing: [...t.failing, "line_identify_guest"] };
-}
-
 export const FLEET_TESTS: FleetTest[] = TESTS.map((t) =>
-  t.agent === "a3" ? withGuestLookup({ ...t, mocks: { inbound_call_take: CALL_TAKEN, ...t.mocks } }) : t
+  t.agent === "a3" ? { ...t, mocks: { inbound_call_take: CALL_TAKEN, ...t.mocks } } : t
 );

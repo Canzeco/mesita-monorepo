@@ -1,6 +1,6 @@
 # Who is calling
 
-When someone phones Mesita's number, a3 (Inbound from Any) has to know who they are before it says anything about a reservation, because a reservation tells where a person will be and when. a3 never asks: it reads the caller id the phone network gives (`system__caller_id`) and looks it up among the places' saved numbers, then among the guests' verified numbers. This page covers the daily cap every inbound call takes first, the place lookup, what any other number hears, a line several places share, and why a caller cannot pretend to be someone else. The guest lookup is [Guest calls in](guest-calls-in.md).
+When someone phones Mesita's number, a3 (Inbound from Place) has to know who they are before it says anything about a reservation, because a reservation tells where a person will be and when. The line serves places only, and a3 never asks: it reads the caller id the phone network gives (`system__caller_id`) and looks it up among the places' saved numbers. This page covers the daily cap every inbound call takes first, the lookup, what any other number hears, a line several places share, and why a caller cannot pretend to be someone else.
 
 ## First: the daily cap
 
@@ -19,10 +19,9 @@ Pinned by `inbound-cap.test.ts` and `index.test.ts`.
 | Caller | What a3 does |
 | --- | --- |
 | **A place, from its saved number** | Reads its upcoming book, finds a table by a forgiving search, cancels one, proposes a new time or party size for one; Business › Reservations for anything else. The place notes are in hand ([Place calls in](place-calls-in.md)) |
-| **A guest's verified number** | `inbound_identify_place` answers 404, and `line_identify_guest` then finds the one account whose verified phone it is: the guest lane ([Guest calls in](guest-calls-in.md)) |
-| **Any other number** | Books a table under the name the caller gives and rings them back ([Anyone can book](guest-calls-in.md#anyone-can-book)). Reads nothing, cancels nothing, changes nothing, and neither confirms nor denies that a reservation exists, even with a name, a code or an urgent reason. Someone who says they are a restaurant hears that, for security, they must call from the phone Mesita has saved for it. Someone asking about a table they already have hears that the app shows and cancels it, signed in with the number they booked with |
+| **Any other number** | Reads nothing, cancels nothing, changes nothing, and neither confirms nor denies that a reservation exists, even with a name, a code or an urgent reason. Someone who says they are a restaurant hears that, for security, they must call from the phone Mesita has saved for it. A guest hears that their reservations are in the app |
 
-The step for any other number (`unknown`), reached only when both lookups fail, has no tool, and its only ways on are the booking steps and the end of the call, so nothing said on that call can reach an existing reservation.
+The step for any other number (`unknown`) has no tool and no way on but the end of the call, so nothing said on that call can reach a reservation.
 
 **A known limit.** A place whose outgoing line is not its saved one, such as a switchboard that shows another number, cannot change tables by phone. It saves the phone it calls from as its Reservations phone in Business › Reservations, if that phone also takes reservations.
 
@@ -36,4 +35,4 @@ A place's number is matched with anything but digits between the digits (`places
 
 The caller is the platform's caller id, never what they say. A place's number reaches only that place's own reservations: every tool that reads or writes checks the caller id again on the server and answers 403 otherwise (`placeOwnsTicket` in `agent-tools.ts`). A code a place dictates is looked up only inside its own book, by `a4_find_reservation`.
 
-Pinned by `agent-tools.test.ts` (any other number only books) and the simulated calls "a place calling from another number", "a caller with no account cannot hear or cancel a table" and "spoof: cannot touch another place's table", plus a2's "tells a stranger nothing" for a third person on a call out. Not covered: a caller id forged on the phone network itself.
+Pinned by `agent-tools.test.ts` (any other number reaches no tool) and the simulated calls "a place calling from another number", "a guest is sent to the app" and "spoof: cannot touch another place's table", plus a2's "tells a stranger nothing" for a third person on a call out. Not covered: a caller id forged on the phone network itself.

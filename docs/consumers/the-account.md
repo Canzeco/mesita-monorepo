@@ -50,7 +50,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 ## Other guest columns
 
 - `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)). It is not unique: two accounts may hold the same typed number, so a number nobody proved never blocks its owner from signing up; only Auth's verified phone is unique (MESITA-7211).
-- `line_phone`: set only on an account Mesita Line made for a caller with no account; null for every person's ([Anyone can book](../voice-agent/guest-calls-in.md#anyone-can-book)).
+- `line_phone`: null on every row. Mesita Line made accounts for callers with no account here; the line was removed (MESITA-7292), no code reads or writes the column, and MESITA-7293 drops it.
 - `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
 - `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
 - `reservation_cap_override`: integer 0–1000, null = the number on Admin › System › Limits, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).

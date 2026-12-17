@@ -4,7 +4,7 @@ ElevenLabs runs the agents (voice, speech recognition, the model, the workflows)
 
 ## The number
 
-**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). This is Mesita Line: a1 (Outbound to Place) and a2 (Outbound to Guest) dial from it and a3 (Inbound from Any) answers it, so a place or a guest Mesita called can call back and be recognised by its number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
+**One number for everything: +1 628 296 0710** (`ELEVENLABS_FROM_NUMBER`, the code default in `_shared/integrations/elevenlabs/elevenlabs.ts`). a1 (Outbound to Place) and a2 (Outbound to Guest) dial from it and a3 (Inbound from Place) answers it, so a place Mesita called can call back and be recognised by its number ([Who is calling](who-is-calling.md)). An imported number binds to exactly one inbound agent, which is why there is one inbound agent.
 
 A second line, +1 628 296 8794 (`ELEVENLABS_CONSUMER_FROM_NUMBER`, `legacyGuestLine`), is inbound only: nothing dials from it, and it stays bound to a3 so whoever saved it is answered. A Mexican number is Pato's to buy.
 
@@ -26,10 +26,9 @@ Each tool an agent calls is an HTTPS webhook to one Edge Function (`tools.ts`):
 | `a2_confirm_reservation` · `a2_cancel_reservation` | a2 | `agent-confirmer-reservation-confirm` · `agent-confirmer-reservation-cancel` |
 | `inbound_call_take` · `inbound_identify_place` | a3 | `agent-caller-identify` |
 | `a4_find_reservation` · `a4_cancel_reservation` · `a4_change_reservation` | a3 | `agent-place-reservation-find` · `agent-place-reservation-cancel` · `agent-place-reservation-change` |
-| `line_identify_guest` · `line_find_place` · `line_book_table` · `line_guest_cancel` | a3 | `agent-caller-identify` (`expect: "guest"`) · `agent-guest-place-find` · `agent-guest-reservation-create` · `agent-guest-reservation-cancel` |
 
 - **The lock.** Every tool sends the anon key (to pass Supabase's gateway) and `x-agent-secret`, checked against Vault (`agents_tool_secret`) by `_shared/core/agent-secrets.ts`. A refused call answers 401 with `door`, the tool door version (`AGENT_TOOL_DOOR_VERSION`) the deploy script waits for.
-- **Bound, never typed.** The caller's number (`system__caller_id`), the conversation id (`system__conversation_id`, which makes a phone booking's request id), the reference code and the run token are filled in by the platform from dynamic variables; the model never types them. On calls out, the run token lets the Edge Functions ignore a write from a call whose run was replaced mid-call (a reschedule or cancel in the app).
+- **Bound, never typed.** The caller's number (`system__caller_id`), the reference code and the run token are filled in by the platform from dynamic variables; the model never types them. On calls out, the run token lets the Edge Functions ignore a write from a call whose run was replaced mid-call (a reschedule or cancel in the app).
 - **Timing.** Each tool waits at most 15 seconds and can be interrupted by the person on the line.
 
 ## Secrets and ids

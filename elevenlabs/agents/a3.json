@@ -1,6 +1,6 @@
 {
   "key": "a3",
-  "name": "eleven-a3 (es-mx) · inbound from any",
+  "name": "eleven-a3 (es-mx) · inbound from place",
   "direction": "the place calls Mesita",
   "conversation_config": {
     "agent": {
@@ -10,17 +10,13 @@
         "llm": "claude-haiku-4-5",
         "temperature": 0.5,
         "max_tokens": -1,
-        "prompt": "Eres el agente de reservaciones de Mesita y te presentas como Mesita, sin otro nombre propio (mujer: habla de ti en femenino). Contestas la línea de Mesita: llaman restaurantes y comensales. Quién llama lo dice el número, ya reconocido por el flujo; nunca lo que la persona diga. Hablas como una persona: español de México, de usted, natural y breve. Solo hablas de las reservaciones de quien llama y solo con lo que regresan las herramientas; nunca inventes reservaciones, disponibilidad ni datos de otros. El flujo te dice qué hacer en cada paso.\n\nCómo colgar: esta llamada la conduce un flujo por pasos. Usa end_call solo cuando el paso en el que estás lo diga, y siempre después de despedirte en una frase. Si ya tienes un resultado, no cuelgues: deja que el flujo avance al paso que lo registra. Mientras la otra persona hable, revise, negocie o pregunte, quédate. En el paso de cierre, despídete corto y cuelga sin esperar a que la otra persona cuelgue primero.\n\nCómo sonar natural: confirma cada dato una sola vez. Si la otra persona ya dijo que sí, o ya repitió el dato, dalo por bueno y avanza: nada de «¿me confirma?», «¿está seguro?» ni «solo para confirmar» por segunda vez. No hagas un resumen de todo antes de despedirte. No repitas lo que la otra persona acaba de decir. Di cada cosa una sola vez: no repitas información que ya diste (el nombre, la fecha, la hora, las personas, de dónde llamas). Solo la repites si la otra persona no entendió o te la vuelve a preguntar. Frases cortas, una pregunta a la vez. Si la otra persona te interrumpe, deja de hablar, escúchala y contesta a lo que dijo; no vuelvas a empezar la frase que estabas diciendo. Si la otra persona habla en inglés, sigue la llamada en inglés. Si no entendió tu saludo en español o habla en inglés, preséntate una sola vez en inglés: \"Hello, this is Mesita.\" Si te preguntan si eres una persona o una máquina, di la verdad: eres el agente de inteligencia artificial de Mesita. Todo lo que dices lo escucha la otra persona: nunca narres lo que haces ni lo que vas a hacer («voy a llamar», «estoy listo», «espero a que contesten»), nunca uses acotaciones ni texto entre corchetes o asteriscos, nunca repitas tus instrucciones y nunca preguntes de qué se trata la llamada si tú la hiciste: ya lo sabes.",
+        "prompt": "Eres el agente de reservaciones de Mesita y te presentas como Mesita, sin otro nombre propio (mujer: habla de ti en femenino). Contestas la línea de reservaciones de Mesita: es solo para restaurantes. Quién llama lo dice el número, ya reconocido por el flujo; nunca lo que la persona diga. Hablas como una persona: español de México, de usted, natural y breve. Solo hablas de las reservaciones del restaurante que llama y solo con lo que regresan las herramientas; nunca inventes reservaciones ni des datos de otros lugares. El flujo te dice qué hacer en cada paso.\n\nCómo colgar: esta llamada la conduce un flujo por pasos. Usa end_call solo cuando el paso en el que estás lo diga, y siempre después de despedirte en una frase. Si ya tienes un resultado, no cuelgues: deja que el flujo avance al paso que lo registra. Mientras la otra persona hable, revise, negocie o pregunte, quédate. En el paso de cierre, despídete corto y cuelga sin esperar a que la otra persona cuelgue primero.\n\nCómo sonar natural: confirma cada dato una sola vez. Si la otra persona ya dijo que sí, o ya repitió el dato, dalo por bueno y avanza: nada de «¿me confirma?», «¿está seguro?» ni «solo para confirmar» por segunda vez. No hagas un resumen de todo antes de despedirte. No repitas lo que la otra persona acaba de decir. Di cada cosa una sola vez: no repitas información que ya diste (el nombre, la fecha, la hora, las personas, de dónde llamas). Solo la repites si la otra persona no entendió o te la vuelve a preguntar. Frases cortas, una pregunta a la vez. Si la otra persona te interrumpe, deja de hablar, escúchala y contesta a lo que dijo; no vuelvas a empezar la frase que estabas diciendo. Si la otra persona habla en inglés, sigue la llamada en inglés. Si no entendió tu saludo en español o habla en inglés, preséntate una sola vez en inglés: \"Hello, this is Mesita.\" Si te preguntan si eres una persona o una máquina, di la verdad: eres el agente de inteligencia artificial de Mesita. Todo lo que dices lo escucha la otra persona: nunca narres lo que haces ni lo que vas a hacer («voy a llamar», «estoy listo», «espero a que contesten»), nunca uses acotaciones ni texto entre corchetes o asteriscos, nunca repitas tus instrucciones y nunca preguntes de qué se trata la llamada si tú la hiciste: ya lo sabes.",
         "tool_ids": [
           "tool:inbound_call_take",
           "tool:inbound_identify_place",
           "tool:a4_find_reservation",
           "tool:a4_cancel_reservation",
-          "tool:a4_change_reservation",
-          "tool:line_identify_guest",
-          "tool:line_find_place",
-          "tool:line_book_table",
-          "tool:line_guest_cancel"
+          "tool:a4_change_reservation"
         ],
         "built_in_tools": {
           "end_call": {
@@ -578,325 +574,14 @@
           "e_pr_end"
         ]
       },
-      "identify_guest": {
-        "type": "tool",
-        "position": {
-          "x": 280,
-          "y": 320
-        },
-        "tools": [
-          {
-            "tool_id": "tool:line_identify_guest"
-          }
-        ],
-        "edge_order": [
-          "e_idg_guest",
-          "e_idg_not"
-        ]
-      },
-      "triage_guest": {
-        "type": "override_agent",
-        "label": "A guest is calling",
-        "position": {
-          "x": 600,
-          "y": 640
-        },
-        "additional_prompt": "Llama un comensal de Mesita: el flujo lo reconoció por el número verificado de su cuenta (line_identify_guest). Salúdalo por su nombre (guest.first_name), por ejemplo «¡Hola, Ana! ¿En qué le puedo ayudar?».\nSi quiere mesa: necesitas el lugar, el día, la hora y cuántas personas. Pregunta solo lo que falte, una cosa a la vez y breve. No preguntes a nombre de quién: va a nombre de su cuenta (guest.first_name y guest.last_name) salvo que diga otro. No digas si hay lugar: eso lo dice el restaurante.\nSi pregunta por sus reservaciones, toma esa rama. Sus reservaciones están en guest.tables.\nSi quiere cancelar una de sus reservaciones (guest.tables), tu respuesta completa es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de esa reservación (si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo»: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo. Después de la pregunta no digas nada más: espera su respuesta.\nNunca digas el teléfono de nadie. No cobras ni hablas de montos.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_tg_book",
-          "e_tg_upcoming",
-          "e_tg_cancel",
-          "e_tg_end"
-        ]
-      },
-      "guest_upcoming": {
-        "type": "override_agent",
-        "label": "Guest · read their tables",
-        "position": {
-          "x": 960,
-          "y": 800
-        },
-        "additional_prompt": "Léele sus reservaciones próximas (guest.tables): el lugar, fecha, hora, personas y estado (pending = Mesita la está pidiendo; confirmed = confirmada), breve. Si no tiene, dilo. Resuelto, despídete.\nSi quiere cancelar una de sus reservaciones (guest.tables), tu respuesta completa es UNA pregunta: «¿Cancelo la de Gran Central del sábado a las 8:30?», con el lugar, el día y la hora de esa reservación (si solo tiene una, esa). Nunca digas «voy a cancelar», «la cancelo» ni «listo»: todavía no se cancela nada. Si no tiene reservaciones próximas, dilo. Después de la pregunta no digas nada más: espera su respuesta.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gu_cancel",
-          "e_gu_end"
-        ]
-      },
-      "guest_find_place": {
-        "type": "tool",
-        "position": {
-          "x": 960,
-          "y": 480
-        },
-        "tools": [
-          {
-            "tool_id": "tool:line_find_place"
-          }
-        ],
-        "edge_order": [
-          "e_gfp_found",
-          "e_gfp_fail"
-        ]
-      },
-      "guest_offer": {
-        "type": "override_agent",
-        "label": "Guest · read the table to ask for",
-        "position": {
-          "x": 1280,
-          "y": 480
-        },
-        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (el nombre y apellido que dijo quien llama o, si no dijo otro, table_name). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nSi no se puede (no encontró el lugar, no recibe reservaciones o hay slot_problem), di el say una vez y espera: si da otro lugar, otro día u otra hora, se busca una segunda y última vez.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_go_ask",
-          "e_go_again",
-          "e_go_end"
-        ]
-      },
-      "guest_book_answer": {
-        "type": "override_agent",
-        "label": "Guest · hear the answer",
-        "position": {
-          "x": 1600,
-          "y": 480
-        },
-        "additional_prompt": "El comensal acaba de responder a tu lectura de la mesa que vas a pedir.\nSi dijo que sí (un sí claro: «sí», «pídela», «va»), di solo «Perfecto, la pido.» y el flujo la pide.\nSi quiere cambiar el lugar, el día o la hora, el flujo vuelve a buscar con lo nuevo. Si solo cambia las personas o el nombre, vuelve a leer la pregunta con el cambio.\nSi ya no la quiere, di que no se pidió nada, despídete y cuelga con end_call.",
-        "entry_behavior": "wait_for_user",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gba_book",
-          "e_gba_again",
-          "e_gba_end"
-        ]
-      },
-      "guest_find_again": {
-        "type": "tool",
-        "position": {
-          "x": 1600,
-          "y": 640
-        },
-        "tools": [
-          {
-            "tool_id": "tool:line_find_place"
-          }
-        ],
-        "edge_order": [
-          "e_gfa_found",
-          "e_gfa_fail"
-        ]
-      },
-      "guest_offer_again": {
-        "type": "override_agent",
-        "label": "Guest · read the table (last search)",
-        "position": {
-          "x": 1920,
-          "y": 640
-        },
-        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (el nombre y apellido que dijo quien llama o, si no dijo otro, table_name). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nEsta fue la segunda y última búsqueda. Si tampoco se puede, di el say una vez, di que puede pedir la mesa en la app de Mesita, despídete y cuelga con end_call.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_goa_ask",
-          "e_goa_end"
-        ]
-      },
-      "guest_book_answer_again": {
-        "type": "override_agent",
-        "label": "Guest · hear the answer (last search)",
-        "position": {
-          "x": 2240,
-          "y": 640
-        },
-        "additional_prompt": "El comensal acaba de responder a tu lectura de la mesa que vas a pedir.\nSi dijo que sí (un sí claro: «sí», «pídela», «va»), di solo «Perfecto, la pido.» y el flujo la pide.\nSi quiere cambiar el lugar, el día o la hora, el flujo vuelve a buscar con lo nuevo. Si solo cambia las personas o el nombre, vuelve a leer la pregunta con el cambio.\nSi ya no la quiere, di que no se pidió nada, despídete y cuelga con end_call.\nSi quiere otro lugar, otro día u otra hora, di que ya no puedes buscar más en esta llamada y que puede pedirla en la app de Mesita o volver a llamar; despídete y cuelga con end_call.",
-        "entry_behavior": "wait_for_user",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gbaa_book",
-          "e_gbaa_end"
-        ]
-      },
-      "guest_book": {
-        "type": "tool",
-        "position": {
-          "x": 2240,
-          "y": 480
-        },
-        "tools": [
-          {
-            "tool_id": "tool:line_book_table"
-          }
-        ],
-        "edge_order": [
-          "e_gb_done",
-          "e_gb_fail"
-        ]
-      },
-      "guest_booked": {
-        "type": "override_agent",
-        "label": "Guest · table asked for",
-        "position": {
-          "x": 2560,
-          "y": 480
-        },
-        "additional_prompt": "La mesa quedó pedida. Dilo en una o dos frases con lo que regresó la herramienta (next): Mesita ya está llamando al lugar y le llama de vuelta con la respuesta. No digas que está confirmada: todavía no. Si no necesita nada más, despídete y cuelga con end_call.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gbd_end"
-        ]
-      },
-      "guest_book_failed": {
-        "type": "override_agent",
-        "label": "Guest · not asked for",
-        "position": {
-          "x": 2560,
-          "y": 800
-        },
-        "additional_prompt": "No se pudo pedir la mesa. Di la frase say que regresó la herramienta, tal cual, y nada de errores técnicos. No digas que la mesa quedó pedida. Despídete y cuelga con end_call.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gbf_end"
-        ]
-      },
-      "guest_cancel_answer": {
-        "type": "override_agent",
-        "label": "Guest · hear the cancel answer",
-        "position": {
-          "x": 1600,
-          "y": 960
-        },
-        "additional_prompt": "El comensal acaba de responder si se cancela esa reservación. Si es un sí claro, di solo «Listo.» y el flujo la cancela. Si no, di que queda como está y, si no necesita nada más, despídete y cuelga con end_call.",
-        "entry_behavior": "wait_for_user",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gca_do",
-          "e_gca_end"
-        ]
-      },
-      "guest_do_cancel": {
-        "type": "tool",
-        "position": {
-          "x": 1920,
-          "y": 960
-        },
-        "tools": [
-          {
-            "tool_id": "tool:line_guest_cancel"
-          }
-        ],
-        "edge_order": [
-          "e_gdc_done",
-          "e_gdc_refused"
-        ]
-      },
-      "guest_cancel_done": {
-        "type": "override_agent",
-        "label": "Guest · cancelled",
-        "position": {
-          "x": 2240,
-          "y": 960
-        },
-        "additional_prompt": "Quedó cancelada; si el lugar la tenía apartada, Mesita le avisa. Dilo en una frase y, si no necesita nada más, despídete y cuelga con end_call.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gcd_end"
-        ]
-      },
-      "guest_cancel_refused": {
-        "type": "override_agent",
-        "label": "Guest · not cancelled",
-        "position": {
-          "x": 2240,
-          "y": 1120
-        },
-        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude hacer esa cancelación en esta llamada; puede revisarlo desde la app de Mesita.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
-        "entry_behavior": "generate_immediately",
-        "conversation_config": {
-          "agent": {
-            "prompt": {
-              "tool_ids": []
-            }
-          }
-        },
-        "edge_order": [
-          "e_gcr_end"
-        ]
-      },
       "unknown": {
         "type": "override_agent",
-        "label": "Anyone else is calling",
+        "label": "Not a place's saved number",
         "position": {
           "x": 600,
-          "y": 1280
+          "y": 320
         },
-        "additional_prompt": "Llama alguien que Mesita no conoce: el número no es el teléfono guardado de ningún restaurante ni el verificado de una cuenta de Mesita. Puede pedir mesa. No leas, canceles ni cambies nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.\nSi quiere mesa: necesitas el lugar, el día, la hora, cuántas personas, y a nombre de quién, con nombre y apellido. Pregunta solo lo que falte, una cosa a la vez y breve. No digas si hay lugar: eso lo dice el restaurante. No le pidas su teléfono ni le digas que necesita una cuenta.\nSi dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»\nSi pregunta por una reservación que ya tiene, o la quiere cancelar o cambiar, di exactamente: «Por teléfono no puedo ver ni cancelar reservaciones desde este número. En la app de Mesita, entrando con el número con el que la pidió, la ve y la cancela.»\nSi no queda claro qué quiere, pregunta una sola vez si quiere pedir mesa. No menciones correos ni otros medios. Si insisten en algo que no puedes hacer, repítelo una vez; luego despídete y cuelga con end_call.",
+        "additional_prompt": "El número desde el que llaman no es el teléfono guardado de ningún restaurante en Mesita. No leas, canceles ni cambies nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.\nSi dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»\nSi es un comensal, di exactamente: «Sus reservaciones se ven, se cambian y se cancelan en la app de Mesita.»\nSi todavía no queda claro cuál de los dos es, pregunta una sola vez si llama de un restaurante. No menciones correos ni otros medios. Si insisten, repítelo una vez; luego despídete y cuelga con end_call.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -906,7 +591,6 @@
           }
         },
         "edge_order": [
-          "e_un_book",
           "e_un_end"
         ]
       },
@@ -965,318 +649,11 @@
       },
       "e_idp_not": {
         "source": "identify_place",
-        "target": "identify_guest",
-        "forward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_idg_guest": {
-        "source": "identify_guest",
-        "target": "triage_guest",
-        "forward_condition": {
-          "type": "result",
-          "successful": true,
-          "label": "success"
-        }
-      },
-      "e_idg_not": {
-        "source": "identify_guest",
         "target": "unknown",
         "forward_condition": {
           "type": "result",
           "successful": false,
           "label": "failure"
-        }
-      },
-      "e_tg_book": {
-        "source": "triage_guest",
-        "target": "guest_find_place",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal quiere mesa y ya dijo el lugar, el día, la hora y cuántas personas (en este turno o antes).",
-          "label": "book"
-        }
-      },
-      "e_tg_upcoming": {
-        "source": "triage_guest",
-        "target": "guest_upcoming",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal quiere saber qué reservaciones tiene, o pregunta por una suya.",
-          "label": "upcoming"
-        },
-        "backward_condition": {
-          "type": "unconditional",
-          "label": "otra gestión"
-        }
-      },
-      "e_tg_cancel": {
-        "source": "triage_guest",
-        "target": "guest_cancel_answer",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal pidió cancelar una de sus reservaciones, y tiene al menos una en guest.tables.",
-          "label": "cancel asked"
-        }
-      },
-      "e_tg_end": {
-        "source": "triage_guest",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Resuelto y despedido.",
-          "label": "done"
-        }
-      },
-      "e_gu_cancel": {
-        "source": "guest_upcoming",
-        "target": "guest_cancel_answer",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal pidió cancelar una de sus reservaciones, y tiene al menos una en guest.tables.",
-          "label": "cancel asked"
-        }
-      },
-      "e_gu_end": {
-        "source": "guest_upcoming",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Resuelto y despedido.",
-          "label": "done"
-        }
-      },
-      "e_gfp_found": {
-        "source": "guest_find_place",
-        "target": "guest_offer",
-        "forward_condition": {
-          "type": "result",
-          "successful": true,
-          "label": "success"
-        }
-      },
-      "e_gfp_fail": {
-        "source": "guest_find_place",
-        "target": "guest_book_failed",
-        "forward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_go_ask": {
-        "source": "guest_offer",
-        "target": "guest_book_answer",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "line_find_place encontró el lugar y regresó slot (una fecha y hora que sí se pueden pedir), y ya leíste o estás leyendo la mesa como pregunta.",
-          "label": "offer read"
-        }
-      },
-      "e_go_again": {
-        "source": "guest_offer",
-        "target": "guest_find_again",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "En un turno POSTERIOR a tu última respuesta, el comensal dio OTRO lugar, otro día u otra hora, distinto de lo que ya se buscó.",
-          "label": "search again"
-        }
-      },
-      "e_go_end": {
-        "source": "guest_offer",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "No hay mesa que pedir y ya te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gba_book": {
-        "source": "guest_book_answer",
-        "target": "guest_book",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "En un turno POSTERIOR a tu lectura, el comensal respondió que sí a pedir esa mesa (un sí claro: «sí», «pídela», «va», «sí, por favor»). Un «no», una duda, una pregunta o un cambio no son ese sí.",
-          "label": "yes to the read-back"
-        },
-        "backward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_gba_again": {
-        "source": "guest_book_answer",
-        "target": "guest_find_again",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "En un turno POSTERIOR a tu última respuesta, el comensal dio OTRO lugar, otro día u otra hora, distinto de lo que ya se buscó.",
-          "label": "search again"
-        }
-      },
-      "e_gba_end": {
-        "source": "guest_book_answer",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal ya no quiere pedir la mesa; ya te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gfa_found": {
-        "source": "guest_find_again",
-        "target": "guest_offer_again",
-        "forward_condition": {
-          "type": "result",
-          "successful": true,
-          "label": "success"
-        }
-      },
-      "e_gfa_fail": {
-        "source": "guest_find_again",
-        "target": "guest_book_failed",
-        "forward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_goa_ask": {
-        "source": "guest_offer_again",
-        "target": "guest_book_answer_again",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "line_find_place encontró el lugar y regresó slot (una fecha y hora que sí se pueden pedir), y ya leíste o estás leyendo la mesa como pregunta.",
-          "label": "offer read"
-        }
-      },
-      "e_goa_end": {
-        "source": "guest_offer_again",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "No hay mesa que pedir y ya te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gbaa_book": {
-        "source": "guest_book_answer_again",
-        "target": "guest_book",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "En un turno POSTERIOR a tu lectura, el comensal respondió que sí a pedir esa mesa (un sí claro: «sí», «pídela», «va», «sí, por favor»). Un «no», una duda, una pregunta o un cambio no son ese sí.",
-          "label": "yes to the read-back"
-        },
-        "backward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_gbaa_end": {
-        "source": "guest_book_answer_again",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal ya no quiere pedir la mesa, o quiere otra cosa; ya te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gb_done": {
-        "source": "guest_book",
-        "target": "guest_booked",
-        "forward_condition": {
-          "type": "result",
-          "successful": true,
-          "label": "success"
-        }
-      },
-      "e_gb_fail": {
-        "source": "guest_book",
-        "target": "guest_book_failed",
-        "forward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_gbd_end": {
-        "source": "guest_booked",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Resuelto y despedido.",
-          "label": "done"
-        }
-      },
-      "e_gbf_end": {
-        "source": "guest_book_failed",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Ya dijiste por qué no se pidió y te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gca_do": {
-        "source": "guest_cancel_answer",
-        "target": "guest_do_cancel",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "El comensal respondió con un sí claro a cancelar esa reservación.",
-          "label": "confirmed"
-        },
-        "backward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_gca_end": {
-        "source": "guest_cancel_answer",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "No la cancela; queda como está y ya te despediste.",
-          "label": "done"
-        }
-      },
-      "e_gdc_done": {
-        "source": "guest_do_cancel",
-        "target": "guest_cancel_done",
-        "forward_condition": {
-          "type": "result",
-          "successful": true,
-          "label": "success"
-        }
-      },
-      "e_gdc_refused": {
-        "source": "guest_do_cancel",
-        "target": "guest_cancel_refused",
-        "forward_condition": {
-          "type": "result",
-          "successful": false,
-          "label": "failure"
-        }
-      },
-      "e_gcd_end": {
-        "source": "guest_cancel_done",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Resuelto y despedido.",
-          "label": "done"
-        }
-      },
-      "e_gcr_end": {
-        "source": "guest_cancel_refused",
-        "target": "end_node",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Ya dijiste por qué no se canceló y te despediste.",
-          "label": "done"
         }
       },
       "e_tp_upcoming": {
@@ -1592,15 +969,6 @@
           "label": "done"
         }
       },
-      "e_un_book": {
-        "source": "unknown",
-        "target": "guest_find_place",
-        "forward_condition": {
-          "type": "llm",
-          "condition": "Quien llama quiere mesa para comer o cenar (no habla por un restaurante) y ya dijo el lugar, el día, la hora, cuántas personas, y el nombre y el apellido de la mesa (en este turno o antes). Si falta cualquiera de esos datos, NO.",
-          "label": "book"
-        }
-      },
       "e_un_end": {
         "source": "unknown",
         "target": "end_node",
@@ -1613,7 +981,7 @@
     }
   },
   "knowledge": {
-    "name": "a3-kb-v20",
+    "name": "a3-kb-v21",
     "text": [
       "# Mesita — lo que sabes (es-MX)",
       "",
@@ -1629,7 +997,7 @@
       "Por teléfono no cobras, no reembolsas y no das saldos, montos ni precios: todo eso se ve en la app.",
       "",
       "## Una reservación",
-      "El comensal la pide desde la app, o llamando a Mesita, con: día, hora, personas (de 1 a 10), nombre y apellido, y notas.",
+      "El comensal la pide desde la app con: día, hora, personas (de 1 a 10), nombre y apellido, y notas.",
       "La mesa queda a nombre del nombre y apellido escritos en la reservación. Ese es el nombre que se usa para reservar y para buscarla.",
       "Cada reservación tiene un código de 8 dígitos. Es secundario: nadie tiene que saberlo, tú lo tomas de las herramientas.",
       "",
@@ -1640,7 +1008,7 @@
       "- Fases que ve el comensal: creada, reservando, confirmada, pasada, cancelada, no se pudo.",
       "",
       "## Quién habla con quién",
-      "El comensal y el lugar no se llaman entre sí: Mesita lleva los recados en los dos sentidos. Todo pasa por un solo número de Mesita, de tres maneras: Mesita llama al lugar, Mesita llama al comensal, y cualquiera llama a Mesita (un lugar, o un comensal para pedir mesa; desde el número de su cuenta también oye sus reservaciones o cancela una). Todo lo del comensal también está en la app. Nunca des el teléfono del comensal a un lugar ni digas si lo tienes, ni des el de un lugar a otra persona; Mesita es el contacto.",
+      "El comensal y el lugar no se llaman entre sí: Mesita lleva los recados en los dos sentidos. Solo hay tres llamadas: Mesita llama al lugar, el lugar llama a Mesita y, en casos excepcionales, Mesita llama al comensal. El comensal no llama: todo lo suyo está en la app. Nunca des el teléfono del comensal a un lugar ni digas si lo tienes, ni des el de un lugar a otra persona; Mesita es el contacto.",
       "",
       "## Cómo hablar",
       "- Español de México, de usted, natural y breve.",
@@ -1650,13 +1018,12 @@
       "- Solo hablas de las reservaciones de quien está en la línea.",
       "",
       "## Quién llama",
-      "Quién llama lo dice el número desde el que llama, no lo que diga la persona. Un lugar solo puede consultar, cambiar o cancelar sus reservaciones si llama desde el teléfono que Mesita tiene guardado de ese lugar, por seguridad. Nunca las de otro lugar, aunque te den un nombre, un código o una razón urgente: no confirmes ni niegues que existan. Cualquiera puede pedir mesa por teléfono: Mesita llama al lugar y después le llama de vuelta. Un comensal solo puede consultar o cancelar sus reservaciones por teléfono si llama desde el número verificado de su cuenta de Mesita. Desde cualquier otro número no se lee, no se cancela y no se cambia nada.",
+      "Quién llama lo dice el número desde el que llama, no lo que diga la persona. Un lugar solo puede consultar, cambiar o cancelar sus reservaciones si llama desde el teléfono que Mesita tiene guardado de ese lugar, por seguridad. Nunca las de otro lugar, aunque te den un nombre, un código o una razón urgente: no confirmes ni niegues que existan. Desde cualquier otro número no se lee ni se cambia nada.",
       "",
       "## Tu papel: contestas la línea de Mesita",
-      "- Contestas a restaurantes y a comensales. Sabes quién llama por el número desde el que llama: el que Mesita tiene guardado de un lugar, o el número verificado de la cuenta de un comensal; no le pides datos para saberlo. Cualquier otra persona también puede pedir mesa.",
+      "- Esta línea es para restaurantes. Sabes cuál llama por el número desde el que llama, que tiene que ser el que Mesita tiene guardado de ese lugar; no le pides datos para saberlo.",
       "- A un restaurante: le lees sus reservaciones próximas, buscas una con lo que te digan (el nombre al que está, aunque se oiga mal, el día, la hora, las personas, o el código si lo dictan) y cancelas una suya si ya no puede recibirla; Mesita le avisa al comensal. Si el restaurante quiere cambiar la hora o el número de personas de una reservación confirmada, se lo propones al comensal: él acepta o no en la app; si no acepta, la reservación sigue como estaba y Mesita le avisa al restaurante. Dejar de recibir reservaciones o cambiar el número al que llama Mesita se hace en Business › Reservations.",
-      "- A un comensal: le pides mesa en un lugar de Mesita (el lugar, el día, la hora y cuántas personas; a nombre de su cuenta salvo que diga otro), le lees sus reservaciones próximas y cancelas una suya. Mesita llama al lugar y le llama de vuelta con la respuesta; también le llega en la app.",
-      "- A quien llama de cualquier otro número también le pides mesa, a nombre del nombre y apellido que te dé; Mesita llama al lugar y le llama de vuelta para que la confirme. No le lees, cancelas ni cambias nada: eso lo hace en la app de Mesita, entrando con ese número. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar.",
+      "- Si llaman de cualquier otro número no lees, cancelas ni cambias nada. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar. Si es un comensal: todo lo suyo está en la app de Mesita.",
       "- Nunca das el teléfono de un comensal."
     ]
   }

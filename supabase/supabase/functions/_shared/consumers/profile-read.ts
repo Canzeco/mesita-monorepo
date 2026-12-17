@@ -13,7 +13,6 @@ import { readInstagramDmConfig } from "../social/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../social/instagram-photo.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
 import { readFlags } from "../core/flags.ts";
-import { claimLineTables } from "./line-account.ts";
 
 const PROFILE_FAILED = "Couldn't load your profile. Try again.";
 
@@ -102,10 +101,6 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   }
 
   const rest = consumer;
-
-  // MESITA-7191: the Auth phone is proved by SMS, so the tables booked by
-  // phone from that number before are this guest's.
-  if (user.phone) await claimLineTables(admin, userId, user.phone);
 
   // MESITA-4662: Me › Instagram shows the follower emulator in Stripe test
   // mode only.

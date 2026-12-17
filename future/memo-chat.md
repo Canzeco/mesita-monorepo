@@ -77,7 +77,7 @@ When a city has enough places that choosing is the hard part. **Suggestion:** op
 
 - Does it open in both places at once, or on the website first?
 - Is it free for every guest, or does [Mesita One](mesita-one.md) raise its daily limit?
-- Should Memo and [Mesita Line](mesita-line.md) become one agent, the same by text and by voice? Today they are two, and Memo is not on the phone line.
+- If [Mesita Line](mesita-line.md) comes back, should it and Memo be one agent, the same by text and by voice?
 - Should a conversation be saved? It helps the guest, and it is more personal data to protect.
 
 ## Where the detail lives

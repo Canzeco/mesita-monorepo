@@ -592,9 +592,6 @@
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
       }
     },
-    "line": {
-      "ask": "Call to book a table"
-    },
     "addPlace": {
       "notYet": "Not added to Mesita yet?",
       "cta": "Add a place"

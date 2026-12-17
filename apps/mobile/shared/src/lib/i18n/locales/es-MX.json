@@ -594,9 +594,6 @@
         "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
       }
     },
-    "line": {
-      "ask": "Llama y reserva"
-    },
     "addPlace": {
       "notYet": "¿Aún no está agregado a Mesita?",
       "cta": "Agregar un lugar"
