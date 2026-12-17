@@ -108,6 +108,7 @@ const DROPPED_TABLES = [
   // The business plan (pledges, paid periods) and Mesita's fee invoice left
   // whole with MESITA-5423: Mesita never bills a place.
   "place_backings",
+  "place_charge_tries", // MESITA-7285: the charge throttle, unwritten since place charges left
   // The discount product (MESITA-3202) left whole with MESITA-3299.
   "place_charges",
   "place_code_tries",
