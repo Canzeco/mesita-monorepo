@@ -13,9 +13,11 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 
 The new onboarding is three steps (Pato, 2026-12-17, MESITA-7243). Today Stripe comes first and the signature is Mesita's own.
 
-1. **Sign the contract.** One person proves who they are and signs through Docusign.
+1. **Sign the contract.** The country comes first, because it picks the contract: [Mexico](../credits/draft-contract-mexico.md), [United States](../credits/draft-contract-united-states.md) or [Canada](../credits/draft-contract-canada.md). Then one person proves who they are and signs through Docusign.
 2. **Connect Stripe.** They connect the account that receives the money.
 3. **Turn on Commerce.** The place starts to sell.
+
+The country is where the restaurant is. The app fills it in from the address and the person confirms it, so nobody signs under another country's law; the same country then opens Stripe (filling it in is a proposal). The three contracts have the same business rules, so selling, credit, fees and ending an account work the same everywhere.
 
 The US$10,000 limit comes with the signature, the same for every place. It has no step or screen of its own. There is one level: nobody sells on a lighter contract with a smaller limit first.
 
@@ -52,7 +54,7 @@ The Credit Account row reads **New owner** and offers Sign. The dialog says how 
 
 ## The guarantor
 
-A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Both rows today say false, so the owner's signature is enough. The next text is a [draft](../credits/draft-contract-english.md) waiting for the lawyer: there, one verified person signs and owes the debt.
+A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Both rows today say false, so the owner's signature is enough. The next text is a [draft per country](../credits/README.md) waiting for the lawyer: there, one verified person signs and owes the debt.
 
 ## A new version
 

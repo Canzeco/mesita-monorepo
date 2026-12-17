@@ -1,8 +1,8 @@
-# Draft contract: English
+# Draft contract: United States
 
-**DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is for the lawyer to review (MESITA-3274, MESITA-7241). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. The same text in Spanish is [Draft contract: Spanish](draft-contract-spanish.md); what the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is the contract for restaurants in the United States, for the lawyer to review (MESITA-3274, MESITA-7251). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. The other two contracts are [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
 
-## Mesita Commerce Account Agreement
+## Mesita Commerce Account Agreement: United States
 
 ### Details of this agreement
 
@@ -13,8 +13,8 @@
 | Email and phone for notices | {email} · {phone} |
 | Restaurant | {name and address on Mesita} · {its Mesita identifier} |
 | Commerce account | Number {1, 2, 3…} of this Restaurant |
-| Limit | US$10,000, equal to {amount in local currency} at the exchange rate of {date} ({source}) |
-| Country of the Restaurant | {Mexico · United States · Canada} |
+| Limit | US$10,000 |
+| Country of the Restaurant | United States |
 | Mesita | Canzeco Inc, a Delaware corporation, United States, with its address at `[____]` |
 
 ### 1. What this agreement is
@@ -34,7 +34,7 @@
 
 ### 3. The Debt is yours
 
-3.1. **You owe the Debt personally, directly and in full.** It is your own primary obligation, not only a guarantee. You answer for it with your own assets. While the account is open, you owe it to the guests and pay it by honouring the Credit. When the account ends, you owe it to Mesita (clause 9).
+3.1. **You owe the Debt personally, directly and in full.** It is your own primary obligation, not only a guarantee. You answer for it with your own assets. While the account is open, you owe it to the guests and pay it by honoring the Credit. When the account ends, you owe it to Mesita (clause 9).
 
 3.2. If someone else also owes the Debt, such as the company that runs the Restaurant, you are **jointly and severally liable** with them. Mesita may claim the whole amount from you without claiming from anyone else first. You waive any right to require that Mesita first pursue another person or divide the claim, as far as the law allows.
 
@@ -44,7 +44,7 @@
 
 ### 4. The limit
 
-4.1. The Debt may reach the Limit. The Bonus counts. The amount in local currency is fixed when you sign.
+4.1. The Debt may reach the Limit. The Bonus counts.
 
 4.2. When the Limit is reached, sales of Credit stop until guests spend some of it.
 
@@ -62,7 +62,7 @@
 
 5.3. The Record is the evidence of the Debt unless an error is shown. If you see an error, tell Mesita within `[____]` days. Mesita reviews it and, if there is one, corrects it with a new movement, without erasing the old one.
 
-### 6. Honouring the Credit
+### 6. Honoring the Credit
 
 6.1. The Restaurant accepts Credit at its full value, for visits in person, on the same terms as any other payment.
 
@@ -92,7 +92,7 @@
 
 ### 9. Ending the account
 
-9.1. You may end the Commerce account at any time. Mesita may end it with `[____]` days' notice, or at once for fraud, false information, refusal to honour Credit, or where the law requires it.
+9.1. You may end the Commerce account at any time. Mesita may end it with `[____]` days' notice, or at once for fraud, false information, refusal to honor Credit, or where the law requires it.
 
 9.2. Ending is final. That day, Credit stops being sold and spent, and the Debt is fixed.
 
@@ -156,26 +156,23 @@
 
 15.4. **If a part is not valid.** The rest stays in force.
 
-15.5. **Law, courts and language.** They are the ones in the Schedule, by the Restaurant's country.
+15.5. **Law and courts.** They are the ones in the Schedule.
 
 15.6. **Whole agreement.** This agreement replaces any earlier one about the Credit of this Restaurant. Credit already sold in this account is part of the Debt.
 
-### Schedule: rules by country
+### Schedule: rules for the United States
 
-Only the column of the Restaurant's country applies.
-
-| Topic | Mexico | United States | Canada |
-| --- | --- | --- | --- |
-| Governing law | `[____]` | `[____]` | `[____]` |
-| Courts | `[____]` | `[____]` | `[____]` |
-| Language that prevails | `[____]` | `[____]` | `[____]` |
-| Days to pay the Debt (9.4) | `[____]` | `[____]` | `[____]` |
-| Interest for paying late (10.1) | `[____]` | `[____]` | `[____]` |
-| Collection charge (10.1) | `[____]` | `[____]` | `[____]` |
-| Legal costs, at most (10.1) | `[____]` | `[____]` | `[____]` |
-| Spouse's signature (12.4) | `[____]` | `[____]` | `[____]` |
-| Taxes on the fee (8.2) | `[____]` | `[____]` | `[____]` |
-| Wording the law requires | `[____]` | `[____]` | `[____]` |
+| Topic | Rule |
+| --- | --- |
+| Governing law (which state) | `[____]` |
+| Courts | `[____]` |
+| Days to pay the Debt (9.4) | `[____]` |
+| Interest for paying late (10.1) | `[____]` |
+| Collection charge (10.1) | `[____]` |
+| Legal costs, at most (10.1) | `[____]` |
+| Spouse's signature (12.4) | `[____]` |
+| Taxes on the fee (8.2) | `[____]` |
+| Wording the law requires | `[____]` |
 
 ### Signatures
 

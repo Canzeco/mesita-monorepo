@@ -1,6 +1,6 @@
 # Draft guest terms: English
 
-**DRAFT. NOT APPROVED.** The full terms of use of the Mesita app for guests, for the lawyer to review (MESITA-3274, MESITA-7246). The public page, mesita.ai/terms, is a shorter text with a banner that says no lawyer has reviewed it; this replaces it once approved. The lawyer fills in what is in `[____]`. The same text in Spanish is [Draft guest terms: Spanish](draft-guest-terms-spanish.md). It is the guest's side of the restaurant's contract ([Draft contract](draft-contract-english.md)). Clause 5.7 describes a change that is built and switched off.
+**DRAFT. NOT APPROVED.** The full terms of use of the Mesita app for guests, for the lawyer to review (MESITA-3274, MESITA-7246). The public page, mesita.ai/terms, is a shorter text with a banner that says no lawyer has reviewed it; this replaces it once approved. The lawyer fills in what is in `[____]`. The same text in Spanish is [Draft guest terms: Spanish](draft-guest-terms-spanish.md). It is the guest's side of the restaurant's contract ([Draft contract](draft-contract-united-states.md)). Clause 5.7 describes a change that is built and switched off.
 
 ## Mesita Terms of Use
 

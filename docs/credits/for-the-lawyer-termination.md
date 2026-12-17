@@ -4,7 +4,7 @@ The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with 
 
 ## The contract
 
-We wrote the whole contract and ask the lawyer to review it, not to write it: [Spanish](draft-contract-spanish.md) and [English](draft-contract-english.md). Send both with this text. Every deadline, rate, law and court is a blank, `[____]`. It is one text for every country, with a schedule of rules by country at the end.
+We wrote the whole contract and ask the lawyer to review it, not to write it: one for [Mexico](draft-contract-mexico.md), one for the [United States](draft-contract-united-states.md) and one for [Canada](draft-contract-canada.md) (Pato, 2026-12-17, MESITA-7251). Send the three with this text. The business rules and the clause numbers are the same in all three, because one app runs them; only the law, the language, the currency and what each law requires change. Every deadline, rate, law and court is a blank, `[____]`. A restaurant signs the one for the country it is in.
 
 What it does, and how it differs from what is built today:
 
@@ -48,9 +48,9 @@ What it does, and how it differs from what is built today:
 31. The person sells or leaves the restaurant without ending the account. Does clause 11 keep them liable for credit sold before, and for credit sold after?
 32. What happens if the person dies? Deleting their Mesita account keeps the contract and the signature: is that allowed?
 33. If the person had no power to act for the restaurant, does their personal debt still stand?
-34. Canzeco is a Delaware company and the restaurants are in Mexico, the US or Canada. Is one contract with a schedule by country right? Which law and which courts go in each column? Which language counts in each, and does Quebec need French?
+34. Canzeco is a Delaware company and the restaurants are in Mexico, the US or Canada. There is one contract for each country. Which law and which courts go in each: which state in the US, which province in Canada? Which language counts in each, and does Quebec need French? Does any clause that is the same in the three break the law of one of them (for example, credit that cannot be exchanged for cash)?
 35. When the money cannot be recovered, may Mesita tell the guest so and pay nothing? Are the words above safe, or must they say something else (for example, that the guest can still claim from the restaurant)? Must anything be proved first?
-36. The person is married. When must the spouse also sign, and what happens if they did not?
+36. The person is married. In each country, when must the spouse also sign, when may Mesita not ask for it, and what happens if they did not?
 37. Clause 9 says that paying Mesita counts as paying the guests. Does that bind guests who never signed this contract, and what must the guest terms say so that it does?
 38. The guest terms say Mesita does not owe, guarantee or pay the credit (clauses 5.2, 5.7 and 9). Does that hold in Mexico, the US and Canada when the guest buys inside Mesita's app? What can a consumer still claim from Mesita?
 39. How must a guest accept the terms: is the line at sign-up enough, or is a tick needed at the first purchase? From what age may a guest buy?
@@ -58,6 +58,6 @@ What it does, and how it differs from what is built today:
 ## What we need back
 
 - A written answer under each number, 19 to 39: yes or no first, then what to change.
-- Every `[____]` in the draft contract filled in, any clause corrected, and the guest terms.
+- Every `[____]` in the three draft contracts filled in, any clause corrected, and the guest terms.
 - Every registration or license this needs (20), with a deadline.
 - Which answers block the plan, so those come first.
