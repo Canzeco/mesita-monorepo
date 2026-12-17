@@ -2006,9 +2006,10 @@
     "soon": {
       "soon": "Coming soon",
       "tag": "Soon",
-      "title": "You pay MX$500, get up to MX$750 to spend",
-      "how": "Pick MX$200, MX$500 or MX$1,000 and send it to 2 to 20 places you like. The first one to say yes gets your money, and you get that amount plus a bonus to spend there.",
-      "bonus": "The bonus starts at 50% and goes down to 20% over 1 hour, so a fast yes gets you more. If no place says yes, you pay nothing.",
+      "title": "You pay MX$1,000, get up to MX$1,500 to spend",
+      "how": "Choose MX$200, MX$500 or MX$1,000 and send your bid to 2 to 20 places you like. The first place to say yes wins, and you get credit to spend there.",
+      "bonus": "Places have 1 hour to answer, and a faster yes gets you more. If you pay MX$1,000, a yes right away gets you MX$1,500, and a yes at the end of the hour gets you MX$1,200.",
+      "free": "If no place says yes, you pay nothing.",
       "gotIt": "Got it",
       "tell": "Tell me when it's ready",
       "told": "You're on the list. We'll tell you when Bid Credits opens.",
