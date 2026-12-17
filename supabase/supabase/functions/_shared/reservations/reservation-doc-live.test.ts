@@ -142,7 +142,7 @@ Deno.test("touchesGuestView: status and call fields yes; claims, logs and notes 
   for (const k of ["state", "attempts_state", "reserved_at", "alternatives", "change_state"]) {
     assert(touchesGuestView({ [k]: null }), k);
   }
-  for (const k of ["claimed_at", "run_id", "outcome_note", "notice_state", "reminder_state", "call_attempts"]) {
+  for (const k of ["claimed_at", "run_id", "outcome_note", "notice_state", "call_attempts"]) {
     assert(!touchesGuestView({ [k]: null }), k);
   }
 });

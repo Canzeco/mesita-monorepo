@@ -44,7 +44,7 @@ import type { CreateInput } from "./reservation-book-input.ts";
 import { type CappedInsertArgs, type CappedInsertResult, type TicketRow } from "./reservation-book-capped.ts";
 
 const TICKET_COLUMNS =
-  "id, reference_code, reserved_at, party_size, state:status, notes, consumer_notify, created_at, place_id, time_window_minutes, seating";
+  "id, reference_code, reserved_at, party_size, state:status, notes, created_at, place_id, time_window_minutes, seating";
 
 /** Gates, the capped insert and the hand-off to the Reservationist. */
 export async function createReservation(ctx: UserRequest, input: CreateInput): Promise<Response> {
@@ -57,8 +57,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     reservedAtIso,
     partySize,
     callbackPhone,
-    guestNotify,
-    confirmNotify,
     timeWindow,
     seating,
     requestId,
@@ -236,8 +234,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_reserved_at: reservedAtIso,
     p_party_size: partySize,
     p_notes: (body.notes ?? "").trim() || null,
-    p_consumer_notify: guestNotify,
-    p_confirm_notify: confirmNotify,
     p_guest_first_name: firstName,
     p_guest_last_name: lastName,
     p_request_id: requestId,

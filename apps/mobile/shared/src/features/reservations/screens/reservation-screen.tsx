@@ -84,8 +84,8 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
   const picked = offers.find((alt) => alt.time === choice?.time && alt.date === choice?.date) ?? offers[0] ?? null;
   // A change the place asked for (MESITA-4073): the table stays as it is.
   const change = changeWaits(row, now);
-  // The guest chose to hear in the app, not by a call (MESITA-787).
-  const unseen = row.state === "confirmed" && !row.guestConfirmedAt && row.guestNotify === "app" && !isOver(phase);
+  // Every guest hears in the app (MESITA-787, MESITA-7295).
+  const unseen = row.state === "confirmed" && !row.guestConfirmedAt && !isOver(phase);
   const ahead = row.state === "confirmed" && isLive(row, now);
   const mayCancel = canCancelNow(row, now);
   const mayMove = canRescheduleNow(row, now);

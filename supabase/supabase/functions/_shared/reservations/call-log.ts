@@ -1,8 +1,7 @@
 // One row per call, on every leg (MESITA-5562). Pure: no I/O.
 //
-// Each of a ticket's four legs (booking, guest call, notice, reminder) keeps
-// its own log in reservation_calls.log: `attempts`, `callback_log`,
-// `notice_log`, `reminder_log` on the flat ticket. The engine opens a row
+// Each of a ticket's two legs (booking, notice) keeps its own log in
+// reservation_calls.log: `attempts` and `notice_log` on the flat ticket. The engine opens a row
 // when it dials (call-legs.ts); the outcome door closes it with when the call
 // ended, how long it lasted, what it earned and the agent's summary
 // (reservation-call-outcome.ts). A call that never reached the line (a
@@ -14,14 +13,12 @@
 import type { ReservationAttempt } from "./reservation-shape.ts";
 
 /** The legs, as the outcome door names them. */
-type LogLeg = "book" | "callback" | "notice" | "reminder";
+type LogLeg = "book" | "notice";
 
 /** Each leg's log, by its flat field. */
-export const LOG_FIELD: Record<LogLeg, "attempts" | "callback_log" | "notice_log" | "reminder_log"> = {
+export const LOG_FIELD: Record<LogLeg, "attempts" | "notice_log"> = {
   book: "attempts",
-  callback: "callback_log",
   notice: "notice_log",
-  reminder: "reminder_log",
 };
 
 /** A leg keeps its newest rows. A reschedule keeps the booking rows too
@@ -228,19 +225,17 @@ export function closeEntry(
   return capped(rows);
 }
 
-// ── Reading the four legs (Manage › Reservations) ──────────────────────────
+// ── Reading the two legs (Manage › Reservations) ───────────────────────────
 
 /** The operator's name for each stored call kind. */
 const LEG_OF_KIND = {
   attempt: "booking",
-  callback: "guest_call",
   notice: "notice",
-  reminder: "reminder",
 } as const;
 
 type CallLegView = {
   leg: typeof LEG_OF_KIND[keyof typeof LEG_OF_KIND];
-  /** A notice's kind: place_cancel, guest_cancel or change_declined. */
+  /** A notice's kind: place_cancel, change_declined or offer_taken. */
   subkind: string | null;
   status: string;
   /** This leg's own last line; another leg's step never rewrites it. */
@@ -249,7 +244,7 @@ type CallLegView = {
   entries: ReservationAttempt[];
 };
 
-/** One ticket's four legs, in call order, from its reservation_calls rows.
+/** One ticket's two legs, in call order, from its reservation_calls rows.
  *  A leg with no row yet reads as it does before its first write. */
 export function callLegViews(
   calls: ReadonlyArray<{ kind: string; subkind: string | null; status: string; note: string | null; log: unknown }>,
@@ -259,7 +254,7 @@ export function callLegViews(
     return {
       leg: LEG_OF_KIND[kind],
       subkind: c?.subkind ?? null,
-      status: c?.status ?? (kind === "attempt" || kind === "reminder" ? "idle" : "none"),
+      status: c?.status ?? (kind === "attempt" ? "idle" : "none"),
       note: c?.note ?? null,
       entries: asLog(c?.log),
     };
@@ -267,19 +262,13 @@ export function callLegViews(
 }
 
 // ── The cron's moot sweeps ─────────────────────────────────────────────────
-// A reminder or a notice about a slot that already passed is skipped, not
-// called. Each patch names its own leg's status, so splitPatch puts the note
-// on that leg's call and nowhere else: the booking call keeps the line that
+// A notice about a slot that already passed is skipped, not called. The patch
+// names its own leg's status, so splitPatch puts the note on that leg's call
+// and nowhere else: the booking call keeps the line that
 // says why the ticket ended (call-log.test.ts pins it).
 
 export const MOOT_NOTICE_PATCH = {
   notice_state: "skipped",
   notice_next_at: null,
   last_call_state: "cancel notice skipped — the slot already passed",
-} as const;
-
-export const MOOT_REMINDER_PATCH = {
-  reminder_state: "skipped",
-  reminder_at: null,
-  last_call_state: "reminder skipped — the slot already passed",
 } as const;

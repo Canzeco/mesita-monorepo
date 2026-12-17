@@ -182,16 +182,12 @@ export function changeIsOpen(t: OpenChange, now: Date): boolean {
 /** The guest accepts: the table moves on the spot (the place offered it). */
 export function acceptChangePatch(
   t: OpenChange & { party_size: number },
-  zone: string | null,
-  notify: "call" | "app",
   now: Date,
 ): ReservationPatch {
   const next = new Date(t.change_reserved_at ?? t.reserved_at);
   return {
     ...onTheSpotConfirmPatch({
       next,
-      zone,
-      notify,
       now,
       lastCallState: "guest accepted the place's change in the app — confirmed on the spot",
     }),

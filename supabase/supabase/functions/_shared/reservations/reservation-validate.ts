@@ -49,15 +49,6 @@ const ATTEMPTS_STATE_VALUES = new Set<string>([
   "exhausted",
   "cancelled",
 ]);
-const CALLBACK_STATE_VALUES = new Set<string>([
-  "none",
-  "scheduled",
-  "ringing",
-  "calling",
-  "answered",
-  "failed",
-  "skipped",
-]);
 const NOTICE_STATE_VALUES = new Set<string>([
   "none",
   "pending",
@@ -69,30 +60,16 @@ const NOTICE_STATE_VALUES = new Set<string>([
 ]);
 const NOTICE_KIND_VALUES = new Set<string>(NOTICE_KINDS);
 const CHANGE_STATE_VALUES = new Set<string>(["none", "proposed", "accepted", "declined", "expired"]);
-const REMINDER_STATE_VALUES = new Set<string>([
-  "idle",
-  "scheduled",
-  "ringing",
-  "calling",
-  "answered",
-  "failed",
-  "skipped",
-]);
 const CANCELLED_BY_VALUES = new Set<string>(["consumer", "business", "agent"]);
-const CONSUMER_NOTIFY_VALUES = new Set<string>(["call", "app"]);
 /** The closed-set text columns, in validation order: [key, allowed values,
  *  nullable]. One loop checks them all with one error shape. */
 const CLOSED_SET_FIELDS: ReadonlyArray<
   readonly [typeof RESERVATION_PATCH_KEYS[number], ReadonlySet<string>, boolean]
 > = [
   ["attempts_state", ATTEMPTS_STATE_VALUES, false],
-  ["callback_state", CALLBACK_STATE_VALUES, false],
   ["notice_state", NOTICE_STATE_VALUES, false],
-  ["reminder_state", REMINDER_STATE_VALUES, false],
   ["notice_kind", NOTICE_KIND_VALUES, true],
   ["cancelled_by", CANCELLED_BY_VALUES, true],
-  ["consumer_notify", CONSUMER_NOTIFY_VALUES, false],
-  ["confirm_notify", CONSUMER_NOTIFY_VALUES, false],
   ["reported_verdict", REPORTED_VERDICT_VALUES, true],
   ["end_reason", new Set<string>(END_REASONS), true],
   ["seating", new Set<string>(SEATING_VALUES), false],
@@ -182,14 +159,11 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
       "confirmed_at",
       "cancelled_at",
       "last_called_at",
-      "callback_at",
       "consumer_confirmed_at",
       "next_attempt_at",
-      "callback_next_attempt_at",
       "notice_next_at",
       "claimed_at",
       "modification_of",
-      "reminder_at",
       "reported_time",
       "change_reserved_at",
       "change_proposed_at",
@@ -239,10 +213,8 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
       "last_call_state",
       "place_phone",
       "consumer_phone",
-      "callback_conversation_id",
       "outcome_note",
       "notice_conversation_id",
-      "reminder_conversation_id",
       "run_id",
       "guest_first_name",
       "guest_last_name",
@@ -279,9 +251,7 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
       "call_attempts",
       "attempts_planned",
       "negotiation_rounds",
-      "callback_attempts",
       "notice_attempts",
-      "reminder_attempts",
       "outage_retries",
       "reschedules_today",
     ] as const
@@ -323,7 +293,7 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
     }
     patch.alternatives = v as ReservationAlternative[];
   }
-  for (const key of ["attempts", "callback_log", "notice_log", "reminder_log"] as const) {
+  for (const key of ["attempts", "notice_log"] as const) {
     if (!(key in raw)) continue;
     const v = raw[key];
     if (!Array.isArray(v) || !v.every(isReservationAttempt)) {

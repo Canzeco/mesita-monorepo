@@ -4,8 +4,8 @@
 // knowledge), synced to ElevenLabs; a call sends only these values. No
 // per-call prompt or first message rides along.
 //
-// `venue_name`, `venue_notes`, `venue_alternatives` and the call_context values
-// "cancelled_by_venue" and "offer_release" are wire keys the agents' prompts
+// `venue_name`, `venue_notes`, `venue_alternatives` and the call_context value
+// "offer_release" are wire keys the agents' prompts
 // read; they change only together with _shared/reservations/reservationist/ and a sync.
 //
 // The guest's phone is deliberately absent: agents never hand it to a place
@@ -58,13 +58,7 @@ type LegCallContext =
   /** a1 tells the place the guest kept the original table (MESITA-4073). */
   | "change_declined"
   /** a1 tells the place which offered time the guest took (MESITA-5918). */
-  | "offer_taken"
-  | "confirmation"
-  | "counter_offer"
-  /** a2 tells the guest Mesita couldn't get the table (MESITA-4188). */
-  | "not_booked"
-  | "reminder"
-  | "cancelled_by_venue";
+  | "offer_taken";
 
 /** The dynamic variables of one call. */
 export function legDynamicVariables(

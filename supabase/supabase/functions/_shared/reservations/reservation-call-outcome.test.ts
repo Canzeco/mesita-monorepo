@@ -108,18 +108,12 @@ function placedBooking(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
     attempts_planned: 2,
     attempts_state: "running",
     last_conversation_id: "conv_1",
-    callback_state: "none",
-    callback_conversation_id: null,
-    callback_attempts: 0,
     notice_kind: null,
     notice_state: "none",
     notice_attempts: 0,
     notice_conversation_id: null,
-    reminder_state: "idle",
-    reminder_conversation_id: null,
     outage_retries: 0,
     modification_of: null,
-    consumer_notify: "call",
     reported_verdict: null,
     outcome_note: null,
     ...over,
@@ -133,17 +127,10 @@ function memoryStore(
 ) {
   const table = { row: { ...row } as Record<string, unknown> };
   const notified: ReservationOutcome[] = [];
-  const kicked: string[] = [];
   const store: OutcomeStore = {
     findByConversation(id) {
       const r = table.row;
-      const hit = [
-        r.last_conversation_id,
-        r.callback_conversation_id,
-        r.notice_conversation_id,
-        r
-          .reminder_conversation_id,
-      ].includes(id);
+      const hit = [r.last_conversation_id, r.notice_conversation_id].includes(id);
       return Promise.resolve(
         hit ? (structuredClone(r) as OutcomeTicket) : null,
       );
@@ -166,12 +153,8 @@ function memoryStore(
       notified.push(outcome);
       return Promise.resolve();
     },
-    kickCallback: (id) => {
-      kicked.push(id);
-      return Promise.resolve();
-    },
   };
-  return { store, table, notified, kicked };
+  return { store, table, notified };
 }
 
 const DONE_SUCCESS = readConversation({
@@ -195,7 +178,6 @@ Deno.test("a spent platform outage ends the booking and tells the guest (MESITA-
     "book",
     placedBooking({
       outage_retries: OUTAGE_MAX_RETRIES,
-      consumer_notify: "app",
     }),
     killed,
     null,
@@ -206,37 +188,22 @@ Deno.test("a spent platform outage ends the booking and tells the guest (MESITA-
 });
 
 Deno.test("apply: a place's yes confirms once; a second delivery changes nothing", async () => {
-  const { store, table, notified, kicked } = memoryStore(
+  const { store, table, notified } = memoryStore(
     placedBooking({ reported_verdict: "confirmed" }),
   );
   const first = await applyCallResult(store, "conv_1", DONE_SUCCESS);
   assertEquals(first.applied, true);
   assertEquals(table.row.state, "confirmed");
   assertEquals(table.row.attempts_state, "answered");
-  assertEquals(table.row.callback_state, "skipped"); // a confirmed table is told in the app, never by a call
+  // The app tells the guest: the in-app state is their acknowledgement.
+  assert(table.row.consumer_confirmed_at);
   assertEquals(notified, ["confirmed"]);
-  assertEquals(kicked, []);
 
   const snapshot = structuredClone(table.row);
   const second = await applyCallResult(store, "conv_1", DONE_SUCCESS);
   assertEquals(second, { applied: false, reason: "not_awaiting" });
   assertEquals(table.row, snapshot);
   assertEquals(notified, ["confirmed"]);
-  assertEquals(kicked, []);
-});
-
-Deno.test("apply: a guest who asked for a call on confirmation gets a2, kicked now (MESITA-4187)", async () => {
-  const { store, table, notified, kicked } = memoryStore(
-    placedBooking({ reported_verdict: "confirmed", confirm_notify: "call" }),
-  );
-  // Noon at the place, a callable hour whatever the wall clock says.
-  const first = await applyCallResult(store, "conv_1", DONE_SUCCESS, new Date("2026-12-07T18:00:00Z"));
-  assertEquals(first.applied, true);
-  assertEquals(table.row.state, "confirmed");
-  assertEquals(table.row.callback_state, "scheduled");
-  assertEquals(table.row.consumer_confirmed_at ?? null, null); // the call acknowledges it
-  assertEquals(notified, ["confirmed"]); // the app still tells them
-  assertEquals(kicked, ["t1"]);
 });
 
 Deno.test("apply: a1's reported verdict wins over the analysis", async () => {
@@ -340,7 +307,7 @@ const twoTries = (reservedAt: string, over: Partial<OutcomeTicket> = {}) =>
     call_attempts: 2,
     attempts_planned: 6,
     reserved_at: reservedAt,
-    consumer_notify: "app",
+
     ...over,
   });
 
@@ -467,18 +434,6 @@ Deno.test("an unread call or nobody who books, with the next try past the line, 
   assertEquals(nobody.patch.next_attempt_at, null);
 });
 
-Deno.test("apply: a guest call that was answered closes the callback leg", async () => {
-  const { store, table } = memoryStore(placedBooking({
-    state: "confirmed",
-    attempts_state: "answered",
-    callback_state: "ringing",
-    callback_conversation_id: "conv_g",
-  }));
-  const res = await applyCallResult(store, "conv_g", DONE_SUCCESS);
-  assertEquals(res.applied && res.leg, "callback");
-  assertEquals(table.row.callback_state, "answered");
-});
-
 // ── No redial after a placed call ──────────────────────────────────────────
 
 Deno.test("no redial: the reaper never takes a placed call, only one that never dialed", () => {
@@ -486,22 +441,10 @@ Deno.test("no redial: the reaper never takes a placed call, only one that never 
   assertEquals(reaperTakes(placed), false);
   assertEquals(reaperTakes({ ...placed, last_conversation_id: null }), true);
   assertEquals(
-    reaperTakes({
-      attempts_state: "answered",
-      callback_state: "ringing",
-      callback_conversation_id: "x",
-    }),
-    false,
-  );
-  assertEquals(reaperTakes({ callback_state: "calling" }), true);
-  assertEquals(
     reaperTakes({ notice_state: "running", notice_conversation_id: "x" }),
     false,
   );
-  assertEquals(
-    reaperTakes({ reminder_state: "ringing", reminder_conversation_id: "x" }),
-    false,
-  );
+  assertEquals(reaperTakes({ notice_state: "running", notice_conversation_id: null }), true);
 });
 
 Deno.test("unread: a call given up on attempt 1 of 2 goes to attempt 2, with why on the note (MESITA-5561)", async () => {
@@ -768,18 +711,6 @@ Deno.test("a person who answered, or a call with no transcript, still reads no_v
   const yes = memoryStore(placedBooking({ reported_verdict: "confirmed" }));
   await applyCallResult(yes.store, "conv_1", VOICEMAIL);
   assertEquals(yes.table.row.state, "confirmed");
-
-  // The guest callback is not told by a voicemail: it climbs the no-answer
-  // ladder (MESITA-6192).
-  const guest = memoryStore(placedBooking({
-    state: "confirmed",
-    attempts_state: "answered",
-    last_conversation_id: null,
-    callback_state: "ringing",
-    callback_conversation_id: "conv_1",
-  }));
-  await applyCallResult(guest.store, "conv_1", VOICEMAIL);
-  assertEquals(guest.table.row.callback_state, "scheduled");
 });
 
 // A phone menu that talks (MESITA-5859): the callee has turns and no voicemail
@@ -1113,16 +1044,16 @@ Deno.test("no way out: a placed call with no claim time and no readable result i
   );
 });
 
-Deno.test("claim: every finished call releases the claim, on every leg", async () => {
+Deno.test("claim: every finished call releases the claim, on both legs", async () => {
   const yes = memoryStore(
-    placedBooking({ reported_verdict: "confirmed", consumer_notify: "app" }),
+    placedBooking({ reported_verdict: "confirmed" }),
   );
   await applyCallResult(yes.store, "conv_1", DONE_SUCCESS);
   assertEquals(yes.table.row.state, "confirmed");
   assertEquals(yes.table.row.claimed_at, null);
 
   const no = memoryStore(
-    placedBooking({ reported_verdict: "declined", consumer_notify: "app" }),
+    placedBooking({ reported_verdict: "declined" }),
   );
   await applyCallResult(no.store, "conv_1", DONE_SUCCESS);
   assertEquals(no.table.row.state, "declined");
@@ -1132,15 +1063,6 @@ Deno.test("claim: every finished call releases the claim, on every leg", async (
   await applyCallResult(silent.store, "conv_1", INITIATION_FAILURE);
   assertEquals(silent.table.row.attempts_state, "scheduled");
   assertEquals(silent.table.row.claimed_at, null);
-
-  const guest = memoryStore(placedBooking({
-    state: "confirmed",
-    attempts_state: "answered",
-    callback_state: "ringing",
-    callback_conversation_id: "conv_g",
-  }));
-  await applyCallResult(guest.store, "conv_g", DONE_SUCCESS);
-  assertEquals(guest.table.row.claimed_at, null);
 
   const notice = memoryStore(placedBooking({
     state: "cancelled",
@@ -1152,22 +1074,6 @@ Deno.test("claim: every finished call releases the claim, on every leg", async (
   await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
   assertEquals(notice.table.row.notice_state, "done");
   assertEquals(notice.table.row.claimed_at, null);
-});
-
-Deno.test("claim: a finished call leaves the claim of another call still dialing or on the line", async () => {
-  const claimedAt = new Date(Date.now() - 60_000).toISOString();
-  const both = memoryStore(placedBooking({
-    state: "cancelled",
-    attempts_state: "cancelled",
-    claimed_at: claimedAt,
-    notice_kind: "place_cancel",
-    notice_state: "running",
-    notice_conversation_id: "conv_n",
-    reminder_state: "calling",
-  }));
-  await applyCallResult(both.store, "conv_n", DONE_SUCCESS);
-  assertEquals(both.table.row.notice_state, "done");
-  assertEquals(both.table.row.claimed_at, claimedAt);
 });
 
 // MESITA-5922: an unread booking call (unknown end, or answered with no
@@ -1210,71 +1116,6 @@ Deno.test("readConversation: failed with nobody speaking is no answer; live is n
     metadata: { error: { code: 1002 } },
   });
   assertEquals(killed.errorCode, 1002);
-});
-
-// ── "If we can't book you: App + call me" (MESITA-4188) ─────────────────────
-// Mexico City: 18:00Z is 12:00 local (callable); 06:00Z is 00:00 (quiet).
-const NOON_MX = new Date("2026-11-17T18:00:00Z");
-const MIDNIGHT_MX = new Date("2026-11-17T06:00:00Z");
-const TONIGHT_8PM = "2026-11-18T02:00:00.000Z";
-
-Deno.test("not booked: a flat no rings a guest who asked, now, inside the window", async () => {
-  const { store, table, notified, kicked } = memoryStore(
-    placedBooking({
-      reported_verdict: "declined",
-      consumer_notify: "call",
-      reserved_at: TONIGHT_8PM,
-    }),
-  );
-  await applyCallResult(store, "conv_1", DONE_SUCCESS, NOON_MX);
-  assertEquals(table.row.state, "declined");
-  assertEquals(table.row.callback_state, "scheduled");
-  assertEquals(table.row.callback_next_attempt_at, NOON_MX.toISOString());
-  assertEquals(notified, ["declined"]); // the app hears it too
-  assertEquals(kicked, ["t1"]);
-});
-
-Deno.test("not booked: an app-only guest gets no call", async () => {
-  const { store, table, kicked } = memoryStore(
-    placedBooking({
-      reported_verdict: "declined",
-      consumer_notify: "app",
-      reserved_at: TONIGHT_8PM,
-    }),
-  );
-  await applyCallResult(store, "conv_1", DONE_SUCCESS, NOON_MX);
-  assertEquals(table.row.callback_state, "skipped");
-  assertEquals(kicked, []);
-});
-
-Deno.test("not booked: past 22:00 the call waits for 09:00 and is not kicked", async () => {
-  const { store, table, kicked } = memoryStore(
-    placedBooking({
-      reported_verdict: "declined",
-      consumer_notify: "call",
-      reserved_at: TONIGHT_8PM,
-    }),
-  );
-  await applyCallResult(store, "conv_1", DONE_SUCCESS, MIDNIGHT_MX);
-  assertEquals(table.row.callback_state, "scheduled");
-  assertEquals(table.row.callback_next_attempt_at, "2026-11-17T15:00:00.000Z"); // 09:00 MX
-  assertEquals(kicked, []);
-});
-
-Deno.test("not booked: nobody who books answered, last try — the guest who asked is rung", async () => {
-  const { store, table, kicked } = memoryStore(
-    placedBooking({
-      reported_verdict: "unreachable",
-      consumer_notify: "call",
-      reserved_at: TONIGHT_8PM,
-      call_attempts: 2,
-      attempts_planned: 2,
-    }),
-  );
-  await applyCallResult(store, "conv_1", DONE_SUCCESS, NOON_MX);
-  assertEquals(table.row.state, "unreachable");
-  assertEquals(table.row.callback_state, "scheduled");
-  assertEquals(kicked, ["t1"]);
 });
 
 // ── One log row per call, on every leg (MESITA-5562) ───────────────────────
@@ -1344,30 +1185,7 @@ Deno.test("log: a booking call's row keeps how it ended, and the next call does 
   assert(rows[1].outcome?.startsWith("intent 2: place confirmed"));
 });
 
-Deno.test("log: the guest call, the notice and the reminder each write a row on their own leg only", async () => {
-  const guest = memoryStore(placedBooking({
-    state: "confirmed",
-    attempts_state: "answered",
-    callback_state: "ringing",
-    callback_conversation_id: "conv_g",
-    callback_log: [{
-      n: 1,
-      started_at: new Date().toISOString(),
-      conversation_id: "conv_g",
-      result: "ringing",
-    }],
-  }));
-  const bookingLog = structuredClone(guest.table.row.attempts);
-  await applyCallResult(guest.store, "conv_g", INITIATION_FAILURE);
-  const [g] = guest.table.row.callback_log as LogRow[];
-  assertEquals(g.result, "no_answer");
-  assert(g.outcome?.includes("guest didn't answer"));
-  assertEquals(guest.table.row.attempts, bookingLog);
-
-  // A second delivery of the same event adds no row.
-  await applyCallResult(guest.store, "conv_g", INITIATION_FAILURE);
-  assertEquals((guest.table.row.callback_log as LogRow[]).length, 1);
-
+Deno.test("log: the notice writes a row on its own leg only", async () => {
   const notice = memoryStore(placedBooking({
     state: "cancelled",
     attempts_state: "answered",
@@ -1375,6 +1193,7 @@ Deno.test("log: the guest call, the notice and the reminder each write a row on 
     notice_state: "running",
     notice_conversation_id: "conv_n",
   }));
+  const bookingLog = structuredClone(notice.table.row.attempts);
   await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
   const [n] = notice.table.row.notice_log as LogRow[];
   assertEquals([n.conversation_id, n.result, n.outcome], [
@@ -1383,19 +1202,11 @@ Deno.test("log: the guest call, the notice and the reminder each write a row on 
     "cancel notice (place) delivered",
   ]);
   assertEquals(n.duration_secs, 70);
+  assertEquals(notice.table.row.attempts, bookingLog);
 
-  const reminder = memoryStore(placedBooking({
-    state: "confirmed",
-    attempts_state: "answered",
-    reminder_state: "ringing",
-    reminder_conversation_id: "conv_r",
-  }));
-  await applyCallResult(reminder.store, "conv_r", INITIATION_FAILURE);
-  const [r] = reminder.table.row.reminder_log as LogRow[];
-  assertEquals([r.result, r.outcome], [
-    "no_answer",
-    "reminder — guest didn't answer; app is the fallback",
-  ]);
+  // A second delivery of the same event adds no row.
+  await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
+  assertEquals((notice.table.row.notice_log as LogRow[]).length, 1);
 });
 
 Deno.test("log: a call the platform killed keeps its row, uncharged", async () => {
@@ -1474,7 +1285,7 @@ Deno.test("park: a platform kill whose retry falls past the give-up line ends th
     placedBooking({
       call_attempts: 3,
       attempts_planned: 6,
-      consumer_notify: "app",
+
       reserved_at: new Date(Date.now() + 125 * 60_000).toISOString(),
     }),
   );
@@ -1659,28 +1470,14 @@ Deno.test("a pick's notice a person heard is delivered; the table stays confirme
   assertEquals(notified, []);
 });
 
-Deno.test("a place that no longer has the picked time ends the ticket, tells the guest and calls the one who asked", async () => {
+Deno.test("a place that no longer has the picked time ends the ticket and tells the guest in the app", async () => {
   assert(PICK_GONE.goneReported && !PICK_GONE.machineReported);
-  const { store, table, notified, kicked } = memoryStore(
-    pickNotice({ consumer_notify: "call" }),
-  );
+  const { store, table, notified } = memoryStore(pickNotice());
   const out = await applyCallResult(store, "conv_n", PICK_GONE);
   assert(out.applied);
   assertEquals(table.row.state, "unresolved");
   assertEquals(table.row.notice_state, "done");
-  assertEquals(table.row.reminder_state, "skipped");
   assertEquals(notified, ["unresolved"]);
-  // a2's not-booked call, when inside the guest's hours; held otherwise.
-  assertEquals(table.row.callback_state, "scheduled");
-  assertEquals(table.row.callback_attempts, 0);
-  assertEquals(kicked.length <= 1, true);
-
-  const app = memoryStore(pickNotice({ consumer_notify: "app" }));
-  await applyCallResult(app.store, "conv_n", PICK_GONE);
-  assertEquals(app.table.row.state, "unresolved");
-  assertEquals(app.table.row.callback_state, "skipped");
-  assertEquals(app.notified, ["unresolved"]);
-  assertEquals(app.kicked, []);
 
   // The same report on a cancellation notice changes nothing about the
   // ticket: only a pick's notice reads it.
@@ -1713,26 +1510,6 @@ Deno.test("a pick's notice rides the cancel-notice ladder: voicemail or a menu r
     String(lastMenu.table.row.last_call_state).startsWith(
       "offer-taken notice (place) NOT delivered",
     ),
-  );
-});
-
-Deno.test("a guest cancel notice nobody spoke on is retried too; the guest's voicemail keeps its rung (MESITA-5890)", async () => {
-  const guest = (over: Partial<OutcomeTicket> = {}) =>
-    owedNotice({
-      state: "cancelled",
-      attempts_state: "cancelled",
-      notice_kind: "guest_cancel",
-      ...over,
-    });
-  const silent = memoryStore(guest());
-  await applyCallResult(silent.store, "conv_n", NOBODY_SPOKE);
-  assertEquals(silent.table.row.notice_state, "scheduled");
-
-  const vm = memoryStore(guest());
-  await applyCallResult(vm.store, "conv_n", VOICEMAIL);
-  assertEquals(vm.table.row.notice_state, "scheduled");
-  assert(
-    String(vm.table.row.last_call_state).includes("cancel notice (guest)"),
   );
 });
 
@@ -1813,11 +1590,12 @@ Deno.test("the place is owed the cancel whatever the kept-table call earned: no 
   }
 });
 
-Deno.test("a place's cancel during the kept-table call owes the guest; a cancel during the pick's call owes the place (MESITA-5925)", async () => {
+Deno.test("a place's cancel during the kept-table call owes nobody a call; a cancel during the pick's call owes the place (MESITA-5925)", async () => {
+  // The place called it off itself: the app tells the guest (MESITA-7295).
   const byPlace = memoryStore(keptTableCancelled({ cancelled_by: "business" }));
   await applyCallResult(byPlace.store, "conv_n", DONE_SUCCESS);
-  assertEquals(byPlace.table.row.notice_kind, "guest_cancel");
-  assertEquals(byPlace.table.row.notice_state, "pending");
+  assertEquals(byPlace.table.row.notice_kind, "change_declined");
+  assertEquals(byPlace.table.row.notice_state, "done");
 
   const pick = memoryStore(keptTableCancelled({ notice_kind: "offer_taken" }));
   await applyCallResult(pick.store, "conv_n", DONE_SUCCESS);

@@ -15,23 +15,22 @@
 //                                     secret set.
 //
 // Both build a CallResult and call applyCallResult. The leg is found by the
-// conversation id on the ticket — last_conversation_id (a1, the place call),
-// callback_conversation_id (a2, the guest call), notice_conversation_id (the
-// cancellation notice), reminder_conversation_id (the reminder) — and only
-// while that leg is still AWAITING that very call (attempts_state running /
-// callback_state ringing / notice_state running / reminder_state ringing).
+// conversation id on the ticket — last_conversation_id (a1, the place call)
+// or notice_conversation_id (a1's notice to the place) — and only while that
+// leg is still AWAITING that very call (attempts_state running /
+// notice_state running).
 // The write is compare-and-swap on run_id + leg state + conversation id, so a
 // second delivery, or the webhook racing the cron, changes nothing.
 //
 // The outcome rules are the ones the poller applied (same codes, same
 // patches): a1's reported_verdict (agent-booker-outcome-report, mid-call)
 // outranks the post-call analysis; a platform kill (error 1002) parks on the
-// outage clock without charging the attempt; a voicemail on a cancel notice,
-// either side, earns one more rung, and a notice nobody spoke on or a1
+// outage clock without charging the attempt; a voicemail on a notice earns
+// one more rung, and a notice nobody spoke on or a1
 // reported as `machine` is not delivered (MESITA-5890). A pick's notice
 // (offer_taken, MESITA-5918) where a1 reported `declined` (the place no longer
-// has the time the guest took) ends the ticket unresolved and tells the guest,
-// by call too when they asked for one. A notice about a live table
+// has the time the guest took) ends the ticket unresolved and tells the guest
+// in the app. A notice about a live table
 // (change_declined, offer_taken) that ends on a ticket cancelled while it
 // dialed arms the cancel notice the cancel itself could not (MESITA-5925).
 // With no verdict from
@@ -47,10 +46,6 @@
 //     nobody could have said yes), or a1 itself reported `machine` (MESITA-5859:
 //     a phone menu or recording that talks and no person came on). The row
 //     closes no_answer and the next call opens plainly.
-// The guest call after a place confirms or counter-offers is parked due now
-// and the engine is kicked with intent callback_retry (the cron wakes it
-// within a minute if the kick is lost).
-//
 // Every outcome also closes the call's row in its leg's log (MESITA-5562,
 // call-log.ts): when it ended, how long it lasted, the line it earned and the
 // agent's summary. The row is written in the same compare-and-swap patch.
@@ -68,8 +63,6 @@
 // MESITA-7205). This file keeps the door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { EFEnv } from "../core/auth.ts";
-import { invokeInternalCaller } from "../core/internal.ts";
 import { loadReservationsConfig, type RetryConfig } from "./reservations-config.ts";
 import { PLACE_ZONE_COLUMNS } from "../core/local-time.ts";
 import type { ReservationPatch } from "./reservation-shape.ts";
@@ -94,7 +87,7 @@ import { decideLegOutcome } from "./call-outcome-decide.ts";
 
 // The decision (decideLegOutcome, cancelOwedAfter, the not-booked call) is
 // call-outcome-decide.ts (MESITA-7205); callers keep importing it from here.
-export { cancelOwedAfter, decideLegOutcome, NOT_BOOKED_STATES } from "./call-outcome-decide.ts";
+export { cancelOwedAfter, decideLegOutcome } from "./call-outcome-decide.ts";
 
 // ── The door ───────────────────────────────────────────────────────────────
 
@@ -116,7 +109,6 @@ export type OutcomeStore = {
     place: OutcomePlace | null,
     outcome: ReservationOutcome,
   ): Promise<void>;
-  kickCallback(reservationId: string): Promise<void>;
 };
 
 type ApplyResult =
@@ -162,7 +154,6 @@ export async function applyCallResult(
   const ok = await store.write(t.id, decision.patch, match);
   if (!ok) return { applied: false, reason: "lost_race" };
   if (decision.notify) await store.notify(t, place, decision.notify);
-  if (decision.kickCallback) await store.kickCallback(t.id);
   const st = (decision.patch as Record<string, unknown>)[a.field];
   return {
     applied: true,
@@ -172,15 +163,11 @@ export async function applyCallResult(
   };
 }
 
-/** The production store. `caller` names the EF for the engine kick. */
-export function supabaseOutcomeStore(
-  admin: SupabaseClient,
-  env: EFEnv,
-  caller: string,
-): OutcomeStore {
+/** The production store. */
+export function supabaseOutcomeStore(admin: SupabaseClient): OutcomeStore {
   return {
     async findByConversation(id) {
-      // Any of the ticket's four calls (reservation_calls.conversation_id).
+      // Either of the ticket's calls (reservation_calls.conversation_id).
       const ticketId = await ticketIdByConversation(admin, id);
       if (!ticketId) return null;
       const { row, error } = await readTicket<OutcomeTicket>(
@@ -226,23 +213,6 @@ export function supabaseOutcomeStore(
         placeName: place?.name ?? null,
         placePhotos: place?.photos ?? null,
       });
-    },
-    async kickCallback(reservationId) {
-      // Best-effort: the cron wakes a due callback within a minute anyway.
-      const res = await invokeInternalCaller(
-        env,
-        caller,
-        "internal-reservation-call-place",
-        {
-          reservation_id: reservationId,
-          intent: "callback_retry",
-        },
-      );
-      if (!res.ok) {
-        console.error(
-          `[call-outcome] callback kick for ${reservationId} failed: ${res.error}`,
-        );
-      }
     },
   };
 }

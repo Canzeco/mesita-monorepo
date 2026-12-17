@@ -1,19 +1,17 @@
 import { Collapsible, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { AdminReservationCallEntry, AdminReservationCallLeg } from "./actions";
 
-// One reservation's calls (MESITA-5562): a row per call on each of its four
+// One reservation's calls (MESITA-5562): a row per call on each of its two
 // legs, oldest first, then each leg's own last line. A leg's line is never
 // rewritten by another leg, so the booking line still says why a ticket ended
-// after a reminder or a notice was skipped.
+// after a notice was skipped.
 // Design pass (MESITA-5684): below md each call is one stacked row (the call
 // and its result, then its clock and length, then what happened), so nothing
 // scrolls sideways at 375 px; from md the six-column table.
 
 const LEG_LABEL: Record<AdminReservationCallLeg["leg"], string> = {
   booking: "Booking",
-  guest_call: "Guest call",
   notice: "Notice",
-  reminder: "Reminder",
 };
 
 /**

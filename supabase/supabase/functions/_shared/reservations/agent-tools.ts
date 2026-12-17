@@ -30,7 +30,6 @@ import { owedNotice, type ReservationPatch } from "./reservation-shape.ts";
 import { withLegs } from "./reservation-legs-read.ts";
 import { slotHasPassed } from "./reservation-bounds.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
-import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
 import { readPlaces } from "../places/place-read.ts";
 
@@ -358,10 +357,10 @@ const NOTICE_DIALING = ["running"];
  * Cancel + owe the notice, as a compare-and-swap (MESITA-5919): the write
  * lands only while the ticket is live (pending or confirmed), under
  * reservation_write's row lock, so of two cancels at once exactly one lands.
- * `notice` names the side that must HEAR about it (docs/reservations/
- * paths-end-to-end.md): 'place_cancel' when the guest walks away from a table the place
- * is holding, 'guest_cancel' when the place calls it off. null = nobody to
- * tell (the ticket never got confirmed). The notice is armed only when no
+ * `notice` is 'place_cancel' when the guest walks away from a table the place
+ * is holding (docs/reservations/paths-end-to-end.md). null = no call owed (the
+ * ticket never got confirmed, or the place called it off itself: the app
+ * tells the guest). The notice is armed only when no
  * notice is dialing; the cancel itself lands either way. When `noticeArmed`,
  * the caller fires the engine with intent 'cancel_notice'; the retry cron is
  * the safety net for a notice left 'pending'. A write that lost answers
@@ -372,7 +371,7 @@ export async function cancelTicket(
   id: string,
   by: "consumer" | "business" | "agent",
   reason: string,
-  notice: "place_cancel" | "guest_cancel" | null = null,
+  notice: "place_cancel" | null = null,
 ): Promise<CancelOutcome> {
   const live = { field: "state", op: "in" as const, v: [...LIVE_STATES] };
   const cancel = {
@@ -380,14 +379,11 @@ export async function cancelTicket(
     cancelled_at: new Date().toISOString(),
     cancelled_by: by,
     outcome_note: reason ? reason.slice(0, 300) : null,
-    // A cancelled ticket must never wake again as a booking or a callback —
+    // A cancelled ticket must never wake again as a booking —
     // and rotating run_id ORPHANS any runner mid-flight: its guarded writes
     // die on the spot instead of racing this cancel (eng-review 2026-08-04).
     attempts_state: "cancelled",
     next_attempt_at: null,
-    callback_state: "skipped",
-    callback_next_attempt_at: null,
-    ...REMINDER_CLEAR,
     run_id: crypto.randomUUID(),
     claimed_at: null,
   } satisfies ReservationPatch;

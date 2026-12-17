@@ -6,8 +6,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   freshPlaceRound,
-  MAX_NEGOTIATION_ROUNDS,
-  negotiationRoundPatch,
   offerDeadline,
   offerOpen,
   OPEN_OFFER_MATCH,
@@ -30,8 +28,8 @@ const NOW = new Date("2026-11-10T18:00:00Z"); // 12:00 local
 // Requested 20:00 local; the place offered 21:30 and 22:00 the same day.
 const RESERVED = "2026-11-11T02:00:00.000Z";
 
-/** Round 1 is over: two place calls spent, the second got a counter-offer,
- *  and a2 is on the phone with the guest (callback ringing). */
+/** Round 1 is over: two place calls spent, the second got a counter-offer
+ *  the guest has not picked from yet. */
 function afterRound1(over: Partial<OutcomeTicket> & { alternatives?: unknown } = {}) {
   return {
     id: "t1",
@@ -50,18 +48,12 @@ function afterRound1(over: Partial<OutcomeTicket> & { alternatives?: unknown } =
     attempts_planned: 2,
     attempts_state: "answered",
     last_conversation_id: "conv_1b",
-    callback_state: "ringing",
-    callback_conversation_id: "cb_1",
-    callback_attempts: 0,
     notice_kind: null,
     notice_state: "none",
     notice_attempts: 0,
     notice_conversation_id: null,
-    reminder_state: "idle",
-    reminder_conversation_id: null,
     outage_retries: 1,
     modification_of: null,
-    consumer_notify: "call",
     reported_verdict: "counter_offer",
     outcome_note: null,
     alternatives: [{ time: "21:30" }, { time: "22:00", note: "en la barra" }],
@@ -71,25 +63,26 @@ function afterRound1(over: Partial<OutcomeTicket> & { alternatives?: unknown } =
 
 // ── Round 2 dials ──────────────────────────────────────────────────────────
 
+/** A new round on new terms, queued for the engine: the place leg starts
+ *  over (freshPlaceRound), as the app's reschedule writes it. */
+function round2Patch(next: Date) {
+  return {
+    ...freshPlaceRound(),
+    attempts_state: "scheduled",
+    next_attempt_at: NOW.toISOString(),
+    reserved_at: next.toISOString(),
+    state: "pending",
+  };
+}
+
 Deno.test("round 2 starts fresh place attempts, so the engine dials instead of ending unreachable", () => {
   const next = new Date("2026-11-11T03:00:00Z");
-  const patch = negotiationRoundPatch({ next, roundsDone: 1, now: NOW });
+  const patch = round2Patch(next);
   assertEquals(validateReservationPatch(patch).ok, true);
   assertEquals(patch.call_attempts, 0);
   assertEquals(patch.outage_retries, 0);
-  // Queued for the cron (MESITA-3962): a lost kick no longer strands it.
-  assertEquals(patch.attempts_state, "scheduled");
-  assertEquals(patch.next_attempt_at, NOW.toISOString());
-  assertEquals(patch.modification_of, undefined);
-  assertEquals(
-    negotiationRoundPatch({ next, roundsDone: 0, now: NOW, movingFrom: "2026-11-10T02:00:00.000Z" }).modification_of,
-    "2026-11-10T02:00:00.000Z",
-  );
   assertEquals(patch.reported_verdict, null);
   assertEquals(patch.alternatives, []);
-  assertEquals(patch.state, "pending");
-  assertEquals(patch.reserved_at, next.toISOString());
-  assertEquals(patch.negotiation_rounds, 2);
   // The engine's loop runs intents attemptsDone+1 … the maximum: a round
   // that used them all would, without the reset, place no call in round 2.
   const t = { ...afterRound1(), ...patch } as OutcomeTicket;
@@ -115,13 +108,10 @@ Deno.test("round 2 starts fresh place attempts, so the engine dials instead of e
   assertEquals(d.notify, undefined);
 });
 
-Deno.test("a reschedule and a round share one reset; the round cap stays 2", () => {
-  assertEquals(MAX_NEGOTIATION_ROUNDS, 2);
+Deno.test("the reset leaves run_id to the booking claim", () => {
   const fresh = freshPlaceRound();
   assertEquals(validateReservationPatch(fresh).ok, true);
   assertEquals(fresh.call_attempts, 0);
-  // run_id is the booking claim's to rotate: a2's later tool calls in the
-  // same guest call must not read as stale.
   assertEquals("run_id" in fresh, false);
 });
 
@@ -168,7 +158,6 @@ Deno.test("unanswered counter-offer → place release notice + terminal ticket +
   assertEquals(validateReservationPatch(p).ok, true);
   assertEquals(p.state, "unresolved");
   assertEquals(p.attempts_state, "exhausted");
-  assertEquals(p.callback_state, "skipped");
   assertEquals(p.notice_kind, "place_cancel");
   assertEquals(p.notice_state, "pending");
   assertEquals(p.notice_attempts, 0);
@@ -197,8 +186,7 @@ function memoryStore(row: OutcomeTicket) {
   const store: OutcomeStore = {
     findByConversation(id) {
       const r = table.row;
-      const hit = [r.last_conversation_id, r.callback_conversation_id, r.notice_conversation_id, r
-        .reminder_conversation_id].includes(id);
+      const hit = [r.last_conversation_id, r.notice_conversation_id].includes(id);
       return Promise.resolve(hit ? (structuredClone(r) as OutcomeTicket) : null);
     },
     place: () => Promise.resolve({ name: "Lugar", hours: null, timezone: ZONE }),
@@ -210,7 +198,6 @@ function memoryStore(row: OutcomeTicket) {
     },
     retry: () => Promise.resolve(RETRY_SEED),
     notify: (_t, _p, outcome) => (notified.push(outcome), Promise.resolve()),
-    kickCallback: () => Promise.resolve(),
   };
   return { store, table, notified };
 }
@@ -222,27 +209,21 @@ const DONE_SUCCESS = readConversation({
 });
 
 Deno.test("late result from round 1 is ignored once round 2 is claimed", async () => {
-  // a2's round write, then the booking claim (launchBook): run_id rotated,
+  // The round write, then the booking claim (launchBook): run_id rotated,
   // conversation ids cleared, round 2's call placed.
   const round2 = {
     ...afterRound1(),
-    ...negotiationRoundPatch({ next: new Date("2026-11-11T03:00:00Z"), roundsDone: 0, now: NOW }),
+    ...round2Patch(new Date("2026-11-11T03:00:00Z")),
     run_id: "run-2",
     attempts_state: "running",
     call_attempts: 1,
     last_conversation_id: "conv_2a",
-    callback_state: "none",
-    callback_conversation_id: null,
   } as OutcomeTicket;
   const m = memoryStore(round2);
   const before = structuredClone(m.table.row);
 
-  // Round 1's place call and guest call report in late.
+  // Round 1's place call reports in late.
   assertEquals(await applyCallResult(m.store, "conv_1b", DONE_SUCCESS), {
-    applied: false,
-    reason: "unknown_conversation",
-  });
-  assertEquals(await applyCallResult(m.store, "cb_1", DONE_SUCCESS), {
     applied: false,
     reason: "unknown_conversation",
   });
@@ -262,44 +243,13 @@ Deno.test("late result from round 1 is ignored once round 2 is claimed", async (
   assertEquals(m.table.row.state, "confirmed");
 });
 
-Deno.test("round 1's place call can't land between a2's write and the claim", async () => {
-  // a2 wrote round 2 but the engine hasn't claimed yet: the old place leg is
-  // 'answered', so its conversation is no longer awaited.
-  const between = { ...afterRound1(), ...negotiationRoundPatch({ next: new Date(RESERVED), roundsDone: 0, now: NOW }) };
+Deno.test("round 1's place call can't land between the round's write and the claim", async () => {
+  // Round 2 is written but the engine hasn't claimed yet: the old place leg
+  // is 'scheduled', so its conversation is no longer awaited.
+  const between = { ...afterRound1(), ...round2Patch(new Date(RESERVED)) };
   const m = memoryStore(between as OutcomeTicket);
   assertEquals(await applyCallResult(m.store, "conv_1b", DONE_SUCCESS), { applied: false, reason: "not_awaiting" });
   assertEquals(m.table.row.state, "pending");
   assertEquals(m.notified, []);
 });
 
-// MESITA-5920: a lapsed offer rings a guest who asked to hear it by phone,
-// while their table is still ahead; an app guest is told in the app only.
-Deno.test("a lapsed offer schedules a2's not_booked call for an App + call guest, none for an app guest", async () => {
-  // The place offered 18:00 and 18:30 for a 20:00 table: the offer lapses at
-  // 18:00 local, before the table.
-  const earlier = [{ time: "18:00" }, { time: "18:30" }];
-  const at = new Date("2026-11-11T00:00:00Z"); // 18:00 local
-  const f = fakeIo();
-  assertEquals(
-    await releaseUnansweredOffer(f.io(), afterRound1({ alternatives: earlier }), ZONE, at),
-    true,
-  );
-  const p = f.writes[0];
-  assertEquals(validateReservationPatch(p).ok, true);
-  assertEquals(p.state, "unresolved");
-  assertEquals(p.notice_kind, "place_cancel");
-  assertEquals(p.callback_state, "scheduled");
-  assertEquals(p.callback_attempts, 0);
-  assertEquals(p.callback_next_attempt_at, at.toISOString());
-  assertEquals(f.told, ["unresolved"]);
-
-  const g = fakeIo();
-  await releaseUnansweredOffer(
-    g.io(),
-    afterRound1({ alternatives: earlier, consumer_notify: "app" } as never),
-    ZONE,
-    at,
-  );
-  assertEquals(g.writes[0].callback_state, "skipped");
-  assertEquals(g.writes[0].callback_next_attempt_at, null);
-});

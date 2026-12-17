@@ -6,8 +6,7 @@ import type { NeedsAttentionRow } from "../reservations-config/catalog";
 
 function whyAttention(row: NeedsAttentionRow): string {
   if (row.notice_state === "failed") {
-    // Who the failed notice was for (MESITA-5944): only guest_cancel is the
-    // guest's; the other three ring the place.
+    // Every notice rings the place (MESITA-5944, MESITA-7295).
     switch (row.notice_kind) {
       case "place_cancel":
         return "Place never told the table was cancelled";
@@ -16,14 +15,10 @@ function whyAttention(row: NeedsAttentionRow): string {
       case "change_declined":
         return "Place never told the guest kept the original table";
       default:
-        return "Guest never told the table was cancelled";
+        return "Place notice never delivered";
     }
   }
-  if (row.attempts_state === "error") return "Booking run died";
-  if (row.callback_state === "failed") return "Guest call could not be placed";
-  if (row.reminder_state === "failed")
-    return "Reminder call could not be placed";
-  return "Place confirmed, guest never picked up";
+  return "Booking run died";
 }
 
 // Server-rendered from page.tsx: each row's status is the ticket catalog's

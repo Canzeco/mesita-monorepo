@@ -29,7 +29,6 @@ Deno.test("validateReservationPatch: accepts a well-formed booking-lifecycle pat
     party_size: 4,
     state: "pending",
     notes: "window table please",
-    consumer_notify: "call",
   });
   assert(res.ok);
 });
@@ -51,11 +50,6 @@ Deno.test("validateReservationPatch: accepts every reservation_state enum value"
 
 Deno.test("validateReservationPatch: accepts party_size = 1 (the CHECK boundary)", () => {
   assert(validateReservationPatch({ party_size: 1 }).ok);
-});
-
-Deno.test("validateReservationPatch: accepts consumer_notify 'call' and 'app'", () => {
-  assert(validateReservationPatch({ consumer_notify: "call" }).ok);
-  assert(validateReservationPatch({ consumer_notify: "app" }).ok);
 });
 
 Deno.test("validateReservationPatch: accepts an 8-digit reference_code, and null", () => {
@@ -94,21 +88,17 @@ Deno.test("validateReservationPatch: accepts state and reported_verdict set toge
   assert(res.ok);
 });
 
-Deno.test("validateReservationPatch: accepts every attempts_state / callback_state / notice_state value", () => {
+Deno.test("validateReservationPatch: accepts every attempts_state / notice_state value", () => {
   for (const v of ["idle", "running", "scheduled", "answered", "error", "exhausted", "cancelled"]) {
     assert(validateReservationPatch({ attempts_state: v }).ok, v);
-  }
-  for (const v of ["none", "scheduled", "ringing", "calling", "answered", "failed", "skipped"]) {
-    assert(validateReservationPatch({ callback_state: v }).ok, v);
   }
   for (const v of ["none", "pending", "scheduled", "running", "done", "failed", "skipped"]) {
     assert(validateReservationPatch({ notice_state: v }).ok, v);
   }
 });
 
-Deno.test("validateReservationPatch: accepts notice_kind 'place_cancel' / 'guest_cancel', and null", () => {
+Deno.test("validateReservationPatch: accepts notice_kind 'place_cancel', and null", () => {
   assert(validateReservationPatch({ notice_kind: "place_cancel" }).ok);
-  assert(validateReservationPatch({ notice_kind: "guest_cancel" }).ok);
   assert(validateReservationPatch({ notice_kind: null }).ok);
 });
 
@@ -128,8 +118,6 @@ Deno.test("validateReservationPatch: accepts the cancelTicket write shape", () =
     outcome_note: null,
     attempts_state: "cancelled",
     next_attempt_at: null,
-    callback_state: "skipped",
-    callback_next_attempt_at: null,
     run_id: "22222222-2222-2222-2222-222222222222",
     claimed_at: null,
     notice_kind: "place_cancel",
@@ -168,7 +156,6 @@ Deno.test("validateReservationPatch: accepts a structured attempts array", () =>
 Deno.test("validateReservationPatch: accepts non-negative counters at zero", () => {
   const res = validateReservationPatch({
     call_attempts: 0,
-    callback_attempts: 0,
     notice_attempts: 0,
     negotiation_rounds: 0,
     outage_retries: 0,
@@ -197,11 +184,6 @@ Deno.test("validateReservationPatch: accepts the full reschedule-reset patch (ma
     attempts: [],
     call_attempts: 0,
     attempts_state: "idle",
-    callback_state: "none",
-    callback_attempts: 0,
-    callback_next_attempt_at: null,
-    callback_conversation_id: null,
-    callback_at: null,
     next_attempt_at: null,
     last_conversation_id: null,
     last_called_at: null,
@@ -248,11 +230,6 @@ Deno.test("validateReservationPatch: rejects party_size <= 0 and non-integers", 
   assert(!validateReservationPatch({ party_size: 11 }).ok, "11 fails the DB CHECK (MESITA-3622)");
 });
 
-Deno.test("validateReservationPatch: rejects consumer_notify outside {call, app}", () => {
-  assert(!validateReservationPatch({ consumer_notify: "sms" }).ok);
-  assert(!validateReservationPatch({ consumer_notify: null }).ok, "column is NOT NULL");
-});
-
 Deno.test("validateReservationPatch: rejects a malformed reference_code", () => {
   assert(!validateReservationPatch({ reference_code: "1234567" }).ok, "7 digits");
   assert(!validateReservationPatch({ reference_code: "123456789" }).ok, "9 digits");
@@ -264,37 +241,32 @@ Deno.test("validateReservationPatch: rejects a reported_verdict outside the a1 V
   assert(!res.ok);
 });
 
-Deno.test("validateReservationPatch: rejects attempts_state / callback_state / notice_state outside their closed sets", () => {
+Deno.test("validateReservationPatch: rejects attempts_state / notice_state outside their closed sets", () => {
   assert(!validateReservationPatch({ attempts_state: "booking" }).ok);
-  assert(!validateReservationPatch({ callback_state: "pending" }).ok, "pending is a notice_state value, not callback_state");
-  assert(!validateReservationPatch({ notice_state: "answered" }).ok, "answered is an attempts/callback value, not notice_state");
+  assert(!validateReservationPatch({ notice_state: "answered" }).ok, "answered is an attempts value, not notice_state");
+  // The guest legs' fields are gone (MESITA-7295).
+  for (const k of ["callback_state", "reminder_state", "consumer_notify", "confirm_notify"]) {
+    assert(!validateReservationPatch({ [k]: "skipped" }).ok, k);
+  }
 });
 
-Deno.test("validateReservationPatch: rejects a reminder_state outside its closed set", () => {
-  assert(!validateReservationPatch({ reminder_state: "pending" }).ok);
-  assert(validateReservationPatch({ reminder_state: "scheduled" }).ok);
-  assert(validateReservationPatch({ reminder_at: null }).ok);
-});
-
-Deno.test("validateReservationPatch: rejects a notice_kind outside {place_cancel, guest_cancel}", () => {
+Deno.test("validateReservationPatch: rejects a notice_kind outside its closed set", () => {
   assert(!validateReservationPatch({ notice_kind: "reminder" }).ok);
+  assert(!validateReservationPatch({ notice_kind: "guest_cancel" }).ok);
 });
 
 Deno.test("validateReservationPatch: rejects a cancelled_by outside {consumer, business, agent}", () => {
   assert(!validateReservationPatch({ cancelled_by: "system" }).ok);
 });
 
-// The eight closed-set columns share one table-driven check (MESITA-2986);
+// The closed-set columns share one table-driven check (MESITA-2986);
 // each keeps its exact error text, its null rule, and its order.
 Deno.test("validateReservationPatch: every closed-set column keeps its exact error text and null rule", () => {
   const cases: Array<[string, boolean, string]> = [
     ["attempts_state", false, "attempts_state must be one of idle, running, scheduled, answered, error, exhausted, cancelled"],
-    ["callback_state", false, "callback_state must be one of none, scheduled, ringing, calling, answered, failed, skipped"],
     ["notice_state", false, "notice_state must be one of none, pending, scheduled, running, done, failed, skipped"],
-    ["reminder_state", false, "reminder_state must be one of idle, scheduled, ringing, calling, answered, failed, skipped"],
-    ["notice_kind", true, "notice_kind must be null or one of place_cancel, guest_cancel, change_declined, offer_taken"],
+    ["notice_kind", true, "notice_kind must be null or one of place_cancel, change_declined, offer_taken"],
     ["cancelled_by", true, "cancelled_by must be null or one of consumer, business, agent"],
-    ["consumer_notify", false, "consumer_notify must be one of call, app"],
     ["reported_verdict", true, "reported_verdict must be null or one of confirmed, counter_offer, declined, unreachable, wrong_number, machine"],
   ];
   for (const [key, nullable, error] of cases) {
@@ -415,9 +387,10 @@ Deno.test("writeReservation: a patch splits across the ticket, its calls and its
       project_id: "place-1",
       state: "confirmed",
       attempts_state: "answered",
-      callback_state: "scheduled",
-      callback_next_attempt_at: "2026-09-01T20:00:00.000Z",
-      last_call_state: "confirmed — calling the guest",
+      notice_kind: "offer_taken",
+      notice_state: "pending",
+      notice_next_at: "2026-09-01T20:00:00.000Z",
+      last_call_state: "confirmed — telling the place",
       change_state: "accepted",
       change_answered_at: "2026-09-01T19:00:00.000Z",
     },
@@ -427,8 +400,8 @@ Deno.test("writeReservation: a patch splits across the ticket, its calls and its
     p_id: "res-1",
     p_row: { place_id: "place-1", status: "confirmed" },
     p_calls: {
-      attempt: { status: "answered", note: "confirmed — calling the guest" },
-      callback: { status: "scheduled", next_at: "2026-09-01T20:00:00.000Z", note: "confirmed — calling the guest" },
+      attempt: { status: "answered", note: "confirmed — telling the place" },
+      notice: { subkind: "offer_taken", status: "pending", next_at: "2026-09-01T20:00:00.000Z", note: "confirmed — telling the place" },
     },
     p_change: { status: "accepted", answered_at: "2026-09-01T19:00:00.000Z" },
     p_guards: [],
@@ -441,14 +414,14 @@ Deno.test("writeReservation: `match` guards go to the table that holds each fiel
     mode: "update",
     id: "res-1",
     patch: { consumer_confirmed_at: "2026-08-23T22:00:00.000Z" },
-    match: { consumer_id: "consumer-9", state: "confirmed", change_state: "proposed", callback_state: "ringing" },
+    match: { consumer_id: "consumer-9", state: "confirmed", change_state: "proposed", notice_state: "running" },
   });
   assert(res.ok);
   assertEquals(rpcs[0].args.p_guards, [
     { t: "row", c: "consumer_id", op: "eq", v: "consumer-9" },
     { t: "row", c: "status", op: "eq", v: "confirmed" },
     { t: "change", c: "status", op: "eq", v: "proposed" },
-    { t: "callback", c: "status", op: "eq", v: "ringing" },
+    { t: "notice", c: "status", op: "eq", v: "running" },
   ]);
 });
 
@@ -481,7 +454,6 @@ Deno.test("writeReservation: insert mode with select returns the re-read row", a
       party_size: 2,
       reference_code: "12345678",
       state: "pending",
-      consumer_notify: "call",
       attempts_state: "scheduled",
     },
     select: "id, reference_code, state",

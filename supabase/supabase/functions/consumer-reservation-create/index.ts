@@ -9,11 +9,11 @@
 //     first_name?, last_name?: string,  // the name the table is under (MESITA-3607)
 //     consumer_phone?: string | null,   // older builds only (MESITA-5295): a callback number;
 //                                       // absent = the account's, "" or null = none
-//     consumer_notify?: "app" | "call",  // older builds only: default "app" (MESITA-7158)
+//     consumer_notify?: "app" | "call",  // older builds only: ignored (MESITA-7295)
 //     request_id?: uuid,                  // one per Reserve request (MESITA-3619)
 //     time_window_minutes?: 0|30|60,      // default 30 (MESITA-3957)
 //     seating?: "any"|"inside"|"outside"|"bar",  // default any
-//     confirm_notify?: "app"|"call" }  // older builds only: default "app"
+//     confirm_notify?: "app"|"call" }  // older builds only: ignored
 //
 // Response:
 //   { ok: true, reservation: {…}, call_triggered, replayed? }

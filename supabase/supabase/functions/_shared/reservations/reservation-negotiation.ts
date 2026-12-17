@@ -1,13 +1,11 @@
 // Negotiation (MESITA-3630): what happens between "the place offered other
-// times" and "both sides agree" — the rules three doors share.
+// times" and "both sides agree".
 //
-//   a round        the guest asks for a slot the place hasn't offered
-//                  (agent-confirmer-reservation-confirm) or reschedules in the app
+//   a round        the guest reschedules in the app
 //                  (consumer-reservation-update): the place is called
 //                  again. Each round starts FRESH call attempts — before
 //                  this, round 1's two spent attempts made round 2 end the
-//                  ticket 'unreachable' without dialing. Capped at
-//                  MAX_NEGOTIATION_ROUNDS agent rounds per ticket.
+//                  ticket 'unreachable' without dialing.
 //   an offer      the place counter-offered (ticket pending, attempts_state
 //                  'answered', reported_verdict 'counter_offer'). a1 asked the
 //                  place to hold its options while Mesita asks the guest.
@@ -17,9 +15,7 @@
 //   unanswered    nobody picked by offerDeadline: the place is RELEASED (the
 //                  a1 place notice, call_context "offer_release") and the
 //                  ticket ends like any dead end — terminal, one guest
-//                  notification, and a2's not_booked call for a guest who
-//                  asked to hear it by phone (cron-reservations-retry
-//                  sweeps it; MESITA-5920).
+//                  notification (cron-reservations-retry sweeps it).
 //
 // A late result from an older round can't land on a newer one: the booking
 // claim rotates run_id and clears the conversation ids
@@ -31,15 +27,10 @@ import type { ReservationPatch } from "./reservation-shape.ts";
 import { owedNotice } from "./reservation-shape.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
 import { zoneDay, zonedInstant } from "../core/local-time.ts";
-import { CUTOFF_BEFORE_SLOT_MS } from "./reservation-callback.ts";
 import { type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
 
-/** Agent negotiation rounds per ticket; an app reschedule resets the count. */
-export const MAX_NEGOTIATION_ROUNDS = 2;
-
 /** The place leg starts over: fresh attempts, no stale verdict or offers.
- *  run_id is left alone — the booking claim rotates it — so a2's own tool
- *  calls later in the same guest call are not read as stale. */
+ *  run_id is left alone: the booking claim rotates it. */
 export function freshPlaceRound(): ReservationPatch {
   return {
     call_attempts: 0,
@@ -50,38 +41,6 @@ export function freshPlaceRound(): ReservationPatch {
   };
 }
 
-/** a2's write when the guest proposes a slot the place hasn't offered. */
-export function negotiationRoundPatch(args: {
-  next: Date;
-  roundsDone: number;
-  now?: Date;
-  /** The slot a CONFIRMED table is being moved from (MESITA-3962): a1 then
-   *  asks the place to MOVE it, and a failed try still releases the old one. */
-  movingFrom?: string | null;
-}): ReservationPatch {
-  const nowIso = (args.now ?? new Date()).toISOString();
-  return {
-    ...freshPlaceRound(),
-    // Queued like a new reservation (MESITA-3962): if the engine kick is
-    // lost, the minute cron wakes a `scheduled` call that is due.
-    attempts_state: "scheduled",
-    next_attempt_at: nowIso,
-    ...(args.movingFrom ? { modification_of: args.movingFrom } : {}),
-    reserved_at: args.next.toISOString(),
-    // The guest named this slot. The old window must not let a1 take an hour
-    // away from it (MESITA-4146). 0 is exact.
-    time_window_minutes: 0,
-    // New terms — the place hasn't agreed to them yet.
-    state: "pending",
-    consumer_confirmed_at: (args.now ?? new Date()).toISOString(),
-    negotiation_rounds: args.roundsDone + 1,
-    callback_attempts: 0,
-    callback_next_attempt_at: null,
-    reminder_state: "idle",
-    reminder_at: null,
-  };
-}
-
 /** The ticket columns that make an open counter-offer. */
 export type OfferTicket = {
   state: string;
@@ -89,8 +48,6 @@ export type OfferTicket = {
   reported_verdict: string | null;
   reserved_at: string;
   alternatives: unknown;
-  /** "Reservation not possible": `call` hears the lapse from a2 (MESITA-5920). */
-  consumer_notify?: string | null;
 };
 
 /** The write match that proves the offer is still open (compare-and-swap). */
@@ -110,6 +67,9 @@ export function offerOpen(t: OfferTicket): boolean {
  *  booking horizon (one month). expireStalePending buries anything older. */
 const OFFER_MAX_AHEAD_MS = 31 * 86_400_000;
 
+/** An offer stops waiting this long before its slot. */
+const OFFER_CUTOFF_BEFORE_SLOT_MS = 30 * 60_000;
+
 /**
  * When an open offer stops waiting for the guest: 30 min before the LATEST
  * slot the place offered (an earlier one may pass while a later one is still
@@ -128,7 +88,7 @@ export function offerDeadline(t: Pick<OfferTicket, "reserved_at" | "alternatives
     if (at && (latest === null || at.getTime() > latest)) latest = at.getTime();
   }
   const anchor = Math.min(latest ?? reserved, reserved + OFFER_MAX_AHEAD_MS);
-  return new Date(anchor - CUTOFF_BEFORE_SLOT_MS);
+  return new Date(anchor - OFFER_CUTOFF_BEFORE_SLOT_MS);
 }
 
 /**
@@ -150,8 +110,7 @@ const RELEASE_PLACE: ReservationPatch = owedNotice("place_cancel");
 
 /**
  * End an unanswered offer: the place is told to free what it held, the
- * ticket goes terminal and the guest gets one notification — and, when they
- * chose App + call, a2's not_booked call before the table (MESITA-5920). `io.write` must
+ * ticket goes terminal and the guest gets one notification. `io.write` must
  * match OPEN_OFFER_MATCH so a pick that lands first wins. Returns whether
  * the offer was released.
  */
@@ -167,6 +126,5 @@ export async function releaseUnansweredOffer(
     "offer_unanswered",
     "the guest didn't pick one of the place's options in time — releasing the place",
     RELEASE_PLACE as Record<string, unknown>,
-    { consumerNotify: t.consumer_notify, zone, reservedAt: t.reserved_at, now },
   );
 }

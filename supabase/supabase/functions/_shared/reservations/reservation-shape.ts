@@ -54,14 +54,6 @@ type AttemptsState =
   | "exhausted"
   | "cancelled";
 
-export type CallbackState =
-  | "none"
-  | "scheduled"
-  | "ringing"
-  | "calling"
-  | "answered"
-  | "failed"
-  | "skipped";
 
 type NoticeState =
   | "none"
@@ -72,25 +64,24 @@ type NoticeState =
   | "failed"
   | "skipped";
 
-/** place_cancel: a1 releases the place's table · guest_cancel: a2 tells the
- *  guest the place cancelled · change_declined: a1 tells the place the guest
+/** place_cancel: a1 releases the place's table · change_declined: a1 tells the place the guest
  *  kept the original table (MESITA-4073) · offer_taken: a1 tells the place
  *  which of its offered times the guest took, and that the others are free
  *  (MESITA-5918). */
-export type NoticeKind = "place_cancel" | "guest_cancel" | "change_declined" | "offer_taken";
+export type NoticeKind = "place_cancel" | "change_declined" | "offer_taken";
 
 /** Every notice kind, in the order the sweep wakes them (retry-sweep.ts). */
-export const NOTICE_KINDS: readonly NoticeKind[] = ["place_cancel", "guest_cancel", "change_declined", "offer_taken"];
+export const NOTICE_KINDS: readonly NoticeKind[] = ["place_cancel", "change_declined", "offer_taken"];
 
 /**
- * A cancel or release notice owed now (legs 5/6): pending, no rung spent, and
+ * A cancel or release notice owed now (leg 5): pending, no rung spent, and
  * a full outage budget (MESITA-5945). outage_retries is the ticket's one
  * platform-outage count; whatever spent it (the booking run, the kept-table
  * call) is over once a cancel or a release is owed, and a notice that
  * inherited a spent budget went straight to failed on its first platform
  * failure, so the side that did not cancel was never told.
  */
-export function owedNotice(kind: "place_cancel" | "guest_cancel") {
+export function owedNotice(kind: "place_cancel") {
   return {
     notice_kind: kind,
     notice_state: "pending",
@@ -103,18 +94,8 @@ export function owedNotice(kind: "place_cancel" | "guest_cancel") {
 /** A change the place asked for on a3's line (MESITA-4073). */
 type ChangeState = "none" | "proposed" | "accepted" | "declined" | "expired";
 
-type ReminderState =
-  | "idle"
-  | "scheduled"
-  | "ringing"
-  | "calling"
-  | "answered"
-  | "failed"
-  | "skipped";
 
 type CancelledBy = "consumer" | "business" | "agent";
-
-type ConsumerNotify = "call" | "app";
 
 /** One option the place volunteered — mirrors reservation-alternatives.ts's PlaceAlternative. */
 export type ReservationAlternative = {
@@ -165,15 +146,10 @@ type ReservationDoc = {
   place_phone: string | null;
   consumer_phone: string | null;
   attempts: ReservationAttempt[];
-  /** The guest call's, the notice's and the reminder's own logs (MESITA-5562). */
-  callback_log: ReservationAttempt[];
+  /** The notice's own log (MESITA-5562). */
   notice_log: ReservationAttempt[];
-  reminder_log: ReservationAttempt[];
   attempts_planned: number;
   attempts_state: AttemptsState;
-  callback_state: CallbackState;
-  callback_conversation_id: string | null;
-  callback_at: string | null;
   reported_verdict: ReportedVerdict | null;
   alternatives: ReservationAlternative[];
   outcome_note: string | null;
@@ -183,8 +159,6 @@ type ReservationDoc = {
   cancelled_by: CancelledBy | null;
   negotiation_rounds: number;
   next_attempt_at: string | null;
-  callback_attempts: number;
-  callback_next_attempt_at: string | null;
   notice_kind: NoticeKind | null;
   notice_state: NoticeState;
   notice_attempts: number;
@@ -196,14 +170,6 @@ type ReservationDoc = {
   reschedules_today: number;
   reschedules_day: string | null;
   modification_of: string | null;
-  consumer_notify: ConsumerNotify;
-  /** How a CONFIRMED table reaches the guest (MESITA-4187): "app" only, or
-   *  "call" — a2 also phones. consumer_notify covers other times/refusals. */
-  confirm_notify: ConsumerNotify;
-  reminder_state: ReminderState;
-  reminder_at: string | null;
-  reminder_attempts: number;
-  reminder_conversation_id: string | null;
   /** The name the table is booked under (MESITA-3607); null on older tickets,
    *  which use the consumer's profile name. */
   guest_first_name: string | null;
@@ -265,14 +231,9 @@ export const RESERVATION_PATCH_KEYS = [
   "place_phone",
   "consumer_phone",
   "attempts",
-  "callback_log",
   "notice_log",
-  "reminder_log",
   "attempts_planned",
   "attempts_state",
-  "callback_state",
-  "callback_conversation_id",
-  "callback_at",
   "reported_verdict",
   "alternatives",
   "outcome_note",
@@ -281,8 +242,6 @@ export const RESERVATION_PATCH_KEYS = [
   "cancelled_by",
   "negotiation_rounds",
   "next_attempt_at",
-  "callback_attempts",
-  "callback_next_attempt_at",
   "notice_kind",
   "notice_state",
   "notice_attempts",
@@ -294,12 +253,6 @@ export const RESERVATION_PATCH_KEYS = [
   "reschedules_today",
   "reschedules_day",
   "modification_of",
-  "consumer_notify",
-  "confirm_notify",
-  "reminder_state",
-  "reminder_at",
-  "reminder_attempts",
-  "reminder_conversation_id",
   "guest_first_name",
   "guest_last_name",
   "request_id",

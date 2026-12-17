@@ -12,7 +12,7 @@
 // offer_taken: the offers the guest did not take, MESITA-5918),
 // window_from/window_to (the guest's time window, MESITA-3957; empty = exact)
 // and seating ("adentro" · "afuera" · "en la barra"; empty = no preference).
-// `venue_*` and "cancelled_by_venue" are wire keys the engine sends; they
+// `venue_*` are wire keys the engine sends; they
 // change only together with the engine (internal-reservation-call-place).
 //
 // Engine truth this graph encodes: an ANSWERED call that ends without

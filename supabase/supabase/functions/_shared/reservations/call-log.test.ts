@@ -11,7 +11,6 @@ import {
   keepForNewRound,
   LOG_CAP,
   MOOT_NOTICE_PATCH,
-  MOOT_REMINDER_PATCH,
   nextRowNumber,
   openEntry,
   SUPERSEDED_OUTCOME,
@@ -72,7 +71,7 @@ Deno.test("call log: a refused call is one closed row, the log is capped, and ev
   for (let i = 0; i < LOG_CAP + 5; i++) log = openEntry(log, `conv_${i}`, T1);
   assertEquals(log.length, LOG_CAP);
   assertEquals(log[log.length - 1].n, LOG_CAP + 6);
-  for (const key of ["attempts", "callback_log", "notice_log", "reminder_log"]) {
+  for (const key of ["attempts", "notice_log"]) {
     assertEquals(validateReservationPatch({ [key]: log }).ok, true, key);
   }
   assertEquals(validateReservationPatch({ notice_log: [{ n: 1, started_at: "x", result: "y", duration_secs: -1, conversation_id: null }] }).ok, false);
@@ -82,14 +81,13 @@ Deno.test("moot sweeps: the skip note lands on its own leg, never on the booking
   const notice = splitPatch({ ...MOOT_NOTICE_PATCH });
   assertEquals(Object.keys(notice.calls), ["notice"]);
   assertEquals(notice.calls.notice?.note, MOOT_NOTICE_PATCH.last_call_state);
-  const reminder = splitPatch({ ...MOOT_REMINDER_PATCH });
-  assertEquals(Object.keys(reminder.calls), ["reminder"]);
-  assertEquals(reminder.calls.reminder?.note, MOOT_REMINDER_PATCH.last_call_state);
 });
 
-Deno.test("admin read: four legs in call order, each with its own note and rows", () => {
+Deno.test("admin read: two legs in call order, each with its own note and rows", () => {
   const legs = callLegViews([
-    { kind: "reminder", subkind: null, status: "skipped", note: MOOT_REMINDER_PATCH.last_call_state, log: [] },
+    { kind: "notice", subkind: "place_cancel", status: "skipped", note: MOOT_NOTICE_PATCH.last_call_state, log: [] },
+    // A leftover guest-call row (MESITA-7295) is not shown.
+    { kind: "callback", subkind: null, status: "skipped", note: "old", log: [] },
     {
       kind: "attempt",
       subkind: null,
@@ -98,11 +96,10 @@ Deno.test("admin read: four legs in call order, each with its own note and rows"
       log: [{ n: 1, started_at: T0.toISOString(), conversation_id: "conv_1", result: "unknown" }, "junk"],
     },
   ]);
-  assertEquals(legs.map((l) => l.leg), ["booking", "guest_call", "notice", "reminder"]);
+  assertEquals(legs.map((l) => l.leg), ["booking", "notice"]);
   assertEquals(legs[0].note, "intent 1: outcome unknown (status in-progress never final) — attempts spent");
   assertEquals(legs[0].entries.length, 1);
-  assertEquals(legs[1], { leg: "guest_call", subkind: null, status: "none", note: null, entries: [] });
-  assertEquals(legs[3].note, MOOT_REMINDER_PATCH.last_call_state);
+  assertEquals(legs[1].note, MOOT_NOTICE_PATCH.last_call_state);
 });
 
 // MESITA-5654: a lost log is data loss. A reschedule used to write

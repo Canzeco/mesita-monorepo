@@ -1,12 +1,12 @@
 // STORAGE (MESITA-5451): the flat ReservationDoc below is one ticket across
-// three tables — reservations, reservation_calls (attempt · callback ·
-// notice · reminder) and reservation_changes. The map is reservation-split.ts;
+// three tables — reservations, reservation_calls (attempt · notice) and
+// reservation_changes. The map is reservation-split.ts;
 // writes go through SQL reservation_write (one guarded transaction), reads
 // through readTicket / withLegs.
 //
 // The reservation aggregate — validator + THE write door (MESITA-1280, child
 // of MESITA-1247 "Mesita as documents" §C). Read and written by the live
-// Reservationist agent fleet (a1, a2, a3 on ElevenLabs, elevenlabs/fleet.json)
+// Reservationist agent fleet (a1, a3 on ElevenLabs, elevenlabs/fleet.json)
 // mid-call, not just by form submits.
 //
 // THE WRITE SURFACE: every write of reservations is an insert or an update
@@ -34,8 +34,6 @@
 //     writer and leaves the enum in MESITA-2144.
 //   - party_size, if set, is a whole number 1–10 — the exact DB CHECK
 //     (reservations_party_size_check: party_size between 1 and 10, MESITA-3622).
-//   - consumer_notify, if set, is 'call' | 'app' — the exact DB CHECK
-//     (reservations_consumer_notify_check).
 //   - reference_code, if set, matches ^\d{8}$ — not a DB CHECK (the column is
 //     plain text; a unique index is what turns a collision into 23505), but
 //     the ONLY generator (_shared/reservations/reservation-code.ts's generateReservationCode)
@@ -48,7 +46,7 @@
 //     not a DB CHECK (plain text column), but the booker's report enforces
 //     exactly this set; the validator holds every other writer to it rather
 //     than leaving the column wide open.
-//   - attempts_state / callback_state / notice_state / notice_kind /
+//   - attempts_state / notice_state / notice_kind /
 //     cancelled_by, if set, are each one of the values actually assigned
 //     anywhere in the codebase today (grepped literal-by-literal across every
 //     write call site) — again code law, not a DB CHECK, on plain text
@@ -58,7 +56,7 @@
 //     normalizes every write into (see its header: prose-string entries were
 //     retired because nothing could tell a place's own offer from a new
 //     guest idea).
-//   - attempts / callback_log / notice_log / reminder_log, if set, are each an
+//   - attempts / notice_log, if set, are each an
 //     array of ReservationAttempt ({n, started_at, conversation_id, result}
 //     plus the optional ended_at, duration_secs, outcome, summary): one row
 //     per call (call-log.ts). The call engine opens a row when it dials and
@@ -184,7 +182,7 @@ type ReservationWriteArgs =
     id: string;
     patch: ReservationPatch;
     /** Extra equality guards beyond `id` — e.g. {consumer_id}, {run_id},
-     * {state: "pending"}, {callback_state: "ringing"}: any flat field, on
+     * {state: "pending"}, {notice_state: "running"}: any flat field, on
      * whichever table holds it. Checked and written as one compare-and-swap. */
     match?: Record<string, string>;
     /** Guards equality cannot say (in, neq, lt, …), on flat fields. */
@@ -603,21 +601,6 @@ export async function skipMootNotices(
   const rows = await ticketsAmong(admin, ids, "id", (q) => q.lt("reserved_at", expiryFloor));
   return await sweepWrite(admin, rows, patch, [
     { field: "notice_state", op: "in", v: states },
-    { field: "reserved_at", op: "lt", v: expiryFloor },
-  ]);
-}
-
-/** Cron 2: reminders whose slot passed the expiry floor → `patch`. */
-export async function skipMootReminders(
-  admin: SupabaseClient,
-  patch: Record<string, unknown>,
-  expiryFloor: string,
-) {
-  const states = ["scheduled", "idle"];
-  const ids = await callTicketIds(admin, "reminder", states);
-  const rows = await ticketsAmong(admin, ids, "id", (q) => q.lt("reserved_at", expiryFloor));
-  return await sweepWrite(admin, rows, patch, [
-    { field: "reminder_state", op: "in", v: states },
     { field: "reserved_at", op: "lt", v: expiryFloor },
   ]);
 }

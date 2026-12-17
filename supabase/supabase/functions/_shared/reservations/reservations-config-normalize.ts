@@ -17,8 +17,6 @@ type ReservationsConfig = {
     placeCallsPerPlacePerDay: number;
     killSwitch: boolean;
   };
-  /** Leg 7 reminder call. Optional — older admin builds omit it → OFF. */
-  reminder: { enabled: boolean };
   /** The numbers of Mesita's calls (MESITA-5563, MESITA-7159). Optional — an older admin
    *  build omits it → the seeds. */
   retry: RetryConfig;
@@ -29,7 +27,8 @@ type ReservationsConfig = {
 // `retry.maxAttempts`, MESITA-5563) and `testCall.consumerNumber` (the
 // retired Playground's guest line); `respectAdminOverride` (MESITA-2424) and
 // `unlimitedReservations` (MESITA-6329: the monthly cap always applies);
-// `limits.reschedulesPerTicketPerDay` (MESITA-7258: the month counts them). An
+// `limits.reschedulesPerTicketPerDay` (MESITA-7258: the month counts them);
+// `reminder` (MESITA-7295: Mesita calls no guest). An
 // older admin build may still post any of them with a whole-blob save, so
 // they are ACCEPTED and dropped — never validated, never written back.
 
@@ -116,20 +115,6 @@ export function normalizeConfig(
     };
   }
 
-  // reminder — optional, defaults OFF so an older admin save can never
-  // silently turn on +1 outbound call per confirmed reservation.
-  let reminder = { enabled: false };
-  if (c.reminder !== undefined) {
-    if (!c.reminder || typeof c.reminder !== "object" || Array.isArray(c.reminder)) {
-      return { ok: false, error: "config.reminder must be an object" };
-    }
-    const rem = c.reminder as Record<string, unknown>;
-    if (typeof rem.enabled !== "boolean") {
-      return { ok: false, error: "config.reminder.enabled must be a boolean" };
-    }
-    reminder = { enabled: rem.enabled };
-  }
-
   // retry — optional (an older admin build omits it → seeds), strict when
   // sent: each number is a whole number inside RETRY_BOUNDS. A number that
   // build does not know yet is absent, and reads as its seed (MESITA-7159).
@@ -155,7 +140,6 @@ export function normalizeConfig(
     value: {
       testCall,
       limits,
-      reminder,
       retry,
     },
   };

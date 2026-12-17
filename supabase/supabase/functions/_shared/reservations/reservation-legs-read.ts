@@ -116,16 +116,14 @@ export async function callTicketIds(
 export type FailedCall = { reservation_id: string; kind: string; note: string | null };
 
 /** The calls a human must act on (Admin › Logs' Needs attention): a failed
- *  notice, guest call or reminder, or a booking run that errored. */
+ *  notice, or a booking run that errored. */
 export async function failedCalls(admin: SupabaseClient): Promise<FailedCall[]> {
   const { data, error } = await admin
     .from("reservation_calls")
     .select("reservation_id, kind, note")
     .or(
       "and(kind.eq.notice,status.eq.failed)," +
-        "and(kind.eq.attempt,status.eq.error)," +
-        "and(kind.eq.callback,status.eq.failed)," +
-        "and(kind.eq.reminder,status.eq.failed)",
+        "and(kind.eq.attempt,status.eq.error)",
     );
   if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
   return ((data ?? []) as FailedCall[]).map((r) => ({
@@ -136,13 +134,12 @@ export async function failedCalls(admin: SupabaseClient): Promise<FailedCall[]> 
 }
 
 /** The order Needs attention names why a ticket is listed (the screen's
- *  whyAttention): a failed notice, a dead booking run, a failed guest call,
- *  a failed reminder. */
-const ATTENTION_ORDER = ["notice", "attempt", "callback", "reminder"];
+ *  whyAttention): a failed notice, then a dead booking run. */
+const ATTENTION_ORDER = ["notice", "attempt"];
 
 /**
  * Each listed ticket with the note of the call it is listed for (MESITA-5851):
- * the notice's or the guest call's when that call failed, not the booking
+ * the notice's when that call failed, not the booking
  * note the flat ticket reads by default, which is about another call. A
  * ticket with several failed calls shows the one the screen names first.
  */

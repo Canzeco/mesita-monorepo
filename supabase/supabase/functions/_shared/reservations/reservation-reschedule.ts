@@ -14,7 +14,6 @@ import {
 } from "./reservation-bounds.ts";
 import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
 import { giveBackMove, takeMove } from "./reservation-cap.ts";
-import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { freshPlaceRound } from "./reservation-negotiation.ts";
 import { closeOpenChangePatch } from "./reservation-change.ts";
 import { asLog, keepForNewRound } from "./call-log.ts";
@@ -258,12 +257,6 @@ export function reschedulePatch(
     // on "Booking" until the table's time had passed.
     attempts_state: "scheduled",
     next_attempt_at: now.toISOString(),
-    callback_state: "none",
-    callback_attempts: 0,
-    callback_next_attempt_at: null,
-    callback_conversation_id: null,
-    callback_at: null,
-    ...REMINDER_CLEAR,
     // freshPlaceRound clears any stale parked retry; next_attempt_at above
     // is this run's own.
     last_conversation_id: null,

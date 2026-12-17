@@ -43,11 +43,6 @@ export type ReservationsConfig = {
     killSwitch: boolean;
   };
   /**
-   * Leg 7 reminder call. Off; no control since MESITA-2122 — each confirmed
-   * reservation would become one extra a2 call (~3 h before the slot).
-   */
-  reminder: { enabled: boolean };
-  /**
    * The retry protocol's numbers (MESITA-5563, MESITA-7159), read by
    * supabase/functions/_shared/reservations/reservation-retry.ts: a call now;
    * with no answer, another `betweenMinutes` later. A place that was closed at
@@ -133,8 +128,6 @@ export type NeedsAttentionRow = {
   notice_state: string | null;
   notice_kind: string | null;
   attempts_state: string | null;
-  callback_state: string | null;
-  reminder_state: string | null;
   consumer_confirmed_at: string | null;
   is_test: boolean | null;
 };
@@ -186,7 +179,6 @@ export function testNumberInvalid(t: ReservationsConfig["testCall"]): boolean {
 export const DEFAULT_CONFIG: ReservationsConfig = {
   testCall: { ...TEST_CALL_SEED },
   limits: { ...LIMITS_SEED },
-  reminder: { enabled: false },
   retry: { ...RETRY_SEED },
 };
 
@@ -203,7 +195,7 @@ function looksLikePhone(v: string): boolean {
  * resolves to the default — the page must always be usable, never a blank screen.
  * Mirrors normalizeConfig in the update EF (which is the strict gate on save).
  * Retired keys a stored row may still carry (priority, disabled, attempts,
- * testCall.consumerNumber, unlimitedReservations) are not read.
+ * testCall.consumerNumber, unlimitedReservations, reminder) are not read.
  */
 export function coerceConfig(raw: unknown): ReservationsConfig {
   if (!isRecord(raw)) return DEFAULT_CONFIG;
@@ -223,7 +215,6 @@ export function coerceConfig(raw: unknown): ReservationsConfig {
       target: testRaw.target === "guest" ? "guest" : "number",
     },
     limits: coerceLimits(c.limits),
-    reminder: coerceReminder(c.reminder),
     retry: coerceRetry(c.retry),
   };
 }
@@ -238,11 +229,6 @@ function coerceRetry(raw: unknown): ReservationsConfig["retry"] {
     if (typeof v === "number" && retryError(key, v) === null) out[key] = v;
   }
   return out;
-}
-
-function coerceReminder(raw: unknown): ReservationsConfig["reminder"] {
-  const r = asRecord(raw);
-  return { enabled: r.enabled === true };
 }
 
 function coerceLimits(raw: unknown): ReservationsConfig["limits"] {

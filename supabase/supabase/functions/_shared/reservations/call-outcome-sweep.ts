@@ -53,27 +53,12 @@ export const REAP_UNPLACED: ReadonlyArray<{
     convNull: "last_conversation_id",
     patch: { attempts_state: "scheduled" },
   },
-  // 'ringing' means placed; only a claim that never got past 'calling' reaps.
-  {
-    leg: "callback",
-    field: "callback_state",
-    states: ["calling"],
-    convNull: null,
-    patch: { callback_state: "scheduled" },
-  },
   {
     leg: "notice",
     field: "notice_state",
     states: ["running"],
     convNull: "notice_conversation_id",
     patch: { notice_state: "scheduled" },
-  },
-  {
-    leg: "reminder",
-    field: "reminder_state",
-    states: ["calling"],
-    convNull: null,
-    patch: { reminder_state: "scheduled" },
   },
 ];
 

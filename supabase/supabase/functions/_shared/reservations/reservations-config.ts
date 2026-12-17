@@ -1,5 +1,5 @@
 // EF-side reader for the reservation-agent knobs on app_config.reservations_config
-// (Test mode number, limits, reminder, the retry protocol's numbers). Mirrors the coerce in
+// (Test mode number, limits, the retry protocol's numbers). Mirrors the coerce in
 // apps/web-admin/src/app/(app)/reservations-config/catalog.ts so the admin page and
 // the calling EF agree on the shape.
 
@@ -35,11 +35,6 @@ type ReservationLimits = {
 export const LIMITS_SEED: ReservationLimits = {
   placeCallsPerPlacePerDay: 10,
   killSwitch: false,
-};
-
-type ReminderConfig = {
-  /** OFF by default — +1 call per confirmed reservation; flipped deliberately. */
-  enabled: boolean;
 };
 
 /**
@@ -82,7 +77,6 @@ export const RETRY_BOUNDS = {
 export type ReservationsCallConfig = {
   testCall: TestCall;
   limits: ReservationLimits;
-  reminder: ReminderConfig;
   retry: RetryConfig;
 };
 
@@ -114,7 +108,6 @@ export function coerceReservationsCallConfig(raw: unknown): ReservationsCallConf
       target: coerceTestCallTarget(t.target),
     },
     limits: coerceLimits(c.limits),
-    reminder: coerceReminder(c.reminder),
     retry: coerceRetry(c.retry),
   };
 }
@@ -163,13 +156,6 @@ export async function loadReservationsConfig(
 ): Promise<ReservationsCallConfig> {
   const read = await readReservationsConfig(admin);
   return read.ok ? read.config : coerceReservationsCallConfig(undefined);
-}
-
-function coerceReminder(raw: unknown): ReminderConfig {
-  const r = raw && typeof raw === "object" && !Array.isArray(raw)
-    ? raw as Record<string, unknown>
-    : {};
-  return { enabled: r.enabled === true };
 }
 
 function coerceLimits(raw: unknown): ReservationLimits {

@@ -53,7 +53,7 @@ export function noticeGate(
   if (state === "pending" || state === "confirmed") {
     return { ring: false, why: `reservation is ${state} — no notice while live` };
   }
-  if (noticeKind !== "place_cancel" && noticeKind !== "guest_cancel") {
+  if (noticeKind !== "place_cancel") {
     return { ring: false, why: "no cancellation notice owed", moot: true };
   }
   return { ring: true };
@@ -68,8 +68,8 @@ const NOTICE_WAITING = ["pending", "scheduled"];
  * ticket that is now cancelled (MESITA-5927): the cancel landed while it was
  * claimed, so it could not arm its own notice (MESITA-5919), and the reaper
  * put the claim back unplaced, with no outcome to arm it (MESITA-5925). The
- * engine turns it into the cancel notice the cancel owed — the place when the
- * guest walked away, the guest when the place called it off — pending,
+ * engine turns it into the cancel notice the cancel owed — the place, when the
+ * guest walked away (a place's own cancel owes nothing) — pending,
  * attempts 0, in one write guarded on what was read: the ticket still
  * cancelled, the notice still the same kind and still waiting. null = no
  * cancel owed instead.
@@ -77,7 +77,7 @@ const NOTICE_WAITING = ["pending", "scheduled"];
 export function cancelNoticeInstead(
   t: { state: string; notice_kind: string | null; cancelled_by?: string | null },
 ): {
-  kind: "place_cancel" | "guest_cancel";
+  kind: "place_cancel";
   patch: ReservationPatch;
   match: Record<string, string>;
   guards: FlatGuard[];
@@ -91,12 +91,11 @@ export function cancelNoticeInstead(
       // A pick's notice never placed (MESITA-5945): the place still holds
       // every time it offered, the taken one included, so the cancel frees
       // them all (offer_release) instead of the taken time alone.
-      ...(t.notice_kind === "offer_taken" && owed === "place_cancel"
+      ...(t.notice_kind === "offer_taken"
         ? { reported_verdict: "counter_offer" as const }
         : {}),
-      last_call_state: `the ${t.notice_kind} notice was never placed and the table was cancelled meanwhile; ${
-        owed === "place_cancel" ? "the place" : "the guest"
-      } is owed the cancel notice`,
+      last_call_state:
+        `the ${t.notice_kind} notice was never placed and the table was cancelled meanwhile; the place is owed the cancel notice`,
     },
     match: { state: "cancelled", notice_kind: String(t.notice_kind) },
     guards: [{ field: "notice_state", op: "in", v: NOTICE_WAITING }],

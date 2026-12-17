@@ -19,9 +19,9 @@ export type AdminReservationCallEntry = {
   summary?: string | null;
 };
 
-/** One of a reservation's four legs: its own last line and a row per call. */
+/** One of a reservation's two legs: its own last line and a row per call. */
 export type AdminReservationCallLeg = {
-  leg: "booking" | "guest_call" | "notice" | "reminder";
+  leg: "booking" | "notice";
   subkind: string | null;
   status: string;
   note: string | null;
