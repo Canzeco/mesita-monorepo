@@ -3,15 +3,13 @@ import { Chip, EmptyState, Notice, SectionCard, TBody, THead, Table, Td, Th, Tr 
 import { formatDateTime } from "@/lib/format";
 import { businessPlaceHref } from "@/lib/business-url";
 import { ADD_STEP_LABELS, type FunnelCounts, type PricingFunnel, shareOf, UPGRADE_STEP_LABELS, waitedFor } from "./funnel-rules";
-import { ResyncRowButton } from "./ResyncRowButton";
 
 // ADD AND UPGRADE FUNNELS (MESITA-6474, pricing plan step 12): counted by
 // admin-pricing-funnel from the raw funnel_events and stripe_platform_events
 // on every load. Of the flows started in the last 30 days, how many reached
 // each step of the add and the upgrade; the upgrade flows waiting at the
-// claim; the webhook events Stripe delivered that did not land cleanly, each
-// with its fix line (Resync row, through admin-premier-ops). Nothing here
-// writes except that Resync.
+// claim; the webhook events Stripe delivered that did not land cleanly, with
+// what each names. Nothing here writes.
 
 function StepsTable({ title, counts, labels }: { title: string; counts: FunnelCounts; labels: Array<[string, string]> }) {
   return (
@@ -106,7 +104,7 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
               <EmptyState>No webhook event failed in the last 30 days.</EmptyState>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground">Fix: correct what the code names, then resync the row it names (the same Resync as Premier subscriptions, logged).</p>
+                <p className="text-xs text-muted-foreground">Fix: correct what the code names.</p>
                 <Table>
                   <THead>
                     <Tr>
@@ -114,7 +112,6 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
                       <Th>Code</Th>
                       <Th>Event</Th>
                       <Th>Ids</Th>
-                      <Th />
                     </Tr>
                   </THead>
                   <TBody>
@@ -129,7 +126,6 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
                           <span className="text-muted-foreground">{e.id}</span>
                         </Td>
                         <Td className="text-xs break-all">{e.detail ? JSON.stringify(e.detail) : "—"}</Td>
-                        <Td>{e.row_id ? <ResyncRowButton rowId={e.row_id} /> : <span className="text-xs text-muted-foreground">No row to resync</span>}</Td>
                       </Tr>
                     ))}
                   </TBody>

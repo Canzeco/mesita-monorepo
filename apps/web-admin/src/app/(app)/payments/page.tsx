@@ -14,7 +14,6 @@ import { OFFERS_FAQS } from "./faqs";
 import { getPricing } from "./pricing-actions";
 import { PricingClient } from "./PricingClient";
 import { AddsPerWeekCard } from "./AddsPerWeekCard";
-import { PremierOpsCard } from "./PremierOpsCard";
 import { FunnelCard } from "./FunnelCard";
 import { getPricingFunnel } from "./funnel";
 
@@ -127,12 +126,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
       </Group>
 
-      {/* Adds and Premier (MESITA-6390, MESITA-6474, MESITA-6465): places
-          added per week, the add and upgrade funnels, Premier subscriptions. */}
+      {/* Adds and Premier (MESITA-6390, MESITA-6474): places added per week,
+          the add and upgrade funnels. */}
       <Group id="payments-adds" title="Adds and Premier">
         {pricing.ok ? <AddsPerWeekCard funnel={pricing.pricing.add_funnel ?? null} /> : null}
         <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
-        <PremierOpsCard />
       </Group>
 
       <FaqCard items={OFFERS_FAQS} />

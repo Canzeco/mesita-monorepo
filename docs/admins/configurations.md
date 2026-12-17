@@ -44,7 +44,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 - **What every place sells**: the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
 - **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)) and the **Checkout copy** card.
 - **How it is going**: **Voucher sales** by week (`admin-voucher-sales-get`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), and **Money issues**.
-- **Adds and Premier**: **Places added per week**, the **Add and upgrade funnels** (`admin-pricing-funnel`) and **Premier subscriptions** (resync, release and override through `admin-premier-ops`).
+- **Adds and Premier**: **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`), with the Stripe webhook events that failed in the last 30 days.
 
 **Checkout copy** (`CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`) edits the `checkout_copy` section: the legal lines about refunds and invoices shown at checkout, each in English and Spanish. Each box shows its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
 
@@ -63,5 +63,4 @@ A stale or missing stamp answers 409 `config_conflict`. When a bought voucher's 
 Under the boxes:
 
 - **Places added per week**: every add, by week, from `funnel_events`; the baseline paid adds are judged against. See [Creation](../creation/README.md).
-- **Add and upgrade funnels** (`admin-pricing-funnel`, read-only): of the flows started in the last 30 days, how many reached each step; the upgrades waiting at the claim; and Stripe webhook events that did not land cleanly, each with a Resync button.
-- **Premier subscriptions**: enter a place id (or none, for the newest rows) to list its Premier subscription rows. Each row offers **Resync** from Stripe, **Release** a stuck reservation and **Override** a live row's tier (Premier, or Max (retired) for old rows) until a date; Release and Override confirm and need a note. All go through `admin-premier-ops` and are logged with who, when, before and after. See [Premier](../premier/README.md).
+- **Add and upgrade funnels** (`admin-pricing-funnel`, read-only): of the flows started in the last 30 days, how many reached each step; the upgrades waiting at the claim; and Stripe webhook events that did not land cleanly, with the ids each names.
