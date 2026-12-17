@@ -313,6 +313,11 @@ export function pctExact(bps: number): string {
   return `${(bps / 100).toFixed(3)}%`;
 }
 
+/** "0.5%" or "1%": a rate to one decimal at most, so 50 bps is never "1%" (MESITA-7018). */
+export function ratePct(bps: number): string {
+  return `${Math.round(bps / 10) / 10}%`;
+}
+
 /** "50%" or "20%": a whole percent without decimals. */
 export function wholePct(bps: number): string {
   return `${Math.round(bps / 100)}%`;

@@ -7,7 +7,7 @@ import { callEdge } from "@/lib/edge";
 // (consumer-premier-renewal, MESITA-6468: {place_id, action}). The server decides who steers renewal: the
 // payer until someone else holds the place's owner seat, then the owner
 // ("Managed by the owner"). While premier_subscriptions is off the list is
-// empty and the box is not drawn. Labelled "Premier Pro" / "Premier Max",
+// empty and the box is not drawn. Labelled "Premier" / "Premier Max",
 // never bare Pro or Max, which are not the guest's own Mesita One.
 
 const row = z.object({
@@ -40,5 +40,5 @@ export async function setPremierRenewal(placeId: string, renew: boolean): Promis
   });
 }
 
-/** "Premier Pro" / "Premier Max": a product name, English always. */
+/** "Premier" / "Premier Max": a product name, English always. */
 export const premierName = (tier: 1 | 2) => (tier === 2 ? "Premier Max" : "Premier");

@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
-import { BIDS_KEY, bidMinutes, bonusBpsAt, bonusBpsExact, bonusCentsAt, cancelBid, cancelRefusal, clockLabel, fallShare, pctExact, secondsLeftAt, wholePct, type Bid, type BidsRead } from "../bids";
+import { BIDS_KEY, bidMinutes, bonusBpsAt, bonusBpsExact, bonusCentsAt, cancelBid, cancelRefusal, clockLabel, fallShare, pctExact, ratePct, secondsLeftAt, wholePct, type Bid, type BidsRead } from "../bids";
 import { cardDots } from "../method";
 import { placeWhere } from "../places";
 import { useNow, useSavedCards } from "../use-bids";
@@ -157,7 +157,7 @@ function BonusClock({ bid, read }: { bid: Bid; read: BidsRead }) {
   const y = span > 0 ? 53 - 46 * Math.min(1, Math.max(0, (exact - rules.floor_bps) / span)) : 53;
   const bend = fallShare(rules);
   const elbow = 7 + 288 * bend;
-  const drops = t("bids.drops", { pct: wholePct(rules.decay_bps_per_min) });
+  const drops = t("bids.drops", { pct: ratePct(rules.decay_bps_per_min) });
   return (
     <View style={styles.blue}>
       <View style={styles.strip}>
