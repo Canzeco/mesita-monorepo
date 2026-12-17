@@ -179,10 +179,11 @@
       "payAt": "Pay bill at {{place}}",
       "loadFailed": "Couldn't load the places",
       "noOffers": "No offers",
+      "noCredits": "No credits",
+      "payOff": "Pay Bill is off here",
       "searchPlace": "Search a place",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",
-      "nonePay": "No place near you takes Pay Bill yet",
       "noMatch": "No place matches “{{query}}”",
       "notOn": "Not on",
       "notSold": "Not sold here",
@@ -375,11 +376,7 @@
       "alreadyPaid": "Already paid at the table? Show your waiter this screen."
     },
     "giftPick": {
-      "tip": "Buy credits first, then gift them.",
-      "ready": "Ready to gift",
-      "buyFirst": "Buy credits here first",
-      "none": "No credits to gift yet",
-      "noneLine": "Buy credits at a place, then send some to a friend."
+      "tip": "Buy credits first, then gift them."
     }
   },
   "settings": {
@@ -2005,9 +2002,10 @@
     "soon": {
       "soon": "Coming soon",
       "tag": "Soon",
-      "title": "You pay MX$500, get up to MX$750 to spend",
-      "how": "Pick MX$200, MX$500 or MX$1,000 and send it to 2 to 20 places you like. The first one to say yes gets your money, and you get that amount plus a bonus to spend there.",
-      "bonus": "The bonus starts at 50% and goes down to 20% over 1 hour, so a fast yes gets you more. If no place says yes, you pay nothing.",
+      "title": "You pay MX$1,000, get up to MX$1,500 to spend",
+      "how": "Choose MX$200, MX$500 or MX$1,000 and send your bid to 2 to 20 places you like. The first place to say yes wins, and you get credit to spend there.",
+      "bonus": "Places have 1 hour to answer, and a faster yes gets you more. If you pay MX$1,000, a yes right away gets you MX$1,500, and a yes at the end of the hour gets you MX$1,200.",
+      "free": "If no place says yes, you pay nothing.",
       "gotIt": "Got it",
       "tell": "Tell me when it's ready",
       "told": "You're on the list. We'll tell you when Bid Credits opens.",

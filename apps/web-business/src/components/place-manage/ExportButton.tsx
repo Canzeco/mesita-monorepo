@@ -12,7 +12,7 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPayouts, listCustomers, listMonitor } from "@/lib/api/monitor";
-import { listPlaceViewsLog } from "@/lib/api/views";
+import { listPlaceViewsLog, type ViewsList } from "@/lib/api/views";
 import {
   customerLabel,
   isoLocal,
@@ -35,7 +35,7 @@ const WHO = ["Guest name", "Customer no."];
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
 
-type ExportKind = MonitorKind | "customers" | "views" | "payouts";
+type ExportKind = MonitorKind | "customers" | ViewsList | "payouts";
 
 /** The rows as the file's text (Bids' export reads it too, MESITA-6544). */
 export function csv(rows: string[][]): string {
@@ -77,11 +77,11 @@ async function customerRows(placeId: string, customer: string | null, period: Mo
 }
 
 /** The views log answers no timezone: the page passes the place's. */
-async function viewRows(placeId: string, customer: string | null, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
+async function viewRows(placeId: string, list: ViewsList, customer: string | null, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
   const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
   let before: string | null = null;
   do {
-    const r = await listPlaceViewsLog(placeId, before ?? undefined, customer, period);
+    const r = await listPlaceViewsLog(placeId, list, before ?? undefined, customer, period);
     if (!r.ok) throw new Error(r.error);
     for (const e of r.data.events) {
       out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
@@ -133,7 +133,7 @@ export function ExportButton({
   filter?: MonitorFilter;
   /** The file's name, e.g. "visits". */
   name: string;
-  /** The place's timezone, for a list whose read does not answer one (Views, Payouts). */
+  /** The place's timezone, for a list whose read does not answer one (Views, Likes, Payouts). */
   timezone?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -162,8 +162,8 @@ export function ExportButton({
             const rows =
               kind === "customers"
                 ? await customerRows(placeId, filter.id ?? null, filter.period ?? null)
-                : kind === "views"
-                  ? await viewRows(placeId, filter.customer ?? null, timezone, filter.period ?? null)
+                : kind === "views" || kind === "likes"
+                  ? await viewRows(placeId, kind, filter.customer ?? null, timezone, filter.period ?? null)
                   : kind === "payouts"
                     ? await payoutRows(placeId, timezone, filter.period ?? null)
                     : await monitorRows(placeId, kind, filter);

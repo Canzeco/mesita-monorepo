@@ -56,5 +56,5 @@
   "explainBidNoFee": "The guest bids a price for a table and pays it up front, before they arrive. You receive all of it at once, less Stripe's card fee. Mesita's fee is not charged yet.",
   "feeFree": "Free",
   "setupTitle": "Three steps, then your payments switch on.",
-  "lockedBody": "Finish the steps in Setup, then choose here what guests can pay you."
+  "lockedBody": "Finish the steps in Account, then choose here what guests can pay you."
 }

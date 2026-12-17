@@ -1,6 +1,6 @@
 // A place's onboarding (MESITA-5597, Genesis A1): a place sells credits only
-// after Stripe Connect, a signed Credit Account and an approved credit line,
-// in that order. The twin of supabase/functions/_shared/business/
+// after a signed Credit Account, Stripe Connect and an approved credit line,
+// in that order (MESITA-7260). The twin of supabase/functions/_shared/business/
 // onboarding-state.ts as Business reads it (business-place-get,
 // `onboarding`). Display only: every lock here is the server's answer, and
 // the server repeats each one when the step is tried (MESITA-5577). A step
@@ -63,9 +63,10 @@ function gated(own: boolean | null, before: boolean | null): StepStatus {
  *  credit lines, business-payments-get) only says how an open step 3 reads:
  *  In review while a request waits, the reason after a rejection. */
 export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[]): OnboardSteps {
-  const stripe: StepStatus = o.stripe_ready === true ? "done" : o.stripe_ready === null ? "unknown" : "open";
-  const account = gated(o.credit_account_signed, o.stripe_ready);
-  // The request's own order on the server: Stripe first, then the signature.
+  // The signature first, then Stripe (MESITA-7260).
+  const account: StepStatus = o.credit_account_signed === true ? "done" : o.credit_account_signed === null ? "unknown" : "open";
+  const stripe = gated(o.stripe_ready, o.credit_account_signed);
+  // The credit line needs both.
   const before = o.stripe_ready === false || o.credit_account_signed === false
     ? false
     : o.stripe_ready === null || o.credit_account_signed === null

@@ -53,6 +53,22 @@ export const CREDIT_ACCOUNT_INCLUDED_TEXT = [
   "7. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
 ].join("\n\n");
 
+/** `package-2026-12-3` (MESITA-7260): signed before Stripe, so the line opens
+ *  once Stripe takes payments, at that day's rate. Byte for byte the text its
+ *  migration stores (20270205170000_credit_account_before_stripe.sql). Never edited. */
+export const CREDIT_ACCOUNT_FIRST_VERSION = "package-2026-12-3";
+export const CREDIT_ACCOUNT_FIRST_TEXT = [
+  "Mesita credits agreement (version package-2026-12-3).",
+  "In plain words. Mesita lets your guests pay your place today for food they eat later. The money goes to your place's own Stripe account. In return your place owes your guests that credit, plus a bonus, and repays it in food at your normal menu prices. This is a first, short agreement. Mesita will later ask you to sign a full contract; until you do, this one holds.",
+  "1. Offers. Mesita sets one package of offers for every place on Mesita, and no voucher bonus goes above +50%. A change applies to vouchers bought after it, never to credit guests already hold. You turn each offer on or off.",
+  "2. Your guests' credit is your debt. Credit guests buy here is owed by your place, not by Mesita. You honour it for in-person visits here, at its full value and at your normal menu prices, and it never expires. You pay the bonus in food: guests spend their credit here.",
+  "3. Your credit line. This account comes with one credit line of US$10,000 for this place. Each branch has its own account and its own line. The line is the most prepaid credit, the bonus included, that your guests may hold here at once. It opens once you have signed and your Stripe account takes payments. It is converted to your place's currency at the European Central Bank (ECB) rate of the day it opens, and that local amount never changes. When your guests hold that much, new sales pause until they spend some of it. Mesita may add a line, or end one with a note saying why; credit already sold stays owed and honoured.",
+  "4. Mesita's fee. Mesita charges a fee on each voucher's price, never on the bonus, within the range stated on your line. Mesita may change the fee inside that range with 30 days' notice.",
+  "5. Payments. Guests pay through your Stripe account. Refunds and card disputes are carried by it.",
+  "6. Currency. Your credits run in your place's currency, fixed when you sign.",
+  "7. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
+].join("\n\n");
+
 /** Every text a place has signed, by the sha256 stored with the signature
  *  (MESITA-5604): the Credit page's "View agreement" shows the text that was
  *  signed, never a newer one. A new version adds its text here and keeps the
@@ -76,6 +92,10 @@ export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: stri
   "e27b3fb8ea5f021bafe73aeae40145cfd04d63d490903549c7210eabb14ae4fa": {
     version: CREDIT_ACCOUNT_INCLUDED_VERSION,
     text: CREDIT_ACCOUNT_INCLUDED_TEXT,
+  },
+  "7c52742939c0f9dd35702e879a81a5ae1e4fb9406fbbb5b59313bdd5a71b3847": {
+    version: CREDIT_ACCOUNT_FIRST_VERSION,
+    text: CREDIT_ACCOUNT_FIRST_TEXT,
   },
 };
 

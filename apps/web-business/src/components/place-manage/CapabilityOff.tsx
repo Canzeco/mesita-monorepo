@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { getServerT } from "@/i18n/server";
 import { MonitorCard } from "./MonitorList";
 
-/** The Offers boxes a Monitor page can point at (ids on Commerce: Stripe on Setup, the rest on Payments). */
+/** The Offers boxes a Monitor page can point at (ids on Commerce: Stripe on Account, the rest on Payments). */
 type OffersAnchor = "stripe-account" | "prepaid-vouchers";
 
 /** `line` is a catalog key (MESITA-5832), said in the owner's language. */

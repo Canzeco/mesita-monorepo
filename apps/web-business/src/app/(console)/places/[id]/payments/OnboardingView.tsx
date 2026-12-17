@@ -4,17 +4,14 @@
 // sequence of steps built to get the owner through onboarding"): what a place
 // that is not onboarded sees on Payments, and nothing else. It replaced the
 // Onboard page (MESITA-5597), whose three steps it keeps.
-// THREE STEPS (MESITA-6736, Pato 2026-12-11: "hide payments switch on in
-// onboarding… try to simplify… Create Stripe Account, Create Credits
-// Account, Turn On Payments"): a title, then
-//   1 Create Stripe account       openStripe (./StripeRow)
-//   2 Open your Credits account   ONE signature (./AgreementRow), and it brings
-//                                 US$10,000 of credit for this place, live at
-//                                 once (MESITA-7239, Pato 2026-12-17): no size
-//                                 to pick, no questions, no approval.
-//   3 Turn on payments            no button here: the signature onboards the
-//                                 place and Payments draws the Switches
-//                                 (./page).
+// THREE STEPS (MESITA-6736, in this order since MESITA-7260, Pato 2026-12-17:
+// "1. Sign the contract 2. Connect Stripe 3. Turn on Commerce"): a title, then
+//   1 Accept the terms     one box the owner scrolls through and accepts twice
+//                          (./AgreementRow). No identity check for now.
+//   2 Connect Stripe       openStripe (./StripeRow). Once Stripe charges, the
+//                          server opens the US$10,000 of credit the terms bring.
+//   3 Turn on Commerce     no button here: the open credit onboards the place
+//                          and Payments draws the Switches (./page).
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // business-place-get derives (`onboardSteps`), and the server repeats each
 // lock when the step is tried (MESITA-5577); its refusal is shown as it says
@@ -27,8 +24,8 @@
 // it calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
 // A FOURTH STEP (MESITA-7125), only while the Credit Account's text asks for a
-// guarantor (none does today): "Your guarantor signs", between the Credits
-// account and payments. It opens when the owner has signed, beside Mesita's
+// guarantor (none does today): "Your guarantor signs", between Stripe
+// and Commerce. It opens when the owner has signed, beside Mesita's
 // the credit opens once both have signed.
 // ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
 // MESITA-6730): each step is its circle, its title and one line; the step
@@ -66,33 +63,24 @@ const BUTTON = cn(
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
 
 const STEPS = [
-  { key: "stripe", title: "Create Stripe account" },
-  { key: "credits", title: "Open your Credits account" },
+  { key: "credits", title: "Accept the terms" },
+  { key: "stripe", title: "Connect Stripe" },
   { key: "guarantor", title: "Your guarantor signs" },
-  { key: "payments", title: "Turn on payments" },
+  { key: "payments", title: "Turn on Commerce" },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 type Three = Record<StepKey, StepStatus>;
 
 const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
 
-/** The three steps from the server's four facts (`onboardSteps`): step 2 is
- *  the Credit Account and the credit line together, done when a line is
- *  approved; step 3 has nothing to do on this view (an approved line swaps
- *  it for the Switches). */
+/** The three steps from the server's four facts (`onboardSteps`). Step 1 is
+ *  done once the terms are signed; with Stripe ready too, it is the credit
+ *  line's own state, so a line that did not open has its button back here.
+ *  Step 3 has nothing to do on this view (an open line swaps it for the
+ *  Switches). */
 function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
   const credits: StepStatus =
-    steps.line === "done"
-      ? "done"
-      : steps.stripe !== "done"
-        ? steps.stripe === "unknown"
-          ? "unknown"
-          : "locked"
-        : steps.account === "unknown"
-          ? "unknown"
-          : steps.account === "open"
-            ? "open"
-            : steps.line;
+    steps.line === "done" ? "done" : steps.account !== "done" ? steps.account : steps.stripe === "done" ? steps.line : "done";
   return { stripe: steps.stripe, credits, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", payments: steps.complete ? "done" : "locked" };
 }
 
@@ -101,7 +89,7 @@ function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
 function currentStep(three: Three, signed: boolean): StepKey | null {
   // While Mesita reviews, or with the owner's signature given and the credit
   // waiting for it (MESITA-7239), the guarantor's signature is what is left.
-  if ((three.credits === "review" || three.credits === "accept" || signed) && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
+  if ((three.credits === "review" || three.credits === "accept" || (signed && three.stripe === "done")) && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
   for (const s of STEPS) {
     const status = three[s.key];
     if (status === "done") continue;
@@ -198,17 +186,20 @@ export function OnboardingView({
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
 
-  const brings = includedCredit(catalog);
+  // The local amount is fixed the day the credit opens, so it is shown only
+  // when Stripe is ready and that day is today (MESITA-7260).
+  const included = includedCredit(catalog);
+  const brings = included && steps.stripe !== "done" ? { ...included, local: null } : included;
   const agreement = useAgreement({
     placeId,
     onError: setError,
     onSigned: (signed) => {
       setContract(signed);
       void refetch().then((now) => {
-        // Signed, and the line did not open: the same button opens it. With a
-        // guarantor still to sign, the credit waits for them.
+        // Signed with Stripe ready, and the line did not open: the same button
+        // opens it. Before Stripe, or with a guarantor still to sign, it waits.
         const open = now?.credit_lines?.some((l) => l.state === "live") ?? true;
-        if (!open && !now?.guarantor) setError(t("onboard.v5.creditsAgain"));
+        if (!open && now?.account.charges_enabled && !now.guarantor) setError(t("onboard.v5.creditsAgain"));
       });
       router.refresh();
     },
@@ -227,7 +218,7 @@ export function OnboardingView({
           ? t("onboard.stripe.unknown")
           : back === "return"
             ? t("onboard.stripeChecking")
-            : account.state === "none"
+            : account.state === "none" || three.stripe === "locked"
               ? t("onboard.v5.stripeOpen")
               : t(stripeCopy.line, { count: stripeCopy.count ?? 0 }),
     credits:
@@ -245,11 +236,9 @@ export function OnboardingView({
               : t("credit.decisionNoReason")
             : three.credits === "unknown"
               ? t("onboard.line.unknown")
-              : three.credits === "locked"
-                ? t("onboard.v5.creditsLocked")
-                : brings?.local
-                  ? t("onboard.v5.creditsOpenLocal", brings)
-                  : t("onboard.v5.creditsOpen"),
+              : brings?.local
+                ? t("onboard.v5.creditsOpenLocal", brings)
+                : t("onboard.v5.creditsOpen"),
     guarantor: guarantor ? guarantorSays(guarantor, t, language) : "",
     payments: t("onboard.v5.payOn"),
   };
@@ -275,7 +264,7 @@ export function OnboardingView({
         </button>
       ) : (
         <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-          Open account
+          Read and accept
         </button>
       ),
     guarantor:

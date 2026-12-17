@@ -12,6 +12,7 @@
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
+//   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
@@ -29,7 +30,7 @@ export const ADD_PLACE = "/add";
 // Preview is a modal on Profile (MESITA-3136). All is the one page listing
 // every product, current and future (MESITA-3238).
 // Payments (MESITA-3296) holds the place's Stripe account and money switches.
-// Operations is Views · Visits · Vouchers · Gifts · Money
+// Operations is Views · Likes · Visits · Vouchers · Gifts · Money
 // (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Visits is a page, not the MESITA-3202 log.
 // No Wallet (MESITA-3391, Pato: "wallet is for consumers, not for
 // businesses"): credits are the guest's, and
@@ -48,19 +49,19 @@ export const ADD_PLACE = "/add";
 // Bids is the live page, the menu's first row; past bids and their numbers are
 // Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
-export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
+export const PLACE_TABS = ["bids", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the pills under its header move
  *  between them, as Profile's do (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): the live bids and Activity's money lists. Until then each
- *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers and Views are open from day one (Pato,
- *  2026-12-17, MESITA-7223). */
+ *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers, Views and Likes are open from day
+ *  one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
@@ -72,10 +73,10 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
 }
 
-/** Commerce's sub-pages (MESITA-7230, Pato 2026-12-17: "just as you have a menu
- *  for profile"): Setup (the steps, then the accounts behind them), Payments
- *  (what guests can pay you) and Terminate (ending the account and paying
- *  what it owes). `/payments` alone opens the one the place needs now. */
+/** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
+ *  (`setup`: the steps, then the accounts behind them) and Payments (`manage`:
+ *  what guests can pay you). `terminate` is a page Account links to at its
+ *  end. `/payments` alone opens the one the place needs now. */
 export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
@@ -83,10 +84,19 @@ export function commerceHref(placeId: string, view: CommerceView, anchor?: strin
   return `${placeTabHref(placeId, "payments")}/${view}${anchor ? `#${anchor}` : ""}`;
 }
 
-/** The sub-page Commerce opens on. Back from Stripe is always Setup's; a
+/** The sub-page Commerce opens on. Back from Stripe is always Account's; a
  *  place still in its steps starts there; any other manages its payments. */
 export function commerceLanding(onboarded: boolean, fromStripe: boolean): CommerceView {
   return fromStripe || !onboarded ? "setup" : "manage";
+}
+
+/** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
+ *  subpages… like in activity"). `/admin` alone is the first one. */
+export const ADMIN_VIEWS = ["scores", "status", "sources", "team", "data"] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
+export function adminHref(placeId: string, view: AdminView): string {
+  return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`

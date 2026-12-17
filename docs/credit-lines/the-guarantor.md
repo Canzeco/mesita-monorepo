@@ -10,14 +10,14 @@ The requirement travels with the text. Each row of `credit_account_terms` has `r
 
 While the guarantor has not signed, the database refuses, whoever asks:
 
-- the US$10,000 line the owner's signature brings: the signature is saved and the line waits; once the guarantor has signed, the owner presses **Open account** again and it opens;
+- the US$10,000 line the owner's signature brings: the signature is saved and the line waits; once the guarantor has signed, the owner presses **Read and accept** again and it opens;
 - approving a request or granting a line (Admin), and accepting an approved one (the owner): `needs_guarantor`, 409;
 - any line going live (trigger `place_credit_lines_need_guarantor`);
 - selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-credit-account.md#a-new-owner)). Credit guests already hold works.
 
 ## The owner's side
 
-Commerce, on the web and in Mesita Business on the phone, shows one more step while the live text requires it: **Your guarantor signs**, after Open your Credits account. Once the place is onboarded, the same thing is a row of the Accounts box.
+Commerce, on the web and in Mesita Business on the phone, shows one more step while the live text requires it: **Your guarantor signs**, after Connect Stripe. Once the place is onboarded, the same thing is a row of the Accounts box.
 
 | State | What it shows |
 | --- | --- |

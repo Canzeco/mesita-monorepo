@@ -1,5 +1,6 @@
 {
-  "views": "Guests who viewed, liked or shared your place.",
+  "views": "Guests who viewed or shared your place.",
+  "likes": "Guests who liked your place.",
   "visits": "Bills guests paid here, in cash or credit.",
   "vouchers": "Credit guests bought ahead to spend here.",
   "bids": "Bids guests are sending you right now.",

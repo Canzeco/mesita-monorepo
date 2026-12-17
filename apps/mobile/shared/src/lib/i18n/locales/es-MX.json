@@ -179,10 +179,11 @@
       "payAt": "Pagar la cuenta en {{place}}",
       "loadFailed": "No pudimos cargar los lugares",
       "noOffers": "Sin ofertas",
+      "noCredits": "Sin créditos",
+      "payOff": "Pay Bill no está activo aquí",
       "searchPlace": "Busca un lugar",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
-      "nonePay": "Ningún lugar cerca de ti acepta Pay Bill todavía",
       "noMatch": "Ningún lugar coincide con “{{query}}”",
       "notOn": "No está en",
       "notSold": "No se vende aquí",
@@ -375,11 +376,7 @@
       "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero."
     },
     "giftPick": {
-      "tip": "Primero compra créditos, luego regálalos.",
-      "ready": "Listos para regalar",
-      "buyFirst": "Primero compra créditos aquí",
-      "none": "Aún no tienes créditos para regalar",
-      "noneLine": "Compra créditos en un lugar y envía algunos a un amigo."
+      "tip": "Primero compra créditos, luego regálalos."
     }
   },
   "settings": {
@@ -2017,9 +2014,10 @@
     "soon": {
       "soon": "Muy pronto",
       "tag": "Pronto",
-      "title": "Paga MX$500 y recibe hasta MX$750 para gastar",
-      "how": "Elige MX$200, MX$500 o MX$1,000 y mándalo a entre 2 y 20 lugares que te gusten. El primero que diga que sí recibe tu dinero, y tú recibes ese monto más un bono para gastar ahí.",
-      "bonus": "El bono empieza en 50% y baja hasta 20% en 1 hora, así que un sí rápido te da más. Si ningún lugar dice que sí, no pagas nada.",
+      "title": "Paga MX$1,000 y recibe hasta MX$1,500 para gastar",
+      "how": "Elige MX$200, MX$500 o MX$1,000 y manda tu oferta a entre 2 y 20 lugares que te gusten. El primer lugar que diga que sí gana, y tú recibes crédito para gastar ahí.",
+      "bonus": "Los lugares tienen 1 hora para responder, y un sí más rápido te da más. Si pagas MX$1,000, un sí inmediato te da MX$1,500 y un sí al final de la hora te da MX$1,200.",
+      "free": "Si ningún lugar dice que sí, no pagas nada.",
       "gotIt": "Entendido",
       "tell": "Avísame cuando esté listo",
       "told": "Ya estás en la lista. Te avisamos cuando abra Bid Credits.",

@@ -3,7 +3,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { checkoutOk, NEAR_RADIUS_M, OPEN_ALL_BELOW, orderForDoor, pageOf, PAY_PLACES_LIMIT, placesForDoor, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
+import { checkoutOk, NEAR_RADIUS_M, OPEN_ALL_BELOW, orderForDoor, pageOf, PAY_PLACES_LIMIT, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
 import { payBillOffBy, readPayBillClosed } from "./pay-bill-refusals.ts";
 
 const AT = { lat: 25.6866, lng: -100.3161 };
@@ -157,14 +157,13 @@ Deno.test("payPlaces carries checkout_ok beside outside_ok, each its own answer"
   assertEquals(list.map((p) => [p.place_id, p.checkout_ok, p.outside_ok]), [["on", true, false], ["off", false, true]]);
 });
 
-Deno.test("door pay lists only the places with checkout, across pages, held credit first; Buy Credits keeps every place (MESITA-7240)", () => {
+Deno.test("door pay lists every place, the ones with checkout first, across pages, held credit leading each half (MESITA-7257)", () => {
   const rows: PayPlaceInput[] = [];
   for (let i = 0; i !== 23; i++) {
     rows.push(row(`p${String(i).padStart(2, "0")}`, { ...north(i / 10), on_mesita: true, checkout_ok: i % 3 !== 0, available_cents: i % 4 === 0 ? 500 : 0 }));
   }
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  assertEquals(placesForDoor(all, "credits").length, 23);
-  const ordered = orderForDoor(placesForDoor(all, "pay"), new Map());
+  const ordered = orderForDoor(all, new Map(), "pay");
   // Read it the way the list does: page after page from next_offset.
   const seen: typeof all = [];
   for (let offset: number | null = 0; offset !== null;) {
@@ -172,10 +171,13 @@ Deno.test("door pay lists only the places with checkout, across pages, held cred
     seen.push(...next.page);
     offset = next.next_offset;
   }
-  assertEquals([seen.length, seen.every((p) => p.checkout_ok)], [15, true]);
-  const credit = seen.filter((p) => p.available_cents !== 0);
+  assertEquals(seen.length, 23);
+  const on = seen.filter((p) => p.checkout_ok);
+  assertEquals(on.length, 15);
+  assertEquals(seen.slice(0, 15), on);
+  const credit = on.filter((p) => p.available_cents !== 0);
   assertEquals(credit.length !== 0 && credit.length !== 15, true);
-  assertEquals(seen.slice(0, credit.length), credit);
+  assertEquals(on.slice(0, credit.length), credit);
 });
 
 Deno.test("a door orders by the lane's score after the lead: held credit first (MESITA-6911)", () => {
@@ -189,7 +191,7 @@ Deno.test("a door orders by the lane's score after the lead: held credit first (
   const scores = new Map([["a", 1], ["b", 0.5], ["c", 8], ["d", 8]]);
   // Buy Credits: b holds credit, so it leads whatever its score; then the
   // score, and c before d on the tie because it is nearer.
-  assertEquals(orderForDoor(all, scores).map((p) => p.place_id), ["b", "c", "d", "a"]);
+  assertEquals(orderForDoor(all, scores, "credits").map((p) => p.place_id), ["b", "c", "d", "a"]);
   // No score at all: held credit, then the list's own order.
-  assertEquals(orderForDoor(all, new Map()).map((p) => p.place_id), ["b", "a", "c", "d"]);
+  assertEquals(orderForDoor(all, new Map(), "credits").map((p) => p.place_id), ["b", "a", "c", "d"]);
 });

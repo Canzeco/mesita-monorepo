@@ -33,6 +33,7 @@ import { readDebt } from "./commerce-debt.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { ownsPlace } from "./place-access.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
+import { openWaitingLine } from "./loyalty-cards-contract.ts";
 import { readGuarantorState } from "./guarantor.ts";
 import { type LedgerView, readLedger } from "./payments-ledger.ts";
 
@@ -169,7 +170,13 @@ async function readCommerce(admin: SupabaseClient, placeId: string, userId: stri
  *  language, the questionnaire's (MESITA-5955). */
 export async function readPaymentsPage(
   ctx: { admin: SupabaseClient; user: AuthedUser; timer: Timer },
-  input: { placeId: string; canEdit: boolean; lang?: QuestionnaireLanguage },
+  input: {
+    placeId: string;
+    canEdit: boolean;
+    lang?: QuestionnaireLanguage;
+    /** The second read, after the waiting line opened (MESITA-7260). */
+    opened?: boolean;
+  },
 ): Promise<Response> {
   const { admin, user, timer } = ctx;
   const { placeId, canEdit, lang = "en" } = input;
@@ -343,6 +350,18 @@ export async function readPaymentsPage(
     flagOn(admin, "credit_requests").catch(() => false),
   ]);
   timer.mark("waveA");
+  // MESITA-7260: signed before Stripe, and Stripe charges now: the US$10,000
+  // line opens here, once, and the page is read again with it. A failure
+  // leaves the page as it is; the next read tries again.
+  const waits = !input.opened && onboarding.stripe_ready === true && onboarding.credit_account_signed === true &&
+    lineRows !== null && !lineRows[0].some((l) => l.status === "approved");
+  if (waits) {
+    const opened = await openWaitingLine(admin, placeId).catch((err) => {
+      console.error(`[business-payments-get] included line: ${errorMessage(err)}`);
+      return false;
+    });
+    if (opened) return await readPaymentsPage(ctx, { ...input, opened: true });
+  }
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
   const { data: summary, error: sumErr } = summaryRes;

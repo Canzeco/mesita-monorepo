@@ -6,7 +6,8 @@
 
 import { efInvoke } from "@/lib/supabase-ef";
 
-export type PayoutsPage = "refunds" | "referrals";
+// Referral payouts left the console (MESITA-7269); the function still knows the page.
+export type PayoutsPage = "refunds";
 export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
 export type PayoutItem = {

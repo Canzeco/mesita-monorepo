@@ -12,13 +12,14 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
-import { checkoutOn, placeFar, placeWhere, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { checkoutOn, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
+import { PlaceBox, placeListStyles, Who } from "./place-box";
 
 /** PAY BILL OR BUY CREDITS, ONE LIST EACH (MESITA-5197; the canvas Pato
- *  approved, MESITA-6779): the search, then a white card per place on a grey
- *  ground with the photo, the name, where it is and the guest's credits.
+ *  approved, MESITA-6779): the search, then one card per place (PlaceBox)
+ *  with the photo, the name, where it is and the guest's credits.
  *  Pay Bill: one black Pay Bill button, under a green tip strip that turns
  *  the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
@@ -60,9 +61,9 @@ export function PlacesScreen({
   }, [query]);
   // ONE BATCH AT A TIME FROM THE SERVER (MESITA-5323, the web's MESITA-5312;
   // Pato: "you are actually loading all the instances and that is wrong"):
-  // every place on Buy Credits, sellers first; on Pay Bill the places that
-  // can take a bill, credit first; in the server's order. The door's lane sets the
-  // Batch size; the next page is read at the foot. A new
+  // every place, in the server's order (Pay Bill: the ones that can take a
+  // bill first). The door's lane sets the Batch
+  // size; the next page is read at the foot. A new
   // place or search starts over.
   const pages = useInfiniteQuery({
     queryKey: ["pay-places-page", door, at?.lat ?? null, at?.lng ?? null, q],
@@ -70,10 +71,8 @@ export function PlacesScreen({
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
-  // Pay Bill lists only places that can take a bill (Pato, MESITA-7240: no
-  // Commerce account, no Pay Bill); the server already leaves the rest out.
-  const listed: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
-  const shown = door === "pay" ? listed.filter(checkoutOn) : listed;
+  // Both doors list every place (Pato, MESITA-7257); a card says what is off.
+  const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
   // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the deleted web guest app's PayPick
   // SearchHits, MESITA-4975): a typed search also asks Google, and a place
   // that is not on Mesita is listed under the Mesita ones with a "Not on
@@ -96,14 +95,14 @@ export function PlacesScreen({
   return (
     <View style={styles.page}>
       <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
-      {door === "pay" ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
+      <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
       <TextInput
         value={query}
         onChangeText={setQuery}
         placeholder={t("pay.pick.searchPlace")}
         accessibilityLabel={t("pay.pick.searchPlace")}
         placeholderTextColor={colors.muted}
-        style={[styles.search, door === "prepay" ? styles.searchPrepay : styles.searchPay]}
+        style={placeListStyles.search}
         autoCorrect={false}
       />
       {failed ? (
@@ -122,10 +121,7 @@ export function PlacesScreen({
         onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
         onEndReachedThreshold={0.5}
         keyExtractor={(p) => p.place_id}
-        // Buy Credits: white cards on a grey ground (MESITA-5249). Pay Bill:
-        // all white, each card with its thin edge (Pato, MESITA-7096).
-        style={door === "prepay" ? styles.groundGrey : null}
-        contentContainerStyle={[door === "prepay" ? styles.list : styles.listPay, { paddingBottom: insets.bottom + space.lg }]}
+        contentContainerStyle={[placeListStyles.list, { paddingBottom: insets.bottom + space.lg }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
@@ -134,9 +130,9 @@ export function PlacesScreen({
         // the location, with one says none is near.
         ListFooterComponent={
           googleOnly.length > 0 ? (
-            <View style={styles.list}>
+            <View style={styles.google}>
               {googleOnly.map((hit) => (
-                <GoogleHit key={hit.placeId} hit={hit} edged={door === "pay"} />
+                <GoogleHit key={hit.placeId} hit={hit} />
               ))}
             </View>
           ) : undefined
@@ -144,7 +140,7 @@ export function PlacesScreen({
         ListEmptyComponent={
           loading || failed || pages.isFetching || googleWaiting || googleOnly.length > 0 ? undefined : (
             <Text role="body" tone="muted" style={styles.empty}>
-              {q ? t("pay.pick.noMatch", { query: q }) : door === "pay" ? t("pay.pick.nonePay") : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
+              {q ? t("pay.pick.noMatch", { query: q }) : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
             </Text>
           )
         }
@@ -155,10 +151,10 @@ export function PlacesScreen({
 
 /** A PLACE NOT ON MESITA (MESITA-6293, the deleted web guest app's SearchHit): its name and
  *  address, and the mark; nothing to buy or pay there. */
-function GoogleHit({ hit, edged }: { hit: Suggestion; edged: boolean }) {
+function GoogleHit({ hit }: { hit: Suggestion }) {
   const t = useT();
   return (
-    <View style={[styles.card, edged && styles.cardPay]} accessible accessibilityLabel={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
+    <PlaceBox label={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
       <View style={styles.who}>
         <PlacePhoto place={{ photo: null }} size={48} />
         <View style={styles.name}>
@@ -169,60 +165,33 @@ function GoogleHit({ hit, edged }: { hit: Suggestion; edged: boolean }) {
           <Text role="small" tone="muted" style={styles.notOnText}>{`${t("pay.pick.notOn")}\nMesita`}</Text>
         </View>
       </View>
-    </View>
+    </PlaceBox>
   );
 }
 
-/** WHO (the web's): the photo, the name on two lines, the credits at the
- *  right. $0 is plain muted type, never a box (MESITA-5249). */
-export function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
-  const cents = place.available_cents ?? 0;
-  const where = placeWhere(place);
-  return (
-    <View style={styles.who}>
-      <PlacePhoto place={place} size={48} />
-      <View style={styles.name}>
-        <Text role="strong" numberOfLines={2}>{name}</Text>
-        {/* Where it is, on both lists (MESITA-5256, the web's). */}
-        {where ? <Text role="small" tone="muted" numberOfLines={1}>{where}</Text> : null}
-        {note ? <Text role="small" tone="muted">{note}</Text> : null}
-      </View>
-      <View style={styles.credits}>
-        <Text role={cents > 0 ? "numeric" : "body"} tone={cents > 0 ? "ink" : "muted"}>{moneyLabel(cents, place.currency ?? "mxn")}</Text>
-        <Text role="small" tone="muted">credits</Text>
-      </View>
-    </View>
-  );
-}
-
-/** A PLACE (MESITA-5249, MESITA-6779): one white card. Pay Bill (MESITA-7096):
- *  the name, how far and the credits here, then one wide Pay Bill. Buy Credits:
- *  who, then Small and Big; a place that sells nothing is who alone, with
- *  "No offers". */
+/** A PLACE (MESITA-5249, MESITA-6779): who, then what this door does there: one
+ *  wide Pay Bill, or Small and Big. A place where it does nothing is who alone
+ *  with the reason, "Pay Bill is off here" or "No offers" (MESITA-7257). */
 function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
   const t = useT();
   const name = place.name ?? "A Mesita place";
   if (door === "pay") {
-    const line = [placeFar(place), t("pay.pick.credits", { amount: moneyLabel(place.available_cents ?? 0, place.currency ?? "mxn") })].filter(Boolean).join(" · ");
+    const on = checkoutOn(place);
     return (
-      <View style={[styles.card, styles.cardPay]}>
-        <View style={styles.who}>
-          <PlacePhoto place={place} size={48} />
-          <View style={styles.name}>
-            <Text role="strong" numberOfLines={2}>{name}</Text>
-            <Text role="small" tone="muted" numberOfLines={1}>{line}</Text>
-          </View>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
-          <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
-        </Pressable>
-      </View>
+      <PlaceBox>
+        <Who place={place} name={name} note={on ? null : t("pay.pick.payOff")} />
+        {on ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
+            <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
+          </Pressable>
+        ) : null}
+      </PlaceBox>
     );
   }
   const bonuses = prepayBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null);
   return (
-    <View style={[styles.card, styles.cardPrepay]}>
+    <PlaceBox>
       <Who place={place} name={name} note={sellsAny ? null : t("pay.pick.noOffers")} />
       {sellsAny ? (
         <View style={styles.vouchers}>
@@ -255,26 +224,15 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
           })}
         </View>
       ) : null}
-    </View>
+    </PlaceBox>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginTop: space.lg, marginBottom: space.md },
-  searchPrepay: { borderRadius: radius.sm },
-  searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginBottom: 0 },
-  // 12px off the sides, between cards and inside a card (MESITA-5249).
-  list: { padding: space.md, gap: space.md },
-  listPay: { padding: space.lg, gap: space.md },
-  groundGrey: { backgroundColor: colors.fill },
-  // No border: the grey ground is the contrast (MESITA-5249).
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.md },
-  cardPay: { borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  google: { gap: space.md, marginTop: space.md },
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
-  credits: { alignItems: "flex-end" },
-  cardPrepay: { borderRadius: radius.md },
   vouchers: { flexDirection: "row", gap: space.sm },
   voucher: { flex: 1, minHeight: 56, borderRadius: radius.sm, gap: 2, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center" },
   voucherOn: { backgroundColor: colors.prepay },

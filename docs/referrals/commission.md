@@ -73,7 +73,7 @@ A coded purchase gets its row once, and the amount always comes from Stripe, nev
 
 ## The payout
 
-All of one person's payable commissions in one currency and one Stripe mode go in **one payout**. `payCommissions` in `commission-payout.ts` is the one function a press of Pay calls, in Admin › [Payouts](../admins/payouts.md).
+All of one person's payable commissions in one currency and one Stripe mode go in **one payout**. `payCommissions` in `commission-payout.ts` is the one function `admin-payouts-pay` calls for `page: referrals` ([Payouts](../admins/payouts.md)); the console has no page that sends it today.
 
 - **The amount is counted from the rows, never taken from a screen.** The commissions are read again at Stripe, then the SQL function `referral_ledger` says which commissions the payout pays and how much it sends, and `referral_payout_open` counts once more while it holds the rows. When the caller counted something else it answers `changed`, and the press counts again, up to three times. An amount that is not the one staff confirmed (`expected_cents`) sends nothing: `changed`, with the new amount.
 - **What is owed back comes off first** ([Taking a commission back](taking-a-commission-back.md)). When it takes everything, the press answers `nothing_ready`.

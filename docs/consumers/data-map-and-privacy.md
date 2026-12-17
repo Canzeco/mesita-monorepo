@@ -23,7 +23,7 @@ One surface shows one guest to another: **Social**. A member is Private or Publi
 | Who is looking | What they see | What the guest controls |
 | --- | --- | --- |
 | Another guest, in Social | A Public member: first name and a circle with age and sex. A Public adult with a saved Instagram: also the photo, the full @handle and its mark (unless another guest proved that handle). A Private member does not appear. A signed-out visitor sees "Guest", never a name. | Privacy on Me › Profile |
-| A place, in Business › Views | The guest who viewed, liked or shared, named by the database's `place_views_log` under Social's rule; the handle is not masked for a place. A signed-out open reads "Anonymous user", with no face or handle. | The same privacy level |
+| A place, in Business › Views and Likes | The guest who viewed, liked or shared, named by the database's `place_views_log` under Social's rule; the handle is not masked for a place. A signed-out open reads "Anonymous user", with no face or handle. | The same privacy level |
 | Anyone with a gift link | The sender's first name and photo, never a handle | Nothing |
 
 Never shown to another guest: the phone, a follower count, a hidden handle, the member number or the account id.

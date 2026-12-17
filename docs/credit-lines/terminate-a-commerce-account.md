@@ -2,7 +2,7 @@
 
 Terminating ends a place's [Commerce account](commerce-accounts.md) for good. It cannot be undone. The place stops selling and taking payments through Mesita at once, the credit its guests hold there locks, and the place owes the whole of it. Mesita pays each guest when the place pays Mesita, never before, and promises no date.
 
-**Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off Business › Commerce › Terminate explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
+**Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off the Terminate page (Business › Commerce › Account) explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
 
 The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
 

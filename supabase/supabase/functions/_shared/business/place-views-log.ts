@@ -42,11 +42,17 @@ export function decodeCursor(before: unknown): { at: string; kind: string | null
   return { at, kind, id: n };
 }
 
+/** The two pages over the log (MESITA-7262): Views is opens and shares, Likes
+ *  is likes. A caller that names neither (an older phone build) gets it all. */
+const LIST_KINDS = { views: ["viewed", "shared"], likes: ["saved"] } as const;
+export type ViewsList = keyof typeof LIST_KINDS;
+export const isViewsList = (v: unknown): v is ViewsList => v === "views" || v === "likes";
+
 /** One page of the log, newest first; `next` is the cursor for the page after. */
 export async function listPlaceViewsLog(
   admin: SupabaseClient,
   viewerId: string,
-  input: { placeId: string; before: unknown; customer: unknown; since?: Date | null },
+  input: { placeId: string; before: unknown; customer: unknown; since?: Date | null; list?: ViewsList | null },
 ): Promise<Response> {
   const { placeId, before, customer } = input;
   const since = input.since ?? null;
@@ -58,6 +64,7 @@ export async function listPlaceViewsLog(
     p_before_id: cursor?.id ?? null,
     p_limit: PAGE + 1,
     p_customer: customer ?? null,
+    ...(input.list ? { p_kinds: LIST_KINDS[input.list] } : {}),
   });
   if (error) return json({ ok: false, error: `place_views_log: ${error.message}` }, 500);
 

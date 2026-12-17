@@ -3,7 +3,7 @@ title: "Commerce account"
 ---
 stateDiagram-v2
   accTitle: Commerce account
-  accDescr: The part of a place that sells, from connecting Stripe to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published.
+  accDescr: The part of a place that sells, from signing the terms to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published.
 
   state "Setting up" as SettingUp
   state "The next account, Setting up" as Next
@@ -22,7 +22,7 @@ stateDiagram-v2
     Clearing --> PaymentDue: the payment is refunded or disputed
   }
 
-  [*] --> SettingUp: the place connects Stripe for the first time
+  [*] --> SettingUp: the owner signs, or connects Stripe, for the first time
   SettingUp --> Active: Stripe charges, the Credit Account is signed (with a guarantor, once the text asks for one) and brings US$10,000 of credit
   Active --> Paused: a Stripe problem, a new owner, a guarantor still to sign, or Mesita stops its sales
   Paused --> Active: fixed

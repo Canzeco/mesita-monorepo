@@ -6,8 +6,8 @@
 // per place); the friend takes it at the same place with
 // consumer-gift-claim; the sender can take it back with
 // consumer-gift-take-back while it is open. In live mode it refuses
-// until app_config.money_config.sending_live is true (the lawyer,
-// MESITA-3274); in test mode it is always on.
+// unless app_config.money_config.sending_live is true (on since
+// MESITA-7257); in test mode it is always on.
 //
 // Body: { place_id: uuid, amount_cents: integer > 0, request_id: uuid }
 // Response: { ok: true, outcome: "sent" | "already_sent", gift_id,

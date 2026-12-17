@@ -17,7 +17,7 @@ import { businessColors as colors, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
-import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent } from "../monitor/api";
+import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent, type ViewsList } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
@@ -41,9 +41,11 @@ function handleLine(e: ViewEvent, t: BusinessT): string | null {
 /** An event's key: what happened, when and who. */
 const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 
-/** MONITOR › VIEWS (web views/page.tsx + ViewsLog): the summary, then who
- *  viewed, liked or shared the place; ?customer= shows one guest. */
-export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: string; customer?: string }) {
+/** ACTIVITY › VIEWS and LIKES (web views/page.tsx, likes/page.tsx + ViewsLog):
+ *  the numbers, then who viewed or shared the place, or who liked it
+ *  (MESITA-7262, Pato: "divide views and likes"); Views' ?customer= shows one
+ *  guest. */
+export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
   const customer = customerParam(customerRaw);
   const router = useRouter();
   const { guestId } = useSession();
@@ -55,8 +57,8 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
   const period = usePeriod();
   const summary = useQuery({ queryKey: ["business", "views", guestId, placeId, period], queryFn: () => getPlaceViews(placeId, period), enabled: !customer });
   const log = useInfiniteQuery({
-    queryKey: ["business", "views-log", guestId, placeId, customer, period],
-    queryFn: ({ pageParam }) => listViewsLog(placeId, customer, pageParam, period),
+    queryKey: ["business", "views-log", list, guestId, placeId, customer, period],
+    queryFn: ({ pageParam }) => listViewsLog(placeId, list, customer, pageParam, period),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next ?? undefined,
   });
@@ -71,9 +73,9 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
 
   return (
     <MonitorPage
-      tab="views"
+      tab={list}
       t={t}
-      action={<ExportButton placeId={placeId} kind="views" filter={{ id: null, customer }} name="views" timezone={tz} />}
+      action={<ExportButton placeId={placeId} kind={list} filter={{ id: null, customer }} name={list} timezone={tz} />}
       pending={log.isPending}
       error={log.isFetchNextPageError ? null : log.error}
       refreshing={(log.isRefetching && !log.isFetchingNextPage) || summary.isRefetching}
@@ -86,12 +88,18 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
         <>
           {customer ? null : s && a ? (
             <StatGrid
-              stats={[
-                { label: "Views", value: count(a.views) },
-                { label: "Guests who viewed", value: count(a.viewers) },
-                { label: "Likes", value: count(s.likes) },
-                { label: "Shares", value: count(s.shares) },
-              ]}
+              stats={
+                list === "likes"
+                  ? [
+                      { label: "Likes", value: count(s.likes) },
+                      { label: "Guests who viewed", value: count(a.viewers) },
+                    ]
+                  : [
+                      { label: "Views", value: count(a.views), wide: true },
+                      { label: "Guests who viewed", value: count(a.viewers) },
+                      { label: "Shares", value: count(s.shares) },
+                    ]
+              }
             />
           ) : summary.isError ? (
             <View style={styles.missing} accessibilityRole="text">
@@ -101,7 +109,7 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
             </View>
           ) : null}
           <MonitorCard>
-            <TableHead title="Views" total={total} />
+            <TableHead title={list === "likes" ? "Likes" : "Views"} total={total} />
             {customer ? (
               <FilterBanner
                 sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -109,9 +117,9 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
               />
             ) : null}
             {events.length === 0 ? (
-              <MonitorEmpty text={customer ? t("views.emptyFiltered") : t("views.empty")} />
+              <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(list === "likes" ? "views.emptyLikes" : "views.empty")} />
             ) : (
-              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
+              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng, list)} onOpen={({ e }) => setOpenId(eventId(e))} />
             )}
             <TableFoot
               t={t}
@@ -144,7 +152,7 @@ const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${o
 /** One event as the web's phone row (MESITA-6550/6551): "#code · when"
  *  under the name, what happened in its box on the right, Instagram as a
  *  line under it. */
-function eventRow(e: ViewEvent, i: number, timezone: string, lng: string): PhoneRow {
+function eventRow(e: ViewEvent, i: number, timezone: string, lng: string, list: ViewsList): PhoneRow {
   const ig = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean).join(" · ");
   return {
     key: `${i}|${e.kind}|${e.at}`,
@@ -153,7 +161,8 @@ function eventRow(e: ViewEvent, i: number, timezone: string, lng: string): Phone
     name: e.person.name,
     quiet: !e.customer,
     sub: guestLine(e.customer, when(e.at, timezone, lng)),
-    status: ACTION[e.kind],
+    // Every row of Likes is a like, so it says nothing more.
+    ...(list === "views" ? { status: ACTION[e.kind] } : {}),
     lines: [{ label: "Instagram", value: ig || "—" }],
   };
 }

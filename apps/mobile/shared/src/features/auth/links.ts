@@ -13,6 +13,7 @@ const BUSINESS_TABS: Record<string, string> = {
   bids: "bids",
   "past-bids": "past-bids",
   views: "views",
+  likes: "likes",
   visits: "visits",
   vouchers: "vouchers",
   gifts: "gifts",

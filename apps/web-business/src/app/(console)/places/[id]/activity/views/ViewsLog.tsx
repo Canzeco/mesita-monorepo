@@ -1,6 +1,8 @@
 "use client";
 
-// Who viewed, liked and shared (MESITA-3213; the whole Views page since
+// Views: who viewed and shared. Likes: who liked, its own page since
+// MESITA-7262 (Pato: "divide views and likes"), the same table without the
+// Action column, since every row says the same. (MESITA-3213; the whole Views page since
 // MESITA-4538, a signed-in viewer's name links to Customers, Pato: "the list of logs is super
 // important, also mentioning who say what ... based that kinda of the current
 // social feed"). Social's row without the place's photo, since the page is one
@@ -26,7 +28,7 @@ import { useEffect, useState } from "react";
 import { EyeIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { listCustomers } from "@/lib/api/monitor";
-import { listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog } from "@/lib/api/views";
+import { listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog, type ViewsList } from "@/lib/api/views";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { customerHref, customerListHref, when, type CustomerRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
@@ -146,6 +148,9 @@ const VIEW_COLUMNS: Column<PlaceViewEvent>[] = [
   { label: "Action", text: (e) => ACTION[e.kind].label, tone: (e) => ACTION[e.kind].color },
 ];
 
+/** Likes' columns: no Action, every row is a like. */
+const LIKE_COLUMNS = VIEW_COLUMNS.filter((c) => c.label !== "Action");
+
 /** One event's modal: what happened, then the guest's totals here. */
 function EventModal({ placeId, event, timezone, onClose }: { placeId: string; event: PlaceViewEvent; timezone: string; onClose: () => void }) {
   const t = useT();
@@ -220,12 +225,14 @@ export function ViewsSummaryMissing() {
 
 export function ViewsLog({
   placeId,
+  list,
   timezone,
   initial,
   customer = null,
   period = null,
 }: {
   placeId: string;
+  list: ViewsList;
   timezone: string;
   initial: PlaceViewsLog;
   customer?: string | null;
@@ -244,7 +251,7 @@ export function ViewsLog({
     if (!next) return;
     setBusy(true);
     setError(null);
-    const r = await attempt(listPlaceViewsLog(placeId, next, customer, period));
+    const r = await attempt(listPlaceViewsLog(placeId, list, next, customer, period));
     setBusy(false);
     if (!r.ok) {
       setError(r.error);
@@ -256,7 +263,7 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
-      <TableHead title="Views" total={knownTotal(null, events.length, Boolean(next))} />
+      <TableHead title={list === "likes" ? "Likes" : "Views"} total={knownTotal(null, events.length, Boolean(next))} />
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -264,7 +271,7 @@ export function ViewsLog({
         />
       ) : null}
       {events.length === 0 ? (
-        <MonitorEmpty text={customer ? t("views.emptyFiltered") : t("views.empty")} />
+        <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(list === "likes" ? "views.emptyLikes" : "views.empty")} />
       ) : (
         <MonitorTable
           rows={events}
@@ -272,7 +279,7 @@ export function ViewsLog({
           guestLabel="Guest"
           guest={(e, sub) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} sub={sub} />}
           indent={42}
-          columns={VIEW_COLUMNS}
+          columns={list === "likes" ? LIKE_COLUMNS : VIEW_COLUMNS}
           timezone={timezone}
           onOpen={(e) => modal.open(eventId(e))}
         />
