@@ -2,7 +2,7 @@
 
 **How Mesita works, one folder per system.** Each folder explains one system a person would name: what it is, how it behaves, its states and flows, and where its code lives. Docs explain; the binding law is 📜 [Rules](../rules/README.md), and **on any conflict Rules win**. Where a Doc and shipped code disagree, the code is the fact and the Doc is rewritten (KADLC in `rules/lifecycle.md`); where code and Rules §2 disagree, the code is the bug. Agents rewrite the Docs a change touches in the same PR. The tree stays two levels, `docs/<folder>/<topic>.md`, each folder's `README.md` its index, every file under 2,000 words. Live tunables are never copied here: a console-configured value is documented by the console. The list of folders is `DOCS_DOMAINS` in `scripts/sync-rules.ts`; Pato owns it and it grows when a new system appears.
 
-The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referral, one picture each, is in [Diagrams](../diagrams/README.md).
+The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referral, one picture each, is in [Diagrams](../diagrams/README.md). The systems Mesita does not offer today, and how each could come back, are in [Future](../future/README.md).
 
 ## People and apps
 

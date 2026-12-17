@@ -181,7 +181,8 @@ export function missingBootMessage(): string {
 export const RULES_BUDGETS: Record<string, number> = {
   "rules/README.md": 1982,
   "rules/lifecycle.md": 2371,
-  "rules/markdowns.md": 886,
+  // Raised from 886 (MESITA-7227): the Future family, future/, is a new row and a new law line.
+  "rules/markdowns.md": 1027,
 };
 
 // ── Docs: the knowledge, in docs/ (MESITA-6286) ─────────────────────────────
@@ -286,13 +287,40 @@ export function isDiagramFile(path: string): boolean {
   return m !== null && DIAGRAMS.includes(m[1]);
 }
 
+// ── Future: one system per file, in future/ (MESITA-7227) ───────────────────
+// The systems Mesita may build or bring back, none offered today (Pato,
+// 2026-12-17). A new one is a visible row here; one that ships, or is dropped,
+// loses its row and its file. Each file owes the Docs' ceiling.
+export const FUTURE = [
+  "README",
+  "bids",
+  "business-api-and-pos",
+  "business-phone-app",
+  "email-migration",
+  "events",
+  "loyalty-cards",
+  "mcp-connector",
+  "memo-chat",
+  "mesita-line",
+  "mesita-one",
+  "mesita-stories",
+  "place-modules",
+  "referrals",
+];
+
+/** `future/<name>.md` for a listed name, nothing deeper. */
+export function isFutureFile(path: string): boolean {
+  const m = path.match(/^future\/([A-Za-z-]+)\.md$/);
+  return m !== null && FUTURE.includes(m[1]);
+}
+
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
 // Markdown in the repo is allowlisted (rules/markdowns.md): knowledge lives in
 // docs/ (isDocsFile above), task/commit context lives in Linear, code
 // explanation lives in code comments. The ONLY tracked files allowed are the
 // CLAUDE.md cards, the law in rules/ (RULES_BUDGETS), the two cards beside it
 // (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), the
-// Docs tree, the diagrams (isDiagramFile), and agent tooling config. Anything else fails CI.
+// Docs tree, the diagrams (isDiagramFile), the future systems (isFutureFile), and agent tooling config. Anything else fails CI.
 //
 // KEEP IN SYNC with the `paths:` filters in .github/workflows/rules.yml — YAML
 // cannot import from TS, so the extension set is stated in both places. An
@@ -407,7 +435,7 @@ export function buildAllowedFiles(targets: Target[], root: string): Set<string> 
 
 export function findStrayMarkdown(tracked: string[], allowed: Set<string>): string[] {
   return tracked.filter((f) =>
-    !allowed.has(f) && !isDocsFile(f) && !isDiagramFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
+    !allowed.has(f) && !isDocsFile(f) && !isDiagramFile(f) && !isFutureFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
   );
 }
 
@@ -716,7 +744,7 @@ async function main(): Promise<void> {
         console.error(problem);
         failed++;
       }
-      for (const path of tracked.filter((f) => isDocsFile(f) || isDiagramFile(f))) {
+      for (const path of tracked.filter((f) => isDocsFile(f) || isDiagramFile(f) || isFutureFile(f))) {
         const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
         if (words > docBudgetFor(path)) {
           console.error(overDocBudgetMessage(path, words));
@@ -729,6 +757,7 @@ async function main(): Promise<void> {
         console.error(
           `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted (rules/markdowns.md). ` +
             `Knowledge → docs/<domain>/<topic>.md, a listed domain, lower-case kebab name, one level deep; ` +
+            `a system not offered today → future/<name>.md, a listed name; ` +
             `task context → Linear; code notes → code comments; ` +
             `package rules → that package's CLAUDE.md; law → rules/ (Rules §0).`,
         );

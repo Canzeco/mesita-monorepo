@@ -33,6 +33,7 @@ import {
   DOCS_DOMAINS,
   docsShapeProblems,
   isDiagramFile,
+  isFutureFile,
   isDocsFile,
   findStrayMarkdown,
   FORBIDDEN_ASSET_EXTS,
@@ -386,6 +387,14 @@ Deno.test("diagrams/ holds the listed lifecycles only, nothing deeper", () => {
   assert(isDiagramFile("diagrams/place.md"));
   assertEquals(findStrayMarkdown(["diagrams/place.md"], ALLOWED), []);
   for (const bad of ["diagrams/notes.md", "diagrams/sub/place.md", "docs/diagrams/place.md", "apps/mobile/diagrams/place.md"]) {
+    assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
+  }
+});
+
+Deno.test("future/ holds the listed systems only, nothing deeper", () => {
+  assert(isFutureFile("future/bids.md"));
+  assertEquals(findStrayMarkdown(["future/bids.md"], ALLOWED), []);
+  for (const bad of ["future/notes.md", "future/sub/bids.md", "docs/future/bids.md", "apps/mobile/future/bids.md"]) {
     assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
   }
 });
