@@ -16,7 +16,7 @@ When a place calls from its saved number, a3 serves it ([Who is calling](who-is-
 
 ## A cancel waits for the place's answer
 
-A found table reaches `a4_cancel_reservation` (`agent-place-reservation-cancel`) only on a yes said after the read-back; "hay que cancelar" said before the reading does not count. That one yes covers both "it's that one" and "cancel it", with no second confirmation. The cancel's read-back already says «Mesita le avisa al comensal», so a call that ends right after still said it. The guest hears through Me › Notifications and, if they asked for calls, a2.
+A found table reaches `a4_cancel_reservation` (`agent-place-reservation-cancel`) only on a yes said after the read-back; "hay que cancelar" said before the reading does not count. That one yes covers both "it's that one" and "cancel it", with no second confirmation. The cancel's read-back already says «Mesita le avisa al comensal», so a call that ends right after still said it. The guest hears through Me › Notifications and its push; Mesita never phones them.
 
 **The wait is structural.** A match is read in a step that speaks (`place_found`, `place_found_again`) and has no edge to a write tool. The answer is heard in a step with `entry_behavior: wait_for_user` (`place_answer`, `place_answer_again`, `place_cancel_answer`), and only those lead to `a4_cancel_reservation` or `a4_change_reservation`. A no with another match left goes back to the reading step. ElevenLabs judges a step's edges as the step is entered, in parallel with what it says, so each waiting step is entered on something already true then ("the search found something"), never on "you just read it", because an LLM edge alone can fire on a3's own turn. `index.test.ts` pins the shape.
 

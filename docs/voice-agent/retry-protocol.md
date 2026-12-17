@@ -49,4 +49,4 @@ When the minute sweep cannot read the config it does nothing for that minute: no
 
 The first two calls are bound only by the table's time, so a table asked for at 19:00 for 20:00 still gets both. The end note counts the calls made. A ticket that was moving a held table also owes the place its release notice, whatever its last call was.
 
-Cancel and release notices to a place are not on this protocol: they get one retry five minutes later, open or closed. Calls to a guest have their own short ladder ([A reservation's calls](reservation-calls.md), step 3).
+Cancel and release notices to a place are not on this protocol: they get one retry five minutes later, open or closed. Mesita calls no guest: the app tells them ([A reservation's calls](reservation-calls.md), step 3).

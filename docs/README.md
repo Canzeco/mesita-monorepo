@@ -39,7 +39,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 ## Reservations
 
 - [Reservations](reservations/README.md): the guest's side, the Reserve page, the cap, the place's switch, the paths end to end.
-- [Voice agent](voice-agent/README.md): the agents that phone places and guests.
+- [Voice agent](voice-agent/README.md): the agents that phone places, and answer when a place calls.
 - [Notifications](notifications/README.md): Me › Notifications and push.
 
 ## Money
