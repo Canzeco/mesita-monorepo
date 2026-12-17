@@ -1,6 +1,6 @@
 # Draft contract: United States
 
-**DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is the contract for restaurants in the United States, for the lawyer to review (MESITA-3274, MESITA-7251). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. The other two contracts are [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**Version 0.1. DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is the contract for restaurants in the United States, for the lawyer to review (MESITA-3274, MESITA-7251). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. Any change to it adds one to its version ([the rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built)). The other two contracts are [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
 
 ## Mesita Commerce Account Agreement: United States
 
@@ -8,6 +8,7 @@
 
 | Detail | Value |
 | --- | --- |
+| Agreement | United States, version 0.1 |
 | Responsible person ("you") | {full name, as on their ID} |
 | Verified ID | {type, country and date of the check} |
 | Email and phone for notices | {email} · {phone} |

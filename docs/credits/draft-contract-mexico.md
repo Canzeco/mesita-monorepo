@@ -1,6 +1,6 @@
 # Draft contract: Mexico
 
-**BORRADOR. SIN APROBAR. SIN PUBLICAR.** Nadie ha firmado este texto y ninguna app lo muestra. Es el contrato para restaurantes en México, para revisión del abogado (MESITA-3274, MESITA-7251). Lo que está en `[____]` lo llena el abogado; lo que está en `{llaves}` lo llena Mesita al firmar. The other two contracts are [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**Versión 0.1. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Nadie ha firmado este texto y ninguna app lo muestra. Es el contrato para restaurantes en México, para revisión del abogado (MESITA-3274, MESITA-7251). Lo que está en `[____]` lo llena el abogado; lo que está en `{llaves}` lo llena Mesita al firmar. Any change to it adds one to its version ([the rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built)). The other two contracts are [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
 
 ## Contrato de Cuenta Commerce de Mesita: México
 
@@ -8,6 +8,7 @@
 
 | Dato | Valor |
 | --- | --- |
+| Contrato | México, versión 0.1 |
 | Responsable ("usted") | {nombre completo, como aparece en su identificación} |
 | Identificación verificada | {tipo, país y fecha de verificación} |
 | Correo y teléfono para avisos | {correo} · {teléfono} |

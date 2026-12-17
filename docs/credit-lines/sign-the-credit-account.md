@@ -19,6 +19,8 @@ The new onboarding is three steps (Pato, 2026-12-17, MESITA-7243). Today Stripe 
 
 The country is where the restaurant is. The app fills it in from the address and the person confirms it, so nobody signs under another country's law; the same country then opens Stripe (filling it in is a proposal). The three contracts have the same business rules, so selling, credit, fees and ending an account work the same everywhere.
 
+**Versions.** Each contract has its own version, at the top of the file and in its first table, so the signed copy says which text it is (Pato, 2026-12-17). Every change to a contract's text adds one: 0.1, 0.2, and after 0.9 comes 0.10. A change to all three moves all three; a change to one moves only that one. Change both places in the same edit. Git keeps the older texts.
+
 The US$10,000 limit comes with the signature, the same for every place. It has no step or screen of its own. There is one level: nobody sells on a lighter contract with a smaller limit first.
 
 ## What the signature brings
