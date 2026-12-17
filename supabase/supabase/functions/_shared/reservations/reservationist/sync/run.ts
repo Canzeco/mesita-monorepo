@@ -18,6 +18,7 @@ import { fleet } from "./modes/fleet.ts";
 import { runTests, testResults, tests } from "./modes/tests.ts";
 import { version } from "./modes/version.ts";
 import { webhook } from "./modes/webhook.ts";
+import { specHash } from "../index.ts";
 
 // Each mode names the context stage it needs; the handler loads exactly that.
 type ModeEntry =
@@ -100,11 +101,22 @@ async function loadWorkspace(base: BaseCtx): Promise<WorkspaceCtx | Response> {
   };
 }
 
+/** A JSON object answer with the spec hash of the code that ran it
+ *  (MESITA-7166). Right after a deploy Supabase can still serve one call
+ *  from the old copy, so the deploy script checks every step's hash, not
+ *  only the version's, and runs again a step the old code answered. */
+export async function stampSpec(res: Response, hash: () => Promise<string> = specHash): Promise<Response> {
+  if (!(res.headers.get("Content-Type") ?? "").includes("application/json")) return res;
+  const body = await res.clone().json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body) || "spec_hash" in body) return res;
+  return json({ ...body, spec_hash: await hash() }, res.status);
+}
+
 /** Runs one validated mode, loading the workspace first when it needs it. */
 export async function runSyncMode(base: BaseCtx): Promise<Response> {
   const entry = MODES[base.mode];
-  if (entry.stage === "base") return entry.run(base);
+  if (entry.stage === "base") return stampSpec(await entry.run(base));
   const ws = await loadWorkspace(base);
-  if (ws instanceof Response) return ws;
-  return entry.run(ws);
+  if (ws instanceof Response) return stampSpec(ws);
+  return stampSpec(await entry.run(ws));
 }

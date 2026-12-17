@@ -159,7 +159,21 @@ done
   echo "|---|---|"
 } >>"$SUMMARY"
 for mode in fleet phones knowledge workflows tests inspect webhook; do
-  out=$(call "{\"mode\":\"$mode\"}")
+  # Every step answers the spec hash of the code that ran it (MESITA-7166):
+  # right after a deploy Supabase can still serve one call from the old copy,
+  # so a step whose hash is not main's runs again (each step is idempotent).
+  # An answer with no hash is old code too.
+  for try in 1 2 3 4 5; do
+    out=$(call "{\"mode\":\"$mode\"}")
+    ran=$(printf '%s' "$out" | jq -r '.spec_hash // empty' 2>/dev/null || true)
+    [ "$ran" = "$want" ] && break
+    if [ "$try" = 5 ]; then
+      echo "::error::sync mode $mode ran on spec '${ran:-none}' five times; main is $want"
+      exit 1
+    fi
+    echo "$mode ran on spec '${ran:-none}', not main's — running it again"
+    sleep 20
+  done
   ok=$(printf '%s' "$out" | jq -r '.ok // false' 2>/dev/null || echo false)
   if [ "$mode" = "inspect" ]; then
     ok=$(printf '%s' "$out" | jq -r '.in_sync // false' 2>/dev/null || echo false)
