@@ -18,13 +18,12 @@ import {
   readTicketsAmong,
   releaseIdleClaims,
   skipMootNotices,
-  skipMootReminders,
   writeReservation,
 } from "./reservation-doc.ts";
 import { NOTICE_KINDS, owedNotice, type ReservationPatch } from "./reservation-shape.ts";
 import { validateReservationPatch } from "./reservation-validate.ts";
 import { callsOfKind } from "./reservation-legs-read.ts";
-import { deadEndOutcome, deadEndPatch, notBookedCall } from "./reservation-dead-end.ts";
+import { deadEndOutcome, deadEndPatch } from "./reservation-dead-end.ts";
 import { parkedOutOfTime, pastExpiryLine } from "./reservation-retry.ts";
 import {
   OPEN_OFFER_MATCH,
@@ -34,14 +33,10 @@ import {
 import { placeZone } from "../core/local-time.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
 import { CALL_FIELDS, type CallKind, type CallRow } from "./reservation-split.ts";
-import { MOOT_NOTICE_PATCH, MOOT_REMINDER_PATCH } from "./call-log.ts";
+import { MOOT_NOTICE_PATCH } from "./call-log.ts";
 
 import { fetchConversation, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
-import {
-  applyCallResult,
-  NOT_BOOKED_STATES,
-  supabaseOutcomeStore,
-} from "./reservation-call-outcome.ts";
+import { applyCallResult, supabaseOutcomeStore } from "./reservation-call-outcome.ts";
 import { type CallResult, giveUp, readConversation } from "./call-result.ts";
 import {
   AWAITING,
@@ -69,35 +64,6 @@ function validated(patch: Record<string, unknown>): Record<string, unknown> {
 // time, retry.expireBeforeMinutes. Mirrors the app's passed-grace window.
 const EXPIRE_AFTER_MS = 4 * 3600_000;
 
-/** A ticket the expiry pass ended, as its guest call reads it. */
-type SweptEnd = {
-  id: string;
-  consumer_notify?: string | null;
-  reserved_at?: string | null;
-};
-
-/**
- * The guest call a swept end owes (MESITA-5920): the expiry pass writes one
- * patch for many tickets, so a2's `not_booked` call for a guest who chose
- * App + call is scheduled on each ended ticket afterwards, by the same rule
- * as every other end without a table (notBookedCall). Due at the sweep's own
- * minute, so the wakes below ring it in this sweep; held to 09:00 outside
- * the guest window; none at or after the table's time.
- */
-export function sweptEndCall(
-  t: SweptEnd,
-  zone: string | null,
-  reason: string,
-  now: Date,
-): Record<string, unknown> | null {
-  const call = notBookedCall(
-    deadEndOutcome("expired"),
-    { consumerNotify: t.consumer_notify, zone, reservedAt: t.reserved_at, now },
-    reason,
-  );
-  return call?.patch ?? null;
-}
-
 /** One sweep over every parked leg, at most `limit` rows per step. */
 export async function sweepReservations(
   admin: SupabaseClient,
@@ -111,13 +77,10 @@ export async function sweepReservations(
 
   // Every step below acts only on live work, so ask once: ~17 statements a
   // minute on an idle reservation table made 1.2M scans of a 30-row table
-  // (MESITA-5451). (An
-  // idle reminder on a past table waits for the next live minute to be marked
-  // skipped; nothing reads it meanwhile.)
+  // (MESITA-5451).
   if (!(await hasLiveWork(admin))) return json({ ok: true, idle: true });
 
-  // The retry numbers decide who expires (step 1) and the config gates the
-  // reminder wakes (step 4). A failed read stops the sweep here, as every
+  // The retry numbers decide who expires (step 1). A failed read stops the sweep here, as every
   // other failed read in it does: nothing ends and nothing is woken by the
   // seeds in place of what Admin › Reservations saved, and the next minute
   // reads again (MESITA-5641).
@@ -125,7 +88,7 @@ export async function sweepReservations(
   if (!cfgRead.ok) throw new Error(`reservations config read failed: ${cfgRead.error}`);
   const cfg = cfgRead.config;
 
-  const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
+  const store = supabaseOutcomeStore(admin);
   const now = new Date(nowIso);
 
   // deno-lint-ignore no-explicit-any
@@ -174,7 +137,7 @@ export async function sweepReservations(
   const offerRows = await readTicketsAmong<OfferTicket & OutcomeTicket>(
     admin,
     offerIds,
-    "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives, consumer_notify",
+    "id, consumer_id, reference_code, reserved_at, place_id, state, attempts_state, reported_verdict, alternatives",
     (q) =>
       q.eq("status", OPEN_OFFER_MATCH.state)
         .eq("reported_verdict", OPEN_OFFER_MATCH.reported_verdict)
@@ -270,43 +233,9 @@ export async function sweepReservations(
   const expired = expRows as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
   >;
-  // A guest who chose App + call also hears it from a2 (MESITA-5920). The
-  // backstop's tables are 4 h behind us, so only the two line ends can owe
-  // one; their guests' choice is read once for all of them.
-  const reasonOf = new Map<string, string>([
-    ...(unconfirmedRows ?? []).map((t) => [t.id, unconfirmedReason] as [string, string]),
-    ...(outOfTimeRows ?? []).map((t) => [t.id, outOfTimeReason] as [string, string]),
-  ]);
-  let guests = new Map<string, SweptEnd>();
-  try {
-    guests = new Map(
-      (await readTicketsAmong<SweptEnd>(admin, [...reasonOf.keys()], "id, consumer_notify, reserved_at"))
-        .map((g) => [g.id, g]),
-    );
-  } catch (e) {
-    failed.push({ id: "*", intent: "expired_guest_call", error: e instanceof Error ? e.message : String(e) });
-  }
-  const guestCalls = { scheduled: 0 };
   for (const t of expired) {
     // A failed place read only costs the row its name and photo.
     const place = t.place_id ? await store.place(t.place_id).catch(() => null) : null;
-    const reason = reasonOf.get(t.id);
-    const guest = guests.get(t.id);
-    const call = reason && guest ? sweptEndCall(guest, placeZone(place), reason, now) : null;
-    if (call) {
-      // Only on the end this sweep wrote: a ticket that moved on is left alone.
-      const res = await writeReservation(admin, {
-        mode: "update",
-        id: t.id,
-        patch: call as ReservationPatch,
-        match: { state: deadEndOutcome("expired"), callback_state: "skipped" },
-        select: "id",
-      });
-      if (res.ok && res.row) guestCalls.scheduled++;
-      else if (!res.ok && res.code !== "PGRST116") {
-        failed.push({ id: t.id, intent: "expired_guest_call", error: res.error });
-      }
-    }
     await store.notify(t as unknown as OutcomeTicket, place, deadEndOutcome("expired"));
   }
 
@@ -320,13 +249,6 @@ export async function sweepReservations(
   );
   if (mootErr) failed.push({ id: "*", intent: "skip_moot_notices", error: mootErr });
 
-  const { data: mootReminderRows, error: mootReminderErr } = await skipMootReminders(
-    admin,
-    validated({ ...MOOT_REMINDER_PATCH }),
-    expiryFloor,
-  );
-  if (mootReminderErr) failed.push({ id: "*", intent: "skip_moot_reminders", error: mootReminderErr });
-
   // ── 3 · Reaper: zombie claims self-heal here ───────────────────────────────
   // A claim 10 min old whose call was never placed, or a leg in flight with
   // no claim time at all (MESITA-5564): back to 'scheduled', due now.
@@ -334,11 +256,7 @@ export async function sweepReservations(
   for (const rule of REAP_UNPLACED) {
     const due = rule.leg === "book"
       ? { next_attempt_at: nowIso }
-      : rule.leg === "callback"
-      ? { callback_next_attempt_at: nowIso }
-      : rule.leg === "notice"
-      ? { notice_next_at: nowIso }
-      : { reminder_at: nowIso };
+      : { notice_next_at: nowIso };
     const { data } = await reapUnplacedClaims(
       admin,
       validated({
@@ -424,7 +342,7 @@ export async function sweepReservations(
   // due tickets from opening a pile of simultaneous outbound calls.
   const wake = async (
     ids: string[],
-    intent: "book" | "callback_retry" | "cancel_notice" | "reminder",
+    intent: "book" | "cancel_notice",
   ) => {
     let woken = 0;
     for (const id of ids) {
@@ -457,16 +375,6 @@ export async function sweepReservations(
   const bookings = { due: bookIds.length, woken: 0 };
   bookings.woken = await wake(bookIds, "book");
 
-  // A not-booked guest call (MESITA-4188) rides a declined, unreachable or
-  // unresolved ticket; the engine re-checks the guest's choice.
-  const cbIds = await dueTickets(
-    "callback",
-    callsOfKind(admin, "callback").eq("status", "scheduled"),
-    (q) => q.in("status", ["pending", "confirmed", ...NOT_BOOKED_STATES]).gte("reserved_at", expiryFloor),
-  );
-  const callbacks = { due: cbIds.length, woken: 0 };
-  callbacks.woken = await wake(cbIds, "callback_retry");
-
   // Notices ride on their own columns, not on one state: 'cancelled' is the
   // normal owner, and a failed modification owes a release from 'unreachable'
   // / 'unresolved'; change_declined and offer_taken (MESITA-5918) ride a
@@ -481,18 +389,6 @@ export async function sweepReservations(
   const notices = { due: ntIds.length, woken: 0 };
   notices.woken = await wake(ntIds, "cancel_notice");
 
-  const reminderOn = cfg.reminder.enabled;
-  const reminders = { due: 0, woken: 0, skipped_knob: !reminderOn };
-  if (reminderOn) {
-    const rmIds = await dueTickets(
-      "reminder",
-      callsOfKind(admin, "reminder").eq("status", "scheduled"),
-      (q) => q.eq("status", "confirmed").gte("reserved_at", expiryFloor),
-    );
-    reminders.due = rmIds.length;
-    reminders.woken = await wake(rmIds, "reminder");
-  }
-
   return json({
     ok: true,
     offers_released: offersReleased,
@@ -500,16 +396,12 @@ export async function sweepReservations(
     expired: expRows.length,
     expired_unconfirmed: (unconfirmedRows ?? []).length,
     expired_out_of_time: (outOfTimeRows ?? []).length,
-    expired_guest_calls: guestCalls.scheduled,
     moot_notices: (mootRows ?? []).length,
-    moot_reminders: (mootReminderRows ?? []).length,
     reaped,
     owed,
     claims_released: (releasedRows ?? []).length,
     bookings,
-    callbacks,
     notices,
-    reminders,
     failed,
   });
 }

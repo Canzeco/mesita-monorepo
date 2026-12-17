@@ -3,11 +3,10 @@
 // tries, Expo, the catch-up loop) is the one sender,
 // _shared/notifications/push.ts (MESITA-5723).
 //
-// Every outcome that writes a Me › Notifications row asks for a push, whatever
-// consumer_notify says: an `app` guest has no other channel and a `call` guest
-// can miss the ring (MESITA-5566). Whether it goes out is the switch of its
-// event type (reservationEventType): reservation_made, reservation_finished or
-// reservation_needs_answer. The payload is the place name and the reservation
+// Every outcome that writes a Me › Notifications row asks for a push: the app
+// is the guest's only channel (MESITA-5566, MESITA-7295). Whether it goes out
+// is the switch of its event type (reservationEventType): reservation_made,
+// reservation_finished or reservation_needs_answer. The payload is the place name and the reservation
 // state. It never includes an amount, a token, or a link. The sentences, in
 // the guest's language, are ../notifications/push-text.ts (MESITA-5826).
 //

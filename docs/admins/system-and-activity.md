@@ -23,7 +23,7 @@ Delete consumer and Delete place appear under "Coming later", disabled.
 
 **Logs** (`/logs`) is the activity view. It refreshes every minute while visible, and has a Refresh button.
 
-- **Reservations that need attention** comes first: tickets that failed in a way that will not fix itself (a cancel notice, a guest call or a reminder never placed, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
+- **Reservations that need attention** comes first: tickets that failed in a way that will not fix itself (a notice never delivered, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
 - **Google IDs to look at**: places guests see whose Google Place ID Google changed and Mesita could not settle by itself, newest first, at most 100 (`admin-place-google-ids-list`). Each opens on the place's Admin tab, whose [Google ID card](../business-app/admin.md#google-id) sets the right one. Nothing to look at, no card; a failed read is shown.
 - **Recent activity** is a merged feed of recent events from `admin-activity-summary-get` (it answers `{ windowDays, recentFeed }`). It includes operator actions recorded in `admin_operator_events`, such as limit changes. Per-place view counts are on the place's Views page in Mesita Business, built from `place_open_events`.
 - **Enrichment workflow**, collapsed, lists raw Render lines from the last day through `admin-logs-list`, with a search, for deep debugging.

@@ -3,14 +3,13 @@
 // consumer-reservation-confirm (in the app) share. The place already
 // said that slot is free, so the ticket confirms at once; the place then
 // hears which time the guest took in one notice call (offerTakenNoticePatch).
-// What differs per door stays a parameter: the date/time trim, the guest's
-// notify mode, the last_call_state wording, and the write's match guard
+// What differs per door stays a parameter: the date/time trim, the
+// last_call_state wording, and the write's match guard
 // (the caller passes that to writeReservation).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { parsePlaceLocal, placeLocalDate, placeLocalTime } from "./agent-tools.ts";
 import type { ReservationPatch } from "./reservation-shape.ts";
-import { reminderParkPatch } from "./reservation-reminder.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { readPlaces } from "../places/place-read.ts";
 
@@ -35,8 +34,8 @@ export function resolveRequestedSlot(
   return { date, time, next: parsePlaceLocal(date, time, zone) };
 }
 
-/** The place's zone (_shared/core/local-time.ts placeZone): its slots, its
- *  spoken times and its reminder window. A failed read falls back like a
+/** The place's zone (_shared/core/local-time.ts placeZone): its slots and
+ *  its spoken times. A failed read falls back like a
  *  place with no stamp. */
 export async function placeZoneOf(
   admin: SupabaseClient,
@@ -72,8 +71,6 @@ export function offerTakenNoticePatch(): ReservationPatch {
 /** The confirm-on-the-spot write: both sides agree, nothing left to call about. */
 export function onTheSpotConfirmPatch(args: {
   next: Date;
-  zone: string | null;
-  notify: "call" | "app";
   lastCallState: string;
   now?: Date;
 }): ReservationPatch {
@@ -87,14 +84,9 @@ export function onTheSpotConfirmPatch(args: {
     consumer_confirmed_at: nowIso,
     next_attempt_at: null,
     attempts_state: "answered",
-    // The guest just answered, by phone or in the app — there is nothing left
-    // to call them back about.
-    callback_state: "skipped",
-    callback_next_attempt_at: null,
     // The table is the one the guest and the place agreed: no old slot left
     // to show as "Moving".
     modification_of: null,
-    ...reminderParkPatch(args.zone, args.next, args.notify, now),
     last_call_state: args.lastCallState,
   };
 }

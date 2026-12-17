@@ -14,7 +14,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { normalizeConfig } from "./reservations-config-normalize.ts";
 
-const RETIRED = ["priority", "disabled", "attempts", "respectAdminOverride", "unlimitedReservations"] as const;
+const RETIRED = ["priority", "disabled", "attempts", "respectAdminOverride", "unlimitedReservations", "reminder"] as const;
 
 // The blob the deployed admin console posts, retired keys included.
 function consoleBlob() {
@@ -25,6 +25,7 @@ function consoleBlob() {
     testCall: { enabled: false, number: "", consumerNumber: "" },
     attempts: 2,
     unlimitedReservations: true,
+    reminder: { enabled: false },
   };
 }
 
@@ -60,7 +61,7 @@ Deno.test("normalizeConfig: optional keys may be omitted (older and newer admin 
   // rest are optional ON PURPOSE so a shipped-but-stale admin build keeps
   // saving. Guard both promises.
   for (
-    const key of [...RETIRED, "testCall", "reminder"] as const
+    const key of [...RETIRED, "testCall"] as const
   ) {
     const blob = consoleBlob() as Record<string, unknown>;
     delete blob[key];
@@ -112,22 +113,6 @@ Deno.test("normalizeConfig: testCall.target is number (default) or guest; guest 
 
   blob.testCall = { enabled: true, number: "+5215512345678", target: "place" };
   assert(!normalizeConfig(blob).ok);
-});
-
-Deno.test("normalizeConfig: reminder defaults OFF when omitted, and refuses a bad shape", () => {
-  const omitted = normalizeConfig(consoleBlob());
-  assert(omitted.ok);
-  assertEquals(omitted.value.reminder, { enabled: false });
-
-  const on = consoleBlob() as Record<string, unknown>;
-  on.reminder = { enabled: true };
-  const r = normalizeConfig(on);
-  assert(r.ok);
-  assertEquals(r.value.reminder, { enabled: true });
-
-  const bad = consoleBlob() as Record<string, unknown>;
-  bad.reminder = true;
-  assert(!normalizeConfig(bad).ok);
 });
 
 // MESITA-5563, MESITA-7159: the retry protocol's numbers are a live save. Each

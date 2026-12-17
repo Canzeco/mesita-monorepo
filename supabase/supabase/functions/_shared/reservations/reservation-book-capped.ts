@@ -9,8 +9,6 @@ export type CappedInsertArgs = {
   p_reserved_at: string;
   p_party_size: number;
   p_notes: string | null;
-  p_consumer_notify: string;
-  p_confirm_notify: string;
   p_guest_first_name: string;
   p_guest_last_name: string;
   p_request_id: string | null;

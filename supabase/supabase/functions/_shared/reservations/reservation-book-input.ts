@@ -15,13 +15,11 @@ export type CreateBody = {
    *  book under the profile's last name. */
   first_name?: string;
   last_name?: string;
-  consumer_notify?: string;
   request_id?: string;
   /** MESITA-3957: 0 · 30 · 60; older clients omit it and get the default. */
   time_window_minutes?: number;
   /** MESITA-3957: any · inside · outside · bar. */
   seating?: string;
-  confirm_notify?: string;
   /** A number to call the guest back on, typed on an older build's Details
    *  step (MESITA-5295). Absent = the account's, read when a call is placed;
    *  "" = no number, so both answers come in the app. */
@@ -36,8 +34,6 @@ export type CreateInput = {
   reservedAtIso: string;
   partySize: number;
   callbackPhone: string | null | undefined;
-  guestNotify: "app" | "call";
-  confirmNotify: "app" | "call";
   timeWindow: number;
   seating: string;
   requestId: string | null;
@@ -72,10 +68,8 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
     return json({ ok: false, code: "bad_phone", error: "Enter the whole number with its country code." }, 400);
   }
   // The news comes in the app (MESITA-7158), and only there: Mesita calls no
-  // guest (a2 removed, MESITA-7294). An older build that still sends "call"
-  // is told in the app too.
-  const guestNotify = "app" as const;
-  const confirmNotify = "app" as const;
+  // guest (MESITA-7295). An older build's consumer_notify / confirm_notify
+  // is ignored.
   const timeWindow = body.time_window_minutes === undefined || body.time_window_minutes === null
     ? DEFAULT_TIME_WINDOW
     : body.time_window_minutes;
@@ -95,8 +89,6 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
     reservedAtIso,
     partySize,
     callbackPhone,
-    guestNotify,
-    confirmNotify,
     timeWindow,
     seating,
     requestId,

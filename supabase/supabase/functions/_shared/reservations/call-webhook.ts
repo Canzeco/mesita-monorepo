@@ -13,7 +13,6 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import type { EFEnv } from "../core/auth.ts";
 import { runInBackground } from "../core/background.ts";
 import {
   applyCallResult,
@@ -117,7 +116,6 @@ export function recordReceipt(admin: SupabaseClient, outcome: string): void {
  */
 async function learnFromPlaceCall(
   admin: SupabaseClient,
-  env: EFEnv,
   conversationId: string,
   data: Record<string, unknown>,
 ): Promise<void> {
@@ -134,7 +132,7 @@ async function learnFromPlaceCall(
 
   let placeIds: string[] = [];
   if (kind === "a1") {
-    const t = await supabaseOutcomeStore(admin, env, FN).findByConversation(conversationId);
+    const t = await supabaseOutcomeStore(admin).findByConversation(conversationId);
     const id = t ? rowPlaceId(t as unknown as Record<string, unknown>) : null;
     placeIds = id ? [id] : [];
   } else {
@@ -155,7 +153,6 @@ async function learnFromPlaceCall(
 /** Applies a final call result to its ticket and answers the webhook. */
 export async function applyPostCallEvent(
   admin: SupabaseClient,
-  env: EFEnv,
   type: string,
   conversationId: string,
   result: CallResult,
@@ -163,12 +160,12 @@ export async function applyPostCallEvent(
 ): Promise<Response> {
   try {
     const applied = await applyCallResult(
-      supabaseOutcomeStore(admin, env, FN),
+      supabaseOutcomeStore(admin),
       conversationId,
       result,
     );
     if (type === "post_call_transcription" && data) {
-      runInBackground(learnFromPlaceCall(admin, env, conversationId, data));
+      runInBackground(learnFromPlaceCall(admin, conversationId, data));
     }
     console.log(`[${FN}] ${conversationId} ${type} → ${JSON.stringify(applied)}`);
     return applied.applied

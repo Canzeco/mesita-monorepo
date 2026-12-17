@@ -10,7 +10,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readReservationsConfig } from "./reservations-config.ts";
 import { reservationAgentId, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
-import { normalizeAlternatives } from "./reservation-alternatives.ts";
 import { type ReservationLegVars, seatingEs, windowEdges } from "./reservation-legs.ts";
 import { readTicket, type FlatGuard, writeReservation } from "./reservation-doc.ts";
 import type { ReservationPatch } from "./reservation-shape.ts";
@@ -22,12 +21,8 @@ import { type GuestNameParts, ticketGuestName } from "./reservation-guest-name.t
 import { endAtDeadEnd } from "./reservation-dead-end.ts";
 import { dialNumber, testTarget } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
-import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { type Intent, LAUNCH, type PlaceIntent, type PlaceRow, type TicketRow } from "./call-launch-intents.ts";
-
-/** Why a guest's leg was closed without a ring, for the ticket's log. */
-export const NO_GUEST_CALLS = "Mesita does not call guests; told in the app";
+import { type Intent, LAUNCH, type PlaceRow, type TicketRow } from "./call-launch-intents.ts";
 import { cancelNoticeInstead, noticeGate, wrongLineStop } from "./call-launch-gates.ts";
 
 type ConsumerName = GuestNameParts & { phone?: string | null };
@@ -48,7 +43,7 @@ export async function launchReservationCall(
   const { row: r, error: rErr } = await readTicket<TicketRow & { place_id: string | null } & Record<string, any>>(
     admin,
     reservationId,
-    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, callback_log, notice_log, reminder_log, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, cancelled_by, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
+    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, notice_log, call_attempts, consumer_confirmed_at, alternatives, notice_kind, notice_state, notice_attempts, cancelled_by, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
   );
   if (rErr) return json({ ok: false, error: rErr }, 500);
   if (!r) return json({ ok: false, error: "reservation not found" }, 404);
@@ -107,48 +102,7 @@ export async function launchReservationCall(
       }
       return json({ ok: true, skipped: gate.why });
     }
-  } else if (intent === "reminder") {
-    if (r.state !== "confirmed") {
-      return json({ ok: true, skipped: `reservation is ${r.state}, not confirmed` });
-    }
-    if (r.reminder_state !== "scheduled") {
-      return json({ ok: true, skipped: "reminder not scheduled" });
-    }
-  } else {
-    // callback_retry: only a still-live verdict warrants re-ringing the guest.
-    const confirmationDue = r.state === "confirmed" && !r.consumer_confirmed_at;
-    // MESITA-4188: no table, and the guest asked to hear it by phone.
-    const notBookedDue = NOT_BOOKED_STATES.includes(r.state) && r.consumer_notify === "call";
-    const counterDue = r.state === "pending" &&
-      (normalizeAlternatives(r.alternatives).length > 0 || r.reported_verdict === "counter_offer");
-    if (!confirmationDue && !counterDue && !notBookedDue) {
-      return json({ ok: true, skipped: "callback no longer applicable" });
-    }
   }
-
-  // Mesita phones no guest (MESITA-7235; a2 removed, MESITA-7294). An errand
-  // that would ring one is closed as skipped: the app already told them, and
-  // the sweep stops waking it.
-  const closed: { patch: ReservationPatch; guards: FlatGuard[] } | null = intent === "callback_retry"
-    ? { patch: { callback_state: "skipped", callback_next_attempt_at: null }, guards: [{ field: "callback_state", op: "eq", v: "scheduled" }] }
-    : intent === "reminder"
-    ? { patch: { reminder_state: "skipped", reminder_at: null }, guards: [{ field: "reminder_state", op: "eq", v: "scheduled" }] }
-    : intent === "cancel_notice" && r.notice_kind === "guest_cancel"
-    ? { patch: { notice_state: "skipped", notice_next_at: null }, guards: [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }] }
-    : null;
-  if (closed || intent === "callback_retry" || intent === "reminder") {
-    if (closed) {
-      const done = await writeReservation(admin, {
-        mode: "update",
-        id: reservationId,
-        patch: { ...closed.patch, last_call_state: NO_GUEST_CALLS },
-        guards: closed.guards,
-      });
-      if (!done.ok && done.code !== "PGRST116") return json({ ok: false, error: done.error }, 500);
-    }
-    return json({ ok: true, skipped: NO_GUEST_CALLS });
-  }
-  const placeIntent: PlaceIntent = intent;
 
   // A booking with no calling key ends here (MESITA-4144): a 503 would
   // leave the ticket pending until four hours after the table.
@@ -220,12 +174,12 @@ export async function launchReservationCall(
   // cron within a minute of each parked clock coming due.
   if (cfg.limits.killSwitch) {
     const inHalfHour = new Date(Date.now() + 30 * 60_000).toISOString();
-    const parkPatch: ReservationPatch = placeIntent === "book"
+    const parkPatch: ReservationPatch = intent === "book"
       ? { attempts_state: "scheduled", next_attempt_at: inHalfHour }
       : { notice_state: "scheduled", notice_next_at: inHalfHour };
     // Only a leg still WAITING is parked: a finished or in-flight one would
     // be brought back to life by the write (MESITA-6188).
-    const waiting: FlatGuard[] = placeIntent === "book"
+    const waiting: FlatGuard[] = intent === "book"
       ? [{ field: "state", op: "eq", v: "pending" }, { field: "attempts_state", op: "in", v: ["idle", "scheduled"] }]
       : [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }];
     const parked = await writeReservation(admin, {
@@ -265,11 +219,11 @@ export async function launchReservationCall(
     testVia: test.via,
     place,
   });
-  const dialsPlace = placeIntent === "book" || r.notice_kind !== null;
+  const dialsPlace = intent === "book" || r.notice_kind !== null;
   if (!businessNumber && dialsPlace) {
     // Only a place-dialing errand dies on a missing place number — and a
     // cancel notice must never corrupt attempts_state (it's 'cancelled').
-    if (placeIntent === "book") {
+    if (intent === "book") {
       // A dead end: end the ticket and tell the guest (MESITA-3619). Only a
       // ticket still pending and unclaimed ends here.
       await endAtDeadEnd(
@@ -296,9 +250,6 @@ export async function launchReservationCall(
         },
         cfg.testCall.enabled ? "test_no_phone" : "no_number",
         `no number to dial (${via})`,
-        {},
-        // An App + call guest hears it from a2 (MESITA-5920).
-        { consumerNotify: r.consumer_notify, zone: placeZone(place), reservedAt: r.reserved_at },
       );
     } else {
       await writeReservation(admin, {
@@ -312,7 +263,7 @@ export async function launchReservationCall(
     }
     return json({ ok: false, error: `no number to dial (${via})` }, 422);
   }
-  if (placeIntent === "cancel_notice") {
+  if (intent === "cancel_notice") {
     const stop = wrongLineStop(r, businessNumber);
     if (stop) {
       const flagged = await writeReservation(admin, {
@@ -358,7 +309,7 @@ export async function launchReservationCall(
     seatingEs: seatingEs(r.seating),
   };
 
-  return LAUNCH[placeIntent]({
+  return LAUNCH[intent]({
     admin,
     reservationId,
     r,

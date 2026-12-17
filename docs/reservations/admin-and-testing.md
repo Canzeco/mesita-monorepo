@@ -6,7 +6,7 @@ How an operator watches reservations, sets their policy, and tests the whole flo
 
 `/manage-reservations` (`apps/web-admin/src/app/(app)/manage-reservations/`, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, at most 500 rows (`ROW_CAP`; the page says when more exist). Columns: when (the place's wall clock), place (opens it in the Business app), the name the table is under with the guest's member number and notes, party, status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden), reference, and when it was asked.
 
-Under each ticket a fold lists its calls by kind: booking, guest call, notice, reminder. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
+Under each ticket a fold lists its calls by kind: booking and notice. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
 
 ## Admin › Configurations › Reservations
 
@@ -19,7 +19,7 @@ Under each ticket a fold lists its calls by kind: booking, guest call, notice, r
 - **Call cost** (`admin-call-cost-get`, `_shared/reservations/call-cost.ts` and `call-cost-math.ts`): what ElevenLabs charges for the reservation agents' calls over the last 30 days. Pesos first (per minute, per call, the 30-day spend), dollars as the hint, plus credits left this period (with auto top-up off, ElevenLabs stops calls there), calls, and credits per minute. Dollars per credit come from the next invoice divided by the credit limit, else the plan's list price. Pesos use Mesita's stored USD→MXN rate; without one the card reads in dollars. Twilio's phone line is billed apart and is not included.
 - **FAQs** about the page.
 
-The limit of calls per place per day and the reminder switch live in the same stored config without a console control.
+The limit of calls per place per day lives in the same stored config without a console control.
 
 ## Who the agent calls: testing
 

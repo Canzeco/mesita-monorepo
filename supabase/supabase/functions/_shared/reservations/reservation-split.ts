@@ -1,19 +1,21 @@
 // The flat ticket ↔ the three tables (MESITA-5451). Pure: no I/O.
 //
 // The Edge Functions keep one flat ticket (ReservationDoc: attempts_state,
-// callback_next_attempt_at, change_state, …), so every leg's patch logic and
+// notice_next_at, change_state, …), so every leg's patch logic and
 // every JSON response stays as it was. Storage is three tables:
 //   reservations          the reservation itself
-//   reservation_calls     one row per kind: attempt · callback · notice · reminder
+//   reservation_calls     one row per kind: attempt · notice (the callback and
+//                         reminder rows of the removed guest calls are
+//                         ignored, MESITA-7295)
 //   reservation_changes   one row per proposal; the newest is the ticket's change
 // reservation-doc.ts (the one writer) splits a patch with splitPatch and hands
 // the parts to SQL reservation_write; readers ask for flat columns, strip the
 // moved ones with ticketSelect and get them back from flattenLegs.
 
-const CALL_KINDS = ["attempt", "callback", "notice", "reminder"] as const;
+const CALL_KINDS = ["attempt", "notice"] as const;
 export type CallKind = typeof CALL_KINDS[number];
 
-/** Flat field → [kind, reservation_calls column]. 24 fields; the 25th,
+/** Flat field → [kind, reservation_calls column]. 13 fields; the 14th,
  *  last_call_state, is every call's `note` (NOTE_FIELD). Every kind keeps its
  *  own `log`, one row per call (MESITA-5562). */
 export const CALL_FIELDS: Readonly<Record<string, readonly [CallKind, string]>> = {
@@ -24,30 +26,19 @@ export const CALL_FIELDS: Readonly<Record<string, readonly [CallKind, string]>> 
   last_called_at: ["attempt", "last_at"],
   last_conversation_id: ["attempt", "conversation_id"],
   attempts: ["attempt", "log"],
-  callback_state: ["callback", "status"],
-  callback_attempts: ["callback", "attempts"],
-  callback_next_attempt_at: ["callback", "next_at"],
-  callback_at: ["callback", "last_at"],
-  callback_conversation_id: ["callback", "conversation_id"],
-  callback_log: ["callback", "log"],
   notice_state: ["notice", "status"],
   notice_kind: ["notice", "subkind"],
   notice_attempts: ["notice", "attempts"],
   notice_next_at: ["notice", "next_at"],
   notice_conversation_id: ["notice", "conversation_id"],
   notice_log: ["notice", "log"],
-  reminder_state: ["reminder", "status"],
-  reminder_attempts: ["reminder", "attempts"],
-  reminder_at: ["reminder", "next_at"],
-  reminder_conversation_id: ["reminder", "conversation_id"],
-  reminder_log: ["reminder", "log"],
 };
 
 /** decision (MESITA-5451): the ticket's one "what happened last" line is
  *  written onto each call the same patch touches (the booking call when it
  *  touches none). It is read back as the booking call's note, the line that
- *  says where the booking stands (MESITA-5654): a reminder or a notice
- *  skipped later never replaces it. A ticket whose booking call has no note
+ *  says where the booking stands (MESITA-5654): a notice skipped later
+ *  never replaces it. A ticket whose booking call has no note
  *  reads the newest note of its other calls. */
 export const NOTE_FIELD = "last_call_state";
 
@@ -66,7 +57,7 @@ export const CHANGE_FIELDS: Readonly<Record<string, string>> = {
  *  (MESITA-5451 renamed `state` to `status`; JSON keeps `state`). */
 const ROW_COLUMNS: Readonly<Record<string, string>> = { state: "status" };
 
-/** The 32 flat fields that live outside the reservations table. */
+/** The 21 flat fields that live outside the reservations table. */
 export const MOVED_FIELDS: ReadonlySet<string> = new Set([
   ...Object.keys(CALL_FIELDS),
   NOTE_FIELD,
@@ -108,9 +99,7 @@ export const CHANGE_COLUMNS = "id, reservation_id, status, reserved_at, party_si
  *  columns' defaults). */
 const CALL_DEFAULTS: Readonly<Record<CallKind, Omit<CallRow, "reservation_id" | "kind" | "updated_at">>> = {
   attempt: { subkind: null, status: "idle", attempts: 0, planned: 2, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
-  callback: { subkind: null, status: "none", attempts: 0, planned: 0, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
   notice: { subkind: null, status: "none", attempts: 0, planned: 0, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
-  reminder: { subkind: null, status: "idle", attempts: 0, planned: 0, next_at: null, last_at: null, conversation_id: null, log: [], note: null },
 };
 
 export type SplitPatch = {
@@ -220,7 +209,7 @@ function legsOf(
     }
   }
   const noted = calls
-    .filter((c) => c.note !== null && c.note !== undefined)
+    .filter((c) => (CALL_KINDS as readonly string[]).includes(c.kind) && c.note !== null && c.note !== undefined)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   out[NOTE_FIELD] = (noted.find((c) => c.kind === "attempt") ?? noted[0])?.note ?? null;
   const latest = [...changes].sort((a, b) =>

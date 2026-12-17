@@ -40,13 +40,10 @@ Deno.test("outage backoff: doubles from 15 min, jitters, caps at 8", () => {
   assert(outageRetryAt(0, now, mid)!.reason.includes("NOT charged"));
 });
 
-Deno.test("notice cap: place side stops at 2, guest side rides the ladder", () => {
+Deno.test("notice cap: the place's notice stops at 2", () => {
   const now = new Date(Date.UTC(2026, 7, 10, 20)); // 14:00 CDMX
-  const slot = new Date(now.getTime() + 24 * 3600_000);
-  assert(noticeNextAt("place_cancel", 1, "America/Mexico_City", slot, now) !== null);
-  assertEquals(noticeNextAt("place_cancel", PLACE_NOTICE_ATTEMPTS, "America/Mexico_City", slot, now), null);
-  assert(noticeNextAt("guest_cancel", 1, "America/Mexico_City", slot, now) !== null);
-  assertEquals(noticeNextAt("guest_cancel", 3, "America/Mexico_City", slot, now), null);
+  assert(noticeNextAt(1, now) !== null);
+  assertEquals(noticeNextAt(PLACE_NOTICE_ATTEMPTS, now), null);
 });
 
 Deno.test("placeCallDay: the call meter counts the PLACE's day, not UTC's (MESITA-3626)", () => {

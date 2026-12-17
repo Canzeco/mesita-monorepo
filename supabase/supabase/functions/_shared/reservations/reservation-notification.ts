@@ -1,12 +1,11 @@
 // Me › Notifications — the writer of consumer_notifications.
 //
-// A reservation reaches the guest two ways: the a2 Confirmer call and this
-// row, which the guest app renders (mobile features/notifications)
-// as one line per outcome under the place's name and photo. Every outcome the
-// guest has to know about or act on writes one row and asks for one push
-// (./push.ts, through the one sender _shared/notifications/push.ts),
-// whatever consumer_notify says: an `app` guest has no other channel, and a
-// `call` guest can miss the ring. The row is written whatever the push
+// A reservation reaches the guest through this row only (Mesita calls no
+// guest, MESITA-7295), which the guest app renders (mobile
+// features/notifications) as one line per outcome under the place's name and
+// photo. Every outcome the guest has to know about or act on writes one row
+// and asks for one push (./push.ts, through the one sender
+// _shared/notifications/push.ts). The row is written whatever the push
 // switches say (MESITA-5723); the switch of the outcome's event type decides
 // only whether the phone hears of it.
 //

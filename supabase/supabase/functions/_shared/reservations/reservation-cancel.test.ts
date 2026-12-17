@@ -78,7 +78,7 @@ function fakeTicket(init: Partial<Omit<Db, "notice">> & { notice?: Partial<Db["n
     consumer: { full_name: "Ana", first_name: "Ana", last_name: null, phone: "+525500000000" },
   });
   const callRows = () =>
-    (["attempt", "callback", "notice", "reminder"] as const).map((kind) => ({
+    (["attempt", "notice"] as const).map((kind) => ({
       reservation_id: "t1",
       kind,
       subkind: kind === "notice" ? db.notice.subkind : null,
@@ -255,7 +255,7 @@ Deno.test("guest cancel: a ticket that ended between the read and the write is r
   assertEquals(res.hops.length, 0);
 });
 
-Deno.test("two cancels at once (the guest in the app, the place on a3): one lands, one notice, one notice call", async () => {
+Deno.test("two cancels at once (the guest in the app, the place on a3): one lands, at most one notice call", async () => {
   const t = fakeTicket({ state: "confirmed" });
   const res = await withFetch(async (hops) => {
     const [guest, place] = await Promise.all([
@@ -270,10 +270,11 @@ Deno.test("two cancels at once (the guest in the app, the place on a3): one land
   assert(guestWon !== placeWon, "exactly one cancel lands");
   if (guestWon) assertEquals(res.place.already, true);
   else assertEquals(res.guest.kind, "already");
-  // The notice the winner armed, armed once and rung once.
+  // The guest's cancel arms the place's notice once and rings it once; a
+  // place's own cancel owes no call (MESITA-7295).
   assertEquals(t.db.notice.attempts, 0);
-  assertEquals(t.db.notice.subkind, guestWon ? "place_cancel" : "guest_cancel");
-  assertEquals(engineHops(res.hops).length, 1);
+  if (guestWon) assertEquals(t.db.notice.subkind, "place_cancel");
+  assertEquals(engineHops(res.hops).length, guestWon ? 1 : 0);
   // The place's Me › Notifications row only when the place's cancel landed.
   assertEquals(t.notifications.length, placeWon ? 1 : 0);
 });

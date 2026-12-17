@@ -85,7 +85,6 @@ function appTicket(over: Partial<AnswerTicket> = {}): AnswerTicket {
     consumer_id: "c1",
     is_test: false,
     place_id: "p1",
-    consumer_notify: "app",
     party_size: 2,
     notice_state: null,
     change_state: "none",

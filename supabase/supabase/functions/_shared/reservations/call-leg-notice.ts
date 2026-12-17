@@ -25,7 +25,7 @@ export async function runCancelNotice(input: {
   reservationId: string;
   runId: string;
   key: string;
-  kind: Exclude<NoticeKind, "guest_cancel">;
+  kind: NoticeKind;
   attemptsDone: number;
   /** The notice's log so far; this call adds its row. */
   priorLog: ReservationAttempt[];
@@ -66,10 +66,9 @@ export async function runCancelNotice(input: {
     return;
   }
   const n = input.attemptsDone + 1;
-  const reservedAt = input.reservedAtIso ? new Date(input.reservedAtIso) : null;
   // `result`, when a call was actually attempted, is its log row's code.
   const park = async (failNote: string, result?: string) => {
-    const next = noticeNextAt("place_cancel", n, input.placeTz, reservedAt);
+    const next = noticeNextAt(n);
     const patch: Record<string, unknown> = next
       ? {
         notice_attempts: n,

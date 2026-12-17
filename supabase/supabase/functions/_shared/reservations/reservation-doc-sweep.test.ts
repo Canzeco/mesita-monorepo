@@ -92,9 +92,7 @@ Deno.test("releaseIdleClaims is one bounded statement with the in-flight rule by
       p_limit: 25,
       p_in_flight: {
         attempt: ["running"],
-        callback: ["calling", "ringing"],
         notice: ["running"],
-        reminder: ["calling", "ringing"],
       },
     },
   }]);
@@ -103,20 +101,17 @@ Deno.test("releaseIdleClaims is one bounded statement with the in-flight rule by
 Deno.test("Needs attention shows the note of the call a ticket is listed for", () => {
   const rows = [
     { id: "notice", last_call_state: "confirmed — booking note" },
-    { id: "guest", last_call_state: "confirmed — booking note" },
     { id: "booking", last_call_state: "failed: run crashed" },
     { id: "both", last_call_state: "booking note" },
   ];
   const failed: FailedCall[] = [
     { reservation_id: "notice", kind: "notice", note: "cancel notice (place) failed: HTTP 404" },
-    { reservation_id: "guest", kind: "callback", note: "guest call not placed: HTTP 400" },
     { reservation_id: "booking", kind: "attempt", note: "failed: run crashed" },
-    { reservation_id: "both", kind: "callback", note: "guest call failed" },
+    { reservation_id: "both", kind: "attempt", note: "booking run failed" },
     { reservation_id: "both", kind: "notice", note: "notice failed" },
   ];
   assertEquals(withAttentionNotes(rows, failed).map((r) => r.last_call_state), [
     "cancel notice (place) failed: HTTP 404",
-    "guest call not placed: HTTP 400",
     "failed: run crashed",
     // Listed first for its notice, as the screen names it.
     "notice failed",

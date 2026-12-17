@@ -19,7 +19,7 @@ The spec is `_shared/reservations/reservationist/post-call-webhook.ts`: this pro
 1. A non-POST answers 405 with `door`, the version (`POST_CALL_DOOR_VERSION`) the deploy script waits for. A body over 5 MB answers 413.
 2. No signature header, or a malformed one, answers 400 before anything is read.
 3. The signature is checked against `ELEVENLABS_WEBHOOK_SECRET` when that env var is set, then against the secret in Vault.
-4. An accepted event is matched to its ticket and leg by conversation id (the booking call, the guest call, a notice or the reminder) and applied through the call-result door. An event that owes nothing (an inbound a3 call, a second delivery) answers 200 `ignored`. A database failure answers 500, and ElevenLabs retries.
+4. An accepted event is matched to its ticket and leg by conversation id (the booking call or a notice) and applied through the call-result door. An event that owes nothing (an inbound a3 call, a second delivery) answers 200 `ignored`. A database failure answers 500, and ElevenLabs retries.
 
 Every request past the size check is counted in `webhook_receipts` as `accepted`, `not_configured` (503: no secret anywhere), `config_read_failed` (503: the saved secret could not be read), `bad_signature` (400) or `stale_event` (400: signed more than 30 minutes ago), one row per outcome and hour, kept 30 days. Old rows are pruned when a request opens a new hour row. With no secret the door changes nothing, and the cron's read settles every call meanwhile.
 

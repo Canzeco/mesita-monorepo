@@ -101,7 +101,7 @@ Deno.test("accept moves the table on the spot, only while the proposal is open",
   assert(changeIsOpen(open, NOW));
   assert(!changeIsOpen({ ...open, change_expires_at: "2026-11-20T17:00:00.000Z" }, NOW), "expired");
   assert(!changeIsOpen({ ...open, state: "cancelled" }, NOW), "cancelled table");
-  const p = acceptChangePatch(open, ZONE, "app", NOW);
+  const p = acceptChangePatch(open, NOW);
   assert(validateReservationPatch(p).ok);
   assertEquals([p.reserved_at, p.party_size, p.state, p.change_state], [
     "2026-11-22T03:00:00.000Z",

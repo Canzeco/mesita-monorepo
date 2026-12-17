@@ -35,7 +35,6 @@ export type AnswerTicket = {
   consumer_id: string;
   is_test: boolean;
   place_id: string;
-  consumer_notify: string | null;
   party_size: number;
   notice_state: string | null;
   change_state: string | null;
@@ -45,7 +44,7 @@ export type AnswerTicket = {
 };
 
 export const ANSWER_COLUMNS =
-  "id, state, reserved_at, alternatives, consumer_confirmed_at, consumer_id, is_test, place_id, consumer_notify, party_size, notice_state, change_state, change_reserved_at, change_party_size, change_expires_at";
+  "id, state, reserved_at, alternatives, consumer_confirmed_at, consumer_id, is_test, place_id, party_size, notice_state, change_state, change_reserved_at, change_party_size, change_expires_at";
 
 /** A repeat pick of the time already confirmed (MESITA-5944). The guest app
  *  (mobile features/reservations/api.ts) reads this code as done:
@@ -88,9 +87,8 @@ export async function answerReservation(
       return json({ ok: false, code: "change_not_open", error: "There is no change waiting for your answer." }, 409);
     }
     const accept = body.change === "accept";
-    const notify: "call" | "app" = ticket.consumer_notify === "app" ? "app" : "call";
     const patch = accept
-      ? acceptChangePatch(ticket, await placeZoneOf(admin, ticket.place_id), notify, now)
+      ? acceptChangePatch(ticket, now)
       : keepOriginalPatch("declined", ticket.notice_state, now);
     // Compare-and-swap on the open proposal: a double tap, or the cron
     // expiring it meanwhile, finds no row and answers 409.
@@ -126,12 +124,10 @@ export async function answerReservation(
       mode: "update",
       id: ticket.id,
       // Compare-and-swap on the state read above: a ticket the cron released
-      // or the place moved meanwhile is not stamped or its callback skipped.
+      // or the place moved meanwhile is not stamped.
       match: { consumer_id: consumerId, state: ticket.state },
       patch: {
         consumer_confirmed_at: nowIso,
-        callback_state: "skipped",
-        callback_next_attempt_at: null,
         last_call_state: "guest confirmed in the app",
       },
       select: "id",
@@ -204,8 +200,6 @@ export async function answerReservation(
     }, 409);
   }
 
-  const guestNotify: "call" | "app" = ticket.consumer_notify === "app" ? "app" : "call";
-
   // The place hears which time was taken (MESITA-5918): the notice rides the
   // confirm's own write, so a double tap (the second finds no pending row)
   // queues it once.
@@ -216,8 +210,6 @@ export async function answerReservation(
     patch: {
       ...onTheSpotConfirmPatch({
         next,
-        zone,
-        notify: guestNotify,
         lastCallState:
           `guest took the place's own ${date} ${time} offer in the app — confirmed on the spot; a1 tells the place`,
       }),

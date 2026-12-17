@@ -24,12 +24,8 @@ import { offersNotTaken } from "./call-launch-gates.ts";
 
 // intent: "book" (default) = the two-leg booking run · "cancel_notice" = tell
 // the place about a cancel, a release, a kept table or a taken offer (leg 5).
-// "callback_retry" and "reminder" rang the guest with a2, which is removed
-// (MESITA-7294): a ticket the cron still wakes for one is closed as skipped,
-// as is a guest_cancel notice (call-launch.ts).
-export type Intent = "book" | "callback_retry" | "cancel_notice" | "reminder";
-/** The errands that still place a call: both ring the place with a1. */
-export type PlaceIntent = "book" | "cancel_notice";
+// Both ring the place with a1; Mesita calls no guest (MESITA-7295).
+export type Intent = "book" | "cancel_notice";
 
 export type PlaceRow = {
   name?: string | null;
@@ -49,20 +45,13 @@ export type TicketRow = {
   state: string;
   notice_kind: string | null;
   notice_attempts: unknown;
-  callback_attempts: unknown;
   call_attempts: unknown;
   outage_retries: unknown;
   attempts: unknown;
-  /** The guest call's, the notice's and the reminder's logs (MESITA-5562). */
-  callback_log?: unknown;
+  /** The notice's log (MESITA-5562). */
   notice_log?: unknown;
-  reminder_log?: unknown;
   alternatives: unknown;
   reported_verdict: string | null;
-  /** "When you're booked: App + call me" (MESITA-4187). */
-  confirm_notify?: string | null;
-  /** "If we can't book you: App + call me" (MESITA-4188, MESITA-5920). */
-  consumer_notify?: string | null;
   /** Who called the table off (consumer · business · agent), or null. */
   cancelled_by?: string | null;
   /** A change the place asked for and the guest did not take (MESITA-4073). */
@@ -75,14 +64,11 @@ export type TicketRow = {
  * that claims while another is dialing or on the line would rotate it and
  * strand the other (MESITA-6188). A leg's claim therefore carries guards that
  * refuse it while any OTHER leg is in flight; the leg stays waiting and the
- * cron wakes it again once the line is free. The booking claim is not guarded
- * here: it supersedes a guest call by design.
+ * cron wakes it again once the line is free.
  */
-const IN_FLIGHT: Record<"attempts_state" | "callback_state" | "notice_state" | "reminder_state", string> = {
+const IN_FLIGHT: Record<"attempts_state" | "notice_state", string> = {
   attempts_state: "running",
-  callback_state: "calling",
   notice_state: "running",
-  reminder_state: "calling",
 };
 function otherLegsIdle(own: keyof typeof IN_FLIGHT): FlatGuard[] {
   return (Object.keys(IN_FLIGHT) as Array<keyof typeof IN_FLIGHT>)
@@ -129,8 +115,8 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   } = ctx;
   // change_declined tells the place the guest kept the original table
   // (MESITA-4073), offer_taken which offered time the guest took
-  // (MESITA-5918). A guest_cancel notice never reaches here (call-launch.ts).
-  const kind = r.notice_kind as Exclude<NoticeKind, "guest_cancel">;
+  // (MESITA-5918).
+  const kind = r.notice_kind as NoticeKind;
   const toNumber = businessNumber;
   if (!toNumber) {
     await writeReservation(admin, {
@@ -258,20 +244,13 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     place_phone: businessNumber,
     consumer_phone: consumerNumber || null,
     // A stale verdict from a previous negotiation round must never be read
-    // as this run's outcome — and a new errand starts a fresh guest ladder.
+    // as this run's outcome.
     reported_verdict: null,
     reported_time: null,
     confirmed_terms: null,
     // 'running' spans dialing AND the placed call; the id is set only once
     // this run's call is placed (reservation-call-outcome.ts joins on it).
     last_conversation_id: null,
-    callback_attempts: 0,
-    callback_next_attempt_at: null,
-    // A guest call still ringing from the last round (a2 re-fired this
-    // engine mid-call) owes this round nothing: its late outcome must not
-    // land here, and the reaper must not re-ring it.
-    callback_state: "none",
-    callback_conversation_id: null,
   });
   if (!bookClaimValidated.ok) {
     return json({ ok: false, error: bookClaimValidated.error }, 500);
@@ -300,7 +279,6 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       placeCallCap: cfg.limits.placeCallsPerPlacePerDay,
       modificationOfIso,
-      consumerNotify: typeof r.consumer_notify === "string" ? r.consumer_notify : null,
       notify: (outcome) =>
         notifyReservationOutcome(admin, {
           consumerId: r.consumer_id,
@@ -324,7 +302,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
 
 // One launcher per intent; each claims its ticket compare-and-swap style and
 // hands the leg runner (call-legs.ts, call-leg-*.ts) to the background task.
-export const LAUNCH: Record<PlaceIntent, (ctx: LaunchCtx) => Promise<Response>> = {
+export const LAUNCH: Record<Intent, (ctx: LaunchCtx) => Promise<Response>> = {
   cancel_notice: launchCancelNotice,
   book: launchBook,
 };

@@ -82,5 +82,5 @@ serveJson("webhook-elevenlabs-post-call", async (req) => {
   const result = type === "call_initiation_failure" ? INITIATION_FAILURE : readConversation(event.data);
   if (!result.final) return json({ ok: true, ignored: "not_final", status: result.status });
 
-  return applyPostCallEvent(admin, envRes.env, type, conversationId, result, event.data);
+  return applyPostCallEvent(admin, type, conversationId, result, event.data);
 });

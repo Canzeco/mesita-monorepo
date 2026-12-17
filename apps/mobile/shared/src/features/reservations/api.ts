@@ -57,9 +57,6 @@ export type Reservation = {
   changeReservedAt: string | null;
   changePartySize: number | null;
   changeNote: string | null;
-  /** MESITA-787: how a confirmed table reaches the guest — only "app"
-   *  needs the in-app "confirm in app" ack. */
-  guestNotify: "app" | "call";
   guestConfirmedAt: string | null;
   /** When the guest asked, the place said yes, and it was cancelled: the
    *  ticket's What happened. Null when the server did not say. */
@@ -113,7 +110,6 @@ const rowSchema = z
     change_reserved_at: text,
     change_party_size: number,
     change_note: text,
-    consumer_notify: text,
     consumer_confirmed_at: text,
     created_at: text,
     confirmed_at: text,
@@ -161,7 +157,6 @@ const rowSchema = z
       changeReservedAt: row.change_reserved_at ?? null,
       changePartySize: row.change_party_size ?? null,
       changeNote: row.change_note ?? null,
-      guestNotify: row.consumer_notify === "app" ? "app" : "call",
       guestConfirmedAt: row.consumer_confirmed_at ?? null,
       askedAt: row.created_at ?? null,
       confirmedAt: row.confirmed_at ?? null,

@@ -1,6 +1,6 @@
 # Calls to guests
 
-**State: built, then removed** (Pato, 2026-12-17: "calls to guests is gone, only notifications", then "remove it. its zombie now"; switched off in MESITA-7235, removed in MESITA-7294). Mesita phones restaurants. It never phones a guest. The agent and its code are deleted, and git still has them.
+**State: built, then removed** (Pato, 2026-12-17: "calls to guests is gone, only notifications", then "remove it. its zombie now"; switched off in MESITA-7235, removed in MESITA-7294 and MESITA-7295). Mesita phones restaurants. It never phones a guest. The agent and its code are deleted, and git still has them.
 
 ## What it is
 
@@ -37,7 +37,7 @@ Removed in MESITA-7294, all in git before that merge:
 - **The switch** `guestCalls.open` (`guest-calls.ts`). A new booking is always stored as "tell me in the app" (`reservation-book-input.ts`), and a place's cancellation arms no call (`place-lane.ts`).
 - **The calls:** `call-leg-guest.ts` (the news and the reminder) and the guest's side of `call-leg-notice.ts` (the cancellation). The engine closes any guest call a ticket still owes as skipped, without dialling (`call-launch.ts`).
 
-Still in the code, and never rung: the scheduling of a guest's call (`reservation-callback.ts`, `notBookedCall` in `reservation-dead-end.ts`, the reminder clock) and the columns that hold it.
+- **The scheduling** of a guest's call: `reservation-callback.ts`, `reservation-reminder.ts`, `notBookedCall` in `reservation-dead-end.ts`, the `callback` and `reminder` legs and the `reminder` config, removed in MESITA-7295. Their columns and rows (`consumer_notify`, `confirm_notify`, the `callback` and `reminder` call rows) are dropped in MESITA-7296.
 
 ## Why it went
 

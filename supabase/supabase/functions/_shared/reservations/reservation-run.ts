@@ -10,7 +10,6 @@
 // failure parks on ITS OWN backoff (outage_retries) and the protocol
 // ladder resumes untouched once the platform recovers.
 
-import { nextGuestCallAt } from "./reservation-callback.ts";
 import { zoneDay } from "../core/local-time.ts";
 
 /** Attempts a1 gets to deliver a place-release notice (leg 5). */
@@ -74,29 +73,22 @@ export function outageRetryAt(
 }
 
 /**
- * When the next cancel-notice call may fire (docs/voice-agent/reservation-calls.md
- * steps 5/6) — the place side retries in five minutes, open or closed
- * (MESITA-5009), up to its cap; the guest side rides the guest ladder.
+ * When the next notice call to the place may fire (docs/voice-agent/reservation-calls.md
+ * step 5): five minutes later, open or closed (MESITA-5009), up to its cap.
  * Extracted from the engine so the one decision that dials real places is
  * provable without a phone.
  */
 export function noticeNextAt(
-  kind: "place_cancel" | "guest_cancel",
   attemptsDone: number,
-  placeZone: string | null,
-  reservedAt: Date | null,
   now: Date = new Date(),
 ): { at: Date; reason: string } | null {
-  if (kind === "place_cancel") {
-    if (attemptsDone >= PLACE_NOTICE_ATTEMPTS) return null;
-    // Whatever the hours: only the booking retries wait for the place to
-    // open (reservation-retry.ts).
-    return {
-      at: new Date(now.getTime() + PLACE_NOTICE_RETRY_MIN * 60_000),
-      reason: `retrying in ${PLACE_NOTICE_RETRY_MIN} min`,
-    };
-  }
-  return nextGuestCallAt(attemptsDone, placeZone, reservedAt, now);
+  if (attemptsDone >= PLACE_NOTICE_ATTEMPTS) return null;
+  // Whatever the hours: only the booking retries wait for the place to
+  // open (reservation-retry.ts).
+  return {
+    at: new Date(now.getTime() + PLACE_NOTICE_RETRY_MIN * 60_000),
+    reason: `retrying in ${PLACE_NOTICE_RETRY_MIN} min`,
+  };
 }
 
 /**

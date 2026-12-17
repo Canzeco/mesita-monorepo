@@ -1,4 +1,5 @@
-// The ticket a call outcome lands on and its four legs (MESITA-3618): which
+// The ticket a call outcome lands on and its two legs (MESITA-3618, the guest
+// legs removed in MESITA-7295): which
 // column holds each leg's conversation id and the state that means its result
 // is owed (AWAITING), and the states that hold the ticket's claim (IN_FLIGHT,
 // MESITA-5564). reservation-call-outcome.ts, call-outcome-decide.ts and
@@ -6,7 +7,7 @@
 
 // ── The ticket and its legs ────────────────────────────────────────────────
 
-export type Leg = "book" | "callback" | "notice" | "reminder";
+export type Leg = "book" | "notice";
 
 /** Per leg: the column holding its conversation id, its state column, and
  *  the state that means "a call is placed and its result is owed". */
@@ -19,25 +20,15 @@ export const AWAITING: Record<
     field: "attempts_state",
     state: "running",
   },
-  callback: {
-    conv: "callback_conversation_id",
-    field: "callback_state",
-    state: "ringing",
-  },
   notice: {
     conv: "notice_conversation_id",
     field: "notice_state",
     state: "running",
   },
-  reminder: {
-    conv: "reminder_conversation_id",
-    field: "reminder_state",
-    state: "ringing",
-  },
 };
 
 export const OUTCOME_TICKET_COLUMNS =
-  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, callback_log, notice_log, reminder_log, call_attempts, attempts_planned, attempts_state, last_conversation_id, callback_state, callback_conversation_id, callback_attempts, notice_kind, notice_state, notice_attempts, notice_conversation_id, reminder_state, reminder_conversation_id, outage_retries, modification_of, consumer_notify, confirm_notify, reported_verdict, outcome_note, reported_time, cancelled_by";
+  "id, consumer_id, reference_code, reserved_at, state, place_id, run_id, claimed_at, attempts, notice_log, call_attempts, attempts_planned, attempts_state, last_conversation_id, notice_kind, notice_state, notice_attempts, notice_conversation_id, outage_retries, modification_of, reported_verdict, outcome_note, reported_time, cancelled_by";
 
 export type OutcomeTicket = {
   id: string;
@@ -49,28 +40,18 @@ export type OutcomeTicket = {
   run_id: string | null;
   claimed_at?: string | null;
   attempts: unknown;
-  /** The other three legs' logs (MESITA-5562); absent reads as empty. */
-  callback_log?: unknown;
+  /** The notice leg's log (MESITA-5562); absent reads as empty. */
   notice_log?: unknown;
-  reminder_log?: unknown;
   call_attempts: number | null;
   attempts_planned: number | null;
   attempts_state: string | null;
   last_conversation_id: string | null;
-  callback_state: string | null;
-  callback_conversation_id: string | null;
-  callback_attempts: number | null;
   notice_kind: string | null;
   notice_state: string | null;
   notice_attempts: number | null;
   notice_conversation_id: string | null;
-  reminder_state: string | null;
-  reminder_conversation_id: string | null;
   outage_retries: number | null;
   modification_of: string | null;
-  consumer_notify: string | null;
-  /** "call": a2 phones the guest when the place confirms (MESITA-4187). */
-  confirm_notify?: string | null;
   reported_verdict: string | null;
   outcome_note: string | null;
   /** MESITA-3957: the time a1 took inside the guest's window, or null. */
@@ -95,9 +76,7 @@ export const IN_FLIGHT: Record<
   { field: string; states: readonly string[] }
 > = {
   book: { field: "attempts_state", states: ["running"] },
-  callback: { field: "callback_state", states: ["calling", "ringing"] },
   notice: { field: "notice_state", states: ["running"] },
-  reminder: { field: "reminder_state", states: ["calling", "ringing"] },
 };
 
 /** Whether any leg of this ticket is dialing or on the line. Only then does

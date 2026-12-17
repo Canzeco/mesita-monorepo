@@ -4,11 +4,12 @@
 // retired (2026-07-27): every ticket is a real public.reservations row and
 // testing happens through the consumer app with config testCall mode ON (the
 // place leg dials the test line instead of a real place). Invoked with
-// { reservation_id, intent?: "book" (default) | "callback_retry" |
-// "cancel_notice" | "reminder" } (no reservation_id or another intent: 400) by:
+// { reservation_id, intent?: "book" (default) | "cancel_notice" } (no
+// reservation_id or another intent: 400) by:
 //   · consumer-reservation-create  (guest tapped Reserve)
-//   · agent-confirmer-reservation-confirm    (negotiation re-fire: the guest picked
-//     an alternative or proposed a new datetime → fresh Booker call)
+//   · consumer-reservation-update  (the guest rescheduled → fresh Booker call)
+//   · the cancel and answer doors, for a notice to the place
+//   · cron-reservations-retry      (a parked try or notice that is due)
 //
 // ACK-EARLY: validates + marks attempts_state='running', then the leg runs in
 // an EdgeRuntime background task and the response returns immediately — the
@@ -27,13 +28,9 @@
 //     Once answered, the verdict: what a1 RECORDED via agent-booker-outcome-report
 //     (confirmed / counter_offer + alternatives / declined) outranks the
 //     post-call analysis heuristic (call_successful=success → CONFIRMED).
-//   Leg 2 · business → consumer  after a confirmation (call_context
-//     "confirmation") OR a counter-offer (call_context "counter_offer", the
-//     alternatives ride venue_alternatives) the outcome door parks the guest
-//     call due now and kicks this engine with intent callback_retry (leg 3's
-//     launcher). Skipped when the ticket has no guest number. On a
-//     counter-offer the ticket STAYS pending — the guest's pick lands through
-//     agent-confirmer-reservation-confirm, which re-fires this engine (≤2 rounds).
+//   Mesita phones no guest (MESITA-7295): the app tells them every verdict.
+//     On a counter-offer the ticket STAYS pending until the guest picks one
+//     of the place's times in the app.
 //
 // RETRIES FOLLOW THE RETRY PROTOCOL (_shared/reservations/reservation-retry.ts):
 // a no-answer parks the ticket with attempts_state='scheduled' +
@@ -50,13 +47,10 @@
 //     by accident), else the Reservations phone (place_settings.reservation_target),
 //     else Google's places.phone (MESITA-3622, _shared/reservations/place-reservable.ts).
 //   consumer — reservations.consumer_phone when pre-resolved, else the
-//     consumer's own phone; empty → leg 2 is skipped.
+//     consumer's own phone: stored on the ticket, never dialed.
 //
-// And per LINE: leg 1 dials FROM the place-facing line, leg 2 FROM the
-// guest-facing one, so each side saves a different caller ID and a callback
-// reaches the one inbound agent (a3), which serves a place calling from its
-// saved number and sends a guest to the app. An unresolvable consumer line degrades to the business
-// line rather than dropping a reservation that may already be confirmed.
+// Every call dials FROM the place-facing line, so a place calling back
+// reaches the one inbound agent (a3).
 //
 // State transitions (reservation_state enum): pending → confirmed |
 // declined | unreachable | unresolved. Every booking dead end — no number,
@@ -98,10 +92,10 @@ serveJson("internal-reservation-call-place", async (req) => {
   const rawIntent = bodyRes.body.intent;
   const intent: Intent | null = rawIntent === undefined || rawIntent === null || rawIntent === "book"
     ? "book"
-    : rawIntent === "callback_retry" || rawIntent === "cancel_notice" || rawIntent === "reminder"
+    : rawIntent === "cancel_notice"
     ? rawIntent
     : null;
-  if (!intent) return json({ ok: false, error: "intent must be book, callback_retry, cancel_notice or reminder" }, 400);
+  if (!intent) return json({ ok: false, error: "intent must be book or cancel_notice" }, 400);
 
   return launchReservationCall(admin, reservationId, intent);
 });

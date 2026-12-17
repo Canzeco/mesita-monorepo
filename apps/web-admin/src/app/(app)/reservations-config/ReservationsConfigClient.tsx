@@ -13,9 +13,9 @@
 // on a Configurations page). No Calls card, no fleet strip, no workflow diagram.
 //
 // STOP RENDERING, NEVER STOP CARRYING: `limits.killSwitch` is the Calls
-// card's switch (MESITA-6303); the rest of `limits` (daily caps) and
-// `reminder` have no controls — the Edge Functions still read them at
-// their seeds — and save spreads the whole object so they survive a write.
+// card's switch (MESITA-6303); the rest of `limits` (daily caps) has no
+// controls — the Edge Functions still read it at its seeds — and save
+// spreads the whole object so it survives a write.
 //
 // WHOLE-BLOB save; `dirty` gates on loadError so a failed read can never
 // overwrite the live singleton (MESITA-737).

@@ -44,9 +44,8 @@
 //   3c · claims    claimed_at is the clock of a call being dialed or on
 //                  the line; a ticket that still carries one with no such
 //                  call loses it (MESITA-5564).
-//   4 · wakes      due bookings (reserved_at-bounded) → intent book · due
-//                  callbacks → callback_retry · owed notices → cancel_notice
-//                  · due reminders (config-gated) → reminder
+//   4 · wakes      due bookings (reserved_at-bounded) → intent book · owed
+//                  notices → cancel_notice
 //                  ('pending' rides regardless of clock — that state means a
 //                  cancel EF's fire-and-forget invoke was lost).
 //

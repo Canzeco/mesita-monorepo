@@ -2,8 +2,8 @@
 // function folder, MESITA-5448).
 //
 // Everything that runs AFTER the HTTP response, inside the background task:
-// the booking call (leg 1), the guest call (legs 2/3), the cancellation
-// notice (legs 5/6) and the reminder (leg 7). call-launch.ts validates;
+// the booking call (leg 1) and the notice to the place (legs 5/6).
+// call-launch.ts validates;
 // call-launch-intents.ts claims the ticket (rotating run_id) and hands one of
 // these to runInBackground. Every
 // ticket write here is guarded by that run_id.
@@ -19,9 +19,9 @@
 // refused, or one placed with no id to follow, is one closed row. A call our
 // own outage kept from being placed never rang and leaves no row.
 //
-// The guest legs live in call-leg-guest.ts, the cancellation notice in
-// call-leg-notice.ts and the guarded write, meter and lines in
-// call-leg-io.ts (MESITA-7036); this file keeps the booking call (leg 1).
+// The notice lives in call-leg-notice.ts and the guarded write, meter and
+// lines in call-leg-io.ts (MESITA-7036); this file keeps the booking call
+// (leg 1).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { placeOutboundCall, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
@@ -35,13 +35,7 @@ import { callLengthOverride, legDynamicVariables, type ReservationLegVars } from
 import { writeReservation } from "./reservation-doc.ts";
 import { owedNotice, type ReservationAttempt, type ReservationPatch } from "./reservation-shape.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
-import {
-  type DeadEnd,
-  type DeadEndIo,
-  endAtDeadEnd,
-  notBookedCall,
-  type NotBookedGuest,
-} from "./reservation-dead-end.ts";
+import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
 import { capInPlace, nextRowNumber, thisRound } from "./call-log.ts";
 import { bumpPlaceCalls, guardedRecord, OrphanedRunError, releasePlaceCall, resolveLines } from "./call-leg-io.ts";
 
@@ -55,8 +49,7 @@ function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
 
 // Leg 1 — fires AFTER the HTTP response: places ONE booking call (the next
 // intent) and returns once its conversation id is saved. A placement that
-// fails parks the ticket for the cron; the call's outcome (and the guest call
-// that follows a yes or a counter-offer) is applied by
+// fails parks the ticket for the cron; the call's outcome is applied by
 // _shared/reservations/reservation-call-outcome.ts.
 export async function runIntents(input: {
   admin: SupabaseClient;
@@ -83,9 +76,6 @@ export async function runIntents(input: {
   placeCallCap: number;
   /** Old reserved_at when this run MODIFIES a confirmed booking (T3/eng-review). */
   modificationOfIso: string | null;
-  /** "Reservation not possible": `call` is rung on an end without a table
-   *  (a2's not_booked call, MESITA-5920). */
-  consumerNotify: string | null;
   /** Writes the guest's Me › Notifications row; never throws. */
   notify: (outcome: ReservationOutcome) => Promise<void>;
 }): Promise<void> {
@@ -114,15 +104,8 @@ export async function runIntents(input: {
     },
     notify,
   };
-  // Every end without a table rings a guest who asked for a call (MESITA-5920);
-  // `now` is read when each end is written.
-  const guest = (): NotBookedGuest => ({
-    consumerNotify: input.consumerNotify,
-    zone: input.placeTz,
-    reservedAt: input.reservedAtIso,
-  });
   const end = (d: DeadEnd, reason: string, extra: Record<string, unknown> = {}) =>
-    endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra }, guest());
+    endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra });
   const lead = input.retry.expireBeforeMinutes;
   // Tries that rang or were placed, for the end note (MESITA-5640).
   let made = input.attemptsDone;
@@ -338,14 +321,12 @@ export async function runIntents(input: {
           next_attempt_at: null,
           state: "unresolved",
           end_reason: "unread",
-          callback_state: "skipped",
           ...releaseOldHold,
           last_call_state: `intent ${n}: placed without a conversation id — ${
             next ? lateTryNote(next.at, input.reservedAtIso, lead) : "attempts spent"
           }`.slice(0, 200),
         };
-        const call = notBookedCall(ended.state, guest(), ended.last_call_state);
-        await record(call ? { ...ended, ...call.patch } : ended);
+        await record(ended);
         await notify("unresolved");
         return;
       }
@@ -389,7 +370,6 @@ export async function runIntents(input: {
       "crash",
       `failed: ${e instanceof Error ? e.message : "run crashed"}`,
       releaseOldHold,
-      guest(),
     );
   }
 }

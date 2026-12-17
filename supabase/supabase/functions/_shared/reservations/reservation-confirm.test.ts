@@ -1,6 +1,5 @@
-// Pins the on-the-spot confirm both doors write (reservation state is a
-// data-loss class): agent-confirmer-reservation-confirm on the phone, and
-// consumer-reservation-confirm in the app. The literals below are the
+// Pins the on-the-spot confirm the app writes (reservation state is a
+// data-loss class): consumer-reservation-confirm and an accepted change. The literals below are the
 // patches each door wrote before the shared builder (MESITA-2981).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
@@ -12,10 +11,10 @@ import { noticeGate, offersNotTaken } from "./call-launch-gates.ts";
 const ZONE = "America/Mexico_City";
 // 2026-08-10 12:00 CDMX (UTC-6).
 const NOW = new Date(Date.UTC(2026, 7, 10, 18, 0));
-// The guest takes 20:00 that night; the reminder parks 3 h before.
+// The guest takes 20:00 that night.
 const NEXT = new Date(Date.UTC(2026, 7, 11, 2, 0));
 
-Deno.test("on-the-spot confirm: the a2 phone door's patch (notify call)", () => {
+Deno.test("on-the-spot confirm: an untrimmed time rides into the note", () => {
   const { date, time, next } = resolveRequestedSlot(
     "2026-08-10T01:00:00.000Z",
     "2026-08-10",
@@ -27,8 +26,6 @@ Deno.test("on-the-spot confirm: the a2 phone door's patch (notify call)", () => 
   assertEquals(
     onTheSpotConfirmPatch({
       next: next!,
-      zone: ZONE,
-      notify: "call",
       lastCallState: `guest took the place's own ${date} ${time} offer — confirmed on the spot`,
       now: NOW,
     }),
@@ -40,18 +37,13 @@ Deno.test("on-the-spot confirm: the a2 phone door's patch (notify call)", () => 
       consumer_confirmed_at: NOW.toISOString(),
       next_attempt_at: null,
       attempts_state: "answered",
-      callback_state: "skipped",
-      callback_next_attempt_at: null,
       modification_of: null,
-      reminder_state: "scheduled",
-      reminder_at: "2026-08-10T23:00:00.000Z",
-      // a2 never trimmed — the raw time rides into the note.
       last_call_state: "guest took the place's own 2026-08-10  20:00  offer — confirmed on the spot",
     },
   );
 });
 
-Deno.test("on-the-spot confirm: the app door's patch (notify app skips the reminder)", () => {
+Deno.test("on-the-spot confirm: the app door's patch (trimmed)", () => {
   const { date, time, next } = resolveRequestedSlot(
     "2026-08-10T01:00:00.000Z",
     " 2026-08-10 ",
@@ -62,8 +54,6 @@ Deno.test("on-the-spot confirm: the app door's patch (notify app skips the remin
   assertEquals(
     onTheSpotConfirmPatch({
       next: next!,
-      zone: ZONE,
-      notify: "app",
       lastCallState:
         `guest took the place's own ${date} ${time} offer in the app — confirmed on the spot`,
       now: NOW,
@@ -76,11 +66,7 @@ Deno.test("on-the-spot confirm: the app door's patch (notify app skips the remin
       consumer_confirmed_at: NOW.toISOString(),
       next_attempt_at: null,
       attempts_state: "answered",
-      callback_state: "skipped",
-      callback_next_attempt_at: null,
       modification_of: null,
-      reminder_state: "skipped",
-      reminder_at: null,
       last_call_state: "guest took the place's own 2026-08-10 20:00 offer in the app — confirmed on the spot",
     },
   );
@@ -109,7 +95,7 @@ Deno.test("a pick queues one offer_taken notice the sweep wakes and the engine r
   });
   // The write the doors send passes the door's validator whole.
   const patch = {
-    ...onTheSpotConfirmPatch({ next: NEXT, zone: ZONE, notify: "app", lastCallState: "pick", now: NOW }),
+    ...onTheSpotConfirmPatch({ next: NEXT, lastCallState: "pick", now: NOW }),
     ...notice,
   };
   assert(validateReservationPatch(patch).ok);

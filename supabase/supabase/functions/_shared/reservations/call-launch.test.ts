@@ -10,7 +10,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { launchReservationCall, NO_GUEST_CALLS } from "./call-launch.ts";
+import { launchReservationCall } from "./call-launch.ts";
 import { wrongLineStop } from "./call-launch-gates.ts";
 import { REAP_UNPLACED, reaperTakes } from "./call-outcome-sweep.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
@@ -44,8 +44,6 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
       is_test: false,
       place_phone: PLACE_PHONE,
       consumer_phone: "+525500000000",
-      consumer_notify: "call",
-      confirm_notify: null,
       alternatives: [],
       cancelled_by: null,
       outage_retries: 0,
@@ -65,7 +63,7 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
     claims: 0,
     writes: 0,
     /** The other legs' call statuses, as reservation_calls holds them. */
-    legs: { attempt: "idle", callback: "none", reminder: "idle" } as Record<string, string>,
+    legs: { attempt: "idle" } as Record<string, string>,
     /** Tables whose reads answer an error (MESITA-6188). */
     failReads: new Set<string>(),
   };
@@ -81,7 +79,7 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
     return { ...v.row, state: v.row.status, consumer: { full_name: "Ana", first_name: "Ana", last_name: null, phone: "+525500000000" } };
   };
   const callRows = () =>
-    (["attempt", "callback", "notice", "reminder"] as const).map((kind) => ({
+    (["attempt", "notice"] as const).map((kind) => ({
       reservation_id: "t1",
       kind,
       ...(kind === "notice" ? view().notice : { subkind: null, status: "none", attempts: 0, next_at: null, conversation_id: null, note: null }),
@@ -321,14 +319,14 @@ Deno.test("a turned pick's notice rings offer_release with every held time on it
   assert(String(placed[0].venue_alternatives).includes("21:30"), String(placed[0].venue_alternatives));
 });
 
-Deno.test("a place that calls the table off while the kept-table notice is claimed rings no one: Mesita calls no guest (MESITA-5927, MESITA-7235)", async () => {
+Deno.test("a place that calls the table off while the kept-table notice is claimed rings no one: Mesita calls no guest (MESITA-5927, MESITA-7295)", async () => {
   const t = putBackKeptTable("change_declined", { cancelled_by: "business" });
   const placed: Record<string, unknown>[] = [];
   const res = await withEngine(() => launch(t.admin), platform(200, placed));
-  assertEquals(res.skipped, NO_GUEST_CALLS);
+  assert(String(res.skipped).includes("moot"), String(res.skipped));
   assertEquals(placed.length, 0);
   // Closed, so the minute sweep stops waking it.
-  assertEquals(t.db.notice.subkind, "guest_cancel");
+  assertEquals(t.db.notice.subkind, "change_declined");
   assertEquals(t.db.notice.status, "skipped");
 });
 
@@ -386,7 +384,7 @@ Deno.test("wrongLineStop: only a place release after a wrong number, to the same
   assert(wrongLineStop(r, "5512345678"));
   assertEquals(wrongLineStop(r, "+525598765432"), null);
   assertEquals(wrongLineStop({ ...r, reported_verdict: "declined" }, "5512345678"), null);
-  assertEquals(wrongLineStop({ ...r, notice_kind: "guest_cancel" }, "5512345678"), null);
+  assertEquals(wrongLineStop({ ...r, notice_kind: "change_declined" }, "5512345678"), null);
   // No pinned number to compare: the release is not rung blind.
   assert(wrongLineStop({ ...r, place_phone: null }, "5512345678"));
 });
@@ -421,7 +419,7 @@ Deno.test("a failed place read is not 'no number': 500, nothing written, nothing
 
 Deno.test("a notice never claims while another leg of the ticket is on the line: the shared run_id is not rotated (MESITA-6188)", async () => {
   const t = fakeDb({ status: "cancelled", cancelled_by: "consumer" }, { subkind: "place_cancel", status: "scheduled", attempts: 0 });
-  t.db.legs.callback = "calling";
+  t.db.legs.attempt = "running";
   const body = await withEngine(async () => await (await launchReservationCall(t.admin, "t1", "cancel_notice")).json());
   assertEquals(t.db.claims, 0);
   assertEquals(t.db.row.run_id, "run-0");

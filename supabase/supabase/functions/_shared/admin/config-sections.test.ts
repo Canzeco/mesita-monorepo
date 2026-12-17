@@ -233,7 +233,7 @@ const CASES: Record<string, SectionCase> = {
       expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved, row) => {
-      assertEquals((saved.config as Row).reminder, { enabled: false });
+      assertEquals("reminder" in (saved.config as Row), false);
       const stored = row.reservations_config as Row;
       for (const key of ["priority", "disabled", "attempts", "respectAdminOverride"]) {
         assertEquals(key in stored, false, `${key} was written back`);

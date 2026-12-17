@@ -51,8 +51,6 @@ const ARGS: CappedInsertArgs = {
   p_reserved_at: "2026-12-10T02:00:00.000Z",
   p_party_size: 2,
   p_notes: null,
-  p_consumer_notify: "app",
-  p_confirm_notify: "app",
   p_guest_first_name: "Ada",
   p_guest_last_name: "Lovelace",
   p_request_id: null,

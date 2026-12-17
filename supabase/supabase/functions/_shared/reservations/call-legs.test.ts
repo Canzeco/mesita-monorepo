@@ -103,7 +103,6 @@ async function run(
     reservedInMin: number;
     reservationsEnabled?: boolean;
     placeState?: string;
-    consumerNotify?: string;
   },
 ) {
   const { admin, writes } = fakeAdmin(opts.meter, opts.reservationsEnabled ?? true, opts.placeState);
@@ -137,7 +136,6 @@ async function run(
       outageRetries: 0,
       placeCallCap: 10,
       modificationOfIso: null,
-      consumerNotify: opts.consumerNotify ?? "app",
       notify: (o) => {
         notified.push(o);
         return Promise.resolve();
@@ -202,36 +200,6 @@ Deno.test("an outage retry that would ring past the give-up line ends the reserv
   assertEquals(log.length, LOG_CAP);
   assertEquals(log[0].n, 1);
   assertEquals(notified, ["unresolved"]);
-});
-
-// MESITA-5920: a launch dead end rings a guest who chose "Reservation not
-// possible · App + call", like an end a call's result decides; an app guest
-// is only told in the app.
-Deno.test("a launch dead end schedules a2's not_booked call for an App + call guest, none for an app guest", async () => {
-  const called = await run({
-    meter: 0,
-    outboundStatus: 200,
-    reservedInMin: TWO_DAYS,
-    reservationsEnabled: false,
-    consumerNotify: "call",
-  });
-  assertEquals(called.last.p_row.status, "unresolved");
-  assertEquals(called.last.p_calls.callback.status, "scheduled");
-  assertEquals(called.last.p_calls.callback.attempts, 0);
-  const at = Date.parse(String(called.last.p_calls.callback.next_at));
-  assert(at < Date.now() + TWO_DAYS * 60_000, "the call rings before the table");
-  assertEquals(called.notified, ["unresolved"]);
-
-  const app = await run({
-    meter: 0,
-    outboundStatus: 200,
-    reservedInMin: TWO_DAYS,
-    reservationsEnabled: false,
-    consumerNotify: "app",
-  });
-  assertEquals(app.last.p_row.status, "unresolved");
-  assertEquals(app.last.p_calls.callback.status, "skipped");
-  assertEquals(app.last.p_calls.callback.next_at, null);
 });
 
 // MESITA-6188: only a lost run_id guard orphans a run. A database error after

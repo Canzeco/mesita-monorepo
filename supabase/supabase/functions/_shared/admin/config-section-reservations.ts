@@ -47,12 +47,10 @@ export async function readReservationsSection(
   // ── Needs attention (eng-review 2026-08-04) ────────────────────────────────
   // The protocol exists because states nobody reads stop silently — this feed
   // is the reader. Every terminal-bad state a human must act on:
-  //   · notice_state=failed      cancel notice never delivered (held table /
-  //                              uninformed guest)
+  //   · notice_state=failed      notice never delivered (a held table)
   //   · attempts_state=error     booking run died — older tickets only: since
   //                              MESITA-3619 every booking dead end ends the
   //                              ticket and tells the guest
-  //   · callback_state=failed    guest leg could not be placed at all
   // Newest failure first (updated_at), not table time. A failed read is
   // named; a list longer than 30 says so (MESITA-4142): failures are never
   // cleared, so the cap would otherwise hide the oldest with no hint.
@@ -70,7 +68,7 @@ export async function readReservationsSection(
       await readTicketsAmong<{ id: string; last_call_state: string | null }>(
         admin,
         ids,
-        "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, callback_state, reminder_state, consumer_confirmed_at, is_test",
+        "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, consumer_confirmed_at, is_test",
         (q) => q.order("updated_at", { ascending: false }).limit(NEEDS_ATTENTION_CAP),
       ),
       failed,

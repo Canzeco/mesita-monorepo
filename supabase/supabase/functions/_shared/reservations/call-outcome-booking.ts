@@ -6,8 +6,6 @@
 import { type RetryConfig, RETRY_SEED } from "./reservations-config.ts";
 import { lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { placeZone } from "../core/local-time.ts";
-import { deferToCallableHour } from "./reservation-callback.ts";
-import { reminderParkPatch } from "./reservation-reminder.ts";
 import { outageRetryAt } from "./reservation-run.ts";
 import type { ReservationAttempt, ReservationPatch } from "./reservation-shape.ts";
 import { owedNotice } from "./reservation-shape.ts";
@@ -21,8 +19,6 @@ export type LegDecision = {
   patch: ReservationPatch;
   /** A Me › Notifications row the guest must get. */
   notify?: ReservationOutcome;
-  /** The guest call is parked due now — kick the engine (callback_retry). */
-  kickCallback?: boolean;
 };
 
 const REPORTABLE = [
@@ -35,10 +31,6 @@ const REPORTABLE = [
 ];
 export const num = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
 export const cut = (s: string) => s.slice(0, 200);
-
-/** Minutes the guest has to pick one of the place's times in the app before
- *  a2 phones them once (MESITA-3958). */
-const COUNTER_OFFER_CALL_DELAY_MIN = 15;
 
 export function decideBooking(
   t: OutcomeTicket,
@@ -143,7 +135,6 @@ export function decideBooking(
           next_attempt_at: null,
           state: "unresolved",
           end_reason: "our_side",
-          callback_state: "skipped",
           ...releaseOldHold,
           last_call_state: cut(
             `intent ${n}: platform outage persisted — ended`,
@@ -199,7 +190,6 @@ export function decideBooking(
         next_attempt_at: null,
         state: "unreachable",
         end_reason: machine ? "nobody_books" : "no_answer",
-        callback_state: "skipped",
         ...releaseOldHold,
         // The calls made, not the configured maximum (MESITA-5640).
         last_call_state: cut(
@@ -246,7 +236,6 @@ export function decideBooking(
         next_attempt_at: null,
         state: "unresolved",
         end_reason: "unread",
-        callback_state: "skipped",
         ...releaseOldHold,
         last_call_state: cut(`intent ${n}: ${why} — ${spent}`),
       },
@@ -268,7 +257,6 @@ export function decideBooking(
         next_attempt_at: null,
         state: "unresolved",
         end_reason: "wrong_number",
-        callback_state: "skipped",
         // A move that reached a wrong line still owes the old table's release
         // (MESITA-5924), like every other failed end of a change.
         ...releaseOldHold,
@@ -304,7 +292,6 @@ export function decideBooking(
         next_attempt_at: null,
         state: "unreachable",
         end_reason: "nobody_books",
-        callback_state: "skipped",
         ...releaseOldHold,
         last_call_state: cut(
           `intent ${n}: no one who books was reached — ${
@@ -316,23 +303,14 @@ export function decideBooking(
     };
   }
 
-  const appOnly = t.consumer_notify === "app";
   const nowIso = now.toISOString();
   if (verdict === "confirmed") {
-    // The app always tells the guest. A call comes only when they asked for
-    // one on Reserve (MESITA-4187, "On confirmation: app + call me"); the
-    // default stays MESITA-3961's: no call for a table that needs no answer.
-    // The call is a2's confirmation leg: due now, kicked at once; the guest's
-    // acknowledgement (consumer_confirmed_at) waits for that call.
-    const callOnConfirm = t.confirm_notify === "call";
+    // The app tells the guest (MESITA-3961, MESITA-7295: no guest call): the
+    // in-app state IS the guest's acknowledgement.
     setResult("confirmed");
-    // MESITA-3957: a time a1 took inside the guest's window becomes the table.
-    const tableAt = t.reported_time ?? t.reserved_at;
-    // The guest's phone rings only in callable hours (09:00-22:00 their
-    // time); a confirmation reached at night waits for the morning.
-    const confirmCall = callOnConfirm ? deferToCallableHour(now, zone) : null;
     return {
       patch: {
+        // MESITA-3957: a time a1 took inside the guest's window becomes the table.
         ...(t.reported_time
           ? { reserved_at: t.reported_time, reported_time: null }
           : {}),
@@ -341,54 +319,27 @@ export function decideBooking(
         next_attempt_at: null,
         state: "confirmed",
         confirmed_at: nowIso,
-        callback_at: nowIso,
-        callback_next_attempt_at: confirmCall ? confirmCall.at.toISOString() : null,
-        callback_state: callOnConfirm ? "scheduled" : "skipped",
-        // App only: the in-app state IS the guest's acknowledgement.
-        ...(callOnConfirm ? {} : { consumer_confirmed_at: nowIso }),
+        consumer_confirmed_at: nowIso,
         outage_retries: 0,
         // A confirmed MODIFICATION moved the booking on this very call.
         modification_of: null,
-        ...reminderParkPatch(
-          zone,
-          tableAt ? new Date(tableAt) : null,
-          appOnly ? "app" : "call",
-          now,
-        ),
-        last_call_state: callOnConfirm
-          ? `intent ${n}: place confirmed — the app tells the guest; a2 calls (guest asked)`
-          : `intent ${n}: place confirmed — the app tells the guest; no call`,
+        last_call_state: `intent ${n}: place confirmed — the app tells the guest`,
       },
       notify: "confirmed",
-      // Deferred to the morning: the minute cron rings it when it is due.
-      kickCallback: !!confirmCall && !confirmCall.deferred,
     };
   }
   if (verdict === "counter_offer") {
-    // The ticket STAYS pending; the guest hears the options and their pick
-    // (agent-confirmer-reservation-confirm) re-fires the engine.
+    // The ticket STAYS pending; the guest picks one of the place's times in
+    // the app (consumer-reservation-confirm), which re-fires the engine.
     setResult("counter_offer");
     return {
       patch: {
         attempts,
         attempts_state: "answered",
         next_attempt_at: null,
-        callback_at: nowIso,
-        // The guest picks in the app first; a2 phones only if nothing came
-        // in COUNTER_OFFER_CALL_DELAY_MIN (MESITA-3958). A pick in the app
-        // clears this (reservation-confirm.ts), so no call goes out.
-        callback_next_attempt_at: appOnly ? null : deferToCallableHour(
-          new Date(now.getTime() + COUNTER_OFFER_CALL_DELAY_MIN * 60_000),
-          zone,
-        ).at.toISOString(),
-        callback_state: appOnly ? "skipped" : "scheduled",
-        last_call_state: appOnly
-          ? `intent ${n}: place counter-offer — guest prefers app-only; no call`
-          : `intent ${n}: place counter-offer — the guest picks in the app; a2 calls in ${COUNTER_OFFER_CALL_DELAY_MIN} min if not`,
+        last_call_state: `intent ${n}: place counter-offer — the guest picks in the app`,
       },
       notify: "counter_offer",
-      // No kick: the minute cron rings a2 when the wait runs out.
-      kickCallback: false,
     };
   }
   if (verdict === "declined") {
@@ -399,10 +350,9 @@ export function decideBooking(
         attempts_state: "answered",
         next_attempt_at: null,
         state: "declined",
-        callback_state: "skipped",
         // A1's brief asks the place to drop the old booking too: no notice.
         modification_of: null,
-        last_call_state: `intent ${n}: place declined — no guest call`,
+        last_call_state: `intent ${n}: place declined`,
       },
       notify: "declined",
     };
@@ -428,7 +378,6 @@ export function decideBooking(
       next_attempt_at: null,
       state: "unresolved",
       end_reason: "unread",
-      callback_state: "skipped",
       // The change was not made and the place still holds the old table.
       ...releaseOldHold,
       last_call_state: cut(`intent ${n}: ${silent} — ${spent}`),
