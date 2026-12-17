@@ -399,12 +399,10 @@
     "boughtPlace": "Lugar agregado",
     "boughtPlaceWith": "Lugar agregado con {{plan}}",
     "boughtUpgrade": "Upgrade a Max",
-    "boughtRenewal": "Renovación",
     "boughtRenewalOf": "Renovación de {{plan}}",
     "statusVoid": "Sin comisión",
     "bankBody": "Agrega la cuenta bancaria donde te pagamos tus comisiones. La escribes en el formulario de Stripe; Mesita nunca la ve ni la guarda.",
     "transfersTitle": "Pagos a tu banco",
-    "generate": "Generar mi código",
     "validUntil": "Válido hasta el {{date}}",
     "share": "Compartir",
     "shareText": "Usa mi código de Mesita {{code}} para tener 20% de descuento en Mesita: {{link}}",
@@ -531,7 +529,6 @@
       "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
       "loadingMore": "Cargando más lugares",
       "loadingNew": "Cargando lugares nuevos",
-      "saveFailed": "No se pudo guardar ese lugar. Toca su corazón para intentarlo de nuevo.",
       "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
       "savedEmptyTitle": "Aún no te gusta ningún lugar"
     },
@@ -543,7 +540,6 @@
       "cityHint": "Guardadas para ti: cada una es un círculo sobre toda la ciudad.",
       "saved": "Direcciones guardadas",
       "saveAddress": "Guardar una dirección",
-      "back": "Atrás",
       "addressLabel": "Dirección",
       "addressPlaceholder": "Calle y número",
       "addressHint": "Solo direcciones. Para ver una ciudad entera, elígela en Ciudades.",
@@ -602,7 +598,6 @@
       "ask": "Llama y reserva"
     },
     "addPlace": {
-      "aiBuilds": "Agrégalo y una IA arma su perfil",
       "notYet": "¿Aún no está agregado a Mesita?",
       "cta": "Agregar un lugar"
     },
@@ -687,7 +682,6 @@
       "noTimesLeft": "No quedan horarios",
       "noneLeftMonth": "No te quedan reservaciones este mes",
       "requesting": "Solicitando…",
-      "signInToReserve": "Inicia sesión para reservar",
       "onMesitaOne": "Tienes Mesita One.",
       "paymentProcessing": "Tu pago sigue en proceso. Vuelve a revisar en un minuto.",
       "paymentNotChecked": "Todavía no pudimos revisar tu pago.",
@@ -711,7 +705,6 @@
       "weCall": "Llamamos por ti"
     },
     "detail": {
-      "notOnAccount": "Esa reserva no está en esta cuenta.",
       "acceptFailed": "No pudimos aceptar el cambio.",
       "declineFailed": "No pudimos rechazar el cambio.",
       "confirmFailedDot": "No pudimos confirmar.",
@@ -730,7 +723,6 @@
       "now": "Ahora {{when}}",
       "title": "Mueve tu mesa",
       "failed": "No pudimos actualizar la reserva.",
-      "loading": "Cargando…",
       "updating": "Actualizando…",
       "askFor": "Pedir {{party}} a las {{time}}",
       "sent": "Nuevo horario enviado. Mesita está llamando al lugar ahora."
@@ -931,7 +923,6 @@
       "dmOff": "La verificación por DM está apagada por ahora. Tu usuario quedó guardado.",
       "photoNotSaved": "No pudimos guardar tu elección de foto. Inténtalo de nuevo, o Skip y elígela en Me › Instagram.",
       "useButton": "Usar mi foto de Instagram",
-      "photoTitle": "Foto",
       "usePhoto": "Usar foto",
       "cancel": "Cancelar",
       "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
@@ -1039,7 +1030,6 @@
       "saveCard": "Guardar tarjeta",
       "saveFailed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
       "testMode": "Modo de prueba. No se mueve dinero real.",
-      "noCard": "No hay tarjetas guardadas",
       "savedOn": "Guardada en tu cuenta de Mesita. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
       "addAgain": "Puedes agregarla de nuevo cuando quieras.",
       "cardsFailed": "No pudimos cargar tus tarjetas.",
@@ -1060,7 +1050,6 @@
     "phone": {
       "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
       "line": "Opcional. Solo tú y Mesita lo ven.",
-      "notSet": "Sin agregar",
       "saveFailed": "No pudimos guardar tu teléfono.",
       "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
       "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
@@ -1163,8 +1152,6 @@
       "helpSub": "Reporta un problema o haz una pregunta"
     },
     "privacy": {
-      "instagram": "También aparece tu foto y un enlace a tu Instagram. Tu Instagram puede mostrar tu nombre completo.",
-      "instagramFirst": "Primero agrega tu Instagram.",
       "minor": "Los perfiles de invitados menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
       "private": "Otros invitados nunca te ven a ti ni tu actividad, y tú no ves la suya.",
@@ -1259,24 +1246,8 @@
   },
   "search": {
     "generate": {
-      "closedLine": "Agregar lugares no está disponible en la app.",
-      "notYetTitle": "Aún no está en Mesita",
       "addFailed": "No pudimos agregar ese lugar.",
-      "addThis": "¿Agregar este lugar?",
-      "adding": "Agregando…",
-      "failedTitle": "No pudimos agregar este lugar",
-      "fromGoogle": "Una IA arma su perfil con información de la web.",
-      "openingProfile": "Abriendo el perfil…",
-      "perkAiLine": "Busca en la web los datos del lugar",
-      "perkAiTitle": "Una IA arma su perfil",
-      "perkPhotosLine": "Qué sirve, sus precios, dónde está",
-      "perkPhotosTitle": "Fotos, horarios y más",
-      "perkSeenLine": "En Home, Search y el mapa, para todos",
-      "perkSeenTitle": "Visible para todos en Mesita",
       "refusedTitle": "No se puede agregar este lugar",
-      "openingCheckout": "Abriendo el pago…",
-      "addNamed": "¿Agregar {{name}} a Mesita?",
-      "onePayment": "Un solo pago de {{price}}",
       "verdict": {
         "sign_in": "Inicia sesión para agregar lugares a Mesita.",
         "below_min_reviews": "Mesita agrega lugares con al menos {{min}} reseñas en Google.",
@@ -1290,9 +1261,6 @@
       "photoBy": "Foto: {{author}} · Google"
     },
     "add": {
-      "placeholder": "Busca un restaurante, café, bar…",
-      "findLine": "¿Aún no está en Mesita? Agrégalo.",
-      "findTitle": "Encuentra cualquier lugar en Google",
       "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
       "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
       "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos.",
@@ -1347,8 +1315,6 @@
       "basicProfile": "Perfil básico de Mesita",
       "noMatches": "No encontramos resultados",
       "noProfile": "Aún sin perfil",
-      "signInLine": "O borra la búsqueda para explorar el mapa.",
-      "signInTitle": "Inicia sesión para buscar por nombre",
       "tryFullName": "Prueba con el nombre completo o borra la búsqueda para explorar el mapa."
     },
     "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
@@ -1373,9 +1339,6 @@
     },
     "placeholder": "Buscar lugares…",
     "paid": {
-      "addPrice": "Agregar · {{price}}",
-      "pay": "Paga {{price}} · Agregar a Mesita",
-      "cancel": "Cancelar",
       "tryAgain": "Intentar de nuevo",
       "refused": {
         "sign_in": "Inicia sesión para agregar un lugar a Mesita.",
@@ -1404,7 +1367,6 @@
       "tookBack": "Recuperaste {{amount}} que habías enviado. Está en tu saldo en {{place}}.",
       "youSent": "Enviaste {{amount}} de tu crédito en {{place}} a un amigo.",
       "type": "Tipo",
-      "available": "Disponible",
       "availableSoon": "disponible pronto",
       "availableIn": "disponible en {{time}}",
       "copyNumber": "Copiar el número de compra"
@@ -1488,13 +1450,11 @@
       "tipPct": "Propina {{pct}}"
     },
     "entry": {
-      "prepay": "Prepagado",
       "bonus": "Bono",
       "story": "Crédito por historia de Instagram",
       "refund": "Reembolso",
       "giftOut": "Enviado a un amigo",
-      "giftIn": "De un amigo",
-      "purchaseRefunded": "Compra reembolsada"
+      "giftIn": "De un amigo"
     },
     "backToTickets": "Volver a Tickets",
     "loadMore": "Cargar más",
@@ -1621,9 +1581,6 @@
     }
   },
   "place": {
-    "photos": {
-      "none": "Aún no hay fotos"
-    },
     "popular": {
       "fromGoogle": "De Google",
       "busiest": "Más lleno {{range}}"
@@ -1664,8 +1621,6 @@
     },
     "spoken": {
       "reserve": "Reservar una mesa",
-      "reserveOff": "Reservar, apagado: este lugar no ofrece reservaciones",
-      "offersOff": "Offers, apagado: este lugar no tiene ofertas",
       "offersLoading": "Offers, cargando",
       "open": "Abrir {{place}}",
       "favorite": "Agregar {{place}} a favoritos",
@@ -1705,9 +1660,6 @@
     },
     "premierTag": "Premier",
     "cardOffer": "Descuentos"
-  },
-  "partners": {
-    "comingSoon": "Muy pronto"
   },
   "signIn": {
     "providerUnfinished": "No se completó el inicio de sesión. Intenta de nuevo o usa otra opción.",
@@ -1821,12 +1773,9 @@
     "oneMoreYear": "Comprar un año más",
     "unknownTitle": "No podemos mostrar los planes ahora",
     "unknownLine": "No pudimos revisar quién administra este lugar. Intenta de nuevo en un momento.",
-    "unavailableTitle": "Premier aún no está disponible aquí",
-    "unavailableLine": "Podrás hacer Premier este lugar cuando tenga su perfil de Mesita.",
     "yearTerms": "Un año. Un solo cargo con Stripe, en dólares estadounidenses. Nada se renueva. Empieza después de los días que ya corren.",
     "buyLabel": "Comprar un año de {{plan}}, {{perk}}, por {{price}}",
     "statusUntil": "{{plan}} hasta el {{date}}.",
-    "subscriptionPlan": "{{plan}} es el plan de este lugar.",
     "origin": {
       "admin": "Agregado por Mesita",
       "purchase": "Comprado por un cliente"
@@ -1861,7 +1810,6 @@
     "tileLine": "Los lugares compiten por ti",
     "amount": "Monto",
     "sendTo": "Enviar a",
-    "sendToEmpty": "Aún no hay lugares",
     "placeCount_one": "{{count}} lugar",
     "placeCount_other": "{{count}} lugares",
     "showProfile": "Mostrar mi perfil",
@@ -2022,12 +1970,7 @@
     "pay": "Pay {{price}}",
     "total": "Total",
     "reviews": "{{n}} reseñas de Google",
-    "aiPill": "Hecho con IA",
-    "title": "Agrega un lugar",
-    "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",
     "placeholder": "Nombre del restaurante, café o bar",
-    "go": "Agregar",
-    "gathersLabel": "Lo que reúne la IA",
     "uvps": {
       "ai": {
         "name": "Hecho por IA",

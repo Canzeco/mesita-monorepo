@@ -399,12 +399,10 @@
     "boughtPlace": "Place added",
     "boughtPlaceWith": "Place added with {{plan}}",
     "boughtUpgrade": "Upgrade to Max",
-    "boughtRenewal": "Renewal",
     "boughtRenewalOf": "Renewal of {{plan}}",
     "statusVoid": "No commission",
     "bankBody": "Add the bank account we pay your commissions to. You type it on Stripe's form; Mesita never sees or stores it.",
     "transfersTitle": "Payouts to your bank",
-    "generate": "Generate my code",
     "validUntil": "Valid until {{date}}",
     "share": "Share",
     "shareText": "Use my Mesita code {{code}} to get 20% off on Mesita: {{link}}",
@@ -529,7 +527,6 @@
       "familyEmptyTitle": "Nothing in {{family}} here yet",
       "loadingMore": "Loading more places",
       "loadingNew": "Loading new places",
-      "saveFailed": "Couldn't save that place. Tap its heart to try again.",
       "savedEmptyLine": "Tap the heart on a place and it lands here.",
       "savedEmptyTitle": "Nothing liked yet"
     },
@@ -541,7 +538,6 @@
       "cityHint": "Saved for you: each one is a circle over the whole city.",
       "saved": "Saved addresses",
       "saveAddress": "Save an address",
-      "back": "Back",
       "addressLabel": "Address",
       "addressPlaceholder": "Street and number",
       "addressHint": "Addresses only. To see a whole city, pick it from Cities.",
@@ -600,7 +596,6 @@
       "ask": "Call to book a table"
     },
     "addPlace": {
-      "aiBuilds": "Add it, and an AI builds its profile",
       "notYet": "Not added to Mesita yet?",
       "cta": "Add a place"
     },
@@ -684,7 +679,6 @@
       "noTimesLeft": "No times left",
       "noneLeftMonth": "No reservations left this month",
       "requesting": "Requesting…",
-      "signInToReserve": "Sign in to reserve",
       "onMesitaOne": "You're on Mesita One.",
       "paymentProcessing": "Your payment is still processing. Check back in a minute.",
       "paymentNotChecked": "We couldn't check your payment yet.",
@@ -708,7 +702,6 @@
       "weCall": "We call them for you"
     },
     "detail": {
-      "notOnAccount": "That reservation is not on this account.",
       "acceptFailed": "Couldn't accept the change.",
       "declineFailed": "Couldn't decline the change.",
       "confirmFailedDot": "Couldn't confirm.",
@@ -727,7 +720,6 @@
       "now": "Now {{when}}",
       "title": "Move your table",
       "failed": "Couldn't update the reservation.",
-      "loading": "Loading…",
       "updating": "Updating…",
       "askFor": "Ask for {{party}} at {{time}}",
       "sent": "New time sent. Mesita is calling the place now."
@@ -925,7 +917,6 @@
       "dmOff": "Verifying by DM is off right now. The handle is saved.",
       "photoNotSaved": "Couldn't save your photo choice. Try again, or Skip and set it in Me › Instagram.",
       "useButton": "Use my Instagram photo",
-      "photoTitle": "Photo",
       "usePhoto": "Use photo",
       "cancel": "Cancel",
       "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
@@ -1033,7 +1024,6 @@
       "saveCard": "Save card",
       "saveFailed": "Couldn't save the card. Try again.",
       "testMode": "Test mode. No real money is moving.",
-      "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",
       "addAgain": "You can add it again any time.",
       "cardsFailed": "Couldn't load your cards.",
@@ -1054,7 +1044,6 @@
     "phone": {
       "enterCode": "Enter the {{digits}}-digit code we texted you.",
       "line": "Optional. Only you and Mesita see it.",
-      "notSet": "Not set",
       "saveFailed": "Couldn't save your phone.",
       "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
       "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>.",
@@ -1155,8 +1144,6 @@
       "helpSub": "Report a problem or ask a question"
     },
     "privacy": {
-      "instagram": "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name.",
-      "instagramFirst": "Add your Instagram first.",
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
       "private": "Other guests never see you or your activity, and you don't see theirs.",
@@ -1249,24 +1236,8 @@
   },
   "search": {
     "generate": {
-      "closedLine": "Adding places isn't available in the app.",
-      "notYetTitle": "Not on Mesita yet",
       "addFailed": "Could not add that place.",
-      "addThis": "Add this place?",
-      "adding": "Adding…",
-      "failedTitle": "Couldn't add this place",
-      "fromGoogle": "An AI builds its profile from the web.",
-      "openingProfile": "Opening profile…",
-      "perkAiLine": "It searches the web for the place's details",
-      "perkAiTitle": "An AI builds its profile",
-      "perkPhotosLine": "What it serves, its prices, where it is",
-      "perkPhotosTitle": "Photos, hours and more",
-      "perkSeenLine": "On Home, Search and the map, for every guest",
-      "perkSeenTitle": "Seen by everyone on Mesita",
       "refusedTitle": "Can't add this place",
-      "openingCheckout": "Opening checkout…",
-      "addNamed": "Add {{name}} to Mesita",
-      "onePayment": "One payment of {{price}}",
       "verdict": {
         "sign_in": "Sign in to add places to Mesita.",
         "below_min_reviews": "Mesita adds places with at least {{min}} Google reviews.",
@@ -1280,9 +1251,6 @@
       "photoBy": "Photo: {{author}} · Google"
     },
     "add": {
-      "placeholder": "Search a restaurant, café, bar…",
-      "findLine": "Not on Mesita yet? Add it.",
-      "findTitle": "Find any place on Google",
       "notYet": "Not on Mesita yet? Takes under 10 seconds.",
       "nothing": "Nothing here yet. Takes under 10 seconds.",
       "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds.",
@@ -1336,8 +1304,6 @@
       "basicProfile": "Basic Mesita profile",
       "noMatches": "No matches found",
       "noProfile": "No profile yet",
-      "signInLine": "Or clear the search to browse the map.",
-      "signInTitle": "Sign in to search by name",
       "tryFullName": "Try the full name, or clear the search to browse the map."
     },
     "unavailable": "Search is unavailable right now. Try again.",
@@ -1362,9 +1328,6 @@
     },
     "placeholder": "Search places…",
     "paid": {
-      "addPrice": "Add · {{price}}",
-      "pay": "Pay {{price}} · Add to Mesita",
-      "cancel": "Cancel",
       "tryAgain": "Try again",
       "refused": {
         "sign_in": "Sign in to add a place to Mesita.",
@@ -1393,7 +1356,6 @@
       "tookBack": "You took back {{amount}} you had sent. It is in your balance at {{place}}.",
       "youSent": "You sent {{amount}} of your credit at {{place}} to a friend.",
       "type": "Type",
-      "available": "Available",
       "availableSoon": "available soon",
       "availableIn": "available in {{time}}",
       "copyNumber": "Copy the purchase number"
@@ -1477,13 +1439,11 @@
       "tipPct": "Tip {{pct}}"
     },
     "entry": {
-      "prepay": "Prepaid",
       "bonus": "Bonus",
       "story": "Instagram Story credit",
       "refund": "Refund",
       "giftOut": "Sent to a friend",
-      "giftIn": "From a friend",
-      "purchaseRefunded": "Purchase refunded"
+      "giftIn": "From a friend"
     },
     "backToTickets": "Back to Tickets",
     "loadMore": "Load more",
@@ -1610,9 +1570,6 @@
     }
   },
   "place": {
-    "photos": {
-      "none": "No photos yet"
-    },
     "popular": {
       "fromGoogle": "From Google",
       "busiest": "Busiest {{range}}"
@@ -1653,8 +1610,6 @@
     },
     "spoken": {
       "reserve": "Reserve a table",
-      "reserveOff": "Reserve, off: this place doesn't offer reservations",
-      "offersOff": "Offers, off: this place has no offers",
       "offersLoading": "Offers, loading",
       "open": "Open {{place}}",
       "favorite": "Add {{place}} to favorites",
@@ -1694,9 +1649,6 @@
     },
     "premierTag": "Premier",
     "cardOffer": "Discounts"
-  },
-  "partners": {
-    "comingSoon": "Coming soon"
   },
   "signIn": {
     "providerUnfinished": "Sign-in didn't finish. Try again, or use another way.",
@@ -1809,12 +1761,9 @@
     "oneMoreYear": "Buy one more year",
     "unknownTitle": "Plans can't be shown right now",
     "unknownLine": "We couldn't check who runs this place. Try again in a moment.",
-    "unavailableTitle": "Premier isn't open here yet",
-    "unavailableLine": "You can make this place Premier once it has its Mesita profile.",
     "yearTerms": "One year. Charged once by Stripe, in US dollars. Nothing renews. Starts after any days already running.",
     "buyLabel": "Buy one year of {{plan}}, {{perk}}, for {{price}}",
     "statusUntil": "{{plan}} until {{date}}.",
-    "subscriptionPlan": "{{plan}} is this place's plan.",
     "origin": {
       "admin": "Added by Mesita",
       "purchase": "Bought by a guest"
@@ -1849,7 +1798,6 @@
     "tileLine": "Places compete for you",
     "amount": "Amount",
     "sendTo": "Send to",
-    "sendToEmpty": "No places yet",
     "placeCount_one": "{{count}} place",
     "placeCount_other": "{{count}} places",
     "showProfile": "Show my profile",
@@ -2010,12 +1958,7 @@
     "pay": "Pay {{price}}",
     "total": "Total",
     "reviews": "{{n}} Google reviews",
-    "aiPill": "Built by AI",
-    "title": "Add a place",
-    "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.",
     "placeholder": "Restaurant, café or bar name",
-    "go": "Add",
-    "gathersLabel": "What the AI gathers",
     "uvps": {
       "ai": {
         "name": "Built by AI",
