@@ -4,7 +4,6 @@
 // Google says about it, and Create.
 
 import { Building, ExternalLink, Play } from "lucide-react";
-import { StatePill } from "@/app/(app)/manage-multiple/PlaceFacts";
 import { StateIcon } from "@/app/(app)/manage-multiple/StateIcon";
 import {
   Button,
@@ -47,9 +46,6 @@ export function AbsentCard({
       }
     >
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <ReadField label="On Mesita">
-          <StatePill on={false} />
-        </ReadField>
         <ReadField label="Google rating">
           {g && g.rating != null
             ? g.userRatingCount != null

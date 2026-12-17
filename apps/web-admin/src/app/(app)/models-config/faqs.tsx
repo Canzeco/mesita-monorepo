@@ -7,21 +7,8 @@ export const MODELS_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          Two things: the model <strong>Discovery chat</strong> answers with, and the preset the Enricher&apos;s{" "}
-          <strong>web search</strong> runs. Every other AI job runs a model fixed in code, so it has no row.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "What is each job?",
-    a: (
-      <>
-        <p>
-          <strong>Discovery chat</strong> answers guests in Home › Chat.
-        </p>
-        <p>
-          <strong>Enricher web search</strong> finds a place&apos;s links and press.
+          One thing: the preset the Enricher&apos;s <strong>web search</strong> runs, which finds a place&apos;s
+          links and press. Every other AI job runs a model fixed in code, so it has no row.
         </p>
       </>
     ),
@@ -39,9 +26,8 @@ export const MODELS_FAQS: readonly Faq[] = [
     q: "Does a change cost more?",
     a: (
       <p>
-        It can. Discovery chat pays its model for every message, so a pricier Discovery chat model costs more per chat.
-        The web-search preset changes how the Enricher searches, not the estimates on Configurations › Creation and
-        Updation: those do not read it.
+        It can: a deeper preset costs more per place. The estimates on Configurations › Creation and Updation do
+        not read the preset.
       </p>
     ),
   },

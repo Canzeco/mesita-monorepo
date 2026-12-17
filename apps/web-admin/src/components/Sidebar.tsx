@@ -27,7 +27,6 @@ import {
 } from "@/app/(app)/enricher-config/nav";
 import { EDITION_PARENT } from "@/app/(app)/edition-config/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
-import { MEMO_PARENT } from "@/app/(app)/memo-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
 import { MODELS_PARENT } from "@/app/(app)/models-config/nav";
@@ -98,7 +97,7 @@ export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_
 
 // Configurations. Models, then Atlas (the Mesita Families,
 // Google's categories enabled and not enabled on Mesita, and every tag),
-// then Creation, Updation, Edition, Discovery, Memo, Reservations, Payments.
+// then Creation, Updation, Edition, Discovery, Reservations, Payments.
 // The row left Manage for this rail (Pato, 2026-10-13) and took the name
 // Atlas (Pato, 2026-10-14). The rest stays the MESITA-2083 order: which
 // model each subsystem thinks with, then a place's life (Creation, then
@@ -107,8 +106,8 @@ export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_
 // Visits (with Ojo and Visits Rewards), Orders and Payments were off-rail
 // pages until MESITA-2088 deleted them: the MVP has no Second Stage.
 //
-// Memo, the guest's chat agent, is a row since MESITA-7173 (Pato): it
-// searches with Discovery and books through Reservations, so it sits between.
+// Memo, the guest's chat agent, left the rail while its chat is switched off
+// (MESITA-7306); its page stays at /memo-config for the day it returns.
 
 /**
  * THE CONFIG PAGE SET IS CODE-DEFINED. This array is the SoT — never mirror
@@ -136,8 +135,6 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   EDITION_PARENT,
   // Discovery.
   FILTERS_PARENT,
-  // Memo: the guest's chat agent, its voice and its search (MESITA-7173).
-  MEMO_PARENT,
   RESERVATIONS_PARENT,
   // Payments: every price, the offers and the money rules (MESITA-6873:
   // Offers and Pricing merged).

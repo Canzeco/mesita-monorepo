@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   BAD_WHEN_TRUE,
   GENERAL_STATE_FACTS,
-  REVIEW_STATE_FACTS,
   CRENUP_STEPS,
   STATE_FACT_FALSE_TONE,
 } from "./state-vocabulary";
@@ -20,11 +19,6 @@ describe("state vocabulary", () => {
       "Built",
       "Disabled",
       "Deleted",
-    ]);
-    expect(REVIEW_STATE_FACTS.map((f) => f.label)).toEqual([
-      "Google Found",
-      "Instagram Found",
-      "Facebook Found",
     ]);
     expect([...BAD_WHEN_TRUE]).toEqual(["building", "disabled", "deleted"]);
     expect(CRENUP_STEPS.map((f) => `${f.n}. ${f.label}`)).toEqual([
