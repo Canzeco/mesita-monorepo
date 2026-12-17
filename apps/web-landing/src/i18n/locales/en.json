@@ -96,8 +96,6 @@
       "tryAgain": "Try again",
       "noMap": "The map isn't available right now",
       "youAreHere": "You're here",
-      "menu": "Menu",
-      "families": "Families",
       "previous": "Previous place",
       "next": "Next place",
       "add": {
@@ -125,7 +123,6 @@
         "jp": "Japan",
         "sg": "Singapore",
         "ae": "United Arab Emirates",
-        "all": "All cities",
         "close": "Close",
         "menu": "Menu"
       },
@@ -267,7 +264,6 @@
         "searching": "Searching…",
         "none": "No place by that name. Try another spelling or type the city too.",
         "onMesita": "On Mesita",
-        "open": "Open",
         "add": "Add"
       },
       "choice": {
@@ -290,30 +286,9 @@
     }
   },
   "home": {
-    "title": "Home",
-    "lens": {
-      "label": "Sort places",
-      "nearby": "Nearby",
-      "popular": "Popular",
-      "social": "Social"
-    },
-    "families": {
-      "label": "Families",
-      "title": "Categories",
-      "menu": "All categories",
-      "menuFiltered": "All categories, one family chosen",
-      "close": "Close categories"
-    },
     "card": {
-      "like": "Like",
-      "share": "Share",
-      "copied": "Copied",
-      "copyPrompt": "Copy this link",
-      "shareSpoken": "Share {{place}}",
-      "likeInApp": "Like {{place}} in the Mesita app",
       "reserveInApp": "Reserve at {{place}} in the Mesita app",
       "creditsInApp": "{{words}} at {{place}} in the Mesita app",
-      "open": "Open {{place}}",
       "premierTag": "Premier",
       "reviews": "reviews",
       "followers": "followers",
@@ -322,59 +297,12 @@
     "likes": {
       "one": "{{name}} likes this",
       "others_one": "{{name}} and {{others}} other like this",
-      "others_other": "{{name}} and {{others}} others like this",
-      "noName_one": "likes this",
-      "noName_other": "like this",
-      "label_one": "Liked by {{count}} person",
-      "label_other": "Liked by {{count}} people"
-    },
-    "catalog": {
-      "loadingNew": "Loading new places",
-      "loadingMore": "Loading more places",
-      "failedTitle": "Couldn't load the catalog",
-      "failedLine": "Tonight's places didn't come back. Try again in a moment.",
-      "emptyTitle": "No places yet",
-      "emptyLine": "Check back soon.",
-      "familyEmptyTitle": "Nothing in {{family}} here yet",
-      "familyEmptyLine": "Try another family, or another location.",
-      "tryAgain": "Try again"
-    },
-    "location": {
-      "cityHint": "Places near the city's centre come first.",
-      "shareHint": "Tap to share where you are",
-      "title": "Location",
-      "close": "Close location",
-      "change": "Location: {{place}}. Change it",
-      "chosen": "Chosen",
-      "current": "Current location",
-      "locating": "Locating…",
-      "pickOnMap": "Pick on map",
-      "pickHint": "Any spot on the map",
-      "pinned": "Pinned spot"
-    },
-    "pin": {
-      "adjust": "Move the map to adjust the pin",
-      "place": "Move the map to place the pin",
-      "locationOff": "Location is off",
-      "mapFailed": "Map didn't load",
-      "title": "Pick a spot",
-      "back": "Back",
-      "mapLabel": "Map: move it to place the pin",
-      "use": "Use this spot",
-      "useMyLocation": "Use my location",
-      "retry": "Retry",
-      "reload": "Reload"
-    },
-    "addPlace": {
-      "inApp": "Not on Mesita yet? Add a place in the Mesita app"
+      "others_other": "{{name}} and {{others}} others like this"
     },
     "banner": {
-      "placeEyebrow": "Run a restaurant or bar?",
-      "placeTitle": "Add your place",
       "refTitle": "Earn 50%",
       "refLine": "Know restaurants not on Mesita?"
-    },
-    "searchLabel": "Search places, opens Search"
+    }
   },
   "social": {
     "tryAgain": "Try again",
