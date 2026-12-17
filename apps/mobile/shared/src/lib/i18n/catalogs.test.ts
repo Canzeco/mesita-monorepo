@@ -1,7 +1,6 @@
 import i18n from "./config";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
-import ptBR from "./locales/pt-BR.json";
 
 // MONEY IN EVERY LANGUAGE (MESITA-5833): a sentence that shows an amount
 // gets it as a value (moneyLabel's "MX$1,000.00"), so a translation that
@@ -20,7 +19,7 @@ function flat(tree: Tree, prefix = ""): Map<string, string> {
   return out;
 }
 
-/** A plural's English twin: es and pt may add _many where English has none. */
+/** A plural's English twin: es may add _many where English has none. */
 function englishOf(english: Map<string, string>, key: string): string | undefined {
   return english.get(key) ?? english.get(key.replace(/_(many|zero|two|few)$/, "_other"));
 }
@@ -29,7 +28,7 @@ const holes = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((
 const currencies = (text: string) => (text.match(/MX\$|US\$/g) ?? []).sort();
 
 const english = flat(en as Tree);
-const translations = { "es-MX": flat(esMX as Tree), "pt-BR": flat(ptBR as Tree) };
+const translations = { "es-MX": flat(esMX as Tree) };
 
 describe.each(Object.entries(translations))("%s", (_lang, catalog) => {
   test("every value keeps English's {{holes}}: no amount loses its place", () => {
@@ -52,7 +51,7 @@ describe.each(Object.entries(translations))("%s", (_lang, catalog) => {
 });
 
 test.each(["MX$1,000.00", "US$12.50"])("the amount %s reaches the sentence whole in every language", async (amount) => {
-  for (const lang of ["en", "es-MX", "pt-BR"]) {
+  for (const lang of ["en", "es-MX"]) {
     await i18n.changeLanguage(lang);
     for (const key of ["pay.offer.heading", "pay.send.upTo", "pay.offer.bought", "me.delete.askBody", "pay.offer.payAmount"]) {
       expect(i18n.t(key, { price: amount, amount })).toContain(amount);

@@ -12,8 +12,7 @@ import { useGuestLanguage } from "../language";
 const DEVICE = "device";
 
 /** SETTINGS › LANGUAGE (MESITA-5827, the web's LanguageRow, MESITA-5734):
- *  Device language, English, Español, Português (Brasil), each name in its
- *  own language, so a guest who cannot read the current one still finds
+ *  Device language, English, Español, each name in its own language, so a guest who cannot read the current one still finds
  *  theirs. The row draws like Phone (icon, label, the current value under
  *  it), and the phone's own picker, laid over the row as on Profile's year
  *  and the web's <select>, opens on a tap. A choice saves and switches the

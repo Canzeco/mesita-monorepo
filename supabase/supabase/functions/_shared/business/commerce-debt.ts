@@ -184,7 +184,6 @@ export async function readAdminDebtPayment(admin: SupabaseClient, accountId: str
 const LINES: Record<QuestionnaireLanguage, { debt: string; fee: string; late: string }> = {
   "en": { debt: "Credit owed to your guests", fee: "Card payment fee", late: "Late charge" },
   "es-MX": { debt: "Crédito que debes a tus clientes", fee: "Comisión por pago con tarjeta", late: "Cargo por pago tardío" },
-  "pt-BR": { debt: "Crédito devido aos seus clientes", fee: "Taxa do pagamento com cartão", late: "Encargo por atraso" },
 };
 
 /** The Checkout's parameters: the debt, the fee and a late charge as their own

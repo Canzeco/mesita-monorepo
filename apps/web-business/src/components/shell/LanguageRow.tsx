@@ -7,8 +7,8 @@ import { CONSOLE_LANGUAGES, LANGUAGE_NAMES, readChoice } from "@/i18n/languages"
 
 const BROWSER = "browser";
 
-// Account's Language row (MESITA-5825): Browser language, English, Español,
-// Português (Brasil). A pick switches the console at once and is kept in a
+// Account's Language row (MESITA-5825): Browser language, English,
+// Español. A pick switches the console at once and is kept in a
 // cookie on this browser. Hidden while `business_language` is off.
 export function LanguageRow() {
   const t = useT();

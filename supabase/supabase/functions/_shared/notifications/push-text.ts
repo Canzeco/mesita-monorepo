@@ -1,10 +1,11 @@
 // The words of every push, in the guest's language (MESITA-5826; Pato,
 // 2026-12-04, Genesis L2 point 19 and L6).
 //
-// THE LANGUAGES are the message catalogs' codes, the same three as
-// consumers.locale (MESITA-5707) and consumer_push_tokens.locale: en, es-MX
-// and pt-BR. The sender (./push.ts) picks one per device: the guest's saved
-// choice, else the language the device registered with, else English.
+// THE LANGUAGES are the message catalogs' codes, the same two as
+// consumers.locale (MESITA-5707) and consumer_push_tokens.locale: en and
+// es-MX (Portuguese left in MESITA-7237). The sender (./push.ts) picks one per
+// device: the guest's saved choice, else the language the device registered
+// with, else English.
 //
 // THE SENTENCES. One flat catalog per language, one key per sentence. A push
 // about a place carries the place's name as its title, never translated; the
@@ -25,25 +26,25 @@
 // Plain data and pure functions with no import, so the root's Deno
 // (scripts/check-glossary.ts) reads this file as it is.
 
-export const PUSH_LOCALES = ["en", "es-MX", "pt-BR"] as const;
+export const PUSH_LOCALES = ["en", "es-MX"] as const;
 export type PushLocale = typeof PUSH_LOCALES[number];
 
-/** One of the three codes, exactly as written. */
+/** One of the two codes, exactly as written. */
 function isPushLocale(value: unknown): value is PushLocale {
   return typeof value === "string" && (PUSH_LOCALES as readonly string[]).includes(value);
 }
 
 /** A phone's language tag ("es-AR", "pt_PT", "en") as a catalog's code, by
- *  its base language: es-* is es-MX, pt-* is pt-BR, en-* is en. The app's
- *  twin is apps/mobile/shared/src/lib/i18n/language.ts deviceLanguage.
+ *  its base language: es-* is es-MX, en-* is en. pt-* is en too: a
+ *  phone in Portuguese, or an older build that still has it, reads English
+ *  (MESITA-7237). The app's twin is apps/mobile/shared/src/lib/i18n/language.ts deviceLanguage.
  *  Null for any other language, and for anything that is not a short tag. */
 export function pushLocaleOf(tag: unknown): PushLocale | null {
   if (typeof tag !== "string" || tag.length > 35) return null;
   if (isPushLocale(tag)) return tag;
   const base = tag.trim().toLowerCase().split(/[-_]/)[0];
-  if (base === "en") return "en";
+  if (base === "en" || base === "pt") return "en";
   if (base === "es") return "es-MX";
-  if (base === "pt") return "pt-BR";
   return null;
 }
 
@@ -169,53 +170,6 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "refund.paid": "Tu Refund se pagó a tu banco.",
     "refund.returned": "Tu Refund no llegó a tu banco. Ábrelo para ver qué sigue.",
     "payee.bank_changed": "Cambió la cuenta bancaria donde Mesita te paga. Si no fuiste tú, escríbenos.",
-    "wait.minute": "{count} minuto",
-    "wait.minutes": "{count} minutos",
-    "wait.hour": "{count} hora",
-    "wait.hours": "{count} horas",
-  },
-  "pt-BR": {
-    "reservation.made": "Está recebendo seu pedido de mesa.",
-    "reservation.made.unnamed": "O lugar está recebendo seu pedido de mesa.",
-    "reservation.confirmed": "Confirmou sua mesa.",
-    "reservation.confirmed.unnamed": "O lugar confirmou sua mesa.",
-    "reservation.declined": "Não conseguiu sua mesa.",
-    "reservation.declined.unnamed": "O lugar não conseguiu sua mesa.",
-    "reservation.counter_offer": "Ofereceu outro horário.",
-    "reservation.counter_offer.unnamed": "O lugar ofereceu outro horário.",
-    "reservation.change_proposed": "Pediu para mudar sua mesa.",
-    "reservation.change_proposed.unnamed": "O lugar pediu para mudar sua mesa.",
-    "reservation.unreachable": "Não atendeu quando a Mesita ligou.",
-    "reservation.unreachable.unnamed": "O lugar não atendeu quando a Mesita ligou.",
-    "reservation.unresolved": "Nenhuma mesa foi reservada. Abra para ver o motivo.",
-    "reservation.unresolved.unnamed": "Nenhuma mesa foi reservada. Abra para ver o motivo.",
-    "reservation.place_cancelled": "Cancelou sua mesa.",
-    "reservation.place_cancelled.unnamed": "O lugar cancelou sua mesa.",
-    "reservation.other": "Atualizou sua reserva.",
-    "reservation.other.unnamed": "O lugar atualizou sua reserva.",
-    "credit.paid": "Chegaram {amount} em créditos.",
-    "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em {wait}.",
-    "credit.bonus": "Chegou seu bônus de {amount} em créditos.",
-    "bill.paid": "{amount} pagos.",
-    "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
-    "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
-    "premier.take_over": "O Premier pago por um cliente terminou; o lugar agora é Standard. Assine para mantê-lo no Premier.",
-    "premier.renews": "Seu {tier} renova em {date} por {amount}.",
-    "bid.team_new": "Nova oferta · {amount} a {percent} · {minutes} minutos",
-    "bid.team_sixty": "A oferta está em {percent} · {credit} de crédito",
-    "bid.team_last": "Últimos 5 minutos: {amount} a {percent}",
-    "bid.accepted": "Aceitou sua oferta. {amount} em créditos agora, bônus de {bonus} em {wait}.",
-    "bid.accepted.unnamed": "Um lugar aceitou sua oferta. {amount} em créditos agora, bônus de {bonus} em {wait}.",
-    "bid.failed": "Seu cartão foi recusado, então sua oferta foi encerrada. Nada foi cobrado.",
-    "bid.expired": "Nenhum lugar aceitou sua oferta. Nada foi cobrado.",
-    "commerce.credit_locked": "Seu crédito está bloqueado. A Mesita paga você quando o restaurante pagar à Mesita.",
-    "commerce.ended": "Sua conta do Commerce terminou. Ela não vende mais nada.",
-    "commerce.guarantor_debt": "A conta do Commerce dele terminou e ele deve à Mesita. Você assinou como fiador.",
-    "refund.funded": "O restaurante pagou. Abra seu Refund para ver o que vem agora.",
-    "refund.not_recovered": "Não conseguimos recuperar seu dinheiro do restaurante, então não podemos pagar este Refund. Sentimos muito.",
-    "refund.paid": "Seu Refund foi pago no seu banco.",
-    "refund.returned": "Seu Refund não chegou ao seu banco. Abra para ver o que vem agora.",
-    "payee.bank_changed": "A conta bancária em que a Mesita paga você mudou. Se não foi você, escreva para nós.",
     "wait.minute": "{count} minuto",
     "wait.minutes": "{count} minutos",
     "wait.hour": "{count} hora",

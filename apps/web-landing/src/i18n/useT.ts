@@ -20,7 +20,7 @@ export function useT() {
   return t;
 }
 
-/** The active language ("en", "es-MX", "pt-BR"), for dates and numbers. */
+/** The active language ("en", "es-MX"), for dates and numbers. */
 export function useLocale(): string {
   return useGuestLanguage().active;
 }

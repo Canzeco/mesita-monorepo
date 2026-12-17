@@ -51,7 +51,7 @@ export function bidMinutes(): number {
 /** Where a place's Stripe account can live. */
 export const CONNECT_COUNTRIES = ["MX", "US", "CA"] as const;
 
-/** "MX$1,000" (en, es-MX) or "MX$1.000" (pt-BR): whole pesos. */
+/** "MX$1,000" (en, es-MX): whole pesos. */
 export function mxn(cents: number, locale = "en-US"): string {
   return `MX$${Math.floor(cents / 100).toLocaleString(locale)}`;
 }

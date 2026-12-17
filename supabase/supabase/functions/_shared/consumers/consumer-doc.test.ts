@@ -371,12 +371,13 @@ Deno.test("writeConsumer: appear_anonymous never reaches the database", async ()
   assertEquals(touched, false);
 });
 
-// MESITA-5707: the write door holds the same three codes as the DB CHECK.
-Deno.test("validateConsumerPatch: locale is en, es-MX, pt-BR or null only", () => {
-  for (const v of ["en", "es-MX", "pt-BR", null] as const) {
+// MESITA-5707: the write door holds the catalogs' two codes; pt-BR, which an
+// older phone build sends, is stored as en (MESITA-7237).
+Deno.test("validateConsumerPatch: locale is en, es-MX or null only; pt-BR is en", () => {
+  for (const [v, stored] of [["en", "en"], ["es-MX", "es-MX"], ["pt-BR", "en"], [null, null]] as const) {
     const res = validateConsumerPatch({ locale: v });
     assert(res.ok, String(v));
-    assertEquals(res.patch, { locale: v });
+    assertEquals(res.patch, { locale: stored });
   }
   for (const v of ["fr", "es", "", 5, "pt-br"]) {
     assert(!validateConsumerPatch({ locale: v }).ok, String(v));

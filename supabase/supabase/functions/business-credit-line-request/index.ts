@@ -16,7 +16,7 @@
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
 //         terms_version, questionnaire: { <question key>: answer },
-//         lang?: "en" | "es-MX" | "pt-BR" }
+//         lang?: "en" | "es-MX" }
 //   lang (MESITA-5955) is the console's language: a questionnaire refusal
 //   reads in it; English when absent. The words stored with the answers
 //   (labels, Yes/No, the sales range) are English whatever lang is, the ones

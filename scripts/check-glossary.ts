@@ -24,7 +24,7 @@
 //      for letter, in the translated value.
 //   2. It has every key English has, and no key English lacks. i18next's
 //      plural suffixes (_one, _other, _many ...) are set aside first: Spanish
-//      and Portuguese have a plural form English has not.
+//      has a plural form English has not.
 //
 // A TERM APPEARS when it stands as a whole word in the same capitals: "Pay"
 // is in "Pay Bill" and not in "Prepay" or in "you pay at the table". So a

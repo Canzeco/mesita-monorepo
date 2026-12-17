@@ -16,9 +16,9 @@ Deno.test("a declined card names the place; an expiry is Mesita's", () => {
     body: "Your card was declined, so your bid is closed. Nothing was charged.",
     data: { kind: "bid_ended", bid_id: BID },
   });
-  assertEquals(bidEndedMessage("expired", BID, "Probe", "pt-BR"), {
+  assertEquals(bidEndedMessage("expired", BID, "Probe", "es-MX"), {
     title: "Mesita",
-    body: "Nenhum lugar aceitou sua oferta. Nada foi cobrado.",
+    body: "Ningún lugar aceptó tu oferta. No se cobró nada.",
     data: { kind: "bid_ended", bid_id: BID },
   });
 });

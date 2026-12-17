@@ -5,8 +5,8 @@ import { requestLanguage } from "@/lib/request-language";
 
 // /pricing (MESITA-6470, MESITA-6696): Standard and Premier. Outside the
 // guest web's group, like /terms, so it answers whatever GUEST_WEB says. The
-// language is `?lang=en|es-MX|pt-BR` when given (a shareable link), else
-// the request's Accept-Language, else English.
+// language is `?lang=en|es-MX` when given (a shareable link; an old pt-BR
+// link reads English), else the request's Accept-Language, else English.
 
 type Props = { searchParams: Promise<{ lang?: string | string[] }> };
 
@@ -15,6 +15,7 @@ async function pageLanguage(
 ): Promise<AppLanguage> {
   const asked = (await searchParams).lang;
   const one = Array.isArray(asked) ? asked[0] : asked;
+  if (one === "pt-BR") return "en";
   return isAppLanguage(one) ? one : requestLanguage();
 }
 

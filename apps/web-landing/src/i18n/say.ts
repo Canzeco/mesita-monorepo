@@ -1,7 +1,6 @@
 import i18n from "i18next";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
-import ptBR from "./locales/pt-BR.json";
 
 // SAY (MESITA-5821; imported for the guest web by MESITA-6435): the catalog
 // sentence for code outside a component — a lib's refusal line, a server
@@ -21,7 +20,7 @@ import ptBR from "./locales/pt-BR.json";
 type Vars = Record<string, string | number>;
 type Tree = Record<string, unknown>;
 
-const CATALOGS: Record<string, Tree> = { en, "es-MX": esMX, "pt-BR": ptBR };
+const CATALOGS: Record<string, Tree> = { en, "es-MX": esMX };
 
 function lookup(catalog: Tree | undefined, key: string): string | undefined {
   let node: unknown = catalog;

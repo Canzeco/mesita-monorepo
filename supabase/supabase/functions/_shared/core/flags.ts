@@ -72,7 +72,7 @@ export const FLAGS = {
   // language (saved choice, else the device's) and Settings has a Language
   // row. Off, the app stays in English and the row is hidden.
   guest_language: {
-    about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
+    about: "Guest app: the app reads in the guest's language (English or Spanish) and Settings has a Language row.",
     reader:
       "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734) and by mobile, whose app and Settings Language row follow it (MESITA-5827); the push sender (_shared/notifications/push.ts): on, each push reads in the guest's language, off, English (MESITA-5826)",
   },

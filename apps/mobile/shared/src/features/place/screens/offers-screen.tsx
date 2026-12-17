@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: voucherRadius.card, borderWidth: 3, overflow: "hidden" },
   cardOff: { opacity: soldOutOpacity },
   cardPressed: { opacity: 0.9 },
-  // Never cut: a long line wraps (Portuguese Big at 375pt).
+  // Never cut: a long line wraps (Big at 375pt).
   cardBody: { flex: 1, minWidth: 0 },
   sizeWord: { marginBottom: space.xs },
   note: { marginTop: space.xs },

@@ -1,18 +1,19 @@
-// THE WAITER PAGE'S LANGUAGES. English, Spanish
-// (Mexico) and Portuguese (Brazil), English the base. Plain functions, no
+// THE WAITER PAGE'S LANGUAGES. English and Spanish
+// (Mexico), English the base. Plain functions, no
 // React and no Next API.
 //
 // The language follows the browser and nothing else: the page has no
 // account, so there is no setting. The server reads it from the request's
 // Accept-Language (the layout), so the first paint, html lang and every
 // sentence after it agree. The browser's first language that has a catalog
-// wins (es-* is es-MX, pt-* is pt-BR, en-* is en); none, English.
+// wins (es-* is es-MX, en-* is en); none, English. Portuguese, gone since
+// MESITA-7237, reads English.
 //
 // Only explanations and longer text are translated: buttons, the step bar,
 // the product names and the ticket statuses stay English in every language
 // (assets/i18n/glossary.json, held by deno task check-glossary).
 
-export const WAITER_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export const WAITER_LANGUAGES = ["en", "es-MX"] as const;
 
 export type WaiterLanguage = (typeof WAITER_LANGUAGES)[number];
 
@@ -20,8 +21,7 @@ export type WaiterLanguage = (typeof WAITER_LANGUAGES)[number];
 function languageFromTag(tag: string): WaiterLanguage | null {
   const base = tag.trim().toLowerCase().split(/[-_]/)[0];
   if (base === "es") return "es-MX";
-  if (base === "pt") return "pt-BR";
-  if (base === "en") return "en";
+  if (base === "en" || base === "pt") return "en";
   return null;
 }
 

@@ -4,14 +4,15 @@
 //
 //   1. On the server, the request's Accept-Language.
 //   2. In the browser, its first language that has a catalog: en-* is
-//      English, es-* is es-MX, pt-* is pt-BR. A French browser that also
+//      English, es-* is es-MX. Portuguese, gone since
+//      MESITA-7237, reads English. A French browser that also
 //      lists Spanish reads Spanish; one that lists nothing we have reads
 //      English.
 //   3. Else English, which is also the fallback for any key a catalog lacks.
 
 /** The catalogs. The codes are the ones the phone app and consumers.locale
  *  use. */
-export const APP_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export const APP_LANGUAGES = ["en", "es-MX"] as const;
 
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 
@@ -26,9 +27,8 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
 export function deviceLanguage(languages: readonly string[]): AppLanguage {
   for (const tag of languages) {
     const base = tag.trim().toLowerCase().split(/[-_]/)[0];
-    if (base === "en") return "en";
+    if (base === "en" || base === "pt") return "en";
     if (base === "es") return "es-MX";
-    if (base === "pt") return "pt-BR";
   }
   return "en";
 }

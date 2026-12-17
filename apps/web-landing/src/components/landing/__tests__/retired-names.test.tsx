@@ -40,7 +40,6 @@ describe("landing.mesita.ai names no retired product", () => {
     ["/app", <AppPage key="app" />],
     ["/pricing", <PricingPage key="pricing" lang="en" />],
     ["/pricing (es-MX)", <PricingPage key="pricing-es" lang="es-MX" />],
-    ["/pricing (pt-BR)", <PricingPage key="pricing-pt" lang="pt-BR" />],
     ["/terms", <TermsPage key="terms" />],
     ["/privacy", <PrivacyPage key="privacy" />],
   ];

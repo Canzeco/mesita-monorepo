@@ -137,7 +137,6 @@ Deno.test("the repo's catalogs are found, and they hold the glossary", async () 
   // The server's push sentences (MESITA-5826) are checked beside the apps'.
   assertEquals(pushTextSet().others.map((c) => c.file), [
     "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
-    "supabase/supabase/functions/_shared/notifications/push-text.ts (pt-BR)",
   ]);
   assertEquals(
     glossaryProblems([...found, placeProfileSet(), pushTextSet()], await readGlossary(repoRoot)),

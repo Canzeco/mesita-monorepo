@@ -5,7 +5,7 @@
 // package for it. This app keeps its own instance and its own catalog
 // files — nothing crosses the network boundary between the two apps.
 //
-// THREE CATALOGS (MESITA-5827): en, es-MX and pt-BR. The instance starts in
+// TWO CATALOGS (MESITA-5827): en and es-MX. The instance starts in
 // English, the base and the fallback for a missing key. While the
 // `guest_language` flag is on, the settings feature's useFollowLanguage
 // (mounted once by the root layout) switches it to the guest's language
@@ -16,7 +16,6 @@ import { initReactI18next } from "react-i18next";
 import { APP_LANGUAGES } from "./language";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
-import ptBR from "./locales/pt-BR.json";
 
 if (!i18n.isInitialized) {
   // The named exports (not `i18n.use`/`i18n.init`, which eslint-plugin-import
@@ -27,7 +26,6 @@ if (!i18n.isInitialized) {
     resources: {
       en: { translation: en },
       "es-MX": { translation: esMX },
-      "pt-BR": { translation: ptBR },
     },
     lng: "en",
     fallbackLng: "en",

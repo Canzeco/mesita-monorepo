@@ -468,14 +468,17 @@ Deno.test("send: a confirmed table reads in the saved language, else the phone's
     await sendReservationPush(admin, NOTICE, post);
     return JSON.parse(bodies[0])[0] as { title: string; body: string };
   };
-  // Saved es-MX wins over a Portuguese phone.
+  // Saved es-MX wins over an English phone.
   const spanish = await sent((state) => {
     state.savedLocale = "es-MX";
-    state.tokenLocales["ExponentPushToken[x]"] = "pt-BR";
+    state.tokenLocales["ExponentPushToken[x]"] = "en";
   });
   assertEquals([spanish.title, spanish.body], ["Café Central", "Confirmó tu mesa."]);
-  const portuguese = await sent((state) => (state.tokenLocales["ExponentPushToken[x]"] = "pt-BR"));
-  assertEquals([portuguese.title, portuguese.body], ["Café Central", "Confirmou sua mesa."]);
+  const device = await sent((state) => (state.tokenLocales["ExponentPushToken[x]"] = "es-MX"));
+  assertEquals(device.body, "Confirmó tu mesa.");
+  // Portuguese left in MESITA-7237: a row that still says it reads English.
+  const portuguese = await sent((state) => (state.savedLocale = "pt-BR"));
+  assertEquals(portuguese.body, "Confirmed your table.");
   const english = await sent(() => {});
   assertEquals([english.title, english.body], ["Café Central", "Confirmed your table."]);
   // The flag off: English, whatever was saved, as the app reads.
@@ -487,16 +490,16 @@ Deno.test("send: a confirmed table reads in the saved language, else the phone's
 });
 
 Deno.test("send: two devices in different languages and no saved choice each get their own", async () => {
-  const state = newState(["ExponentPushToken[es]", "ExponentPushToken[pt]"]);
+  const state = newState(["ExponentPushToken[es]", "ExponentPushToken[en]"]);
   state.flags = { guest_language: true };
-  state.tokenLocales = { "ExponentPushToken[es]": "es-MX", "ExponentPushToken[pt]": "pt-BR" };
+  state.tokenLocales = { "ExponentPushToken[es]": "es-MX", "ExponentPushToken[en]": "en" };
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
   await sendReservationPush(admin, NOTICE, post);
   assertEquals(bodies.length, 1);
   assertEquals(
     (JSON.parse(bodies[0]) as { to: string; body: string }[]).map((m) => [m.to, m.body]),
-    [["ExponentPushToken[es]", "Confirmó tu mesa."], ["ExponentPushToken[pt]", "Confirmou sua mesa."]],
+    [["ExponentPushToken[es]", "Confirmó tu mesa."], ["ExponentPushToken[en]", "Confirmed your table."]],
   );
   assertEquals(state.sends.get(N1)?.attempts, 1);
 });
