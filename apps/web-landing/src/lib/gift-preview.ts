@@ -18,7 +18,7 @@ import { EFError, invokeEF } from "@/lib/api/_invoke";
 //
 // The token is a secret: nothing here logs it.
 
-export type GiftPreview = {
+type GiftPreview = {
   amount_cents: number;
   currency: string;
   placeName: string | null;

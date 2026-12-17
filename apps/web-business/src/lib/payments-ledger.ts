@@ -4,7 +4,7 @@
 // Stripe fee Stripe has not reported yet is null and reads "—".
 
 type LedgerKind = "bill" | "voucher" | "bid";
-export type LedgerPeriod = "day" | "week" | "month";
+type LedgerPeriod = "day" | "week" | "month";
 const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
 
 type LedgerSum = {
@@ -17,7 +17,7 @@ type LedgerSum = {
   free_count: number;
 };
 
-export type LedgerRow = {
+type LedgerRow = {
   id: string;
   kind: LedgerKind;
   at: string;
@@ -30,7 +30,7 @@ export type LedgerRow = {
 };
 
 /** `vouchers`: the voucher sums by size (voucher_200 …), MESITA-6713; empty from an older server. */
-export type LedgerPeriodView = { from: string; vouchers: Record<string, LedgerSum> } & Record<LedgerKind | "total", LedgerSum>;
+type LedgerPeriodView = { from: string; vouchers: Record<string, LedgerSum> } & Record<LedgerKind | "total", LedgerSum>;
 
 export type Ledger = {
   currency: string;

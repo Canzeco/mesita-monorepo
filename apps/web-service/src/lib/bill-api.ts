@@ -6,7 +6,7 @@ import { post } from "./visit-api";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
 
-export type Bill = {
+type Bill = {
   id: string;
   state: BillState;
   /** An edit carries the version the screen read (409 stale otherwise). */

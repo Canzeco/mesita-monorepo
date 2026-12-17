@@ -10,8 +10,8 @@ import { dateLocale } from "@/i18n/date-locale";
 
 /** MESITA-6751: `to_accept` is a line Mesita approved that waits for the
  *  owner's acceptance; it is live only once accepted. */
-export type CreditLineState = "pending" | "to_accept" | "live" | "rejected" | "withdrawn" | "ended";
-export type CreditLineKind = "signed" | "legacy" | "manual";
+type CreditLineState = "pending" | "to_accept" | "live" | "rejected" | "withdrawn" | "ended";
+type CreditLineKind = "signed" | "legacy" | "manual";
 
 export type CreditLineView = {
   id: string;
@@ -287,7 +287,7 @@ export function termsChangedSinceLastLine(lines: readonly CreditLineView[], cata
 // link, and its one action. First matching case wins (the plan's table).
 
 /** MESITA-6751: `accept` is the owner's one recorded click on a line Mesita approved. */
-export type CreditLineAction = "none" | "request" | "request_more" | "withdraw" | "accept";
+type CreditLineAction = "none" | "request" | "request_more" | "withdraw" | "accept";
 
 export type CreditLineRowCase = {
   case: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -493,7 +493,7 @@ export function acceptQuote(
 /** What the Credit Account brings (MESITA-7239): US$10,000 and what that is in
  *  the place's currency at the rate the page read; null when the rate is
  *  unread. The server fixes the amount as the owner signs. */
-export const INCLUDED_LINE_USD_CENTS = 1_000_000;
+const INCLUDED_LINE_USD_CENTS = 1_000_000;
 export function includedCredit(catalog: Pick<CreditLineCatalog, "fx" | "options" | "currency"> | null): { usd: string; local: string | null } | null {
   const option = catalog?.fx ? catalog.options.find((o) => o.usd_cents === INCLUDED_LINE_USD_CENTS) : null;
   if (!catalog?.fx || !option) return null;

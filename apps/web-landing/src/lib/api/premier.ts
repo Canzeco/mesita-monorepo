@@ -11,7 +11,7 @@ import { codeAnswerOf, errorSentence, sentenceOf, str, type CodeAnswer, type Sen
 import { invokeAddEF } from "./_invoke";
 
 /** The year of Premier as the server would sell it now. */
-export type PremierPack = {
+type PremierPack = {
   priceCents: number;
   available: boolean;
   /** Why not, in the server's word (owner_only, in_progress, cap_reached…). */
@@ -23,7 +23,7 @@ export type PremierPack = {
 };
 
 /** What became of a Checkout this browser came back from. */
-export type PremierPurchase = {
+type PremierPurchase = {
   status: "open" | "expired" | "paid" | "granted" | "refunded" | "refund_needed" | "disputed";
   endsAt: string | null;
 };
