@@ -74,11 +74,16 @@ const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  // The Business page moved from /about to /business (MESITA-6614): old
-  // links land there in one permanent hop (308), query kept.
+  // Old guest addresses land on today's in one permanent hop (308), query
+  // kept (MESITA-6614, MESITA-7297). `/`, /search and /home are proxy.ts's.
+  // /app is the page alone: /app/return is a route of its own.
   async redirects() {
     return [
-      { source: "/about", destination: "/business", permanent: true },
+      { source: "/about", destination: "/business-portal", permanent: true },
+      { source: "/business", destination: "/business-portal", permanent: true },
+      { source: "/app", destination: "/consumer-app", permanent: true },
+      { source: "/consumers", destination: "/consumer-app", permanent: true },
+      { source: "/businesses", destination: "/business-portal", permanent: true },
       // Create became Add (MESITA-6890): /create?code=… keeps its code.
       { source: "/create", destination: "/add", permanent: true },
     ];

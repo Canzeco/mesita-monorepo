@@ -8,7 +8,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 
 `src/lib/load-place.ts` reads the place once per request (`readPlaceRecordOnce`, React `cache()`) on the server, through `consumer-place-get` with the publishable key and no cookie, and maps it with `placeRowToDetail`. The page, its link card and its structured data share that one read.
 
-- An empty id or a reserved route word (`search`, `place`, `google`, `map`, `discover` and others in `RESERVED_PLACE_SEGMENTS`) redirects to `/`.
+- An empty id or a reserved route word (`search`, `place`, `google`, `map`, `discover` and others in `RESERVED_PLACE_SEGMENTS`) redirects to `/discover`; a place that is gone redirects to `/discover?gone=<id>`.
 - **Only a 404 is a gone place:** it redirects to `/?gone=<id>`. No page reads `gone`, so the visitor simply lands on the map and no notice says the place is gone.
 - Any other failure (a 500, the network) is the place's error screen, with Back and Try again (`place/error.tsx`), so a blip never reads as a deleted place.
 - A stray `%` in the address is read as text, never a 500.
@@ -18,7 +18,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 - **Opened from a card.** A card is a link to `/place/<slug>`. The `@place` parallel slot of `(guest)/layout.tsx` intercepts it (`@place/(.)place/[id]`), so the page under it stays. From `md` the place is the plain centred white modal over a light dim ([The frame](frame.md#the-place-modal)); below `md` it is a full screen with Back.
 - **Pasted or shared.** `app/(guest)/place/[id]/(profile)/page.tsx` draws the place itself, as the same modal from `md` over Discover's map, and as a full screen below `md`.
 - **Contact and menus** opened from the modal stay in it. A Contact or menu address opened directly is a full screen.
-- **Back** goes back in history, else to `/`. The side bar lights Discover.
+- **Back** goes back in history, else to `/discover`. The side bar lights Discover.
 
 ## The screen
 
@@ -33,7 +33,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 - **The Menu tab** is the open book, "Smart Menu" and one paragraph in one text style (`soon-screen.tsx`), on every web surface that draws the place.
 - **A menu** opens `/place/<slug>/menu/<n>` (`MenuViewer.tsx`): a header with a grey tile, the menu's name and an open-in-a-new-tab button, the file on a grey stage, then an image or a PDF drawn here with zoom (pdf.js; minus, the percent and plus in one white floating pill), a Google Drive file in Google's own preview frame, anything else an "open in a new tab" fallback. A PDF on a host the CSP does not allow falls back the same way.
 - **The action row** is Reserve · Buy Credits, both black on the guest web (the package's `inkButtons` action; red and green elsewhere). Bid Credits joins them, in blue, only where the place read's `bids` is true: nowhere while [Bids](../bids/README.md) are off. A place with none draws no row.
-- **What opens the app.** Like, Reserve, Buy Credits and Credits wear no mark and no "Opens in the Mesita app" line (the web passes no `PlaceActions.needsApp`). A tap opens the Get the app modal (`openAppDialog`): Reserve's for Reserve, Discounts' for Buy Credits and Credits, Like's for Like. The place cards' Reserve and Discounts do the same and wear no phone mark either. A place has no Reserve or Offers address of its own: `/place/<slug>/reserve` is this site's 404.
+- **What opens the app.** Like, Reserve, Buy Credits and Credits wear no mark and no "Opens in the Mesita app" line (the web passes no `PlaceActions.needsApp`). A tap opens that action's app modal (`openAppDialog`): Reserve's for Reserve, Discounts' for Buy Credits and Credits, Like's for Like. The place cards' Reserve and Discounts do the same and wear no phone mark either. A place has no Reserve or Offers address of its own: `/place/<slug>/reserve` is this site's 404.
 - **The dots** (`PlaceMoreMenu.tsx`), Mesita places only: the place's name, then always two separate rows (Claim with a grey shop tile, Upgrade with an amber crown tile, each a chevron) and a grey Cancel; upgrading and claiming are different things: **Upgrade to Premier** opens the place's [Upgrade page](#the-upgrade-page); **Claim this business** opens Mesita Business in a new tab (`NEXT_PUBLIC_BUSINESS_URL`, else `business.mesita.ai`). The web has no session, so the place read's `can_upgrade` is not used here. The top row's Claim tile opens this same menu. A Google-only place has no dots.
 
 ## The Upgrade page
@@ -51,7 +51,7 @@ The two calls go past the anonymous gate through `invokeAddEF`, like Add a place
 
 ## The Social tab
 
-The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as the package's `renderSocial`) lists who viewed and liked this place, through `consumer-activity-list` with `place_id`. It shows what the server sends anyone without an account: every person is "Guest" with their age on their sex's colour, never a photo or a handle, and the time cut to its day ("3d"). The words are "views" and "likes", never "visits". **Show more** reads the next page (paged by `shown`, how many rows the list already holds); there is no Realtime and no timer. With nobody yet it shows the package's "No activity here". A person's face and name open `/app`. What Social is is [Social](../social/README.md).
+The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as the package's `renderSocial`) lists who viewed and liked this place, through `consumer-activity-list` with `place_id`. It shows what the server sends anyone without an account: every person is "Guest" with their age on their sex's colour, never a photo or a handle, and the time cut to its day ("3d"). The words are "views" and "likes", never "visits". **Show more** reads the next page (paged by `shown`, how many rows the list already holds); there is no Realtime and no timer. With nobody yet it shows the package's "No activity here". A person's face and name open `/consumer-app`. What Social is is [Social](../social/README.md).
 
 ## Counts
 
@@ -66,7 +66,7 @@ The card a chat shows for a shared place, its picture, words, fallback and cache
 
 ## Behind a pasted address
 
-From `md` a pasted place (a reload, a shared link) draws as the same centred modal over **Discover's map**; while it loads, its skeleton sits in that modal over the map, never a full page (`components/guest/search/DiscoverScreen.tsx`, the screen `/` draws), as when it opens from the map. Closing the modal goes back in history, or to Discover on a link opened in a fresh tab.
+From `md` a pasted place (a reload, a shared link) draws as the same centred modal over **Discover's map**; while it loads, its skeleton sits in that modal over the map, never a full page (`components/guest/search/DiscoverScreen.tsx`, the screen `/discover` draws), as when it opens from the map. Closing the modal goes back in history, or to Discover on a link opened in a fresh tab.
 
 ## The switch off
 

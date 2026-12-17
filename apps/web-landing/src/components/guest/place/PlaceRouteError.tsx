@@ -18,7 +18,7 @@ export function PlaceRouteError({ retry }: { retry: () => void }) {
       <header className="bg-card flex h-14 shrink-0 items-center px-1.5">
         <button
           type="button"
-          onClick={() => goBack(router, "/")}
+          onClick={() => goBack(router, "/discover")}
           aria-label={t("back")}
           className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition"
         >

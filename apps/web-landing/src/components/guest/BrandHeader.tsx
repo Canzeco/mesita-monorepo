@@ -30,7 +30,7 @@ export function PhoneMesitaHeader({
       data-phone-mesita-header
     >
       <Link
-        href="/"
+        href="/discover"
         // White on the link itself: `.guest-web` sets ink on the header (MESITA-6927).
         className="flex items-center gap-2 rounded-lg text-[22px] font-extrabold tracking-[-0.03em] text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark

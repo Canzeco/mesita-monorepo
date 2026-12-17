@@ -22,7 +22,6 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
-import { openAppDialog } from "./app/open-app-dialogs";
 import { APP_URL, AppQr } from "./AppQr";
 
 // THE APP PAGES (MESITA-6889, Pato 2026-12-14 picked "E, refined" on the
@@ -47,7 +46,8 @@ import { APP_URL, AppQr } from "./AppQr";
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
 // always business.mesita.ai. While the Business App is later (MESITA-7225)
-// /business offers only the web, in its one button.
+// /business-portal offers only the web, in its one button, "Go to Business
+// Portal" (Pato: "don't mention business.mesita.ai", MESITA-7297).
 
 /** The title, all white (MESITA-6862); the catalogs may still star words,
  *  which drop here. */
@@ -81,7 +81,7 @@ function AppHeader({ name, line }: { name: string; line: string }) {
       data-phone-mesita-header
     >
       <Link
-        href="/"
+        href="/discover"
         aria-label="Mesita"
         className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] bg-white/[0.18] outline-none focus-visible:ring-2 focus-visible:ring-white"
         data-home-wordmark
@@ -120,14 +120,18 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
       {OUT}
     </>
   );
+  // No store address yet: the button is inert (no arrow, no modal), as the
+  // modals' store pills are; the page already says everything a modal would
+  // (Pato: "modals are redundant", MESITA-7300).
   return href ? (
     <a href={href} className={BUTTON} data-store-button>
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={() => openAppDialog("app")} className={BUTTON} data-store-button>
-      {inner}
-    </button>
+    <span aria-disabled className={`${BUTTON} cursor-default hover:opacity-100 active:scale-100`} data-store-button>
+      {icon}
+      <span className="truncate">{label}</span>
+    </span>
   );
 }
 
@@ -247,7 +251,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           {consumer ? null : (
             <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
               <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
-              <span className="truncate">{stores ? t("guest.apps.platform.web") : "business.mesita.ai"}</span>
+              <span className="truncate">{stores ? t("guest.apps.platform.web") : t("guest.apps.openPortal")}</span>
               {OUT}
             </a>
           )}
@@ -259,7 +263,7 @@ export function AppListing({ kind }: { kind: Kind }) {
         <div className={`hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4 ${consumer ? "md:[@media(max-height:810px)]:hidden" : ""}`}>
           <AppQr
             size={96}
-            value={consumer ? APP_URL : "https://mesita.ai/business"}
+            value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
             className="shrink-0 rounded-[14px] border-[#ebebeb] p-2"
           />
           <p className="text-[15px] font-semibold">{t("guest.apps.scan")}</p>

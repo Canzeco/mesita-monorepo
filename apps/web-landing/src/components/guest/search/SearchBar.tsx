@@ -6,7 +6,7 @@ import { Search, X } from "lucide-react";
 import { HEADER_ICON, HEADER_ICON_STROKE, HEADER_TEXT } from "./header-classes";
 
 // Imported from the old guest web's SearchBar.tsx (f89818baa^; MESITA-6438).
-// On the web the field filters the places the map loaded (name-filter.ts).
+// On the web the field matches the loaded places and asks Google (MESITA-7298).
 // The Search map's query field — the one search bar in the app, the left
 // part of SearchHeader's bar, before Ask AI (MESITA-4799).
 // Query field only: the Filters sheet picks the family (MESITA-2875). The

@@ -9,10 +9,10 @@ import { guestAppLink } from "@/lib/app-return";
 //
 //   /wallet/gift/<t>   307 to /g/<t>, the gift's own page (the old web's
 //                      gift address)
-//   /sign              307 to /app: Sign in is the download page (MESITA-6435)
+//   /sign              307 to /consumer-app: Sign in is the download page (MESITA-6435)
 //   any other guest root (pay, wallet, me, reserve, reservation,
 //   reservations, saved, …)
-//                      the /app page in the frame, with the same path in the
+//                      the Consumer App page in the frame, with the same path in the
 //                      app (mesita://…) for a phone that has it
 //   anything else      this site's 404
 //
@@ -46,7 +46,7 @@ export default async function GuestLinkPage({ params, searchParams }: Props) {
   if (root === "wallet" && segments[1] === "gift" && segments[2] && segments.length === 3) {
     redirect(`/g/${encodeURIComponent(segments[2])}`);
   }
-  if (root === "sign") redirect("/app");
+  if (root === "sign") redirect("/consumer-app");
   const pathname = `/${segments.map(encodeURIComponent).join("/")}`;
   const link = guestAppLink(pathname, toQuery(await searchParams), { guestWeb: true });
   if (!link) notFound();

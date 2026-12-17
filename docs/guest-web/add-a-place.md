@@ -32,7 +32,7 @@ The look is the frame's modal sheet ([The frame](frame.md#the-modals-look)): a w
 
 ## Refusals and edge cases
 
-- **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so `/add` opens the `/app` page instead.
+- **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so `/add` opens the `/consumer-app` page instead.
 - **Already added meanwhile.** If the start answers that the place exists, `/add` opens it.
 - **Refused.** Any other refusal shows the server's message, else "Couldn't add this place. Try again."
 - **How it works underneath.** How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).

@@ -1,10 +1,10 @@
 # Discover
 
-Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita's places, a search field that filters the places the map loaded, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's two buttons ask for the app. Tapping a card opens the place as a modal over the map. The map reads one Edge Function, `consumer-places-list`, and makes no Google call of its own beyond the map itself.
+Discover is the guest web's one browsing screen, at `/discover`: a Google map of Mesita's places, a search field that finds any place (Mesita's or Google's) and any address, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's two buttons ask for the app. Tapping a card opens the place as a modal over the map. The map reads one Edge Function, `consumer-places-list`; the search field reads `consumer-places-suggest`, the phone's Search lane.
 
 ## Where it lives
 
-`src/proxy.ts` rewrites `/` to `src/app/(guest)/search/page.tsx`, which draws `components/guest/search/SearchClient.tsx`. Four hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-rail-pager.ts` the carousel's page, and `use-clear-window.ts` measures the clear window (below). `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/`. The page renders per request (`force-dynamic`).
+`src/app/(guest)/discover/page.tsx` draws `components/guest/search/SearchClient.tsx`. Four hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-suggest.ts` asks Google for them, `use-rail-pager.ts` the carousel's page, and `use-clear-window.ts` measures the clear window (below). `src/proxy.ts` sends `/` there with a 307, and `/search`, `/home` and `/home/*` with a 308, each keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/discover`. The page renders per request (`force-dynamic`).
 
 ## From `md`: map and places column
 
@@ -61,14 +61,12 @@ At the city stored on the device by an earlier visit (`localStorage` `mesita:gue
 `consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
 
 - **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move; both tunables come back from the server with each answer. Only the visitor's own moves reload; a resize or a move the page made does not.
-- **The camera never teleports.** It moves only on an explicit ask: a city pick, a picked search result, or a pin.
+- **The camera never teleports.** It moves only on an explicit ask: a city pick, a picked search result or Location, or a pin.
 - **A pin takes three taps:** select, fly to it, open it.
 
 ## Typing
 
-The field filters by name the places the last load brought, ignoring accents and case (`name-filter.ts`); nothing leaves the browser. From two letters a results panel opens under the field; a row's body centres the map on that place and clears the field, its Open opens the place. No match reads "No places by that name on this map". The field never calls Google: `consumer-places-suggest` is quiet in the anonymous gate ([Search](../search/README.md)).
-
-The address carries the words: `/?q=<words>` opens with them in the field, filtered and focused with the caret at the end. As the field changes, `q` follows it in place (`history.replaceState`, so Back still leaves the page); a cleared field drops it.
+The field finds any place, on Mesita or not, and any address, as the phone's Search bar does: [Discover's search bar](search-bar.md).
 
 ## The map and its pins
 

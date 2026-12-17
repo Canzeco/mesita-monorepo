@@ -1,6 +1,6 @@
 # Callers and caps
 
-Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the admin and business searches are places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors never reach Google. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Admin & Business search**.
+Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the admin and business searches are places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors on the phone never reach Google; mesita.ai's Discover bar does, under the per-caller limit. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Admin & Business search**.
 
 | Caller | Edge Function | Mode | Caps | Locations | Order |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 - The phone's Search tab sends what the guest typed once they have stopped typing for `name.idleSec` seconds (`suggestPlaces` in `apps/mobile/shared/src/features/discovery/api.ts`), in deep mode, biased to the map's point. A new session token starts after every pick or clear.
 - It is the only caller that gets Locations and the Minimum Google order ([The Name pipeline](name-pipeline.md)).
 - A caller that still sends `mesita` as the mode is served deep; no mode at all is fast.
-- **Signed-out visitors** never reach Google. The anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`, shared by the phone and the web) answers `consumer-places-suggest` with an empty list without calling it. On mesita.ai the bar instead filters the places the last map load already brought, by name, ignoring accents and case, and nothing leaves the browser (`apps/web-landing/src/components/guest/search/name-filter.ts`); a miss means "not on this map", never "not on Mesita". See [Guest web](../guest-web/README.md).
+- **Signed-out visitors** on the phone never reach Google: the anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`, shared by the phone and the web) answers `consumer-places-suggest` with an empty list without calling it. On mesita.ai, Discover's bar (MESITA-7298) and Add a place send it past the gate (`invokeAddEF`), with the publishable key and no session: fast after 250 ms, deep after a second's rest, biased to the map's point, places and Locations both; each call takes a slot of `google_suggests_per_caller_hour`. The places the map already loaded match by name at once beside it (`name-filter.ts`). See [Discover's search bar](../guest-web/search-bar.md).
 
 ## The Add a place pickers
 

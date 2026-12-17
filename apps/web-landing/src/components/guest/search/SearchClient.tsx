@@ -4,11 +4,13 @@
 // column from md, the carousel below), and the bar. Only what a visitor with
 // no account can do: browse the map, pick a city, open a place.
 //
-// THE BAR FILTERS THE LOADED PLACES (name-filter.ts). The old bar sent every
-// query to Google through consumer-places-suggest, a paid call the anonymous
-// gate keeps quiet; this page never calls it. Typing matches the names of the
-// places the last consumer-places-list load brought, accents and case aside.
-// A row's body selects the place on the map; its Open opens it.
+// THE BAR FINDS EVERY PLACE (MESITA-7298, Pato 2026-12-17: "include all
+// places, like the searchbar in consumer app"). Typing matches the names of
+// the places the last consumer-places-list load brought at once
+// (name-filter.ts), and asks consumer-places-suggest, the phone's Search lane,
+// past the anonymous gate (use-suggest.ts): Google's places, each On Mesita or
+// Not on Mesita, and Locations. A place Mesita lacks opens Add's own
+// pre-checkout (CreateDialog); a Location moves the map there.
 //
 // A CAPPED LIST IS NOT A COMPLETE SEARCH (MESITA-6431): the map shows what
 // consumer-places-list returns for the view, under the operator's cap, and
@@ -49,6 +51,19 @@ import { cardPhoto } from "@/lib/place-placeholder";
 import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
+import {
+  addPricing,
+  previewToAdd,
+  type AddPreview,
+  type AddPricing,
+  type AddSuggestion,
+} from "@/lib/api/add-place";
+import {
+  resolveLocation,
+  type SearchSuggestion,
+} from "@/lib/api/search-suggest";
+import { openApp } from "@/lib/anonymous";
+import { codeFromLink } from "@/lib/referral-code";
 import { useMapFilters } from "@/lib/use-map-filters";
 import {
   useOnUserFix,
@@ -88,6 +103,9 @@ import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
 import { useRailPager } from "./use-rail-pager";
 import { useSearchQuery } from "./use-search-query";
+import { useSuggest } from "./use-suggest";
+import { LocalDialog } from "../home/LocalDialog";
+import { CreateDialog } from "../create/CreateDialog";
 
 /** Omit over each member of a union, keeping it a union. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
@@ -193,6 +211,8 @@ export function SearchClient({
 
   const { query, setQuery, barInputRef, querying, matches } =
     useSearchQuery(initialQuery, catalog);
+  // Google's half of the bar, leaning to where the map is (MESITA-7298).
+  const suggest = useSuggest(query, distanceCenter);
   // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
   // keeps it open after blur.
   const [barFocused, setBarFocused] = useState(false);
@@ -260,6 +280,91 @@ export function SearchClient({
     },
     [askCamera, clearPendingReload, loadAt],
   );
+
+  // A LOCATION ROW (MESITA-7298): one anchor read, then the map frames
+  // Google's extent for it (else centres on its point) and loads there, as a
+  // city pick does. The bar clears and a new search session starts.
+  const goToLocation = useCallback(
+    async (row: Extract<SearchSuggestion, { kind: "location" }>) => {
+      const at = await resolveLocation(
+        supabase,
+        row.placeId,
+        suggest.sessionToken(),
+      );
+      suggest.newSession();
+      if (!at) return;
+      pickedRef.current = true;
+      setCity(null);
+      setQuery("");
+      barInputRef.current?.blur();
+      const point = { lat: at.lat, lng: at.lng };
+      clearPendingReload();
+      if (at.viewport) {
+        const box = {
+          south: at.viewport.low.lat,
+          west: at.viewport.low.lng,
+          north: at.viewport.high.lat,
+          east: at.viewport.high.lng,
+        };
+        askCamera({ kind: "fit", bounds: box });
+        void loadAt(point, box, boxBounds(box));
+      } else {
+        askCamera({
+          kind: "center",
+          lat: at.lat,
+          lng: at.lng,
+          zoom: MAP_USER_ZOOM,
+        });
+        void loadAt(point, boxAtSight(lastBoxRef.current, point));
+      }
+    },
+    [
+      askCamera,
+      barInputRef,
+      clearPendingReload,
+      lastBoxRef,
+      loadAt,
+      setQuery,
+      suggest,
+      supabase,
+    ],
+  );
+
+  // ADD A PLACE FROM THE BAR (MESITA-7298, Pato: "if not on mesita, the same
+  // button and checkout to add it"): the /add page's own pre-checkout
+  // (CreatePage's pick): the Google preview, the price, a referral code, then
+  // Stripe Checkout. With charging off the free add needs the app.
+  const [adding, setAdding] = useState<AddSuggestion | null>(null);
+  const [addPreview, setAddPreview] = useState<AddPreview | null | undefined>(
+    undefined,
+  );
+  const [addPrice, setAddPrice] = useState<AddPricing | null>(null);
+  const [addCode, setAddCode] = useState("");
+  const addWanted = useRef("");
+  const startAdd = async (
+    row: Extract<SearchSuggestion, { kind: "place" }>,
+  ) => {
+    const place: AddSuggestion = {
+      placeId: row.placeId,
+      mainText: row.mainText,
+      secondaryText: row.secondaryText,
+      mesita: null,
+    };
+    suggest.newSession();
+    setAddCode(codeFromLink());
+    setAdding(place);
+    setAddPreview(undefined);
+    addWanted.current = place.placeId;
+    void previewToAdd(supabase, place.placeId).then((p) => {
+      if (addWanted.current === place.placeId) setAddPreview(p);
+    });
+    const price = addPrice ?? (await addPricing(supabase));
+    setAddPrice(price);
+    if (price && !price.paid) {
+      setAdding(null);
+      openApp();
+    }
+  };
 
   // OPEN A PLACE THE J5 WAY (MESITA-6437): its own address, which the @place
   // slot intercepts beside the map on a desktop and full screen on a phone.
@@ -433,8 +538,22 @@ export function SearchClient({
                 <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
                   <SearchResultsPanel
                     matches={matches}
+                    rows={suggest.rows}
+                    busy={suggest.busy}
+                    failed={suggest.failed}
                     onSelect={handlePickResult}
                     onOpen={openPlace}
+                    onOpenMesita={(row) => {
+                      suggest.newSession();
+                      if (row.mesita) {
+                        router.push(
+                          placeHref(row.mesita.slug || row.mesita.id),
+                          { scroll: false },
+                        );
+                      }
+                    }}
+                    onAdd={(row) => void startAdd(row)}
+                    onLocation={(row) => void goToLocation(row)}
                     onClearSearch={() => setQuery("")}
                   />
                 </div>
@@ -502,6 +621,25 @@ export function SearchClient({
         )}
         {!wide && memoPanel}
       </div>
+      <LocalDialog
+        open={adding !== null}
+        onClose={() => setAdding(null)}
+        ariaLabel={adding?.mainText ?? ""}
+        fit
+        wide
+      >
+        {adding ? (
+          <CreateDialog
+            key={adding.placeId}
+            place={adding}
+            preview={addPreview}
+            pricing={addPrice}
+            firstCode={addCode}
+            onClose={() => setAdding(null)}
+            onOpenPlace={(href) => router.push(href, { scroll: false })}
+          />
+        ) : null}
+      </LocalDialog>
     </div>
   );
 }

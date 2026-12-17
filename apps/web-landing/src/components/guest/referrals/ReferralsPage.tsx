@@ -89,7 +89,7 @@ export function ReferralsPage() {
           ))}
         </ol>
         <Link
-          href={routeHref("app")}
+          href={routeHref("consumerApp")}
           className="flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
         >
           {t("guest.referralsPage.get")}
@@ -97,7 +97,7 @@ export function ReferralsPage() {
         <p className="text-center text-[15px] leading-6 text-white/85">
           {t("guest.addYours.ask")}{" "}
           <Link
-            href={routeHref("create")}
+            href={routeHref("add")}
             className="rounded font-bold text-white underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             {t("guest.addYours.act")}

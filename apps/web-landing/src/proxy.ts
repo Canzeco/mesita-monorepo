@@ -12,7 +12,8 @@ import { guestWebOn } from "@/lib/guest-web";
 // the catch-all [...path]) are more specific than any old route, so this
 // answers those addresses here, before them, with that page and its headers
 // (no-store, no-referrer); `/`, which is no guest root, is a plain 404.
-// With the switch on it only draws Discover (below).
+// With the switch on it only sends `/` and the old Discover addresses to
+// /discover (below).
 //
 // The matcher is the guest roots of lib/app-return.ts, written out: Next
 // reads it at build time and takes literals only.
@@ -33,23 +34,18 @@ export function proxy(request: NextRequest): NextResponse {
   return new NextResponse(openInAppPage(link), { status: 200, headers: HEADERS });
 }
 
-// DISCOVER (MESITA-6683, Pato 2026-12-11: "fuck home view. lets just use
-// merge of home and search. call it Discover. it shows the map and
-// searchbar"). `/` draws Search's screen (app/(guest)/search/page.tsx) under
-// its own address, inside the guest layout so a place still opens as the
-// panel over the map; `/search` and the old Home addresses (`/home/*`) send
-// to `/`, keeping `?q=`.
+// DISCOVER (MESITA-6683, MESITA-7297): the map lives at /discover
+// (app/(guest)/discover/page.tsx). `/` sends there with a 307, so the home
+// address can change again; /search and the old Home addresses (`/home/*`)
+// with a 308. Both keep `?q=`.
 function discover(request: NextRequest): NextResponse {
-  const url = request.nextUrl.clone();
-  if (url.pathname === "/") {
-    url.pathname = "/search";
-    return NextResponse.rewrite(url);
-  }
-  if (url.pathname === "/search" || url.pathname === "/home" || url.pathname.startsWith("/home/")) {
-    const to = new URL("/", url);
-    const q = url.searchParams.get("q");
+  const { pathname, searchParams } = request.nextUrl;
+  const root = pathname === "/";
+  if (root || pathname === "/search" || pathname === "/home" || pathname.startsWith("/home/")) {
+    const to = new URL("/discover", request.nextUrl);
+    const q = searchParams.get("q");
     if (q) to.searchParams.set("q", q);
-    return NextResponse.redirect(to, 308);
+    return NextResponse.redirect(to, root ? 307 : 308);
   }
   return NextResponse.next();
 }

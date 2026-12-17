@@ -87,10 +87,10 @@
       "placeholderIn": "Busca lugares en {{city}}",
       "onMap_one": "<b>{{count}} lugar</b> en el mapa",
       "onMap_other": "<b>{{count}} lugares</b> en el mapa",
-      "label": "Buscar lugares en este mapa",
+      "label": "Buscar lugares",
       "clear": "Borrar búsqueda",
       "open": "Abrir",
-      "noMatch": "No hay lugares con ese nombre en este mapa",
+      "noMatch": "No hay lugares con ese nombre",
       "areaFailed": "No pudimos cargar los lugares de esta zona.",
       "tryAgain": "Intentar de nuevo",
       "noMap": "El mapa no está disponible por ahora",
@@ -102,7 +102,8 @@
         "button": "Agregar un lugar",
         "nothingFor": "Aún no hay nada de {{family}} aquí. Agrega uno.",
         "nothing": "Aún no hay nada aquí. Agrega uno.",
-        "notYet": "¿Aún no está en Mesita? Agrégalo."
+        "notYet": "¿Aún no está en Mesita? Agrégalo.",
+        "short": "Agregar"
       },
       "cities": {
         "title": "Ir a una ciudad",
@@ -125,6 +126,20 @@
         "ae": "Emiratos Árabes Unidos",
         "close": "Cerrar",
         "menu": "Menú"
+      },
+      "searching": "Buscando…",
+      "failed": "No pudimos buscar en Google ahorita.",
+      "onMesita": "En Mesita",
+      "notOnMesita": "No está en Mesita",
+      "location": {
+        "city": "Ciudad",
+        "state": "Estado",
+        "region": "Región",
+        "country": "País",
+        "postal": "Código postal",
+        "neighborhood": "Colonia",
+        "address": "Dirección",
+        "location": "Ubicación"
       },
       "listLabel": "Lugares en el mapa"
     },
@@ -194,6 +209,7 @@
       "forConsumers": "Mesita para Usuarios",
       "forBusinesses": "Mesita para Negocios",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
+      "openPortal": "Ir al Portal de negocios",
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "consumerFor": "Para iPhone y Android.",
