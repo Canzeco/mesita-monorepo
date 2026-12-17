@@ -176,12 +176,12 @@ export async function callBusiness<S extends z.ZodType>(
   return call(name, body, schema, opts, false);
 }
 
-/** The two `admin-*` doors the Business side's Admin page calls (MESITA-6393;
- *  the web-business card calls them too, MESITA-5981). Each opens only for
- *  Mesita staff; the phone's law names them, and no other admin door. */
-export type AdminDoor = "admin-place-enrichment-get" | "admin-place-reviews-reload";
+/** The one `admin-*` door the Business side's Admin page calls (MESITA-6393;
+ *  the web-business card calls it too, MESITA-5981). It opens only for
+ *  Mesita staff; the phone's law names it, and no other admin door. */
+export type AdminDoor = "admin-place-reviews-reload";
 
-/** callBusiness's path for one of the two named admin doors. */
+/** callBusiness's path for the one named admin door. */
 export async function callAdmin<S extends z.ZodType>(
   name: AdminDoor,
   body: Record<string, unknown>,

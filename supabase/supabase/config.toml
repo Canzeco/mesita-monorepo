@@ -754,9 +754,6 @@ verify_jwt = true
 [functions.admin-place-reviews-update]
 verify_jwt = true
 
-[functions.admin-place-enrichment-get]
-verify_jwt = true
-
 [functions.admin-place-listed-set]
 verify_jwt = true
 
