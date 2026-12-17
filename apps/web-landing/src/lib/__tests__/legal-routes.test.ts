@@ -6,6 +6,7 @@ import * as privacyPage from "@/app/privacy/page";
 import * as termsPage from "@/app/terms/page";
 import { DRAFT_DATE } from "@/components/landing/legal";
 import { SITE_URL } from "@/lib/site";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { staticSitemap } from "@/lib/sitemap-static";
 
 // /terms and /privacy exist, and the sitemap knows it (MESITA-1888).
@@ -67,7 +68,8 @@ function sitemapPaths(): string[] {
 
 describe("the legal routes the consumer clients link to", () => {
   it("the sitemap and the static routes are the same set", () => {
-    expect(sitemapPaths()).toEqual(staticRoutes());
+    // Closed, /referrals only redirects to /add, so no sitemap lists it (MESITA-7215).
+    expect(sitemapPaths()).toEqual(staticRoutes().filter((r) => REFERRALS_OPEN || r !== "/referrals"));
   });
 
   it("both pages carry a title and are marked an unreviewed draft", () => {

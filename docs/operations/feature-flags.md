@@ -14,14 +14,14 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 
 ## The flags
 
-On in production: the four a migration in the repo leaves on. Every other flag is off.
+On in production: the three a migration in the repo leaves on. Every other flag is off.
 
 | Flag | State | What it switches |
 | --- | --- | --- |
 | `bill_realtime` | on | Each Pay Bill bill's live topic ([Realtime](../realtime/bill-topic.md)). Off is the kill switch: both Pay Bill screens fall back to their 5-second read. |
 | `guest_language` | on | The phone app reads in the guest's language (English, Spanish or Brazilian Portuguese), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
-| `genesis_partners` | on | Referral (partner) codes, commissions and Me › Referrals ([Referrals](../referrals/README.md)). |
+| `genesis_partners` | off (not in the MVP, `20270205120000_partners_off.sql`; the screens hide it too, `REFERRALS_OPEN`) | Referral (partner) codes, commissions and Me › Referrals ([Referrals](../referrals/README.md)). |
 | `realtime` | off (`20270201140300_realtime_off_until_enabled.sql`: Realtime is disabled for the Supabase project; enable it there before a migration turns this on) | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |
 | `bids` | off (not live at launch; guests see Bid Credits as Coming soon on Pay, and on no place profile, [Bids](../bids/README.md)) | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `commerce_terminate` | off (its gate is the lawyer's contract text) | Ending a Commerce account for good: Terminate on Business › Commerce and on Admin › Credit Lines, and both of its doors; and paying the debt it leaves, by card or by a recorded transfer; [collection](../credit-lines/collection.md), its case file and the guarantor's debt page. The webhook and the cron finish a payment already taken whatever the flag says ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). |

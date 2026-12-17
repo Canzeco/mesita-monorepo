@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -8,6 +8,7 @@ import { PageTabs } from "@/components/page-tabs";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { colors, radius, space } from "@/theme";
 
 import {
@@ -55,7 +56,12 @@ const TABS = [
   { id: "payouts", label: "mePartners.tabPayouts", icon: "landmark" },
 ] as const satisfies readonly { id: Tab; label: string; icon: IconName }[];
 
+/** Closed (MESITA-7215), an old link to the page lands on Me. */
 export function PartnersScreen() {
+  return REFERRALS_OPEN ? <PartnersOpen /> : <Redirect href="/me" />;
+}
+
+function PartnersOpen() {
   const client = useQueryClient();
   const router = useRouter();
   const standing = usePartnerStanding(true);
