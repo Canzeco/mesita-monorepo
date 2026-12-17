@@ -1,5 +1,7 @@
 # Operator actions
 
+**Being removed (MESITA-7304).** Admin › Payments no longer has the Premier subscriptions card or the Resync button beside failed webhook events; `admin-premier-ops` goes with the rest of the subscription path. What follows describes the server until then.
+
 When a [Premier subscription](subscriptions.md) row is stuck or wrong, a super-admin fixes it with one of three audited actions in `admin-premier-ops` (`_shared/premier/admin-premier-ops.ts`): **resync** the row from Stripe, **release** a stuck reservation, or set a temporary **tier override**. None of them can grant Premier to a place nobody paid for. **Behind the `premier_subscriptions` flag, off in production**: off, no row exists to act on.
 
 `admin-premier-ops` is for super-admins only (anyone else 403, nothing read). Admin › Payments › **Premier subscriptions** (`PremierOpsCard.tsx`) lists a place's rows (or the newest 50 of every place) with status, tier, period end, override and Stripe ids, and offers each action on its row. Every action writes an `admin_operator_events` row: `verb` `edit`, `source` `admin-premier-ops`, `actor_user_id` (who), `created_at` (when), and `detail` `{action, row_id, before, after, note}` (ids and state only). A failed resync is logged `failed` with the error. A row of the other Stripe mode is refused 409 `other_mode`; no Stripe key, 503 `not_configured` with `env_var`.
