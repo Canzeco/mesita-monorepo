@@ -75,9 +75,8 @@
 //                is not checked). A city rank is the Map's
 //                (`map_rank_lanes` over the circle, the Map and City lanes,
 //                no shuffle, no distance on the cards); a city fill scores
-//                with those lanes. Not read as a circle by Nearby and Popular,
-//                but `decideNearby` still checks it: a radiusKm ≤ 0 or not a
-//                number makes lat/lng invalid (then `location_required`).
+//                with those lanes. Nearby and Popular ignore it, whatever it
+//                holds (MESITA-7075).
 //   bounds, google, unified, prefer, minReviews: ignored.
 // Rank response: { ok, location: { kind } (a city: { kind: "city", radiusKm }),
 //   rankMode, pageSize, total, order, adIds, lanes: true, laneOf, weaves,
@@ -155,7 +154,9 @@ serveJson("consumer-catalog-list", async (req) => {
   }
   // The seed's point ranks while the guest stays near it (M-a); else the
   // request's own point.
-  const nearby = decideNearby(body as Record<string, unknown>);
+  // The point only: radiusKm is the city's circle, never read by Nearby or
+  // Popular, so a stray one must not void the point (MESITA-7075).
+  const nearby = decideNearby({ lat: body.lat, lng: body.lng });
   const center = readSeedPoint(body as Record<string, unknown>) ??
     (nearby.mode === "ok" ? { lat: nearby.lat, lng: nearby.lng } : null);
   // EVERY RANK NEEDS A POINT (Pato, 2026-11-21, MESITA-4542: "you must

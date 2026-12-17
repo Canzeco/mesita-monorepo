@@ -25,6 +25,6 @@ Deno.test("a viewed row is read from place_events, a saved row from place_activi
   const admin = fake({ place_events: [{ consumer_id: "c1" }], place_activity: [] }, seen);
   assertEquals(await subjectOf(admin, PLACE, "viewed", "2026-12-01T10:00:00Z"), { ok: true, id: "c1" });
   const gone = await subjectOf(admin, PLACE, "saved", "2026-12-01T10:00:00Z");
-  assertEquals(gone, { ok: false, error: "That person is gone" });
+  assertEquals(gone, { ok: false, status: 404, error: "That person is gone" });
   assertEquals(seen, ["place_events", "place_activity"]);
 });
