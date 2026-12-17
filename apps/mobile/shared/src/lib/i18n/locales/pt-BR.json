@@ -788,7 +788,12 @@
       "emptyUpcomingLine": "Reserve uma mesa e ela aparece aqui.",
       "findPlace": "Encontrar um lugar",
       "upcoming": "Próximas",
-      "past": "Passadas"
+      "past": "Passadas",
+      "calendar": "Calendário",
+      "limits": "Limites",
+      "noPast": "Nenhuma reserva passada",
+      "noPastLine": "Cada mesa que termina aparece aqui.",
+      "noUpcoming": "Nenhuma reserva próxima"
     },
     "note": {
       "retryAt": "Não atenderam.\nLigamos de novo: {{when}}.",
@@ -872,6 +877,22 @@
       "timeCame": "O horário chegou",
       "called_many": "Ligamos {{count}} vezes",
       "inAMinute": "Em um minuto"
+    },
+    "month": {
+      "before": "Mês anterior",
+      "after": "Mês seguinte",
+      "none": "Nenhuma mesa neste dia.",
+      "tables_one": "{{count}} mesa",
+      "tables_other": "{{count}} mesas",
+      "tables_many": "{{count}} mesas"
+    },
+    "limits": {
+      "none": "Sem limite por enquanto",
+      "noneLine": "Reserve quantas mesas precisar.",
+      "counts": "Cada pedido conta, mesmo cancelado ou recusado: cada um é uma ligação real para o lugar.",
+      "moves": "Mudar uma mesa para outro horário é grátis.",
+      "resets": "Sua contagem recomeça em {{date}}.",
+      "daily": "Também há um limite por dia."
     }
   },
   "me": {
@@ -1452,8 +1473,7 @@
       "bidsAction": "Enviar um lance",
       "all": "Você ainda não tem tickets",
       "allLine": "O que você paga, compra, dá de lance e presenteia chega aqui.",
-      "allAction": "Abrir Pay",
-      "reservations": "Nenhuma reserva ainda"
+      "allAction": "Abrir Pay"
     },
     "moved": "Pode ter mudado desde que a lista carregou.",
     "days": "{{n}} dias",
@@ -1617,7 +1637,14 @@
       "gone": "Este Refund não está aqui.",
       "write": "Escreva para nós",
       "arrives": "Chega ao seu banco",
-      "card": "Loyalty Card"
+      "card": "Loyalty Card",
+      "road": {
+        "pending": "Um lugar fecha. Seu crédito lá é bloqueado.",
+        "processing": "O restaurante paga à Mesita o que você tinha.",
+        "sent": "A Mesita envia ao seu banco.",
+        "completed": "O dinheiro está no seu banco.",
+        "note": "Se o restaurante nunca nos pagar, não podemos pagar você."
+      }
     }
   },
   "place": {

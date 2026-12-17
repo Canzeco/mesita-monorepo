@@ -7,8 +7,8 @@ import { colors } from "@/theme";
 import { capShown, left, resetDay, type GuestPlanView } from "../reserve-plan";
 import { Box } from "./box";
 
-/** THIS MONTH'S RESERVATIONS (MESITA-7158): the same bar on top of Me ›
- *  Reservations, saying how many are used, and on Reserve's first step, saying
+/** THIS MONTH'S RESERVATIONS (MESITA-7158): the same bar on Me ›
+ *  Reservations › Limits, saying how many are used, and on Reserve's first step, saying
  *  how many are left. At none left both say so and when more come. Nothing
  *  while the count is not read, or when the limit is off. */
 export function MonthBar({ view, says }: { view: GuestPlanView | null; says: "used" | "left" }) {
