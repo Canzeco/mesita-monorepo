@@ -1,4 +1,4 @@
-// THE 20 CITIES, the phone's and mesita.ai's (Pato, 2026-12-16, MESITA-7137:
+// THE 21 CITIES, the phone's and mesita.ai's (Pato, 2026-12-16, MESITA-7137:
 // "there are a ton of cities … fewer"; the phone had 31 and the web 56).
 // apps/web-landing/src/lib/cities.ts holds the same list: change both.
 
@@ -51,7 +51,7 @@ export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): {
 }
 
 /** The cities' countries, ISO 3166-1 alpha-2, lower case. */
-export type CountryId = "mx" | "us" | "ca" | "gb" | "fr" | "es" | "it" | "de" | "nl" | "jp" | "sg" | "ae";
+export type CountryId = "mx" | "us" | "ca" | "gb" | "fr" | "es" | "it" | "de" | "nl" | "jp" | "sg" | "id" | "ae";
 
 /** A country's flag is FLAG_SVG[id] (flag-svgs.ts). */
 export type Country = { id: CountryId; cities: City[] };
@@ -131,6 +131,12 @@ export const COUNTRIES: Country[] = [
     id: "sg",
     cities: [
       { id: "singapore", name: "Singapore", lat: 1.3521, lng: 103.8198 },
+    ],
+  },
+  {
+    id: "id",
+    cities: [
+      { id: "bali", name: "Bali", lat: -8.6705, lng: 115.2126, radiusKm: 40 },
     ],
   },
   {

@@ -1,7 +1,7 @@
 // THE CITIES SHORTCUT (MESITA-6504, Pato 2026-12-09: "its not a list of
 // places, but a shortcut to the city on the map, almost as saved locations";
 // "just mention the place and its a shortcut to teleport there"). Grouped by
-// continent (MESITA-6562). THE SAME 20 AS THE PHONE (Pato, 2026-12-16,
+// continent (MESITA-6562). THE SAME 21 AS THE PHONE (Pato, 2026-12-16,
 // MESITA-7137: "there are a ton of cities … fewer"; it had 56): change both
 // this list and apps/mobile/shared/src/features/discovery/cities.ts. A fixed
 // list of city centres: picking one flies the map there and the map loads
@@ -177,6 +177,14 @@ export const CONTINENTS: Continent[] = [
         color: "#d0611a",
         cities: [
           { id: "singapore", name: "Singapore", lat: 1.3521, lng: 103.8198 },
+        ],
+      },
+      {
+        id: "id",
+        labelKey: "guest.search.cities.id",
+        color: "#c0392b",
+        cities: [
+          { id: "bali", name: "Bali", lat: -8.6705, lng: 115.2126, radiusKm: 40 },
         ],
       },
       {
