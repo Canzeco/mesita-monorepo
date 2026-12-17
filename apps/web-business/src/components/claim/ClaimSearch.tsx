@@ -25,11 +25,11 @@
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
-// MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
-// first shows the price (AddTierStep) and pays through Stripe
+// MESITA-6478, MESITA-6697: when adding is paid (Configurations › Creation),
+// Add and claim first shows the price (AddTierStep) and pays through Stripe
 // Checkout (business-place-create's start); Checkout comes back here with
 // ?place_create=<row>, the page asks until the place is created and opens
-// its claim. Off, Add and claim adds for free as before.
+// its claim. When adding is free, Add and claim adds at once.
 // MESITA-6926: a new place is building until its first build ends (about two
 // minutes). Every add waits on it, "Building the profile…", asking the same
 // door again every 3 s, then opens the claim; after 5 minutes it says the

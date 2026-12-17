@@ -38,9 +38,6 @@ export function PlanTiers({
   level,
   catalog,
   shop,
-  subscriptions = false,
-  subscribed = false,
-  owner = false,
   editor,
   polling,
   gaveUp,
@@ -51,12 +48,6 @@ export function PlanTiers({
   level: 0 | 1 | 2;
   catalog: PlacePremier["catalog"];
   shop: PremierShop | null;
-  /** premier_subscriptions is on: Subscribe buttons, priced from the catalog. */
-  subscriptions?: boolean;
-  /** A subscription runs: its own card steers it, the plan cards only mark it. */
-  subscribed?: boolean;
-  /** The caller holds the owner seat (only the owner subscribes). */
-  owner?: boolean;
   editor: boolean;
   polling: boolean;
   gaveUp: boolean;
@@ -190,28 +181,6 @@ export function PlanTiers({
   /** The tier's call to action: Buy / Upgrade / Renew, a refusal, the lock,
    *  the catalog's line, or the Current plan mark. */
   function action(tier: 1 | 2, current: boolean, dark: boolean) {
-    if (subscriptions) {
-      if (current) return <CurrentMark dark={dark} />;
-      if (subscribed) return null;
-      if (!owner) {
-        return (
-          <p className={cn("flex items-start gap-2 text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>
-            <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
-            <span>{t("premier.ownerOnly")}</span>
-          </p>
-        );
-      }
-      return (
-        <button
-          type="button"
-          onClick={() => buy(tier)}
-          disabled={busy !== null || polling}
-          className={cn(CTA_BUTTON_CLASS, "h-12 w-full justify-center disabled:opacity-60", dark && "bg-[#E9C46A] text-neutral-950")}
-        >
-          {busy === tier ? "Opening checkout…" : `Subscribe to ${LEVEL_NAME[tier]}`}
-        </button>
-      );
-    }
     const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
     if (pack?.available && !ownerOnly) {
       const { action: words } = packLabel(t, pack, language);
@@ -292,7 +261,7 @@ export function PlanTiers({
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
-              note={subscriptions ? t("premier.sub.renewsYearly") : p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+              note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={FEATURES[tier === 1 ? "pro" : "max"]}
               codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               dark

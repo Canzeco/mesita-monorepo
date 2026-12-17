@@ -49,18 +49,6 @@
 // the same Premier card, which says guests buy it in the Mesita app. No
 // button: a place is never billed (MESITA-5423).
 //
-// With premier_subscriptions on (MESITA-6473; the read's `subscriptions`)
-// Premier is a yearly Stripe subscription: the Premier card carries Subscribe
-// to Premier for the owner while none runs (the same
-// business-premier-start, which opens a subscription Checkout), and the
-// running one shows in its own card: tier, renewal date, the yearly price,
-// who pays, the renewal toggle (business-premier-renewal, MESITA-6468; back
-// on only for the owner who pays), Upgrade to Max when the server still
-// offers it to the owner who pays a level-1 plan (prorated,
-// business-premier-start with tier 2) and Manage card and invoices (Stripe's
-// Customer Portal, business-premier-portal-start). No downgrade: Max to
-// Premier is renewal off, then Premier once it ends.
-//
 // Every level, date, amount and count is the server's (business-premier-get).
 // Sentences read from the console catalogs (premier.*); buttons, labels and
 // the plan names stay English (Spanglish by design, docs/brand/type-and-voice.md Voice).
@@ -75,7 +63,6 @@ import { day } from "@/lib/format";
 import { placeTabHref } from "@/lib/routes";
 import { levelOf } from "./premier-plans";
 import { PlanTiers } from "./PlanTiers";
-import { SubscriptionCard } from "./SubscriptionCard";
 import { UpgradesCard } from "./UpgradesCard";
 
 /** Purchase statuses still moving: the page keeps reading until they settle. */
@@ -148,10 +135,8 @@ export function PremierPanel({
   }
 
   const level = levelOf(data.level);
-  // With subscriptions on the packs are not sold: the subscription card and
-  // the Subscribe buttons stand in for the shop (MESITA-6473).
-  const shop = data.subscriptions ? null : data.shop;
-  const sells = shop != null || data.subscriptions;
+  const shop = data.shop;
+  const sells = shop != null;
 
   // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
   // subscription tier you can get"): Free · Premier, full width, the current
@@ -167,12 +152,6 @@ export function PremierPanel({
           </span>
         </HeaderActions>
       ) : null}
-      {data.subscription ? (
-        <SubscriptionCard placeId={placeId} sub={data.subscription} onChanged={(next) => setData({ ...data, subscription: next })} />
-      ) : null}
-      {sessionId && data.subscriptions && !data.subscription ? (
-        <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm" role="status">{t("premier.sub.waiting")}</p>
-      ) : null}
 
       <PlanTiers
         placeId={placeId}
@@ -180,9 +159,6 @@ export function PremierPanel({
         level={level}
         catalog={data.catalog}
         shop={shop}
-        subscriptions={data.subscriptions}
-        subscribed={data.subscription != null}
-        owner={data.role === "owner"}
         editor={data.role === "editor" || data.role === "viewer"}
         polling={polling}
         gaveUp={gaveUp}

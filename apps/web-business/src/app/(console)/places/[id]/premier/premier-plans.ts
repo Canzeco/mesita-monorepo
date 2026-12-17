@@ -1,6 +1,6 @@
 // The Premier page's plan words (MESITA-6297): the level names, the refusals
 // the owner reads, and a pack's button and period. Shared by PremierPanel,
-// PlanTiers and SubscriptionCard.
+// PlanTiers.
 
 import type { PremierPack } from "@/lib/api/premier";
 import type { useT } from "@/i18n/useT";

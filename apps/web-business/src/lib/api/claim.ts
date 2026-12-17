@@ -127,8 +127,7 @@ type PaidAddStart =
   | { kind: "free" };
 
 /** Opens the add's Stripe Checkout (one payment: the place, or the place and
- *  a year of Premier; with `premier_subscriptions` on, Premier is one
- *  subscription Checkout, the add plus the first year). `returnUrl`: this page;
+ *  a year of Premier). `returnUrl`: this page;
  *  Stripe appends ?place_create=<row>[&cancel=1]. */
 export async function startPaidAdd(input: {
   googlePlaceId: string;
