@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight, Gift } from "lucide-react";
 import { useT } from "@/i18n/useT";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref } from "../routes";
 
 // THE REFERRALS PILL ON ADD (MESITA-6888, slimmed in MESITA-6898, Pato
@@ -12,6 +13,8 @@ import { routeHref } from "../routes";
 // the words are 13px and there is no chevron, so the line fits (MESITA-6899).
 export function ReferralsCard() {
   const t = useT();
+  // Closed (MESITA-7215): no pill.
+  if (!REFERRALS_OPEN) return null;
   return (
     <Link
       href={routeHref("referrals")}

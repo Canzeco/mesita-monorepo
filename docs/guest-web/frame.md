@@ -9,7 +9,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **Mesita**, the white M straight on the wine and the word: a link to `/`;
 - **Discover** (a compass), a link to `/`;
 - **Add** (a plus in a circle), a link to `/add`;
-- **Referrals** (a gift), a link to `/referrals` ([the page](app-and-business.md#referrals));
+- **Referrals** (a gift), hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals));
 - **Consumers** (a phone with a C inside, `icons/phone-apps.tsx`), a link to `/app`;
 - **Businesses** (a phone with a B inside), a link to `/business`, its own tab in `routes.ts`.
 
@@ -17,7 +17,7 @@ It is 232px wide, each icon beside its word. There is no narrower side bar.
 
 The page you are on is bold on a faint white pill with a thicker icon (`use-lit-tab.ts`, reading `routes.ts`). Terms and Privacy are on the photo pages, not in the menu.
 
-**Referrals on Add:** one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens `/add`.
+**Referrals on Add** (hidden while Referrals is closed): one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens `/add`.
 
 A page that fills the window (Discover, also behind a pasted place) takes the window's whole height from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-dvh`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
 

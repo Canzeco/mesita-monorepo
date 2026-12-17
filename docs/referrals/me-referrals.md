@@ -1,5 +1,7 @@
 # Me › Referrals
 
+**Closed today** (MESITA-7215, [Referrals](README.md)): Me shows no card and `/me/partners` goes to Me. This page is how it works when Referrals is open.
+
 Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. It is one page in four steps, a menu at its top: **How it works · Setup · Redeemed · Payouts** (Pato, 2026-12-16, MESITA-7142; it replaces the one page with no tabs of MESITA-6740). There is no other referral site.
 
 Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's bank form returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
