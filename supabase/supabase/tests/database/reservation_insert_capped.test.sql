@@ -21,7 +21,7 @@ select is(
     '00000000-0000-4000-8000-000000014139',
     '41390001',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     '00000000-0000-4000-8000-0000000c4139',
     30, 'any',
     now() - interval '1 day',
@@ -38,7 +38,7 @@ select is(
     '00000000-0000-4000-8000-000000014139',
     '41390002',
     now() + interval '3 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     3,
@@ -61,7 +61,7 @@ select is(
     '00000000-0000-4000-8000-000000024139',
     '41390003',
     now() + interval '3 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     1,
@@ -77,7 +77,7 @@ select is(
     '00000000-0000-4000-8000-000000014139',
     '41390004',
     now() + interval '4 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     '00000000-0000-4000-8000-0000000c4139',
     30, 'any',
     now() - interval '1 day',
@@ -99,7 +99,7 @@ select is(
     '00000000-0000-4000-8000-000000014139',
     '41390005',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     null,
@@ -115,7 +115,7 @@ select is(
     '00000000-0000-4000-8000-000000024139',
     '41390001',
     now() + interval '5 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     null,
@@ -136,7 +136,7 @@ select is(
     '00000000-0000-4000-8000-000000014139',
     '59210001',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     1,
@@ -159,7 +159,7 @@ select is(
     '00000000-0000-4000-8000-000000024139',
     '59210002',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     1,
@@ -193,7 +193,7 @@ create function pg_temp.ask(p_code text) returns jsonb language sql as $$
     '00000000-0000-4000-8000-000000024139',
     p_code,
     now() + interval '2 days',
-    2, null, 'app', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     1,
@@ -245,7 +245,7 @@ select is((pg_temp.move('00000000-0000-4000-8000-000000017258')->>'ok')::boolean
 select is(
   (public.reservation_insert_capped(
     '00000000-0000-4000-8000-0000000a7258', '00000000-0000-4000-8000-000000024139', '72580001',
-    now() + interval '2 days', 2, null, 'app', 'app', 'Ada', 'Lovelace', null, 30, 'any',
+    now() + interval '2 days', 2, null, 'Ada', 'Lovelace', null, 30, 'any',
     now() - interval '1 day', 2, now() - interval '4 hours'
   )->>'ok')::boolean,
   true, 'one change and one booking fit in two');
@@ -254,7 +254,7 @@ select is(pg_temp.move('00000000-0000-4000-8000-000000027258')->>'code', 'reserv
 select is(
   public.reservation_insert_capped(
     '00000000-0000-4000-8000-0000000a7258', '00000000-0000-4000-8000-000000014139', '72580002',
-    now() + interval '2 days', 2, null, 'app', 'app', 'Ada', 'Lovelace', null, 30, 'any',
+    now() + interval '2 days', 2, null, 'Ada', 'Lovelace', null, 30, 'any',
     now() - interval '1 day', 2, now() - interval '4 hours'
   )->>'code',
   'reservation_limit_reached', 'a booking past the cap is refused when a change filled it');

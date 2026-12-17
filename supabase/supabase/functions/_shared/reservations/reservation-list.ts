@@ -167,7 +167,7 @@ export async function listGuestReservations(
   // One clock for the whole answer.
   const nowMs = Date.now();
   // consumer_notify rides on for shipped app builds, which still read it
-  // (MESITA-7295): every guest hears in the app.
+  // (MESITA-7295): every guest hears in the app. The column is gone (MESITA-7296).
   const reservations = withPlaces.map((r) => ({ ...withTicketStatus(r, nowMs), consumer_notify: "app" }));
   return json({ ok: true, reservations });
 }

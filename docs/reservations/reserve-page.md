@@ -43,7 +43,7 @@ Every question is a white box on the grey page. The page never asks for a phone 
 - How flexible?, stored as `time_window_minutes` 0 | 30 | 60;
 - `request_id`, one per request.
 
-**App only.** An older phone build's `confirm_notify` and `consumer_notify` are ignored. A `consumer_phone` it sends must still be whole, with its country code, else 400 `bad_phone`; nothing rings it ([Mesita never phones the guest](guest-side.md#mesita-never-phones-the-guest)).
+**App only.** An older phone build's `confirm_notify` and `consumer_notify` are ignored; the columns are gone (MESITA-7296). A `consumer_phone` it sends must still be whole, with its country code, else 400 `bad_phone`; nothing rings it ([Mesita never phones the guest](guest-side.md#mesita-never-phones-the-guest)).
 
 `seating` (`any` · `inside` · `outside` · `bar`) exists on the ticket but the page does not ask it, so tickets carry `any`. The name is set on a new request only, never on a change. A change carries the window too, also for a table the place already holds; one that sends none (an older build) asks the exact time.
 

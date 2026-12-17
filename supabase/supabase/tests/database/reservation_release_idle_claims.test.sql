@@ -20,7 +20,7 @@ insert into public.places (id, slug, status, content_status, currency, name) val
 -- reservation per place.
 select public.reservation_insert_capped(
   '00000000-0000-4000-8000-0000000a5851', place::uuid, code,
-  now() + interval '2 days', 2, null, 'call', 'app', 'Ada', 'Lovelace', null, 30, 'any',
+  now() + interval '2 days', 2, null, 'Ada', 'Lovelace', null, 30, 'any',
   now() - interval '1 day', null, now() - interval '4 hours')
 from (values
   ('58510001', '00000000-0000-4000-8000-000000015851'),
@@ -43,7 +43,7 @@ select set_config('mesita.keep_updated_at', 'off', true);
 
 select is(
   (select array_agg(t.reference_code) from public.reservation_release_idle_claims(
-     1, '{"attempt": ["running"], "callback": ["calling", "ringing"], "notice": ["running"], "reminder": ["calling", "ringing"]}'::jsonb) r(id)
+     1, '{"attempt": ["running"], "notice": ["running"]}'::jsonb) r(id)
    join public.reservations t on t.id = r.id),
   array['58510003'],
   'a limit of one releases the oldest idle claim only'
@@ -51,7 +51,7 @@ select is(
 
 select is(
   (select array_agg(t.reference_code) from public.reservation_release_idle_claims(
-     10, '{"attempt": ["running"], "callback": ["calling", "ringing"], "notice": ["running"], "reminder": ["calling", "ringing"]}'::jsonb) r(id)
+     10, '{"attempt": ["running"], "notice": ["running"]}'::jsonb) r(id)
    join public.reservations t on t.id = r.id),
   array['58510001'],
   'the next call releases the rest, never a ticket with a call on the line'

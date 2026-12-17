@@ -18,7 +18,7 @@ select is(
     '00000000-0000-4000-8000-000000015451',
     '54510001',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     null,
@@ -32,8 +32,8 @@ select is(
   (select string_agg(c.kind || ':' || c.status, ',' order by c.kind) from public.reservation_calls c
      join public.reservations t on t.id = c.reservation_id
     where t.reference_code = '54510001'),
-  'attempt:scheduled,callback:none,notice:none,reminder:idle',
-  'a new reservation has its four calls, the booking call due'
+  'attempt:scheduled,notice:none',
+  'a new reservation has its two calls, the booking call due (MESITA-7296)'
 );
 
 select is(

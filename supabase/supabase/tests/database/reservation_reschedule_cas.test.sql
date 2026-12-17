@@ -22,7 +22,7 @@ select is(
     '00000000-0000-4000-8000-000000015890',
     '58900001',
     now() + interval '2 days',
-    2, null, 'call', 'app', 'Ada', 'Lovelace',
+    2, null, 'Ada', 'Lovelace',
     null, 30, 'any',
     now() - interval '1 day',
     null,
