@@ -150,7 +150,7 @@ function VoucherBox({
     <SectionCard
       icon={<CoinsIcon aria-hidden />}
       title={`${name} voucher`}
-      subtitle={`The same at every place; a place only switches it on or off. The guest pays the price and gets the price plus the bonus.${voucher === "voucher_5000" ? " One per purchase." : ""}`}
+      subtitle={`The same at every place; a place only switches it on or off. The guest pays the price and gets the price plus the bonus.`}
     >
       <Table className="mt-4">
         <THead>
