@@ -84,7 +84,7 @@
     },
     "search": {
       "placeholder": "Search places…",
-      "callToBook": "Call to book a table",
+      "callToBook": "Call to book",
       "placeholderIn": "Search places in {{city}}",
       "onMap_one": "<b>{{count}} place</b> on the map",
       "onMap_other": "<b>{{count}} places</b> on the map",
