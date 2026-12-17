@@ -57,7 +57,7 @@
   "youGot": "você recebeu {{amount}}",
   "giftTo": "{{from}} para {{to}}",
   "lockedTitle": "Configure o Commerce para abrir esta página",
-  "lockedBody": "Atividade abre quando você terminar os passos em Commerce. Depois disso, fica aberta. Perfil, Premier e Geral já funcionam.",
+  "lockedBody": "Esta página abre quando você terminar os passos em Commerce. Depois disso, fica aberta.",
   "lockedCta": "Começar a vender",
   "owedNote": "crédito que os clientes têm aqui",
   "availableNote": "pronto para enviar",

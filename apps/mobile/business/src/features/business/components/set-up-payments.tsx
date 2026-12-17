@@ -6,10 +6,10 @@ import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 
-// ACTIVITY'S LOCK (MESITA-7102, the web's SetUpPaymentsPanel): until the
-// place turns payments on for the first time, every Activity page shows none
-// of itself, only this one panel, the same on each, opening Payments. Display
-// only: every money door still asks the server.
+// THE LOCK (MESITA-7102, the web's SetUpPaymentsPanel): until the place turns
+// payments on for the first time, the pages in PAYMENTS_LOCKED_TABS show this
+// one panel, opening Commerce. Display only: every money door still asks the
+// server.
 
 export function SetUpPayments({ t, onOpen }: { t: BusinessT; onOpen: () => void }) {
   return (

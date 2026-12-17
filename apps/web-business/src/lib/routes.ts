@@ -56,10 +56,12 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
  *  between them, as Profile's do (MESITA-7147). */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
-/** The pages locked until the place turns payments on for the first time
- *  (MESITA-7102): all of Activity, and the live bids. Their menu rows (one
- *  for Activity) wear a padlock and each page shows one "Set up payments" panel in place of the page. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", ...MONITOR_TABS];
+/** The pages that wait for the place to turn payments on for the first time
+ *  (MESITA-7102): the live bids and Activity's money lists. Until then those
+ *  lists have no pill, and each page, opened by link, shows one "Set up
+ *  Commerce" panel. Customers and Views are open from day one (Pato,
+ *  2026-12-17, MESITA-7223). */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
 const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];

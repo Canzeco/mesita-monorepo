@@ -94,7 +94,7 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
  *  onboarded; a line ended since, or a Stripe account that stopped charging,
  *  shows on the management view (the request button, the Connect Stripe
  *  dot), never as a way back to the steps. The one rule for the side menu,
- *  for Payments and for Activity's lock (MESITA-7102: a place that loses
+ *  for Payments and for the money pages' lock (MESITA-7102: a place that loses
  *  Stripe or its credits still sees its guests, what it owes and what it was
  *  paid); derived on each read, never stored.
  *  An unread step is unknown, never "no": it counts as onboarded, so a

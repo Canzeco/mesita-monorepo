@@ -1,12 +1,11 @@
 "use client";
 
-// Activity's lock (MESITA-7102, Pato 2026-12-15: "if payments not activated,
-// block all activity"). Until the place turns payments on for the first time,
-// every Activity page shows none of itself: only this one panel, the same on
-// each, linking Payments. Opened by URL it is the same panel, never an empty
-// table. One-way: Stripe or the credits going off later hides nothing, since
-// these pages are the place's record of what it owes and was paid. Display
-// only: every money door still asks the server.
+// The lock (MESITA-7102; MESITA-7223, Pato 2026-12-17: Activity is open, only
+// its money lists and bids wait). Until the place turns payments on for the
+// first time, the pages in PAYMENTS_LOCKED_TABS show this one panel, linking
+// Commerce, never an empty table. One-way: Stripe or the credits going off
+// later hides nothing, since these pages are the place's record of what it
+// owes and was paid. Display only: every money door still asks the server.
 
 import Link from "next/link";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
