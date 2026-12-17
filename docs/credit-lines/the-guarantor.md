@@ -1,6 +1,6 @@
 # The guarantor
 
-A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Credit Account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Credit Account text in force does not require it, and everything below is built and off. **The draft contract goes another way:** one verified person signs and owes the debt, through Docusign, with no second signature (Pato, 2026-12-17, MESITA-7241; [the draft](../credits/draft-contract-english.md)). What is below stays as built until that contract is approved and built.
+A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Credit Account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Credit Account text in force does not require it, and everything below is built and off. **The draft contract goes another way:** one verified person signs and owes the debt, through Docusign, with no second signature (Pato, 2026-12-17, MESITA-7241; [the drafts](../credits/README.md), one per country). What is below stays as built until that contract is approved and built.
 
 ## The text decides
 

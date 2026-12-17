@@ -1,0 +1,186 @@
+# Draft contract: Canada
+
+**DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is the contract for restaurants in Canada, for the lawyer to review (MESITA-3274, MESITA-7251). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. A French text for Quebec is not written; the lawyer says whether it is needed. The other two contracts are [Mexico](draft-contract-mexico.md) and [United States](draft-contract-united-states.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+
+## Mesita Commerce Account Agreement: Canada
+
+### Details of this agreement
+
+| Detail | Value |
+| --- | --- |
+| Responsible person ("you") | {full name, as on their ID} |
+| Verified ID | {type, country and date of the check} |
+| Email and phone for notices | {email} · {phone} |
+| Restaurant | {name and address on Mesita} · {its Mesita identifier} |
+| Commerce account | Number {1, 2, 3…} of this Restaurant |
+| Limit | US$10,000, equal to {amount in Canadian dollars} at the exchange rate of {date} ({source}) |
+| Country of the Restaurant | Canada |
+| Mesita | Canzeco Inc, a Delaware corporation, United States, with its address at `[____]` |
+
+### 1. What this agreement is
+
+1.1. This agreement opens a Commerce account for the Restaurant. With it, the Restaurant sells credit to its guests through Mesita and is paid into its own Stripe account.
+
+1.2. You sign **in your own name**. You state that you control the Restaurant on Mesita and may make these decisions for it.
+
+1.3. Each branch has its own Commerce account and its own agreement.
+
+### 2. Words we use
+
+- **Credit:** the balance a guest holds to spend at the Restaurant. It includes what they paid and the bonus.
+- **Bonus:** the extra credit shown to the guest before they pay.
+- **Debt:** all the Credit guests hold in this Commerce account at a given moment.
+- **Record:** the list of movements Mesita keeps for this account.
+
+### 3. The Debt is yours
+
+3.1. **You owe the Debt personally, directly and in full.** It is your own primary obligation, not only a guarantee. You answer for it with your own assets. While the account is open, you owe it to the guests and pay it by honouring the Credit. When the account ends, you owe it to Mesita (clause 9).
+
+3.2. If someone else also owes the Debt, such as the company that runs the Restaurant, you are **jointly and severally liable** with them. Mesita may claim the whole amount from you without claiming from anyone else first. You waive any right to require that Mesita first pursue another person or divide the claim, as far as the law allows.
+
+3.3. This agreement does not release the company that runs the Restaurant, or whoever receives the money from its sales.
+
+3.4. You owe the Debt even if the money from the sales went into an account that is not yours.
+
+### 4. The limit
+
+4.1. The Debt may reach the Limit. The Bonus counts. The amount in Canadian dollars is fixed when you sign.
+
+4.2. When the Limit is reached, sales of Credit stop until guests spend some of it.
+
+4.3. Mesita may lower the Limit or stop new sales, and will tell you why. That does not cancel Credit already sold.
+
+4.4. The Limit can change without ending this agreement. To raise it, you sign a short amendment; the rest stays the same.
+
+4.5. The Limit controls how much Credit is sold. It does not cap Stripe's fee or the charges for paying late.
+
+### 5. How the Debt is counted
+
+5.1. Sales of Credit and Bonuses raise the Debt. Credit spent and refunds lower it. A gift between guests does not change it.
+
+5.2. You can see the Record in Mesita at any time.
+
+5.3. The Record is the evidence of the Debt unless an error is shown. If you see an error, tell Mesita within `[____]` days. Mesita reviews it and, if there is one, corrects it with a new movement, without erasing the old one.
+
+### 6. Honouring the Credit
+
+6.1. The Restaurant accepts Credit at its full value, for visits in person, on the same terms as any other payment.
+
+6.2. Credit does not expire, cannot be exchanged for cash and is spent only at the Restaurant. A guest may give it to someone else.
+
+6.3. Mesita sets the offers and their Bonuses. No voucher Bonus is above 50%. You decide whether to turn them on. A change applies to new sales, never to Credit already sold.
+
+6.4. The Restaurant is the seller. It is responsible for providing the service, issuing invoices or receipts, and paying its taxes.
+
+### 7. The money and Stripe
+
+7.1. The guest pays directly into the Stripe account connected to the Restaurant. Mesita does not receive or hold that money, except its fee.
+
+7.2. **Only you may change the Stripe account.** Changing it does not change this agreement or the Debt.
+
+7.3. If Stripe limits or closes the account, sales stop until you connect another. The Debt continues.
+
+7.4. Refunds and card disputes are paid from the Stripe account where the charge was made. Stripe's fees follow the agreement between Stripe and the holder of that account.
+
+### 8. Mesita's fee
+
+8.1. Mesita may charge up to 5% of a voucher's price, up to 5% of the part of a bill paid by card through Mesita, not counting the tip, and up to 10% of the price of a guest's bid that the Restaurant accepts. It never charges on the Bonus.
+
+8.2. The fee is taken when the guest is charged. Any taxes are handled as the Schedule says.
+
+8.3. To charge more than that, Mesita needs your signature again.
+
+### 9. Ending the account
+
+9.1. You may end the Commerce account at any time. Mesita may end it with `[____]` days' notice, or at once for fraud, false information, refusal to honour Credit, or where the law requires it.
+
+9.2. Ending is final. That day, Credit stops being sold and spent, and the Debt is fixed.
+
+9.3. **From that day you owe the whole Debt to Mesita**, as one sum. Mesita claims it in its own name, to pay the guests.
+
+9.4. You pay it within `[____]` days, together with the fee Stripe charges on that payment. There are no partial payments unless agreed in writing.
+
+9.5. What you pay Mesita for the Debt counts as paid to the guests. Mesita pays them after it receives it. Mesita does not advance money.
+
+9.6. The Restaurant may open another Commerce account once the Debt is paid, under a new agreement.
+
+### 10. If you do not pay on time
+
+10.1. Besides the Debt, you owe the interest, collection charge and legal costs stated in the Schedule, within what the law allows.
+
+10.2. After `[____]` days without payment, Mesita may hand the collection to an agency or law firm and give it the data it needs to collect. It does not give them guests' data.
+
+### 11. If you leave the Restaurant
+
+11.1. Selling the Restaurant, no longer working there, closing it or deleting your Mesita account **does not erase the Debt**.
+
+11.2. Before handing over the Restaurant, you end the Commerce account and pay the Debt. The next person signs their own agreement.
+
+11.3. Another person may take your place only if they and Mesita sign that they take on the Debt. Until then, you remain liable.
+
+11.4. If you die, the Debt is claimed from your estate as the law provides.
+
+### 12. What you state
+
+12.1. You are an adult and legally able to enter into this agreement.
+
+12.2. Your ID, your image and your details are real and yours.
+
+12.3. Nobody forced you to sign, and you understand that you answer with your own assets.
+
+12.4. Your marital status is {marital status and property regime}. If the law requires your spouse to sign, they also sign this agreement.
+
+12.5. You will tell Mesita if your contact details change.
+
+### 13. Your data
+
+13.1. Docusign checks your ID and your image. Mesita keeps the result, your name, this agreement and the signing certificate.
+
+13.2. Mesita uses that data to perform and enforce this agreement and to do what the law requires. It keeps it while the Debt exists and for `[____]` more years. The rest is in Mesita's privacy notice: `[____]`.
+
+### 14. Electronic signature
+
+14.1. You sign through Docusign. The parties accept that this signature binds them as a handwritten one does.
+
+14.2. Docusign's certificate, with the date, time and IP address, is evidence of the signature.
+
+14.3. You receive a copy and can download it at any time.
+
+### 15. General rules
+
+15.1. **Changes.** Mesita may propose a new text, which applies when you sign it. If you do not sign it, Mesita may stop new sales. Nothing raises your personal debt without your signature, except sales of Credit within the Limit.
+
+15.2. **Notices.** They are sent to the email in this agreement and in the app. Yours go to `[____]`.
+
+15.3. **Transfer.** You may not transfer this agreement. Mesita may transfer its rights by telling you.
+
+15.4. **If a part is not valid.** The rest stays in force.
+
+15.5. **Law, courts and language.** They are the ones in the Schedule.
+
+15.6. **Whole agreement.** This agreement replaces any earlier one about the Credit of this Restaurant. Credit already sold in this account is part of the Debt.
+
+### Schedule: rules for Canada
+
+| Topic | Rule |
+| --- | --- |
+| Governing law (which province) | `[____]` |
+| Courts | `[____]` |
+| Language that prevails, and the French text for Quebec | `[____]` |
+| Days to pay the Debt (9.4) | `[____]` |
+| Interest for paying late (10.1) | `[____]` |
+| Collection charge (10.1) | `[____]` |
+| Legal costs, at most (10.1) | `[____]` |
+| Spouse's signature (12.4) | `[____]` |
+| Taxes on the fee (8.2) | `[____]` |
+| Wording the law requires | `[____]` |
+
+### Signatures
+
+**I understand that I personally owe all the Credit guests hold at this Restaurant.**
+
+Responsible person: {name} · {Docusign signature} · {date}
+
+Spouse, if it applies: {name} · {Docusign signature} · {date}
+
+Canzeco Inc: {name and title} · {Docusign signature} · {date}

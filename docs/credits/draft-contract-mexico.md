@@ -1,8 +1,8 @@
-# Draft contract: Spanish
+# Draft contract: Mexico
 
-**BORRADOR. SIN APROBAR. SIN PUBLICAR.** Nadie ha firmado este texto y ninguna app lo muestra. Es para revisión del abogado (MESITA-3274, MESITA-7241). Lo que está en `[____]` lo llena el abogado; lo que está en `{llaves}` lo llena Mesita al firmar. The same text in English is [Draft contract: English](draft-contract-english.md); what the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**BORRADOR. SIN APROBAR. SIN PUBLICAR.** Nadie ha firmado este texto y ninguna app lo muestra. Es el contrato para restaurantes en México, para revisión del abogado (MESITA-3274, MESITA-7251). Lo que está en `[____]` lo llena el abogado; lo que está en `{llaves}` lo llena Mesita al firmar. The other two contracts are [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
 
-## Contrato de Cuenta Commerce de Mesita
+## Contrato de Cuenta Commerce de Mesita: México
 
 ### Datos de este contrato
 
@@ -13,8 +13,8 @@
 | Correo y teléfono para avisos | {correo} · {teléfono} |
 | Restaurante | {nombre y dirección en Mesita} · {identificador en Mesita} |
 | Cuenta Commerce | Número {1, 2, 3…} de este Restaurante |
-| Límite | US$10,000, igual a {monto y moneda local} al tipo de cambio del {fecha} ({fuente}) |
-| País del Restaurante | {México · Estados Unidos · Canadá} |
+| Límite | US$10,000, igual a {monto en pesos mexicanos} al tipo de cambio del {fecha} ({fuente}) |
+| País del Restaurante | México |
 | Mesita | Canzeco Inc, sociedad de Delaware, Estados Unidos, con domicilio en `[____]` |
 
 ### 1. Qué es este contrato
@@ -44,7 +44,7 @@
 
 ### 4. El límite
 
-4.1. La Deuda puede llegar hasta el Límite. El Bono cuenta. El monto en moneda local queda fijo desde la firma.
+4.1. La Deuda puede llegar hasta el Límite. El Bono cuenta. El monto en pesos queda fijo desde la firma.
 
 4.2. Al llegar al Límite, las ventas de Crédito se detienen hasta que los clientes gasten una parte.
 
@@ -156,26 +156,24 @@
 
 15.4. **Si una parte no vale.** El resto sigue vigente.
 
-15.5. **Ley, tribunales e idioma.** Son los del Anexo, según el país del Restaurante.
+15.5. **Ley, tribunales e idioma.** Son los del Anexo.
 
 15.6. **Todo el acuerdo.** Este contrato reemplaza cualquier acuerdo anterior sobre el Crédito de este Restaurante. El Crédito ya vendido en esta cuenta se incluye en la Deuda.
 
-### Anexo: reglas por país
+### Anexo: reglas para México
 
-Se aplica solo la columna del país del Restaurante.
-
-| Tema | México | Estados Unidos | Canadá |
-| --- | --- | --- | --- |
-| Ley que aplica | `[____]` | `[____]` | `[____]` |
-| Tribunales | `[____]` | `[____]` | `[____]` |
-| Idioma que prevalece | `[____]` | `[____]` | `[____]` |
-| Días para pagar la Deuda (9.4) | `[____]` | `[____]` | `[____]` |
-| Interés por pagar tarde (10.1) | `[____]` | `[____]` | `[____]` |
-| Cargo de cobranza (10.1) | `[____]` | `[____]` | `[____]` |
-| Gastos legales, máximo (10.1) | `[____]` | `[____]` | `[____]` |
-| Firma del cónyuge (12.4) | `[____]` | `[____]` | `[____]` |
-| Impuestos sobre la comisión (8.2) | `[____]` | `[____]` | `[____]` |
-| Textos que exige la ley | `[____]` | `[____]` | `[____]` |
+| Tema | Regla |
+| --- | --- |
+| Ley que aplica | `[____]` |
+| Tribunales | `[____]` |
+| Idioma que prevalece | `[____]` |
+| Días para pagar la Deuda (9.4) | `[____]` |
+| Interés por pagar tarde (10.1) | `[____]` |
+| Cargo de cobranza (10.1) | `[____]` |
+| Gastos legales, máximo (10.1) | `[____]` |
+| Firma del cónyuge (12.4) | `[____]` |
+| Impuestos sobre la comisión (8.2) | `[____]` |
+| Textos que exige la ley | `[____]` |
 
 ### Firmas
 

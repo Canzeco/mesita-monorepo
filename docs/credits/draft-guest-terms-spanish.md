@@ -1,6 +1,6 @@
 # Draft guest terms: Spanish
 
-**BORRADOR. SIN APROBAR.** Los términos de uso completos de la app de Mesita para comensales, para revisión del abogado (MESITA-3274, MESITA-7246). La página pública, mesita.ai/terms, es un texto más corto con un aviso de que ningún abogado lo ha revisado; este lo reemplaza cuando se apruebe. Lo que está en `[____]` lo llena el abogado. The same text in English is [Draft guest terms: English](draft-guest-terms-english.md). Es el lado del comensal del contrato del restaurante ([Draft contract](draft-contract-spanish.md)). La cláusula 5.7 describe un cambio que está construido y apagado.
+**BORRADOR. SIN APROBAR.** Los términos de uso completos de la app de Mesita para comensales, para revisión del abogado (MESITA-3274, MESITA-7246). La página pública, mesita.ai/terms, es un texto más corto con un aviso de que ningún abogado lo ha revisado; este lo reemplaza cuando se apruebe. Lo que está en `[____]` lo llena el abogado. The same text in English is [Draft guest terms: English](draft-guest-terms-english.md). Es el lado del comensal del contrato del restaurante ([Draft contract](draft-contract-mexico.md)). La cláusula 5.7 describe un cambio que está construido y apagado.
 
 ## Términos de uso de Mesita
 
