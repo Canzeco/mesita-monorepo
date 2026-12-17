@@ -231,7 +231,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           voucher, the Big voucher, Bids; so 0 to 3, and a place that sells nothing is × 1. Home and Map stay
           at 0; Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
-          the average of the five periods in the Timing periods box, read from this hour on the place&apos;s own clock:
+          the average of five periods, read from this hour on the place&apos;s own clock:
           open now, then its Rush over the next 1, 16, 81 and 256 hours. Every place has 1,680 Rush units a week,
           all on its open hours, spread by its Visiting hours (evenly with no table), and an average hour reads 1. No
           hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what a typical place open

@@ -1,15 +1,18 @@
 "use client";
 
 // Admin › Pricing's boxes (MESITA-6354). Each box saves on its own through
-// admin-pricing-save; the three voucher boxes share one stamp and the two
+// admin-pricing-save; the voucher boxes share one stamp and the two
 // price boxes another, so a save in one box never makes its neighbours
 // stale on this page, while another admin's save does (409, reload).
+// Only what can change has a box (MESITA-7271): Small and Big, which sell
+// (Medium is off sale and follows them on the server), the price to add a
+// place and Premier. Mesita's fee and the credit line sizes are fixed in code.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CoinsIcon, LockSimpleIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
+import { CoinsIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Button, Chip, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
+import { Button, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
 import { savePlatformPrice, saveVoucher } from "./pricing-actions";
 import {
   bonusCents,
@@ -18,7 +21,7 @@ import {
   pctText,
   type PlatformKey,
   type Pricing,
-  PRICED_VOUCHERS,
+  SOLD_VOUCHERS,
   type PricedVoucher,
   toBps,
   toCents,
@@ -30,11 +33,10 @@ export function PricingClient({ initial }: { initial: Pricing }) {
   const [voucherStamp, setVoucherStamp] = useState(initial.voucher_stamp);
   const [platform, setPlatform] = useState(initial.platform);
   const [platformStamp, setPlatformStamp] = useState(initial.platform_stamp);
-  const waitHours = Math.round(initial.bonus_wait_sec / 3600);
 
   return (
     <>
-      {PRICED_VOUCHERS.map((k) => (
+      {SOLD_VOUCHERS.map((k) => (
         <VoucherBox
           key={k}
           voucher={k}
@@ -47,20 +49,6 @@ export function PricingClient({ initial }: { initial: Pricing }) {
           }}
         />
       ))}
-
-      <SectionCard
-        icon={<LockSimpleIcon aria-hidden />}
-        title="Mesita's fee on Buy Credits and Pay Bill (bids: 10%)"
-        subtitle="Charged on the price only, never on the bonus. The same at every place, whatever its credit line recorded. Nobody can change it."
-        right={<Chip>Locked</Chip>}
-      >
-        <p className="mt-4 text-2xl font-semibold tabular-nums" data-pricing-fee>
-          {pctText(initial.fee_bps)}%
-        </p>
-        <p className="text-muted-foreground mt-1 text-sm">
-          The bonus lands {waitHours} hours after purchase; that is set in code, not here.
-        </p>
-      </SectionCard>
 
       <PriceBox
         k="place_create_cents"
@@ -91,37 +79,11 @@ export function PricingClient({ initial }: { initial: Pricing }) {
           setPlatformStamp(s);
         }}
       />
-
-      <SectionCard
-        icon={<CoinsIcon aria-hidden />}
-        title="Credit line sizes"
-        subtitle="The sizes a place can request. A place starts with the smaller one. Lines already signed at another size keep it. Credit lines are repaid oldest first."
-        right={<Chip>Fixed</Chip>}
-      >
-        <Table className="mt-4">
-          <THead>
-            <Tr>
-              <Th>Size</Th>
-              <Th>Opens</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {initial.credit_line_sizes_usd_cents.map((c, i) => (
-              <Tr key={c}>
-                <Td className="tabular-nums">{moneyLabel(c, "usd")}</Td>
-                <Td className="text-muted-foreground">
-                  {i === 0 ? "From the start" : `Once Mesita approves a ${moneyLabel(initial.credit_line_sizes_usd_cents[i - 1], "usd")} line`}
-                </Td>
-              </Tr>
-            ))}
-          </TBody>
-        </Table>
-      </SectionCard>
     </>
   );
 }
 
-// ── 1–3. A voucher ───────────────────────────────────────────────────────
+// ── A voucher ───────────────────────────────────────────────────────
 
 function VoucherBox({
   voucher,
@@ -278,7 +240,7 @@ function VoucherBox({
   );
 }
 
-// ── 5–6. One price per product (MESITA-6388) ─────────────────────────────
+// ── One price per product (MESITA-6388) ─────────────────────────────
 
 function PriceBox({
   k,

@@ -117,15 +117,3 @@ export async function setPlaceListed(placeId: string, listed: boolean): Promise<
 export async function deepUpdatePlace(placeId: string): Promise<void> {
   await callAdmin("admin-place-reviews-reload", { placeId, source: "sync" }, ok, { mutation: true });
 }
-
-const enrichment = z.object({
-  state: z.object({ content_state: str, last_enriched_at: str }).nullish().catch(null),
-});
-export type EnrichmentState = { content_state: string | null; last_enriched_at: string | null };
-
-/** admin-place-enrichment-get: whether a Rebuild is in flight now
- *  (MESITA-6926: no screen draws it now). Null when the place has no state. */
-export async function getEnrichment(placeId: string, signal?: AbortSignal): Promise<EnrichmentState | null> {
-  const r = await callAdmin("admin-place-enrichment-get", { placeId }, enrichment, { signal });
-  return r.state ? { content_state: r.state.content_state ?? null, last_enriched_at: r.state.last_enriched_at ?? null } : null;
-}

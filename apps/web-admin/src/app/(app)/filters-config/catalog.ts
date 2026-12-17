@@ -1,7 +1,7 @@
 // Discovery config — the console's twin of `_shared/discovery/discovery-config.ts`.
 //
-// Live HTML: ONE page of seven cards (MESITA-2327): Score overlay, Lanes,
-// Timing periods, Feeds, Map, Search bars, Social. Source,
+// Live HTML: ONE page of six cards (MESITA-2327): Score overlay, Lanes,
+// Feeds, Map, Search bars, Social. Source,
 // pipeline, signal and gate facts live in discovery-surface.ts, a tested copy
 // of the Edge Function model. Family membership stays on Atlas.
 //

@@ -25,7 +25,7 @@ The amounts are live settings in the one row `platform_prices`, one US-dollar pr
 2. Ensure the Price by its `lookup_key`: an active Price already at the saved amount is reused; otherwise a new Price is created and takes the `lookup_key` over (`transfer_lookup_key`).
 3. Only then write `platform_prices`, and store the Price id in `platform_stripe_prices` (one row per price key and mode, with its amount).
 
-No Stripe key answers 503 `not_configured` naming the env var (never its value); Stripe refusing answers 502 `stripe_unavailable`. Either way nothing is written. The fee is shown locked on the same page and cannot be saved (`fee_locked`, [Mesita's fee](mesitas-fee.md)).
+No Stripe key answers 503 `not_configured` naming the env var (never its value); Stripe refusing answers 502 `stripe_unavailable`. Either way nothing is written. The fee is not on the page and cannot be saved (`fee_locked`, [Mesita's fee](mesitas-fee.md)); the Vouchers card names it.
 
 **The page.** Each price box shows the Stripe Price it charges ("Stripe (test): price_…"). A box whose saved amount has no Stripe Price yet says so, and its Save is enabled for the same number: saving it makes the Price. That is how the three Products and Prices are first made in each mode. The page's admin side is in [Admins](../admins/configurations.md).
 

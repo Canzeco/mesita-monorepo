@@ -101,8 +101,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
   // THE ORDER (MESITA-5718): an open dispute first, then five groups, each
-  // under its own small heading: the prices (the vouchers, Mesita's fee, the
-  // price to add a place, Premier, the credit lines), what every place sells
+  // under its own small heading: the prices (Small and Big, the price to add
+  // a place, Premier), what every place sells
   // (the catalog the prices make, what it costs a place, which voucher a
   // preview shows), the money rules (the switches, the legal lines, the
   // currencies), how it is going (sales, the Pay Bill offer, money issues),
@@ -118,8 +118,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
 
-      {/* PRICES (MESITA-6354): the vouchers,
-          Mesita's fee, the price to add a place, Premier, the credit lines. */}
+      {/* PRICES (MESITA-6354): Small and Big, the price to add a place,
+          Premier. Read-only cards left (MESITA-7271). */}
       <Group id="payments-prices" title="Prices">
         {pricing.ok ? (
           <PricingClient initial={pricing.pricing} />
@@ -231,7 +231,7 @@ function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] 
       title="Vouchers"
       subtitle={
         res.ok
-          ? `What the prices and the package make. A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee today: ${res.fee_bps / 100}% of the price (Mesita's fee, under Money rules).`
+          ? `What the prices and the package make. A place sells vouchers in its own currency (${res.currencies.join(", ")}). Mesita's fee: ${res.fee_bps / 100}% of the price, fixed in code.`
           : undefined
       }
     >
