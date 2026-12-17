@@ -16,6 +16,9 @@
 -- ends in 6195. Nothing here changes the schema or a function; dblink is
 -- installed for the run and dropped after if it was not there.
 --
+-- The window is 0 in production (MESITA-7218): this file sets it to 90 days
+-- for the run and puts the stored settings back at the end.
+--
 -- The rule's effects, to the cent, are in wallet_gift.test.sql.
 
 -- ── Local stack only (MESITA-5593) ──
@@ -58,6 +61,9 @@ begin
   delete from auth.users where id::text like '00000000-0000-4000-8000-00009___6195';
 end $$;
 select pg_temp.clean();
+
+create temp table money_before as select money_config from public.app_config where id = 1;
+update public.app_config set money_config = coalesce(money_config, '{}'::jsonb) || '{"gift_dispute_window_days": 90}'::jsonb where id = 1;
 
 create temp table had as select exists (select 1 from pg_extension where extname = 'dblink') as dblink;
 create extension if not exists dblink with schema extensions;
@@ -240,6 +246,7 @@ select is((select array_agg(pg_temp.stands(n)) from f where pg_temp.stands(n) <>
 -- ── Leave nothing ──
 select pg_temp.hang_up();
 select pg_temp.clean();
+update public.app_config set money_config = (select money_config from money_before) where id = 1;
 select is(
   (select count(*)::integer from public.places where id = '00000000-0000-4000-8000-000000026195')
   + (select count(*)::integer from auth.users where id::text like '00000000-0000-4000-8000-00009___6195')

@@ -30,7 +30,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 1. With this setup (the money goes straight to the place, Stripe splits off Mesita's fee at each charge, and Mesita keeps the record), does Mesita need any license or registration in Mexico (Ley Fintech, CNBV, Banxico, CONDUSEF)?
 2. Is credit that is spendable only at one place, never cash and never withdrawable, outside "fondos de pago electrónico"?
-3. Guests can send credit to a friend, still spendable only at that place. Does that change the answer to 2?
+3. Guests can send credit to a friend, still spendable only at that place. Does that change the answer to 2? It is sendable at once: who covers a stolen card?
 
 **B. Credit and the guest**
 

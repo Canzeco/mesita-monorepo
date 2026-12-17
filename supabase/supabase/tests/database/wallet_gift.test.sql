@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(36);
+select plan(37);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3292'),
@@ -266,8 +266,9 @@ select ok(
 );
 
 -- ━━━ The dispute window (MESITA-6195) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- Credit bought with a card cannot be gifted while its dispute window is open:
--- spendable less the face value (price plus bonus) of the sender's purchases
+-- Off since MESITA-7218 (the setting is 0): credit bought just now can be
+-- gifted at once. With a window set, credit bought with a card cannot be
+-- gifted while it is open: spendable less the face value (price plus bonus) of the sender's purchases
 -- at the place paid inside money_config.gift_dispute_window_days (90 when
 -- unset). A balance rule: the guest below gifts from the same pool.
 
@@ -287,6 +288,8 @@ do $$ begin
   perform wallet_credit_purchase('00000000-0000-4000-8000-0000000a6195', 'pi_test_6195_e', now() - interval '1 minute', now() - interval '1 minute');
   perform wallet_credit_purchase('00000000-0000-4000-8000-0000000b6195', 'pi_test_6195_f', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
+
+update public.app_config set money_config = money_config - 'gift_dispute_window_days' where id = 1;
 
 select is(
   (wallet_send_credit('00000000-0000-4000-8000-0000000e6195', '00000000-0000-4000-8000-000000013292', 100, 'MXN', false,
@@ -317,10 +320,21 @@ select is(
 );
 update public.app_config set money_config = money_config || '{"gift_dispute_window_days": 30}'::jsonb where id = 1;
 select is(
-  wallet_send_credit('00000000-0000-4000-8000-0000000f6195', '00000000-0000-4000-8000-000000013292', 22000, 'MXN', false,
+  wallet_send_credit('00000000-0000-4000-8000-0000000f6195', '00000000-0000-4000-8000-000000013292', 1000, 'MXN', false,
                      '00000000-0000-4000-8000-00000000a4e5', repeat('4', 64)) ->> 'outcome',
   'sent',
-  'and at 30 days it is out: the whole balance can be gifted'
+  'and at 30 days it is out: it can be gifted'
+);
+
+-- Production's setting since MESITA-7218: no wait.
+update public.app_config set money_config = money_config || '{"gift_dispute_window_days": 0}'::jsonb where id = 1;
+update public.wallet_purchases set paid_at = now()
+ where id = '00000000-0000-4000-8000-0000000b6195';
+select is(
+  wallet_send_credit('00000000-0000-4000-8000-0000000f6195', '00000000-0000-4000-8000-000000013292', 21000, 'MXN', false,
+                     '00000000-0000-4000-8000-00000000a5e5', repeat('5', 64)) ->> 'outcome',
+  'sent',
+  'at 0 days there is no wait: credit bought just now, bonus included, can be gifted whole'
 );
 
 select * from finish();
