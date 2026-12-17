@@ -1,6 +1,6 @@
 # Bid
 
-A guest offers the same cash to 2 to 10 places for an hour. The bonus falls from 50% to 20%, and the first place to accept wins. **Bids are off at launch**: guests see Coming soon on Pay.
+A guest offers the same cash to 2 to 10 places for an hour. The bonus falls from 50% to 20%, and the first place to accept wins. **Bids are off at launch**: guests see Coming soon on Pay ([why, and how to open them](../docs/bids/launching-bids.md)).
 
 **Diagram:** [bid.mmd](bid.mmd). Cash offered to 2 to 10 places for an hour: the first place to accept wins and the card is charged only then.
 

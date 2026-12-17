@@ -2024,7 +2024,10 @@
       "competeLine": "Entre más rápido acepta, más extra recibes. Los demás se lo pierden.",
       "credits": "Tus créditos llegan al instante",
       "creditsLine": "Tu dinero más el extra, para gastar ahí. Si ningún lugar acepta, no pagas nada.",
-      "gotIt": "Entendido"
+      "gotIt": "Entendido",
+      "tell": "Avísame cuando esté listo",
+      "told": "Ya estás en la lista. Te avisamos cuando abra Bid Credits.",
+      "tellFailed": "No se pudo guardar. Inténtalo de nuevo."
     }
   },
   "create": {

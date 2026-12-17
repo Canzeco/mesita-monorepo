@@ -2,8 +2,8 @@
  *  launch. The `bids` flag is off, so the server answers every bid door 404
  *  and Business shows no Bids; the guest still sees Bid Credits, marked
  *  Coming soon, and a tap opens a page of words on how bids will work, never
- *  the bid flow. This reads no server. To turn Bids on: switch the flag on
- *  and set this to false. */
+ *  the bid flow, ending in Tell me when it's ready (MESITA-7224). To turn
+ *  Bids on: docs/bids/launching-bids.md. */
 export const BIDS_SOON = true;
 
 /** Where a Bid Credits tap goes. */

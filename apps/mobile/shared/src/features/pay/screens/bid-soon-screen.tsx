@@ -1,10 +1,14 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { toast } from "@/lib/toast";
+import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+
+import { BID_INTEREST_KEY, readBidInterest, saveBidInterest } from "../bids";
 
 // Four steps, one story (Pato, MESITA-6969: "all places know it's a
 // multiple bid to multiple places, so you have leverage; whichever accepts
@@ -31,10 +35,22 @@ const FALLS = [
 // back: "better do 50% bonus, is more realistic" (MESITA-6969).
 
 /** BID CREDITS IS COMING SOON (MESITA-6839): the How it works page in words,
- *  with no server read, since bids are off at launch. Got it returns. */
+ *  since bids are off at launch. Its foot asks one thing (MESITA-7224): Tell me
+ *  when it's ready saves the guest once, so the count says who wants bids;
+ *  once saved it says so and Got it returns. */
 export function BidSoonScreen({ onDone }: { onDone: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const client = useQueryClient();
+  const interest = useQuery({ queryKey: BID_INTEREST_KEY, queryFn: ({ signal }) => readBidInterest(signal) });
+  const tell = useMutation({
+    mutationFn: saveBidInterest,
+    onSuccess: (saved) => client.setQueryData(BID_INTEREST_KEY, saved),
+    onError: () => toast(t("bids.soon.tellFailed")),
+  });
+  const told = interest.data === true;
+  // A read that failed still offers the button: a second save changes nothing.
+  const waiting = interest.isPending || tell.isPending;
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.body}>
@@ -101,8 +117,15 @@ export function BidSoonScreen({ onDone }: { onDone: () => void }) {
         </View>
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.md }]}>
-        <Pressable accessibilityRole="button" onPress={onDone} style={({ pressed }) => [styles.done, pressed && pressedStyle]}>
-          <Text role="payLine" tone="onBid">{t("bids.soon.gotIt")}</Text>
+        {told ? <Text role="small" tone="muted" style={styles.told} accessibilityLiveRegion="polite">{t("bids.soon.told")}</Text> : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: waiting, busy: tell.isPending }}
+          disabled={waiting}
+          onPress={told ? onDone : () => tell.mutate()}
+          style={({ pressed }) => [styles.done, pressed && pressedStyle, waiting && { opacity: disabledOpacity }]}
+        >
+          <Text role="payLine" tone="onBid">{t(told ? "bids.soon.gotIt" : "bids.soon.tell")}</Text>
         </Pressable>
       </View>
     </View>
@@ -134,5 +157,6 @@ const styles = StyleSheet.create({
   rule: { borderTopWidth: 1, borderTopColor: colors.fill },
   number: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
   foot: { paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
+  told: { textAlign: "center", marginBottom: space.sm },
   done: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.bid },
 });

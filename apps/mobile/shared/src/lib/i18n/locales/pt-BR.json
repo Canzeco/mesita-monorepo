@@ -2024,7 +2024,10 @@
       "competeLine": "Quanto antes aceitar, mais extra você recebe. Os outros ficam sem.",
       "credits": "Seus créditos chegam na hora",
       "creditsLine": "Seu dinheiro mais o extra, para gastar lá. Se nenhum lugar aceitar, você não paga nada.",
-      "gotIt": "Entendi"
+      "gotIt": "Entendi",
+      "tell": "Me avise quando estiver pronto",
+      "told": "Você está na lista. Avisaremos quando o Bid Credits abrir.",
+      "tellFailed": "Não foi possível salvar. Tente de novo."
     }
   },
   "create": {
