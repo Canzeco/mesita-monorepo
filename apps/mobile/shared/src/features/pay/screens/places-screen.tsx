@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { Icon } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
@@ -14,6 +13,7 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
 import { checkoutOn, placeFar, placeWhere, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
 
 /** PAY BILL OR BUY CREDITS, ONE LIST EACH (MESITA-5197; the canvas Pato
@@ -96,18 +96,7 @@ export function PlacesScreen({
   return (
     <View style={styles.page}>
       <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
-      {/* THE GREEN TIP IS BACK (Pato, MESITA-7157; gone with MESITA-7096):
-          buying credits first earns a bonus, and the strip opens that list.
-          Edge to edge, under the header and over the search (Pato, MESITA-7233). */}
-      {door === "pay" ? (
-        <Pressable accessibilityRole="button" onPress={onBuy} testID="buy-tip" style={({ pressed }) => [styles.tip, pressed && styles.tipPressed]}>
-          <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
-          <Text role="small" tone="onPrepay" style={styles.name}>
-            <Text role="paySmall" tone="onPrepay">{t("pay.pick.tipWord")}</Text> {t("pay.pick.tip")}
-          </Text>
-          <Icon strokeWidth={2.25} name="chevron-right" size={18} color={colors.onPrepay} />
-        </Pressable>
-      ) : null}
+      {door === "pay" ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -186,7 +175,7 @@ function GoogleHit({ hit, edged }: { hit: Suggestion; edged: boolean }) {
 
 /** WHO (the web's): the photo, the name on two lines, the credits at the
  *  right. $0 is plain muted type, never a box (MESITA-5249). */
-function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
+export function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
   const cents = place.available_cents ?? 0;
   const where = placeWhere(place);
   return (
@@ -275,9 +264,6 @@ const styles = StyleSheet.create({
   search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginTop: space.lg, marginBottom: space.md },
   searchPrepay: { borderRadius: radius.sm },
   searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginBottom: 0 },
-  tip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.prepay },
-  // It fades when pressed: a shrink would pull it off the edges.
-  tipPressed: { opacity: 0.85 },
   // 12px off the sides, between cards and inside a card (MESITA-5249).
   list: { padding: space.md, gap: space.md },
   listPay: { padding: space.lg, gap: space.md },

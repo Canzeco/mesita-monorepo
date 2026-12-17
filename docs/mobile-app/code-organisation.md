@@ -95,7 +95,8 @@ Where a route's feature is not obvious:
 | Route | Feature |
 | --- | --- |
 | `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid` | `pay` |
-| `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
+| `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
+| `wallet/send` | `pay`, reading `wallet` through its index |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
 | `tickets` | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |

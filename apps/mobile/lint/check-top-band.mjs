@@ -25,6 +25,7 @@ export const OWN_TOP_BAND = {
   "pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
   "tickets/index.tsx": "components/task-header.tsx",
+  "wallet/send.tsx": "components/task-header.tsx",
   "wallet/place/[id]/index.tsx": "components/task-header.tsx",
   "place/[id]/offers.tsx": "components/task-header.tsx",
   "tickets/credit.tsx": "components/task-header.tsx",

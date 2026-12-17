@@ -77,7 +77,6 @@
       "takeFailed": "Couldn't take the credit. Try again.",
       "packedTitle": "Packed",
       "packedWaiting": "It's waiting under Send Gift's open gifts.",
-      "chooseCard": "Choose a card to send from",
       "failed": "Couldn't send. Try again.",
       "firstGetsIt": "The first to open it gets it. Until then you can take it back.",
       "giftAt": "Send a gift at",
@@ -172,11 +171,6 @@
       "claimedNoPlace": "Claimed: {{amount}} of credit. Someone already took it.",
       "openCard": "Open Credits"
     },
-    "home": {
-      "buyAtPlace": "Buy credits at a place",
-      "buyLine": "Buy credits on its page and get a bonus.",
-      "getGift": "Get a gift"
-    },
     "pick": {
       "loading": "Loading places.",
       "buyAt": "Buy credits at {{place}}",
@@ -216,10 +210,8 @@
     "wallet": {
       "title": "Credits",
       "creditsFailed": "Couldn't load your credits",
-      "buyFirst": "Buy credits at a place first.",
       "creditFailed": "Couldn't load your credit",
       "hasCredit": "This card has credit, so it stays in your Wallet.",
-      "noCards": "No Credits yet",
       "removeFailed": "Couldn't remove it. Try again.",
       "sendingClosed": "Gift Credits is coming soon",
       "sendingClosedLine": "Soon you can send your credits at a place to a friend, with a link.",
@@ -254,11 +246,6 @@
       "amount": "Amount",
       "method": "Method",
       "cash": "Cash pay"
-    },
-    "addCard": {
-      "title": "Credits add themselves",
-      "line": "A place's card appears here the first time you get credits there.",
-      "giftLine": "A friend sends you credits for a place."
     },
     "offersCredit": {
       "landsAt": "{{amount}} lands at {{time}}",
@@ -383,6 +370,13 @@
       "timeOutBack": "The 10 minutes ran out. Mesita charged nothing and your {{amount}} of credits are back.",
       "creditsBack": "Your {{amount}} of credits are back.",
       "alreadyPaid": "Already paid at the table? Show your waiter this screen."
+    },
+    "giftPick": {
+      "tip": "Buy credits first, then gift them.",
+      "ready": "Ready to gift",
+      "buyFirst": "Buy credits here first",
+      "none": "No credits to gift yet",
+      "noneLine": "Buy credits at a place, then send some to a friend."
     }
   },
   "settings": {
