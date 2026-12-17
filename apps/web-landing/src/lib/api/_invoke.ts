@@ -75,9 +75,9 @@ export async function invokeEF<T>(
 /** Add a place's calls (MESITA-6612): its two anonymous doors, and the
  *  place search (MESITA-6635), sent with the publishable key and no session,
  *  past the gate. The gate answers a visitor's consumer-places-suggest with
- *  an empty list (anonymous Search lists stored places only), so Add a place
- *  must skip it; the server serves anonymous callers with a per-caller limit.
- *  Search keeps the gate. A place's Upgrade page buys Premier the same way,
+ *  an empty list (the phone's signed-out Search), so Add a place and
+ *  Discover's bar (MESITA-7298) skip it; the server serves anonymous callers
+ *  with a per-caller limit. A place's Upgrade page buys Premier the same way,
  *  through its own two anonymous doors (MESITA-6904).
  *  `ef-caller-acl.test.ts` names the five. */
 export function invokeAddEF<T>(

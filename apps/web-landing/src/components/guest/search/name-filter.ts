@@ -1,12 +1,8 @@
-// TYPING FILTERS THE LOADED PLACES (MESITA-6438). The old guest web sent every
-// query to consumer-places-suggest, a paid Google request; the anonymous gate
-// keeps that function quiet for a visitor (anonymous-gate.ts), and this page
-// never calls it at all. The bar instead matches the typed text against the
-// names of the places the last consumer-places-list load already brought,
-// ignoring accents and case. Nothing leaves the browser.
-//
-// The loaded set is capped by the operator, so a miss means "not on this map",
-// never "not on Mesita": the empty line says so, and says nothing about totals.
+// THE LOADED PLACES, MATCHED AT ONCE (MESITA-6438). The bar matches the typed
+// text against the names of the places the last consumer-places-list load
+// already brought, ignoring accents and case, so they list before Google
+// answers; the rest of the bar's rows come from consumer-places-suggest
+// (use-suggest.ts, MESITA-7298).
 
 /** Two characters start a filter, as the old bar's search did. */
 export const MIN_QUERY = 2;
