@@ -428,7 +428,7 @@ Deno.test("priceChanged: every line's expected_cents must be today's price and c
 
 // ── The basket (MESITA-3841) ───────────────────────────────────────────────
 
-Deno.test("parseBasket: the old voucher field is a basket of one; qty 1..5; one Welcome and Big (MESITA-5134); no key twice", () => {
+Deno.test("parseBasket: the old voucher field is a basket of one; qty 1..5; one Welcome; no key twice", () => {
   assertEquals(parseBasket({ voucher: "voucher_200" }), { ok: true, items: [{ voucher: "voucher_200", qty: 1, expected: null }] });
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 2 }, { voucher: "voucher_1000", qty: 1 }] }).ok, true);
   assertEquals(parseBasket({ voucher: "bogus" }).ok, false);
@@ -437,9 +437,10 @@ Deno.test("parseBasket: the old voucher field is a basket of one; qty 1..5; one 
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 0 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 1.5 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_welcome", qty: 2 }] }).ok, false);
-  // One Big per purchase.
-  const twoBigs = parseBasket({ items: [{ voucher: "voucher_5000", qty: 2 }] });
-  assertEquals(twoBigs.ok ? null : twoBigs.error, "qty must be a whole number from 1 to 1");
+  // MESITA-7238: up to five Bigs, never six.
+  assertEquals(parseBasket({ items: [{ voucher: "voucher_5000", qty: 5 }] }).ok, true);
+  const sixBigs = parseBasket({ items: [{ voucher: "voucher_5000", qty: 6 }] });
+  assertEquals(sixBigs.ok ? null : sixBigs.error, "qty must be a whole number from 1 to 5");
   assertEquals(parseBasket({ items: [{ voucher: "voucher_5000", qty: 1 }, { voucher: "voucher_1000", qty: 5 }] }).ok, true);
   assertEquals(parseBasket({ items: [{ voucher: "voucher_200", qty: 1 }, { voucher: "voucher_200", qty: 1 }] }).ok, false);
   assertEquals(parseBasket({ items: [{ voucher: "nope", qty: 1 }] }).ok, false);
@@ -515,6 +516,21 @@ Deno.test("a basket's metadata names the lead and carries the sums; a single vou
   assertEquals(many.bonus_cents, "44000");
   assertEquals(many.basket, "3");
   assertEquals(many.basket_items, "voucher_200x2,voucher_5000x1");
+});
+
+// MESITA-7238: five Bigs are one purchase of five units: one charge of five
+// prices, five bonuses, and the room of all five.
+Deno.test("a basket of five Bigs charges and credits five, and needs the room of five", () => {
+  const units = basketUnits([{ voucher: "voucher_5000", qty: 5 }]);
+  assertEquals(units, Array(5).fill("voucher_5000"));
+  const meta = voucherMetadata({ purchaseId: ROW, placeId: PLACE, consumerId: GUEST, voucher: units[0], followers: units.slice(1) });
+  assertEquals([meta.amount_cents, meta.bonus_cents, meta.basket, meta.basket_items], ["1000000", "200000", "5", "voucher_5000x5"]);
+  const lines = catalogLines("mxn");
+  const big = lines.voucher_5000.credit_cents;
+  assertEquals(overCreditLimit(0, units, big * 5, "mxn"), false);
+  assertEquals(overCreditLimit(0, units, big * 5 - 1, "mxn"), true);
+  assertEquals(offerStock({ outstandingCents: 0, limitCents: big * 9 }, lines)!.voucher_5000, { state: "plenty", max_qty: 5 });
+  assertEquals(offerStock({ outstandingCents: 0, limitCents: big * 3 }, lines)!.voucher_5000, { state: "plenty", max_qty: 3 });
 });
 
 // MESITA-6212, MESITA-6667: the list rows' chips never carry Welcome or Medium, like offerFrom.

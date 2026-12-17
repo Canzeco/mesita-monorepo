@@ -261,9 +261,9 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
 
   it("the server's basket keeps its caps and drops what can't be bought", () => {
     // Welcome is never a basket line, even from a stale basket (MESITA-6212).
-    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 3 }, (k) => k !== "voucher_1000")).toEqual([
+    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 9 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_200", qty: 5 },
-      { voucher: "voucher_5000", qty: 1 },
+      { voucher: "voucher_5000", qty: 5 },
     ]);
   });
 

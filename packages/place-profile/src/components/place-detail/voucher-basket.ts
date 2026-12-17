@@ -45,13 +45,13 @@ export function listedProducts(): Product[] {
 }
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
- *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
- *  and Big). The server refuses past them whatever this says. */
+ *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY
+ *  Welcome). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
   voucher_welcome: 1,
   voucher_200: 5,
   voucher_1000: 5,
-  voucher_5000: 1,
+  voucher_5000: 5,
 };
 
 /** How many of each voucher the guest picked on the Offers page. */

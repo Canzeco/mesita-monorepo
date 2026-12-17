@@ -39,7 +39,7 @@ test("Apple Pay's amount text is Stripe's amount in the currency's units", () =>
 });
 
 test("a wallet purchase never shares a saved card's request id", () => {
-  const base = { placeId: "p", voucher: "voucher_1000", priceCents: 100000 };
+  const base = { placeId: "p", voucher: "voucher_1000", qty: 1, priceCents: 100000 };
   expect(buyAttemptKey({ ...base, cardId: "wallet:apple_pay" })).not.toBe(buyAttemptKey({ ...base, cardId: "pm_1" }));
 });
 

@@ -15,7 +15,7 @@ import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { getPlaceDetail, paidPurchases } from "@/features/place";
+import { getPlaceDetail, linesTotal, paidPurchases } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -40,7 +40,7 @@ import { showWalletSheet, walletReady } from "../wallet-sheet";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
-// one in the app first"). One voucher, the guest's card, Pay; the bank's
+// one in the app first"). One to five of a voucher (MESITA-7238), the guest's card, Pay; the bank's
 // check when it asks; then the purchase's status until it is paid, and the
 // place's Loyalty Card. Every amount is the server's catalog line, sent back
 // as `expected_cents` so a moved price is refused before any charge. Only a
@@ -63,7 +63,7 @@ const LIVE_POLL_MS = 10_000;
 
 type Phase = "idle" | "paying" | "waiting";
 
-export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher: string; name: string }) {
+export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; voucher: string; qty: number; name: string }) {
   const router = useRouter();
   const t = useT();
   const locale = useLocale();
@@ -72,6 +72,9 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     const line = limitReopenLine(retryAt, Date.now(), locale);
     return t(`pay.${line.key}`, line.values);
   };
+  // Several that don't fit may fit as fewer (MESITA-7238).
+  const refusalLine = (code: string | null, err: unknown): string =>
+    code === "daily_limit" ? dailyLimitLine(err) : code === "place_cap" && qty > 1 ? t("pay.buy.tryFewer") : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed;
   const client = useQueryClient();
   const detail = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
   const card = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal) });
@@ -86,7 +89,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   const [error, setError] = useState<string | null>(null);
   // Said while a purchase is undecided (MESITA-5645): not an error, not bought.
   const [notice, setNotice] = useState<string | null>(null);
-  // One request id per place, voucher, card and price (buy-attempt.ts): a
+  // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
   // retry after an unknown outcome, or while the purchase is undecided,
   // carries the same one, so it never charges twice. It is not the screen's:
   // leaving and coming back sends the same id.
@@ -125,6 +128,9 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
 
   const money = detail.data?.money;
   const line = money?.catalog[voucher as VoucherKey];
+  // What the guest pays and gets in all; `line` stays one unit, which the
+  // server checks and multiplies.
+  const total = line ? linesTotal(line, qty) : null;
   const currency = money?.currency ?? "mxn";
   const onSale = !!money && money.sell.includes(voucher as VoucherKey) && money.vouchers_on_sale !== false;
   const testMode = money?.test_mode === true;
@@ -137,8 +143,8 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     staleTime: Infinity,
   });
   const setup = useQuery({
-    queryKey: ["express-setup", placeId, voucher],
-    queryFn: ({ signal }) => expressSetup({ placeId, voucher }, signal).catch(() => null),
+    queryKey: ["express-setup", placeId, voucher, qty],
+    queryFn: ({ signal }) => expressSetup({ placeId, voucher, qty }, signal).catch(() => null),
     enabled: deviceWallet.data === true && onSale && !!line,
   });
   const wallet = phoneWallet({ os: Platform.OS, appleMerchantId: env.appleMerchantId, deviceReady: deviceWallet.data === true, setup: setup.data });
@@ -213,7 +219,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     // The ref stops a second tap in the same frame, before the phase is drawn.
     if (!line || !card.data || phase !== "idle" || paying.current) return;
     paying.current = true;
-    const key = buyAttemptKey({ placeId, voucher, cardId: card.data.id, priceCents: line.price_cents });
+    const key = buyAttemptKey({ placeId, voucher, qty, cardId: card.data.id, priceCents: line.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
@@ -226,6 +232,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         requestId: attempt.id,
         cardId: card.data.id,
         voucher,
+        qty,
         priceCents: line.price_cents,
         creditCents: line.credit_cents,
       });
@@ -244,12 +251,12 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       // MESITA-5848: only a closed purchase frees the request id; any other
       // refusal keeps it and says its line.
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
-      if (code === "price_changed") void detail.refetch();
+      if (code === "price_changed" || code === "place_cap") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
       // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
       // with when buying opens again, from the refusal's retry_at.
-      setError(code === "daily_limit" ? dailyLimitLine(err) : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
+      setError(refusalLine(code, err));
       setPhase("idle");
     } finally {
       paying.current = false;
@@ -261,7 +268,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     paying.current = true;
     const how = setup.data;
     // Its own attempt: a wallet purchase never shares a card's request id.
-    const key = buyAttemptKey({ placeId, voucher, cardId: `wallet:${wallet}`, priceCents: line.price_cents });
+    const key = buyAttemptKey({ placeId, voucher, qty, cardId: `wallet:${wallet}`, priceCents: line.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
@@ -270,7 +277,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     setPhase("paying");
     try {
       const end = await payWithWallet({
-        open: () => buyVoucherExpress({ placeId, requestId: attempt.id, voucher, priceCents: line.price_cents, creditCents: line.credit_cents }),
+        open: () => buyVoucherExpress({ placeId, requestId: attempt.id, voucher, qty, priceCents: line.price_cents, creditCents: line.credit_cents }),
         sheet: (step) => showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode }),
         cancel: cancelPrepay,
       });
@@ -292,10 +299,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
-      if (code === "price_changed") void detail.refetch();
+      if (code === "price_changed" || code === "place_cap") void detail.refetch();
       if (code === "disabled") void setup.refetch();
       if (!alive.current) return;
-      setError(code === "daily_limit" ? dailyLimitLine(err) : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
+      setError(refusalLine(code, err));
       setPhase("idle");
     } finally {
       paying.current = false;
@@ -306,12 +313,12 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   // The wallet's own button (Apple's and Google's rules: their mark, their
   // words), above the saved card.
   const walletButton =
-    wallet && line && onSale ? (
+    wallet && total && onSale ? (
       <PlatformPayButton
         type={PlatformPay.ButtonType.Buy}
         borderRadius={radius.lg}
         disabled={busy}
-        accessibilityLabel={`${wallet === "apple_pay" ? "Apple Pay" : "Google Pay"}, ${moneyLabel(line.price_cents, currency)}`}
+        accessibilityLabel={`${wallet === "apple_pay" ? "Apple Pay" : "Google Pay"}, ${moneyLabel(total.price_cents, currency)}`}
         onPress={() => void payWallet()}
         style={styles.wallet}
       />
@@ -323,7 +330,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
           <>
             {walletButton}
             <Button
-              label={phase === "waiting" ? "Confirming…" : line ? t("pay.offer.payAmount", { amount: moneyLabel(line.price_cents, currency) }) : "Pay"}
+              label={phase === "waiting" ? "Confirming…" : total ? t("pay.offer.payAmount", { amount: moneyLabel(total.price_cents, currency) }) : "Pay"}
               busy={busy}
               disabled={!line || !onSale}
               onPress={() => void pay()}
@@ -347,13 +354,13 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       {money?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <View style={styles.panel}>
         <Text role="small" tone="muted">{detail.data.name}</Text>
-        <Text role="title">{name || "Credits"}</Text>
-        {line ? (
+        <Text role="title">{`${qty > 1 ? `${qty} × ` : ""}${name || "Credits"}`}</Text>
+        {total ? (
           <>
-            <Text role="body">{`${prepaySplitWords(line, currency)}.`}</Text>
+            <Text role="body">{`${prepaySplitWords(total, currency, locale)}.`}</Text>
             <View style={styles.rows}>
-              <Row label="You pay" value={moneyLabel(line.price_cents, currency)} />
-              <Row label="You get" value={moneyLabel(line.credit_cents, currency)} />
+              <Row label="You pay" value={moneyLabel(total.price_cents, currency)} />
+              <Row label="You get" value={moneyLabel(total.credit_cents, currency)} />
             </View>
           </>
         ) : (

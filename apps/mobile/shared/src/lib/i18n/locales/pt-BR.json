@@ -131,6 +131,7 @@
       "earlierLine": "Nada novo foi cobrado. O crédito está no seu cartão deste lugar.",
       "earlierLineOn": "Foi cobrado no {{card}}. Nada novo foi cobrado. O crédito está no seu cartão deste lugar.",
       "loadFailed": "Não foi possível carregar esta oferta",
+      "tryFewer": "Não há tantos aqui. Volte e escolha menos.",
       "spentInPerson": "Os créditos são usados pessoalmente neste lugar.",
       "notPriced": "Esta oferta ainda não tem preço.",
       "notOnSale": "Esta oferta não está à venda agora.",
@@ -1661,6 +1662,8 @@
     },
     "gone": "Este lugar não existe mais",
     "offers": {
+      "fewer": "Um a menos",
+      "more": "Um a mais",
       "onePerGuest": "Só um por pessoa"
     },
     "mapsLabel": "Abrir {{place}} no Google Maps",

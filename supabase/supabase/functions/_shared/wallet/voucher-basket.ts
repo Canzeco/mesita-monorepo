@@ -20,12 +20,11 @@ function expectedOf(v: unknown): ExpectedCents | null {
     : null;
 }
 
-/** At most this many of one voucher in a basket (Small). */
+/** At most this many of one voucher in a basket: Small and Big alike (Pato,
+ *  2026-12-17, MESITA-7238: five of each, for bigger purchases). */
 export const BASKET_MAX_QTY = 5;
-/** One unit: Welcome (once per guest per place) and
- *  Big (MESITA-5134: "One Big per purchase"; kept at MX$2,000, MESITA-6667:
- *  a guest who wants more buys again). */
-export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_5000"]);
+/** One unit: Welcome (once per guest per place). */
+export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome"]);
 
 /** Vouchers that existed and are not sold any more: STORIES ARE GONE (Pato,
  *  2026-11-22, MESITA-4641). Old purchases keep their key; a buy is refused
@@ -50,7 +49,7 @@ export function parseOrigin(v: unknown): { ok: true; origin: PurchaseOrigin | nu
 
 /** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
  *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
- *  keys, whole qty 1..5, Welcome and Big at most 1, no key twice. A
+ *  keys, whole qty 1..5, Welcome at most 1, no key twice. A
  *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
 
 export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" } {

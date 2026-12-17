@@ -11,7 +11,7 @@ The server builds one answer per place and guest, `voucherOffer` in `_shared/wal
 - `balance`: the guest's Available, Pending, held and spendable credit here, and `next_ready_at`.
 - `vouchers_on_sale` and `vouchers_paused`: the one Prepay flag and its reason.
 - `preview_voucher` and `preview_order`: which single voucher a card previews.
-- `stock`: per voucher, `plenty` or `sold_out` and how many fit in a basket (`max_qty`).
+- `stock`: per voucher, `plenty` or `sold_out` and how many fit in a basket (`max_qty`, at most 5).
 - `place_credit`: `{ available_cents, limit_cents }`, what the place can still issue.
 - `checkout_copy`: the no-refund and invoice lines, in English and Spanish.
 
@@ -50,8 +50,9 @@ A place that cannot sell (no credit line, no Stripe account, or no read) reads *
 - **The available line**, one thin line naming the place so it is never read as the guest's own credit: "Taquería Orinoco has MX$12,000 left to sell".
 - **One green card per voucher**, Small then Big: the size in capitals, then three lines, "Pay MX$2,000", "Get MX$2,000 right now", "Get MX$400 in 3 hours", and at the right a black square with the bonus percent over the word "Bonus". The two Get lines always add up to the server's `credit_cents`; a bonus that lands at once is one Get line.
 - **Picking.** A tap picks a card, one at a time; the picked card has a 3pt ink ring. Big is picked on open, else Small when Big cannot be bought, or the voucher a link asked for. The pick clears after a purchase is seen paid.
+- **How many.** Over the Pay button, "2 × Big" with what is usable now and the bonus that lands later, and a minus and plus: 1 to 5 of the picked voucher in one payment, never more than fits in the place's available credit. Another pick, or a paid purchase, goes back to one.
 - **Unavailable cards.** A sold-out card fades its green and its square (never its words), says "Sold out" in the square and sorts last. A card shut at this place is grey, with its reason and a lock.
-- **The pay bar**, pinned to the bottom: the green button reads "Pay MX$2,000" and opens the native checkout with the saved card; a solid grey "Select an offer" shows only when nothing can be bought. Under it, the fine print: credit is spent in person, never expires, is not refundable, and the invoice comes from the restaurant.
+- **The pay bar**, pinned to the bottom: the green button reads the total, "Pay MX$2,000", and opens the native checkout with the saved card; a solid grey "Select an offer" shows only when nothing can be bought. Under it, the fine print: credit is spent in person, never expires, is not refundable, and the invoice comes from the restaurant.
 - **"How it works"** sits under the list.
 - **A failed read** keeps the cards, unread and not pickable, with one line and Retry above them, never a whole-screen error.
 
