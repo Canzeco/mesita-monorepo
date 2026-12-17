@@ -238,7 +238,8 @@ select is(
   (select count(*) from information_schema.columns
     where table_schema = 'public' and table_name = 'reservations'
       and (column_name in ('state', 'attempts', 'attempts_state', 'last_call_state', 'callback_state',
-                           'notice_state', 'notice_kind', 'reminder_state', 'reminder_at')
+                           'notice_state', 'notice_kind', 'reminder_state', 'reminder_at',
+                           'consumer_notify', 'confirm_notify')
            or column_name like 'change\_%' or column_name like '%conversation_id'
            or column_name like '%next_attempt_at' or column_name like '%\_attempts')),
   0::bigint,

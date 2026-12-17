@@ -4,9 +4,8 @@
 // notice_next_at, change_state, …), so every leg's patch logic and
 // every JSON response stays as it was. Storage is three tables:
 //   reservations          the reservation itself
-//   reservation_calls     one row per kind: attempt · notice (the callback and
-//                         reminder rows of the removed guest calls are
-//                         ignored, MESITA-7295)
+//   reservation_calls     one row per kind: attempt · notice (the guest-call
+//                         kinds were dropped, MESITA-7296)
 //   reservation_changes   one row per proposal; the newest is the ticket's change
 // reservation-doc.ts (the one writer) splits a patch with splitPatch and hands
 // the parts to SQL reservation_write; readers ask for flat columns, strip the

@@ -37,7 +37,7 @@ Removed in MESITA-7294, all in git before that merge:
 - **The switch** `guestCalls.open` (`guest-calls.ts`). A new booking is always stored as "tell me in the app" (`reservation-book-input.ts`), and a place's cancellation arms no call (`place-lane.ts`).
 - **The calls:** `call-leg-guest.ts` (the news and the reminder) and the guest's side of `call-leg-notice.ts` (the cancellation). The engine closes any guest call a ticket still owes as skipped, without dialling (`call-launch.ts`).
 
-- **The scheduling** of a guest's call: `reservation-callback.ts`, `reservation-reminder.ts`, `notBookedCall` in `reservation-dead-end.ts`, the `callback` and `reminder` legs and the `reminder` config, removed in MESITA-7295. Their columns and rows (`consumer_notify`, `confirm_notify`, the `callback` and `reminder` call rows) are dropped in MESITA-7296.
+- **The scheduling** of a guest's call: `reservation-callback.ts`, `reservation-reminder.ts`, `notBookedCall` in `reservation-dead-end.ts`, the `callback` and `reminder` legs and the `reminder` config, removed in MESITA-7295. Their columns and rows (`consumer_notify`, `confirm_notify`, the `callback` and `reminder` call rows, the `guest_cancel` subkind) were dropped in MESITA-7296.
 
 ## Why it went
 
