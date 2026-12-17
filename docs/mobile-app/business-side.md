@@ -1,6 +1,6 @@
 # The Business side: Mesita Business
 
-**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `business/src/app` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
+**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `business/src/app` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. It is [not in the MVP](business-app-later.md). What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
 
 ## The mirror rule
 

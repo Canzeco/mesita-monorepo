@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Yum } from "@/components/guest/icons/yum";
 import { useT } from "@/i18n/useT";
+import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
 import { LocalDialog } from "../home/LocalDialog";
 import { CloseButton, ModalHead, QrRow, StorePills } from "../modal/parts";
 import { APP_DIALOG_EVENT, type AppDialogDetail, type AppDialogKind } from "./open-app-dialogs";
@@ -19,7 +20,7 @@ import { APP_DIALOG_EVENT, type AppDialogDetail, type AppDialogKind } from "./op
 // THE APP MODALS (MESITA-6664; the Design canvas's Modals row, MESITA-6946).
 // One white sheet each, the close top right:
 // - Get the apps: the head, then a card per app (Mesita, Mesita Business,
-//   MESITA-6841), each its name, its line and its two store pills; the QR
+//   MESITA-6841; only Mesita while that app is later, MESITA-7225), each its name, its line and its two store pills; the QR
 //   row from md.
 // - Reserve, Discounts and Like (MESITA-6690) ask the guest to use the app
 //   for that place: a wine top with the place's name and an icon, the title,
@@ -36,6 +37,9 @@ const ASK: Record<
   like: { Icon: Heart, feature: "find", FeatureIcon: Compass },
 };
 
+// One app to get while Mesita Business is later (MESITA-7225).
+const GET_TITLE = BUSINESS_APP_OPEN ? "guest.getApp.title" : "guest.getApp.button";
+
 export function AppDialogs() {
   const t = useT();
   const [open, setOpen] = useState<AppDialogDetail | null>(null);
@@ -49,7 +53,7 @@ export function AppDialogs() {
   const close = () => setOpen(null);
   const title =
     kind === "app" || kind === null
-      ? t("guest.getApp.title")
+      ? t(GET_TITLE)
       : t(`guest.appAsk.${kind}Title`, { place });
   return (
     <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
@@ -67,12 +71,14 @@ function GetApps({ onClose }: { onClose: () => void }) {
   const t = useT();
   const apps = [
     { app: "mesita", Icon: Yum, name: "guest.apps.mesita", kind: "consumerApp", line: "consumerLine" },
-    { app: "business", Icon: Store, name: "guest.apps.business", kind: "businessApp", line: "businessLine" },
+    ...(BUSINESS_APP_OPEN
+      ? [{ app: "business", Icon: Store, name: "guest.apps.business", kind: "businessApp", line: "businessLine" } as const]
+      : []),
   ] as const;
   return (
     <>
       <CloseButton onClick={onClose} />
-      <ModalHead Icon={Smartphone} title={t("guest.getApp.title")} line={t("guest.getApp.both")} />
+      <ModalHead Icon={Smartphone} title={t(GET_TITLE)} line={t(BUSINESS_APP_OPEN ? "guest.getApp.both" : "guest.apps.soonLine")} />
       <div className="flex flex-col gap-3 px-6 pt-5 pb-6" data-app-sides>
         {apps.map(({ app, Icon, name, kind, line }) => (
           <section

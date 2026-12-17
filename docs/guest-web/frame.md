@@ -39,7 +39,7 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
-| `app` | The store buttons of `/app` and `/business` before launch | The head ("Get the Mesita apps", "Two apps: one to go out, one to run your place."), then a card per app: **Mesita · Consumer App** ("Discover more and pay less.") and **Mesita Business · Business App** (the menu's names), each a black tile and its own store pills; Mesita Business's stores read `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` under the same rules ([The app pages](app-and-business.md)). Then the QR row |
+| `app` | The store buttons of `/app` before launch | The head ("Get the app", "For iPhone and Android."), then a card for **Mesita · Consumer App** ("Discover more and pay less.") with a black tile and its store pills. Once the [Business phone app](../mobile-app/business-app-later.md) is released the head is "Get the Mesita apps" and **Mesita Business** has a second card ([The app pages](app-and-business.md)). Then the QR row |
 | `reserve` | Reserve on a card, a Search row or a place | A black top with the place's name and a calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations Agent** (its `/app` listing words), the store pills, the QR row |
 | `discounts` | Discounts on a card or a Search row; a place's Buy Credits and Credits | The same with a percent tile, "Discounts at {place} are in the app" and **Discount Credits** |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Global Discovery** |

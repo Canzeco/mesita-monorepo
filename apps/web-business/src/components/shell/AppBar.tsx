@@ -20,6 +20,7 @@
 
 import { DeviceMobileIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
+import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
 import { cn } from "@/lib/utils";
 
 /** The Mesita Business listing, with its store buttons (web-landing's /business). */
@@ -27,6 +28,8 @@ const APP_URL = "https://mesita.ai/business";
 
 export function AppBar({ className }: { className?: string }) {
   const t = useT();
+  // The app is later (MESITA-7225): no bar, the code stays.
+  if (!BUSINESS_APP_OPEN) return null;
   return (
     <div role="region" aria-label="Mesita app" className={cn("bg-[#2563eb] text-white", className)}>
       <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-8 lg:px-12">

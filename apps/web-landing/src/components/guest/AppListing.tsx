@@ -21,6 +21,7 @@ import {
   BUSINESS_PLAY_STORE_URL,
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
+import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
 import { MESITA_LINE_OPEN } from "@/lib/memo-open";
 import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
 import { openAppDialog } from "./app/open-app-dialogs";
@@ -47,7 +48,8 @@ import { APP_URL, AppQr } from "./AppQr";
 //
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
-// always business.mesita.ai.
+// always business.mesita.ai. While the Business App is later (MESITA-7225)
+// /business offers only the web, in its one button.
 
 /** The title, all white (MESITA-6862); the catalogs may still star words,
  *  which drop here. */
@@ -176,6 +178,8 @@ const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
 export function AppListing({ kind }: { kind: Kind }) {
   const t = useT();
   const consumer = kind === "consumer";
+  // Both stores and the web, or the web alone (lib/business-app-open.ts).
+  const stores = consumer || BUSINESS_APP_OPEN;
   const iphone = t("guest.apps.platform.iphone");
   const android = t("guest.apps.platform.android");
   return (
@@ -185,7 +189,7 @@ export function AppListing({ kind }: { kind: Kind }) {
     >
       <AppHeader
         name={t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}
-        line={t(consumer ? "guest.apps.listing.consumerHeader" : "guest.apps.listing.businessHeader")}
+        line={t(consumer ? "guest.apps.listing.consumerHeader" : stores ? "guest.apps.listing.businessHeader" : "guest.apps.listing.businessWeb")}
       />
       {/* THE PHOTO, the slogan on it and nothing else ("I like the idea of a
           clean image"): friends under the Cerro de la Silla, or a chef-owner
@@ -221,7 +225,7 @@ export function AppListing({ kind }: { kind: Kind }) {
               {t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}
             </span>
             <span className="text-[13px] text-[#5d5d5d] md:text-[15px]">
-              {t(consumer ? "guest.apps.listing.consumerFor" : "guest.apps.listing.businessFor")}
+              {t(consumer ? "guest.apps.listing.consumerFor" : stores ? "guest.apps.listing.businessFor" : "guest.apps.listing.businessWeb")}
             </span>
           </span>
         </div>
@@ -255,22 +259,26 @@ export function AppListing({ kind }: { kind: Kind }) {
             Beside the side bar three do not fit one row until 2xl: Web takes
             its own. */}
         <div
-          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
+          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
         >
-          <Store
-            href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
-            icon={<AppleMark />}
-            label={iphone}
-          />
-          <Store
-            href={consumer ? PLAY_STORE_URL : BUSINESS_PLAY_STORE_URL}
-            icon={<AndroidMark />}
-            label={android}
-          />
+          {stores ? (
+            <>
+              <Store
+                href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
+                icon={<AppleMark />}
+                label={iphone}
+              />
+              <Store
+                href={consumer ? PLAY_STORE_URL : BUSINESS_PLAY_STORE_URL}
+                icon={<AndroidMark />}
+                label={android}
+              />
+            </>
+          ) : null}
           {consumer ? null : (
             <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
               <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
-              <span className="truncate">{t("guest.apps.platform.web")}</span>
+              <span className="truncate">{stores ? t("guest.apps.platform.web") : "business.mesita.ai"}</span>
               {OUT}
             </a>
           )}
