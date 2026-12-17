@@ -34,7 +34,7 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
   - The bottom bar (`BottomBar.tsx`), wine, with the five items. The lit item is a white circle with a wine icon, a semibold white label and a 4px bar on top; the rest are white at 75%. It navigates on finger-down, and steps aside while the keyboard is up. A place owns the whole screen and hides the bar below `md` (`barShowsOn` in `routes.ts`).
   - A place is a full screen of its own (`place/PlaceLayer.tsx`).
 - **An open place from `md`** is a white modal centred over a light dim, black at 30% (`overlay/SlideOverShell.tsx`); Discover's map never moves under it. The dim or Escape closes it, which runs Back.
-- **The QR** to mesita.ai/app is ink on a white tile inside a hairline (`AppQr.tsx`).
+- **The QR** to mesita.ai/consumer-app is ink on a white tile inside a hairline (`AppQr.tsx`).
 
 ## The app pages
 

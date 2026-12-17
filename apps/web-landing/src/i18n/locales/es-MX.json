@@ -194,6 +194,7 @@
       "forConsumers": "Mesita para Usuarios",
       "forBusinesses": "Mesita para Negocios",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
+      "openPortal": "Ir al Portal de negocios",
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "consumerFor": "Para iPhone y Android.",

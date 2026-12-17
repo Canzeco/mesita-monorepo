@@ -39,19 +39,19 @@ beforeEach(() => {
 });
 
 describe("a place address that names no place", () => {
-  it.each(["", "   ", "search", "Place", "google"])("%j goes Home without a read", async (id) => {
-    expect(await leaves(id)).toBe("/");
+  it.each(["", "   ", "search", "Place", "google"])("%j goes to Discover without a read", async (id) => {
+    expect(await leaves(id)).toBe("/discover");
     expect(await readPlaceRecordOnce(id)).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it('"%zz" (a stray percent) is read as text and goes Home with the notice', async () => {
-    expect(await leaves("%zz")).toBe("/?gone=%25zz");
+  it('"%zz" (a stray percent) is read as text and goes to Discover with the notice', async () => {
+    expect(await leaves("%zz")).toBe("/discover?gone=%25zz");
     expect(await readPlaceRecordOnce("%zz")).toBeNull();
   });
 
-  it("an unknown id (the function's 404) goes Home with the notice", async () => {
-    expect(await leaves("no-such-place")).toBe("/?gone=no-such-place");
+  it("an unknown id (the function's 404) goes to Discover with the notice", async () => {
+    expect(await leaves("no-such-place")).toBe("/discover?gone=no-such-place");
     expect(await readPlaceRecordOnce("no-such-place")).toBeNull();
     expect(invoke).toHaveBeenCalledWith({}, "consumer-place-get", { id: "no-such-place" }, "Place not found");
   });

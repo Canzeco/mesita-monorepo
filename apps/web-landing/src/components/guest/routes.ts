@@ -8,19 +8,19 @@
 // full screen on a phone. An address says what the thing is; `parent` says
 // where Back lands.
 //
-//   label        tab key    tab address
-//   Discover     home       /  (Search's screen; /search and /home/* are 308s to /)
-//   Add          create     /add (Add a place)
-//   Referrals    referrals  /referrals (what a code earns; the app makes it)
-//   Consumers    app        /app (the phone app; the web never signs in)
-//   Businesses   business   /business (Mesita Business)
+//   label        tab / row   address
+//   Discover     discover    /discover (the map; `/` sends here, /search and
+//                            /home/* are 308s to it)
+//   Add          add         /add (Add a place)
+//   Referrals    referrals   /referrals (what a code earns; the app makes it)
+//   Consumer App consumerApp /consumer-app (the phone app; the web never signs in)
+//   Business Portal businessPortal /business-portal (Mesita Business)
 //
-// `search` is Discover too: the proxy draws `/` from `/search`, so a place
-// opened over the map lights `search` (use-lit-tab.ts), and both light the
-// Discover item.
+// A place keeps its own permanent address, /place/<slug>: the phone's Share
+// sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "create" | "referrals" | "home" | "search" | "app" | "business";
+export type GuestTab = "discover" | "add" | "referrals" | "consumerApp" | "businessPortal";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -45,22 +45,21 @@ const row = <P extends string>(
 ): RouteRow<P> => ({ pattern, tab, kind, parent, bar });
 
 const ROUTE_MAP = {
-  home: row("/", "home", "tab", null),
-  search: row("/search", "search", "tab", null),
+  discover: row("/discover", "discover", "tab", null),
   // A place owns the whole phone screen (Back is the way out); on a desktop
   // it opens in the right column.
-  place: row("/place/:id", "home", "panel", "home", false),
-  placeContact: row("/place/:id/contact", "home", "page", "place", false),
+  place: row("/place/:id", "discover", "panel", "discover", false),
+  placeContact: row("/place/:id/contact", "discover", "page", "place", false),
   // One stored menu file; menuId is its index in products.menu.
-  placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
-  // The Consumers page: the phone app (the web never signs anyone in).
-  app: row("/app", "app", "tab", null),
-  // The Businesses page, Mesita Business (MESITA-6886).
-  business: row("/business", "business", "tab", null),
+  placeMenu: row("/place/:id/menu/:menuId", "discover", "page", "place", false),
   // Add (MESITA-6706): one big field that opens Add a place.
-  create: row("/add", "create", "tab", null),
+  add: row("/add", "add", "tab", null),
   // Referrals (MESITA-7099): a page of its own; Add's pill links here.
   referrals: row("/referrals", "referrals", "tab", null),
+  // The Consumer App page: the phone app (the web never signs anyone in).
+  consumerApp: row("/consumer-app", "consumerApp", "tab", null),
+  // The Business Portal page, Mesita Business (MESITA-6886).
+  businessPortal: row("/business-portal", "businessPortal", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 type RouteId = keyof typeof ROUTE_MAP;

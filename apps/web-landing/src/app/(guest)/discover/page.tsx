@@ -3,9 +3,9 @@ import { titledMetadata } from "@/lib/request-language";
 import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 
 // DISCOVER (MESITA-6438, MESITA-6683): the map and its places, behind
-// GUEST_WEB like every guest page. proxy.ts draws `/` from here and sends a
-// typed /search to `/`; with the switch off it answers /search itself with
-// the "Open Mesita" page. The map fills the window beside the side bar from md
+// GUEST_WEB like every guest page, at /discover (MESITA-7297). proxy.ts
+// sends `/` here (307) and /search and /home/* (308), `?q=` kept; with the
+// switch off it answers /search itself with the "Open Mesita" page. The map fills the window beside the side bar from md
 // (a place opens as a modal over it) and the space between the header and
 // the bottom bar on a phone.
 //
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 // The tab reads "Discover · Mesita", in the request's language (MESITA-6456,
 // MESITA-6685).
 export const generateMetadata = titledMetadata("discover", {
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/discover" },
 });
 
 type Props = {
@@ -33,7 +33,7 @@ function firstQ(raw: string | string[] | undefined): string {
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  // `/?q=<words>` opens with them in the field, filtered as if typed
+  // `/discover?q=<words>` opens with them in the field, filtered as if typed
   // (MESITA-6628).
   return <DiscoverScreen initialQuery={firstQ((await searchParams).q)} />;
 }

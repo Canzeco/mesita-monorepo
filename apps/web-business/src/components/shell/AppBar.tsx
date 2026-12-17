@@ -6,7 +6,7 @@
 // (#2563eb, MESITA-6691, Pato: "make this alert blue, not pink"; it was the
 // brand pink):
 // a short line, in the console's language (appbar.line), and a white
-// "Get the app" pill to mesita.ai/business, the Mesita Business listing,
+// "Get the app" pill to mesita.ai/business-portal, the Mesita Business listing,
 // whose store buttons read Mesita Business's store addresses (MESITA-6835;
 // the apps split in MESITA-6832), so nothing here changes when they land.
 //
@@ -24,7 +24,7 @@ import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
 import { cn } from "@/lib/utils";
 
 /** The Mesita Business listing, with its store buttons (web-landing's /business). */
-const APP_URL = "https://mesita.ai/business";
+const APP_URL = "https://mesita.ai/business-portal";
 
 export function AppBar({ className }: { className?: string }) {
   const t = useT();

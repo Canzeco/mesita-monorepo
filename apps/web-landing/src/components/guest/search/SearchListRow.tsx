@@ -107,7 +107,7 @@ export function SearchListRow({
   // FROM `/` A ROW IS A PLAIN LINK (MESITA-6437, as PhoneRowCard): `/` is
   // drawn outside the (guest) group, so a soft navigation would open the
   // place with an empty page behind it.
-  const Anchor = pathname === "/" ? "a" : Link;
+  const Anchor = pathname === "/discover" ? "a" : Link;
   return (
     <li
       data-row-card

@@ -76,7 +76,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   const onPlaceRoute = pathname.startsWith("/place/");
   const tablet = useIsTablet();
   const active = onPlaceRoute && tablet;
-  const exit = useCallback(() => goBack(router, "/"), [router]);
+  const exit = useCallback(() => goBack(router, "/discover"), [router]);
   // Escape still closes it (the presence hook's key listener).
   useOverlayPresence(exit, { active });
   const panelRef = useOverlayFocus(active, { handOn: true });
