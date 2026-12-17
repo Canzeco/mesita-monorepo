@@ -21,6 +21,7 @@ import {
   BUSINESS_PLAY_STORE_URL,
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
+import { MESITA_LINE_OPEN } from "@/lib/memo-open";
 import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
 import { openAppDialog } from "./app/open-app-dialogs";
 import { APP_URL, AppQr } from "./AppQr";
@@ -137,6 +138,8 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
  *  the page still never scrolls. */
 function UniversalPhone() {
   const t = useT();
+  // Closed (MESITA-7217): the stores follow what the app does.
+  if (!MESITA_LINE_OPEN) return null;
   return (
     <a
       href={`tel:${MESITA_LINE}`}

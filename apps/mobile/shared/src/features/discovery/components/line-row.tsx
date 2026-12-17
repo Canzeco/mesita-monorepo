@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
+import { MESITA_LINE_OPEN } from "@/lib/memo-open";
 import { openExternal } from "@/lib/open-external";
 import { colors, pressedStyle, radius } from "@/theme";
 
@@ -12,6 +13,8 @@ import { colors, pressedStyle, radius } from "@/theme";
  *  card on Home; it scrolls away with the cards. */
 export function LineRow() {
   const t = useT();
+  // Closed (MESITA-7217): the list opens with its first card.
+  if (!MESITA_LINE_OPEN) return null;
   return (
     <Pressable
       accessibilityRole="link"

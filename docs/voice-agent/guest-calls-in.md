@@ -1,5 +1,7 @@
 # Guest calls in
 
+**Not shown to guests today** (Pato, 2026-12-17, MESITA-7217): no screen of the app or mesita.ai shows the number (`MESITA_LINE_OPEN` in `lib/memo-open.ts`). The line still answers whoever calls it, places included.
+
 Mesita Line is Mesita's one phone number working three ways: **Inbound from Any** (a3) answers whoever calls, **Outbound to Place** (a1) rings the place, and **Outbound to Guest** (a2) rings the guest. All three use +1 628 296 0710. This page covers the guest's side of Inbound from Any: who counts as a guest, what a guest and anyone else can do by phone, and what happens after a table is asked for. The place's side is [Place calls in](place-calls-in.md).
 
 ## Who is a guest

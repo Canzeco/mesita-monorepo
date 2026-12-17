@@ -1,5 +1,7 @@
 # Memo on the web
 
+**Hidden today: Memo chat is not in the MVP** (Pato, 2026-12-17, MESITA-7217). `MEMO_OPEN` is false in `lib/memo-open.ts`, so Discover draws no button and no chat. This page is how it works when it is open.
+
 The chat on [Discover](discover.md): where it opens, what a visitor with no account can do in it, and its limits. How Memo thinks is [Chat agent](../chat-agent/README.md).
 
 The black **Memo** button right of the search field, at every width, opens a chat with Memo (`MemoPanel.tsx`, its start and place cards in `MemoCards.tsx`, MESITA-7170). From `md` the chat takes the places column's spot, so the map stays in view; below `md` it covers the screen. The button, the ✕ and Escape close it; the conversation stays until the page is left or reloaded, and nothing is saved.
