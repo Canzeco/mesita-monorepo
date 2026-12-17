@@ -54,4 +54,4 @@ The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise Englis
 
 ## After the first approval
 
-Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`, in any of its Commerce accounts), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).
+Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`, in any of its Commerce accounts), then its switches and accounts for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).

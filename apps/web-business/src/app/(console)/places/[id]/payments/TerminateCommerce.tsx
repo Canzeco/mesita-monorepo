@@ -1,6 +1,6 @@
 "use client";
 
-// Commerce's last line (MESITA-7124): the owner ends the place's Commerce
+// Commerce › Terminate's button (MESITA-7124, MESITA-7230): the owner ends the place's Commerce
 // account for good. Three steps in one dialog: what it does, what the
 // restaurant will owe (read from the server when the dialog opens, and the
 // amount the server checks again), a typed word. Shown only when the server
@@ -102,8 +102,8 @@ export function TerminateCommerce({ placeId }: { placeId: string }) {
     );
 
   return (
-    <div className="px-1">
-      <button type="button" className="text-muted-foreground hover:text-foreground min-h-11 text-sm underline underline-offset-2" onClick={() => setStep(1)} data-commerce-terminate>
+    <div>
+      <button type="button" className="border-destructive text-destructive hover:bg-destructive/5 inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold" onClick={() => setStep(1)} data-commerce-terminate>
         {t("commerce.terminate")}
       </button>
       <ConfirmDialog

@@ -75,11 +75,12 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/profile` | Profile | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
 | `/places/[id]/payments` | Commerce | `(console)/places/[id]/payments` | page | Stripe, the Credit Account and its credit lines, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
+| `/places/[id]/payments/[view]` | Commerce › Setup · Payments · Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
 | `/places/[id]/general` | General | `(console)/places/[id]/general` | page | Reservations, Visibility, Team and Leave place |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | All | `(console)/places/[id]/all` | page | Every Mesita Suite product, current and coming |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
-| `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments#credits-account` |
+| `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `(console)/places/[id]/reservations` | redirect | to `general#reservations` |
 | `/places/[id]/settings` | — | `(console)/places/[id]/settings` | redirect | to `general#settings` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |

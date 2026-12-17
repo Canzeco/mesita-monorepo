@@ -1,13 +1,12 @@
 "use client";
 
-// Payments › Accounts (MESITA-6713, board V5; was the Credit disclosure,
+// Commerce › Setup › Accounts (MESITA-6713, board V5; was the Credit disclosure,
 // MESITA-6275/6298): one box, its rows in Pato's order (2026-12-11: "stripe
 // account, credit account, credit line, in that order"): the Stripe row
-// (passed in: Payments owns its button), the Credit Account (Agreement row),
+// (passed in: ./SetupPanel owns its button), the Credit Account (Agreement row),
 // the Credit line row (the eight cases of `creditLineCase`) with the lines
-// table, then the bid fee card when its flag is on (passed in). The request
-// and signing dialogs live here. A change here tells Payments (`onChange`) so
-// the switches' pause and locks move too. Anchors:
+// table. The request and signing dialogs live here. On Commerce › Setup
+// (MESITA-7230). Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign";
 //                              "View agreement" opens the text as signed
@@ -39,14 +38,11 @@ export function AccountsCard({
   placeId,
   initial,
   stripeRow,
-  onChange,
 }: {
   placeId: string;
   initial: PlacePayments;
   /** The Stripe account row, first. */
   stripeRow: ReactNode;
-  /** The server snapshot moved (a signature, a line): Payments refetches. */
-  onChange?: () => void;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -75,7 +71,6 @@ export function AccountsCard({
     setCatalog(r.data.credit_line_catalog);
     if (r.data.contract) setContract(r.data.contract);
     setGuarantor(r.data.guarantor);
-    onChange?.();
     return r.data;
   }
 

@@ -15,11 +15,11 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 7 | Connect Stripe | Commerce, step 1 | Stripe |
 | 8 | Sign the Credit Account | Commerce, step 2 (one dialog with stop 9) | the owner |
 | 9 | Request a credit line, then accept it | Commerce, step 2 | Mesita, then the owner |
-| 10 | Turn the vouchers on | Commerce, management view | the owner |
+| 10 | Turn the vouchers on | Commerce › Payments | the owner |
 
 **Two strips.** The claim (stop 5, its dialog and its page) shows one strip of three steps, Sign in · Find your place · Prove it's yours, at the third (`components/claim/OnboardingSteps.tsx`): the done ones grey with a green tick, the current pill ink. Stops 7 to 9 are Commerce's own card of three steps: Create Stripe account, Open your Credits account, Turn on payments ([Onboarding: Commerce](onboarding-payments.md)). Between them, the claim's success panel offers **Set up payments**.
 
-**Onboarded.** A place is onboarded once it has held an approved credit line, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Commerce shows only the steps; after, only the management view. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
+**Onboarded.** A place is onboarded once it has held an approved credit line, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Commerce › Setup shows the steps and Payments is locked; after, Payments shows the switches and Setup the accounts. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
 
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
 - `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Commerce account](../credit-lines/commerce-accounts.md).

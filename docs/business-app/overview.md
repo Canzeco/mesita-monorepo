@@ -42,7 +42,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Commerce shows | "Connect Stripe" dot on the row, the fix under Accounts | "No credit line" above the switches, the request under Accounts |
+| What Commerce shows | "Connect Stripe" dot on the row, the fix on Setup | "No credit line" above the switches, the request on Setup |
 
 A new version of the Credit Account text is neither: offers already on stay on until the next credit line request, which asks for the new signature ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
 

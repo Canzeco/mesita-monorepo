@@ -52,5 +52,6 @@
   "explainVoucherNet": "O cliente paga {{pays}} agora. Você recebe {{net}} agora, depois dos {{pct}} da Mesita ({{fee}}). A Mesita paga a taxa do cartão. Você deve a ele {{gets}} para gastar no seu lugar. O crédito nunca expira.",
   "explainBid": "O cliente dá um lance por uma mesa e paga adiantado, antes de chegar. Você recebe na hora, depois da taxa da Mesita. A Mesita paga a taxa do cartão.",
   "feeFree": "Grátis",
-  "setupTitle": "Três passos e seus pagamentos são ativados."
+  "setupTitle": "Três passos e seus pagamentos são ativados.",
+  "lockedBody": "Termine os passos em Setup e escolha aqui o que os clientes podem pagar."
 }
