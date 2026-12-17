@@ -21,12 +21,10 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Managers (`/managers`): everyone who runs a place on Mesita Business. [Credit Lines and People](credit-lines-and-people.md)
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Credit Lines and People](credit-lines-and-people.md)
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
-- Referrals (`/partners`): partners, their codes and commissions. [Credit Lines and People](credit-lines-and-people.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
 
 **Payouts**
 
-- Referrals (`/payouts/referrals`): pay people what their codes earned. [Payouts](payouts.md)
 - Refunds (`/payouts/refunds`): pay guests the credit of a restaurant whose Commerce account ended. [Payouts](payouts.md)
 
 **Configurations**

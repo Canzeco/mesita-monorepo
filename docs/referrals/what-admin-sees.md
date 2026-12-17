@@ -1,10 +1,10 @@
 # What Admin sees
 
-Mesita's staff see every referrer on one admin page and can end a code. Everything else about the program runs on its own; the whole program is switched on and off with `genesis_partners`. The page itself is described with the rest of the console in [Admins](../admins/credit-lines-and-people.md).
+**The console has no Referrals page** (Pato, 2026-12-17, MESITA-7269): People › Referrals (`/partners`) and Payouts › Referrals (`/payouts/referrals`) left with the program. The functions below stay, and no page calls them; bringing Referrals back means a page for them again. Everything below is what they answer.
 
-## Admin › People › Referrals
+## Listing referrers
 
-The page (route `/partners`) reads `admin-partners-list`: every referrer, newest first, with:
+`admin-partners-list` answers every referrer, newest first, with:
 
 - the guest's name and whether Stripe can pay their bank account (Bank account ready, No bank account);
 - each code with its status, expiry and purchase count;
@@ -12,13 +12,11 @@ The page (route `/partners`) reads `admin-partners-list`: every referrer, newest
 - per currency, the money by where it stands: clearing, on hold, needs bank account, ready to pay, problem, on its way, paid, owed back;
 - each referrer's commissions, each with its state.
 
-**Commission kept** is every commission less what was taken back. The money by state is the same read the referrer's phone shows (`commission-ledger.ts`; [The commission](commission.md)). Only this server's Stripe mode counts.
+**Commission kept** is every commission less what was taken back. The money by state is the same read the referrer's phone shows (`commission-ledger.ts`; [The commission](commission.md)). Only this server's Stripe mode counts. It pays nobody: `admin-payouts-pay` with `page: referrals` does ([Payouts](../admins/payouts.md)).
 
-The page pays nobody. Staff pay in Admin › [Payouts](../admins/payouts.md) › Referrals, which **Pay them** opens.
+## Ending a code
 
-## Deactivate
-
-**Deactivate** calls `admin-partner-code-deactivate` with `{ code_id }`. It ends a live code at that moment (`deactivated_by = 'admin'`), writes one `admin_operator_events` row, and answers `already: true` for a code already off. From then on the check answers `not_found` for that code, and the referrer can generate a new one.
+`admin-partner-code-deactivate` takes `{ code_id }`. It ends a live code at that moment (`deactivated_by = 'admin'`), writes one `admin_operator_events` row, and answers `already: true` for a code already off. From then on the check answers `not_found` for that code, and the referrer can generate a new one.
 
 ## Money issues
 
