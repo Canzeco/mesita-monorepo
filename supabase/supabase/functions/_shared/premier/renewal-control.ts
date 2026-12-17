@@ -58,7 +58,7 @@ import { isUuid } from "../places/place-id.ts";
 import { premierPackForCharge } from "../pricing/platform-prices.ts";
 import { keyNotConfigured, missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { ensureCustomer } from "./boost-writes.ts";
-import { checkRefill } from "./premier-purchase.ts";
+import { checkRefill, isSoldTier } from "./premier-purchase.ts";
 import { renewalStore, type SubscriptionRow } from "./premier-subscriptions.ts";
 import { TIER_PRICE_KEY } from "./subscription-checkout.ts";
 import { placeManagedByOwner } from "./upgrade-funnel.ts";
@@ -147,7 +147,8 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
 // ── The door ───────────────────────────────────────────────────────────────
 
 /** Body: { place_id, action: renewal_on | renewal_off | take_over, tier?
- *  (take_over: 1 Pro | 2 Max), return_url? (take_over) }. */
+ *  (take_over: 1 Premier; 2, the retired Max, answers tier_retired),
+ *  return_url? (take_over) }. */
 export async function handleRenewal(
   deps: RenewalDeps,
   user: Pick<AuthedUser, "id" | "email">,
@@ -164,7 +165,9 @@ export async function handleRenewal(
   if (action !== "take_over") return await setRenewal(deps, user.id, placeId, action === "renewal_on", door);
 
   const tier = Number(body.tier);
-  if (tier !== 1 && tier !== 2) return refuse("tier_invalid", "tier must be 1 (Pro) or 2 (Max)", 400);
+  if (tier !== 1 && tier !== 2) return refuse("tier_invalid", "tier must be 1 (Premier)", 400);
+  // MESITA-7008: a take-over is a purchase, so it sells only what the starts sell.
+  if (!isSoldTier(tier)) return refuse("tier_retired", "Premier is the one plan; Max is not sold", 400);
   const returnUrl = body.return_url;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
     return refuse("return_url_invalid", "return_url is not a Mesita address", 400);

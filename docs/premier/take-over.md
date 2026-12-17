@@ -4,7 +4,7 @@ When a guest pays a place's Premier and the place's owner wants to pay it instea
 
 ## Starting a take-over
 
-1. **Checks.** The place (`not_found`, `archived`, `unlisted`); only the live owner (`claim_required`, `owner_only`, `place_managed_by_owner`, as the subscription start); a paid row of someone else (an owner who pays already: 409 `take_over_not_needed`); no take-over already `scheduled` (409 `take_over_scheduled`); the payer's period end at least 49 hours away (Stripe's 48-hour trial minimum, plus room to pay the Checkout), else 409 `take_over_too_late`.
+1. **Checks.** The tier: only Premier (1); the retired Max (2) answers 400 `tier_retired`, as every Premier start does (MESITA-7008). The place (`not_found`, `archived`, `unlisted`); only the live owner (`claim_required`, `owner_only`, `place_managed_by_owner`, as the subscription start); a paid row of someone else (an owner who pays already: 409 `take_over_not_needed`); no take-over already `scheduled` (409 `take_over_scheduled`); the payer's period end at least 49 hours away (Stripe's 48-hour trial minimum, plus room to pay the Checkout), else 409 `take_over_too_late`.
 2. **An open take-over.** The same owner's Checkout for the same tier is answered again (`resumed`); any other is closed at Stripe and its row deleted. One already paid belongs to the webhook: 409 `take_over_scheduled`.
 3. **The payer's renewal off**, at Stripe, then on the row, before anything opens.
 4. **The reservation**: a `pending_scheduled` row for the owner (its own one-per-place index; not counted by `premier_active`). A second at once: 409 `in_progress`.
