@@ -282,13 +282,13 @@ Deno.test("validatePlaceProfilePatch: rejects a scalar where jsonb is required",
   assert(!validatePlaceProfilePatch({ hours: "always open" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects name and google_name both empty in the same patch (place_profiles_name_present)", () => {
+Deno.test("validatePlaceProfilePatch: rejects name and google_name both empty in the same patch (places_name_present)", () => {
   const res = validatePlaceProfilePatch({ name: null, google_name: "" });
   assert(!res.ok);
   assertEquals(
     res.error,
     "name and google_name cannot both be empty in the same patch " +
-      "(place_profiles_name_present — the place would have no name)",
+      "(places_name_present — the place would have no name)",
   );
 });
 
