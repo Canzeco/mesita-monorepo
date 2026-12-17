@@ -49,7 +49,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 
 ## Other guest columns
 
-- `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)).
+- `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)). It is not unique: two accounts may hold the same typed number, so a number nobody proved never blocks its owner from signing up; only Auth's verified phone is unique (MESITA-7211).
 - `line_phone`: set only on an account Mesita Line made for a caller with no account; null for every person's ([Anyone can book](../voice-agent/guest-calls-in.md#anyone-can-book)).
 - `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
 - `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
