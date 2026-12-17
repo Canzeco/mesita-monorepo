@@ -12,7 +12,6 @@ import type { ConsoleLanguage } from "./languages";
 
 import account from "./locales/account";
 import add from "./locales/add";
-import all from "./locales/all";
 import appbar from "./locales/appbar";
 import bids from "./locales/bids";
 import claim from "./locales/claim";
@@ -40,7 +39,6 @@ import views from "./locales/views";
 const NAMESPACES = {
   account,
   add,
-  all,
   appbar,
   bids,
   claim,

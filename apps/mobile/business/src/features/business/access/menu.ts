@@ -20,7 +20,6 @@ export const PLACE_TABS = [
   "premier",
   "payments",
   "general",
-  "all",
   "admin",
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
@@ -42,7 +41,6 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   payments: { label: "Commerce", icon: "dollar-sign", line: "payments" },
   general: { label: "General", icon: "settings", line: "general" },
-  all: { label: "All", icon: "circle-ellipsis", line: "all" },
   admin: { label: "Admin", icon: "shield-check", line: "admin" },
 };
 
@@ -132,8 +130,8 @@ export function activityChoices(bidsOn: boolean, locked: boolean, open: PlaceTab
   return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn) && !(locked && PAYMENTS_LOCKED_TABS.includes(k))));
 }
 
-/** General lights on its own page and on All, which it opens. */
-const UNDER_GENERAL: readonly PlaceTab[] = ["general", "all"];
+/** General lights on its own page. */
+const UNDER_GENERAL: readonly PlaceTab[] = ["general"];
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
 export const ROLE_LABEL = { owner: "Owner", editor: "Editor", viewer: "Viewer" } as const;

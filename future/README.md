@@ -29,7 +29,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | --- | --- | --- |
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
 | [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
-| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea, shown as Coming | One of them chosen and designed |
+| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 
 ### For the company

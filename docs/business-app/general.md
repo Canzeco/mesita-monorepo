@@ -1,6 +1,6 @@
 # General
 
-General (`/places/<id>/general`) is the place's settings page: reservations and visibility, the team, and Leave place. Its header line reads "Reservations, visibility and your team.", and **All products** is a quiet pill at the header's right. The page shows no amounts.
+General (`/places/<id>/general`) is the place's settings page: reservations and visibility, the team, and Leave place. Its header line reads "Reservations, visibility and your team.". The page shows no amounts.
 
 ## Layout
 
@@ -20,6 +20,4 @@ Full width (`PlaceScroll`), one column at every width: Reservations, Visibility,
 
 **Leave place** (`settings/LeavePlace.tsx`): last, not for Mesita staff. It asks in a danger confirm dialog (`business-place-leave`); a refusal stays in the dialog. On success the menu forgets the place and opens Places.
 
-## All products
-
-**All** (`/places/<id>/all`, the All products pill) lists every Mesita product in two sections, current and coming, each heading with its count and one line. A current product opens its page; a coming one wears a grey Coming box. It reads nothing from the server. …/soon, …/future and …/products redirect there.
+**No All products page** (Pato, 2026-12-17, MESITA-7236): it listed ten products that do not exist yet as Coming. They are written in [Place modules](../../future/place-modules.md). …/all, …/soon, …/future and …/products redirect here.
