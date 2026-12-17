@@ -10,7 +10,8 @@ import { guestSell } from "../wallet/vouchers.ts";
 import { type AdminOffKey, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, withVouchersUpTo } from "../business/payments-list-row.ts";
 import { type PayBillOffBy, payBillOffBy } from "./pay-bill-refusals.ts";
-import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
+import { checkoutOk, type Coords, matchingName, orderForDoor, placesForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
+import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";
 import { laneBatch, mixFor, recipeRow } from "../discovery/discovery-recipes.ts";
@@ -82,7 +83,7 @@ export async function listPayPlaces(
   // the catalog), the guest's credit, the accounts that charge in this
   // universe (few for a long time, so one read) and their recent payments.
   const since = new Date(Date.now() - PAID_RECENT_HOURS * 3600_000).toISOString();
-  const [balRes, acctRes, activeRes, paidRes] = await Promise.all([
+  const [balRes, acctRes, activeRes, paidRes, commerce] = await Promise.all([
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
     admin.from("place_payment_accounts").select("place_id").eq("charges_enabled", true).eq("livemode", livemode).limit(5000),
     readPlaces(admin, PROFILE_COLUMNS).eq("state", "active").limit(1000),
@@ -94,11 +95,13 @@ export async function listPayPlaces(
       .gte("paid_at", since)
       .order("paid_at", { ascending: false })
       .limit(50),
+    commerceActivePlaces(admin, livemode).catch((err) => String(err)),
   ]);
   if (balRes.error) return fail("balances", balRes.error.message);
   if (acctRes.error) return fail("accounts", acctRes.error.message);
   if (activeRes.error) return fail("places", activeRes.error.message);
   if (paidRes.error) return fail("payments", paidRes.error.message);
+  if (typeof commerce === "string") return fail("commerce", commerce);
   const balances = (balRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; pending_cents: number }>;
   const charging = new Set(((acctRes.data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id));
   const active = (activeRes.data ?? []) as ProfileRow[];
@@ -170,7 +173,7 @@ export async function listPayPlaces(
       pending_cents: active ? (b?.pending_cents ?? 0) : 0,
       outside_ok: outsideOk,
       // No settings row: nobody switched Pay Bill off, as the gate reads it.
-      checkout_ok: checkoutOk(active, payOffBy.get(p.id) ?? null),
+      checkout_ok: checkoutOk(active, payOffBy.get(p.id) ?? null, commerce.has(p.id)),
       // MESITA-5134: any offer on (Cashback or a voucher, each its own switch).
       // MESITA-5557: Mesita's switch is above the owner's voucher switches.
       offers_ok: active && (s.loyalty_cards === true || (s.admin_vouchers_off !== true && SELLING_VOUCHER_KEYS.some((k) => s[k] === true))),
@@ -198,7 +201,7 @@ export async function listPayPlaces(
       }, input.coords !== null, recipe));
     }
   }
-  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(all, query), door, scores), offset, batch) : { page: all, next_offset: null };
+  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(placesForDoor(all, door), query), scores), offset, batch) : { page: all, next_offset: null };
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.

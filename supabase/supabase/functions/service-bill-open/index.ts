@@ -10,7 +10,8 @@
 //   session is the QR's own guest) · 404 code_gone | gone (the place is not
 //   active: it can't take payments) ·
 //   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
-//   switch, MESITA-5557, or the owner's on Business › Offers, MESITA-5605)
+//   switch, MESITA-5557, the owner's, MESITA-5605, or a place with no active
+//   Commerce account, MESITA-7240)
 //   429 checkout_limit, retry_at (MESITA-5762): the guest started as many new
 //   checkouts this hour as pay_bill_checkouts_per_guest_hour allows. Taken
 //   inside pay_bill_open, so a rescan of a live bill takes no slot; no bill
@@ -25,7 +26,7 @@ import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readOpenBy } from "../_shared/bills/pay-bill-input.ts";
 import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
-import { billRefusal, readPayBillOff } from "../_shared/bills/pay-bill-refusals.ts";
+import { billRefusal, readPayBillClosed } from "../_shared/bills/pay-bill-refusals.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("service-bill-open", async (req) => {
@@ -51,7 +52,8 @@ serveJson("service-bill-open", async (req) => {
     if (!place || place.state !== "active") {
       return json({ ok: false, code: "gone", error: "This place can't take payments" }, 404);
     }
-    const offBy = await readPayBillOff(admin, staff.placeId);
+    const livemode = paymentsLivemode();
+    const offBy = await readPayBillClosed(admin, staff.placeId, livemode);
     if (offBy) {
       console.log("[service-bill-open]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: "pay_off", off_by: offBy }));
       const refusal = billRefusal({ code: "pay_off" });
@@ -62,7 +64,7 @@ serveJson("service-bill-open", async (req) => {
       p_again_bill_id: by.kind === "again" ? by.billId : null,
       p_place_id: staff.placeId,
       p_currency: String(place.currency ?? MONEY_CURRENCY).toLowerCase(),
-      p_livemode: paymentsLivemode(),
+      p_livemode: livemode,
       p_key_hash: staff.keyHash,
     });
     console.log("[service-bill-open]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: r.ok === true ? r.outcome : r.code }));

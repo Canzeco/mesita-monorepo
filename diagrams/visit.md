@@ -13,7 +13,7 @@ A visit is one bill paid at the table with Pay Bill. It must end within 10 minut
 It ends Cancelled when the guest or the waiter cancels, the guest says it is not their bill, one side goes silent on its turn, or the 10 minutes run out. A card payment already going through always finishes.
 
 - At the table the order is fixed: the guest's **I paid**, then the waiter's **I received**.
-- A place whose Commerce account ended takes no Pay Bill, cash included: no visit starts there, and a bill already sent is refused when the guest accepts it ([Commerce account](commerce-account.md)).
+- A place whose Commerce account is not active yet, or ended, takes no Pay Bill, cash included: no visit starts there. When it ends, a bill already sent is refused when the guest accepts it ([Commerce account](commerce-account.md)).
 - Credit pays the bill first, never the tip. It is held at I paid and spent only when the bill is paid.
 - Stored in `pay_bills.status`: `open`, `sent`, `declined`, `accepted`, `paid`, `cancelled`, `expired`. The ticket's status is read from it, never stored.
 

@@ -1,7 +1,6 @@
 {
   "pay": {
     "payBill": "Pay Bill",
-    "noCheckout": "No checkout here",
     "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later.",
     "dailyLimit": "You've reached the purchase limit for now. Try again later.",
     "dailyLimitToday": "You've reached the purchase limit for now. You can buy again at {{time}}.",
@@ -186,6 +185,7 @@
       "searchPlace": "Search a place",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",
+      "nonePay": "No place near you takes Pay Bill yet",
       "noMatch": "No place matches “{{query}}”",
       "notOn": "Not on",
       "notSold": "Not sold here",
