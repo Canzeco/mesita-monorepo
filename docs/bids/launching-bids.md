@@ -49,7 +49,7 @@ Check first, because a bid fails without them:
 1. **Pushes reach phones.** A place has an hour to answer and learns of a bid only by push. On 2026-12-17 no phone had a registered push token.
 2. **Places can be charged into.** A bid goes only to a place with Commerce on, its Stripe account charging, card payments on and its Bids switch on (`place_settings.bids`, on by default).
 3. **Enough places in that city.** See above. The switch is for everyone: `bids` has no per-city setting, so opening one city only means building that gate, or turning off `place_settings.bids` at the places elsewhere.
-4. **The fee.** Decide whether Mesita's 10% is collected from the first bid (`money_config.collect_fee`).
+4. **The fee.** Decide whether Mesita's 10% is collected from the first bid (`money_config.collect_fee`). If not, first make the Bids pages follow the switch: `place_cents` and the Accept window always take the 10% off.
 
 Then, in this order:
 

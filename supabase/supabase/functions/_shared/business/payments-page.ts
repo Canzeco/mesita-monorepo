@@ -349,7 +349,7 @@ export async function readPaymentsPage(
   const outstanding = waveB?.outstanding ?? null;
   const catalogBase = waveB?.catalogBase ?? null;
   if (limitRes.error) console.error(`[business-payments-get] place_credit_limit_info: ${limitRes.error.message}`);
-  if (profileRes.error) console.error(`[business-payments-get] place_profiles: ${profileRes.error.message}`);
+  if (profileRes.error) console.error(`[business-payments-get] places: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
@@ -362,7 +362,7 @@ export async function readPaymentsPage(
   // processing fee and Mesita's net are Admin's (MESITA-5603). Today's
   // Connect accounts are created with controllerFees(false) (payments-connect.ts),
   // payer "account": the place pays Stripe's card fee, which this split does
-  // not show; the Offers footer says card processing is separate.
+  // not show; the page's words say it (offers.explain*).
   const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps((limitRes.data as { fee_bps?: unknown }).fee_bps);
   const catalog = voucherSplits(lines, fee_bps);
   // Never null here: the two reads these derive from answered above.
@@ -417,6 +417,9 @@ export async function readPaymentsPage(
     // MESITA-6713: the Mesita fee each payment carries, for the Switches
     // table; a voucher's is the place's own when its line fixed one.
     fee_rates: { bill_bps: MESITA_FEE_BPS_BILL, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
+    // MESITA-7065: whether a charge carries that fee today (fee.ts, the one
+    // switch). Off, the place receives the whole price and the page says so.
+    fee_charged: config.collect_fee,
     ...sale,
     // MESITA-7108: a new owner has not signed, so nothing on credit sells.
     ...(contract.new_owner && state.vouchers_on_sale ? { vouchers_on_sale: false, vouchers_paused: "new_owner" } : {}),

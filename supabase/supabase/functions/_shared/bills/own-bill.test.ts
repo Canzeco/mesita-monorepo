@@ -56,7 +56,7 @@ function rows(table: string, q: URLSearchParams): unknown[] {
     const or = q.get("or") ?? "";
     return state.codeHash && or.includes(`token_hash.eq.${state.codeHash}`) ? [{ consumer_id: GUEST }] : [];
   }
-  if (table.startsWith("places") || table === "place_profiles") {
+  if (table.startsWith("places")) {
     return [{ id: PLACE, name: "Fonda", state: "active", status: "active", currency: "mxn", boost_tier: 0, profile_photo: null }];
   }
   return [];

@@ -31,7 +31,7 @@
   "rightNow": "agora mesmo",
   "neverCash": "do seu cardápio, nunca em dinheiro",
   "payBack": "Você recebe o dinheiro agora. Você paga <b>com comida do seu cardápio</b>, nunca em dinheiro.",
-  "acceptGet": "O cliente paga {{paid}}. Você recebe <b>{{cash}} agora</b>, depois dos 10% da Mesita ({{fee}}). A Mesita paga a taxa do cartão.",
+  "acceptGet": "O cliente paga {{paid}}. Você recebe <b>{{cash}} agora</b>, depois dos 10% da Mesita ({{fee}}). A taxa da Stripe pelo cartão é sua.",
   "acceptOwe_one": "Você deve <b>{{credit}} em comida do seu cardápio</b>: {{now}} agora e o bônus de {{bonus}} em {{count}} hora. Não pode ser desfeito.",
   "acceptOwe_other": "Você deve <b>{{credit}} em comida do seu cardápio</b>: {{now}} agora e o bônus de {{bonus}} em {{count}} horas. Não pode ser desfeito.",
   "how1Title": "Um cliente dá um lance",
