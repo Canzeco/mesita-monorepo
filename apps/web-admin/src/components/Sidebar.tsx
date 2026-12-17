@@ -18,8 +18,6 @@ import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
-import { PARTNERS_PARENT } from "@/app/(app)/partners/nav";
-import { REFERRAL_PAYOUTS_PARENT } from "@/app/(app)/payouts/referrals/nav";
 import { REFUND_PAYOUTS_PARENT } from "@/app/(app)/payouts/refunds/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
@@ -78,7 +76,8 @@ export const PLACES_NAV: NavItem[] = [
 
 // People — every guest, everyone who runs a place on Mesita Business
 // (MESITA-5386), the people waiting to become one (MESITA-5699), what guests
-// and places report (MESITA-7148), partners and their codes (MESITA-5755), and last who may operate this console. Admins is
+// and places report (MESITA-7148), and last who may operate this console.
+// Referrals left the console with the program (MESITA-7269). Admins is
 // a plural noun: the row lists WHO has access; route and EFs stay
 // `admin-config` / `admin-*`.
 export const PEOPLE_NAV: NavItem[] = [
@@ -86,13 +85,12 @@ export const PEOPLE_NAV: NavItem[] = [
   MANAGERS_PARENT,
   VERIFICATIONS_PARENT,
   REPORTS_PARENT,
-  PARTNERS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
 
-// Payouts — where staff send people money (MESITA-7133): what a code earned,
-// and the credit of a restaurant whose Commerce account ended.
-export const PAYOUTS_NAV: NavItem[] = [REFERRAL_PAYOUTS_PARENT, REFUND_PAYOUTS_PARENT];
+// Payouts — where staff send people money (MESITA-7133): the credit of a
+// restaurant whose Commerce account ended.
+export const PAYOUTS_NAV: NavItem[] = [REFUND_PAYOUTS_PARENT];
 
 // System — the backend itself: the database, which events send a push
 // (MESITA-5728) and the rate limits (MESITA-6252).

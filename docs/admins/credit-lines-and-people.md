@@ -1,6 +1,6 @@
 # Credit Lines and the People pages
 
-Credit Lines is where Mesita decides how much credit each place may sell ahead of being paid, and where it can stop or close a place. The People pages list everyone the platform knows: guests, the people who run places, those waiting to be verified, and referral partners. This page says what each page shows and does; the rules behind them live in their own folders.
+Credit Lines is where Mesita decides how much credit each place may sell ahead of being paid, and where it can stop or close a place. The People pages list everyone the platform knows: guests, the people who run places, and those waiting to be verified. This page says what each page shows and does; the rules behind them live in their own folders.
 
 ## Credit Lines
 
@@ -48,9 +48,8 @@ What closure means for guests and money is in [Closure](../closure/README.md). M
 
 ## People
 
-Reports has its own page, [Reports](reports.md). The other four are read-only lists except Referrals' Deactivate.
+Reports has its own page, [Reports](reports.md). The other three are read-only lists. Referrals has no page: it left the console with the program (Pato, 2026-12-17, MESITA-7269; [Referrals](../referrals/README.md)).
 
 - **Consumers** (`/consumers`, `admin-consumers-list`): every guest account, closed accounts left out, newest first. Name and member number, email, phone, verified Instagram, plan, how many places they manage, and when they joined, with a search over the whole list. See [Consumers](../consumers/README.md).
 - **Managers** (`/managers`, `admin-members-list`): one block per person who runs a place on Mesita Business, with each place they run, their role, how they proved it and since when. Revoked seats are left out. A seat never expires, so every row reads Active. The subtitle counts people and distinct places. See [Managers](../managers/README.md).
 - **Verifications** (`/verifications`, `admin-verifications-list`): everyone waiting to be confirmed as running a place, oldest first, at most 200 (the subtitle then says more are waiting). Each request shows the place, the role asked for, how long it has waited, who is asking (name, phone, Instagram, member number) and their note, then two links: **WhatsApp** to the request's number (no link when the number has no country code) and **Open the place to approve or reject**, which opens the place's Admin tab in Mesita Business, where the decision is made with a note. An empty list reads "No one is waiting to be verified." See [Verifications](../verifications/README.md).
-- **Referrals** (`/partners`, `admin-partners-list`): one row per partner. The rail says Referrals; the route, functions and tables keep the word partners. Each partner shows a bank chip (Bank account ready, No bank account) and each code with its status (Active, Expired, Deactivated), expiry and how many purchases used it; totals paid and commission per currency, and the money by where it stands. **Show commissions** opens the partner's commissions, newest first: date, what was bought, paid, commission, and where it stands (Clearing, On hold, Needs bank account, Ready to pay, On its way, Paid, Problem, Void). The page pays nobody: **Pay them** opens [Payouts](payouts.md). **Deactivate**, on active codes only, asks first and calls `admin-partner-code-deactivate`; a checkout that later types the code gets "This code doesn't exist". In Stripe test mode a notice says so. See [Referrals](../referrals/README.md).

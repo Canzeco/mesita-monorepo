@@ -1,6 +1,6 @@
 # The console pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 36 `page.tsx` files in Admin (29 pages, `/brand`, 6 redirects) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 34 `page.tsx` files in Admin (27 pages, `/brand`, 6 redirects) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
 
 ## Admin
 
@@ -17,9 +17,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/managers` | Managers (People) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one block per person |
 | `/verifications` | Verifications (People) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
 | `/reports` | Reports (People, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
-| `/partners` | Referrals (People) | `(app)/partners` | page | Referral codes and their commissions |
 | `/admin-config` | Admins (People) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
-| `/payouts/referrals` | Referrals (Payouts) | `(app)/payouts/referrals` | page | Pays the people who share a code, to their bank account |
 | `/payouts/refunds` | Refunds (Payouts) | `(app)/payouts/refunds` | page | Pays the guests of a place whose Commerce account ended |
 | `/models-config` | Models (Configurations) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs |
 | `/families` | Atlas (Configurations) | `(app)/families` | page | Which Google categories are allowed on Mesita |
