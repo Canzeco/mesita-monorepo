@@ -48,7 +48,7 @@ function Actions({ r, act }: { r: PayoutItem; act: Act }) {
   );
 }
 
-/** The rows under each ended Commerce account; a referral list is one group. */
+/** The rows under each ended Commerce account. */
 function groupsOf(rows: PayoutItem[]): { key: string; title: string | null; rows: PayoutItem[] }[] {
   const groups = new Map<string, { key: string; title: string | null; rows: PayoutItem[] }>();
   for (const r of rows) {

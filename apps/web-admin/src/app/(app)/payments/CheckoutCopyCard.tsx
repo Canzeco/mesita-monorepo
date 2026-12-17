@@ -45,18 +45,18 @@ import {
   type CopyLine,
 } from "./checkout-copy-rules";
 
-const NOT_PRINTED = "The offer read answers it; no screen prints it until Buy Credits reads it.";
+const PRINTED = "Buy Credits, the place screen's vouchers and the Credit screen print it.";
 
 const LINES: Record<CopyLine, { title: string; where: string; state: React.ReactNode }> = {
   no_refund: {
     title: "No-refund statement",
     where: "Says that credits are not refundable. For Buy Credits and the voucher ticket.",
-    state: <KnobState kind="not-wired" reason={NOT_PRINTED} />,
+    state: <KnobState kind="enforced" reason={PRINTED} />,
   },
   invoice: {
     title: "Invoice line",
     where: "Tells a guest who to ask for an invoice. For Buy Credits and the voucher ticket.",
-    state: <KnobState kind="not-wired" reason={NOT_PRINTED} />,
+    state: <KnobState kind="enforced" reason={PRINTED} />,
   },
   staff_refund: {
     title: "Owner's refund line",
@@ -66,12 +66,7 @@ const LINES: Record<CopyLine, { title: string; where: string; state: React.React
   place_no_refund: {
     title: "No-refund line for places",
     where: "Says there are no refunds once a place is added or a Premier plan starts. For the add-a-place checkout and the Upgrade page.",
-    state: (
-      <KnobState
-        kind="not-wired"
-        reason="The add-a-place pricing read and the Premier read answer it; no screen prints it until those checkouts read it."
-      />
-    ),
+    state: <KnobState kind="enforced" reason="The add-a-place checkout and the Upgrade page print it." />,
   },
 };
 
