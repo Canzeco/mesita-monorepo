@@ -1,7 +1,7 @@
 // a3 · INBOUND: a place phones Mesita's one number (MESITA-3974, MESITA-7159).
 //
-// The line serves places only. Mesita calls the place, the place calls
-// Mesita, and Mesita calls the guest in exceptional cases; a guest who wants
+// The line serves places only. Mesita calls the place and the place calls
+// Mesita; Mesita never phones the guest (MESITA-7294), and a guest who wants
 // something has the app, so a guest calling is not a service.
 //
 // The caller id decides, never what the caller says: after the daily cap,

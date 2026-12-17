@@ -41,7 +41,7 @@ export function guestCancelUntil(row: OfferTicket, zone: string): string {
     : row.reserved_at;
 }
 
-/** guestCancelUntil for any guest door, app or voice (a2/a3): only an open
+/** guestCancelUntil for the app's cancel door: only an open
  *  counter-offer needs the place's zone, so only it reads it. */
 export async function guestCancelUntilOf(
   admin: OpenRequest["admin"],
@@ -71,9 +71,8 @@ export async function cancelOwnReservation(
   // paths-end-to-end.md). So does an open counter-offer: the place is holding its options
   // (MESITA-3630). Other pending tickets owe nothing: never ring a place to
   // cancel what it never agreed to.
-  // ONE cancel write-shape for all three doors (the app, a2 and a3's place
-  // lane by voice) —
-  // cancelTicket owns it, including the run_id rotation that orphans any
+  // ONE cancel write-shape for both doors (the app, and a3's place lane by
+  // voice) — cancelTicket owns it, including the run_id rotation that orphans any
   // mid-flight engine run, and the compare-and-swap that lands only on a
   // live ticket. The gate (cancelled → already; final or past → 409; the
   // 4h list grace never refunds a spent ticket, MESITA-4139) is

@@ -1,9 +1,8 @@
 // Supabase Edge Function — consumer-reservation-confirm (product caller)
 //
 // Authenticated guest accepts the place's confirmation, or picks one of the
-// place's structured alternatives, without an a2 phone call (MESITA-787
-// app-only notify). Mirrors the accept / on-the-spot paths of
-// agent-confirmer-reservation-confirm under consumer ownership.
+// place's structured alternatives, in the app: Mesita never phones the guest
+// (MESITA-787, MESITA-7294).
 //
 // Body:
 //   { reservation_id: uuid }

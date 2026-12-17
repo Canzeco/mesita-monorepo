@@ -99,7 +99,7 @@ export function judgeProposal(
   const wantsTime = (typeof ask.new_date === "string" && ask.new_date.trim() !== "") ||
     (typeof ask.new_time === "string" && ask.new_time.trim() !== "");
   if (wantsTime) {
-    const slot = resolveRequestedSlot(ticket.reserved_at, ask.new_date, ask.new_time, { trim: true }, zone);
+    const slot = resolveRequestedSlot(ticket.reserved_at, ask.new_date, ask.new_time, zone);
     if (!slot.next) {
       return refuse(400, "bad_time", "new_date must be YYYY-MM-DD and new_time HH:mm (24 h, the place's clock)");
     }

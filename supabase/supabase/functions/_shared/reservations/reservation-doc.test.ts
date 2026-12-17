@@ -76,7 +76,7 @@ Deno.test("validateReservationPatch: accepts the a1-report-outcome write shape (
 });
 
 Deno.test("validateReservationPatch: accepts state and reported_verdict set together", () => {
-  // The OTHER legitimate truth: agent-confirmer-reservation-confirm DOES set both
+  // The OTHER legitimate truth: the on-the-spot confirm DOES set both
   // in one patch (as business-web-confirm-reservation did until MESITA-2090
   // retired it). No invariant
   // should forbid this combination either.

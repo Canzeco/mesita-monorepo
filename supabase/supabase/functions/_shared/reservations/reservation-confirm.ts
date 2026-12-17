@@ -1,11 +1,10 @@
 // The guest takes one of the place's OWN offers — the on-the-spot confirm
-// that agent-confirmer-reservation-confirm (on the phone) and
-// consumer-reservation-confirm (in the app) share. The place already
+// that consumer-reservation-confirm and the change door share (the app is
+// the only guest door since MESITA-7294). The place already
 // said that slot is free, so the ticket confirms at once; the place then
 // hears which time the guest took in one notice call (offerTakenNoticePatch).
-// What differs per door stays a parameter: the date/time trim, the
-// last_call_state wording, and the write's match guard
-// (the caller passes that to writeReservation).
+// What differs per door stays a parameter: the last_call_state wording and
+// the write's match guard (the caller passes that to writeReservation).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { parsePlaceLocal, placeLocalDate, placeLocalTime } from "./agent-tools.ts";
@@ -16,19 +15,17 @@ import { readPlaces } from "../places/place-read.ts";
 /**
  * The slot the guest asked for, in the place's zone. Partial input defaults
  * from the current reservation (place-local), so "solo cambia la hora" works without
- * restating the date. `trim` returns the trimmed string (the app); without it
- * the raw string rides through (a2 — parsePlaceLocal trims on its own).
+ * restating the date. Both halves come back trimmed.
  * `next` is null when the pair doesn't parse.
  */
 export function resolveRequestedSlot(
   reservedAt: string,
   newDate: unknown,
   newTime: unknown,
-  opts: { trim: boolean },
   zone: string,
 ): { date: string; time: string; next: Date | null } {
   const pick = (v: unknown, dflt: string) =>
-    typeof v === "string" && v.trim() ? (opts.trim ? v.trim() : v) : dflt;
+    typeof v === "string" && v.trim() ? v.trim() : dflt;
   const date = pick(newDate, placeLocalDate(reservedAt, zone));
   const time = pick(newTime, placeLocalTime(reservedAt, zone));
   return { date, time, next: parsePlaceLocal(date, time, zone) };

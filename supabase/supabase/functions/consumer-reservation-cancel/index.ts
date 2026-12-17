@@ -1,8 +1,7 @@
 // Supabase Edge Function — consumer-reservation-cancel (product caller)
 //
-// The guest cancels their OWN reservation from the app — the in-app half of
-// the cancel paths (the other is voice: agent-confirmer-reservation-cancel on
-// a call Mesita made to the guest).
+// The guest cancels their OWN reservation from the app, the only guest door
+// (Mesita never phones the guest, MESITA-7294).
 //
 //   { reservation_id, reason? }
 //
