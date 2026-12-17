@@ -34,9 +34,9 @@ insert into public.place_creation_payments (id, consumer_id, google_place_id, am
 values (pg_temp.id(4), pg_temp.guest(), 'g_5935_d', 100, false, 'paid', now());
 
 insert into public.partner_commissions
-  (id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status)
+  (id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency)
 values
-  (pg_temp.id(11), pg_temp.partner(), 'SETL5935', 'place_create', pg_temp.id(1), 90, 27, 'usd', 'pending');
+  (pg_temp.id(11), pg_temp.partner(), 'SETL5935', 'place_create', pg_temp.id(1), 90, 27, 'usd');
 
 select is(
   (select array_agg(id) from public.partner_commissions_missing(false, now() - interval '30 days', 1)),

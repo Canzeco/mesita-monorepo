@@ -17,8 +17,8 @@ create function pg_temp.expires(p_code text) returns timestamptz language sql as
   select expires_at from public.partner_codes where code = p_code; $$;
 create function pg_temp.paid(p_n integer, p_code text, p_at timestamptz) returns void language sql as $$
   insert into public.partner_commissions
-    (partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, created_at)
-  values (pg_temp.partner(p_n), p_code, 'premier', gen_random_uuid(), 9000, 2700, 'usd', 'pending', p_at); $$;
+    (partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, created_at)
+  values (pg_temp.partner(p_n), p_code, 'premier', gen_random_uuid(), 9000, 2700, 'usd', p_at); $$;
 -- An earned code that expired p_ago ago.
 create function pg_temp.earned(p_n integer, p_code text, p_ago interval) returns void language sql as $$
   insert into public.partner_codes (code, partner_id, created_at, expires_at)

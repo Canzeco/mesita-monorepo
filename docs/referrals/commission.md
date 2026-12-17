@@ -19,6 +19,8 @@ Every purchase paid with a code owes its referrer 50% of what Stripe actually ch
 
 `_shared/partners/commission.ts` is the one writer of the table; `payout_id` alone is written by the SQL function that opens the payout. Beside it, `commission-rules.ts` holds the pure rules (the 50% count, when a purchase is final, what a refund or a dispute takes back), `commission-stripe.ts` reads the charge and its disputes, `commission-sweep.ts` is the cron's pass, `commission-ledger.ts` reads what a person is owed, and `commission-payout.ts` is the press of Pay. No file in `_shared/partners/` writes to Stripe; a test scans for it.
 
+The row has no status column and no transfer columns: those were the Stripe Connect transfers, dropped on 2026-12-17 (MESITA-7156). Where a commission stands is worked out from its facts.
+
 ## Where a commission stands
 
 Where a commission stands is never stored. It is worked out from the facts each time it is asked, by the SQL function `partner_commission_standing`, and `commission-ledger.ts` adds the person's bank account and the payout's state:

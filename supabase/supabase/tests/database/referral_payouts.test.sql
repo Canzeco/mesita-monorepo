@@ -94,10 +94,6 @@ select pg_temp.earn(7, 1, 10000);
 update public.partner_commissions set taken_back_cents = 3000 where id = pg_temp.c(7);
 select pg_temp.earn(8, 1, 6000, 'usd', true, '-1 day', true);
 select pg_temp.earn(9, 1, 9000, 'mxn');
--- One an old transfer paid.
-select pg_temp.earn(10, 1, 1000);
-update public.partner_commissions set stripe_transfer_id = 'tr_7132_old', status = 'transferred', transferred_at = now()
- where id = pg_temp.c(10);
 select pg_temp.earn(20, 2, 8000);
 
 select is(
@@ -106,10 +102,8 @@ select is(
   array['payable 10000', 'clearing 5000', 'clearing 5000', 'clearing 4000', 'on_hold 3000', 'void 0', 'payable 7000', 'payable 9000'],
   'payable, not final, money not available, date not read, disputed, all taken back, part taken back; the live one is not read'
 );
-select is(
-  (select count(*)::int from public.partner_commission_standing(false, pg_temp.partner(1)) where commission_id = pg_temp.c(10)),
-  0, 'a commission an old transfer paid is never counted again'
-);
+select hasnt_column('public', 'partner_commissions', 'stripe_transfer_id',
+  'the old Connect transfers left no column behind (MESITA-7156)');
 select is(pg_temp.ledger(1), array[34000, 17000, 0, 0, 17000]::bigint[],
   'the ledger: 34000 not sent, 17000 of it payable, nothing sent, nothing owed back, the next payout 17000');
 select is(
