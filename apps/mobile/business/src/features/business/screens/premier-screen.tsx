@@ -227,7 +227,7 @@ function SubscriptionCard({ placeId, sub, t, lng }: { placeId: string; sub: Prem
   const date = sub.period_end ? day(sub.period_end, "UTC", lng) : null;
   return (
     <View style={styles.card}>
-      <Text role="boxTitle">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</Text>
+      <Text role="boxTitle">{t("premier.sub.title", { plan: LEVEL_NAME[sub.tier] })}</Text>
       {date ? (
         <Text role="small" style={styles.bold}>
           {t(sub.renews ? "premier.sub.renewsOn" : "premier.sub.endsOn", { date })}
