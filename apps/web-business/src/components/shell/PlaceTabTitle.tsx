@@ -21,8 +21,8 @@ export function PlaceTabTitle({ placeId, onboarded, right }: { placeId: string; 
   const locked = usePaymentsLocked(placeId, onboarded);
   if (!tab) return null;
   // Activity is one page (MESITA-7147): its sub-pages share its name and the
-  // pills, and each keeps its own line. Locked, every sub-page is the same one
-  // panel (PaymentsLock), so there are no pills to pick from.
+  // pills, and each keeps its own line. Before payments
+  // are turned on only the open ones have a pill (MESITA-7223).
   const activity = MONITOR_TABS.includes(tab);
   const { label } = activity ? ACTIVITY_META : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
@@ -42,7 +42,7 @@ export function PlaceTabTitle({ placeId, onboarded, right }: { placeId: string; 
         </div>
       }
     />
-    {activity && !locked ? <ActivityTabs placeId={placeId} tab={tab} /> : null}
+    {activity ? <ActivityTabs placeId={placeId} tab={tab} locked={locked} /> : null}
     </>
   );
 }

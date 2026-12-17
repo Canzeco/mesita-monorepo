@@ -57,7 +57,7 @@
   "youGot": "you got {{amount}}",
   "giftTo": "{{from}} to {{to}}",
   "lockedTitle": "Set up Commerce to open this page",
-  "lockedBody": "Activity opens when you finish the steps in Commerce. After that it stays open. Profile, Premier and General work now.",
+  "lockedBody": "This page opens when you finish the steps in Commerce. After that it stays open.",
   "lockedCta": "Start selling",
   "owedNote": "credit guests hold here",
   "availableNote": "ready to send",

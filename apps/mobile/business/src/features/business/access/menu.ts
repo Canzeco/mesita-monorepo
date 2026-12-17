@@ -113,22 +113,23 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
  *  share the period picker. */
 const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
-/** The pages locked until the place turns payments on for the first time
- *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): all of Activity, and the
- *  live bids. Their menu rows (one for Activity) wear a padlock and each page
- *  shows one "Set up
- *  payments" panel in place of the page. One-way: Stripe or the credits going
- *  off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", ...PERFORMANCE_TABS];
+/** The pages that wait for the place to turn payments on for the first time
+ *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
+ *  Activity's money lists. Until then those lists are not in Activity's
+ *  select, and each page, opened by link, shows one "Set up Commerce" panel.
+ *  Customers and Views are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  One-way: Stripe or the credits going off later hides nothing. */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
 }
 
 /** The sub-pages Activity's select offers (the web's ActivityTabs): past Bids
- *  with its flag; Card payments, reached by links only, while it is open. */
-export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
-  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn)));
+ *  with its flag; the money lists once payments were turned on; Card payments,
+ *  reached by links only, while it is open. */
+export function activityChoices(bidsOn: boolean, locked: boolean, open: PlaceTab): PlaceTab[] {
+  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn) && !(locked && PAYMENTS_LOCKED_TABS.includes(k))));
 }
 
 /** General lights on its own page and on All, which it opens. */
@@ -150,7 +151,7 @@ export function menuOf(input: {
   bidsOn?: boolean;
   liveBids?: number;
   /** Payments were never turned on here: Payments wears a blue "Complete"
-   *  box (MESITA-6729) and Activity a padlock (MESITA-7102). */
+   *  box (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
