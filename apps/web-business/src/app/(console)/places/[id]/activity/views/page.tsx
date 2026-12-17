@@ -11,7 +11,7 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Views" };
 
-// Views (MESITA-3206; one list, MESITA-4538): who viewed and shared,
+// Views (MESITA-3206; one list, MESITA-4538): who viewed,
 // newest first; likes are their own page (MESITA-7262). ?customer=<key> shows one guest's views. Analytics on top
 // (MESITA-4675, Pato: "do add analytics at the top"), computed from the raw
 // events on every load; hidden while one guest is filtered. A summary that
@@ -31,7 +31,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
         <ExportButton placeId={id} kind="views" filter={{ customer, period }} name="views" timezone={timezone} />
       </MonitorToolbar>
       <PeriodPicker value={period} />
-      {customer ? null : views.ok ? <ViewsAnalytics data={views.data} list="views" /> : <ViewsSummaryMissing />}
+      {customer ? null : views.ok ? <ViewsAnalytics data={views.data} /> : <ViewsSummaryMissing />}
       <ViewsLog
         key={`${customer ?? ""}|${period}`}
         placeId={id}

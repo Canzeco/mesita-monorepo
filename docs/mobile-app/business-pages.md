@@ -19,7 +19,7 @@ Each Business page on the phone and the `apps/web-business` parts it mirrors, pl
 - **Customers:** `CustomersList`, `CustomersAnalyticsCard`, `ReportGuest` (`monitor/report-guest.tsx`).
 - **Visits, Card payments:** `VisitRows`, `VisitBreakdown`, the `payments` columns.
 - **Vouchers, Gifts:** their columns and the voucher ticket's sheet.
-- **Views and Likes:** `ViewsAnalytics`, `ViewsLog`, one screen with a `list`; on Views the action in its box, Instagram as a line.
+- **Views and Likes:** `ViewsAnalytics`, `ViewsLog`, one screen with a `list`; Instagram as a line, no action box; Likes has no numbers on top.
 - **Payouts:** `PayoutsPage`, `Payouts`, `OpenStripeButton`.
 - **Profile:** `PlaceSection`, one box at a time behind an ink picker: Basics · Photos (the gallery and the Profile picture) · Location · Hours · Links · Reviews. `profile/` holds the draft (kept across boxes and menu pages), the patch rule and its test; one save bar for every box. Preview, in the header, opens the guest place screen, after an alert when the profile is still filling in or has unsaved edits.
 - **Premier:** the web's `PremierPanel` minus Buy, Upgrade, Renew and the Referral code, with the web's "not available" line in their place. No numbers on top; Free is white, Premier a dark card (Max is no longer shown, MESITA-6696), the footnote under the cards; the plan's end date sits in the header. With `premier_subscriptions` on, the subscription card too, with Turn off renewal only; when renewal is off and the owner cannot turn it back on, the card says why ([Premier](../premier/README.md)).

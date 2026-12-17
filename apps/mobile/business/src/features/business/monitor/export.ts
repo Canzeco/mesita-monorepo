@@ -35,8 +35,9 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
   visits: [
     at("When"),
     { label: "Status", cell: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)) },
-    { label: "Cash", group: "Bill", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"), r.currency)) },
-    { label: "Credit", group: "Bill", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
+    { label: "Outside Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"), r.currency)) },
+    { label: "Card", group: "In Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "card_cents"), r.currency)) },
+    { label: "Credit", group: "In Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
     { label: "Tip", cell: (r) => dash(n(r, "tip_cents"), r.currency) },
     {
       label: "Total",
@@ -132,12 +133,12 @@ async function customerRows(placeId: string, customer: string | null): Promise<s
 
 /** The views log answers no timezone: the page passes the place's. */
 async function viewRows(placeId: string, list: ViewsList, customer: string | null, timezone: string): Promise<string[][]> {
-  const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
+  const out: string[][] = [[...WHO, "Date", "Instagram"]];
   let before: string | null = null;
   do {
     const page = await listViewsLog(placeId, list, customer, before, currentPeriod());
     for (const e of page.events) {
-      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
+      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
     }
     before = page.next ?? null;
   } while (before && out.length <= EXPORT_MAX);

@@ -250,9 +250,9 @@ describe("Monitor amounts read in the row's currency", () => {
   };
 
   it("visits", () => {
-    const paid = { status: "paid", ticket_status: "completed", bill_cents: 10_000, tip_cents: 1_500, outside_cents: 6_000, credit_cents: 4_000, cashback_cents: 500 };
+    const paid = { status: "paid", ticket_status: "completed", bill_cents: 10_000, tip_cents: 1_500, outside_cents: 3_500, card_cents: 2_500, credit_cents: 4_000, cashback_cents: 500 };
     const c = cells("visits", usd(paid));
-    expect([c["Bill Cash"], c["Bill Credit"], c.Tip, c.Total, c.Cashback]).toEqual(["US$60", "US$40", "US$15", "US$115", "US$5"]);
+    expect([c["Outside Mesita"], c["In Mesita Card"], c["In Mesita Credit"], c.Tip, c.Total, c.Cashback]).toEqual(["US$35", "US$25", "US$40", "US$15", "US$115", "US$5"]);
     expect(cells("visits", usd({ ticket_status: "completed", split: true, shares: 2, shares_total_cents: 20_050 })).Total).toBe("US$200.50");
     expect(rowAmount("visits", usd(paid))).toBe("US$115");
     allUsd([...Object.values(c), rowAmount("visits", usd(paid))]);

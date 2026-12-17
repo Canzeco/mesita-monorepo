@@ -62,7 +62,7 @@ export type PlaceViewEvent = {
   };
 };
 
-/** The two pages over the log (MESITA-7262): Views is opens and shares. */
+/** The two pages over the log (MESITA-7262): Views is opens, Likes is likes. */
 export type ViewsList = "views" | "likes";
 
 export type PlaceViewsLog = { events: PlaceViewEvent[]; next: string | null };
