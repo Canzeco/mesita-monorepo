@@ -1,14 +1,30 @@
 # Draft contract: United States
 
-**Version 0.1. DRAFT. NOT APPROVED. NOT LIVE.** Nobody has signed this text and no app shows it. It is the contract for restaurants in the United States, for the lawyer to review (MESITA-3274, MESITA-7251). The lawyer fills in what is in `[____]`; Mesita fills in what is in `{braces}` when the contract is signed. Any change to it adds one to its version ([the rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built)). The other two contracts are [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**Version 0.2. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer to review (MESITA-3274): [questions for the lawyer](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same rules and clause numbers as [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
 
 ## Mesita Commerce Account Agreement: United States
+
+### In plain words
+
+**What Mesita is.** Mesita is a technology platform for restaurants. It provides the infrastructure to sell meals ahead of time: guests find a restaurant, buy credit from it and spend it there. Mesita records every credit sold and every credit spent. Mesita is not a bank, does not lend money and is not the one selling the food.
+
+**The deal.**
+
+1. **The Restaurant sells credit upfront.** The guest pays today. The money goes to the Restaurant's Stripe account, less the fees.
+2. **The guest gets a bonus.** They can spend a little more than they paid.
+3. **The Restaurant repays that credit in food and drinks, at its normal menu prices.** It does not repay it in money while the account is open.
+
+**An example.** A guest pays $100 and gets $120 of credit. The Restaurant receives the $100, less Mesita's fee (5%, $5) and Stripe's. In return, it owes $120 of food and drinks. If the guest comes and has $30 from the menu, the Restaurant still owes them $90.
+
+**What you are signing.** Credit that guests have not spent is a debt, and you personally answer for it, up to the Limit. If the account ends with credit left unspent, that part is paid in money.
+
+This section explains the agreement. If anything here differs from the clauses, the clauses apply.
 
 ### Details of this agreement
 
 | Detail | Value |
 | --- | --- |
-| Agreement | United States, version 0.1 |
+| Agreement | United States, version 0.2 |
 | Responsible person ("you") | {full name, as on their ID} |
 | Verified ID | {type, country and date of the check} |
 | Email and phone for notices | {email} · {phone} |
@@ -65,7 +81,7 @@
 
 ### 6. Honoring the Credit
 
-6.1. The Restaurant accepts Credit at its full value, for visits in person, on the same terms as any other payment.
+6.1. The Restaurant repays Credit in food and drinks. It accepts it at its full value, for visits in person, at its normal menu prices: the same ones any guest pays, with no extra charge for using Credit. Credit does not pay the tip.
 
 6.2. Credit does not expire, cannot be exchanged for cash and is spent only at the Restaurant. A guest may give it to someone else.
 

@@ -1,14 +1,30 @@
 # Draft contract: Mexico
 
-**Versión 0.1. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Nadie ha firmado este texto y ninguna app lo muestra. Es el contrato para restaurantes en México, para revisión del abogado (MESITA-3274, MESITA-7251). Lo que está en `[____]` lo llena el abogado; lo que está en `{llaves}` lo llena Mesita al firmar. Any change to it adds one to its version ([the rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built)). The other two contracts are [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md): the same business rules under the same clause numbers. What the lawyer must decide is [For the lawyer: termination](for-the-lawyer-termination.md#the-contract).
+**Versión 0.2. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para revisión del abogado (MESITA-3274): [questions for the lawyer](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same rules and clause numbers as [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
 
 ## Contrato de Cuenta Commerce de Mesita: México
+
+### En palabras simples
+
+**Qué es Mesita.** Mesita es una plataforma de tecnología para restaurantes. Da la infraestructura para vender consumo por adelantado: los clientes encuentran un restaurante, le compran crédito y lo gastan ahí. Mesita registra cada crédito vendido y cada crédito gastado. Mesita no es un banco, no presta dinero y no es quien vende la comida.
+
+**El trato.**
+
+1. **El Restaurante vende crédito por adelantado.** El cliente paga hoy. El dinero llega a la cuenta de Stripe del Restaurante, menos las comisiones.
+2. **El cliente recibe un bono.** Puede gastar un poco más de lo que pagó.
+3. **El Restaurante paga ese crédito con comida y bebida, a los precios normales de su menú.** No lo paga con dinero mientras la cuenta está abierta.
+
+**Un ejemplo.** Un cliente paga $2,000 y recibe $2,400 de crédito. El Restaurante recibe los $2,000, menos la comisión de Mesita (5%, $100) y la de Stripe. A cambio, debe $2,400 de comida y bebida. Si el cliente viene y consume $600 de su menú, el Restaurante todavía le debe $1,800.
+
+**Qué firma usted.** El crédito que los clientes no han gastado es una deuda, y usted responde por ella en persona, hasta el Límite. Si la cuenta termina y queda crédito sin gastar, esa parte se paga con dinero.
+
+Esta sección explica el contrato. Si algo aquí no coincide con las cláusulas, valen las cláusulas.
 
 ### Datos de este contrato
 
 | Dato | Valor |
 | --- | --- |
-| Contrato | México, versión 0.1 |
+| Contrato | México, versión 0.2 |
 | Responsable ("usted") | {nombre completo, como aparece en su identificación} |
 | Identificación verificada | {tipo, país y fecha de verificación} |
 | Correo y teléfono para avisos | {correo} · {teléfono} |
@@ -65,7 +81,7 @@
 
 ### 6. Respetar el Crédito
 
-6.1. El Restaurante acepta el Crédito a su valor completo, en visitas en persona, en las mismas condiciones que cualquier otro pago.
+6.1. El Restaurante paga el Crédito con comida y bebida. Lo acepta a su valor completo, en visitas en persona, a los precios normales de su menú: los mismos que paga cualquier cliente, sin cargos extra por usar Crédito. El Crédito no paga la propina.
 
 6.2. El Crédito no vence, no se cambia por efectivo y se gasta solo en el Restaurante. Un cliente puede regalarlo.
 
