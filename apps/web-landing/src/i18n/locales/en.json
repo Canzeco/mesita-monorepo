@@ -87,10 +87,10 @@
       "placeholderIn": "Search places in {{city}}",
       "onMap_one": "<b>{{count}} place</b> on the map",
       "onMap_other": "<b>{{count}} places</b> on the map",
-      "label": "Search places on this map",
+      "label": "Search places",
       "clear": "Clear search",
       "open": "Open",
-      "noMatch": "No places by that name on this map",
+      "noMatch": "No places by that name",
       "areaFailed": "Couldn't load places in this area.",
       "tryAgain": "Try again",
       "noMap": "The map isn't available right now",
@@ -102,7 +102,8 @@
         "button": "Add a place",
         "nothingFor": "Nothing here for {{family}} yet. Add one.",
         "nothing": "Nothing here yet. Add one.",
-        "notYet": "Not on Mesita yet? Add it."
+        "notYet": "Not on Mesita yet? Add it.",
+        "short": "Add"
       },
       "cities": {
         "title": "Jump to a city",
@@ -125,6 +126,20 @@
         "ae": "United Arab Emirates",
         "close": "Close",
         "menu": "Menu"
+      },
+      "searching": "Searching…",
+      "failed": "Couldn't search Google right now.",
+      "onMesita": "On Mesita",
+      "notOnMesita": "Not on Mesita",
+      "location": {
+        "city": "City",
+        "state": "State",
+        "region": "Region",
+        "country": "Country",
+        "postal": "Postal code",
+        "neighborhood": "Neighborhood",
+        "address": "Address",
+        "location": "Location"
       },
       "listLabel": "Places on the map"
     },
