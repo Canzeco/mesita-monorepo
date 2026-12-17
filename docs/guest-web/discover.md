@@ -15,7 +15,7 @@ Over the map's top float:
 - **The search field**, white, 48px tall, reading "Search places in {city}", and at its right the black **Memo** button ([Memo on the web](memo.md)).
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a list of every city with its country, by continent (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
+**The places column** (`SearchListPanel.tsx`) opens with Mesita's phone number, a tap dials it (`LineRow.tsx`, MESITA-7212; [Calls in](../voice-agent/guest-calls-in.md)). Then a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
 
 - **one big photo**, 196px tall, edge to edge across the card, with nothing on it (a place with no photo shows its family emoji or initials);
 - three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
@@ -28,7 +28,7 @@ Nothing is selected until a pin or a card is tapped. The selected place's card w
 
 ## Below `md`: the map and the carousel
 
-Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a dark pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) with the **Memo** button at its right. Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
+Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a dark pill naming the city that opens the city modal; a white strip with the phone number; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) with the **Memo** button at its right. Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
 
 - The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
 - An area with no places shows the **Add card** alone; its tap opens [Add](add-a-place.md). One place shows no ‹ 1/1 › counter.
@@ -50,7 +50,7 @@ The list is fixed in `lib/cities.ts`, each city a centre and a radius: the phone
 
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, a white sheet (24px corners) over a darker blurred window, with the title "Jump to a city", the line "A shortcut: the map flies there." and a round close (MESITA-6949). A pill per continent (black when chosen), then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
 
-A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm` in `lib/cities.ts`, 25 km unless the city names a wider one: Los Angeles 40, Houston 35, Ciudad de México 30). The load sends the circle's box (`cityCircleBox`), sized so the server's ring is the circle, so the Map and City lanes rank the whole city whatever the screen's shape. A later pan is the usual view load. The field, the city menu and the city button then name the city until the visitor moves the map. A pick is not saved on the device.
+A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm` in `lib/cities.ts`, 25 km unless the city names a wider one: Los Angeles 40, Houston 35, Ciudad de México 30). The load sends the circle's box (`cityCircleBox`), sized so the server's ring is the circle, so the Map and City lanes rank the whole city whatever the screen's shape. A later pan is the usual view load. The field, the city menu and the city button then name the city until the visitor moves the map.
 
 ## Where the map opens
 
@@ -58,7 +58,7 @@ At the city stored on the device by an earlier visit (`localStorage` `mesita:gue
 
 ## The one read
 
-`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load shows "Couldn't load places in this area." with Try again. How the server ranks the map is [Map](../map/README.md).
+`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
 
 - **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move; both tunables come back from the server with each answer. Only the visitor's own moves reload; a resize or a move the page made does not.
 - **The camera never teleports.** It moves only on an explicit ask: a city pick, a picked search result, or a pin.
@@ -77,7 +77,7 @@ The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers
 - **The pins**, at every width, are disk markers with haloed names (`search-pins.ts`, `SearchMapPinLabels.tsx`; names from zoom 14). No pin carries a Google rating.
 - **The clear window** (`sight-frame.ts`): the field and the city menu at the top, and the carousel at the foot on a phone, cover parts of the map. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
 
-The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key the page shows a plain "The map isn't available" fallback and the cards still load from Distrito Tec or the stored city.
+The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key a plain "The map isn't available" shows and the cards still load.
 
 ## No Nearby and no Popular
 
@@ -89,4 +89,4 @@ Discover has no family chips, family menu or locate button. A family filter left
 
 ## Home and the Social feed
 
-Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. What sits under `components/guest/home/` is shared parts: the Social rows of a place's Social tab, `LocalDialog`, the card pieces.
+What sits under `components/guest/home/` is shared parts: the Social rows of a place's Social tab, `LocalDialog`, the card pieces.

@@ -603,6 +603,9 @@
         "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
       }
     },
+    "line": {
+      "ask": "Llama y reserva"
+    },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
       "notYet": "¿Aún no está agregado a Mesita?",
@@ -1460,6 +1463,8 @@
       "vouchersAction": "Buscar un lugar",
       "visitsAction": "Pay",
       "giftsAction": "Enviar regalo",
+      "refunds": "Aún no hay Refunds",
+      "refundsLine": "Si un lugar deja de cobrar con Mesita y tienes crédito ahí, sigue tu Refund aquí.",
       "bids": "Aún no hay pujas",
       "bidsLine": "Puja por créditos y deja que los lugares compitan por aceptar.",
       "bidsAction": "Enviar una puja",

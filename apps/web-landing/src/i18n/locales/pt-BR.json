@@ -84,6 +84,7 @@
     },
     "search": {
       "placeholder": "Buscar lugares…",
+      "callToBook": "Ligue e reserve",
       "placeholderIn": "Buscar lugares em {{city}}",
       "onMap_one": "<b>{{count}} lugar</b> no mapa",
       "onMap_other": "<b>{{count}} lugares</b> no mapa",

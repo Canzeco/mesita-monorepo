@@ -601,6 +601,9 @@
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
       }
     },
+    "line": {
+      "ask": "Call to book a table"
+    },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
       "notYet": "Not added to Mesita yet?",
@@ -1450,6 +1453,8 @@
       "vouchersAction": "Find a place",
       "visitsAction": "Pay",
       "giftsAction": "Send Gift",
+      "refunds": "No refunds yet",
+      "refundsLine": "If a place stops taking payments with Mesita while you have credit there, follow your refund here.",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
       "bidsAction": "Send a bid",
