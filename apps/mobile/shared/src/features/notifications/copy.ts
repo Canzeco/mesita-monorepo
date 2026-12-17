@@ -184,11 +184,12 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     return `${place} · ${i18n.t("notifications.premierTakeOver")}`;
   }
   if (kind === "premier_renewal") {
-    // MESITA-6471, the push's premier.renews: "{place} · Your Premier Pro
-    // renews on Jun 1, 2027 for US$29." in the app's language.
+    // MESITA-6471, the push's premier.renews: "{place} · Your Premier
+    // renews on Jun 1, 2027 for US$200." in the app's language; "Max" only
+    // for a year of the retired Max (MESITA-7018).
     const amount = cents(payload);
     const currency = text(payload, "currency");
-    const tier = num(payload, "tier") === 2 ? "Max" : "Pro";
+    const tier = num(payload, "tier") === 2 ? "Max" : "Premier";
     const at = text(payload, "renews_at");
     const day = at && !Number.isNaN(Date.parse(at))
       ? new Date(at).toLocaleDateString(dateLocale(i18n.language), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
