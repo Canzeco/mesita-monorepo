@@ -4,7 +4,7 @@ A guest's account is one `consumers` row, plus an optional `consumer_instagram` 
 
 ## The two tables
 
-**`consumers`**, one row per guest, `id` = the Auth user id: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, line_phone, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`.
+**`consumers`**, one row per guest, `id` = the Auth user id: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`.
 
 **`consumer_instagram`**, one row per guest who saved a handle (no row = no Instagram): `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
 
@@ -50,7 +50,6 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 ## Other guest columns
 
 - `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)). It is not unique: two accounts may hold the same typed number, so a number nobody proved never blocks its owner from signing up; only Auth's verified phone is unique (MESITA-7211).
-- `line_phone`: null on every row. Mesita Line made accounts for callers with no account here; the line was removed (MESITA-7292), no code reads or writes the column, and MESITA-7293 drops it.
 - `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
 - `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
 - `reservation_cap_override`: integer 0–1000, null = the number on Admin › System › Limits, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
