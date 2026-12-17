@@ -48,8 +48,6 @@ const RETURN_POLL_FOR_MS = 30_000;
 // every 3 s and, after 5 minutes, says it will appear shortly.
 const BUILD_POLL_MS = 3_000;
 const BUILD_WAIT_MS = 5 * 60_000;
-const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;
-
 /** SWITCH PLACE (MESITA-6720; web-business places/page.tsx + ClaimSearch):
  *  find any place on Mesita or Google Maps (Claim, or Add and claim, opens
  *  the claim) over Your places. /business/places and /business/add both
@@ -77,9 +75,8 @@ export function AddScreen() {
   // MESITA-6478: the tier step (undefined: not read for this sheet; null: the
   // free add), the picked plan, and what the paid add's status says.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
-  const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
   // The referral code (MESITA-6759), off either option; the server's totals.
-  const partner = usePartnerCode({ enabled: !!tiers, listCents: (tiers?.options ?? []).map((o) => o.total_cents) });
+  const partner = usePartnerCode({ enabled: !!tiers, listCents: tiers ? [tiers.totalCents] : [] });
   const [payNote, setPayNote] = useState<string | null>(null);
   const session = useRef<string | null>(null);
   const seq = useRef(0);
@@ -129,7 +126,6 @@ export function AddScreen() {
     setPayNote(null);
     setPicked(p);
     setTiers(undefined);
-    setPlan(null);
     getAddTiers().then(
       (r) => setTiers(r),
       () => setTiers(null),
@@ -165,7 +161,7 @@ export function AddScreen() {
 
   /** The paid add: Checkout in the system sheet, then its status until the place exists. */
   async function payAndAdd(p: FoundPlace & { google_place_id: string }, t2: AddTiers): Promise<"done" | "free"> {
-    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, plan: plan ?? firstPlan(t2), returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId, partnerCode: partner.applied?.code ?? null });
+    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId, partnerCode: partner.applied?.code ?? null });
     if (started.kind === "free") return "free";
     if (started.kind === "exists") {
       if (started.building && !(await waitBuilt(p.google_place_id))) return "done";
@@ -357,7 +353,7 @@ export function AddScreen() {
             adding={adding === picked.google_place_id}
             building={building}
             error={addError}
-            tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers), onPlan: setPlan, partner } : null}
+            tierStep={tiers ? { tiers, partner } : null}
             payNote={payNote}
             onConfirm={() => void add(picked)}
             onClose={() => setPicked(null)}

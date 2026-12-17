@@ -54,10 +54,7 @@ export function useReferralCode(
     if (!code || !pricing || checking) return;
     setChecking(true);
     setError(null);
-    const lists =
-      pricing.options.length > 0
-        ? pricing.options.map((o) => o.totalCents)
-        : [pricing.priceCents];
+    const lists = [pricing.priceCents];
     const answer = await check(code, lists);
     setChecking(false);
     if (answer.kind === "ok") setApplied(answer.code);

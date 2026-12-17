@@ -11,8 +11,8 @@
 // MESITA-5769: the dialog says that adding is not claiming (you prove it's
 // yours next), and while Add runs it says what is happening and what comes
 // after. Sentences come from the catalogs (add.*); buttons stay English.
-// MESITA-6478: with `tiers` (premier_subscriptions on and adding paid), the
-// dialog shows Standard / Pro / Max (AddTierStep) and the button pays.
+// MESITA-6478: with `tiers` (adding is paid), the
+// dialog shows the price (AddTierStep) and the button pays.
 // MESITA-6926: once added, the place builds for about two minutes; the
 // dialog says "Building the profile…" under a spinner until it is built.
 
@@ -25,7 +25,7 @@ import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 
-type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; code: AddCode };
+type TierStepProps = { tiers: AddTiers; code: AddCode };
 
 export function AddPlaceDialog({
   place,
@@ -162,7 +162,7 @@ function Body({
           {address ? <p className="text-muted-foreground text-sm">{address}</p> : null}
           <p className="text-muted-foreground mt-1 text-sm">{t("add.notOnMesita")}</p>
         </div>
-        {tierStep ? <AddTierStep tiers={tierStep.tiers} plan={tierStep.plan} disabled={adding} onPlan={tierStep.onPlan} code={tierStep.code} /> : null}
+        {tierStep ? <AddTierStep tiers={tierStep.tiers} disabled={adding} code={tierStep.code} /> : null}
         {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
         {adding && building ? (
           <p role="status" className="text-muted-foreground flex items-center justify-center gap-2 py-1 text-center text-sm">

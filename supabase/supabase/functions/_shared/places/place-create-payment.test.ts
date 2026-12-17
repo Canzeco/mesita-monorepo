@@ -22,6 +22,7 @@ import {
   type PlaceCreateRow,
   type PlaceCreateStatus,
   type PlaceDeps,
+  parsePlan,
   placeCreateOptions,
   placeCreateParts,
   type PlanGrantResult,
@@ -819,18 +820,17 @@ const runAll = async (bg: Promise<unknown>[]) => {
   while (bg.length) await Promise.all(bg.splice(0));
 };
 
-Deno.test("plans: the two options at the seed's prices are the place alone and the place with Premier, Premier recommended (MESITA-6696)", () => {
-  const options = placeCreateOptions(2000);
-  assertEquals(options.map((o) => o.total_cents), [2000, 20000]);
-  assertEquals(options.map((o) => [o.plan, o.place_cents, o.plan_cents]), [[0, 2000, 0], [1, 2000, 18000]]);
-  // MESITA-6951: the add is included in Premier's yearly price, so the total
-  // is the yearly price; a yearly price that cannot hold the add, and the
-  // dark subscription add, charge the place plus the plan.
+Deno.test("the add sells the place and nothing else, and a start that asks for Premier is refused (MESITA-7219)", () => {
+  assertEquals(placeCreateOptions(2000), [
+    { plan: 0, place_cents: 2000, plan_cents: 0, total_cents: 2000, currency: "usd", recommended: true },
+  ]);
+  assertEquals([undefined, null, 0].map(parsePlan), [0, 0, 0]);
+  assertEquals([1, 2, "0", "1"].map(parsePlan), [null, null, null, null]);
+  // The parts of rows bought with Premier before: the add was included in
+  // the yearly price (MESITA-6951).
   assertEquals(placeCreateParts(2000, 1, { 1: 20000, 2: 100000 }), { placeCents: 2000, planCents: 18000, totalCents: 20000 });
   assertEquals(placeCreateParts(2000, 1, { 1: 2000, 2: 100000 }), { placeCents: 2000, planCents: 2000, totalCents: 4000 });
   assertEquals(placeCreateParts(2000, 1, { 1: 20000, 2: 100000 }, true), { placeCents: 2000, planCents: 20000, totalCents: 22000 });
-  assertEquals(options.filter((o) => o.recommended).map((o) => o.plan), [1]);
-  assert(options.every((o) => o.currency === "usd"));
 });
 
 Deno.test("MESITA-6697: with genesis_premier_plans off the add still sells Premier; plan 0 answers exactly as before", async () => {

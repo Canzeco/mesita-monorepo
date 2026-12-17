@@ -7,12 +7,11 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 /** The last step before Stripe: the referral code and the total. */
 export default function Route() {
   const router = useRouter();
-  const { gid = "", name = "", address, plan, cents } = useLocalSearchParams<{ gid?: string; name?: string; address?: string; plan?: string; cents?: string }>();
+  const { gid = "", name = "", address, cents } = useLocalSearchParams<{ gid?: string; name?: string; address?: string; cents?: string }>();
   const priceCents = Number(cents);
   return (
     <AddPayScreen
       target={{ gid, name, address: address ?? null }}
-      plan={plan === "0" ? 0 : plan === "1" ? 1 : null}
       priceCents={Number.isSafeInteger(priceCents) && priceCents > 0 ? priceCents : null}
       onOpen={(id) => router.replace({ pathname: "/place/[id]", params: { id } })}
       onReturned={(rowId, cancelled) => {

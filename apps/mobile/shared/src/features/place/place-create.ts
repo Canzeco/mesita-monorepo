@@ -7,9 +7,8 @@ import { partnerStartRefusal, type PartnerCodeRefusal, type PartnerSentence } fr
 
 // A NEW PLACE COSTS A PRICE (MESITA-6289, the deleted web guest app's lib/api/place-create.ts
 // and lib/place-create.ts; MESITA-5180). Two Edge Functions carry the paid add:
-//   consumer-place-create-get    {} → whether adding is paid, the price, the
-//                                no-refunds line, and with plans on the three
-//                                products; { row_id[, cancel] } → one
+//   consumer-place-create-get    {} → whether adding is paid, the price and
+//                                the no-refunds line; { row_id[, cancel] } → one
 //                                payment's status (it also moves it along).
 //   consumer-place-create-start  opens Stripe Checkout for one Google place.
 // Every amount is the server's; nothing here computes money.
@@ -18,58 +17,14 @@ import { partnerStartRefusal, type PartnerCodeRefusal, type PartnerSentence } fr
 // calls only the member doors. Paying with no account is the guest web's
 // (consumer-place-create-anonymous-get and -start, MESITA-6761).
 
-export type PlaceCreatePlan = 0 | 1 | 2;
-
-export type PlaceCreateOption = {
-  plan: PlaceCreatePlan;
-  place_cents: number;
-  plan_cents: number;
-  total_cents: number;
-  recommended: boolean;
-  /** MESITA-6466: Pro and Max sold as a yearly subscription renew on this
-   *  day (YYYY-MM-DD) at `renewal_cents`; absent, a one-time year. */
-  renewal: { cents: number; on: string } | null;
-};
-
-/** `options`: exactly the three products, or null (the one-price card). */
+/** What adding a place costs. One thing is sold, the place (MESITA-7219). */
 export type PlaceCreatePricing = {
   paid: boolean;
   price_cents: number;
-  options: PlaceCreateOption[] | null;
   no_refund: unknown;
   /** MESITA-6466: false when referral codes do not apply to the add. */
   partnerCodes: boolean;
 };
-
-const cents = z.number().int().nonnegative();
-const optionSchema = z.object({
-  plan: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  place_cents: cents,
-  plan_cents: cents,
-  total_cents: z.number().int().positive(),
-  recommended: z.boolean().catch(false),
-  renews: z.literal(true).optional().catch(undefined),
-  renewal_cents: cents.optional().catch(undefined),
-  renews_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
-});
-
-/** The read's options, or null: "Add place" and "Add place with Premier"
- *  once each (MESITA-6697), every total its parts. Anything else is not
- *  trusted. Pure. */
-function readOptions(raw: unknown): PlaceCreateOption[] | null {
-  const parsed = z.array(optionSchema).safeParse(raw);
-  if (!parsed.success || parsed.data.length !== 2) return null;
-  const sorted = [...parsed.data].sort((a, b) => a.plan - b.plan);
-  if (sorted.some((o, i) => o.plan !== i || o.total_cents !== o.place_cents + o.plan_cents)) return null;
-  return sorted.map((o) => ({
-    plan: o.plan,
-    place_cents: o.place_cents,
-    plan_cents: o.plan_cents,
-    total_cents: o.total_cents,
-    recommended: o.recommended,
-    renewal: o.renews && o.plan > 0 && o.renewal_cents && o.renews_on ? { cents: o.renewal_cents, on: o.renews_on } : null,
-  }));
-}
 
 /** Admin › Pricing's prices (MESITA-6354): one per product, the same in
  *  every country (MESITA-6388, MESITA-6405), so no place is named. */
@@ -80,7 +35,6 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
     z.object({
       paid: z.boolean(),
       price_cents: z.number().catch(0),
-      options: z.unknown().optional(),
       no_refund: z.unknown().optional(),
       partner_codes: z.boolean().optional().catch(undefined),
     }),
@@ -89,15 +43,9 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
   return {
     paid: answer.paid,
     price_cents: answer.price_cents,
-    options: answer.paid ? readOptions(answer.options) : null,
     no_refund: answer.no_refund ?? null,
     partnerCodes: answer.partner_codes !== false,
   };
-}
-
-/** The option picked first: the server's recommended, else Pro, else the first. */
-export function defaultPlan(options: readonly PlaceCreateOption[]): PlaceCreatePlan {
-  return options.find((o) => o.recommended)?.plan ?? (options.some((o) => o.plan === 1) ? 1 : (options[0]?.plan ?? 0));
 }
 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
@@ -118,7 +66,6 @@ export async function startPlaceCreate(input: {
   googlePlaceId: string;
   name: string | null;
   returnUrl: string;
-  plan: PlaceCreatePlan | null;
   partnerCode: string | null;
 }): Promise<StartAnswer> {
   try {
@@ -128,7 +75,6 @@ export async function startPlaceCreate(input: {
         google_place_id: input.googlePlaceId,
         ...(input.name?.trim() ? { name: input.name.trim() } : {}),
         return_url: input.returnUrl,
-        ...(input.plan !== null ? { plan: input.plan } : {}),
         ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
       },
       z.object({

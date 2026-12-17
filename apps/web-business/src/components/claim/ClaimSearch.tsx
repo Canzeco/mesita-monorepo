@@ -26,7 +26,7 @@
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
 // MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
-// first shows Standard / Pro / Max (AddTierStep) and pays through Stripe
+// first shows the price (AddTierStep) and pays through Stripe
 // Checkout (business-place-create's start); Checkout comes back here with
 // ?place_create=<row>, the page asks until the place is created and opens
 // its claim. Off, Add and claim adds for free as before.
@@ -42,7 +42,7 @@ import { Loader2, Plus, Search } from "lucide-react";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
 import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
-import { addPrice, firstPlan } from "./AddTierStep";
+import { addPrice } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
@@ -114,11 +114,10 @@ export function ClaimSearch() {
   // A submitted query too short to search says so instead of doing nothing.
   const [tooShort, setTooShort] = useState(false);
   // MESITA-6478: the tier step's read (undefined: not read for this dialog;
-  // null: no tiers, the free add), the picked plan, and Checkout's return.
+  // null: no tiers, the free add), and Checkout's return.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
-  const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
   // The referral code (MESITA-6759), off either option; kept between places.
-  const code = useAddCode(tiers ? tiers.options.map((o) => o.total_cents) : null);
+  const code = useAddCode(tiers ? [tiers.totalCents] : null);
   const [returnNote, setReturnNote] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const params = useSearchParams();
   const returnRow = params.get("place_create");
@@ -204,7 +203,6 @@ export function ClaimSearch() {
     setAddError(null);
     setPicked(p);
     setTiers(undefined);
-    setPlan(null);
     void attempt(getAddTiers()).then((r) => setTiers(r.ok ? r.data : null));
   }
 
@@ -224,7 +222,6 @@ export function ClaimSearch() {
         startPaidAdd({
           googlePlaceId: p.google_place_id,
           name: p.name ?? null,
-          plan: plan ?? firstPlan(tiers.options),
           returnUrl: returnUrl(PLACES),
           flowId: tiers.flowId,
           partnerCode: code.applied?.code ?? null,
@@ -286,7 +283,6 @@ export function ClaimSearch() {
     return false;
   }
 
-  const pickedTotal = tiers ? (tiers.options.find((o) => o.plan === (plan ?? firstPlan(tiers.options)))?.total_cents ?? null) : null;
   const typed = q.trim().length >= MIN_QUERY;
   const empty = typed && rows !== null && rows.length === 0 && !busy;
   // Until anything is typed, the list is the preliminary results. Typed text
@@ -425,8 +421,8 @@ export function ClaimSearch() {
       ) : null}
       <AddPlaceDialog
         place={picked}
-        label={tiers && pickedTotal !== null ? `Pay ${addPrice(code.charge(pickedTotal))} · Add and claim` : "Add and claim"}
-        tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers.options), onPlan: setPlan, code } : null}
+        label={tiers ? `Pay ${addPrice(code.charge(tiers.totalCents))} · Add and claim` : "Add and claim"}
+        tierStep={tiers ? { tiers, code } : null}
         adding={!!picked && adding === picked.google_place_id}
         building={building}
         error={addError}

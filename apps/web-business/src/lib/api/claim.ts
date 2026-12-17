@@ -68,48 +68,22 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
   return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, building } };
 }
 
-// ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
-// "Add place" (US$20) / "Add place with Premier" (US$200) before payment (MESITA-6697, MESITA-6759), the same
-// paid add as the phone's consumer door (business-place-create's `action`s).
-// Every amount is the server's; nothing here computes money.
+// ── Add and claim's price (MESITA-6478) ─────────────────────────────────────
+// The place, US$20, before payment: the same paid add as the phone's consumer
+// door (business-place-create's `action`s). Premier is sold on its own
+// (MESITA-7219). Every amount is the server's; nothing here computes money.
 
-export type AddTierOption = {
-  plan: 0 | 1 | 2;
-  total_cents: number;
-  recommended: boolean;
-  /** Premier with `premier_subscriptions` on (MESITA-6466): the yearly
-   *  price and the day it renews (YYYY-MM-DD, UTC). */
-  renewal: { cents: number; on: string } | null;
-};
+export type AddTiers = { totalCents: number; noRefund: { en: string; es: string } | null; flowId: string | null };
 
-export type AddTiers = { options: AddTierOption[]; noRefund: { en: string; es: string } | null; flowId: string | null };
-
-/** The tier step's read: null while the flag is off or adding is free (Add
- *  and claim adds for free, as before). */
+/** What adding costs: null while adding is free. Read off the price, never
+ *  off how many options came: a paid add must not read as a free one. */
 export async function getAddTiers(): Promise<Result<AddTiers | null>> {
-  const r = await efInvoke<{ tiers?: unknown; options?: unknown; no_refund?: unknown; flow_id?: unknown }>("business-place-create", { action: "pricing" });
+  const r = await efInvoke<{ tiers?: unknown; price_cents?: unknown; no_refund?: unknown; flow_id?: unknown }>("business-place-create", { action: "pricing" });
   if (!r.ok) return fail(r);
-  if (r.data.tiers !== true || !Array.isArray(r.data.options)) return { ok: true, data: null };
-  const options: AddTierOption[] = [];
-  for (const raw of r.data.options as Array<Record<string, unknown>>) {
-    const plan = raw.plan;
-    if ((plan !== 0 && plan !== 1 && plan !== 2) || typeof raw.total_cents !== "number") return { ok: true, data: null };
-    options.push({
-      plan,
-      total_cents: raw.total_cents,
-      recommended: raw.recommended === true,
-      renewal:
-        raw.renews === true && typeof raw.renewal_cents === "number" && typeof raw.renews_on === "string"
-          ? { cents: raw.renewal_cents, on: raw.renews_on }
-          : null,
-    });
-  }
-  // MESITA-6697: two options, "Add place" and "Add place with Premier".
-  if (options.length !== 2) return { ok: true, data: null };
-  options.sort((a, b) => a.plan - b.plan);
+  if (r.data.tiers !== true || typeof r.data.price_cents !== "number" || !(r.data.price_cents > 0)) return { ok: true, data: null };
   const nr = r.data.no_refund as { en?: unknown; es?: unknown } | null | undefined;
   const noRefund = nr && typeof nr.en === "string" && typeof nr.es === "string" ? { en: nr.en, es: nr.es } : null;
-  return { ok: true, data: { options, noRefund, flowId: typeof r.data.flow_id === "string" ? r.data.flow_id : null } };
+  return { ok: true, data: { totalCents: r.data.price_cents, noRefund, flowId: typeof r.data.flow_id === "string" ? r.data.flow_id : null } };
 }
 
 export type AddCodeAnswer =
@@ -159,7 +133,6 @@ type PaidAddStart =
 export async function startPaidAdd(input: {
   googlePlaceId: string;
   name: string | null;
-  plan: 0 | 1 | 2;
   returnUrl: string;
   flowId: string | null;
   /** The checked referral code; the start checks it again. */
@@ -168,7 +141,6 @@ export async function startPaidAdd(input: {
   const r = await efInvoke<{ exists?: boolean; place?: { id?: string; building?: boolean } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
     action: "start",
     google_place_id: input.googlePlaceId,
-    plan: input.plan,
     return_url: input.returnUrl,
     ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
     ...(input.name ? { name: input.name } : {}),

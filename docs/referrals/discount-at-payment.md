@@ -4,7 +4,7 @@ Five Edge Functions start a payment a place makes to Mesita, and each takes an o
 
 ## The starts
 
-- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-payment.ts`). It takes a code on the place alone and with Premier, and the 20% comes off the whole payment. The place does not exist yet, so only the payer can be the code's referrer.
+- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-payment.ts`). The 20% comes off the whole payment. The place does not exist yet, so only the payer can be the code's referrer.
 - `business-place-create` with `action: "start"`: the Business Console's Add and claim, on the web and on the phone; the same shared start.
 - `consumer-place-create-anonymous-start`: mesita.ai's Add page (`/add`), with no sign-in. There is no payer to compare with the code's referrer, and the sender's address takes its hourly slot before the code is looked up.
 - `consumer-premier-refill-start`: a Premier pack from the phone's Upgrade page (`_shared/premier/refill-checkout.ts`).
@@ -23,7 +23,7 @@ With `premier_subscriptions` on, the two Premier starts sell a yearly subscripti
 
 The discount is 20% of what the server priced, rounded half up to the cent: the whole add, the Premier year, the upgrade difference or the renewal. A list of 20000 takes 4000 off and charges 16000.
 
-- **One-time Checkout.** The discount is spread over the line items (`discountedLines`) so they add up to the charge exactly: an add with Premier charges 1600 for the place and 14400 for Premier, and the row stores those two parts. No Stripe coupon is used. An add-a-place line whose amount differs from the stored Price charges its own amount on the "Mesita Standard" Product instead ([The Stripe catalog](../pricing/stripe-catalog.md)).
+- **One-time Checkout.** The discount is spread over the line items (`discountedLines`) so they add up to the charge exactly: an add charges 1600. No Stripe coupon is used. An add-a-place line whose amount differs from the stored Price charges its own amount on the "Mesita Standard" Product instead ([The Stripe catalog](../pricing/stripe-catalog.md)).
 - **Subscription add** (Pro or Max with `premier_subscriptions` on). The lines stay at list. One Stripe coupon made for that row alone (`duration: once`, key `place-create-coupon-<row id>`) takes the discount off the first invoice, so the yearly price renews in full.
 - Either way the Checkout Session carries the code in its metadata.
 

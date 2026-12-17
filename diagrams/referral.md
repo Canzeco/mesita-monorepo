@@ -39,7 +39,7 @@ A person with a Mesita consumer account shares a code. A place that pays with it
 | The place pays for | Price | With a code | The referrer earns |
 | --- | --- | --- | --- |
 | The add | US$20 | US$16 | US$8 |
-| Premier, the add included | US$200 | US$160 | US$80 |
+| Premier | US$200 | US$160 | US$80 |
 
 - **Mesita pays Stripe's fee**, out of its own half.
 - A referrer can make a code and earn with no bank account. The money is kept until bank payouts are open and they add one.

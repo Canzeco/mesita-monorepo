@@ -68,53 +68,35 @@ export async function createPlace(googlePlaceId: string): Promise<{ placeId: str
 // startPaidAdd / getPaidAdd). Behind premier_subscriptions; every amount is
 // the server's.
 
-export type AddTierOption = { plan: 0 | 1 | 2; total_cents: number; recommended: boolean; renewal: { cents: number; on: string } | null };
-export type AddTiers = { options: AddTierOption[]; noRefund: { en: string; es: string } | null; flowId: string | null };
+export type AddTiers = { totalCents: number; noRefund: { en: string; es: string } | null; flowId: string | null };
 
-const tierOption = z.object({
-  plan: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  total_cents: z.number().int().positive(),
-  recommended: z.boolean().catch(false),
-  renews: z.boolean().optional().catch(undefined),
-  renewal_cents: z.number().int().optional().catch(undefined),
-  renews_on: z.string().optional().catch(undefined),
-});
-
-/** The tier step's read: null while the flag is off or adding is free. */
+/** What adding costs: null while adding is free. Read off the price, never
+ *  off how many options came: a paid add must not read as a free one. */
 export async function getAddTiers(): Promise<AddTiers | null> {
   const r = await callBusiness(
     "business-place-create",
     { action: "pricing" },
     z.object({
       tiers: z.boolean().catch(false),
-      options: z.array(tierOption).nullish().catch(null),
+      price_cents: z.number().int().positive().nullish().catch(null),
       no_refund: z.object({ en: z.string(), es: z.string() }).nullish().catch(null),
       flow_id: z.string().nullish().catch(null),
     }),
   );
-  if (!r.tiers || !r.options || r.options.length !== 2) return null;
-  const options = [...r.options]
-    .sort((a, b) => a.plan - b.plan)
-    .map((o) => ({
-      plan: o.plan,
-      total_cents: o.total_cents,
-      recommended: o.recommended,
-      renewal: o.renews && o.renewal_cents !== undefined && o.renews_on ? { cents: o.renewal_cents, on: o.renews_on } : null,
-    }));
-  return { options, noRefund: r.no_refund ?? null, flowId: r.flow_id ?? null };
+  if (!r.tiers || !r.price_cents) return null;
+  return { totalCents: r.price_cents, noRefund: r.no_refund ?? null, flowId: r.flow_id ?? null };
 }
 
 export type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string; building: boolean } | { kind: "free" };
 
 /** Opens the add's Stripe Checkout; `free_mode` answers `free` (the free create serves). */
-export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; plan: 0 | 1 | 2; returnUrl: string; flowId: string | null; partnerCode: string | null }): Promise<PaidAddStart> {
+export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; returnUrl: string; flowId: string | null; partnerCode: string | null }): Promise<PaidAddStart> {
   try {
     const r = await callBusiness(
       "business-place-create",
       {
         action: "start",
         google_place_id: input.googlePlaceId,
-        plan: input.plan,
         return_url: input.returnUrl,
         ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
         ...(input.name ? { name: input.name } : {}),

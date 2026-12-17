@@ -18,7 +18,7 @@ import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
 import { findPlaceByGooglePlaceId, placeHeldUnderOldId } from "./google-ids.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
-import { premierPackCentsFor, PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
+import { PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
@@ -247,23 +247,18 @@ async function checkoutStarted(
   }
 }
 
-/** The pricing read: the price and the two products, "Add place" and "Add
- *  place with Premier" (MESITA-6697), Premier recommended. With
- *  `premier_subscriptions` on (MESITA-6466) both are always shown,
- *  Standard picked first, Premier with its renewal date and yearly
- *  price and `mode: "subscription"`. `partner_codes` says whether referral
- *  codes are on (MESITA-6759: they work on both products). Admin ›
- *  Pricing's prices (MESITA-6354), one per product, the same in every country
- *  (MESITA-6388, MESITA-6405): no place is asked about, so a sent
- *  `google_place_id` changes nothing. */
+/** The pricing read: the price and the one product, the place (MESITA-7219).
+ *  `partner_codes` says whether referral codes are on (MESITA-6759). Admin ›
+ *  Pricing's price (MESITA-6354), the same in every country (MESITA-6388,
+ *  MESITA-6405): no place is asked about, so a sent `google_place_id`
+ *  changes nothing. */
 export async function placeCreatePricing(
   admin: SupabaseClient,
   funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean; door?: AddDoor },
 ): Promise<Record<string, unknown>> {
-  const [config, noRefund, subscriptionsOn, { prices }, codesOn] = await Promise.all([
+  const [config, noRefund, { prices }, codesOn] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
-    flagOn(admin, "premier_subscriptions"),
     readPlatformPrices(admin),
     flagOn(admin, "genesis_partners"),
   ]);
@@ -276,13 +271,8 @@ export async function placeCreatePricing(
     no_refund: noRefund,
     // MESITA-6759: whether the checkout shows the referral code field.
     partner_codes: codesOn,
+    options: placeCreateOptions(placeCents),
   };
-  if (subscriptionsOn) {
-    body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), { nowMs: Date.now() });
-    body.mode = "subscription";
-  } else body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
-  // MESITA-6697: "Add place" and "Add place with Premier" are always offered;
-  // `genesis_premier_plans` does not gate the add.
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
   // asks for one (`start_flow: true`); a paid add's answer showed the tiers.
   // A read that does neither writes nothing.

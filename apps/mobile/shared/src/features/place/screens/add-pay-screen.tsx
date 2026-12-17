@@ -13,7 +13,7 @@ import { createPlace, waitPlaceBuilt } from "../api";
 import { GooglePhoto } from "../components/google-photo";
 import { PartnerCodeField } from "../components/partner-code-field";
 import { usePartnerCode } from "../partner-code";
-import { placeCreatePrice, refusalWords, startPlaceCreate, type PlaceCreatePlan } from "../place-create";
+import { placeCreatePrice, refusalWords, startPlaceCreate } from "../place-create";
 import { placeNoRefund } from "../premier";
 import { useAddPreview, useAddPricing } from "../queries";
 
@@ -25,9 +25,8 @@ const ADD_DONE_PATH = "/place/add-done";
  *  total, then Stripe Checkout (MESITA-6289). Every amount is the server's.
  *  A place already on Mesita opens, free mode falls back to the free create,
  *  a refusal says why. */
-export function AddPayScreen({ target, plan, priceCents, onOpen, onReturned }: {
+export function AddPayScreen({ target, priceCents, onOpen, onReturned }: {
   target: AddTarget;
-  plan: PlaceCreatePlan | null;
   /** The place's own price when the pricing read has none (a 402's). */
   priceCents: number | null;
   onOpen: (placeId: string) => void;
@@ -37,13 +36,12 @@ export function AddPayScreen({ target, plan, priceCents, onOpen, onReturned }: {
   const locale = useLocale();
   const pricing = useAddPricing();
   const facts = useAddPreview(target.gid).data;
-  const options = pricing?.paid ? pricing.options : null;
-  const picked = options?.find((o) => o.plan === plan) ?? null;
-  const listCents = picked ? picked.total_cents : pricing?.paid ? pricing.price_cents : priceCents;
+  const read = pricing?.paid ? pricing.price_cents : null;
+  const listCents = read ?? priceCents;
   // MESITA-6759: a referral code takes its percent off the whole payment.
-  const codeOn = pricing?.partnerCodes !== false && !!picked;
-  const partner = usePartnerCode({ enabled: codeOn, listCents: picked ? [picked.total_cents] : [] });
-  const cents = picked && codeOn ? partner.charge(picked.total_cents) : listCents;
+  const codeOn = pricing?.partnerCodes !== false && !!read;
+  const partner = usePartnerCode({ enabled: codeOn, listCents: read ? [read] : [] });
+  const cents = read && codeOn ? partner.charge(read) : listCents;
   const price = cents ? placeCreatePrice(cents) : null;
   const list = listCents ? placeCreatePrice(listCents) : null;
   const [busy, setBusy] = useState(false);
@@ -59,7 +57,6 @@ export function AddPayScreen({ target, plan, priceCents, onOpen, onReturned }: {
       googlePlaceId: target.gid,
       name,
       returnUrl: webReturnUrl(ADD_DONE_PATH),
-      plan: picked ? picked.plan : null,
       partnerCode: codeOn ? (partner.applied?.code ?? null) : null,
     });
     if (answer.kind === "checkout") {
@@ -122,7 +119,7 @@ export function AddPayScreen({ target, plan, priceCents, onOpen, onReturned }: {
       {codeOn ? <PartnerCodeField state={partner} disabled={busy} /> : null}
       <View style={styles.bill}>
         <View style={styles.line}>
-          <Text role="body" style={styles.words}>{picked ? t(`create.plan.${picked.plan}.title`) : t("create.plan.0.title")}</Text>
+          <Text role="body" style={styles.words}>{t("create.sold.title")}</Text>
           <Text role="body">{list ?? "—"}</Text>
         </View>
         {price !== list && partner.applied ? (
@@ -136,18 +133,9 @@ export function AddPayScreen({ target, plan, priceCents, onOpen, onReturned }: {
           <Text role="title">{price ?? "—"}</Text>
         </View>
       </View>
-      {picked?.renewal ? (
-        <Text role="small" tone="muted">{t("search.paid.renews", { date: renewalDay(picked.renewal.on, locale), price: placeCreatePrice(picked.renewal.cents) })}</Text>
-      ) : null}
-      {options ? <Text role="caption" tone="muted">{placeNoRefund(pricing?.no_refund, locale)}</Text> : null}
+      {read ? <Text role="caption" tone="muted">{placeNoRefund(pricing?.no_refund, locale)}</Text> : null}
     </Screen>
   );
-}
-
-/** "Dec 9, 2027" in the guest's language, the day the server named (UTC). */
-function renewalDay(on: string, locale: string): string {
-  const d = new Date(`${on}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? on : d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 const styles = StyleSheet.create({

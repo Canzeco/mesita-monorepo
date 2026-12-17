@@ -63,7 +63,7 @@ Two starts at once both pass step 6; the one-active index lets one insert throug
 
 **Pro to Max** is unreachable while Max is retired: the start's body parser answers 400 `tier_retired` to tier 2 before any of this runs. The code stays for the day Max is sold again: the swap on an `active` Pro subscription is offered only to the verified owner who also pays it (otherwise 403 `owner_only`: Stripe can only charge the payer's card). It is refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` during a take-over. The door re-reads the subscription and records its renewal setting (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the new tier ([Subscription events](subscription-events.md)). There is no downgrade: Max to Pro is renewal off, then Pro once it ends.
 
-The add-a-place checkout sells Premier (tier 1; `PLAN_TIERS` in `_shared/places/place-create-row.ts`) as a subscription of its own, adopted here once the place exists ([Premier at add](at-add.md)).
+The add-a-place checkout sells no Premier (MESITA-7219); a subscription opened with an old add is adopted here once its place exists ([Premier at add](at-add.md)).
 
 ## The level
 
