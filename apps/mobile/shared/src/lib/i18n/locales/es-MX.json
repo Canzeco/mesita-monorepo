@@ -1446,7 +1446,7 @@
       "visitsAction": "Pay",
       "giftsAction": "Enviar regalo",
       "refunds": "Aún no hay Refunds",
-      "refundsLine": "Si un lugar deja de cobrar con Mesita y tienes crédito ahí, sigue tu Refund aquí.",
+      "refundsLine": "Solo cuando un lugar cierra. Si tienes crédito ahí, tu Refund aparece aquí.",
       "bids": "Aún no hay pujas",
       "bidsLine": "Puja por créditos y deja que los lugares compitan por aceptar.",
       "bidsAction": "Enviar una puja",
