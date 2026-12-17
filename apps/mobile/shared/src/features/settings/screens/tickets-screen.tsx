@@ -15,6 +15,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
+import { RefundRoad } from "../components/refund-road";
 import { TicketList, TicketListWait } from "../components/ticket-list";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
 import { refundTickets, type Refund } from "../refund";
@@ -146,12 +147,16 @@ export function TicketsScreen({
         <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={retry} />
       ) : rows.length === 0 && !more && failed.length === 0 && emptyTab ? (
         // Liked's empty page (MESITA-6344), with the tab's one way to fill it.
+        <ScrollView contentContainerStyle={styles.empty}>
         <EmptyState
           icon={emptyTab.icon}
           title={t(emptyTab.empty)}
           message={t(emptyTab.line)}
           action={emptyTab.action ? { label: t(emptyTab.action), onPress: () => onEmpty(tab) } : undefined}
-        />
+        >
+          {tab === "refunds" ? <RefundRoad /> : null}
+        </EmptyState>
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {failed.length > 0 ? (
@@ -180,6 +185,8 @@ export function TicketsScreen({
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
+  // It fills the page, and scrolls on a small phone or with large type.
+  empty: { flexGrow: 1 },
   body: { paddingBottom: space.xl, gap: space.md },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center", marginHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },

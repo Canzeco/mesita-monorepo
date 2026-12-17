@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -10,12 +11,14 @@ type Props = {
   title: string;
   message?: string;
   action?: { label: string; onPress: () => void };
+  /** Under the line: what would be here, explained. */
+  children?: ReactNode;
   testID?: string;
 };
 
 /** An icon on a soft ground, a title, one line and one action, on white:
  *  every page with nothing to list looks like Liked (MESITA-6344). */
-export function EmptyState({ icon = "compass", title, message, action, testID = "empty-state" }: Props) {
+export function EmptyState({ icon = "compass", title, message, action, children, testID = "empty-state" }: Props) {
   return (
     <View style={styles.box} testID={testID}>
       <View style={styles.icon}>
@@ -29,6 +32,7 @@ export function EmptyState({ icon = "compass", title, message, action, testID = 
           {message}
         </Text>
       ) : null}
+      {children}
       {action ? (
         <View style={styles.action}>
           <Button label={action.label} onPress={action.onPress} pill />

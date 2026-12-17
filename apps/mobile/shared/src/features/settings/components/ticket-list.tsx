@@ -19,18 +19,18 @@ import type { GiftLine } from "../hub";
 import type { TicketRow } from "../ticket-rows";
 
 /** The ticket rows that Tickets and Reservations draw (MESITA-6959), straight on
- *  the white page, a hairline between two (Pato, MESITA-7141): what is under way, then the rest, each under the page's own word (Now and
- *  Earlier, Upcoming and Past). `rows` come in order. */
-export function TicketList({ rows, groups, onOpen }: { rows: TicketRow[]; groups: { open: string; over: string }; onOpen: (row: TicketRow) => void }) {
+ *  the white page, a hairline between two (Pato, MESITA-7141): what is under way, then the rest, under Tickets' words (Now and
+ *  Earlier); Reservations says them with its tabs. `rows` come in order. */
+export function TicketList({ rows, groups, onOpen }: { rows: TicketRow[]; groups?: { open: string; over: string }; onOpen: (row: TicketRow) => void }) {
   const under = rows.filter((row) => row.open);
   const earlier = rows.filter((row) => !row.open);
   return (
     <View style={styles.box}>
-      {under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.open}</Text> : null}
+      {groups && under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.open}</Text> : null}
       {under.map((row, i) => (
         <Row key={row.key} row={row} first={i === 0} onOpen={() => onOpen(row)} />
       ))}
-      {earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.over}</Text> : null}
+      {groups && earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{groups.over}</Text> : null}
       {earlier.map((row, i) => (
         <Row key={row.key} row={row} first={i === 0} onOpen={() => onOpen(row)} />
       ))}

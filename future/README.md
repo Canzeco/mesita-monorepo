@@ -13,6 +13,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | System | State | What it waits for |
 | --- | --- | --- |
 | [Mesita Line](mesita-line.md), the universal booker | Built, switched off | A faster call, and booking at any restaurant |
+| [Calls to guests](guest-calls.md) | Built, switched off | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Bids](bids.md) | Built, switched off (only a promo shows) | About 20 places in one city that sell vouchers and answer fast |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |

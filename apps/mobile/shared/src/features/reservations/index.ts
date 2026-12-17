@@ -6,6 +6,7 @@ export { useReservationsLive } from "./live";
 export { changeWaits, offerWaits } from "./notes";
 export { reserveHref, RESERVATIONS_PAGE, useGuestPlan, useLiveTables, useReservationHalf } from "./queries";
 export { isOver, reservationStatus } from "./status";
+export { WEEK_HEAD } from "./slots";
 export { useNow } from "./use-now";
 export { timeLine, whenLine } from "./when";
 export { getPlan } from "./api";

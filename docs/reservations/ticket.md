@@ -7,7 +7,7 @@ A reservation is Mesita's most complex ticket: one booking with one status the g
 Three voice agents (`elevenlabs/fleet.json`) on one number, Mesita Line, all introducing themselves as "Mesita":
 
 - **a1**, Outbound to Place, calls the place: book a table, move it, release it or tell the place about a cancel.
-- **a2**, Outbound to Guest, calls the guest: the news when the booking asked for a call (every booking made by phone does), the place's counter-offer, an optional reminder.
+- **a2**, Outbound to Guest, would call the guest. It is switched off ([Calls to guests](../../future/guest-calls.md)).
 - **a3**, Inbound from Any, answers calls to Mesita's line: a place from the number Mesita has saved for it (cancel, change, ask about a booking), a guest from their account's verified number (book a table, hear their tables, cancel one), or anyone else (book a table; [Guest calls in](../voice-agent/guest-calls-in.md)).
 
 The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
@@ -47,7 +47,7 @@ flowchart TB
   CONFIRMED -->|"guest cancels, or the place calls to cancel"| CANCELLED
 ```
 
-Beside the status, never a status of its own: a2 may call the guest with the news, an optional reminder call rings about three hours before the table (off unless switched on in the console), and notice calls to the place (a release or a cancel) change nothing the guest sees. Every way through this diagram: [The paths, end to end](paths-end-to-end.md).
+Beside the status, never a status of its own: notice calls to the place (a release or a cancel) change nothing the guest sees. Every way through this diagram: [The paths, end to end](paths-end-to-end.md).
 
 ## Where a ticket lives
 
