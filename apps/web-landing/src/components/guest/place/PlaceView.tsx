@@ -43,7 +43,7 @@ export function PlaceView({
       <PlaceProfile
         place={place}
         onBack={onBack}
-        actions={{ ...actions, onMore: more.onMore, renderSocial }}
+        actions={{ ...actions, onMore: more.onMore, onClaim: more.onMore, renderSocial }}
         hideMore={!more.onMore}
       />
       <SlideOverTitle>{place.name}</SlideOverTitle>

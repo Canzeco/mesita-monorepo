@@ -8,9 +8,9 @@ import {
   Heart,
   Map as MapIcon,
   Phone,
-  Rocket,
   Share2,
   Smartphone,
+  Store,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -33,14 +33,13 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // THE PLACE SCREEN'S BUTTONS (Pato, 2026-12-09, MESITA-6568: "just the 4
 // buttons on top and then below my 3 buttons, not dancing. use buttons."):
 //
-//   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]  dark grey, glyph over label
+//   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Claim ]    dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
 //   [ Reserve ] [ Buy Credits ] [ Bid Credits ]          pinned, solid buttons
 //
-// Upgrade is the fifth tile, always drawn and always that word: it is Mesita's
-// advertising (Pato, MESITA-7144). Owned or not, anyone may buy it (MESITA-7101);
-// on a claimed place that is Premier already, its page says so. The ⋯ menu
-// keeps it too. Like is the heart (MESITA-2521); once liked
+// Claim is the fifth tile, always drawn and always that word, claimed or not
+// (Pato, 2026-12-17, MESITA-7221; it said Upgrade since MESITA-7101). It opens
+// the ⋯ menu: claim, upgrade, report. Like is the heart (MESITA-2521); once liked
 // only the heart turns red (MESITA-2635). Maps opens Google Maps routing to
 // the place (MESITA-2619).
 //
@@ -65,7 +64,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
  *  block; ONE GAP EVERY WAY, Pato, MESITA-2823). */
 export const PROFILE_ACTIONS_CLASS = "flex flex-col gap-2";
 /** Row 1: the grey tiles in equal parts, 8px apart, Like · Maps · Contact ·
- *  Share · Upgrade (MESITA-7101), always the five. */
+ *  Share · Claim (MESITA-7221), always the five. */
 export const PROFILE_TILES_ROW_CLASS = "grid auto-cols-fr grid-flow-col gap-2";
 /** A tile's box: 52px, the glyph over the label (MESITA-3426: five a row is
  *  ~59px wide on a 360px phone, too narrow for them side by side). It was
@@ -192,7 +191,7 @@ export function ProfileActions({
   const onSave = actions?.onSave;
   const onContact = actions?.onContact;
   const onShare = actions?.onShare;
-  const onUpgrade = actions?.onUpgrade;
+  const onClaim = actions?.onClaim;
   const onOpenLink = actions?.onOpenLink;
   const directionsUrl = buildDirectionsUrl(place);
 
@@ -259,7 +258,7 @@ export function ProfileActions({
           onClick={onShare}
           ariaLabel="Share"
         />
-        <ActionTile Icon={Rocket} label="Upgrade" live={Boolean(onUpgrade)} onClick={onUpgrade} ariaLabel="Upgrade" />
+        <ActionTile Icon={Store} label="Claim" live={Boolean(onClaim)} onClick={onClaim} ariaLabel="Claim" dialog />
       </div>
     </div>
   );

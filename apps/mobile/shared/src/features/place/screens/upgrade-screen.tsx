@@ -47,8 +47,6 @@ import { PartnerCodeField } from "../components/partner-code-field";
 // @/lib/web-return): the page reads it every 2.5 s for up to 20 s and says
 // only the server's line, then drops the session so it is never settled twice.
 
-const MESITA_PHONE = "+52 000 000 0000";
-
 const boostKey = (placeId: string) => ["premier", placeId] as const;
 
 export function UpgradeScreen({
@@ -410,22 +408,21 @@ function OldRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: 
   );
 }
 
-/** Who runs the place, small, under the terms: the claim door, or Mesita's line. */
+/** Who runs the place, small, under the terms: the claim door, where a wrong owner is reported too (MESITA-7221). */
 function OwnerBox({ placeId, owner }: { placeId: string; owner: PlaceBoost["owner"] }) {
   const t = useT();
   const other = owner === "other";
   const title = other ? t("upgrade.ownerBox.otherTitle") : owner === "you" ? t("upgrade.ownerBox.youTitle") : t("upgrade.ownerBox.noneTitle");
-  const line = other ? t("upgrade.ownerBox.otherLine", { phone: MESITA_PHONE }) : owner === "you" ? t("upgrade.ownerBox.youLine") : t("upgrade.ownerBox.noneLine");
+  const line = other ? t("upgrade.ownerBox.otherLine") : owner === "you" ? t("upgrade.ownerBox.youLine") : t("upgrade.ownerBox.noneLine");
   const body = (
     <>
       <View style={styles.words}>
         <Text role="caption">{title}</Text>
         <Text role="caption" tone="muted">{line}</Text>
       </View>
-      {other ? null : <Icon name="chevron-right" size={16} color={colors.muted} />}
+      <Icon name="chevron-right" size={16} color={colors.muted} />
     </>
   );
-  if (other) return <View style={[styles.card, styles.owner]}>{body}</View>;
   return (
     <Pressable
       accessibilityRole="link"

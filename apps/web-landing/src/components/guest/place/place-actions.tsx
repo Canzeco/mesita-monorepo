@@ -9,15 +9,15 @@ import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
 import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
 import { usePlaceCopy } from "./copy";
-import { placeContactPath, placeMenuPath, placePath, placeUpgradePath } from "./place-links";
+import { placeContactPath, placeMenuPath, placePath } from "./place-links";
 import { canShareNatively, shareOrCopy } from "./share";
 import { ShareModal } from "./ShareModal";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact, Upgrade and a menu work on the web; Like, Reserve,
-// Buy Credits and Credits open the Get the app modal. Upgrade is the fifth
-// tile, always drawn (MESITA-7144), and a row of the dots menu too. Bid Credits is off the profile while bids are off. No voucher or reservation read, no Social, no Pay, no
+// Share, Maps, Contact, Claim and a menu work on the web; Like, Reserve,
+// Buy Credits and Credits open the Get the app modal. Claim is the fifth
+// tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid Credits is off the profile while bids are off. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
 /** The tiles the web hands to the app. */
@@ -85,7 +85,6 @@ export function useGuestPlaceActions(
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
-    onUpgrade: () => router.push(placeUpgradePath(placeRef)),
     onReserve: () => openAppDialog("reserve", place.name ?? undefined),
     onBidCredits: () => openAppDialog("discounts", place.name ?? undefined),
     // Reserve and Buy Credits are black on the guest web (MESITA-6918).

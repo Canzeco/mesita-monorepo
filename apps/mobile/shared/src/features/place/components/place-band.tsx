@@ -47,7 +47,7 @@ export function Fact({ icon, iconColor, label, narrow = false }: { icon: IconNam
 }
 
 /** A grey tile. Without `onPress` it is off: faded, and a tap does nothing. */
-export function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "rocket"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
+export function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "store"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
   const off = !onPress;
   return (
     <Pressable

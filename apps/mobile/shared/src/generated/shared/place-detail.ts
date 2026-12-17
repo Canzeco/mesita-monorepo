@@ -119,7 +119,7 @@ export type PlaceDetail = {
   reservations_enabled?: boolean;
   /** May this viewer buy an Upgrade here (MESITA-5694)? The server's
    *  answer, true for every viewer (MESITA-6931). It never hides the
-   *  Upgrade tile (MESITA-7144). */
+   *  Upgrade page (MESITA-7221). */
   can_upgrade?: boolean;
   /** Does this place take bids (MESITA-6568)? The server's answer: true only
    *  with the `bids` flag on and the place taking bids (place_settings.bids).

@@ -12,8 +12,8 @@ import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 import { businessClaimHref, placeUpgradePath } from "./place-links";
 
-// THE THREE DOTS (MESITA-4621): Upgrade to
-// Premier, Claim this business, and Cancel. Both rows always show
+// THE THREE DOTS (MESITA-4621) AND THE CLAIM TILE (MESITA-7221): Claim this
+// business, Upgrade to Premier, and Cancel. Both rows always show
 // (MESITA-6904, Pato 2026-12-14: the profile already exists, so upgrading and
 // claiming are two different things): the web has no session, so the place
 // read's `can_upgrade` says nothing here. Upgrade opens the place's Upgrade
@@ -43,6 +43,18 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
       <p className="truncate px-[18px] pt-[18px] pb-2.5 text-base font-extrabold">{place.name}</p>
       <ul>
         <li>
+          <a href={businessClaimHref(place.id)} target="_blank" rel="noopener" onClick={close} className={ROW}>
+            <span className={`${TILE} bg-[#f2f2f0] text-[#171717]`}>
+              <Store className="size-[19px]" strokeWidth={2} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">{t("claim")}</span>
+              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("claimSub")}</span>
+            </span>
+            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
+          </a>
+        </li>
+        <li>
           <button
             type="button"
             onClick={() => {
@@ -60,18 +72,6 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
             </span>
             <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
           </button>
-        </li>
-        <li>
-          <a href={businessClaimHref(place.id)} target="_blank" rel="noopener" onClick={close} className={ROW}>
-            <span className={`${TILE} bg-[#f2f2f0] text-[#171717]`}>
-              <Store className="size-[19px]" strokeWidth={2} aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold">{t("claim")}</span>
-              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("claimSub")}</span>
-            </span>
-            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
-          </a>
         </li>
       </ul>
       <div className="border-t border-[#ececea] px-[18px] pt-2.5 pb-[18px]">

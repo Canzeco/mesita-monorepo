@@ -49,10 +49,10 @@ export type PlaceActions = {
   saved?: boolean;
   onContact?: () => void;
   onShare?: () => void;
-  /** Upgrade, the fifth tile (MESITA-7101): the place's Upgrade page, where
-   *  anyone buys it a year of Premier. The tile is never hidden
-   *  (MESITA-7144); absent, it is drawn and inert. */
-  onUpgrade?: () => void;
+  /** Claim, the fifth tile (MESITA-7221): the menu onMore opens, with claim,
+   *  upgrade and report. The tile is never hidden; absent, it is drawn and
+   *  inert. */
+  onClaim?: () => void;
   /** The top bar's three dots: a menu of the place's actions, Report last
    *  (MESITA-2692; they opened Report alone, MESITA-2684). */
   onMore?: () => void;
