@@ -42,6 +42,8 @@ A payout that failed, was returned by the bank or was canceled pays nothing, so 
 
 A coded purchase gets its row once, and the amount always comes from Stripe, never from a client.
 
+- **Not for your own code.** When the account that paid (`consumer_id` on `premier_refill_purchases` or `place_creation_payments`) is the code's referrer (`partners.consumer_id`), no row is written and Stripe is not read: the payer kept the 20% off and earns nothing ([The deal](deal.md), MESITA-6987). The sweep finds such a purchase again in `partner_commissions_missing` and skips it the same way.
+
 - **Read from the balance transaction.** `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in: Mesita's account may settle a USD charge in MXN. `available_on` comes from the same balance transaction.
 - **Fifty percent of the charge.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. Stripe's fee comes out of Mesita's half. An add charged 1600 earns 800; a first Premier charged 16000 earns 8000.
 - **Subscription adds.** A Pro or Max add sold as a subscription is read through its first invoice's PaymentIntent, stored on the row once paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one.

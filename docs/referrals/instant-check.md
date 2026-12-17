@@ -31,7 +31,7 @@ Every refusal carries its word, an English error and the sentence in English and
 
 ## Own code
 
-A referrer may use their own code, for any place, theirs included: the check never answers `own_code` (the word stays known to older clients). Whether the code still counts for the place is the start's question, not the check's ([The deal](deal.md): first Premier purchase only).
+A referrer may use their own code, for any place, theirs included: the check never answers `own_code` (the word stays known to older clients). It takes the discount but earns its referrer nothing ([The deal](deal.md)). Whether the code still counts for the place is the start's question, not the check's ([The deal](deal.md): first Premier purchase only).
 
 ## The limit
 
