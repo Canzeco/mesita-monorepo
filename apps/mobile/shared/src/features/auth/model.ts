@@ -23,7 +23,6 @@ export type Profile = {
   phoneVerified: boolean;
   instagramHandle: string | null;
   instagramProvedAt: string | null;
-  instagramVipStatus: "eligible" | "not_enough" | "not_public" | "unconfirmed" | null;
   instagramFollowers: number | null;
   /** MESITA-5233: the photo yes and what its switch says (the server decides). */
   usePhoto: boolean;

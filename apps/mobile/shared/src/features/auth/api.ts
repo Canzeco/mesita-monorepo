@@ -26,7 +26,6 @@ export const consumerSchema = z
     phone_verified: z.boolean().nullish().catch(null),
     instagram_handle: text,
     instagram_proved_at: text,
-    instagram_vip_status: text,
     instagram_followers_count: z.number().nullish().catch(null),
     use_instagram_photo: z.boolean().nullish().catch(null),
     instagram_photo_state: z.enum(["not_live", "off", "kept", "own_photo", "copied", "pending", "upload"]).nullish().catch(null),
@@ -48,13 +47,6 @@ export const consumerSchema = z
       phoneVerified: c.phone_verified === true,
       instagramHandle: c.instagram_handle ?? null,
       instagramProvedAt: c.instagram_proved_at ?? null,
-      instagramVipStatus:
-        c.instagram_vip_status === "eligible" ||
-        c.instagram_vip_status === "not_enough" ||
-        c.instagram_vip_status === "not_public" ||
-        c.instagram_vip_status === "unconfirmed"
-          ? c.instagram_vip_status
-          : null,
       instagramFollowers: c.instagram_followers_count ?? null,
       usePhoto: c.use_instagram_photo === true,
       instagramPhotoState: c.instagram_photo_state ?? null,
