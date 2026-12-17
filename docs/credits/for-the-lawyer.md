@@ -4,9 +4,9 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 ## Cover note
 
-**Español.** Hola. Le escribo por Mesita (mesita.ai), una app donde los comensales compran crédito prepagado en un restaurante y lo gastan ahí mismo. La opera Canzeco, una empresa de Delaware; los restaurantes son negocios mexicanos con su propia cuenta de Stripe en México. Mesita opera con dinero real desde el 6 de diciembre de 2026. Abajo va cómo funciona hoy y 18 preguntas numeradas en siete grupos; otro texto trae 19 más sobre un cambio previsto, con un borrador. Buscamos una respuesta por escrito a cada número, los textos que debamos cambiar y cualquier registro o trámite que necesitemos, con un plazo. Le agradeceríamos una cotización antes de empezar. Gracias.
+**Español.** Hola. Le escribo por Mesita (mesita.ai), una app donde los comensales compran crédito prepagado en un restaurante y lo gastan ahí mismo. La opera Canzeco, una empresa de Delaware; los restaurantes son negocios mexicanos con su propia cuenta de Stripe en México. Mesita opera con dinero real desde el 6 de diciembre de 2026. Abajo va cómo funciona hoy y 18 preguntas numeradas en siete grupos; otro texto trae 21 más sobre un cambio previsto, con un borrador. Buscamos una respuesta por escrito a cada número, los textos que debamos cambiar y cualquier registro o trámite que necesitemos, con un plazo. Le agradeceríamos una cotización antes de empezar. Gracias.
 
-**English.** Hello. I am writing about Mesita (mesita.ai), an app where guests buy prepaid credit at a restaurant and spend it there. It is run by Canzeco, a Delaware company; the restaurants are Mexican businesses with their own Stripe accounts in Mexico. Mesita has run with real money since 6 December 2026. Below is how it works today and 18 numbered questions in seven groups; a second text has 19 more on a planned change, with a draft. We want a written answer to each number, any wording we must change, and any registration we need, with a deadline. A quote before you start would be appreciated. Thank you.
+**English.** Hello. I am writing about Mesita (mesita.ai), an app where guests buy prepaid credit at a restaurant and spend it there. It is run by Canzeco, a Delaware company; the restaurants are Mexican businesses with their own Stripe accounts in Mexico. Mesita has run with real money since 6 December 2026. Below is how it works today and 18 numbered questions in seven groups; a second text has 21 more on a planned change, with a draft. We want a written answer to each number, any wording we must change, and any registration we need, with a deadline. A quote before you start would be appreciated. Thank you.
 
 ## How Mesita works (read this first)
 
@@ -36,7 +36,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? A MX$10,000 voucher with a +50% bonus may come back ([Not built, and gone](not-built-and-gone.md)): what would it need that Small and Big do not?
 5. Credit never expires today. May it expire, and may the bonus expire on different terms from the price paid? Is there a minimum period?
-6. A place closes or leaves Mesita while guests still hold credit. The credit stays the place's debt; Mesita refunds nobody today and does not back the debt itself. Is that lawful? (Planned change: 19 to 37.) What must a guest be told before buying?
+6. A place closes or leaves Mesita while guests still hold credit. The credit stays the place's debt; Mesita refunds nobody today and does not back the debt itself. Is that lawful? (Planned change: 19 to 39.) What must a guest be told before buying?
 7. A guest wants prepaid money back, and neither Mesita nor the checkout offers a refund. What route must exist, and who owes it?
 8. A guest deletes their account while holding credit. May the whole balance be cancelled, or must the money they paid be returned, and by whom?
 9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$2,000 a voucher, and a guest can hold several.
@@ -67,7 +67,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 ## What we need back
 
-- A written answer under each number, 1 to 18 (19 to 37 in the second text): yes or no first, then what to change.
+- A written answer under each number, 1 to 18 (19 to 39 in the second text): yes or no first, then what to change.
 - The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Credit Account (13, 14, 15).
 - Every registration, license or tax step Canzeco or a place must take (1, 9, 16, 17), with a deadline and whether it blocks selling now.
 - Which answers block what already runs: those come first.

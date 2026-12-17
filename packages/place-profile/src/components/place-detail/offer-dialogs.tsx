@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Ticket } from "lucide-react";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { creditsOwedBy } from "../../lib/credits-help";
 import { timeOfDay } from "../../lib/money";
 import { bonusWaitSec, bonusWaitWords } from "../../lib/offers";
 import { useModal } from "./use-modal";
@@ -13,6 +14,7 @@ import { useModal } from "./use-modal";
  *  the credit ready now, and the bonus with when it lands. Pay charges;
  *  Cancel keeps the basket. Nothing is charged until this Pay. */
 export function ConfirmPay({
+  place,
   pay,
   bonus,
   wait,
@@ -21,6 +23,8 @@ export function ConfirmPay({
   onPay,
   onCancel,
 }: {
+  /** The place that sells and owes the credit (MESITA-7246). */
+  place: string;
   pay: string;
   /** The bonus as it reads, or null when the basket has none. */
   bonus: string | null;
@@ -73,6 +77,7 @@ export function ConfirmPay({
             </div>
           ) : null}
         </dl>
+        <p className="text-muted-foreground mt-3 text-sm">{creditsOwedBy(locale, place)}</p>
         <button
           type="button"
           onClick={onPay}

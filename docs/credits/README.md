@@ -16,4 +16,6 @@ The key words: **face value** (price plus bonus), **outstanding** (what counts a
 - [For the lawyer: termination](for-the-lawyer-termination.md)
 - [Draft contract: Spanish](draft-contract-spanish.md)
 - [Draft contract: English](draft-contract-english.md)
+- [Draft guest terms: Spanish](draft-guest-terms-spanish.md)
+- [Draft guest terms: English](draft-guest-terms-english.md)
 - [Not built, and gone](not-built-and-gone.md)

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { limitReopenLine } from "../../lib/limit-reopen";
-import { checkoutLines, creditsHelp } from "../../lib/credits-help";
+import { checkoutLines, creditsHelp, creditsOwedBy } from "../../lib/credits-help";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey } from "../../money-state";
 import type { PlaceDetail } from "../../place-detail";
 import { BasketReceipt } from "./basket-receipt";
@@ -205,6 +205,7 @@ export function VouchersPane({
             // below the bar and no void opens above it.
             fine={
               <p className="text-muted-foreground flex flex-col pt-1 text-center text-xs" data-offers-footer>
+                <span data-offers-owed-by>{creditsOwedBy(locale, place.name)}</span>
                 <span>{creditsHelp(locale).footer}</span>
                 <span data-offers-legal>
                   {legal.noRefund} {legal.invoice}
@@ -216,6 +217,7 @@ export function VouchersPane({
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}
       {confirming && totals ? (
         <ConfirmPay
+          place={place.name}
           pay={pesos(totals.price, currency)}
           bonus={totals.bonus > 0 ? pesos(totals.bonus, currency) : null}
           wait={totals.wait}

@@ -1,6 +1,6 @@
 # For the lawyer: termination
 
-The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 37, and the first part keeps 1 to 18. Nothing here is legal advice.
+The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 39, and the first part keeps 1 to 18. Nothing here is legal advice.
 
 ## The contract
 
@@ -13,7 +13,7 @@ What it does, and how it differs from what is built today:
 - **The person signs through Docusign,** which also checks their ID and a selfie. Today's signature is Mesita's own.
 - **The limit is US$10,000** per restaurant, the bonus included.
 
-**For the guest terms** (proposed). Your credit is the debt of the restaurant and of the person who signed for it, not of Mesita. If the restaurant's account ends, the credit can no longer be spent and Mesita claims it from that person. Mesita hands out what it recovers, after it receives it. Mesita does not advance money and does not promise that it will be paid. To receive your part, you add your bank account within `[____]`.
+**The guest terms** are written too: [Spanish](draft-guest-terms-spanish.md) and [English](draft-guest-terms-english.md) (Pato, 2026-12-17, MESITA-7246). Send them with the contract. They say the restaurant sells the credit and owes it, and that Mesita does not owe it, guarantee it or pay it.
 
 ## The planned change (not live)
 
@@ -52,10 +52,12 @@ What it does, and how it differs from what is built today:
 35. When the money cannot be recovered, may Mesita tell the guest so and pay nothing? Are the words above safe, or must they say something else (for example, that the guest can still claim from the restaurant)? Must anything be proved first?
 36. The person is married. When must the spouse also sign, and what happens if they did not?
 37. Clause 9 says that paying Mesita counts as paying the guests. Does that bind guests who never signed this contract, and what must the guest terms say so that it does?
+38. The guest terms say Mesita does not owe, guarantee or pay the credit (clauses 5.2, 5.7 and 9). Does that hold in Mexico, the US and Canada when the guest buys inside Mesita's app? What can a consumer still claim from Mesita?
+39. How must a guest accept the terms: is the line at sign-up enough, or is a tick needed at the first purchase? From what age may a guest buy?
 
 ## What we need back
 
-- A written answer under each number, 19 to 37: yes or no first, then what to change.
+- A written answer under each number, 19 to 39: yes or no first, then what to change.
 - Every `[____]` in the draft contract filled in, any clause corrected, and the guest terms.
 - Every registration or license this needs (20), with a deadline.
 - Which answers block the plan, so those come first.

@@ -87,14 +87,25 @@ export default function TermsPage() {
 
       <LegalSection heading="Paying ahead and credits">
         <p>
-          When you pay a place ahead, the charge is made on that place&apos;s
-          own Stripe account, so the place is the one that sells to you. You get
+          The place sells you the credits, not Mesita. Your payment is charged
+          on that place&apos;s own Stripe account, and Mesita does not hold it. You get
           what you paid as credit you can use right away, plus the bonus shown
           before you pay, which arrives 3 hours later, or 1 hour later when a
           place accepts your bid. At a place the app marks as in test mode, card payments are tests and no real money moves.
         </p>
         <p>
-          Credit is the place&apos;s debt to you. It spends only at that place,
+          <strong className="text-foreground">
+            Credit is the place&apos;s debt to you, not Mesita&apos;s. The place
+            must honor it at its full value. Mesita does not owe it, does not
+            guarantee it and does not pay it in the place&apos;s stead, also if
+            the place closes.
+          </strong>{" "}
+          Mesita answers for its own work: the app and a true record of your
+          credit. None of this takes away the rights the law gives you as a
+          consumer.
+        </p>
+        <p>
+          Credit spends only at that place,
           does not expire, is not money you can withdraw, and can be sent to
           someone else as a gift. A refund you get appears in the app, in
           Settings. If you think you are owed one, write to us or to the place.

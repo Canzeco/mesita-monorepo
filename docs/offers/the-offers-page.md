@@ -52,7 +52,7 @@ A place that cannot sell (no credit line, no Stripe account, or no read) reads *
 - **Picking.** A tap picks a card, one at a time; the picked card has a 3pt ink ring. Big is picked on open, else Small when Big cannot be bought, or the voucher a link asked for. The pick clears after a purchase is seen paid.
 - **How many.** Over the Pay button, "2 × Big" with what is usable now and the bonus that lands later, and a minus and plus: 1 to 5 of the picked voucher in one payment, never more than fits in the place's available credit. Another pick, or a paid purchase, goes back to one.
 - **Unavailable cards.** A sold-out card fades its green and its square (never its words), says "Sold out" in the square and sorts last. A card shut at this place is grey, with its reason and a lock.
-- **The pay bar**, pinned to the bottom: the green button reads the total, "Pay MX$2,000", and opens the native checkout with the saved card; a solid grey "Select an offer" shows only when nothing can be bought. Under it, the fine print: credit is spent in person, never expires, is not refundable, and the invoice comes from the restaurant.
+- **The pay bar**, pinned to the bottom: the green button reads the total, "Pay MX$2,000", and opens the native checkout with the saved card; a solid grey "Select an offer" shows only when nothing can be bought. Under it, the fine print: the place, by name, sells the credits and must honor them, and Mesita does not owe them (also on the checkout itself, MESITA-7246); credit is spent in person, never expires, is not refundable, and the invoice comes from the restaurant.
 - **"How it works"** sits under the list.
 - **A failed read** keeps the cards, unread and not pickable, with one line and Retry above them, never a whole-screen error.
 
