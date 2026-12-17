@@ -28,7 +28,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/profile` | Profile | team | The place editor and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
-| `/places/<id>/general` | General | team | Reservations, notifications, team, Leave place |
+| `/places/<id>/general` | General | team | Reservations, visibility, team, Leave place |
 | `/places/<id>/all` | All | team | Every Mesita product, current and coming |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 

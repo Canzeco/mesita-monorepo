@@ -1,13 +1,12 @@
 "use server";
 
-// A place's team (Settings › Team, General › Notifications): members,
-// invites, roles, the owner seat, leaving, and the caller's own switches.
+// A place's team (General › Team): members, invites, roles,
+// the owner seat, leaving.
 // Server actions over business-* Edge Functions; the shared core is
 // lib/api/core.ts.
 
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
-import { type TeamNotifications, readTeamNotifications } from "@/lib/team-notifications";
 import type { SeatRole } from "@/lib/roles";
 
 // ── Team (MESITA-3120, MESITA-6944: one owner, editors, viewers; per place) ─
@@ -111,16 +110,4 @@ export async function leavePlace(placeId: string): Promise<Result<null>> {
   const r = await efInvoke<{ ok: true }>("business-place-leave", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
-}
-
-/** One of the caller's own phone notification switches for this place
- *  (MESITA-6552, General › Notifications). Every switch comes back. */
-export async function setTeamNotifications(
-  placeId: string,
-  switches: Partial<TeamNotifications>,
-): Promise<Result<TeamNotifications>> {
-  const r = await efInvoke<{ notifications?: unknown }>("business-notifications-set", { place_id: placeId, switches });
-  if (!r.ok) return fail(r);
-  const read = readTeamNotifications(r.data.notifications);
-  return read ? { ok: true, data: read } : { ok: false, error: "The answer named no switches" };
 }
