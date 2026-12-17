@@ -1436,7 +1436,7 @@
       "visitsAction": "Pay",
       "giftsAction": "Send Gift",
       "refunds": "No refunds yet",
-      "refundsLine": "If a place stops taking payments with Mesita while you have credit there, follow your refund here.",
+      "refundsLine": "Only when a place closes. If you have credit there, your refund shows here.",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
       "bidsAction": "Send a bid",

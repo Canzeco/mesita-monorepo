@@ -20,17 +20,18 @@ import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, vouch
 import { refundTickets, type Refund } from "../refund";
 import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 
-// VOUCHERS · BIDS · VISITS · REFUNDS · GIFTS (Pato, 2026-12-14, MESITA-6959: no
+// VOUCHERS · BIDS · VISITS · GIFTS · REFUNDS (Pato, 2026-12-14, MESITA-6959: no
 // All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
 // while the `bids` flag is on. Refunds always shows, empty for a guest with
-// none (Pato, 2026-12-16, MESITA-7212; it showed only with one).
+// none (MESITA-7212), and stands last: it is only for a place that closes
+// (Pato, 2026-12-17, MESITA-7220).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
   { id: "vouchers", label: "Vouchers", icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
-  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
+  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string | null }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
