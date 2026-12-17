@@ -12,26 +12,22 @@ import { GoogleIdCard } from "./GoogleIdCard";
 import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
 import { formatAbsoluteUtc } from "@/lib/format";
+import type { AdminView } from "@/lib/routes";
 
-// Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards in this
-// order (docs/business-app/admin.md):
-//   Scores              Mesita popularity and its parts (MESITA-4556)
-//   Profile States      Created · Pulsing · Enriched · Premier · Disabled
-//                         (Selected died, MESITA-2925; no Enriching since
-//                         MESITA-6926). There is no step ladder.
-//   Place States        Owned · Stripe Account · Reservations · Credit
-//                         Account · Pay Bill · Vouchers (MESITA-3588,
-//                         docs/atlas/place-states.md).
-//   Special actions     Enrich · Fast Update · Deep Update · Enable ·
-//                         Disable, the five staff writes (MESITA-3159)
-//   Links Found         Google · Instagram · Facebook · Foursquare · Uber
-//                         Eats · OpenTable · Website ·
-//                         WhatsApp (MESITA-4551, MESITA-4569).
-//                         Yes or no. Stars and follower counts are display.
-//   Google ID · Foursquare · Rush table
-//   the page's own cards (Verification, then Team with the owner's Revoke)
-//   Vectors / Metadata (UID & audit). The SERP Summary box went with the
-//   enrichment stage path (MESITA-2424): Render never stored the summary.
+// Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards by sub-page
+// (MESITA-7260, docs/business-app/admin.md):
+//   Scores   Scores (Mesita popularity and its parts, MESITA-4556) · Rush table
+//   Status   Profile States (Created · Pulsing · Enriched · Premier ·
+//              Disabled; no step ladder) · Place States (Owned · Stripe
+//              Account · Reservations · Credit Account · Pay Bill · Vouchers,
+//              MESITA-3588, docs/atlas/place-states.md) · Special actions
+//              (Enrich · Fast Update · Deep Update · Enable · Disable,
+//              the five staff writes, MESITA-3159)
+//   Sources  Links Found (yes or no, MESITA-4551, MESITA-4569) · Google ID ·
+//              Foursquare
+//   Team     the page's own (Verification, then Team with the owner's Revoke)
+//   Data     Vectors · Metadata (UID & audit). The SERP Summary box went with
+//              the enrichment stage path (MESITA-2424).
 // Reports and Enrichment left this tab (MESITA-4551, Pato: "remove reports
 // from there"; "remove enrichment box, with special actions is enough").
 // The place's view and like counts are on Views (MESITA-3222).
@@ -41,29 +37,40 @@ import { formatAbsoluteUtc } from "@/lib/format";
  *  before, MESITA-5350). The tab's loading.tsx lays its cards out in it too. */
 const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
 
-/** `children`: cards the page adds to the same column (Verification and
- *  Team), between the Rush table and Vectors. */
-export function AdminSection({ place, children }: { place: AdminPlace; children?: React.ReactNode }) {
+/** The sub-pages drawn here; Team is the page's own. */
+export type AdminCardsView = Exclude<AdminView, "team">;
+
+export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCardsView }) {
   return (
     <div className={ADMIN_COLUMNS_CLASS}>
-      {/* Scores first (Pato, 2026-11-21, MESITA-4556: "MOVE SCORES TO
-          ADMIN"); it was the first card on Profile (MESITA-4515). */}
-      <ScoresCard place={place} />
-      <StateCard place={place} />
-      {/* key remounts the reads when the operator switches places. */}
-      <PlaceStatesCard key={`place-states-${place.id}`} place={place} />
-      {/* Enrich · Fast Update · Deep Update · Enable · Disable (MESITA-3159, MESITA-3934). */}
-      <SpecialActionsCard place={place} />
-      <LinksFoundCard place={place} />
-      {/* The Google listing it is tied to, and staff's way to set it (MESITA-7107). */}
-      <GoogleIdCard key={`google-id-${place.id}`} place={place} />
-      {/* What Foursquare says about the matched place (MESITA-4552). */}
-      <FoursquareCard place={place} />
-      {/* When guests come, hour by hour, in Rush units (MESITA-5364); feeds Timing. */}
-      <VisitingHoursCard place={place} />
-      {children}
-      <EmbeddingCard place={place} />
-      <MetaCard place={place} />
+      {view === "scores" ? (
+        <>
+          <ScoresCard place={place} />
+          {/* When guests come, hour by hour, in Rush units (MESITA-5364); feeds Timing. */}
+          <VisitingHoursCard place={place} />
+        </>
+      ) : view === "status" ? (
+        <>
+          <StateCard place={place} />
+          {/* key remounts the reads when the operator switches places. */}
+          <PlaceStatesCard key={`place-states-${place.id}`} place={place} />
+          {/* Enrich · Fast Update · Deep Update · Enable · Disable (MESITA-3159, MESITA-3934). */}
+          <SpecialActionsCard place={place} />
+        </>
+      ) : view === "sources" ? (
+        <>
+          <LinksFoundCard place={place} />
+          {/* The Google listing it is tied to, and staff's way to set it (MESITA-7107). */}
+          <GoogleIdCard key={`google-id-${place.id}`} place={place} />
+          {/* What Foursquare says about the matched place (MESITA-4552). */}
+          <FoursquareCard place={place} />
+        </>
+      ) : (
+        <>
+          <EmbeddingCard place={place} />
+          <MetaCard place={place} />
+        </>
+      )}
     </div>
   );
 }

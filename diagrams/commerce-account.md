@@ -14,7 +14,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 | Clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |
 | Settled | Terminated; it owes nothing | `settled` |
 
-- **The signature brings the credit:** one line of US$10,000 for this place, live at once, with no approval. The only text signed today asks for no guarantor.
+- **The signature brings the credit:** one line of US$10,000 for this place, live once Stripe is ready, with no approval. The only text signed today asks for no guarantor.
 - **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, paying the debt, and collection, all behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
 - **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
 - **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.

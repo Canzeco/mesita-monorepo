@@ -1,6 +1,6 @@
 // A place's onboarding state (MESITA-5549, Genesis A1): a place sells credits
-// only after Stripe Connect, a signed Credit Account and an approved credit
-// line, in that order. The three steps, and whether a line was ever approved,
+// only after a signed Credit Account, Stripe Connect and an approved credit
+// line, in that order (MESITA-7260). The three steps, and whether a line was ever approved,
 // are read from the rows that already say them; nothing is stored, so the
 // state can never drift from the data:
 //
@@ -28,7 +28,6 @@
 //   business-place-get                    the four steps, from the stored rows
 //   business-identity-get                 ever_approved_line for every place
 //                                         listed (everApprovedLineByPlace)
-//   business-loyalty-cards-contract-sign  stripe_ready alone, fresh
 //   business-credit-line-request          stripe_ready fresh, credit_account_signed
 //   business-credit-line-accept           stripe_ready fresh, credit_account_signed
 //   business-payments-get                 blocked_by, over the account and the

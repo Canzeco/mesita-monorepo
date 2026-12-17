@@ -8,7 +8,17 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-One full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/page.tsx`), cards in this order: Scores, Profile States, Place States, Special actions, Links Found, Google ID, Foursquare, Rush table, Verification, Team, Vectors, Metadata. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+Five sub-pages, a row of pills like Activity's and Commerce's, a select on narrow screens (`AdminTabs.tsx`, MESITA-7260). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Scores.
+
+| Pill | Address | Cards |
+|---|---|---|
+| **Scores** | `/admin/scores` | Scores, Rush table |
+| **Status** | `/admin/status` | Profile States, Place States, Special actions |
+| **Sources** | `/admin/sources` | Links Found, Google ID, Foursquare |
+| **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
+| **Data** | `/admin/data` | Vectors, Metadata |
+
+Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). The phone keeps them on one page. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 

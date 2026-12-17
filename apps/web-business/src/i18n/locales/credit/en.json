@@ -100,5 +100,7 @@
     "left": "{{amount}} of credit left to sell",
     "over": "{{amount}} over your credit line",
     "held": "Guests hold {{held}} of {{limit}}. It frees up as they spend it."
-  }
+  },
+  "agreementScroll": "Scroll to the end to accept.",
+  "agreementConfirm": "Do you accept these terms?"
 }

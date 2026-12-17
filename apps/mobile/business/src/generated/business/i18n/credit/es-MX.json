@@ -100,5 +100,7 @@
     "left": "Te quedan {{amount}} de crédito para vender",
     "over": "{{amount}} por encima de tu línea de crédito",
     "held": "Tus clientes tienen {{held}} de {{limit}}. Se libera cuando lo gastan."
-  }
+  },
+  "agreementScroll": "Baja hasta el final para aceptar.",
+  "agreementConfirm": "¿Aceptas estos términos?"
 }

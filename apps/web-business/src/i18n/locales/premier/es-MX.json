@@ -51,13 +51,9 @@
   "oneYear": "Un solo pago. No se renueva.",
   "feat": {
     "free": {
-      "1": "Tu perfil",
-      "2": "En Home, Search y el Mapa",
-      "3": "Orden normal",
-      "4": "Reservaciones",
-      "5": "Pagos de clientes",
-      "6": "Activity",
-      "7": "Tu equipo"
+      "1": "Tu perfil en Home, Search y el Mapa",
+      "2": "Reservaciones y pagos de clientes",
+      "3": "Activity y tu equipo"
     },
     "pro": {
       "1": "Todo lo de Gratis",

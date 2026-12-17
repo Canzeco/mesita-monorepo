@@ -12,6 +12,7 @@
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
+//   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
@@ -87,6 +88,15 @@ export function commerceHref(placeId: string, view: CommerceView, anchor?: strin
  *  place still in its steps starts there; any other manages its payments. */
 export function commerceLanding(onboarded: boolean, fromStripe: boolean): CommerceView {
   return fromStripe || !onboarded ? "setup" : "manage";
+}
+
+/** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
+ *  subpages… like in activity"). `/admin` alone is the first one. */
+export const ADMIN_VIEWS = ["scores", "status", "sources", "team", "data"] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
+export function adminHref(placeId: string, view: AdminView): string {
+  return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`

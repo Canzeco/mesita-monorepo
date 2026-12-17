@@ -14,7 +14,7 @@
 //   Profile · Premier · Payments · General · Admin — the same list, no title
 //            over them (Pato, 2026-12-16, MESITA-7177)
 //     Payments shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and wears a blue "Complete" box until then;
+//     (MESITA-6353) and wears a blue "Activate" box until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
@@ -93,7 +93,7 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
-  /** Payments were never turned on here: Payments wears a blue "Complete" box
+  /** Payments were never turned on here: Payments wears a blue "Activate" box
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
   /** The Account row's face (MESITA-6846). */
@@ -137,11 +137,11 @@ function menu(
       tab("premier"),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
-      // blue "Complete" box while onboarding is unfinished (MESITA-6729),
+      // blue "Activate" box while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
       {
         ...tab("payments"),
-        ...(creditDot ? { dot: creditDot } : locked ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+        ...(creditDot ? { dot: creditDot } : locked ? { badge: "Activate" } : connectStripe ? { dot: "Connect Stripe" } : {}),
       },
       lit("general", UNDER_GENERAL),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
