@@ -4,7 +4,7 @@ import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale } from "../../i18n";
 import { offerLockWord, offerReasonWord, placeCreditWords, RETIRED_VOUCHERS } from "../../lib/offers";
 import { moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
-import { isCardExpired, type PayCards } from "../../pay-cards";
+import { isCardExpired, pickPayCard, type PayCards } from "../../pay-cards";
 import type { PlaceDetail } from "../../place-detail";
 import { BASKET_MAX } from "./voucher-basket";
 
@@ -82,8 +82,10 @@ export function useOfferCheckout(place: PlaceDetail, actions: PlaceActions | und
   const buying = actions?.buyingVoucher != null;
   const payCards: PayCards | undefined = actions?.payCards;
   const readyCards = payCards?.state === "ready" ? payCards.cards : null;
-  const payCardId = actions?.payCardId ?? null;
-  const payCard = readyCards?.find((c) => c.id === payCardId && !isCardExpired(c)) ?? null;
+  // The remembered card while it is saved and not expired, else the first
+  // usable one (MESITA-7094): an expired remembered card never leaves none.
+  const payCardId = readyCards ? pickPayCard(readyCards, actions?.payCardId ?? null) : null;
+  const payCard = readyCards?.find((c) => c.id === payCardId) ?? null;
   // Change steps to the next usable card (MESITA-4150).
   const usableCards = readyCards?.filter((c) => !isCardExpired(c)) ?? [];
   const nextCard = () => {
