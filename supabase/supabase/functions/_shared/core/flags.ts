@@ -108,6 +108,13 @@ export const FLAGS = {
     reader:
       "consumer-bid-send, consumer-bid-card, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bid-guest.ts, bids.ts listPlaceBids, bid-accept.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
   },
+  // MESITA-7239: every Credit Account brings US$10,000. A place asking for
+  // more (or for another size) is parked: future/credit-requests.md.
+  credit_requests: {
+    about: "Business app: an owner asks Mesita for a credit line beside the US$10,000 the Credit Account brings.",
+    reader:
+      "business-credit-line-request: off, 409 requests_closed and nothing is stored; business-payments-get (_shared/business/payments-page.ts creditLineBlock): off, the catalog says can_request: false, blocked_by requests_closed, and Commerce shows no request button. A request already sent is still approved, accepted or withdrawn as before",
+  },
   // MESITA-7129: Mesita sends money to a person's bank account (Stripe Global
   // Payouts). Turning it on is Pato's (needs-human): Stripe approves the
   // product first (MESITA-7126). docs/disputes-and-refunds/paying-people.md.

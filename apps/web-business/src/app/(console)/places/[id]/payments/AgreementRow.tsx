@@ -134,7 +134,7 @@ export function AgreementRow({
   );
 }
 
-export function AgreementDialog({ contract, currency, owes, flow }: { contract: LoyaltyCardsContract; currency: string; /** The credit guests hold here, for a new owner (MESITA-7108). */ owes: string | null; flow: UseAgreement }) {
+export function AgreementDialog({ contract, currency, brings = null, owes, flow }: { contract: LoyaltyCardsContract; currency: string; /** The credit this signature brings (MESITA-7239). */ brings?: { usd: string; local: string | null } | null; /** The credit guests hold here, for a new owner (MESITA-7108). */ owes: string | null; flow: UseAgreement }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   useModalKeys(box, flow.agreeing, flow.cancel);
@@ -163,6 +163,11 @@ export function AgreementDialog({ contract, currency, owes, flow }: { contract: 
             <LoadFailed inline title={t("credit.agreementLoadFailed")} onRetry={() => window.location.reload()} />
           </div>
         )}
+        {brings ? (
+          <p className="mt-2 font-medium" data-agreement-brings>
+            {brings.local ? t("credit.agreementBrings", { usd: brings.usd, local: brings.local }) : t("credit.agreementBringsUsd", { usd: brings.usd })}
+          </p>
+        ) : null}
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
         <p className="mt-2 font-medium" data-agreement-currency>
           Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.

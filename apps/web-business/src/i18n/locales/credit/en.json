@@ -9,7 +9,7 @@
   "withdrawConfirm": "Mesita stops reviewing it. To ask for credit again, you send a new request.",
   "loadError": "Credit didn't load.",
   "honored": "Credit your guests already hold is always honored.",
-  "ownerOnly": "Only the owner can sign or request credit.",
+  "ownerOnly": "Only the owner can sign.",
   "agreementAbout": "Your agreement with Mesita to run credits.",
   "agreementNewVersion": "A new version is ready to sign.",
   "agreementNewOwner": "This place has a new owner. Sign to sell vouchers and bids again.",
@@ -52,7 +52,8 @@
     "added": "{{amount}} added {{date}}",
     "ownerCanMore": "The owner can request more",
     "toAccept": "Mesita approved {{amount}} · accept it to make it live",
-    "toAcceptEditor": "Mesita approved {{amount}} · the owner accepts it to make it live"
+    "toAcceptEditor": "Mesita approved {{amount}} · the owner accepts it to make it live",
+    "noLineClosed": "No credit line is live at this place."
   },
   "table": {
     "legacy": "Carried over · {{amount}}",
@@ -92,5 +93,12 @@
     "busy": "Accepting…",
     "later": "Not now",
     "rateChanged": "The exchange rate changed. Check the new amount and accept again."
+  },
+  "agreementBrings": "It brings {{usd}} of credit to sell: {{local}} at today's rate.",
+  "agreementBringsUsd": "It brings {{usd}} of credit to sell.",
+  "bar": {
+    "left": "{{amount}} of credit left to sell",
+    "over": "{{amount}} over your credit line",
+    "held": "Guests hold {{held}} of {{limit}}. It frees up as they spend it."
   }
 }

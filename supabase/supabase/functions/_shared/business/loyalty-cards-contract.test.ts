@@ -10,6 +10,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
+import type { FxRate, FxError } from "./fx.ts";
 import { contractViewOf, type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 import { signerIp, signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
 import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
@@ -32,6 +33,11 @@ function fake(start: Contract, account: Account = null, accountError: { message:
     inserts: [] as Record<string, unknown>[],
     resigns: 0,
     resignArgs: [] as Record<string, unknown>[],
+    /** Every ask for the included line; `line` is the one on record. */
+    includes: [] as Record<string, unknown>[],
+    line: null as string | null,
+    /** The RPC's own refusal, or "down". */
+    includeFails: null as string | null,
     /** The newest row of credit_account_terms. */
     terms: SEEDED as CreditAccountTerms,
   };
@@ -83,7 +89,16 @@ function fake(start: Contract, account: Account = null, accountError: { message:
       chain.single = chain.maybeSingle;
       return chain;
     },
-    rpc: (name: string, args: { p_terms_version: string }) => {
+    rpc: (name: string, args: { p_terms_version: string } & Record<string, unknown>) => {
+      if (name === "place_credit_line_include") {
+        state.includes.push(args);
+        if (state.includeFails === "down") return Promise.resolve({ data: null, error: { message: "down" } });
+        if (state.includeFails) return Promise.resolve({ data: { ok: false, code: state.includeFails }, error: null });
+        if (state.line) return Promise.resolve({ data: { ok: true, replay: true, line_id: state.line }, error: null });
+        if (!args.p_fx_rate) return Promise.resolve({ data: { ok: false, code: "bad_request" }, error: null });
+        state.line = "line-1";
+        return Promise.resolve({ data: { ok: true, replay: false, line_id: state.line }, error: null });
+      }
       if (name !== "loyalty_cards_contract_resign") throw new Error(`unexpected rpc ${name}`);
       state.resigns++;
       state.resignArgs.push(args);
@@ -106,8 +121,11 @@ function stripe(answer: boolean | "down") {
   return { call, calls };
 }
 
-const sign = (client: SupabaseClient, call: StripeCall) =>
-  signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers() }, { env: TEST_MODE, stripe: call });
+const RATE: FxRate = { ok: true, quote: "MXN", rate: "18.50000000", rate_date: "2026-12-16", source: "ecb" };
+const NO_RATE: FxError = { ok: false, code: "fx_unavailable", status: 503, error: "No rate", retry_after_s: 300 };
+
+const sign = (client: SupabaseClient, call: StripeCall, fx: FxRate | FxError = RATE) =>
+  signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers() }, { env: TEST_MODE, stripe: call, rate: () => Promise.resolve(fx) });
 
 const ONBOARDING = { charges_enabled: false, livemode: false };
 const CHARGING = { charges_enabled: true, livemode: false };
@@ -178,6 +196,47 @@ Deno.test("sign: re-signing an outdated agreement is a new signature, so it need
   assertEquals([yes.status, (await yes.json()).outcome, allowed.state.resigns], [200, "resigned", 1]);
 });
 
+// ━━━ MESITA-7239: the signature brings US$10,000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Deno.test("sign: a signature brings the line at the day's rate, and signing again brings no second one", async () => {
+  const { client, state } = fake(null, CHARGING);
+  assertEquals((await (await sign(client, stripe(true).call)).json()).outcome, "signed");
+  const ask = state.includes[0];
+  assertEquals(
+    [state.includes.length, ask.p_place_id, ask.p_livemode, ask.p_fx_rate, ask.p_fx_date, ask.p_fx_source, ask.p_by],
+    [1, PLACE, false, "18.50000000", "2026-12-16", "ecb", USER.id],
+  );
+  // The line is there: the second click reads no rate.
+  const again = await sign(client, stripe(true).call, NO_RATE);
+  assertEquals([again.status, (await again.json()).outcome, state.includes[1].p_fx_rate], [200, "already_signed", null]);
+});
+
+Deno.test("sign: no rate today signs nothing", async () => {
+  const { client, state } = fake(null, CHARGING);
+  const res = await sign(client, stripe(true).call, NO_RATE);
+  const body = await res.json();
+  assertEquals([res.status, body.ok, body.code, body.retry_after_s], [503, false, "fx_unavailable", 300]);
+  assertEquals([state.inserts.length, state.includes.length, state.contract], [0, 0, null]);
+});
+
+Deno.test("sign: a signature left without its line gets it on the next click", async () => {
+  const { client, state } = fake(null, CHARGING);
+  state.includeFails = "down";
+  const first = await sign(client, stripe(true).call);
+  assertEquals([first.status, (await first.json()).outcome, state.line], [200, "signed", null], "the signature stands");
+  state.includeFails = null;
+  const second = await sign(client, stripe(true).call);
+  assertEquals([second.status, (await second.json()).outcome, state.line], [200, "already_signed", "line-1"]);
+  assertEquals(state.inserts.length, 1);
+});
+
+Deno.test("sign: a text that asks for a guarantor is signed, and its line waits", async () => {
+  const { client, state } = fake(null, CHARGING);
+  state.includeFails = "needs_guarantor";
+  const res = await sign(client, stripe(true).call);
+  assertEquals([res.status, (await res.json()).outcome, state.inserts.length, state.line], [200, "signed", 1, null]);
+});
+
 // MESITA-7108: a signature is its owner's.
 Deno.test("sign: a new owner signs again at the same version, and never reads the former owner's signature", async () => {
   const former = { signed_at: "2026-11-20T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION, owner_current: false, signed_by_email: "former@example.com" };
@@ -196,7 +255,7 @@ Deno.test("sign: a Stripe state that cannot be read is a 500, never a signature 
     [fake(null, ONBOARDING), null],
   ];
   for (const [{ client, state }, call] of cases) {
-    const res = await signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers() }, { env: TEST_MODE, stripe: call });
+    const res = await signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers() }, { env: TEST_MODE, stripe: call, rate: () => Promise.resolve(RATE) });
     const body = await res.json();
     assertEquals([res.status, body.ok, body.code], [500, false, undefined]);
     assertEquals(state.inserts.length, 0);

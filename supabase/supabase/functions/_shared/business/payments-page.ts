@@ -10,6 +10,7 @@ import { syncPendingAccount } from "./payments-other-accounts.ts";
 import { readSettings } from "./payments-settings.ts";
 import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
@@ -74,7 +75,7 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
 
 /** Why this place cannot send a credit line request now, or null when it
  *  can: the first missing step, in requestCreditLine's own guard order
- *  (owner, Stripe, the Credit Account (MESITA-5577), currency, one
+ *  (owner, Stripe, the Credit Account (MESITA-5577), requests open, currency, one
  *  pending, the rate), so the page names the step the server would refuse on.
  *  `supported` is null when the catalog could not be read. */
 export function creditLineBlock(i: {
@@ -85,11 +86,14 @@ export function creditLineBlock(i: {
   pending: boolean;
   /** MESITA-6751: an approved line waits for the owner to accept it. */
   toAccept?: boolean;
+  /** MESITA-7239: the flag credit_requests. */
+  requestsOpen: boolean;
   fxError: string | null;
 }): string | null {
   if (!i.canEdit) return "not_owner";
   if (!i.charging) return "stripe_not_charging";
   if (!i.contractSigned) return "needs_contract";
+  if (!i.requestsOpen) return "requests_closed";
   if (i.supported === false) return "currency_unsupported";
   if (i.pending) return "pending_exists";
   if (i.toAccept) return "accept_pending";
@@ -268,6 +272,7 @@ export async function readPaymentsPage(
     ledger,
     commerce,
     guarantor,
+    requestsOpen,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -334,6 +339,8 @@ export async function readPaymentsPage(
       console.error(`[business-payments-get] guarantor: ${errorMessage(err)}`);
       return null;
     }),
+    // MESITA-7239: off at launch; a failed read is off.
+    flagOn(admin, "credit_requests").catch(() => false),
   ]);
   timer.mark("waveA");
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
@@ -389,6 +396,7 @@ export async function readPaymentsPage(
     contractSigned: onboarding.credit_account_signed === true,
     supported: catalogBase ? catalogBase.supported : null,
     pending: pendingLine !== null,
+    requestsOpen,
     toAccept: credit_lines?.some((l) => l.state === "to_accept") ?? false,
     fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
   });
@@ -399,6 +407,8 @@ export async function readPaymentsPage(
       ...catalogBase,
       options: markCatalogOptions(catalogBase.options, lineRows ? lineRows[0] : null),
       can_request: blocked_by === null,
+      // MESITA-7239: whether asking for more credit exists at all today.
+      requests_open: requestsOpen,
       blocked_by,
       signer: { name: signerName(user.raw?.user_metadata), email: user.email },
     }

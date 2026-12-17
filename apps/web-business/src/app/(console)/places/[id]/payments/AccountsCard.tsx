@@ -4,8 +4,8 @@
 // MESITA-6275/6298): one box, its rows in Pato's order (2026-12-11: "stripe
 // account, credit account, credit line, in that order"): the Stripe row
 // (passed in: ./SetupPanel owns its button), the Credit Account (Agreement row),
-// the Credit line row (the eight cases of `creditLineCase`) with the lines
-// table. The request and signing dialogs live here. On Commerce › Setup
+// the Credit line row (the eight cases of `creditLineCase`) while it has
+// something to press, and the lines table. The request and signing dialogs live here. On Commerce › Setup
 // (MESITA-7230). Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign";
@@ -15,6 +15,7 @@
 // The owner and Mesita staff sign and request; the server refuses anyone else.
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
@@ -22,7 +23,7 @@ import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { GuarantorDialogs, GuarantorRow, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
-import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { creditLineCase, includedCredit, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
@@ -46,6 +47,7 @@ export function AccountsCard({
 }) {
   const t = useT();
   const { language } = useLanguage();
+  const router = useRouter();
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
@@ -71,11 +73,12 @@ export function AccountsCard({
     setCatalog(r.data.credit_line_catalog);
     if (r.data.contract) setContract(r.data.contract);
     setGuarantor(r.data.guarantor);
+    // The credit bar is the page's (./CommercePage), read on the server.
+    router.refresh();
     return r.data;
   }
 
   const live = lines.some((l) => l.state === "live");
-  const room = creditLimit?.limit_cents != null && live ? headline(creditLimit.limit_cents, creditLimit.outstanding_cents) : null;
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   const rowCase = creditLineCase({
     limit: creditLimit,
@@ -119,7 +122,11 @@ export function AccountsCard({
           <ul id="credits-account" className="divide-hairline border-hairline scroll-mt-24 divide-y border-t">
             <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
             {guarantor ? <GuarantorRow guarantor={guarantor} canEdit={canEdit} flow={link} /> : null}
-            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} catalog={catalog} />
+            {/* MESITA-7239: a live line with nothing to press is said by the
+                credit bar above and the line below. */}
+            {live && rowCase.action === "none" && !rowCase.link && !rowCase.reason ? null : (
+              <CreditLineRow rowCase={rowCase} lines={lines} flow={flow} catalog={catalog} />
+            )}
           </ul>
           <CreditLinesTable lines={lines} />
           <footer className={FOOT}>
@@ -129,7 +136,7 @@ export function AccountsCard({
       </Card>
 
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} brings={live ? null : includedCredit(catalog)} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (

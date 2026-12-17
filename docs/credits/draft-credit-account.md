@@ -2,7 +2,7 @@
 
 **DRAFT. NOT APPROVED. NOT LIVE. BORRADOR. SIN APROBAR. SIN PUBLICAR.** No place and no guarantor has signed this text, and no app shows it. It goes to the lawyer with [For the lawyer: termination](for-the-lawyer-termination.md) (MESITA-3274). Nothing here is legal advice. Every number, deadline and law is a blank, `[____]`, and stays one until the lawyer answers. How an approved text is published is [The guarantor](../credit-lines/the-guarantor.md#publishing-the-text).
 
-The live text is `package-2026-12` ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)). These clauses replace its clauses 2 and 6; the others (offers, credit lines, payments, currency) stay.
+The live text is `package-2026-12-2` ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)). These clauses replace its clauses 2 and 7; the others (offers, the credit line of US$10,000, the fee, payments, currency) stay.
 
 ## Español
 

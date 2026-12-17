@@ -18,12 +18,12 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Profile** · **Premier** · **Commerce** · **General**, and **Admin** for Mesita super-admins only.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place; before payments are turned on Customers and Views work and its money pages wear a padlock ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
-  - **Commerce** wears a blue **Complete** box while the payments onboarding is unfinished (the place has never held a credit line its owner accepted; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
+  - **Commerce** wears a blue **Complete** box while the payments onboarding is unfinished (the place has never held a live credit line; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
 - **At the foot**, under a hairline, one row: **Account** (`/account`), wearing the Google account's photo, else its initials (the Google name's, else the email's first letter; MESITA-6846). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
 
 ## The console grows with the place
 
-No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Commerce once: Stripe, the Credit Account, and a credit line its owner accepted (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Complete box, the steps view on Commerce and the padlocks all read it.
+No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Commerce once: Stripe, then the Credit Account, whose signature brings its credit line (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Complete box, the steps view on Commerce and the padlocks all read it.
 
 - **Day one:** Activity with Customers and Views (Pato, 2026-12-17, MESITA-7223), Profile, Premier, General (team, reservations) and Commerce open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
 - **Locked until payments are turned on:** live Bids and Activity's money lists: Visits, Vouchers, past Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; MESITA-7102, MESITA-7223). Their pills, and the live Bids row with its flag, stay visible with a padlock and still open (Pato, 2026-12-17, MESITA-7228). Each of these pages shows only one **Activate Commerce first** panel with an **Activate Commerce** button to Commerce (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
@@ -42,9 +42,9 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Commerce shows | "Connect Stripe" dot on the row, the fix on Setup | "No credit line" above the switches, the request on Setup |
+| What Commerce shows | "Connect Stripe" dot on the row, the fix on Setup | "No credit line" above the switches, the Credit Account on Setup |
 
-A new version of the Credit Account text is neither: offers already on stay on until the next credit line request, which asks for the new signature ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
+A new version of the Credit Account text is neither: offers already on stay on, and the Credit Account row offers the new one to sign ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
 
 The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 44 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
