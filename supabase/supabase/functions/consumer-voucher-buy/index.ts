@@ -15,7 +15,7 @@
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
-// one). Small and Medium take qty 1..5; Big at most 1. Every gate
+// one). Small and Big take qty 1..5 (MESITA-7238). Every gate
 // runs per voucher; the place cap counts the whole basket. One row per unit:
 // the lead under request_id, the others pointing to it (basket_lead_id).
 //
@@ -31,7 +31,7 @@
 // unit's { price_cents, credit_cents } the guest was shown; a line that
 // differs from today's (or has none) answers 409 price_changed with the
 // current `lines`, before any row or charge.
-// Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
+// A basket with a Big (voucher_5000) asks the bank for 3-D Secure.
 //
 // MESITA-6212, WELCOME IS GONE FOR THE MVP: a basket naming voucher_welcome
 // (alone or with others) answers 409 not_available, "This place does not

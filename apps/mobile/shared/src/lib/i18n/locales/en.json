@@ -131,6 +131,7 @@
       "earlierLine": "Nothing new was charged. Its credit is on your card at this place.",
       "earlierLineOn": "It was charged to {{card}}. Nothing new was charged. Its credit is on your card at this place.",
       "loadFailed": "Couldn't load this offer",
+      "tryFewer": "Not that many left here. Go back and pick fewer.",
       "spentInPerson": "Credits are spent in person at this place.",
       "notPriced": "This offer isn't priced yet.",
       "notOnSale": "This offer isn't on sale right now.",
@@ -1650,6 +1651,8 @@
     },
     "gone": "This place is gone",
     "offers": {
+      "fewer": "One less",
+      "more": "One more",
       "onePerGuest": "Only one per guest"
     },
     "mapsLabel": "Open {{place}} in Google Maps",
