@@ -33,7 +33,7 @@ Nothing is sent by itself when bids open. Telling these guests is a step of the 
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| The offer | MX$200, 500 or 1,000 (US$20 to 500) to 2 to 10 places for 1 hour | [How a bid works](overview.md) |
+| The offer | MX$200, 500 or 1,000 (US$20 to 500) to 2 to 20 places for 1 hour | [How a bid works](overview.md) |
 | The bonus | starts at 50%, falls 1 point every 2 minutes, ends at 20% | [The falling bonus](overview.md#the-falling-bonus) |
 | The guest's screens | Send a bid, Pick places, the live bid, the ticket | [Bid Credits on the phone](mobile-app.md), [The bid ticket](ticket.md) |
 | The place's pages | live bids to accept, and every past bid | [Bids on the Business side](business-app.md) |
