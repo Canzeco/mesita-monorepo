@@ -376,8 +376,6 @@
     },
     "giftPick": {
       "tip": "Primero compra créditos, luego regálalos.",
-      "ready": "Listos para regalar",
-      "buyFirst": "Primero compra créditos aquí",
       "none": "Aún no tienes créditos para regalar",
       "noneLine": "Compra créditos en un lugar y envía algunos a un amigo."
     }

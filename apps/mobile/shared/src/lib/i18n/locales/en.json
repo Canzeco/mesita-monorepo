@@ -376,8 +376,6 @@
     },
     "giftPick": {
       "tip": "Buy credits first, then gift them.",
-      "ready": "Ready to gift",
-      "buyFirst": "Buy credits here first",
       "none": "No credits to gift yet",
       "noneLine": "Buy credits at a place, then send some to a friend."
     }
