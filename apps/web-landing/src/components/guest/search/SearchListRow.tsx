@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { FacebookLogo, GoogleMapsMark, InstagramLogo, SizedImage } from "@mesita/place-profile";
 import { toAmPm } from "@mesita/place-profile/lib/place-time";
 
@@ -96,7 +95,6 @@ export function SearchListRow({
   selected: boolean;
   onSelect: (place: Place) => void;
 }) {
-  const pathname = usePathname() ?? "";
   const target = placeHref(place.slug || place.id);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
@@ -104,10 +102,8 @@ export function SearchListRow({
   const price = enrichPlaceOverview(place).price_range?.replace(/ per person$/i, "") ?? facts.price;
   const what = [facts.kind, place.zone].filter(Boolean).join(" · ");
   const open = placeOpenFact(place);
-  // FROM `/` A ROW IS A PLAIN LINK (MESITA-6437, as PhoneRowCard): `/` is
-  // drawn outside the (guest) group, so a soft navigation would open the
-  // place with an empty page behind it.
-  const Anchor = pathname === "/discover" ? "a" : Link;
+  // A soft navigation: the @place slot intercepts it and the place opens
+  // over Discover, which stays mounted (MESITA-7302).
   return (
     <li
       data-row-card
@@ -115,7 +111,7 @@ export function SearchListRow({
       data-selected={selected || undefined}
       className={cn(CARD, "@container shrink-0", selected && "ring-foreground ring-2")}
     >
-      <Anchor
+      <Link
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
@@ -159,7 +155,7 @@ export function SearchListRow({
           </span>
           <SocialNumbers place={place} />
         </span>
-      </Anchor>
+      </Link>
       <SearchRowButtons place={place} big className={CARD_FOOT} />
     </li>
   );
