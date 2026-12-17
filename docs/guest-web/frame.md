@@ -1,6 +1,6 @@
 # The frame: menus, bands and modals
 
-Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Get the app, Reserve, Discounts, Like, and the one that waits for a place just paid for. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
+Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine side bar at the left and the page beside it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Reserve, Discounts, Like, and the one that waits for a place just paid for. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
 
 ## From `lg`: the side bar
 
@@ -35,11 +35,10 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 ## The app modals
 
-`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`.
+`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`. There is no Get the app modal: getting the app is the `/consumer-app` page, and a link that asks for the app (Memo's limit line) opens that page.
 
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
-| `app` | The store buttons of `/consumer-app` before launch | The head ("Get the app", "For iPhone and Android."), then a card for **Mesita · Consumer App** ("Discover more and pay less.") with a black tile and its store pills. The [Business phone app](../mobile-app/business-app-later.md) is deprecated; with it the head was "Get the Mesita apps" and **Mesita Business** had a second card ([The app pages](app-and-business.md)). Then the QR row |
 | `reserve` | Reserve on a card, a Search row or a place | A black top with the place's name and a calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations Agent** (its `/consumer-app` listing words), the store pills, the QR row |
 | `discounts` | Discounts on a card or a Search row; a place's Buy Credits and Credits | The same with a percent tile, "Discounts at {place} are in the app" and **Discount Credits** |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Global Discovery** |

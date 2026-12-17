@@ -61,31 +61,6 @@ export function IconTile({ Icon, className }: { Icon: LucideIcon; className?: st
   );
 }
 
-/** The head: the icon tile, an optional tag, the title and one line. Room
- *  on the right for the close. */
-export function ModalHead({
-  Icon,
-  title,
-  line,
-  tag,
-}: {
-  Icon?: LucideIcon;
-  title: ReactNode;
-  line?: ReactNode;
-  tag?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-3.5 px-6 pt-6">
-      {Icon ? <IconTile Icon={Icon} /> : null}
-      <div className="flex flex-col gap-1.5 pr-10">
-        {tag}
-        <h2 className="text-2xl leading-7 font-extrabold tracking-[-0.02em] text-[#171717]">{title}</h2>
-        {line ? <p className="text-[15px] leading-[22px] text-[#5c5c5c]">{line}</p> : null}
-      </div>
-    </div>
-  );
-}
-
 /** The main action: 52px, black, full width (no wine, MESITA-6952). */
 const PRIMARY =
   "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-base font-bold text-white transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";

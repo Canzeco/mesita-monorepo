@@ -22,7 +22,6 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
-import { openAppDialog } from "./app/open-app-dialogs";
 import { APP_URL, AppQr } from "./AppQr";
 
 // THE APP PAGES (MESITA-6889, Pato 2026-12-14 picked "E, refined" on the
@@ -121,14 +120,18 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
       {OUT}
     </>
   );
+  // No store address yet: the button is inert (no arrow, no modal), as the
+  // modals' store pills are; the page already says everything a modal would
+  // (Pato: "modals are redundant", MESITA-7300).
   return href ? (
     <a href={href} className={BUTTON} data-store-button>
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={() => openAppDialog("app")} className={BUTTON} data-store-button>
-      {inner}
-    </button>
+    <span aria-disabled className={`${BUTTON} cursor-default hover:opacity-100 active:scale-100`} data-store-button>
+      {icon}
+      <span className="truncate">{label}</span>
+    </span>
   );
 }
 

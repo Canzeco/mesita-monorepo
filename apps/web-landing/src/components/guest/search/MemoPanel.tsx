@@ -9,7 +9,8 @@ import { askMemo, type MemoPlace, type MemoTurn } from "@/lib/api/memo";
 import type { Place } from "@/lib/api/places";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
-import { openAppDialog } from "../app/open-app-dialogs";
+import Link from "next/link";
+import { routeHref } from "../routes";
 import { BigPlace, MemoStart, OtherPlaces, RING } from "./MemoCards";
 
 // MEMO ON DISCOVER (MESITA-7170, Pato 2026-12-16: "Memo here as a chatbot,
@@ -189,9 +190,9 @@ export function MemoPanel({
           <p role="alert" className="text-sm">
             {t(`guest.memo.${wrong}`)}{" "}
             {wrong === "limit" ? (
-              <button type="button" onClick={() => openAppDialog("app")} className="font-bold underline underline-offset-2">
+              <Link href={routeHref("consumerApp")} className="font-bold underline underline-offset-2">
                 {t("guest.memo.getApp")}
-              </button>
+              </Link>
             ) : null}
           </p>
         ) : null}
