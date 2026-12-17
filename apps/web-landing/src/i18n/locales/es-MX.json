@@ -204,6 +204,7 @@
         "businessFor": "Para iPhone, Android y la web.",
         "consumerHeader": "Descarga la app para iPhone y Android.",
         "businessHeader": "Descarga la app, o úsala en la web.",
+        "businessWeb": "En la web, desde cualquier computadora o teléfono.",
         "find": { "title": "Global Discovery", "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas." },
         "book": { "title": "Reservations Agent", "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa." },
         "save": { "title": "Prepaid Discounts", "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo." },

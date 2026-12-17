@@ -44,7 +44,8 @@
 // whole width. The button wears a row's dot, so its news still shows.
 //
 // Over the page column, on every page: the phone app's bar (AppBar,
-// MESITA-6641), a line and "Get the app" to mesita.ai/business.
+// MESITA-6641), a line and "Get the app" to mesita.ai/business; hidden while
+// that app is later (lib/business-app-open.ts, MESITA-7225).
 //
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
