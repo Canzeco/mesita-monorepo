@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
@@ -9,7 +9,7 @@ import { TaskFoot } from "@/components/task-foot";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, radius, space } from "@/theme";
 
 import type { AddTarget } from "../add-door";
 import { createPlace, waitPlaceBuilt } from "../api";
