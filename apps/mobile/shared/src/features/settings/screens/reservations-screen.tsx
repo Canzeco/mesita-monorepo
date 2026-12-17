@@ -118,7 +118,7 @@ function Limits() {
   return (
     <View style={styles.limit}>
       <Text role="payHuge">{left(plan.data)}</Text>
-      <Text role="bandTitle" style={styles.limitWords}>{t("bookings.limits.left", { count: left(plan.data) })}</Text>
+      <Text role="heading" style={styles.limitWords}>{t("bookings.limits.left", { count: left(plan.data) })}</Text>
       <Text role="body" tone="muted" style={styles.limitWords}>{t("bookings.limits.counts", { cap: plan.data.cap, date: resetDay(undefined, locale) })}</Text>
     </View>
   );
