@@ -27,15 +27,12 @@ function coerceTestCallTarget(v: unknown): TestCallTarget {
 // metered phone call, so the doors are capped. Knobs, not constants — tunable
 // from the admin Reservations Config page; enforcement lives in the EFs.
 type ReservationLimits = {
-  /** Reschedules per ticket per day — each one resets call_attempts (= buys place calls). */
-  reschedulesPerTicketPerDay: number;
   /** Outbound PLACE calls per place per day (booking + notices), any ticket. */
   placeCallsPerPlacePerDay: number;
   /** Hard stop: no outbound reservation call of any kind while on. */
   killSwitch: boolean;
 };
 export const LIMITS_SEED: ReservationLimits = {
-  reschedulesPerTicketPerDay: 3,
   placeCallsPerPlacePerDay: 10,
   killSwitch: false,
 };
@@ -182,10 +179,6 @@ function coerceLimits(raw: unknown): ReservationLimits {
   const posInt = (v: unknown, seed: number) =>
     typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.min(Math.trunc(v), 1000) : seed;
   return {
-    reschedulesPerTicketPerDay: posInt(
-      l.reschedulesPerTicketPerDay,
-      LIMITS_SEED.reschedulesPerTicketPerDay,
-    ),
     placeCallsPerPlacePerDay: posInt(
       l.placeCallsPerPlacePerDay,
       LIMITS_SEED.placeCallsPerPlacePerDay,

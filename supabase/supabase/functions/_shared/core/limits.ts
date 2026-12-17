@@ -56,9 +56,8 @@ export const LIMITS = {
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
-  reservation_creates_per_guest_day: { counts: "Reservations made", per: "guest" },
-  // Never taken with limit_take: the tickets of the month are the count
-  // (_shared/reservations/reservation-cap.ts).
+  // Never taken with limit_take: the month's tickets and changes are
+  // the count (_shared/reservations/reservation-cap.ts).
   reservations_per_guest_month: { counts: "Reservation requests", per: "guest", window: "calendar month" },
 } as const satisfies Record<string, LimitInfo>;
 

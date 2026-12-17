@@ -42,13 +42,9 @@ describe("coerceConfig", () => {
     for (const bad of [0, -1, Number.NaN]) {
       const { limits } = coerceConfig({
         limits: {
-          reschedulesPerTicketPerDay: bad,
           placeCallsPerPlacePerDay: bad,
         },
       });
-      expect(limits.reschedulesPerTicketPerDay).toBe(
-        DEFAULT_CONFIG.limits.reschedulesPerTicketPerDay,
-      );
       expect(limits.placeCallsPerPlacePerDay).toBe(
         DEFAULT_CONFIG.limits.placeCallsPerPlacePerDay,
       );
@@ -58,11 +54,9 @@ describe("coerceConfig", () => {
   it("truncates a fractional limit", () => {
     const { limits } = coerceConfig({
       limits: {
-        reschedulesPerTicketPerDay: 2.7,
         placeCallsPerPlacePerDay: 2.7,
       },
     });
-    expect(limits.reschedulesPerTicketPerDay).toBe(2);
     expect(limits.placeCallsPerPlacePerDay).toBe(2);
   });
 

@@ -18,7 +18,7 @@ No client writes Plan: `consumer-profile-update` answers 400 `field_not_writable
 
 ## The reservation cap
 
-`monthlyReservationCap()` (`_shared/reservations/reservation-cap.ts`) returns `consumers.reservation_cap_override` when set, else the number on Admin › System › Limits (`reservations_per_guest_month`), the same for both plans. The month is Mexico City's; every request counts whatever it became, only test ones stay out. The phone's Plan page draws the `cap` the server sends. The override (0–1000, 0 blocks reserving) is read but nothing writes it. How the Reserve page uses the cap is [The reservation cap](../reservations/reservation-cap.md).
+`monthlyReservationCap()` (`_shared/reservations/reservation-cap.ts`) returns `consumers.reservation_cap_override` when set, else the number on Admin › System › Limits (`reservations_per_guest_month`), the same for both plans. The month is Mexico City's; every request counts whatever it became, and so does every change; only test ones stay out. The phone's Plan page draws the `cap` the server sends. The override (0–1000, 0 blocks reserving) is read but nothing writes it. How the Reserve page uses the cap is [The reservation cap](../reservations/reservation-cap.md).
 
 ## The money
 

@@ -3,10 +3,10 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
+import type { IconName } from "@/components/icon";
 import { PageTabs } from "@/components/page-tabs";
 import { Text } from "@/components/text";
-import { MonthBar, RESERVATIONS_PAGE, resetDay, useGuestPlan, useNow, useReservationHalf, type Reservation } from "@/features/reservations";
+import { left, RESERVATIONS_PAGE, resetDay, useGuestPlan, useNow, useReservationHalf, type Reservation } from "@/features/reservations";
 import { useMarkAreaSeen } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -37,7 +37,7 @@ export function reservationsTab(value: unknown): ReservationsTab {
  *  first; Past, every table that ended, however it ended (MESITA-7158);
  *  Calendar, connecting Google, Apple or Outlook, which then keeps every
  *  confirmed table (MESITA-7256: never a month to read); Limits, how many of
- *  this month's reservations are used. A row opens its reservation. */
+ *  this month's reservations are left. A row opens its reservation. */
 export function ReservationsScreen({ initialTab = "upcoming", onReservation, onFind }: {
   initialTab?: ReservationsTab;
   onReservation: (id: string) => void;
@@ -104,8 +104,8 @@ function Connect() {
   );
 }
 
-/** LIMITS: the month's bar, then what counts (docs/reservations/
- *  reservation-cap.md). Its number is the server's. */
+/** LIMITS (Pato, MESITA-7258: "better simple design"): one big number and what
+ *  counts (docs/reservations/reservation-cap.md). The number is the server's. */
 function Limits() {
   const t = useT();
   const locale = useLocale();
@@ -115,24 +115,12 @@ function Limits() {
   if (!plan.data) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void plan.refetch()} />;
   // Off, or an old server that does not say: no number to show.
   if (plan.data.cap_lifted !== false) return <EmptyState icon="gauge" title={t("bookings.limits.none")} message={t("bookings.limits.noneLine")} />;
-  const rules: [IconName, string][] = [
-    ["phone", t("bookings.limits.counts")],
-    ["calendar-clock", t("bookings.limits.moves")],
-    ["rotate-ccw", t("bookings.limits.resets", { date: resetDay(undefined, locale) })],
-    ["clock", t("bookings.limits.daily")],
-  ];
   return (
-    <ScrollView contentContainerStyle={styles.body}>
-      <MonthBar view={plan.data} says="used" />
-      <View style={styles.rules}>
-        {rules.map(([icon, line], i) => (
-          <View key={icon} style={[styles.rule, i > 0 && styles.line]}>
-            <Icon name={icon} size={20} strokeWidth={2} />
-            <Text role="body" style={styles.words}>{line}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <View style={styles.limit}>
+      <Text role="payHuge">{left(plan.data)}</Text>
+      <Text role="heading" style={styles.limitWords}>{t("bookings.limits.left", { count: left(plan.data) })}</Text>
+      <Text role="body" tone="muted" style={styles.limitWords}>{t("bookings.limits.counts", { cap: plan.data.cap, date: resetDay(undefined, locale) })}</Text>
+    </View>
   );
 }
 
@@ -142,8 +130,6 @@ const styles = StyleSheet.create({
   connect: { padding: space.lg, gap: space.md },
   note: { textAlign: "center" },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
-  words: { flex: 1, gap: 2 },
-  rules: { paddingHorizontal: space.lg },
-  rule: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md },
-  line: { borderTopWidth: 1, borderTopColor: colors.border },
+  limit: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl },
+  limitWords: { textAlign: "center" },
 });

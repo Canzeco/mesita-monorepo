@@ -19,7 +19,7 @@ Under each ticket a fold lists its calls by kind: booking, guest call, notice, r
 - **Call cost** (`admin-call-cost-get`, `_shared/reservations/call-cost.ts` and `call-cost-math.ts`): what ElevenLabs charges for the reservation agents' calls over the last 30 days. Pesos first (per minute, per call, the 30-day spend), dollars as the hint, plus credits left this period (with auto top-up off, ElevenLabs stops calls there), calls, and credits per minute. Dollars per credit come from the next invoice divided by the credit limit, else the plan's list price. Pesos use Mesita's stored USD→MXN rate; without one the card reads in dollars. Twilio's phone line is billed apart and is not included.
 - **FAQs** about the page.
 
-The other reservation limits (reschedules per reservation per day, calls per place per day) and the reminder switch live in the same stored config without a console control.
+The limit of calls per place per day and the reminder switch live in the same stored config without a console control.
 
 ## Who the agent calls: testing
 

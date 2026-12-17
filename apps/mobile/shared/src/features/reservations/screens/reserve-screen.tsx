@@ -14,7 +14,7 @@ import { getPlaceDetail, mergeMoney, usePlaceMoney } from "@/features/place";
 import { placeInstantIso } from "@/generated/shared/lib/place-time";
 import { slotClock } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
-import { useLocale, useT } from "@/lib/i18n/useT";
+import { useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
 import { trackEvent } from "@/lib/track";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
@@ -24,9 +24,6 @@ import {
   ALREADY_RESERVED_CODE,
   ALREADY_RESERVED_MESSAGE,
   createReservation,
-  DAILY_LIMIT_LATER_MESSAGE,
-  DAILY_LIMIT_MESSAGE,
-  dailyLimitRefusal,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
   type ReserveWindow,
@@ -102,7 +99,6 @@ export function ReserveScreen({
   planSession?: string | null;
 }) {
   const t = useT();
-  const locale = useLocale();
   const me = useMyProfile();
   const profile = me.data;
   const firstName = profile?.firstName?.trim() ?? "";
@@ -114,8 +110,6 @@ export function ReserveScreen({
   const [busy, setBusy] = useState(false);
   // A catalog key (MESITA-5833), read on screen, so a language switch rereads it.
   const [error, setError] = useState<string | null>(null);
-  // The daily limit's "book again from" (MESITA-6618), shown in `error`'s sentence.
-  const [retryAt, setRetryAt] = useState<string | null>(null);
   const [booked, setBooked] = useState<Booked | null>(null);
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
   const [now] = useState(() => Date.now());
@@ -263,14 +257,6 @@ export function ReserveScreen({
         await queryClient.invalidateQueries({ queryKey: ["reservations"] });
         return;
       }
-      // The daily limit shares the cap's code (MESITA-6618): it says today,
-      // not this month, and no plan gets past it.
-      const daily = err instanceof EdgeError ? dailyLimitRefusal(err.code, err.body) : null;
-      if (daily) {
-        setRetryAt(daily.retryAt);
-        setError(daily.retryAt ? DAILY_LIMIT_MESSAGE : DAILY_LIMIT_LATER_MESSAGE);
-        return;
-      }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {
         // A stale count: read again, and offer Mesita One when it would help;
         // else back to the first step, whose bar says it and when more come.
@@ -392,7 +378,7 @@ export function ReserveScreen({
     );
   }
 
-  const wrong = last && error ? (error === DAILY_LIMIT_MESSAGE && retryAt ? t(error, { time: retryLabel(retryAt, locale) }) : t(error)) : null;
+  const wrong = last && error ? t(error) : null;
   // "Next" and "Reserve" are the buttons' words and stay English; what they
   // carry reads in the guest's language.
   const button = (): FootButton => {
@@ -435,7 +421,7 @@ export function ReserveScreen({
       ) : null}
       {step === "when" ? (
         <>
-          <MonthBar view={planView} says="left" />
+          <MonthBar view={planView} />
           {others.length > 0 ? <YoursHere rows={others} now={now} onOpen={onOpenReservation} /> : null}
           {/* No time is offered before the place's hours are read (MESITA-7143). */}
           {place.isPending ? <View style={styles.wait}><Spinner size="lg" /></View> : <WhenPicker options={options} hours={hours} tz={tz} date={draft.date} time={draft.time} onPick={set} />}
@@ -457,11 +443,6 @@ export function ReserveScreen({
       )}
     </Screen>
   );
-}
-
-/** When a daily slot frees, on the guest's own clock: "Thu 6:30 PM". */
-function retryLabel(iso: string, locale: string): string {
-  return new Date(iso).toLocaleString(locale === "en" ? "en-US" : locale, { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 const styles = StyleSheet.create({

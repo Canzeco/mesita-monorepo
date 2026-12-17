@@ -24,7 +24,7 @@ A tool never throws: a refusal or a failure is an answer the model reads ("That 
 
 - **What it checks.** The place is on Mesita and takes reservations, the time is ahead, inside the booking horizon and the place's hours, the table is for 1 to 10, there is a first and last name (the guest's own unless they give another), and the guest has no live table there already. These are the Reserve page's rules, read from the same modules ([Reservations › The Reserve page](../reservations/reserve-page.md)).
 - **What it returns.** One `proposal` in the turn's answer: `book`, `change` or `cancel`, with the place, time, people and name. The last one proposed in a turn wins.
-- **What the tap does.** The app calls `consumer-reservation-create`, `-update` or `-cancel`, which check everything again, the daily and monthly limits included. A booking goes out for that exact time (no 30 or 60 minute window), with the answer in the app and no call to the guest. The card's own id is the request id, so a second tap after a lost answer never makes two tables.
+- **What the tap does.** The app calls `consumer-reservation-create`, `-update` or `-cancel`, which check everything again, the month's limit included, which a change counts against too. A booking goes out for that exact time (no 30 or 60 minute window), with the answer in the app and no call to the guest. The card's own id is the request id, so a second tap after a lost answer never makes two tables.
 - Only the newest card in the chat can be tapped; older ones keep their words. A card that was sent shows **See reservation**.
 
 `discovery-read-only.test.ts` fails if the chat's code imports a booking module, and `chat-tools.test.ts` holds the proposal rules.

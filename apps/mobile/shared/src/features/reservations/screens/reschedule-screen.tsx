@@ -11,19 +11,21 @@ import { Text } from "@/components/text";
 import { TicketPage } from "@/components/ticket-page";
 import { getPlaceDetail } from "@/features/place";
 import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-time";
+import { EdgeError } from "@/lib/edge";
 import { slotClock } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useT } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { space } from "@/theme";
 
-import { rescheduleChanges, type ReserveWindow, updateReservation } from "../api";
+import { RESERVATION_LIMIT_CODE, RESERVATION_LIMIT_MESSAGE, rescheduleChanges, type ReserveWindow, updateReservation } from "../api";
 import { Box } from "../components/box";
 import { PeoplePicker } from "../components/people-picker";
 import { WhenPicker } from "../components/when-picker";
 import { WindowPicker } from "../components/window-picker";
 import { canRescheduleNow } from "../notes";
-import { reservationKeys, useReservation } from "../queries";
+import { PLAN_KEY, reservationKeys, useGuestPlan, useReservation } from "../queries";
+import { blocked, resetDay } from "../reserve-plan";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { whenLine } from "../when";
 
@@ -38,6 +40,11 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
   const query = useReservation(id);
+  const locale = useLocale();
+  // None left this month: said before the guest picks anything (MESITA-7258).
+  // A test reservation counts nothing; an unread plan blocks nothing.
+  const plan = useGuestPlan().data ?? null;
+  const noneLeft = blocked(plan) && plan?.test_call !== true;
   const copy = useErrorCopy(query.error);
   const row = query.data ?? null;
   const detail = useQuery({
@@ -78,10 +85,12 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
     try {
       await updateReservation(id, changes);
       toast(t("bookings.reschedule.sent"));
+      void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
       await queryClient.invalidateQueries({ queryKey: reservationKeys.all });
       onDone();
-    } catch {
-      setError("bookings.reschedule.failed");
+    } catch (err) {
+      // A change counts as one of the month's reservations (MESITA-7258).
+      setError(err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE ? RESERVATION_LIMIT_MESSAGE : "bookings.reschedule.failed");
       setBusy(false);
     }
   };
@@ -100,7 +109,9 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   }
   // In the guest's language (MESITA-5954): "Pedir 2 personas a las 20:00".
   const size = Number(party);
-  const label = busy
+  const label = noneLeft && !busy
+    ? t("bookings.reserve.noneLeftMonth")
+    : busy
     ? t("bookings.reschedule.updating")
     : !time
       ? t("bookings.reserve.noTimesLeft")
@@ -112,8 +123,8 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       header={<TaskHeader title={title} line={place} back={onDone} />}
       foot={
         <TaskFoot
-          wrong={error ? t(error) : null}
-          buttons={[{ label, kind: "reserve", busy, disabled: !date || !time || unchanged, onPress: () => void send() }]}
+          wrong={noneLeft ? t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) }) : error ? t(error) : null}
+          buttons={[{ label, kind: "reserve", busy, disabled: noneLeft || !date || !time || unchanged, onPress: () => void send() }]}
         />
       }
     >

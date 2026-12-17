@@ -1,8 +1,8 @@
 // Supabase Edge Function — consumer-reservation-create (product caller)
 //
 // Authenticated. Creates a reservation row for the caller and hands it to
-// the Reservationist, capped per guest per month (_shared/reservations/reservation-cap.ts)
-// and per guest per day, cancelled tickets included in both (app_limits, MESITA-6606, MESITA-7158).
+// the Reservationist, capped per guest per month (_shared/reservations/reservation-cap.ts).
+// Cancelled tickets count, and so does every change (MESITA-7158, MESITA-7258).
 //
 // Body:
 //   { project_id: uuid, reserved_at: iso8601 (future), party_size: 1..10, notes?: string,
@@ -20,8 +20,6 @@
 //   409 { code: "already_reserved", reservation_id } — a live ticket at this
 //       place, at any time (one per place per guest, MESITA-3640)
 //   409 { code: "reservation_limit_reached", limit } — the monthly cap
-//   409 { code: "reservation_limit_reached", window: "day", retry_at } — the
-//       daily create limit, reservation_creates_per_guest_day (MESITA-6606)
 //
 // A RESERVATION ALWAYS MOVES (MESITA-3619, _shared/reservations/reservation-create.ts):
 // the same request_id returns the ticket it already made; a second live

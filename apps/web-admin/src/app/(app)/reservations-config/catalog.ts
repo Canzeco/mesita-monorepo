@@ -32,15 +32,13 @@ export type ReservationsConfig = {
   testCall: { enabled: boolean; number: string; target: TestCallTarget };
   /**
    * Abuse/cost guards (eng-review 2026-08-04). Every unit of abuse in this
-   * system is a REAL metered phone call, so the doors are capped: reschedules
-   * per ticket per day (each one resets call_attempts = buys place calls),
+   * system is a REAL metered phone call, so the doors are capped:
    * outbound place calls per place per day (booking + notices share the
    * meter), and the kill switch — a hard stop on ALL outbound reservation
    * calls, parked (not dropped) so flipping it back resumes within a minute.
    * NO CONTROLS since MESITA-2122 — carried at the seeds, still read by the EFs.
    */
   limits: {
-    reschedulesPerTicketPerDay: number;
     placeCallsPerPlacePerDay: number;
     killSwitch: boolean;
   };
@@ -142,7 +140,6 @@ export type NeedsAttentionRow = {
 };
 
 const LIMITS_SEED = {
-  reschedulesPerTicketPerDay: 3,
   placeCallsPerPlacePerDay: 10,
   killSwitch: false,
 };
@@ -255,10 +252,6 @@ function coerceLimits(raw: unknown): ReservationsConfig["limits"] {
       ? Math.trunc(v)
       : seed;
   return {
-    reschedulesPerTicketPerDay: posInt(
-      l.reschedulesPerTicketPerDay,
-      LIMITS_SEED.reschedulesPerTicketPerDay,
-    ),
     placeCallsPerPlacePerDay: posInt(
       l.placeCallsPerPlacePerDay,
       LIMITS_SEED.placeCallsPerPlacePerDay,

@@ -41,8 +41,7 @@ import {
 import { runInBackground } from "../core/background.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import type { CreateInput } from "./reservation-book-input.ts";
-import { giveBackDailyCreate, takeDailyCreate } from "./reservation-book-daily.ts";
-import { type CappedInsertArgs, type CappedInsertResult, madeTicket, type TicketRow } from "./reservation-book-capped.ts";
+import { type CappedInsertArgs, type CappedInsertResult, type TicketRow } from "./reservation-book-capped.ts";
 
 const TICKET_COLUMNS =
   "id, reference_code, reserved_at, party_size, state:status, notes, consumer_notify, created_at, place_id, time_window_minutes, seating";
@@ -230,13 +229,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const monthStart = zoneMonthStart(new Date(), DEFAULT_ZONE);
   const liveSince = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
 
-  // ── Daily creates (MESITA-6606) ─────────────────────────────────────────
-  // Every create rings a place on a paid call at once. One slot of
-  // reservation_creates_per_guest_day is taken here, just before the
-  // insert, and kept whatever the ticket does later.
-  const daily = await takeDailyCreate(admin, consumerId, requestId);
-  if (daily.refusal) return daily.refusal;
-
   // Count, live-ticket check and insert are one locked call (MESITA-4139).
   const inserted = await insertCapped(admin, {
     p_consumer_id: consumerId,
@@ -257,10 +249,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_is_test: isTest,
     p_consumer_phone: callbackPhone ?? null,
   });
-  // No new ticket, no slot used: the daily take goes back. A ticket that was
-  // made but could not be read back still exists and is still called, so it
-  // keeps its slot (MESITA-6618).
-  if (!madeTicket(inserted) && daily.took) await giveBackDailyCreate(admin, consumerId, requestId);
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
     return json({ ok: true, reservation: withPlace ?? inserted.row, call_triggered: false, replayed: true });

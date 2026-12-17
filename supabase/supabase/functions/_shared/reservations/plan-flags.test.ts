@@ -33,7 +33,7 @@ Deno.test("a failed settings read yields no flags (the form fails open)", () => 
 
 Deno.test("create-reservation never reads the retired cap switch (MESITA-6329)", async () => {
   const create = (await Promise.all(
-    ["./reservation-book.ts", "./reservation-book-input.ts", "./reservation-book-daily.ts", "./reservation-book-capped.ts"]
+    ["./reservation-book.ts", "./reservation-book-input.ts", "./reservation-book-capped.ts"]
       .map((f) => Deno.readTextFile(new URL(f, import.meta.url))),
   )).join("\n");
   assertEquals(create.includes("unlimitedReservations"), false);

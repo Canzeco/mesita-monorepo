@@ -411,21 +411,16 @@ export function planCheckoutParams(args: {
   };
 }
 
-/** Reservations that count against this month's cap: the guest's month is
- *  Mexico City's (MESITA-3626), and every request counts whatever it became;
- *  only test tickets stay out (MESITA-7158). The count
- *  reservation_insert_capped makes; change them together. */
+/** How many of this month's reservations the guest has used: the month is
+ *  Mexico City's (MESITA-3626), and every request and every change counts;
+ *  only test tickets stay out (MESITA-7158, MESITA-7258). The database's own
+ *  count, the one the booking and the change are refused by. */
 export async function reservationsThisMonth(
   admin: SupabaseClient,
   consumerId: string,
   monthStartIso: string,
 ): Promise<number> {
-  const { count, error } = await admin
-    .from("reservations")
-    .select("id", { count: "exact", head: true })
-    .eq("consumer_id", consumerId)
-    .eq("is_test", false)
-    .gte("created_at", monthStartIso);
-  if (error) throw new Error(`reservations_count: ${error.message}`);
-  return count ?? 0;
+  const { data, error } = await admin.rpc("reservation_month_used", { p_consumer_id: consumerId, p_month_start: monthStartIso });
+  if (error) throw new Error(`reservation_month_used: ${error.message}`);
+  return typeof data === "number" ? data : 0;
 }
