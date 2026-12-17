@@ -537,11 +537,11 @@
             },
             "first_name": {
               "type": "string",
-              "description": "Solo si la mesa va a otro nombre: el nombre."
+              "description": "El nombre que dijo quien llama. Vacío solo si la mesa va a nombre de su cuenta (table_name)."
             },
             "last_name": {
               "type": "string",
-              "description": "Solo si la mesa va a otro nombre: el apellido."
+              "description": "El apellido que dijo quien llama. Vacío solo si la mesa va a nombre de su cuenta (table_name)."
             },
             "notes": {
               "type": "string",

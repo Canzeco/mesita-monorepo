@@ -206,7 +206,7 @@
         "find": { "title": "Global Discovery", "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas." },
         "book": { "title": "Reservations Agent", "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa." },
         "save": { "title": "Prepaid Discounts", "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo." },
-        "call": { "title": "El teléfono universal de Mesita", "line": "Llama y reserva desde el número de tu cuenta." },
+        "call": { "title": "El teléfono universal de Mesita", "line": "Llama y reserva una mesa. Sin cuenta." },
         "gift": { "title": "Gift Credits", "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo." },
         "discovery": { "title": "Place Discovery", "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis." },
         "prepaid": { "title": "Prepaid Sales", "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo." }

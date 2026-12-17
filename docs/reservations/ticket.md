@@ -8,7 +8,7 @@ Three voice agents (`elevenlabs/fleet.json`) on one number, Mesita Line, all int
 
 - **a1**, Outbound to Place, calls the place: book a table, move it, release it or tell the place about a cancel.
 - **a2**, Outbound to Guest, calls the guest: the news when the booking asked for a call (every booking made by phone does), the place's counter-offer, an optional reminder.
-- **a3**, Inbound from Any, answers calls to Mesita's line: a place from the number Mesita has saved for it (cancel, change, ask about a booking), or a guest from their account's verified number (book a table, hear their tables, cancel one; [Guest calls in](../voice-agent/guest-calls-in.md)).
+- **a3**, Inbound from Any, answers calls to Mesita's line: a place from the number Mesita has saved for it (cancel, change, ask about a booking), a guest from their account's verified number (book a table, hear their tables, cancel one), or anyone else (book a table; [Guest calls in](../voice-agent/guest-calls-in.md)).
 
 The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
 

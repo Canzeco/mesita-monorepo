@@ -8,6 +8,16 @@
 // shared line (an office, a home): it is nobody, so nothing is read or booked
 // for it. Every tool re-derives the guest from the caller id on the server.
 //
+// ANYONE CAN BOOK (MESITA-7191; Pato, 2026-12-16: "Let anyone book"). A caller
+// who is no guest books under the first and last name they give; the table
+// hangs off an account the line makes for the number (line-account.ts).
+// decision: the place is rung first and the caller after it, as for every
+// phone booking; that call back is where they confirm or cancel. A caller id
+// can be faked, so until the number is proved by SMS nothing is read,
+// confirmed or cancelled for it: the app does that, signed in with the number.
+// decision: a hidden number, or one in a country Mesita does not ring, cannot
+// book: nobody could be called back.
+//
 // Writes go through the guest's own doors, never a door of the line's: a booking is
 // createReservation (caps, hours, one live table per place, the test guest's
 // limit), a cancel is cancelAsGuest. A phone booking asks for the answer by
@@ -17,9 +27,11 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { User } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { placeZone, zonedInstant, zoneDay } from "../core/local-time.ts";
 import { checkTestGuest, refuseOutsideTestPlace } from "../core/test-guest.ts";
+import { callBackPhone, lineAccount } from "../consumers/line-account.ts";
 import { phoneVerified } from "../consumers/sign-in-code.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { isPlaceProfileReady } from "../places/place-state.ts";
@@ -30,6 +42,7 @@ import {
   cancelRefusalReply,
   cleanNote,
   lineEndingPattern,
+  phoneTail,
   sameLine,
   speakable,
   ticketByCode,
@@ -93,7 +106,10 @@ async function guestCandidates(admin: SupabaseClient, tail: string): Promise<Gue
   if (error) throw new Error(`guest line lookup failed: ${error.message}`);
   const rows = (data ?? []) as Array<Omit<GuestCandidate, "auth_phone">>;
   return await Promise.all(rows.map(async (r) => {
-    const { data: u } = await admin.auth.admin.getUserById(r.id);
+    const { data: u, error: unread } = await admin.auth.admin.getUserById(r.id);
+    // A guest whose proof cannot be read is not a stranger: say so, never
+    // book them a second account (MESITA-7191).
+    if (unread) throw new Error(`guest line auth unread: ${unread.message}`);
     return { ...r, auth_phone: u?.user?.phone || null };
   }));
 }
@@ -103,6 +119,27 @@ async function lineGuest(admin: SupabaseClient, tail: string): Promise<LineGuest
   const picked = pickLineGuest(tail, await guestCandidates(admin, tail));
   return picked.kind === "guest" ? picked.guest : null;
 }
+
+/** Who may book on this call: a guest by their own account, anyone else by the
+ *  number that can be rung back. */
+type LineCaller =
+  | { kind: "guest"; guest: LineGuest }
+  | { kind: "new"; phone: string }
+  | { kind: "refused"; code: "hidden" | "country" };
+
+async function lineCaller(admin: SupabaseClient, callerPhone: unknown): Promise<LineCaller> {
+  const guest = await lineGuest(admin, phoneTail(callerPhone));
+  if (guest) return { kind: "guest", guest };
+  const back = callBackPhone(callerPhone);
+  return "phone" in back ? { kind: "new", phone: back.phone } : { kind: "refused", code: back.refused };
+}
+
+const CALLER_REFUSED_SAY = {
+  hidden: "No veo el número desde el que llama, y Mesita le tiene que llamar de vuelta. Llame sin ocultar su número, o pida la mesa en la app de Mesita.",
+  country: "Mesita no puede llamar de vuelta a ese número. Pida la mesa en la app de Mesita.",
+} as const;
+
+const callerRefused = (code: "hidden" | "country") => json({ ok: false, code: `caller_${code}`, say: CALLER_REFUSED_SAY[code] }, 403);
 
 const TICKET_SELECT =
   "id, run_id, reference_code, reserved_at, party_size, state, notes, is_test, place_id, consumer_id, reported_verdict, alternatives, consumer_confirmed_at, negotiation_rounds, guest_first_name, guest_last_name, modification_of, notice_state, attempts_state";
@@ -152,7 +189,7 @@ export async function identifyGuest(admin: SupabaseClient, tail: string): Promis
 }
 
 const NOT_A_GUEST = () =>
-  json({ ok: false, code: "not_a_guest", say: "Solo puedo reservar si llama desde el número de su cuenta de Mesita." }, 403);
+  json({ ok: false, code: "not_a_guest", say: "Para cancelar, entre a la app de Mesita con el número con el que pidió la mesa." }, 403);
 
 // ── When ─────────────────────────────────────────────────────────────────────
 
@@ -213,13 +250,14 @@ const takesTables = (row: ChatPlaceRow) =>
  */
 export async function findPlaceForGuest(
   admin: SupabaseClient,
-  tail: string,
+  callerPhone: unknown,
   ask: { place_name: string; date: string; time: string; party_size: number | null },
 ): Promise<Response> {
-  const guest = await lineGuest(admin, tail);
-  if (!guest) return NOT_A_GUEST();
+  const caller = await lineCaller(admin, callerPhone);
+  if (caller.kind === "refused") return callerRefused(caller.code);
+  const guest = caller.kind === "guest" ? caller.guest : null;
   if (ask.place_name.length < 2) return json({ ok: false, code: "no_name", say: "¿En qué lugar quiere la mesa?" }, 400);
-  const deps = await chatToolDeps(admin, guest.id, null, Deno.env.get("OPENAI_KEY") ?? "");
+  const deps = await chatToolDeps(admin, guest?.id ?? null, null, Deno.env.get("OPENAI_KEY") ?? "");
   const state: ChatToolState = { places: new Map(), proposal: null, googleCalls: 0 };
   const found = await runChatTool(deps, state, "find_place", { name: ask.place_name }) as { places?: Array<{ place_id: string }> };
   const rows = (found.places ?? []).slice(0, 3).flatMap((p) => state.places.get(p.place_id) ?? []);
@@ -244,7 +282,7 @@ export async function findPlaceForGuest(
     ...(slot && !isSlot(slot) ? { slot_problem: slot } : {}),
     ...(first ? {} : { say: "Ese lugar no recibe reservaciones por Mesita." }),
     party_size: ask.party_size,
-    table_name: [guest.first_name, guest.last_name].filter(Boolean).join(" ") || null,
+    table_name: guest ? [guest.first_name, guest.last_name].filter(Boolean).join(" ") || null : null,
   });
 }
 
@@ -270,17 +308,25 @@ const BOOK_REFUSED_SAY: Record<string, string> = {
   test_guest: "Esta es una cuenta de prueba: solo puede reservar en el lugar de prueba.",
   account_deleted: "Esa cuenta de Mesita ya no está activa.",
 };
+/** The same, to a number nobody proved: nothing about its tables beyond the
+ *  refusal itself, and no cancel by phone. */
+const BOOK_REFUSED_SAY_NEW: Record<string, string> = {
+  ...BOOK_REFUSED_SAY,
+  already_reserved: "Con este número no puedo pedir otra mesa en ese lugar. En la app de Mesita, con este mismo número, ve y cancela lo que haya pedido.",
+  reservation_limit_reached: "Con este número ya no puedo pedir más mesas por ahora.",
+};
 const BOOK_FAILED_SAY = "No pude pedir la mesa en este momento. Inténtelo de nuevo en un rato o desde la app de Mesita.";
 
 /**
- * agent-guest-reservation-create: books the table the guest said yes to,
- * through the app's own door. The answer comes back by phone (a2), and in
- * the app, as for any booking.
+ * agent-guest-reservation-create: books the table the caller said yes to,
+ * through the app's own door, for a guest's account or the line's own for
+ * this number. The answer comes back by phone (a2), and in the app, as for
+ * any booking.
  */
 export async function bookForGuest(
   env: EFEnv,
   admin: SupabaseClient,
-  tail: string,
+  callerPhone: unknown,
   ask: {
     place_id: string;
     date: string;
@@ -293,8 +339,14 @@ export async function bookForGuest(
     conversation_id: string;
   },
 ): Promise<Response> {
-  const guest = await lineGuest(admin, tail);
-  if (!guest) return NOT_A_GUEST();
+  const caller = await lineCaller(admin, callerPhone);
+  if (caller.kind === "refused") return callerRefused(caller.code);
+  const known = caller.kind === "guest" ? caller.guest : null;
+  const refusedSay = known ? BOOK_REFUSED_SAY : BOOK_REFUSED_SAY_NEW;
+  const firstName = ask.first_name || known?.first_name || "";
+  const lastName = ask.last_name || known?.last_name || "";
+  // Before an account is made for a caller who gave no whole name.
+  if (!known && !(firstName && lastName)) return json({ ok: false, code: "name_required", say: BOOK_REFUSED_SAY.name_required }, 400);
   const { data: place, error } = await readPlaces(admin, CHAT_PLACE_COLUMNS, { guestVisible: true }).eq("id", ask.place_id).maybeSingle();
   if (error) return json({ ok: false, error: error.message, say: BOOK_FAILED_SAY }, 500);
   if (!place) return json({ ok: false, code: "place_not_found", say: BOOK_REFUSED_SAY.place_not_found }, 404);
@@ -302,18 +354,13 @@ export async function bookForGuest(
   const slot = resolveSlot(row, ask.date, ask.time, new Date());
   if (!isSlot(slot)) return json({ ok: false, ...slot }, 409);
 
-  // The test guest books only at the test place, as in the app.
-  const test = await checkTestGuest(admin, guest.id, "reserve");
-  const testRefused = await refuseOutsideTestPlace({ admin, testGuest: test.testGuest }, row.id);
-  if (testRefused) return json({ ok: false, code: "test_guest", say: BOOK_REFUSED_SAY.test_guest }, 403);
-
   const input = readCreateInput({
     project_id: row.id,
     reserved_at: slot.iso,
     party_size: ask.party_size,
     notes: ask.notes || undefined,
-    first_name: ask.first_name || guest.first_name,
-    last_name: ask.last_name || guest.last_name,
+    first_name: firstName,
+    last_name: lastName,
     // The guest phoned: the answer comes back by phone, from the same number.
     consumer_notify: "call",
     confirm_notify: "call",
@@ -324,12 +371,26 @@ export async function bookForGuest(
     const b = await input.json() as { error?: string; code?: string };
     return json({ ok: false, code: b.code ?? "bad_request", error: b.error, say: BOOK_FAILED_SAY }, 400);
   }
+
+  let guest: { id: string; phone: string };
+  try {
+    guest = caller.kind === "guest"
+      ? caller.guest
+      : { id: await lineAccount(admin, caller.phone, { first: firstName, last: lastName }), phone: caller.phone };
+  } catch (err) {
+    return json({ ok: false, code: "error", error: errorMessage(err), say: BOOK_FAILED_SAY }, 500);
+  }
+  // The test guest books only at the test place, as in the app.
+  const test = await checkTestGuest(admin, guest.id, "reserve");
+  const testRefused = await refuseOutsideTestPlace({ admin, testGuest: test.testGuest }, row.id);
+  if (testRefused) return json({ ok: false, code: "test_guest", say: BOOK_REFUSED_SAY.test_guest }, 403);
+
   const user = { id: guest.id, email: null, emailLower: null, phone: guest.phone, raw: {} as User };
   const res = await createReservation({ env, admin, user }, input);
   const body = await res.json() as { ok?: boolean; code?: string; error?: string; reservation?: { reference_code?: string } ; replayed?: boolean };
   if (!body.ok) {
     const code = body.code ?? (res.status === 410 ? "account_deleted" : "error");
-    return json({ ok: false, code, error: body.error, say: BOOK_REFUSED_SAY[code] ?? BOOK_FAILED_SAY }, res.status >= 400 ? res.status : 500);
+    return json({ ok: false, code, error: body.error, say: refusedSay[code] ?? BOOK_FAILED_SAY }, res.status >= 400 ? res.status : 500);
   }
   return json({
     ok: true,
@@ -342,7 +403,9 @@ export async function bookForGuest(
     party_size: input.partySize,
     table_name: `${input.body.first_name} ${input.body.last_name}`.trim(),
     // What happens next, for the agent to say once.
-    next: "Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app.",
+    next: known
+      ? "Mesita llama al lugar ahora y le llama de vuelta con la respuesta; también le llega en la app."
+      : "Mesita llama al lugar ahora y le llama de vuelta a este número con la respuesta, para que la confirme. Si entra a la app de Mesita con este número, ahí la ve y la cancela.",
   });
 }
 

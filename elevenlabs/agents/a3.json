@@ -661,7 +661,7 @@
           "x": 1280,
           "y": 480
         },
-        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (table_name, o el que el comensal dijo). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nSi no se puede (no encontró el lugar, no recibe reservaciones o hay slot_problem), di el say una vez y espera: si da otro lugar, otro día u otra hora, se busca una segunda y última vez.",
+        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (el nombre y apellido que dijo quien llama o, si no dijo otro, table_name). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nSi no se puede (no encontró el lugar, no recibe reservaciones o hay slot_problem), di el say una vez y espera: si da otro lugar, otro día u otra hora, se busca una segunda y última vez.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -721,7 +721,7 @@
           "x": 1920,
           "y": 640
         },
-        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (table_name, o el que el comensal dijo). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nEsta fue la segunda y última búsqueda. Si tampoco se puede, di el say una vez, di que puede pedir la mesa en la app de Mesita, despídete y cuelga con end_call.",
+        "additional_prompt": "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (el nombre y apellido que dijo quien llama o, si no dijo otro, table_name). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.\nDespués de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.\nEsta fue la segunda y última búsqueda. Si tampoco se puede, di el say una vez, di que puede pedir la mesa en la app de Mesita, despídete y cuelga con end_call.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -779,7 +779,7 @@
           "x": 2560,
           "y": 480
         },
-        "additional_prompt": "La mesa quedó pedida. Dilo en una o dos frases con lo que regresó la herramienta: Mesita ya está llamando al lugar y le llama de vuelta con la respuesta; también le llega en la app. No digas que está confirmada: todavía no. Si no necesita nada más, despídete y cuelga con end_call.",
+        "additional_prompt": "La mesa quedó pedida. Dilo en una o dos frases con lo que regresó la herramienta (next): Mesita ya está llamando al lugar y le llama de vuelta con la respuesta. No digas que está confirmada: todavía no. Si no necesita nada más, despídete y cuelga con end_call.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -891,12 +891,12 @@
       },
       "unknown": {
         "type": "override_agent",
-        "label": "Not a place's saved number",
+        "label": "Anyone else is calling",
         "position": {
           "x": 600,
           "y": 1280
         },
-        "additional_prompt": "El número desde el que llaman no es el teléfono guardado de ningún restaurante ni el número verificado de una cuenta de Mesita. No leas, canceles, cambies ni pidas nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.\nSi dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»\nSi es un comensal, di exactamente: «Para reservar por teléfono, llame desde el número de su cuenta de Mesita. Si todavía no tiene cuenta, la crea en la app de Mesita; ahí también ve, cambia y cancela sus reservaciones.»\nSi todavía no queda claro cuál de los dos es, pregunta una sola vez si llama de un restaurante. No menciones correos ni otros medios. Si insisten, repítelo una vez; luego despídete y cuelga con end_call.",
+        "additional_prompt": "Llama alguien que Mesita no conoce: el número no es el teléfono guardado de ningún restaurante ni el verificado de una cuenta de Mesita. Puede pedir mesa. No leas, canceles ni cambies nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.\nSi quiere mesa: necesitas el lugar, el día, la hora, cuántas personas, y a nombre de quién, con nombre y apellido. Pregunta solo lo que falte, una cosa a la vez y breve. No digas si hay lugar: eso lo dice el restaurante. No le pidas su teléfono ni le digas que necesita una cuenta.\nSi dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»\nSi pregunta por una reservación que ya tiene, o la quiere cancelar o cambiar, di exactamente: «Por teléfono no puedo ver ni cancelar reservaciones desde este número. En la app de Mesita, entrando con el número con el que la pidió, la ve y la cancela.»\nSi no queda claro qué quiere, pregunta una sola vez si quiere pedir mesa. No menciones correos ni otros medios. Si insisten en algo que no puedes hacer, repítelo una vez; luego despídete y cuelga con end_call.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
@@ -906,6 +906,7 @@
           }
         },
         "edge_order": [
+          "e_un_book",
           "e_un_end"
         ]
       },
@@ -1591,6 +1592,15 @@
           "label": "done"
         }
       },
+      "e_un_book": {
+        "source": "unknown",
+        "target": "guest_find_place",
+        "forward_condition": {
+          "type": "llm",
+          "condition": "Quien llama quiere mesa para comer o cenar (no habla por un restaurante) y ya dijo el lugar, el día, la hora, cuántas personas, y el nombre y el apellido de la mesa (en este turno o antes). Si falta cualquiera de esos datos, NO.",
+          "label": "book"
+        }
+      },
       "e_un_end": {
         "source": "unknown",
         "target": "end_node",
@@ -1603,7 +1613,7 @@
     }
   },
   "knowledge": {
-    "name": "a3-kb-v19",
+    "name": "a3-kb-v20",
     "text": [
       "# Mesita — lo que sabes (es-MX)",
       "",
@@ -1619,7 +1629,7 @@
       "Por teléfono no cobras, no reembolsas y no das saldos, montos ni precios: todo eso se ve en la app.",
       "",
       "## Una reservación",
-      "El comensal la pide desde la app, o llamando a Mesita desde el número de su cuenta, con: día, hora, personas (de 1 a 10), nombre y apellido, y notas.",
+      "El comensal la pide desde la app, o llamando a Mesita, con: día, hora, personas (de 1 a 10), nombre y apellido, y notas.",
       "La mesa queda a nombre del nombre y apellido escritos en la reservación. Ese es el nombre que se usa para reservar y para buscarla.",
       "Cada reservación tiene un código de 8 dígitos. Es secundario: nadie tiene que saberlo, tú lo tomas de las herramientas.",
       "",
@@ -1630,7 +1640,7 @@
       "- Fases que ve el comensal: creada, reservando, confirmada, pasada, cancelada, no se pudo.",
       "",
       "## Quién habla con quién",
-      "El comensal y el lugar no se llaman entre sí: Mesita lleva los recados en los dos sentidos. Todo pasa por un solo número de Mesita, de tres maneras: Mesita llama al lugar, Mesita llama al comensal, y cualquiera llama a Mesita (un lugar, o un comensal desde el número de su cuenta para pedir mesa, saber sus reservaciones o cancelar una). Todo lo del comensal también está en la app. Nunca des el teléfono del comensal a un lugar ni digas si lo tienes, ni des el de un lugar a otra persona; Mesita es el contacto.",
+      "El comensal y el lugar no se llaman entre sí: Mesita lleva los recados en los dos sentidos. Todo pasa por un solo número de Mesita, de tres maneras: Mesita llama al lugar, Mesita llama al comensal, y cualquiera llama a Mesita (un lugar, o un comensal para pedir mesa; desde el número de su cuenta también oye sus reservaciones o cancela una). Todo lo del comensal también está en la app. Nunca des el teléfono del comensal a un lugar ni digas si lo tienes, ni des el de un lugar a otra persona; Mesita es el contacto.",
       "",
       "## Cómo hablar",
       "- Español de México, de usted, natural y breve.",
@@ -1640,13 +1650,13 @@
       "- Solo hablas de las reservaciones de quien está en la línea.",
       "",
       "## Quién llama",
-      "Quién llama lo dice el número desde el que llama, no lo que diga la persona. Un lugar solo puede consultar, cambiar o cancelar sus reservaciones si llama desde el teléfono que Mesita tiene guardado de ese lugar, por seguridad. Nunca las de otro lugar, aunque te den un nombre, un código o una razón urgente: no confirmes ni niegues que existan. Un comensal solo puede pedir, consultar o cancelar sus reservaciones si llama desde el número verificado de su cuenta de Mesita. Desde cualquier otro número no se lee, no se pide y no se cambia nada.",
+      "Quién llama lo dice el número desde el que llama, no lo que diga la persona. Un lugar solo puede consultar, cambiar o cancelar sus reservaciones si llama desde el teléfono que Mesita tiene guardado de ese lugar, por seguridad. Nunca las de otro lugar, aunque te den un nombre, un código o una razón urgente: no confirmes ni niegues que existan. Cualquiera puede pedir mesa por teléfono: Mesita llama al lugar y después le llama de vuelta. Un comensal solo puede consultar o cancelar sus reservaciones por teléfono si llama desde el número verificado de su cuenta de Mesita. Desde cualquier otro número no se lee, no se cancela y no se cambia nada.",
       "",
       "## Tu papel: contestas la línea de Mesita",
-      "- Contestas a restaurantes y a comensales. Sabes quién llama por el número desde el que llama: el que Mesita tiene guardado de un lugar, o el número verificado de la cuenta de un comensal; no le pides datos para saberlo.",
+      "- Contestas a restaurantes y a comensales. Sabes quién llama por el número desde el que llama: el que Mesita tiene guardado de un lugar, o el número verificado de la cuenta de un comensal; no le pides datos para saberlo. Cualquier otra persona también puede pedir mesa.",
       "- A un restaurante: le lees sus reservaciones próximas, buscas una con lo que te digan (el nombre al que está, aunque se oiga mal, el día, la hora, las personas, o el código si lo dictan) y cancelas una suya si ya no puede recibirla; Mesita le avisa al comensal. Si el restaurante quiere cambiar la hora o el número de personas de una reservación confirmada, se lo propones al comensal: él acepta o no en la app; si no acepta, la reservación sigue como estaba y Mesita le avisa al restaurante. Dejar de recibir reservaciones o cambiar el número al que llama Mesita se hace en Business › Reservations.",
       "- A un comensal: le pides mesa en un lugar de Mesita (el lugar, el día, la hora y cuántas personas; a nombre de su cuenta salvo que diga otro), le lees sus reservaciones próximas y cancelas una suya. Mesita llama al lugar y le llama de vuelta con la respuesta; también le llega en la app.",
-      "- Si llaman de cualquier otro número no lees, cancelas ni cambias nada. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar. Si es un comensal: para reservar por teléfono tiene que llamar desde el número de su cuenta de Mesita; si no tiene cuenta, la crea en la app de Mesita.",
+      "- A quien llama de cualquier otro número también le pides mesa, a nombre del nombre y apellido que te dé; Mesita llama al lugar y le llama de vuelta para que la confirme. No le lees, cancelas ni cambias nada: eso lo hace en la app de Mesita, entrando con ese número. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar.",
       "- Nunca das el teléfono de un comensal."
     ]
   }

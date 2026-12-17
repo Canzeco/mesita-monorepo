@@ -6,6 +6,8 @@ What Mesita holds about a guest, where, and who can see it. In short: the person
 
 **On `consumers`:** phone, chosen language (`locale`), first and last name (`full_name` derived), `birth_year` (and the legacy `birthday` no app sends), sex, the privacy level (`social_private`), photo URL and its random folder `avatar_key`, member `code`, `plan` and its Stripe subscription columns, `reservation_cap_override`, `pay_method`, `is_test_guest`, `deleted_at`. Column by column: [The account](the-account.md).
 
+**For a caller with no account:** a `consumers` row with the number (`phone`, `line_phone`), the name they gave and the tables they booked by phone, until a person proves the number and takes them ([Anyone can book](../voice-agent/guest-calls-in.md#anyone-can-book)).
+
 **On `consumer_instagram`:** the handle, when it was saved (`instagram_verified_at`), a message proof (`instagram_proved_at`), an optional old follower count with the time it was read, `instagram_handle_shown`, and the photo yes with its last ask. See [Instagram on the account](instagram.md).
 
 **Not held:** live location. Search's camera and bias are per request. A signed-in guest's saved addresses (Home, Work, Hotel, Other: a line and a point) are held until they delete one or close the account ([Map › Saved addresses](../map/saved-locations.md)).

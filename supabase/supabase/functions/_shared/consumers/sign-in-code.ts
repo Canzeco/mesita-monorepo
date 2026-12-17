@@ -61,8 +61,9 @@ export function nanpAreaCode(e164: string): string | null {
 }
 
 /** Whether the hook texts a code to this number: its calling code is on the
- *  list and, for +1, its area code is in the US or Canada. */
-function signInDestinationAllowed(e164: string): boolean {
+ *  list and, for +1, its area code is in the US or Canada. Mesita Line rings
+ *  back only these numbers too (line-account.ts, MESITA-7191). */
+export function signInDestinationAllowed(e164: string): boolean {
   const country = callingCode(e164);
   if (!country || !SIGN_IN_ALLOWED_CALLING_CODES.has(country)) return false;
   if (country !== "1") return true;

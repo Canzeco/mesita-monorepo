@@ -1,6 +1,6 @@
 # Guest calls in
 
-Mesita Line is Mesita's one phone number working three ways: **Inbound from Any** (a3) answers whoever calls, **Outbound to Place** (a1) rings the place, and **Outbound to Guest** (a2) rings the guest. All three use +1 628 296 0710. This page covers the guest's side of Inbound from Any: who counts as a guest, what a guest can do by phone, and what happens after a table is asked for. The place's side is [Place calls in](place-calls-in.md).
+Mesita Line is Mesita's one phone number working three ways: **Inbound from Any** (a3) answers whoever calls, **Outbound to Place** (a1) rings the place, and **Outbound to Guest** (a2) rings the guest. All three use +1 628 296 0710. This page covers the guest's side of Inbound from Any: who counts as a guest, what a guest and anyone else can do by phone, and what happens after a table is asked for. The place's side is [Place calls in](place-calls-in.md).
 
 ## Who is a guest
 
@@ -9,8 +9,8 @@ After the daily cap and the place lookup ([Who is calling](who-is-calling.md)), 
 | Caller | What Inbound from Any does |
 | --- | --- |
 | **The verified number of one account** | Greets by first name; books a table, reads the guest's live tables, cancels one |
-| **A number on two or more accounts** | Nothing: a shared line (an office, a home) is nobody, so no one's tables are read or booked under it |
-| **Any other number** | Nothing is read, asked for or changed. The caller hears that phone booking needs their Mesita account's number, and that the app shows, changes and cancels their tables |
+| **Any other number**, or one on two or more accounts (a shared line is nobody) | Books a table under the first and last name the caller gives ([Anyone can book](#anyone-can-book)). Reads, cancels and changes nothing: the app does that |
+| **A hidden number, or one in a country Mesita does not ring** | Cannot book, because nobody could be called back; the caller hears why and that the app books too |
 
 The guest is the caller id, never what the caller says, and every guest tool re-derives the guest from it on the server (`_shared/reservations/guest-line.ts`). Not covered: a caller id forged on the phone network itself.
 
@@ -25,6 +25,16 @@ The guest is the caller id, never what the caller says, and every guest tool re-
 
 Two place searches per call at most: the second runs in its own step, which cannot search again.
 
+## Anyone can book
+
+A caller with no Mesita account books in the same steps, caps and waits as a guest (MESITA-7191). What differs:
+
+- **The name.** The agent asks for a first and a last name; `line_book_table` refuses without both.
+- **The owner.** A reservation needs one, so the first booking makes an account for the number (`_shared/consumers/line-account.ts`): a `consumers` row with `line_phone`, one per number, whose Auth user has no phone. It is never Verified and nobody can sign in to it. The caps count on it, so they bound one number.
+- **The number is not proved.** A caller id can be faked, so a person could be booked a table they never asked for. The place is rung first, then the caller, as for every phone booking; on that call they confirm or cancel, and «yo no la pedí» cancels. On a later call from the number nothing is read or cancelled.
+- **Where it may ring.** Only the countries a sign-in code is texted to ([Code limits](../sign-in/code-limits.md)), so a faked number never makes Mesita dial a premium line.
+- **The tables become theirs.** When a person proves the number by SMS, at sign-in or on Me › Phone, the next profile read moves those tables to their account and deletes the line's (`consumer_line_claim`).
+
 ## After the call
 
 A phone booking asks for the answer by phone (`consumer_notify` and `confirm_notify` are `call`). So the same number then works its other two ways: Outbound to Place rings the place now, as for any booking ([A reservation's calls](reservation-calls.md)), and Outbound to Guest rings the guest back with what the place said. The answer also lands in Me › Notifications, as for every booking.
@@ -36,6 +46,6 @@ A phone booking asks for the answer by phone (`consumer_notify` and `confirm_not
 
 ## Not yet
 
-Booking for a caller with no account, the app's extension code that ties a call to an account, telling apart the people on a shared number, and restaurants not on Mesita are each their own issue under MESITA-7161.
+The app's extension code that ties a call to an account, telling apart the people on a shared number, and restaurants not on Mesita are each their own issue under MESITA-7161.
 
-Pinned by `guest-line.test.ts` (who is a guest, how an hour is read, one request per call), `index.test.ts` (the waits and the two searches) and the simulated calls "line: a guest books a table by phone", "line: a no to the read-back books nothing", "line: a guest cancels their own table" and "a caller with no account is told to call from it".
+Pinned by `guest-line.test.ts` (who is a guest, how an hour is read, one request per call), `index.test.ts` (the waits and the two searches) and the simulated calls "line: a guest books a table by phone", "line: a caller with no account books a table", "line: a no to the read-back books nothing", "line: a guest cancels their own table" and "a caller with no account cannot hear or cancel a table"; `line-account.test.ts` and the pgTAP `consumer_line_claim` pin who may be rung back and whose tables move.
