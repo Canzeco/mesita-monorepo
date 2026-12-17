@@ -284,7 +284,7 @@ export function OnboardingScreen() {
                     returnKeyType="go"
                     onSubmitEditing={next}
                     maxFontSizeMultiplier={maxFontSizeMultiplier}
-                    style={[type.answer, styles.handleInput]}
+                    style={[styles.answer, styles.handleInput]}
                     testID="instagram"
                   />
                 </View>
@@ -397,7 +397,7 @@ function Underline({ label, ref, ...input }: TextInputProps & { label: string; r
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         {...input}
-        style={[type.answer, styles.underline, focused && styles.underlineOn]}
+        style={[styles.answer, styles.underline, focused && styles.underlineOn]}
       />
     </View>
   );
@@ -422,6 +422,9 @@ const styles = StyleSheet.create({
   names: { flexDirection: "row", gap: 16 },
   field: { gap: 8 },
   half: { flex: 1 },
+  // No lineHeight: iOS reuses the native field, and this one's tall line sat
+  // every later search box's text below centre (MESITA-7291).
+  answer: { ...type.answer, lineHeight: undefined },
   underline: { letterSpacing: 0,
     color: colors.onPhoto,
     paddingVertical: 8,
