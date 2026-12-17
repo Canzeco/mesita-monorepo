@@ -1,5 +1,5 @@
 // THE SYSTEM: the Business Console's choice, i18next + react-i18next, with
-// the waiter page's own instance and its three catalogs (./locales).
+// the waiter page's own instance and its two catalogs (./locales).
 // English is the fallback, so a key a catalog has not got reads in English,
 // never as the key's name.
 //
@@ -12,10 +12,9 @@ import { createInstance, type i18n as I18n, type TFunction } from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
-import ptBR from "./locales/pt-BR.json";
 import type { WaiterLanguage } from "./languages";
 
-export const WAITER_CATALOGS = { en, "es-MX": esMX, "pt-BR": ptBR } as const;
+export const WAITER_CATALOGS = { en, "es-MX": esMX } as const;
 
 export function createWaiterI18n(lng: WaiterLanguage): I18n {
   const instance = createInstance();
@@ -23,7 +22,6 @@ export function createWaiterI18n(lng: WaiterLanguage): I18n {
     resources: {
       en: { translation: WAITER_CATALOGS.en },
       "es-MX": { translation: WAITER_CATALOGS["es-MX"] },
-      "pt-BR": { translation: WAITER_CATALOGS["pt-BR"] },
     },
     lng,
     fallbackLng: "en",

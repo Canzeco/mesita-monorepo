@@ -20,7 +20,7 @@
 // in the owner's language.
 //
 // MESITA-5895: the sentence names the day a slot frees (the server's
-// retry_at), from one catalog key in the three languages; Tab and Escape stay
+// retry_at), from one catalog key in both languages; Tab and Escape stay
 // inside the box (useModalKeys).
 //
 // MESITA-5802 (design pass): at 375 px the box keeps 20 px of padding, the

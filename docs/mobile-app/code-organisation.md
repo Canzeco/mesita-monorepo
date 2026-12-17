@@ -20,7 +20,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
     .eas/workflows/        the Expo Workflows: deliver, step-end, screens, release
     .maestro/              end-to-end flows
     assets/icon.png        its icon
-    locales/               the system permission strings in Spanish and Portuguese
+    locales/               the system permission strings in Spanish
     src/app/               ROUTES ONLY. Each file reads its params and renders one screen
   business/                MESITA BUSINESS, a place's app
     package.json · app.config.ts · eas.json · assets/icon.png   the same, its own

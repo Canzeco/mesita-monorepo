@@ -1,23 +1,23 @@
 # The order and the fee
 
-A place sells credit only after three steps, in a fixed order, and every sale then runs on the place's own Stripe account, with Mesita's fee taken at the charge. This file says what the order is, where the server enforces it, and who pays what on each charge.
+A place sells credit only after two steps, in a fixed order, and every sale then runs on the place's own Stripe account, with Mesita's fee taken at the charge. This file says what the order is, where the server enforces it, and who pays what on each charge.
 
 ## The order a place follows
 
 1. **Connect Stripe.** The place opens a Stripe Connect account (Express dashboard) and becomes the merchant of record: every guest charge is a direct charge on its account, the money lands there, and Stripe collects the place's details and bears card losses. [Stripe Connect](../stripe-connect/README.md).
 2. **Sign the Credit Account.** The owner signs, in the app, the agreement that says the credit guests buy is the place's debt to them and stays owed and honoured. The signature is tied to a terms version; new terms need a new signature. [Credit lines › Sign the Credit Account](../credit-lines/sign-the-credit-account.md).
-3. **Get an approved credit line.** The owner requests a line of a fixed size and answers a short questionnaire; Mesita staff approve or reject it by hand. The sum of live lines is the place's limit. [Credit lines › Request a credit line](../credit-lines/request-a-credit-line.md).
+   **It brings the credit to sell:** one line of US$10,000 for this place, at once, in its own currency. The sum of live lines is the place's limit. Asking for more is switched off. [What the signature brings](../credit-lines/sign-the-credit-account.md#what-the-signature-brings).
 
 Then the owner switches the vouchers on ([Offers](../offers/README.md)).
 
 **The server enforces the order on every door**, so no screen can skip it:
 
-- A credit line request is refused until Stripe charges (`stripe_not_charging`) and the Credit Account is signed at the current version (`needs_contract`).
+- The Credit Account cannot be signed until Stripe charges (`needs_stripe`), and its credit line is written only with a current signature.
 - A voucher switch cannot be turned on without a current signature (409 `needs_contract`) and a charging Stripe account (409 `needs_stripe`) (`business-payment-set`).
 - With switches on but no live line, the vouchers stay paused with reason `no_line`, and the guest reads "No offers" (`vouchersOnSale` in `_shared/wallet/vouchers.ts`, `roomPause` in `_shared/wallet/credit-room.ts`).
 - At the buy door the place's room is checked again inside one database call (`wallet_open_purchase`, under the place's advisory lock): a basket that would pass the limit is refused 409 `place_cap`.
 
-Business › Commerce draws these steps as an onboarding checklist until the place has held an approved line; [Business app › Onboarding: Commerce](../business-app/onboarding-payments.md).
+Business › Commerce draws these steps as an onboarding checklist until the place has held a live line; [Business app › Onboarding: Commerce](../business-app/onboarding-payments.md).
 
 ## Who pays what
 

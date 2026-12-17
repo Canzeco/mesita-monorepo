@@ -7,16 +7,18 @@
   },
   "stripeExpired": "The Stripe setup link expired. Open it again.",
   "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
-  "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
+  "ownerOnly": "Only the owner can connect Stripe or sign. You can see where your place stands.",
   "v5": {
     "stripeOpen": "Your own Stripe account. Guest payments land there the moment they pay.",
     "stripeDone": "Stripe can take payments.",
-    "creditsOpen": "Your agreement with Mesita and your credit line, the most credit guests can hold at your place. One signature.",
-    "creditsLocked": "Your agreement with Mesita and your credit line. Opens after Stripe.",
+    "creditsOpen": "One agreement, one signature. It comes with US$10,000 of credit for this place to sell.",
+    "creditsLocked": "One agreement, and US$10,000 of credit for this place to sell. Opens after Stripe.",
     "creditsReview": "Mesita is reviewing your request. This page updates on its own.",
     "creditsDone": "Open.",
-    "payOn": "Opens when Mesita approves your Credits account. Then you choose what guests can pay you.",
+    "payOn": "Opens with your Credits account. Then you choose what guests can pay you.",
     "readAccount": "Read the Credit Account",
-    "hideAccount": "Hide the Credit Account"
+    "hideAccount": "Hide the Credit Account",
+    "creditsOpenLocal": "One agreement, one signature. It comes with {{usd}} of credit for this place to sell: {{local}} at today's rate.",
+    "creditsAgain": "Your signature is saved, but the credit didn't open. Press Open account again."
   }
 }

@@ -47,6 +47,8 @@ export type CreditLineBlock =
   | "stripe_not_charging"
   /** The Credit Account is not signed at the current version (MESITA-5577). */
   | "needs_contract"
+  /** MESITA-7239: the Credit Account brings its line; asking for more is off. */
+  | "requests_closed"
   | "currency_unsupported"
   | "pending_exists"
   /** MESITA-6751: an approved line waits for the owner to accept it. */
@@ -123,6 +125,9 @@ export type CreditLineCatalog = {
   terms: { version: string; text: string };
   can_request: boolean;
   blocked_by: CreditLineBlock | null;
+  /** MESITA-7239: whether an owner can ask for credit beside the US$10,000
+   *  the Credit Account brings; absent from an older server. */
+  requests_open?: boolean;
   signer: { name: string | null; email: string | null };
 };
 
@@ -201,8 +206,8 @@ type AfterSend = {
 export const TERMS_CHANGED = "credit.termsChangedOpen";
 
 /** MESITA-5766, MESITA-5895: the dialog's marker for request_limit, and the
- *  catalog key of its sentence: the one source of the words in en, es-MX and
- *  pt-BR, which name the day from `limitRetryAt` (`credit.requestLimit`, or
+ *  catalog key of its sentence: the one source of the words in en and
+ *  es-MX, which name the day from `limitRetryAt` (`credit.requestLimit`, or
  *  `credit.requestLimitSoon` when the server sent no day). */
 export const REQUEST_LIMIT = "credit.requestLimit";
 export const REQUEST_LIMIT_SOON = "credit.requestLimitSoon";
@@ -387,6 +392,12 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   if (!live && pending) {
     return { case: 6, line: t("credit.row.pendingSent", { amount: usd(pending), date: i.formatDay(pending.signed_at) }), link: null, action: owner ? "withdraw" : "none" };
   }
+  // MESITA-7239: the one line came with the Credit Account and Mesita ended
+  // it; with requests off there is nothing to press here.
+  const closed = i.catalog.requests_open === false;
+  if (!live && closed) {
+    return { case: 7, line: t("credit.row.noLineClosed"), link: { href: SUPPORT, label: "Contact Mesita" }, action: "none" };
+  }
   if (!live) {
     const base = owner ? t("credit.row.noLineOwner") : t("credit.row.noLineEditor");
     return lastRejected
@@ -400,7 +411,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // The signature is missing or older than the current terms (MESITA-5577):
   // the server refuses a request, so the row offers the signature instead.
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
-    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credit Account to request more" }, action: "none", ...(approved ? {} : keepReason) };
+    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: closed ? "Sign the Credit Account" : "Sign the Credit Account to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = toAccept
@@ -411,10 +422,10 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
       ? ` · ${t("credit.row.added", { amount: money(approved.local_cents, approved.currency), date: i.formatDay(approved.decided_at) })}`
       : lastRejected
         ? ` · ${t("credit.row.lastRejected")}`
-        : !owner
+        : !owner && !closed
           ? ` · ${t("credit.row.ownerCanMore")}`
           : "";
-  const action = !owner ? "none" : toAccept ? "accept" : pending ? "withdraw" : "request_more";
+  const action = !owner ? "none" : toAccept ? "accept" : pending ? "withdraw" : closed ? "none" : "request_more";
   return rejectedSuffix
     ? { case: 8, line: `${usage}${suffix}`, link: null, action, reason }
     : { case: 8, line: `${usage}${suffix}`, link: null, action };
@@ -477,4 +488,15 @@ export function acceptQuote(
     source: catalog.fx.source,
     terms_version: catalog.terms.version,
   };
+}
+
+/** What the Credit Account brings (MESITA-7239): US$10,000 and what that is in
+ *  the place's currency at the rate the page read; null when the rate is
+ *  unread. The server fixes the amount as the owner signs. */
+export const INCLUDED_LINE_USD_CENTS = 1_000_000;
+export function includedCredit(catalog: Pick<CreditLineCatalog, "fx" | "options" | "currency"> | null): { usd: string; local: string | null } | null {
+  const option = catalog?.fx ? catalog.options.find((o) => o.usd_cents === INCLUDED_LINE_USD_CENTS) : null;
+  if (!catalog?.fx || !option) return null;
+  const usd = money(INCLUDED_LINE_USD_CENTS, "USD");
+  return { usd, local: catalog.fx.source === "identity" ? null : money(option.local_cents, catalog.currency) };
 }

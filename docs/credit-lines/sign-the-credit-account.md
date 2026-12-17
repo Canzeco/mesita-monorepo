@@ -1,6 +1,6 @@
 # Sign the Credit Account
 
-The Credit Account is the credits agreement between a place and Mesita. Each owner signs it once per [Commerce account](commerce-accounts.md), after Stripe is connected and before the first credit line request. It says that the credit guests buy at the place is the place's debt, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
+The Credit Account is the credits agreement between a place and Mesita. Each owner signs it once per [Commerce account](commerce-accounts.md), after Stripe is connected. It says that the credit guests buy at the place is the place's debt, that the account comes with US$10,000 of credit for that place, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -9,9 +9,20 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 - A place already signed at the current version answers `already_signed` before Stripe is read.
 - Signing never turns any offer on. That is the owner's next switch.
 
+## What the signature brings
+
+One credit line of **US$10,000**, live at once, for this place only; another branch signs its own account and gets its own. In a place that does not sell in US dollars the amount is converted once, at the European Central Bank's rate of the day of the signature, and never changes: at MX$18 a dollar, MX$180,000.
+
+- `place_credit_line_include` writes it, called by the sign door alone. The size is in the function (`INCLUDED_LINE_USD_CENTS` names it for the screens); its terms are `included-2026-12`, which point at the agreement. It counts as accepted at the signature, by the person who signed.
+- **One per Commerce account and mode, for ever.** A second call answers the line on record. If Mesita ends it, signing again does not bring another.
+- **The rate is read before the signature.** With no rate (`fx_unavailable`, `fx_stale`) nothing is signed and the owner tries again.
+- **If the signature is saved and the line is not**, the same button opens the line: the door answers `already_signed` and writes it.
+- A new version signed by a place that has its line changes nothing about the line. A place signed before this text that has no included line gets it when it signs again.
+- Under a text that asks for a [guarantor](the-guarantor.md), the line waits until that person signs.
+
 ## The text
 
-- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`.
+- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`; the one in force is `package-2026-12-2`, which folds the credit line's terms into the agreement (clauses 3 and 4).
 - A signed text is legal record, so the table is frozen: the trigger `internal.credit_account_terms_frozen` refuses every update, delete and truncate. A new text is a new row.
 - RLS is on with no policy: only Edge Functions read it. The table survives an Admin database reset (it is a row in `admin_reset_preserve`).
 
@@ -31,14 +42,13 @@ The Credit Account row reads **New owner** and offers Sign. The dialog says how 
 
 ## The guarantor
 
-A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). The only row today, `package-2026-12`, says false, so the owner's signature is enough. The text that says true is a [draft](../credits/draft-credit-account.md) waiting for the lawyer.
+A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Both rows today say false, so the owner's signature is enough. The text that says true is a [draft](../credits/draft-credit-account.md) waiting for the lawyer.
 
 ## A new version
 
 Publishing a new version is one reviewed insert of a new row, with no deploy. From then on a place signed at an older version reads as unsigned:
 
 - offers already on stay on;
-- a credit line request answers `needs_contract` ([Request a credit line](request-a-credit-line.md));
 - the owner signs the new text, and the door ends the old row and inserts the new one in one call (`loyalty_cards_contract_resign`), keeping the place's offer switches as they were. The answer's `outcome` is `resigned`.
 
 "View agreement" always shows the text the signature's hash names, so an owner sees exactly what they signed.

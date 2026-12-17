@@ -72,7 +72,7 @@ export const FLAGS = {
   // language (saved choice, else the device's) and Settings has a Language
   // row. Off, the app stays in English and the row is hidden.
   guest_language: {
-    about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
+    about: "Guest app: the app reads in the guest's language (English or Spanish) and Settings has a Language row.",
     reader:
       "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734) and by mobile, whose app and Settings Language row follow it (MESITA-5827); the push sender (_shared/notifications/push.ts): on, each push reads in the guest's language, off, English (MESITA-5826)",
   },
@@ -107,6 +107,13 @@ export const FLAGS = {
     about: "Bids: a guest bids MX$200, MX$500 or MX$1,000 for credits to at least two places they pick; the bonus falls from 50% to 20%, 1 point every 2 minutes, reaching 20% as the bid ends at 1 hour; the first place to accept gets the money.",
     reader:
       "consumer-bid-send, consumer-bid-card, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bid-guest.ts, bids.ts listPlaceBids, bid-accept.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
+  },
+  // MESITA-7239: every Credit Account brings US$10,000. A place asking for
+  // more (or for another size) is parked: future/credit-requests.md.
+  credit_requests: {
+    about: "Business app: an owner asks Mesita for a credit line beside the US$10,000 the Credit Account brings.",
+    reader:
+      "business-credit-line-request: off, 409 requests_closed and nothing is stored; business-payments-get (_shared/business/payments-page.ts creditLineBlock): off, the catalog says can_request: false, blocked_by requests_closed, and Commerce shows no request button. A request already sent is still approved, accepted or withdrawn as before",
   },
   // MESITA-7129: Mesita sends money to a person's bank account (Stripe Global
   // Payouts). Turning it on is Pato's (needs-human): Stripe approves the

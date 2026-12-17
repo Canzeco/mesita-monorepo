@@ -42,9 +42,9 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 
 ## Language
 
-`consumers.locale` is null or one of `en`, `es-MX`, `pt-BR` (a CHECK; the list is `GUEST_LOCALES` in `consumer-doc-patch.ts`; any `es-*` device maps to `es-MX`). **Null means follow the device.** A value is the guest's own choice and follows them to any phone.
+`consumers.locale` is null, `en` or `es-MX` (the list is `GUEST_LOCALES` in `consumer-doc-patch.ts`; any `es-*` device maps to `es-MX`; the column's CHECK still allows `pt-BR`, which nothing writes). **Null means follow the device.** A value is the guest's own choice and follows them to any phone.
 
-- `consumer-profile-update` takes one of the three, or null to go back to the device; anything else is 400 `bad_locale` before the row is read.
+- `consumer-profile-update` takes one of the two, or null to go back to the device; `pt-BR`, which older phone builds send, is stored as `en`; anything else is 400 `bad_locale` before the row is read.
 - The phone app follows the saved language while the feature flag `guest_language` is on (it is): the saved `locale`, else the phone's first language with a catalog, else English (`apps/mobile/shared/src/features/settings/language.ts`). Settings' Language row writes it; Device language saves null. Signed out, or before the profile is read, the app reads English. Server-written text (a push, a notification) uses the same choice. See [Languages](../languages/README.md).
 
 ## Other guest columns

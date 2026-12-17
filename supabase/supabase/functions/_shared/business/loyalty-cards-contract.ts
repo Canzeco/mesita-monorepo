@@ -28,6 +28,13 @@
 // the former owner's (readContract `new_owner`): the new owner signs through
 // the same resign call, which ends the old row and keeps it as the record. The
 // database refuses a signature by anyone who just lost the seat.
+//
+// MESITA-7239 (Pato, 2026-12-17): the signature brings US$10,000 of credit for
+// the place, at the ECB rate of the day. The rate is read BEFORE anything is
+// signed, so a day with no rate signs nothing; the line is written right after
+// the signature (place_credit_line_include). A signature left without its line
+// (the second write failed, or the guarantor signed later) gets it the next
+// time this door is called.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -37,6 +44,9 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readContract, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
+import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { type FxError, type FxRate, fxStore, usdRate } from "./fx.ts";
+import { creditLineError, includeCreditLineRow } from "./credit-lines.ts";
 
 /** MESITA-6171: the signer's address for the legal record. The first
  *  X-Forwarded-For entry is whatever the client sent, so it is never the
@@ -56,8 +66,8 @@ const NOT_THE_OWNER = "not_the_owner";
 export async function signLoyaltyCardsContract(
   admin: SupabaseClient,
   ctx: { placeId: string; user: AuthedUser; role: PlaceRole; headers: Headers },
-  /** The env reader and the Stripe caller; parameters only so a test can answer them. */
-  deps: Pick<OnboardingRead, "env" | "stripe"> = {},
+  /** The env reader, the Stripe caller and the day's rate; parameters only so a test can answer them. */
+  deps: Pick<OnboardingRead, "env" | "stripe"> & { rate?: (currency: string) => Promise<FxRate | FxError> } = {},
 ): Promise<Response> {
   const { placeId, user, role, headers } = ctx;
   const terms = await readCurrentTerms(admin);
@@ -67,7 +77,36 @@ export async function signLoyaltyCardsContract(
     return json({ ok: false, error: `credit_account_terms: ${terms.version} does not match its sha256` }, 500);
   }
   const existing = await readContract(admin, placeId, terms);
-  if (existing.signed) return json({ ok: true, outcome: "already_signed", contract: existing });
+
+  // MESITA-3923: the place's Loyalty Cards currency is agreed here, and the
+  // signature locks it (place_currency_open).
+  const readCurrency = async () => {
+    const placeRes = await readVoucherPlace(admin, placeId);
+    if (!placeRes.ok) throw new Error(placeRes.error);
+    // MESITA-6213: money tables hold lower case; places.currency is upper.
+    return String(placeRes.place?.currency ?? "MXN").toLowerCase();
+  };
+  const readRate = deps.rate ?? ((cur: string) => usdRate(fxStore(admin), cur));
+  const noRate = (fx: FxError) => creditLineError(fx.code, fx.error, fx.retry_after_s ? { retry_after_s: fx.retry_after_s } : {});
+  const ip = signerIp(headers);
+  const user_agent = (headers.get("user-agent") ?? "").slice(0, 400) || null;
+  const include = (fx: FxRate | null) =>
+    includeCreditLineRow(admin, {
+      place_id: placeId, livemode: paymentsLivemode(deps.env), fx, by: user.id, by_email: user.email ?? null, ip, user_agent,
+    });
+  const log = (outcome: string, line: string, extra: Record<string, unknown> = {}) =>
+    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, outcome, line, ...extra, xff: headers.get("x-forwarded-for") }));
+
+  if (existing.signed) {
+    let line = await include(null);
+    if (!line.ok && line.code === "bad_request") {
+      const fx = await readRate(await readCurrency());
+      if (!fx.ok) return noRate(fx);
+      line = await include(fx);
+    }
+    if (!line.ok || !line.replay) log("already_signed", line.ok ? "included" : line.code);
+    return json({ ok: true, outcome: "already_signed", contract: existing });
+  }
 
   // MESITA-5577: no new signature before Stripe charges. An unknown (failed
   // read) is a 500, never a false "Connect Stripe first" and never a signature.
@@ -77,12 +116,20 @@ export async function signLoyaltyCardsContract(
     return json({ ...NEEDS_STRIPE, error: "Connect Stripe first: the Credit Account is signed once your Stripe account takes cards." }, 409);
   }
 
-  // MESITA-3923: the place's Loyalty Cards currency is agreed here, and the
-  // signature locks it (place_currency_open).
-  const placeRes = await readVoucherPlace(admin, placeId);
-  if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  // MESITA-6213: money tables hold lower case; places.currency is upper.
-  const currency = String(placeRes.place?.currency ?? "MXN").toLowerCase();
+  const currency = await readCurrency();
+  const fx = await readRate(currency);
+  if (!fx.ok) return noRate(fx);
+  /** The line, after the signature. A failure never undoes the signature: the
+   *  page still shows the step, and signing again adds the line. */
+  const bringLine = async (): Promise<string> => {
+    try {
+      const line = await include(fx);
+      return line.ok ? "included" : line.code;
+    } catch (err) {
+      console.error("[business-loyalty-cards-contract-sign]", err instanceof Error ? err.message : String(err));
+      return "failed";
+    }
+  };
 
   const signature = {
     currency,
@@ -91,8 +138,8 @@ export async function signLoyaltyCardsContract(
     signer_role: role === "superadmin" ? "superadmin" : "owner",
     terms_version: terms.version,
     text_sha256: terms.sha256,
-    ip: signerIp(headers),
-    user_agent: (headers.get("user-agent") ?? "").slice(0, 400) || null,
+    ip,
+    user_agent,
   };
 
   if (existing.outdated || existing.new_owner) {
@@ -114,7 +161,7 @@ export async function signLoyaltyCardsContract(
       return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
     }
     const outcome = resignErr ? "already_signed" : "resigned";
-    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, from: existing.terms_version, outcome, xff: headers.get("x-forwarded-for") }));
+    log(outcome, await bringLine(), { from: existing.terms_version });
     return json({ ok: true, outcome, contract: await readContract(admin, placeId, terms) });
   }
 
@@ -125,6 +172,6 @@ export async function signLoyaltyCardsContract(
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);
   }
   const outcome = error ? "already_signed" : "signed";
-  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, outcome, xff: headers.get("x-forwarded-for") }));
+  log(outcome, await bringLine());
   return json({ ok: true, outcome, contract: await readContract(admin, placeId, terms) });
 }

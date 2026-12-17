@@ -12,7 +12,7 @@ The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a b
 4. **A quiet number** under the list, for a voucher's purchase and a visit: one tap copies it whole.
 5. **One foot** (`task-foot.tsx`): the next thing to do in black, a second one outlined.
 
-Every time on the phone goes through `lib/clock.ts`: "8:30 PM" in English, "8:30 pm" in Spanish, "20:30" in Portuguese; another day adds its date ("Dec 2, 3:40 PM"). Status words stay English in every language.
+Every time on the phone goes through `lib/clock.ts`: "8:30 PM" in English, "8:30 pm" in Spanish; another day adds its date ("Dec 2, 3:40 PM"). Status words stay English in every language.
 
 ## Where the tickets live
 
@@ -32,7 +32,7 @@ A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The
 - **Live, with a bill:** the ticket says the bill is open and counts down the time left to pay (`expires_at`); its facts are Bill, Tip, Your credits and You pay. **Open the bill** opens the same QR screen.
 - **Confirming** (the waiter pressed Confirm): a spinner and "Confirming…", reading the bill every 2 seconds (`VISIT_READ_MS`) while the app is in front. After 20 seconds a line says the guest may leave.
 - **Paid** (Completed): the card shows the total with its tip and how much came from credits; its facts are Bill, Tip, Discount and You paid when credit settled the bill for less, Your credits, and the card or the cash that paid the rest (a paid part opens its receipt). Buttons: **Buy more credits** and **Get help**.
-- **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English, Spanish or Portuguese ([Visit cancel reasons](../pay-bill/visit-cancel-reasons.md)), and "Nothing was paid", or a softer line when cash may have been handed over. Its facts are the credits that came back and "Nothing recorded" for cash or card. **Show a new QR** opens Pay Bill again.
+- **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English or Spanish ([Visit cancel reasons](../pay-bill/visit-cancel-reasons.md)), and "Nothing was paid", or a softer line when cash may have been handed over. Its facts are the credits that came back and "Nothing recorded" for cash or card. **Show a new QR** opens Pay Bill again.
 
 The row adds one quiet line the status does not say: "Waiting for the bill." on an open bill, "Not paid yet." on a sent or declined one, and "Waiting for the waiter's signature." on a paid bill the waiter has not signed. **What happened** (`visitEvents` in `features/settings/visit.ts`) lists the waiter's scan (the bill's `created_at`), the bill sent, each part that failed, paid, and Time ran out or Cancelled at the end.
 

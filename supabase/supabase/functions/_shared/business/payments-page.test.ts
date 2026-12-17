@@ -14,11 +14,13 @@ import { placeFeeBps, voucherFeeCents } from "../wallet/fee.ts";
 import { MONEY_VOUCHER_KEYS } from "../wallet/money-state.ts";
 
 Deno.test("blocked_by: the first missing step, in the request's own order", () => {
-  const ready = { canEdit: true, charging: true, contractSigned: true, supported: true, pending: false, fxError: null };
+  const ready = { canEdit: true, charging: true, contractSigned: true, supported: true, pending: false, requestsOpen: true, fxError: null };
   assertEquals(creditLineBlock(ready), null);
   assertEquals(creditLineBlock({ ...ready, canEdit: false, charging: false, contractSigned: false }), "not_owner");
   assertEquals(creditLineBlock({ ...ready, charging: false, contractSigned: false }), "stripe_not_charging", "Stripe before the Credit Account");
   assertEquals(creditLineBlock({ ...ready, contractSigned: false, supported: false, pending: true, fxError: "fx_stale" }), "needs_contract", "the Credit Account before currency, pending and the rate");
+  assertEquals(creditLineBlock({ ...ready, requestsOpen: false, supported: false, pending: true }), "requests_closed", "MESITA-7239");
+  assertEquals(creditLineBlock({ ...ready, requestsOpen: false, contractSigned: false }), "needs_contract");
   assertEquals(creditLineBlock({ ...ready, supported: false, pending: true }), "currency_unsupported");
   assertEquals(creditLineBlock({ ...ready, pending: true, fxError: "fx_stale" }), "pending_exists");
   assertEquals(creditLineBlock({ ...ready, fxError: "fx_stale" }), "fx_stale");

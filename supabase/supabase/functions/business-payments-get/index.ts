@@ -6,7 +6,7 @@
 // money switches the owner has on. Any manager may read; the owner and Mesita
 // staff may change (can_edit).
 //
-// Body: { place_id: uuid, lang?: "en" | "es-MX" | "pt-BR" }
+// Body: { place_id: uuid, lang?: "en" | "es-MX" }
 //   lang (MESITA-5955) is the console's language: credit_questionnaire's
 //   questions, hints and sales ranges read in it; English when absent.
 // Response: { ok: true, can_edit, test_mode,

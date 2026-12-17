@@ -4,9 +4,9 @@
 // `app` is which app registered it (MESITA-6834): "business" for Mesita
 // Business, else "consumer". Guest pushes go to consumer installs, a place
 // team's pushes to business installs.
-// `locale` is the phone's language (MESITA-5826): stored as en, es-MX or
-// pt-BR, or null when it has no catalog; a push to this device reads in it
-// when the guest saved no language of their own.
+// `locale` is the phone's language (MESITA-5826): stored as en or
+// es-MX (Portuguese as en), or null when it has no catalog; a push to
+// this device reads in it when the guest saved no language of their own.
 // A guest id in the body is ignored. An empty token, or an install_id that is
 // empty or over 80 characters, writes no row and still answers { ok: true }.
 // The test guest's token is not stored. A token over 200 characters is a 400,

@@ -5,7 +5,8 @@
 //   1. The guest's saved choice, consumers.locale (MESITA-5707).
 //   2. Else the phone's first language that has a catalog, in the order the
 //      phone's settings list them (expo-localization's getLocales): en-* is
-//      English, es-* is es-MX, pt-* is pt-BR. A phone in French that also
+//      English, es-* is es-MX. Portuguese, gone since MESITA-7237,
+//      reads English. A phone in French that also
 //      lists Spanish reads Spanish.
 //   3. Else English, also the fallback for any key a catalog lacks.
 //
@@ -13,7 +14,7 @@
 
 /** The catalogs, in the order Settings lists them: the codes
  *  consumers.locale holds. */
-export const APP_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export const APP_LANGUAGES = ["en", "es-MX"] as const;
 
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 
@@ -22,7 +23,6 @@ export type AppLanguage = (typeof APP_LANGUAGES)[number];
 export const LANGUAGE_NAMES: Readonly<Record<AppLanguage, string>> = {
   en: "English",
   "es-MX": "Español",
-  "pt-BR": "Português (Brasil)",
 };
 
 export function isAppLanguage(value: unknown): value is AppLanguage {
@@ -33,9 +33,8 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
 export function deviceLanguage(tags: readonly (string | null | undefined)[]): AppLanguage {
   for (const tag of tags) {
     const base = (tag ?? "").trim().toLowerCase().split(/[-_]/)[0];
-    if (base === "en") return "en";
+    if (base === "en" || base === "pt") return "en";
     if (base === "es") return "es-MX";
-    if (base === "pt") return "pt-BR";
   }
   return "en";
 }

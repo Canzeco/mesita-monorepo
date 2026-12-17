@@ -8,7 +8,7 @@ import type { AppLanguage } from "@/i18n/language";
 import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 
 // /pricing (MESITA-6470; one Premier, MESITA-6696): Standard and
-// Premier in en, es-MX and pt-BR, and the rules a buyer must read before
+// Premier in en and es-MX, and the rules a buyer must read before
 // paying. Every line says what the code does TODAY (docs/premier/, docs/pricing/):
 //
 //   PREMIER_RENEWS     false while the `premier_subscriptions` flag is off
@@ -139,58 +139,14 @@ const ES: Words = {
   back: "Volver al inicio",
 };
 
-const PT: Words = {
-  title: "Planos e preços",
-  lede: "Reivindicar o seu lugar no Mesita é grátis. Você só paga para adicionar um lugar que o Mesita ainda não tem, ou para mostrar um lugar mais acima com o Premier.",
-  currency: "Os preços estão em dólares americanos e são pagos com cartão.",
-  plan: "Plano",
-  price: "Preço",
-  what: "O que você recebe",
-  plans: [
-    {
-      key: "place_create_cents",
-      name: "Adicionar um lugar",
-      per: "pagamento único",
-      what: "Adiciona um lugar que o Mesita ainda não tem. Aparece como sempre. Incluído se você adicionar com o Premier.",
-    },
-    {
-      key: "premier_pro_cents",
-      name: "Premier",
-      per: "por ano",
-      what: `Aparece mais acima no Home e no mapa, com a etiqueta Premier. ${usdMonthly("premier_pro_cents", "pt-BR")} por mês, cobrado por ano.`,
-    },
-  ],
-  premierTitle: "Como o Premier funciona",
-  term: PREMIER_RENEWS
-    ? "O Premier é um plano anual. Ele renova automaticamente todo ano até a renovação ser desligada."
-    : "O Premier é pago um ano por vez. Ele não renova sozinho: quando o ano acaba, o Premier para até alguém comprar outro ano.",
-  noCancel:
-    "Não dá para cancelar nem rebaixar o plano no meio do ano: um plano vai até o fim do ano que foi pago.",
-  floors:
-    "O Premier só reordena lugares que já passam pelos mínimos de qualidade do Mesita. Ele nunca mostra um lugar que esses mínimos escondem, e nunca esconde um.",
-  floorsLink: "Como o Mesita ordena os lugares (em inglês)",
-  controlTitle: "Pagar não é ser dono",
-  addNotOwner: "Adicionar um lugar não faz de você o dono.",
-  payNotControl:
-    "Pagar nunca dá o controle de um lugar. Só uma reivindicação verificada dá, e reivindicar é grátis.",
-  whoPays: UPGRADE_NEEDS_CLAIM
-    ? "Para melhorar um lugar que já está no Mesita, reivindique-o primeiro."
-    : "Qualquer pessoa pode pagar o Premier de qualquer lugar, reivindicado ou não, sem conta no mesita.ai.",
-  claim: "Reivindique seu lugar",
-  open: "Abrir o Mesita",
-  back: "Voltar ao início",
-};
-
 export const PRICING_WORDS: Record<AppLanguage, Words> = {
   en: EN,
   "es-MX": ES,
-  "pt-BR": PT,
 };
 
 const LOCALE: Record<AppLanguage, string> = {
   en: "en-US",
   "es-MX": "es-MX",
-  "pt-BR": "pt-BR",
 };
 
 export function PricingPage({ lang }: { lang: AppLanguage }) {

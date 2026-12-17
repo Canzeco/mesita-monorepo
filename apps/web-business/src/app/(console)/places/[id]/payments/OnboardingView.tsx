@@ -8,32 +8,28 @@
 // onboarding… try to simplify… Create Stripe Account, Create Credits
 // Account, Turn On Payments"): a title, then
 //   1 Create Stripe account       openStripe (./StripeRow)
-//   2 Open your Credits account   ONE dialog (./CreditLineRequestDialog): the
-//                                 Credit Account and the credit line, signed
-//                                 together. "Sign and send" signs the Credit
-//                                 Account first when it is not signed yet,
-//                                 then sends the request; the server keeps
-//                                 that order (needs_contract) either way.
-//   3 Turn on payments            no button here: once Mesita approves a line
-//                                 (step 2 then offers Accept) and the owner
-//                                 accepts it, the place is onboarded and
-//                                 Payments draws the Switches (./page). The locked Switches
-//                                 preview is gone from setup.
+//   2 Open your Credits account   ONE signature (./AgreementRow), and it brings
+//                                 US$10,000 of credit for this place, live at
+//                                 once (MESITA-7239, Pato 2026-12-17): no size
+//                                 to pick, no questions, no approval.
+//   3 Turn on payments            no button here: the signature onboards the
+//                                 place and Payments draws the Switches
+//                                 (./page).
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // business-place-get derives (`onboardSteps`), and the server repeats each
 // lock when the step is tried (MESITA-5577); its refusal is shown as it says
 // it. A step the server could not read is "unknown": it offers nothing.
 // After a signature the page asks the server again (router.refresh); it never
 // opens the next step by its own guess.
-// THE SWITCH: Mesita's approval, made in Admin, then the owner's Accept.
-// While a request waits, the page reads the lines again when the owner comes
+// A REQUEST FROM BEFORE (a line asked for under the old steps) still reads In
+// review, then Accept. While it waits, the page reads the lines again when the owner comes
 // back to the tab and once a minute while it is in view; when a line is live
 // it calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
 // A FOURTH STEP (MESITA-7125), only while the Credit Account's text asks for a
 // guarantor (none does today): "Your guarantor signs", between the Credits
 // account and payments. It opens when the owner has signed, beside Mesita's
-// review, because Mesita cannot approve a line before both have signed.
+// the credit opens once both have signed.
 // ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
 // MESITA-6730): each step is its circle, its title and one line; the step
 // asking for something now is tinted and carries the one button; a done step
@@ -52,14 +48,13 @@ import { QUIET } from "./rows";
 import { GuarantorDialogs, guarantorButton, guarantorSays, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, useAgreement } from "./AgreementRow";
 import { useCreditLines } from "./CreditLineRow";
-import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
-import { money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { includedCredit, money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import type { Guarantor } from "@/lib/guarantor";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { getPlacePayments, signLoyaltyCardsContract, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
+import { getPlacePayments, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 
@@ -103,10 +98,10 @@ function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
 
 /** The step that asks for something now: the first one not done, unless it
  *  is locked or unread (then nothing on the page is the owner's to do). */
-function currentStep(three: Three): StepKey | null {
-  // While Mesita reviews, or before an Accept the server would refuse, the
-  // guarantor's signature is what is left to do.
-  if ((three.credits === "review" || three.credits === "accept") && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
+function currentStep(three: Three, signed: boolean): StepKey | null {
+  // While Mesita reviews, or with the owner's signature given and the credit
+  // waiting for it (MESITA-7239), the guarantor's signature is what is left.
+  if ((three.credits === "review" || three.credits === "accept" || signed) && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
   for (const s of STEPS) {
     const status = three[s.key];
     if (status === "done") continue;
@@ -156,7 +151,7 @@ export function OnboardingView({
   const steps = onboardSteps(onboarding, lines);
   const three = threeSteps(steps, guarantor);
   const shown = STEPS.filter((s) => s.key !== "guarantor" || guarantor !== null);
-  const current = currentStep(three);
+  const current = currentStep(three, contract.signed);
 
   async function stripe(act: StripeAct) {
     const asks = stripeAsks(account, act);
@@ -173,26 +168,6 @@ export function OnboardingView({
     await refetch();
     router.refresh();
     setOpening(false);
-  }
-
-  // Step 2's one signature: the Credit Account first when it is not signed,
-  // then the request (the dialog calls send after this). Returns the
-  // server's refusal, or null when the Credit Account is signed. A call with
-  // no answer may have signed (MESITA-6029): the server's read decides.
-  async function signAccount(): Promise<string | null> {
-    if (contract.signed) return null;
-    const r = await attempt(signLoyaltyCardsContract(placeId));
-    if (r.ok) {
-      setContract(r.data);
-      // The guarantor's step opens with this signature.
-      if (guarantor) void refetch();
-      return null;
-    }
-    if (!r.code || r.code === "internal") {
-      const now = await refetch();
-      if (now?.contract?.signed) return null;
-    }
-    return r.error;
   }
 
   const live = lines.some((l) => l.state === "live");
@@ -223,16 +198,18 @@ export function OnboardingView({
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
 
-  // MESITA-7108: a line is already with Mesita, or approved, and the Credit
-  // Account waits for this owner's signature (a handover, a new version):
-  // step 2 is the signature alone, never a second request.
-  const signFirst = !contract.signed && lines.some((l) => l.state === "pending" || l.state === "to_accept");
+  const brings = includedCredit(catalog);
   const agreement = useAgreement({
     placeId,
     onError: setError,
     onSigned: (signed) => {
       setContract(signed);
-      if (guarantor) void refetch();
+      void refetch().then((now) => {
+        // Signed, and the line did not open: the same button opens it. With a
+        // guarantor still to sign, the credit waits for them.
+        const open = now?.credit_lines?.some((l) => l.state === "live") ?? true;
+        if (!open && !now?.guarantor) setError(t("onboard.v5.creditsAgain"));
+      });
       router.refresh();
     },
     onUnknown: () => {
@@ -270,8 +247,8 @@ export function OnboardingView({
               ? t("onboard.line.unknown")
               : three.credits === "locked"
                 ? t("onboard.v5.creditsLocked")
-                : signFirst
-                  ? t(contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
+                : brings?.local
+                  ? t("onboard.v5.creditsOpenLocal", brings)
                   : t("onboard.v5.creditsOpen"),
     guarantor: guarantor ? guarantorSays(guarantor, t, language) : "",
     payments: t("onboard.v5.payOn"),
@@ -296,13 +273,9 @@ export function OnboardingView({
         <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
           {flow.busy === "accept" ? "Accepting…" : "Accept"}
         </button>
-      ) : signFirst ? (
-        <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-          Sign
-        </button>
       ) : (
-        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
-          {three.credits === "rejected" ? "Request again" : "Open account"}
+        <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
+          Open account
         </button>
       ),
     guarantor:
@@ -359,16 +332,8 @@ export function OnboardingView({
         </ol>
       </PlainCard>
 
-      {flow.open && catalog ? (
-        <CreditLineRequestDialog
-          catalog={catalog}
-          currency={currency}
-          flow={flow}
-          account={contract.signed ? undefined : { text: contract.text ?? null, sign: signAccount, onSigned: () => router.refresh() }}
-        />
-      ) : null}
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} owes={null} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} brings={brings} owes={null} flow={agreement} />
       <AcceptCreditLineDialog
         line={flow.toAccept}
         catalog={catalog}

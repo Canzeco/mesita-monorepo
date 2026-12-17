@@ -1,9 +1,9 @@
 // Supabase Edge Function — consumer-profile-update
 //
 // Authenticated. The consumer writes their own onboarding details (name, sex,
-// birthday, avatar) and their language: `locale` is en | es-MX | pt-BR, or
-// null to follow the device again; anything else is a 400 and writes nothing
-// (MESITA-5707). Body (every key optional; an absent key is not touched):
+// birthday, avatar) and their language: `locale` is en | es-MX, or null
+// to follow the device again; pt-BR, which older phone builds send, is stored
+// as en (MESITA-7237); anything else is a 400 and writes nothing (MESITA-5707). Body (every key optional; an absent key is not touched):
 // first_name, last_name, sex (male | female | other), birthday (YYYY-MM-DD),
 // birth_year, avatar_url (a consumer-avatars URL of the caller's, null/""
 // clears), phone, locale, use_instagram_photo, instagram_handle_shown,

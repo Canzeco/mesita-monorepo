@@ -8,7 +8,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **A monthly fee charge.** None exists. Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
 - **An admin editor for the Credit Account text.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the credit line decision email.**
-- **Auto-approval of a credit line.** Staff decide each request by hand.
+- **Asking for more credit than the Credit Account brings.** Built and switched off ([the plan](../../future/credit-requests.md)); Mesita grants more by hand.
 - **A per-place fee.** The fee is the same at every place: 5% on vouchers and card bills, 10% on bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 

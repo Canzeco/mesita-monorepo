@@ -15,7 +15,7 @@
 // Ending a line sends nothing. A repeated decide call never reaches here (the
 // RPC answers not_pending), and the provider's Idempotency-Key is the line's
 // id, so one decision is one email. The language follows the line's currency
-// (MXN reads es-MX, BRL pt-BR, else en): the line stores no language and the
+// (MXN reads es-MX, else en): the line stores no language and the
 // currency is the place's own. The texts are code defaults here (decision
 // MESITA-6621): an admin-console section needs a console page first.
 //
@@ -26,7 +26,7 @@ import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyLabel } from "../core/money-label.ts";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
 
-export type EmailLanguage = "en" | "es-MX" | "pt-BR";
+export type EmailLanguage = "en" | "es-MX";
 
 /** The fields of a decided line the email reads. */
 type DecidedLine = {
@@ -44,17 +44,14 @@ type DecidedLine = {
 export const BUSINESS_CONSOLE_ORIGIN = "https://business.mesita.ai";
 
 export function emailLanguage(currency: string): EmailLanguage {
-  const c = currency.toUpperCase();
-  if (c === "MXN") return "es-MX";
-  if (c === "BRL") return "pt-BR";
-  return "en";
+  return currency.toUpperCase() === "MXN" ? "es-MX" : "en";
 }
 
 /** `approx` is " (about MX$18,000 today)" for a place outside US dollars, else "". */
 type Vars = { amount: string; approx: string; place: string; note: string; link: string };
 type Texts = { subject: (v: Vars) => string; text: (v: Vars) => string };
 
-/** The two emails in the three console languages. */
+/** The two emails in the console's two languages. */
 const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLanguage, Texts>> = {
   approved: {
     en: {
@@ -67,11 +64,6 @@ const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLangu
       text: (v) =>
         `Mesita aprobó tu línea de crédito de ${v.amount} para ${v.place}. Para activarla, acéptala en Commerce: el monto se fija en tu moneda al tipo de cambio de ese día${v.approx}.\n\nAcepta tu línea: ${v.link}`,
     },
-    "pt-BR": {
-      subject: () => "A Mesita aprovou sua linha de crédito",
-      text: (v) =>
-        `A Mesita aprovou sua linha de crédito de ${v.amount} para ${v.place}. Para ativá-la, aceite-a em Commerce: o valor é fixado na sua moeda pelo câmbio desse dia${v.approx}.\n\nAceite sua linha: ${v.link}`,
-    },
   },
   rejected: {
     en: {
@@ -83,11 +75,6 @@ const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLangu
       subject: () => "Mesita no aprobó tu solicitud de línea de crédito",
       text: (v) =>
         `Mesita no aprobó tu solicitud de una línea de crédito de ${v.amount} para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes solicitarla de nuevo desde Commerce: ${v.link}`,
-    },
-    "pt-BR": {
-      subject: () => "A Mesita não aprovou seu pedido de linha de crédito",
-      text: (v) =>
-        `A Mesita não aprovou seu pedido de uma linha de crédito de ${v.amount} para ${v.place}.\n\nO motivo da Mesita: ${v.note}\n\nVocê pode pedir de novo em Commerce: ${v.link}`,
     },
   },
 };
@@ -105,7 +92,6 @@ function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): {
   const approxWords: Record<EmailLanguage, (a: string) => string> = {
     en: (a) => ` (about ${a} today)`,
     "es-MX": (a) => ` (unos ${a} hoy)`,
-    "pt-BR": (a) => ` (cerca de ${a} hoje)`,
   };
   const approved = line.status === "approved" && usd !== null;
   const vars: Vars = {

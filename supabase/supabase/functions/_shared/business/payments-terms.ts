@@ -38,6 +38,21 @@ export const LOYALTY_CARDS_TERMS_TEXT = [
   "6. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
 ].join("\n\n");
 
+/** `package-2026-12-2` (MESITA-7239): the account comes with one credit line of
+ *  US$10,000 a place. Byte for byte the text its migration stores
+ *  (20270205150000_credit_account_included_line.sql). Never edited. */
+export const CREDIT_ACCOUNT_INCLUDED_VERSION = "package-2026-12-2";
+export const CREDIT_ACCOUNT_INCLUDED_TEXT = [
+  "Mesita credits agreement (version package-2026-12-2).",
+  "1. Offers. Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You turn each offer on or off.",
+  "2. Your guests' credit is your debt. Credit guests buy here is owed by your place. You honour it for in-person visits here, at its full value, and it never expires. You pay the bonus in food: guests spend their credit here.",
+  "3. Your credit line. This account comes with one credit line of US$10,000 for this place. Each branch has its own account and its own line. The line is the most prepaid credit, the bonus included, that your guests may hold here at once. It is converted to your place's currency at the European Central Bank (ECB) rate of the day you sign, and that local amount never changes. When your guests hold that much, new sales pause until they spend some of it. Mesita may add a line, or end one with a note saying why; credit already sold stays owed and honoured.",
+  "4. Mesita's fee. Mesita charges a fee on each voucher's price, never on the bonus, within the range stated on your line. Mesita may change the fee inside that range with 30 days' notice.",
+  "5. Payments. Guests pay through your Stripe account. Refunds and card disputes are carried by it.",
+  "6. Currency. Your credits run in your place's currency, fixed when you sign.",
+  "7. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
+].join("\n\n");
+
 /** Every text a place has signed, by the sha256 stored with the signature
  *  (MESITA-5604): the Credit page's "View agreement" shows the text that was
  *  signed, never a newer one. A new version adds its text here and keeps the
@@ -57,6 +72,10 @@ export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: stri
   e5c38b5bb5ab967ec9f1b0d2ed5110b216372e4e747b2e98e6a2d549a0ccfd9b: {
     version: LOYALTY_CARDS_TERMS_VERSION,
     text: LOYALTY_CARDS_TERMS_TEXT,
+  },
+  "e27b3fb8ea5f021bafe73aeae40145cfd04d63d490903549c7210eabb14ae4fa": {
+    version: CREDIT_ACCOUNT_INCLUDED_VERSION,
+    text: CREDIT_ACCOUNT_INCLUDED_TEXT,
   },
 };
 

@@ -165,7 +165,7 @@ export function packPrice(p: Pick<RefillPack, "price_cents" | "currency">): stri
   return moneyLabel(p.price_cents, p.currency || "USD");
 }
 
-const DATE_LOCALE: Record<string, string> = { en: "en-US", es: "es-MX", pt: "pt-BR" };
+const DATE_LOCALE: Record<string, string> = { en: "en-US", es: "es-MX" };
 
 /** A plan's end date with its year, in the guest's language, in UTC like
  *  the server's Checkout line: "Dec 3, 2027". */
@@ -181,7 +181,6 @@ export function planDate(iso: string, locale: string): string {
 const NO_REFUND_FALLBACK: Record<string, string> = {
   en: "No refunds once the place is added or the plan starts.",
   es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
-  pt: "Sem reembolso depois que o lugar for adicionado ou o plano começar.",
 };
 
 /** The server's configured no-refunds line ({ en, es }) in the guest's

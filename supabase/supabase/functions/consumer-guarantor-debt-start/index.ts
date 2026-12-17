@@ -5,7 +5,7 @@
 // Nothing is paid here. Dark behind the `commerce_terminate` flag.
 //
 // Body:     { key } or { commerce_account_id }, with { return_url, lang?:
-//             "en" | "es-MX" | "pt-BR" }
+//             "en" | "es-MX" }
 // Response: as business-commerce-debt-start
 // Errors:   not_found 404 (not theirs, or the account is open), and
 //           business-commerce-debt-start's, owner_only never

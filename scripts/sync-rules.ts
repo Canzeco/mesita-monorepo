@@ -296,6 +296,7 @@ export const FUTURE = [
   "bids",
   "business-api-and-pos",
   "business-phone-app",
+  "credit-requests",
   "email-migration",
   "events",
   "guest-calls",
@@ -306,6 +307,7 @@ export const FUTURE = [
   "mesita-one",
   "mesita-stories",
   "place-modules",
+  "portuguese",
   "referrals",
 ];
 

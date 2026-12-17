@@ -6,7 +6,7 @@ A file here is a plan and a memory, not a promise. A line marked **Suggestion** 
 
 ## The list
 
-Three states. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Idea:** a sentence or two, with the design still to do.
+Four states. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Built, then removed:** it was live, its code was deleted, and git still has it. **Idea:** a sentence or two, with the design still to do.
 
 ### For guests
 
@@ -21,6 +21,7 @@ Three states. **Built, switched off:** the code is in the repo and works; a swit
 | [Loyalty cards](loyalty-cards.md) | Designed, not built | Places that already sell credit |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
+| [Portuguese](portuguese.md), a third language | Built, then removed | A city where people read Portuguese |
 
 ### For places
 
@@ -28,6 +29,7 @@ Three states. **Built, switched off:** the code is in the repo and works; a swit
 | --- | --- | --- |
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
 | [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
+| [Credit requests](credit-requests.md), more than US$10,000 | Built, switched off | A place that fills the US$10,000 its Credit Account brings |
 | [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 

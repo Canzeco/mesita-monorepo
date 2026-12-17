@@ -53,7 +53,7 @@ export function cancelReason(row: MonitorRow, t: TFunction = EN_T): string | nul
   const key = row.payload.cancel_reason;
   if (typeof key !== "string") return null;
   // The catalog carries the same sentences as VISIT_CANCEL_REASONS (en), and
-  // es-MX / pt-BR beside them (MESITA-5954).
+  // es-MX beside them (MESITA-5954).
   return Object.hasOwn(VISIT_CANCEL_REASONS, key) ? t(`monitor.reason.${key}`) : raw(key);
 }
 

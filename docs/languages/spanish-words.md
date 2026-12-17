@@ -35,4 +35,4 @@ Mesita's Spanish is Mexican (`es-MX`) and informal. Every Spanish phone, whateve
 
 ## Adding Spanish
 
-Write the English first. Translate the explanation, keep every glossary word and every `{{slot}}` as English has it, and reuse a word from the table above. A person reviews machine-made Spanish and Portuguese before it ships ([Type and voice](../brand/type-and-voice.md)).
+Write the English first. Translate the explanation, keep every glossary word and every `{{slot}}` as English has it, and reuse a word from the table above. A person reviews machine-made Spanish before it ships ([Type and voice](../brand/type-and-voice.md)).

@@ -31,7 +31,7 @@ The status is never stored. `billTicket()` in `_shared/bills/pay-bill.ts` reads 
 
 ## "Your bill is paid"
 
-A Completed visit is told once. The guest gets one Me › Notifications row, "{place} · MX$1,150 paid." (en, es-MX, pt-BR; "Your bill is paid." when the row names no amount), and one push behind the guest's switch Bill payment completed (`bill_payment_completed`), titled with the place's name.
+A Completed visit is told once. The guest gets one Me › Notifications row, "{place} · MX$1,150 paid." (en, es-MX; "Your bill is paid." when the row names no amount), and one push behind the guest's switch Bill payment completed (`bill_payment_completed`), titled with the place's name.
 
 - **The row.** `pay_bill_pay`, the only function that sets a bill paid (the guest's Pay, the waiter's Receive, a card settle and Business's cash receive all reach it), writes the `bill_paid` row itself, in the same transaction and under the bill's lock, through `pay_bill_notify_paid(bill)`. The payload holds the place, `amount_cents`, `currency` and how much was credit. A partial unique index, `consumer_notifications_bill_paid_key`, keeps one row per bill, so two paths settling the same bill write one row. A failed write only raises a warning and never undoes the payment. A Cancelled visit never passes `pay_bill_pay` and writes no row.
 - **The push.** `_shared/bills/bill-paid-push.ts` sends it through the one push sender, asked in the background by `guest-bill.ts` (Pay), `close-bill.ts` (Receive) and `business-cash-receive` when their answer says the bill is paid. The sender claims each row once, so a replayed answer sends nothing twice. The push data carries no amount and no id.

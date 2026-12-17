@@ -6,7 +6,7 @@
 // `commerce_terminate` flag. Nothing is paid here: Stripe's webhook,
 // cron-wallet-settle and the next read of Commerce write what Stripe says.
 //
-// Body:     { place_id, commerce_account_id, return_url, lang?: "en" | "es-MX" | "pt-BR" }
+// Body:     { place_id, commerce_account_id, return_url, lang?: "en" | "es-MX" }
 //           (return_url: a Mesita address; lang: the Checkout's line names)
 // Response: { ok: true, url, resumed, payment_id, debt_cents, fee_cents,
 //             late_cents, total_cents, currency }

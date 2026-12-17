@@ -7,8 +7,8 @@
 // Google, and the invite turns into a seat when the invited email signs in
 // (place_invite_accept, as before).
 //
-// The language follows the place's currency (MXN reads es-MX, BRL pt-BR,
-// else en), like the credit-line emails: an invite stores no language.
+// The language follows the place's currency (MXN reads es-MX, else
+// en), like the credit-line emails: an invite stores no language.
 //
 // NEVER throws: a failed read or send answers `failed`, and the invite has
 // already been written either way. With no EMAIL_API_KEY / EMAIL_FROM it
@@ -45,20 +45,9 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     join: "Unirme al equipo",
     foot: (v) => `Entra con Google con este correo. El enlace vence el ${v.until}. ¿No lo esperabas? Ignóralo; no pasa nada.`,
   },
-  "pt-BR": {
-    subject: (v) => `${v.inviter} convidou você para ${v.place} no Mesita`,
-    role: { editor: "Editor", viewer: "Leitor" },
-    does: {
-      editor: "Você vai editar o perfil do lugar, ver os clientes e aceitar lances.",
-      viewer: "Você vai ver o perfil do lugar, as visualizações e as visitas.",
-    },
-    invited: (v) => `${v.inviter} adicionou você a ${v.place} como ${v.role}.`,
-    join: "Entrar na equipe",
-    foot: (v) => `Entre com o Google com este e-mail. O link vence em ${v.until}. Não esperava? Ignore; nada acontece.`,
-  },
 };
 
-const LOCALE: Record<EmailLanguage, string> = { en: "en-US", "es-MX": "es-MX", "pt-BR": "pt-BR" };
+const LOCALE: Record<EmailLanguage, string> = { en: "en-US", "es-MX": "es-MX" };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 

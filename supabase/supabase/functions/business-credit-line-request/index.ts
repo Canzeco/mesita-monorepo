@@ -16,7 +16,7 @@
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
 //         terms_version, questionnaire: { <question key>: answer },
-//         lang?: "en" | "es-MX" | "pt-BR" }
+//         lang?: "en" | "es-MX" }
 //   lang (MESITA-5955) is the console's language: a questionnaire refusal
 //   reads in it; English when absent. The words stored with the answers
 //   (labels, Yes/No, the sales range) are English whatever lang is, the ones
@@ -42,7 +42,8 @@
 //   every other guard and before the row is written; a replay takes none.
 //   Past the number nothing is stored and the hit is logged in app_limit_hits.
 // Response: { ok: true, replay, line: CreditLineView }
-// Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
+// Errors (code · HTTP): requests_closed 409 (the flag credit_requests is off,
+//   MESITA-7239) · bad_request 400 · not_owner 403 · stripe_not_charging
 //   409 · needs_contract 409 · amount_not_in_catalog 400 · size_locked 409
 //   (needs_usd_cents, the size the place must hold first) · currency_unsupported 409 ·
 //   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
@@ -60,6 +61,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
+import { flagOn } from "../_shared/core/flags.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { creditLineError } from "../_shared/business/credit-lines.ts";
 import { parseCreditLineRequest } from "../_shared/business/credit-lines-parse.ts";
@@ -81,5 +83,7 @@ serveJson("business-credit-line-request", async (req) => {
   if (access instanceof Response) return access;
 
   if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
+  // MESITA-7239: the Credit Account brings its own line; asking for more waits.
+  if (!(await flagOn(admin, "credit_requests"))) return creditLineError("requests_closed", "Requests are closed right now");
   return await sendCreditLineRequest(admin, { placeId, user, isOwner: canManage(access.role) }, parsed);
 });

@@ -1,6 +1,6 @@
 # The glossary: words that stay English
 
-The glossary is the list of product words that read the same English word in every language. It exists so a guest, an owner and a waiter use one name for one thing whatever language their phone is in: the tab is **Pay** in Monterrey and in São Paulo. The file is `assets/i18n/glossary.json`; a required CI check holds every translation to it.
+The glossary is the list of product words that read the same English word in every language. It exists so a guest, an owner and a waiter use one name for one thing whatever language their phone is in: the tab is **Pay** on an English phone and on a Spanish one. The file is `assets/i18n/glossary.json`; a required CI check holds every translation to it.
 
 ## What stays English
 
@@ -31,7 +31,7 @@ It finds the catalogs by itself, so a new app's catalog or a new language file i
 It fails when:
 
 1. A term that stands in a key's English value is missing, letter for letter, from that key's translation. The line names the file, the key and the term.
-2. A translation lacks a key English has, or has a key English lacks. Plural suffixes are set aside first, since Spanish and Portuguese have `_many` and English has not; but an `_other` English has must stay.
+2. A translation lacks a key English has, or has a key English lacks. Plural suffixes are set aside first, since Spanish has `_many` and English has not; but an `_other` English has must stay.
 3. An exception excuses nothing, or lacks a file, key, term or reason.
 4. A term is listed twice, or has spaces around it.
 

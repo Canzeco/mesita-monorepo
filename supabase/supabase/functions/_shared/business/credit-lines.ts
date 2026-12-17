@@ -18,7 +18,9 @@
 //
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
 // withdrawCreditLine, markDecisionsSeen for the read stamp (MESITA-5737) and
-// acceptCreditLineRow for the owner's acceptance (MESITA-6751, an RPC).
+// acceptCreditLineRow for the owner's acceptance (MESITA-6751, an RPC) and
+// includeCreditLineRow for the line the Credit Account brings (MESITA-7239, an
+// RPC).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -40,6 +42,7 @@ export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
 export const CREDIT_TERMS_VERSION = "credit-2026-12-2";
 
 export type CreditLineErrorCode =
+  | "requests_closed"
   | "stripe_not_charging"
   | "needs_contract"
   | "amount_not_in_catalog"
@@ -72,6 +75,9 @@ export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated"
 export const NEEDS_GUARANTOR = "The guarantor has not signed the Credit Account yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
+  // MESITA-7239: the Credit Account brings its own US$10,000; asking for more
+  // waits behind the flag credit_requests.
+  requests_closed: { status: 409, retryable: false },
   stripe_not_charging: { status: 409, retryable: false },
   // MESITA-5577: the Credit Account is not signed at the current terms version.
   needs_contract: { status: 409, retryable: false },
@@ -314,4 +320,47 @@ export async function acceptCreditLineRow(admin: SupabaseClient, w: AcceptWrite)
   }
   const code = typeof r.code === "string" && r.code in CREDIT_LINE_ERRORS ? r.code as CreditLineErrorCode : "bad_request";
   return { ok: false, code, ...(typeof r.status === "string" ? { status: r.status } : {}) };
+}
+
+// ── The line the Credit Account brings (MESITA-7239, Pato 2026-12-17) ────
+// One signature, US$10,000 of credit for the place at the ECB rate of that
+// day, live at once: no request, no approval, no second click. One per
+// Commerce account and mode (place_credit_line_include; the index
+// place_credit_lines_one_included).
+
+/** The size of the included line, in US cents. The database writes its own. */
+export const INCLUDED_LINE_USD_CENTS = 1_000_000;
+
+export type IncludeWrite = {
+  place_id: string;
+  livemode: boolean;
+  /** null asks only whether the line is already there. */
+  fx: { rate: string; rate_date: string; source: "ecb" | "identity" } | null;
+  by: string;
+  by_email: string | null;
+  ip: string | null;
+  user_agent: string | null;
+};
+
+/** The RPC's answer; `bad_request` with no rate = there is no line yet and
+ *  nothing else stops it. Throws when it cannot be asked. */
+export async function includeCreditLineRow(
+  admin: SupabaseClient,
+  w: IncludeWrite,
+): Promise<{ ok: true; replay: boolean; line_id: string } | { ok: false; code: string }> {
+  const { data, error } = await admin.rpc("place_credit_line_include", {
+    p_place_id: w.place_id,
+    p_livemode: w.livemode,
+    p_fx_rate: w.fx?.rate ?? null,
+    p_fx_date: w.fx?.rate_date ?? null,
+    p_fx_source: w.fx?.source ?? null,
+    p_by: w.by,
+    p_by_email: w.by_email,
+    p_ip: w.ip,
+    p_user_agent: w.user_agent,
+  });
+  if (error) throw new Error(`place_credit_line_include: ${error.message}`);
+  const r = (data ?? {}) as Record<string, unknown>;
+  if (r.ok === true && typeof r.line_id === "string") return { ok: true, replay: r.replay === true, line_id: r.line_id };
+  return { ok: false, code: typeof r.code === "string" ? r.code : "bad_request" };
 }
