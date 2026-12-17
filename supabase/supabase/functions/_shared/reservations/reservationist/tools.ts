@@ -260,8 +260,8 @@ const SPECS: ToolSpec[] = [
       date: { type: "string", description: "slot.date de line_find_place (AAAA-MM-DD)." },
       time: { type: "string", description: "slot.time de line_find_place (HH:mm, 24 horas)." },
       party_size: { type: "integer", description: "Cuántas personas (1 a 10)." },
-      first_name: { type: "string", description: "Solo si la mesa va a otro nombre: el nombre." },
-      last_name: { type: "string", description: "Solo si la mesa va a otro nombre: el apellido." },
+      first_name: { type: "string", description: "El nombre que dijo quien llama. Vacío solo si la mesa va a nombre de su cuenta (table_name)." },
+      last_name: { type: "string", description: "El apellido que dijo quien llama. Vacío solo si la mesa va a nombre de su cuenta (table_name)." },
       notes: { type: "string", description: "Lo que pidió para la mesa (alergias, ocasión), corto. Vacío si nada." },
       seating: {
         type: "string",

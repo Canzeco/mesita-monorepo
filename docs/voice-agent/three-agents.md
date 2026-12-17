@@ -1,6 +1,6 @@
 # The three agents
 
-Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, Mesita calls the guest, and anyone calls Mesita: a place from its saved number, or a guest from their account's verified number to book, hear or cancel a table ([Guest calls in](guest-calls-in.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
+Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, Mesita calls the guest, and anyone calls Mesita: a place from its saved number, a guest from their account's verified number to book, hear or cancel a table, or anyone else to book one ([Guest calls in](guest-calls-in.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
 
 ## Who does what
 
@@ -8,7 +8,7 @@ Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Ou
 | --- | --- | --- |
 | **a1** Outbound to Place · `eleven-a1 (es-mx) · outbound to place` | Mesita → place | `booking` (ask for a table) · `modification` (move a confirmed table) · `cancellation` (release a table) · `offer_release` (let go of the times the place offered) · `change_declined` (the guest kept the original table after the place asked to change it) · `offer_taken` (which offered time the guest took, under the name on the reservation, and that the other offered times can go) |
 | **a2** Outbound to Guest · `eleven-a2 (es-mx) · outbound to guest` | Mesita → guest | `confirmation` · `counter_offer` · `not_booked` (Mesita could not get the table) · `cancelled_by_venue` · `reminder` |
-| **a3** Inbound from Any · `eleven-a3 (es-mx) · inbound from any` | anyone → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then among the guests' verified phones, and serves that place or guest; any other number is told where to go ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md), [Guest calls in](guest-calls-in.md)) |
+| **a3** Inbound from Any · `eleven-a3 (es-mx) · inbound from any` | anyone → Mesita | Takes the caller's daily slot, looks the number up among the places' saved phones, then among the guests' verified phones, and serves that place or guest; any other number can only book ([Who is calling](who-is-calling.md), [Place calls in](place-calls-in.md), [Guest calls in](guest-calls-in.md)) |
 
 a3 keeps the tool names `a4_find_reservation`, `a4_cancel_reservation` and `a4_change_reservation` from a fourth agent that was merged into it; there is no a4.
 
@@ -38,7 +38,7 @@ A time outside the window, another day, a bar or shared table nobody asked for, 
 
 a2 waits for the guest to speak, then says «¡Hola! Le llamo de Mesita. ¿Hablo con {guest}?» and says nothing about the place, date or time until the guest confirms who they are: a reservation tells where someone will be and when. Then, by errand:
 
-- **confirmation**: the place confirmed. a2 says it once and waits until the guest accepts that table, picks an offered option, or names another date or time; a yes to the name, or "what happened?", is not that decision. Tool: `a2_confirm_reservation` (`agent-confirmer-reservation-confirm`).
+- **confirmation**: the place confirmed. a2 says it once and waits until the guest accepts that table, picks an offered option, or names another date or time; a yes to the name, or "what happened?", is not that decision; «yo no la pedí» cancels it. Tool: `a2_confirm_reservation` (`agent-confirmer-reservation-confirm`).
 - **counter_offer**: the place offered other times; a2 reads them as they are and the guest picks one, asks for another time, or cancels (`a2_cancel_reservation`, `agent-confirmer-reservation-cancel`). A new time is never booked on the call: a2 says Mesita will call the place and confirm.
 - **not_booked**: Mesita could not get the table. One sentence, an apology from Mesita, one reply from the guest, then the app for another time and goodbye.
 - **cancelled_by_venue**: one fixed sentence with an apology, pointing to the app.

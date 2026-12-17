@@ -14,7 +14,7 @@ import {
   placeOwnsTicket,
 } from "./agent-tools.ts";
 
-Deno.test("inbound: only a place's saved number or a guest's verified number reaches a table; any other number reaches no tool", async () => {
+Deno.test("inbound: only a place's saved number or a guest's verified number reaches a table; any other number only books", async () => {
   const { A3 } = await import("./reservationist/a3.ts");
   const wf = A3.workflow((n) => `tool_${n}`);
   const toolOf = (id: string) => (wf.nodes[id].tools as Array<{ tool_id: string }>)[0].tool_id;
@@ -34,8 +34,9 @@ Deno.test("inbound: only a place's saved number or a guest's verified number rea
   assertEquals(toolOf(guest), "tool_line_identify_guest");
   assertEquals(next(guest, true), "triage_guest");
   assertEquals(next(guest, false), "unknown");
-  // The unknown step only ends, and it is the only way out of a failed check.
-  assertEquals(Object.values(wf.edges).filter((e) => e.source === "unknown").map((e) => e.target), ["end_node"]);
+  // The unknown step, the only way out of a failed check, ends or asks for a
+  // new table (MESITA-7191: "Let anyone book"); it holds no tool itself.
+  assertEquals(Object.values(wf.edges).filter((e) => e.source === "unknown").map((e) => e.target).sort(), ["end_node", "guest_find_place"]);
   const cfg = wf.nodes.unknown.conversation_config as { agent: { prompt: { tool_ids: string[] } } };
   assertEquals(cfg.agent.prompt.tool_ids, []);
 });

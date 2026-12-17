@@ -131,8 +131,8 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
 }
 
 /** THE UNIVERSAL PHONE (MESITA-7209, Pato 2026-12-16: "leave big phone
- *  number"): Mesita Line, big, a tap calls it. The line books only for the
- *  number on a Mesita account, so the words say so. The max-height classes
+ *  number"): Mesita Line, big, a tap calls it. The line books for anyone
+ *  it can ring back (MESITA-7191), so no account is needed. The max-height classes
  *  on this page give it room on a small iPhone and a short laptop window, so
  *  the page still never scrolls. */
 function UniversalPhone() {

@@ -12,14 +12,15 @@
 //   → { booked, reference_code, place_name, date_es, time_es, … }
 //   refusals answer { ok: false, code, say } — the line the agent says
 //
-// The guest is re-derived from the caller id; a retried tool call replays the
+// The caller is re-derived from the caller id: a guest books on their own
+// account, anyone else (MESITA-7191) on one the line makes for the number,
+// with first_name and last_name required; a retried tool call replays the
 // ticket it made (request_id from the conversation). Auth: anon bearer +
 // x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
-import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { bookForGuest } from "../_shared/reservations/guest-line.ts";
 import { SEATING_VALUES } from "../_shared/reservations/reservation-shape.ts";
 
@@ -33,7 +34,7 @@ serveJson("agent-guest-reservation-create", async (req) => {
   const placeId = text(b.place_id, 40);
   if (!placeId) return json({ ok: false, error: "place_id required" }, 400);
   const seating = text(b.seating);
-  return await bookForGuest(ctx.env, ctx.admin, phoneTail(b.caller_phone), {
+  return await bookForGuest(ctx.env, ctx.admin, b.caller_phone, {
     place_id: placeId,
     date: text(b.date),
     time: text(b.time),

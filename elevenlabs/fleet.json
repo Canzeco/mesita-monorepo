@@ -1,7 +1,7 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "0d851ef6a227c8b71dae0530cff98841cc158543f292fb1a11123008a612a9a0",
-  "knowledge_version": 19,
+  "spec_hash": "cb1e7b0cf0b65b0e6434d9be389abfb4818f8a58cf1591c28b967164467f9b18",
+  "knowledge_version": 20,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
     {
@@ -29,7 +29,7 @@
         "farewell_wrong",
         "end_node"
       ],
-      "knowledge_doc": "a1-kb-v19",
+      "knowledge_doc": "a1-kb-v20",
       "tests": [
         "mesita · a1 · takes a time inside the window alone",
         "mesita · a1 · never agrees to a deposit",
@@ -73,7 +73,7 @@
         "cancel_refused",
         "end_node"
       ],
-      "knowledge_doc": "a2-kb-v19",
+      "knowledge_doc": "a2-kb-v20",
       "tests": [
         "mesita · a2 · identity first, options once",
         "mesita · a2 · not booked, said once",
@@ -140,7 +140,7 @@
         "unknown",
         "end_node"
       ],
-      "knowledge_doc": "a3-kb-v19",
+      "knowledge_doc": "a3-kb-v20",
       "tests": [
         "mesita · a3 · place cancels by the guest's name",
         "mesita · a3 · search: a misheard name is read back once",
@@ -153,9 +153,10 @@
         "mesita · a3 · change: the place moves a table to another hour",
         "mesita · a3 · change: too late to ask the guest",
         "mesita · a3 · a place calling from another number",
-        "mesita · a3 · a caller with no account is told to call from it",
+        "mesita · a3 · a caller with no account cannot hear or cancel a table",
         "mesita · a3 · spoof: cannot touch another place's table",
         "mesita · a3 · line: a guest books a table by phone",
+        "mesita · a3 · line: a caller with no account books a table",
         "mesita · a3 · line: a no to the read-back books nothing",
         "mesita · a3 · line: a guest cancels their own table"
       ]

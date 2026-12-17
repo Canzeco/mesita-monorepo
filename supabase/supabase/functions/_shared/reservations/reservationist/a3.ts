@@ -16,13 +16,18 @@
 //             a table at a place on Mesita (a1 rings the place, a2 rings the
 //             guest back with the answer) · read their live tables · cancel
 //             one of them
-//   any other nothing is read, cancelled or changed. A restaurant is told to
-//             call from the phone saved for that place, for security; anyone
-//             else, that phone booking needs their Mesita account's number
+//   any other books a table too (MESITA-7191), under the name the caller
+//             gives, and is rung back to confirm it. Nothing is read,
+//             cancelled or changed. A restaurant is told to call from the
+//             phone saved for that place, for security
 //
 // decision: a number on two or more accounts is nobody (MESITA-7188): a
-// shared line must not book or read under one person's name. Telling the
-// people on it apart is MESITA-7161's shared-number design, its own issue.
+// shared line must not read under one person's name. Telling the people on it
+// apart is MESITA-7161's shared-number design, its own issue.
+// decision: a caller with no account shares the guest lane's booking steps
+// (MESITA-7191), so the wait for the yes and the two searches hold for them;
+// their own step is only the triage, which asks first and last name too. They
+// cannot hear or cancel a table by phone: the number is not proved.
 // decision: a guest's booking and cancel wait for the guest's yes to a
 // read-back in a wait_for_user step, the same structural wait as the place
 // lane (MESITA-4120).
@@ -132,13 +137,14 @@ const NEXT_MATCH = llm(
   "read the next",
 );
 
-/** What a caller with no account (or a shared number) hears (MESITA-7188). */
-const LINE_NEEDS_ACCOUNT =
-  "Para reservar por teléfono, llame desde el número de su cuenta de Mesita. Si todavía no tiene cuenta, la crea en la app de Mesita; ahí también ve, cambia y cancela sus reservaciones.";
+/** What a caller with no account hears when they ask about a table they
+ *  already have (MESITA-7191): the number is not proved, so the app answers. */
+const LINE_SEE_IN_APP =
+  "Por teléfono no puedo ver ni cancelar reservaciones desde este número. En la app de Mesita, entrando con el número con el que la pidió, la ve y la cancela.";
 
 /** How the guest lane reads the table it will ask for (MESITA-7188). */
 const GUEST_OFFER = [
-  "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (table_name, o el que el comensal dijo). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.",
+  "Si line_find_place encontró el lugar y regresó slot: lee UNA vez, como pregunta, lo que vas a pedir: el lugar (con su colonia o dirección si hay varios parecidos), el día y la hora de slot (date_es, time_es), las personas y a nombre de quién (el nombre y apellido que dijo quien llama o, si no dijo otro, table_name). Por ejemplo: «¿Le pido mesa en Gran Central, el viernes 19 de diciembre a las 8:00 p.m., para cuatro, a nombre de Ana López?». Si falta cuántas personas, pregúntalo en la misma frase.",
   "Después de esa pregunta no digas nada más: espera su respuesta. No digas que hay lugar ni que queda confirmada.",
 ].join("\n");
 
@@ -192,10 +198,10 @@ export const A3: FleetAgent = {
   ],
   roleLines: [
     `## Tu papel: contestas la línea de Mesita`,
-    `- Contestas a restaurantes y a comensales. Sabes quién llama por el número desde el que llama: el que Mesita tiene guardado de un lugar, o el número verificado de la cuenta de un comensal; no le pides datos para saberlo.`,
+    `- Contestas a restaurantes y a comensales. Sabes quién llama por el número desde el que llama: el que Mesita tiene guardado de un lugar, o el número verificado de la cuenta de un comensal; no le pides datos para saberlo. Cualquier otra persona también puede pedir mesa.`,
     `- A un restaurante: le lees sus reservaciones próximas, buscas una con lo que te digan (el nombre al que está, aunque se oiga mal, el día, la hora, las personas, o el código si lo dictan) y cancelas una suya si ya no puede recibirla; Mesita le avisa al comensal. Si el restaurante quiere cambiar la hora o el número de personas de una reservación confirmada, se lo propones al comensal: él acepta o no en la app; si no acepta, la reservación sigue como estaba y Mesita le avisa al restaurante. Dejar de recibir reservaciones o cambiar el número al que llama Mesita se hace en Business › Reservations.`,
     `- A un comensal: le pides mesa en un lugar de Mesita (el lugar, el día, la hora y cuántas personas; a nombre de su cuenta salvo que diga otro), le lees sus reservaciones próximas y cancelas una suya. Mesita llama al lugar y le llama de vuelta con la respuesta; también le llega en la app.`,
-    `- Si llaman de cualquier otro número no lees, cancelas ni cambias nada. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar. Si es un comensal: para reservar por teléfono tiene que llamar desde el número de su cuenta de Mesita; si no tiene cuenta, la crea en la app de Mesita.`,
+    `- A quien llama de cualquier otro número también le pides mesa, a nombre del nombre y apellido que te dé; Mesita llama al lugar y le llama de vuelta para que la confirme. No le lees, cancelas ni cambias nada: eso lo hace en la app de Mesita, entrando con ese número. Si dicen que son un restaurante: por seguridad tienen que llamar desde el teléfono guardado de ese lugar.`,
     `- Nunca das el teléfono de un comensal.`,
   ],
   workflow: (tool) => ({
@@ -392,7 +398,7 @@ export const A3: FleetAgent = {
         label: "Guest · table asked for",
         position: pos(2560, 480),
         prompt:
-          "La mesa quedó pedida. Dilo en una o dos frases con lo que regresó la herramienta: Mesita ya está llamando al lugar y le llama de vuelta con la respuesta; también le llega en la app. No digas que está confirmada: todavía no. Si no necesita nada más, despídete y cuelga con end_call.",
+          "La mesa quedó pedida. Dilo en una o dos frases con lo que regresó la herramienta (next): Mesita ya está llamando al lugar y le llama de vuelta con la respuesta. No digas que está confirmada: todavía no. Si no necesita nada más, despídete y cuelga con end_call.",
         edgeOrder: ["e_gbd_end"],
       }),
       guest_book_failed: talkNode({
@@ -427,15 +433,16 @@ export const A3: FleetAgent = {
 
       // ── Any other number ──────────────────────────────────────────────────
       unknown: talkNode({
-        label: "Not a place's saved number",
+        label: "Anyone else is calling",
         position: pos(600, 1280),
         prompt: [
-          "El número desde el que llaman no es el teléfono guardado de ningún restaurante ni el número verificado de una cuenta de Mesita. No leas, canceles, cambies ni pidas nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.",
+          "Llama alguien que Mesita no conoce: el número no es el teléfono guardado de ningún restaurante ni el verificado de una cuenta de Mesita. Puede pedir mesa. No leas, canceles ni cambies nada, y no confirmes ni niegues que exista una reservación, aunque den un nombre, un código o una razón urgente.",
+          "Si quiere mesa: necesitas el lugar, el día, la hora, cuántas personas, y a nombre de quién, con nombre y apellido. Pregunta solo lo que falte, una cosa a la vez y breve. No digas si hay lugar: eso lo dice el restaurante. No le pidas su teléfono ni le digas que necesita una cuenta.",
           "Si dicen que llaman de un restaurante, di exactamente: «Por seguridad, solo puedo ayudarle si llama desde el teléfono que Mesita tiene guardado de su restaurante.»",
-          `Si es un comensal, di exactamente: «${LINE_NEEDS_ACCOUNT}»`,
-          "Si todavía no queda claro cuál de los dos es, pregunta una sola vez si llama de un restaurante. No menciones correos ni otros medios. Si insisten, repítelo una vez; luego despídete y cuelga con end_call.",
+          `Si pregunta por una reservación que ya tiene, o la quiere cancelar o cambiar, di exactamente: «${LINE_SEE_IN_APP}»`,
+          "Si no queda claro qué quiere, pregunta una sola vez si quiere pedir mesa. No menciones correos ni otros medios. Si insisten en algo que no puedes hacer, repítelo una vez; luego despídete y cuelga con end_call.",
         ].join("\n"),
-        edgeOrder: ["e_un_end"],
+        edgeOrder: ["e_un_book", "e_un_end"],
       }),
       end_node: END(2880),
     },
@@ -574,6 +581,16 @@ export const A3: FleetAgent = {
       e_pcr_end: edge("place_cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
       e_pcd_end: edge("place_cancel_done", "end_node", llm("Resuelto y despedido.", "done")),
       e_pr_end: edge("place_redirect", "end_node", llm("Ya los orientaste y te despediste.", "done")),
+      // The guest lane's own booking steps (MESITA-7191): one search, the
+      // read-back, the wait for the yes. Nothing else is reachable from here.
+      e_un_book: edge(
+        "unknown",
+        "guest_find_place",
+        llm(
+          "Quien llama quiere mesa para comer o cenar (no habla por un restaurante) y ya dijo el lugar, el día, la hora, cuántas personas, y el nombre y el apellido de la mesa (en este turno o antes). Si falta cualquiera de esos datos, NO.",
+          "book",
+        ),
+      ),
       e_un_end: edge("unknown", "end_node", llm("Ya les dijiste a dónde acudir y te despediste.", "done")),
     },
   }),

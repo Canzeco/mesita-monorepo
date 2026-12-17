@@ -20,7 +20,8 @@
 //   guest  Mesita Line (MESITA-7188): the number is the verified phone of
 //          exactly one live account; their first and last name and live
 //          tables. No account, or a number on several accounts, answers
-//          404 and the workflow takes the step that reads and changes nothing
+//          404 and the workflow takes the step that reads and cancels nothing,
+//          and can only book (MESITA-7191)
 //          (_shared/reservations/guest-line.ts).
 //
 // expect "call" (MESITA-6305) is a3's very first step, inbound_call_take:
