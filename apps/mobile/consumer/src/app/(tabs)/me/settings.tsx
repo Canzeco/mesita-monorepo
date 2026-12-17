@@ -11,7 +11,6 @@ export default function Route() {
       nav={{
         onIntegrations: () => router.push("/me/integrations"),
         onContact: () => router.push("/me/contact"),
-        onSubscriptions: () => router.push("/me/plan"),
         onShare: () => router.push("/me/share"),
         onDelete: () => router.push("/me/delete"),
       }}
