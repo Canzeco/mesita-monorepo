@@ -36,9 +36,10 @@ select ok(
 
 -- ━━━ Nothing before the signature and Stripe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(pg_temp.bring('00000000-0000-4000-8000-000000017239', 18.5, 'ecb') ->> 'code', 'needs_contract', 'no signature, no line');
+-- The Commerce account opens as the place first connects Stripe.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
   values ('00000000-0000-4000-8000-000000017239', 'acct_test_7239', false, false);
+select is(pg_temp.bring('00000000-0000-4000-8000-000000017239', 18.5, 'ecb') ->> 'code', 'needs_contract', 'no signature, no line');
 select pg_temp.sign('00000000-0000-4000-8000-000000017239', 'mxn');
 select is(pg_temp.bring('00000000-0000-4000-8000-000000017239', 18.5, 'ecb') ->> 'code', 'stripe_not_charging', 'no Stripe, no line');
 update public.place_payment_accounts set charges_enabled = true where place_id = '00000000-0000-4000-8000-000000017239';
