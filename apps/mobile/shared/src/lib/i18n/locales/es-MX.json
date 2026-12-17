@@ -971,14 +971,6 @@
       "markNotVerified": "No verificado en Mesita",
       "markVerifiedLine": "Esta cuenta de Instagram está verificada en Mesita: su dueño lo comprobó por mensaje.",
       "markNotVerifiedLine": "Esta cuenta de Instagram no ha sido verificada.",
-      "vip": {
-        "followers_one": "{{n}} seguidor.",
-        "followers_other": "{{n}} seguidores.",
-        "eligible": "Tu Instagram te hizo VIP.",
-        "notEnough": "VIP necesita más de {{min}}.",
-        "notPublic": "Tu cuenta es privada; VIP necesita una pública.",
-        "unconfirmed": "Instagram no confirmó que tu cuenta sea pública."
-      },
       "codeSpoken": "Tu código {{code}}, toca para copiar",
       "codeCopied": "Código copiado"
     },
@@ -2036,14 +2028,6 @@
     "placeholder": "Nombre del restaurante, café o bar",
     "go": "Agregar",
     "gathersLabel": "Lo que reúne la IA",
-    "gathers": {
-      "photos": "Fotos",
-      "hours": "Horario",
-      "location": "Ubicación",
-      "reviews": "Reseñas",
-      "prices": "Precios",
-      "contact": "Contacto"
-    },
     "uvps": {
       "ai": {
         "name": "Hecho por IA",

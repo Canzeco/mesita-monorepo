@@ -965,14 +965,6 @@
       "markNotVerified": "Not verified on Mesita",
       "markVerifiedLine": "This Instagram account is verified on Mesita: its owner proved it by message.",
       "markNotVerifiedLine": "This Instagram account hasn't been verified.",
-      "vip": {
-        "followers_one": "{{n}} follower.",
-        "followers_other": "{{n}} followers.",
-        "eligible": "Your Instagram made you VIP.",
-        "notEnough": "VIP needs more than {{min}}.",
-        "notPublic": "Your account is private; VIP needs a public one.",
-        "unconfirmed": "Instagram didn't confirm your account is public."
-      },
       "codeSpoken": "Your code {{code}}, tap to copy",
       "codeCopied": "Code copied"
     },
@@ -2024,14 +2016,6 @@
     "placeholder": "Restaurant, café or bar name",
     "go": "Add",
     "gathersLabel": "What the AI gathers",
-    "gathers": {
-      "photos": "Photos",
-      "hours": "Hours",
-      "location": "Location",
-      "reviews": "Reviews",
-      "prices": "Prices",
-      "contact": "Contact"
-    },
     "uvps": {
       "ai": {
         "name": "Built by AI",
