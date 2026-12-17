@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Commerce page: accept the 
 
 ## The steps view
 
-Until the place is onboarded (it has held a live credit line), Commerce opens on **Setup**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#three-sub-pages)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held a live credit line), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
 The view:
 
@@ -18,7 +18,7 @@ Every lock is the server's: a step's state comes from `onboarding` in `business-
 
 ## 7. Accept the terms
 
-The terms are the Credit Account, the place's agreement with Mesita to run credits. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, the credit it brings, the currency the credits run in (for example MXN), "Signing fixes it.", Cancel and **Accept**. Accept stays off until the text was scrolled to its end; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Setup.
+The terms are the Credit Account, the place's agreement with Mesita to run credits. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, the credit it brings, the currency the credits run in (for example MXN), "Signing fixes it.", Cancel and **Accept**. Accept stays off until the text was scrolled to its end; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account.
 
 - **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
 - **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.

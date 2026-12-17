@@ -1,11 +1,11 @@
 "use client";
 
-// Commerce › Setup › Accounts (MESITA-6713, board V5; was the Credit disclosure,
+// Commerce › Account › Accounts (MESITA-6713, board V5; was the Credit disclosure,
 // MESITA-6275/6298): one box, its rows in Pato's order (2026-12-11: "stripe
 // account, credit account, credit line, in that order"): the Stripe row
 // (passed in: ./SetupPanel owns its button), the Credit Account (Agreement row),
 // the Credit line row (the eight cases of `creditLineCase`) while it has
-// something to press, and the lines table. The request and signing dialogs live here. On Commerce › Setup
+// something to press, and the lines table. The request and signing dialogs live here. On Commerce › Account
 // (MESITA-7230). Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign";

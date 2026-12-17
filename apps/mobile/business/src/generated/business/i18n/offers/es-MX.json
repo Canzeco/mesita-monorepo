@@ -56,5 +56,5 @@
   "explainBidNoFee": "El cliente puja un precio por una mesa y lo paga por adelantado, antes de llegar. Lo recibes completo al momento, menos la comisión de Stripe por la tarjeta. La comisión de Mesita todavía no se cobra.",
   "feeFree": "Gratis",
   "setupTitle": "Tres pasos y tus pagos se activan.",
-  "lockedBody": "Termina los pasos en Setup y elige aquí qué te pueden pagar tus clientes."
+  "lockedBody": "Termina los pasos en Account y elige aquí qué te pueden pagar tus clientes."
 }

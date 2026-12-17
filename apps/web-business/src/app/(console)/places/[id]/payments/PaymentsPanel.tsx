@@ -1,6 +1,6 @@
 "use client";
 
-// Commerce › Payments (MESITA-7230; its accounts moved to Setup,
+// Commerce › Payments (MESITA-7230; its accounts moved to Account,
 // ./SetupPanel). The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5: "one table for switches", the rest in one Accounts box).
 // One column, top to bottom:
@@ -171,7 +171,7 @@ export function PaymentsPanel({
     }
   }
 
-  /** A link to the row that fixes a lock, on Setup. */
+  /** A link to the row that fixes a lock, on Account. */
   const step = (text: string, anchor: string) => (
     <Link className="underline underline-offset-2" href={commerceHref(placeId, "setup", anchor)}>
       {text}
