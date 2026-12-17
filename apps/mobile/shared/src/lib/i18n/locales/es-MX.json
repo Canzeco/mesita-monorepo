@@ -664,7 +664,6 @@
       "duplicateTitle": "Ya tienes una mesa aquí",
       "howFlexible": "¿Qué tan flexible?",
       "leftThisMonth": "Te quedan {{left}} de {{cap}} reservas este mes",
-      "usedThisMonth": "{{used}} de {{cap}} reservas este mes",
       "moreOn": "Más el {{date}}.",
       "noTimes": "Ya no hay horarios este día. Elige otra fecha.",
       "notesPlaceholder": "Un cumpleaños, una silla para bebé, una mesa tranquila…",
@@ -679,8 +678,6 @@
       "prepayNextVisit": "Prepay ahora: paga con crédito esta noche y tu bono de +{{pct}}% estará listo para tu próxima visita.",
       "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
       "limitReached": "Llegaste al límite de reservas de este mes.",
-      "limitReachedToday": "Llegaste al límite de reservas de hoy. Podrás reservar de nuevo desde {{time}}.",
-      "limitReachedTodayLater": "Llegaste al límite de reservas de hoy. Intenta de nuevo más tarde.",
       "requestFailed": "No pudimos pedir la reserva.",
       "step": {
         "when": "Cuándo",
@@ -732,7 +729,7 @@
     "reschedule": {
       "needWhen": "Agrega una fecha, una hora y cuántas personas.",
       "cantMove": "Esta mesa no se puede mover.",
-      "explain": "Elige un nuevo horario y Mesita vuelve a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí.",
+      "explain": "Elige un nuevo horario y Mesita vuelve a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí. Un cambio cuenta como una de tus reservas del mes.",
       "now": "Ahora {{when}}",
       "title": "Mueve tu mesa",
       "failed": "No pudimos actualizar la reserva.",
@@ -876,10 +873,9 @@
     "limits": {
       "none": "Sin límite por ahora",
       "noneLine": "Reserva todas las mesas que necesites.",
-      "counts": "Cada solicitud cuenta, aunque se cancele o la rechacen: cada una es una llamada real al lugar.",
-      "moves": "Mover una mesa a otra hora es gratis.",
-      "resets": "Tu cuenta empieza de nuevo el {{date}}.",
-      "daily": "También hay un límite por día."
+      "left_one": "reserva te queda este mes",
+      "left_other": "reservas te quedan este mes",
+      "counts": "Tienes {{cap}} al mes. Cambiar una también cuenta. Más el {{date}}."
     }
   },
   "me": {
@@ -1346,6 +1342,7 @@
         "sent": "Solicitud enviada. Mesita le llama al lugar y la respuesta llega a Reservaciones."
       },
       "change": {
+        "counts": "Cuenta como una de tus reservas del mes.",
         "title": "Cambiar tu reservación",
         "button": "Cambiar reservación",
         "sent": "Cambio enviado. Mesita le llama al lugar y la respuesta llega a Reservaciones."

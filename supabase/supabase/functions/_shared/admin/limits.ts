@@ -21,7 +21,7 @@
 //
 // limit_take reads app_limits on every take, so a number saved here is the
 // number the next take counts against. reservations_per_guest_month is read by
-// the booking itself (_shared/reservations/reservation-cap.ts), as fresh.
+// each booking and change (_shared/reservations/reservation-cap.ts), as fresh.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -51,7 +51,6 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   anonymous_views_per_address_place_hour: 1000,
   share_opens_per_caller_hour: 5000,
   inbound_calls_per_caller_day: 100,
-  reservation_creates_per_guest_day: 100,
   reservations_per_guest_month: 100,
 };
 

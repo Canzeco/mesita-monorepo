@@ -13,7 +13,7 @@ import {
   slotHasPassed,
 } from "./reservation-bounds.ts";
 import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
-import { loadReservationsConfig } from "./reservations-config.ts";
+import { giveBackMove, takeMove } from "./reservation-cap.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { freshPlaceRound } from "./reservation-negotiation.ts";
 import { closeOpenChangePatch } from "./reservation-change.ts";
@@ -52,12 +52,17 @@ export type RescheduleRow = {
   change_state: string | null;
   reported_verdict: string | null;
   reported_time: string | null;
+  party_size: number | null;
+  notes: string | null;
+  time_window_minutes: number | null;
+  /** A test ticket stays out of the month's count. */
+  is_test: boolean | null;
   /** The booking calls so far: a reschedule keeps them (MESITA-5654). */
   attempts: unknown;
 };
 
 export const RESCHEDULE_COLUMNS =
-  "id, state, reserved_at, consumer_id, reference_code, reschedules_today, reschedules_day, modification_of, place_id, change_state, reported_verdict, reported_time, attempts";
+  "id, state, reserved_at, consumer_id, reference_code, reschedules_today, reschedules_day, modification_of, place_id, change_state, reported_verdict, reported_time, party_size, notes, time_window_minutes, is_test, attempts";
 
 const MAX_PARTY = 10; // Pato, MESITA-3613: "max party size must be 10"
 
@@ -122,6 +127,21 @@ export async function rescheduleReservation(
     return json({ ok: false, error: "This reservation already happened." }, 409);
   }
 
+  // ── The same change again ────────────────────────────────────────────────
+  // A tap repeated after a lost answer: the ticket already says this, so it
+  // neither counts twice nor rings twice (MESITA-7258).
+  if (sameTerms(row, patch)) {
+    return json({
+      ok: true,
+      updated: false,
+      reservation_id: id,
+      state: row.state,
+      reference_code: row.reference_code ?? null,
+      reserved_at: row.reserved_at,
+      call_started: false,
+    });
+  }
+
   // ── New terms ring the place again: it must still take reservations ──────
   // (MESITA-3622) the switch on AND a number to call.
   const reservable = await readReservable(admin, row.place_id);
@@ -145,22 +165,28 @@ export async function rescheduleReservation(
     }
   }
 
-  // ── Reschedule cap (abuse guard, eng-review 2026-08-04) ───────────────────
-  // Every reschedule resets call_attempts — i.e. buys fresh place calls — so
-  // it is rate-limited per ticket per day. Knob lives in reservations_config.
-  // The write checks it again under the ticket's lock (writeRescheduled):
-  // two reschedules at once cannot both take the last one (MESITA-5890).
-  const limits = (await loadReservationsConfig(admin)).limits;
-  // The day rolls over at the place's midnight, not UTC's (18:00 in Mexico City).
-  const todayStr = zoneDay(new Date(), reservable.zone || DEFAULT_ZONE);
-  const usedToday = reschedulesUsed(row, todayStr);
-  if (usedToday >= limits.reschedulesPerTicketPerDay) {
-    return json({ ok: false, error: overLimitMessage(usedToday) }, 429);
-  }
+  // ── The month (MESITA-7258): a change rings the place again, so it counts
+  // as one of the guest's reservations. One that is not written does not.
+  const take = row.is_test === true ? null : await takeMove(admin, row.consumer_id);
+  if (take?.refusal) return take.refusal;
 
   // ── Back to the start of the lifecycle: the place must agree again ────────
-  const write = await writeRescheduled(admin, id, row, patch, limits.reschedulesPerTicketPerDay, todayStr);
-  if (!write.ok) return json({ ok: false, error: write.error }, write.status);
+  // The day rolls over at the place's midnight, not UTC's (18:00 in Mexico City).
+  const todayStr = zoneDay(new Date(), reservable.zone || DEFAULT_ZONE);
+  const giveBack = async () => {
+    if (take?.ref) await giveBackMove(admin, row.consumer_id, take.ref);
+  };
+  let write: Awaited<ReturnType<typeof writeRescheduled>>;
+  try {
+    write = await writeRescheduled(admin, id, row, patch, todayStr);
+  } catch (e) {
+    await giveBack();
+    throw e;
+  }
+  if (!write.ok) {
+    await giveBack();
+    return json({ ok: false, error: write.error }, write.status);
+  }
 
   // Ask the place again. The engine acks early and runs the legs in the
   // background, updating this row as it goes.
@@ -249,15 +275,19 @@ export function reschedulePatch(
   };
 }
 
+/** The ticket already holds everything the guest asks for. */
+export function sameTerms(row: RescheduleRow, terms: ReservationPatch): boolean {
+  return (typeof terms.reserved_at !== "string" || Date.parse(terms.reserved_at) === Date.parse(row.reserved_at)) &&
+    (terms.party_size === undefined || terms.party_size === row.party_size) &&
+    (terms.notes === undefined || (terms.notes ?? null) === (row.notes ?? null)) &&
+    (terms.time_window_minutes === undefined || terms.time_window_minutes === row.time_window_minutes);
+}
+
 /** The reschedules this ticket already used on `todayStr` (the place-local day). */
 function reschedulesUsed(row: RescheduleRow, todayStr: string): number {
   return row.reschedules_day === todayStr && typeof row.reschedules_today === "number"
     ? row.reschedules_today
     : 0;
-}
-
-function overLimitMessage(usedToday: number): string {
-  return `This reservation was already rescheduled ${usedToday} times today — try again tomorrow or cancel it.`;
 }
 
 /** How often a reschedule re-reads the ticket after a call result landed
@@ -271,8 +301,7 @@ const RESCHEDULE_TRIES = 3;
  * write changes the log, the guard fails, and the ticket is read again and
  * the patch rebuilt from it, so that result stays in the log with its real
  * result instead of being closed as superseded. A second reschedule that
- * landed in between changes the count: the re-read counts it, and one past
- * `limit` is refused (429), so two at once never pass the daily cap. A
+ * landed in between changes the count, so the re-read builds on it. A
  * ticket that moved out of the states a reschedule may take is refused as
  * the first read would have refused it.
  */
@@ -281,13 +310,11 @@ export async function writeRescheduled(
   id: string,
   first: RescheduleRow,
   terms: ReservationPatch,
-  limit: number,
   todayStr: string,
 ): Promise<{ ok: true; row: RescheduleRow } | { ok: false; status: number; error: string }> {
   let row = first;
   for (let i = 0; i < RESCHEDULE_TRIES; i++) {
     const usedToday = reschedulesUsed(row, todayStr);
-    if (usedToday >= limit) return { ok: false, status: 429, error: overLimitMessage(usedToday) };
     const write = await writeReservation(admin, {
       mode: "update",
       id,
@@ -295,7 +322,8 @@ export async function writeRescheduled(
       guards: [
         { field: "attempts", op: "eq", v: row.attempts ?? null },
         { field: "state", op: "eq", v: row.state },
-        // The count and its day as read: the count alone repeats when a
+        // The count and its day as read: of two changes at once, the second
+        // re-reads and builds on the first. The count alone repeats when a
         // stale day resets it (yesterday's 1 and today's first are both 1).
         { field: "reschedules_today", op: "eq", v: row.reschedules_today ?? 0 },
         { field: "reschedules_day", op: "eq", v: row.reschedules_day ?? null },

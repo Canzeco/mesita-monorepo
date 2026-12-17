@@ -28,6 +28,7 @@ export function ProposalCard({ proposal: p, state, live, onSend, onOpen }: {
       <Text role="small">{t("search.ask.people", { count: p.party_size })}</Text>
       {p.kind === "book" ? <Text role="small">{t("search.ask.under", { name: `${p.first_name} ${p.last_name}` })}</Text> : null}
       {p.kind === "book" && p.notes ? <Text role="small" tone="muted">{p.notes}</Text> : null}
+      {p.kind === "change" && live && state.kind !== "sent" ? <Text role="small" tone="muted">{t("search.ask.change.counts")}</Text> : null}
       {state.kind === "failed" ? <Text role="small" tone="danger" accessibilityRole="alert">{state.message}</Text> : null}
       {state.kind === "sent" ? (
         <>

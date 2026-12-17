@@ -36,9 +36,3 @@ export type CappedInsertResult =
    *  the ticket exists and is called, so it is a create (MESITA-6618). */
   | { kind: "created_unread"; reservationId: string; error: string }
   | { kind: "error"; error: string };
-
-/** True when the insert made a new ticket, read back or not: that create
- *  keeps its daily slot (MESITA-6618). Every other outcome gives it back. */
-export function madeTicket(result: CappedInsertResult): boolean {
-  return result.kind === "created" || result.kind === "created_unread";
-}

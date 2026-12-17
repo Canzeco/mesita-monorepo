@@ -7,7 +7,7 @@
 //
 //   capShown     the server sent both flags (an old EF fails open) and the
 //                limit is on (cap_lifted: Admin › System › Limits)
-//   capApplies   that, with no live table here (a change never counts)
+//   capApplies   that, with no live table here (one table a place)
 //   blocked      none left and the cap applies
 //   offerPro     Free, no operator cap, none left
 //

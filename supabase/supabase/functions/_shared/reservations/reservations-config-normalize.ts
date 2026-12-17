@@ -14,7 +14,6 @@ type ReservationsConfig = {
   /** Testing escape hatch: ignore the monthly reservation cap (reservation-cap.ts). */
   /** Abuse/cost guards — every unit of abuse here is a metered phone call. */
   limits: {
-    reschedulesPerTicketPerDay: number;
     placeCallsPerPlacePerDay: number;
     killSwitch: boolean;
   };
@@ -29,7 +28,8 @@ type ReservationsConfig = {
 // a one-channel list nothing reads), `attempts` (the tries are
 // `retry.maxAttempts`, MESITA-5563) and `testCall.consumerNumber` (the
 // retired Playground's guest line); `respectAdminOverride` (MESITA-2424) and
-// `unlimitedReservations` (MESITA-6329: the monthly cap always applies). An
+// `unlimitedReservations` (MESITA-6329: the monthly cap always applies);
+// `limits.reschedulesPerTicketPerDay` (MESITA-7258: the month counts them). An
 // older admin build may still post any of them with a whole-blob save, so
 // they are ACCEPTED and dropped — never validated, never written back.
 
@@ -105,15 +105,12 @@ export function normalizeConfig(
       }
       return Math.trunc(v);
     };
-    const resc = readCap(l.reschedulesPerTicketPerDay, "reschedulesPerTicketPerDay");
-    if (typeof resc === "object") return { ok: false, error: resc.error };
     const place = readCap(l.placeCallsPerPlacePerDay, "placeCallsPerPlacePerDay");
     if (typeof place === "object") return { ok: false, error: place.error };
     if (typeof l.killSwitch !== "boolean") {
       return { ok: false, error: "config.limits.killSwitch must be a boolean" };
     }
     limits = {
-      reschedulesPerTicketPerDay: resc,
       placeCallsPerPlacePerDay: place,
       killSwitch: l.killSwitch,
     };

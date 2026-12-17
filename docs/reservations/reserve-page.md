@@ -22,7 +22,7 @@ Every question is a white box on the grey page. The page never asks for a phone 
 
 **You already have a table here.** When the guest already holds a live table at this place, that is the only screen, with no segments: "One table per place. Change this one, or cancel it to book another.", that table's ticket, a red **Change it** (Move your table) and an outlined **Cancel it** (the table's page, where the cancel happens). Any other upcoming table at this place, one whose time just passed, is listed on When as "Your reservations here". While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
 
-**Move your table** (`reschedule-screen.tsx`) asks everything Reserve asks, on one page with the booked answers filled in (Pato, MESITA-7256): day, time, how flexible, people and the note. It sends what changed and how flexible it is, and its button waits until something did.
+**Move your table** (`reschedule-screen.tsx`) asks everything Reserve asks, on one page with the booked answers filled in (Pato, MESITA-7256): day, time, how flexible, people and the note. It sends what changed and how flexible it is, and its button waits until something did. It says a change counts as one of the month's reservations.
 
 **The Reserve red** is the brand's `reserve` colour, #DA3743 with white text (`assets/brand/brand.json`, the phone's `colors.reserve`). It marks every selected choice and the button that asks for the table; never errors, never fake urgency.
 
@@ -35,7 +35,7 @@ Every question is a white box on the grey page. The page never asks for a phone 
 
 ## What a request carries
 
-`consumer-reservation-create`, with the fields checked in `_shared/reservations/reservation-book-input.ts` and the gates, the capped insert and the hand-off in `_shared/reservations/reservation-book.ts` (the daily limit in `reservation-book-daily.ts`, the insert's outcomes in `reservation-book-capped.ts`):
+`consumer-reservation-create`, with the fields checked in `_shared/reservations/reservation-book-input.ts` and the gates, the capped insert and the hand-off in `_shared/reservations/reservation-book.ts` (the insert's outcomes in `reservation-book-capped.ts`):
 
 - `reserved_at`, picked on the place's wall clock in its time zone, and `party_size`, 1 to 10 (the database checks it too);
 - `notes`;
@@ -47,15 +47,15 @@ Every question is a white box on the grey page. The page never asks for a phone 
 
 `seating` (`any` · `inside` · `outside` · `bar`) exists on the ticket but the page does not ask it, so tickets carry `any`. The name is set on a new request only, never on a change. A change carries the window too, also for a table the place already holds; one that sends none (an older build) asks the exact time.
 
-**The gates, in order.** A repeated `request_id` returns the reservation it already made (`replayed: true`), before any other gate. A live reservation at the same place, at any time, answers 409 `already_reserved`: one live table per place. Then the place must exist (404 `place_not_found`), have a finished profile (409 `profile_not_ready`), take reservations (409 `reservations_off`, [The place's side](place-side.md)), and be open at that time (409 `place_closed`); the time must be inside the horizon; the name must be whole; and the guest must be inside the monthly cap and the daily create limit ([The monthly cap and cancels](reservation-cap.md)). Mesita's own test guest (the account store reviewers use) may book only at a place marked as a test place (`refuseOutsideTestPlace`).
+**The gates, in order.** A repeated `request_id` returns the reservation it already made (`replayed: true`), before any other gate. A live reservation at the same place, at any time, answers 409 `already_reserved`: one live table per place. Then the place must exist (404 `place_not_found`), have a finished profile (409 `profile_not_ready`), take reservations (409 `reservations_off`, [The place's side](place-side.md)), and be open at that time (409 `place_closed`); the time must be inside the horizon; the name must be whole; and the guest must be inside the monthly cap ([The monthly cap and cancels](reservation-cap.md)). Mesita's own test guest (the account store reviewers use) may book only at a place marked as a test place (`refuseOutsideTestPlace`).
 
 ## The cap inside the page
 
-The page reads the guest's plan once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and says the count in When's bar and after sending. The count is not shown while the plan loads, when its read fails, or when the limit is off. The cap applies only when the guest has no live table here (a change never counts). Every check fails open; the server enforces the cap at submit anyway.
+The page reads the guest's plan once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and says the count in When's bar and after sending. The count is not shown while the plan loads, when its read fails, or when the limit is off. The cap applies only when the guest has no live table here. Every check fails open; the server enforces the cap at submit anyway.
 
 When none are left, the bar reads "You've used your N reservations this month." and "More on [day].", and the button is a disabled "No reservations left this month" from the first step on.
 
-A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and goes back to the first step, where the bar says it; if that read still shows some left, the page says "You've reached this month's reservation limit." The daily limit is said as today's, with the time it frees.
+A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and goes back to the first step, where the bar says it; if that read still shows some left, the page says "You've reached this month's reservation limit."
 
 **Mesita One is off** (`MESITA_ONE_ON` false in `reserve-plan.ts`), so `offerPro` never answers yes. Turned on, a Free guest with no personal cap who has none left gets **Get more reservations** on the button, opening the Mesita One step: how many were used and when more come, the Mesita One card with its price, "Your table is saved here" with the half-made table, then **Upgrade to Mesita One** over **Not now**. Upgrade opens Stripe Checkout in an auth sheet (`startPlan` in `features/reservations/plan.ts`, `consumer-plan-start`); the page stays mounted under the sheet, so the half-made booking is still there when Checkout returns with `?plan=cs_…`, read as paid, pending, failed or check failed, and while a payment is being checked **Try again** is the only button. A refusal then opens that step when it helps, else adds "See your plan". The funnel events are `reserve_pro_shown` and `reserve_upgrade_tap`; `reserve_you_view` is sent only by builds that still ask the name.
 

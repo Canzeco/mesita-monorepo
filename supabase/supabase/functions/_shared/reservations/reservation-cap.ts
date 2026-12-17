@@ -2,14 +2,16 @@
 //
 // Every reservation is a real, metered phone call to a place, so one guest
 // gets a fixed number of requests per calendar month, Mexico City's month
-// (reservation-book.ts, zoneMonthStart with DEFAULT_ZONE). Every request
-// counts, whatever it became: cancelled, declined and unanswered ones too.
-// Only test bookings (is_test) stay out, and a move of a ticket costs nothing.
+// (zoneMonthStart with DEFAULT_ZONE). Every request counts, whatever it
+// became, and so does every change the guest asks for, since it rings the
+// place again (Pato, MESITA-7258). Only test bookings (is_test) stay out. It
+// is the one limit on a guest's reservations: no daily one, none per ticket.
 //
 // The number is app_limits' row MONTHLY_LIMIT_KEY, Pato's on Admin › System ›
 // Limits: one number for every guest, whatever their Plan, while Mesita One
-// is off. limit_take never counts this key; the tickets are the count
-// (reservation_insert_capped, reservationsThisMonth).
+// is off. limit_take never counts this key; reservation_month_used does, for
+// the booking (reservation_insert_capped), the change (reservation_move_take)
+// and the number the guest reads (reservationsThisMonth).
 // consumers.reservation_cap_override, when set, replaces the number for that
 // one guest; no admin screen sets it.
 //
@@ -18,7 +20,9 @@
 // RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { LimitKey } from "../core/limits.ts";
+import { json } from "../core/http.ts";
+import { limitGiveBack, type LimitKey, limitSubjectId } from "../core/limits.ts";
+import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
 
 const MONTHLY_LIMIT_KEY = "reservations_per_guest_month" as const satisfies LimitKey;
 
@@ -52,4 +56,49 @@ export async function monthlyReservationCap(
   if (error) throw new Error(`app_limits: ${error.message}`);
   const row = data as { max: number; enabled: boolean } | null;
   return row?.enabled ? row.max : null;
+}
+
+/**
+ * Counts one change the guest asks for against their month, before it is
+ * written. `refusal` is the answer to send: 409 past the cap, or 500 when the
+ * count could not be asked, since a change rings the place on a paid call.
+ * `ref` names the recorded change, for giveBackMove.
+ */
+export async function takeMove(
+  admin: SupabaseClient,
+  consumerId: string,
+  now: Date = new Date(),
+): Promise<{ refusal: Response } | { refusal: null; ref: string }> {
+  const ref = crypto.randomUUID();
+  const failed = (error: string) => {
+    console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_failed", error }));
+    return { refusal: json({ ok: false, error: "Couldn't change the reservation. Try again." }, 500) };
+  };
+  try {
+    const { data: guest, error: guestErr } = await admin.from("consumers").select("reservation_cap_override").eq("id", consumerId).maybeSingle();
+    if (guestErr) return failed(guestErr.message);
+    const { data, error } = await admin.rpc("reservation_move_take", {
+      p_consumer_id: consumerId,
+      p_month_start: zoneMonthStart(now, DEFAULT_ZONE).toISOString(),
+      p_cap: await monthlyReservationCap(admin, guest),
+      p_ref: ref,
+    });
+    if (error) return failed(error.message);
+    const take = data as { ok?: boolean; code?: string; limit?: number } | null;
+    if (take?.ok) return { refusal: null, ref };
+    if (take?.code !== RESERVATION_LIMIT_CODE) return failed("unknown answer");
+    return { refusal: json({ ok: false, code: RESERVATION_LIMIT_CODE, error: RESERVATION_LIMIT_MESSAGE, limit: take.limit }, 409) };
+  } catch (e) {
+    return failed(e instanceof Error ? e.message : String(e));
+  }
+}
+
+/** The change was not written: it does not count. Never throws. */
+export async function giveBackMove(admin: SupabaseClient, consumerId: string, ref: string): Promise<void> {
+  try {
+    const back = await limitGiveBack(admin, MONTHLY_LIMIT_KEY, limitSubjectId(consumerId), ref);
+    if (!back.ok) console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
+  } catch (e) {
+    console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
+  }
 }

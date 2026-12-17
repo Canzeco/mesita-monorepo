@@ -49,8 +49,7 @@ The minute cron (`cron-reservations-retry`) first asks whether anything is live 
 
 Each guard is a live tunable in `reservations_config.limits`; only the kill switch has a control in the console (the Calls card):
 
-- **Reschedules per reservation per day.** The count joins the move's compare-and-swap, so two reschedules at once cannot both pass; the loser gets 429.
 - **Calls per place per day**, counted in the place's own day; booking calls and place notices share it. A booking call over it is not placed and uses no try: it waits six hours, or until 30 minutes after the next opening when the place is closed by then.
 - **The kill switch** (**Stop outbound reservation calls**) holds every outbound call 30 minutes at a time and parks nothing that is already finished or running. A new booking held this way has rung no try, so it reads Pending until its time, then Expired. Turning the switch off sends every waiting call within a minute. Inbound calls still reach a3.
 
-The guest-side limits (the monthly cap and the daily create limit) are [The monthly cap and cancels](reservation-cap.md).
+The guest's one limit, reservations and changes a month, is [The monthly cap and cancels](reservation-cap.md).

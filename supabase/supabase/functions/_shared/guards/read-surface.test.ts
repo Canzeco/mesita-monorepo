@@ -144,9 +144,6 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // The calendar feed (MESITA-3954): the token owner's upcoming tables, the
   // same columns Upcoming lists minus notes and names. Error checked.
   "_shared/reservations/ical-feed.ts",
-  // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
-  // consumer_id, the same count create-reservation's cap runs. No place_id.
-  "_shared/consumers/guest-plan.ts",
   // Mesita Line (MESITA-7188): the calling guest's own live tables, read for
   // the phone agent; remapped by fromPlaceIdRow, error thrown.
   "_shared/reservations/guest-line.ts",
@@ -206,6 +203,8 @@ const CONSUMER_READ_ALLOWLIST = [
   // number for each guest who asked for a table. Read-only, error checked.
   "_shared/admin/reservations-list.ts",
   "_shared/reservations/reservation-book.ts",
+  // takeMove (MESITA-7258): the guest's own cap override, error checked.
+  "_shared/reservations/reservation-cap.ts",
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
   // error checked. Writes go through writeConsumerPlan (consumer-doc.ts).
   "_shared/consumers/plan-read.ts", // consumer-plan-get

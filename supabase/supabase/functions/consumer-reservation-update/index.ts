@@ -13,6 +13,9 @@
 // human decision, so it earns a fresh pair of agent rounds rather than
 // inheriting the cap burned by the last voice negotiation (decision, MESITA-775).
 //
+// Each change counts as one of the guest's reservations of the month
+// (MESITA-7258): past it, 409 { code: "reservation_limit_reached", limit }.
+//
 // Ownership is re-checked server-side. Cancelled or already-passed tickets
 // can't be rescheduled — booking those again is a NEW reservation.
 //

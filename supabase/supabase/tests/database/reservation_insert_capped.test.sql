@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(17);
+select plan(23);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a4139');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a4139');
@@ -231,6 +231,34 @@ select is((pg_temp.ask('71580020')->>'ok')::boolean, true, 'a test booking stays
 
 update public.reservations set created_at = now() - interval '2 days', status = 'cancelled' where reference_code = '71580020';
 select is((pg_temp.ask('71580030')->>'ok')::boolean, true, 'a request from before the month started does not count');
+
+-- MESITA-7258 — a change counts as one of the month's reservations. A fresh
+-- guest, cap 2.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a7258');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7258');
+
+create function pg_temp.move(p_ref uuid) returns jsonb language sql as $$
+  select public.reservation_move_take('00000000-0000-4000-8000-0000000a7258', now() - interval '1 day', 2, p_ref);
+$$;
+
+select is((pg_temp.move('00000000-0000-4000-8000-000000017258')->>'ok')::boolean, true, 'the first change of the month is taken');
+select is(
+  (public.reservation_insert_capped(
+    '00000000-0000-4000-8000-0000000a7258', '00000000-0000-4000-8000-000000024139', '72580001',
+    now() + interval '2 days', 2, null, 'app', 'app', 'Ada', 'Lovelace', null, 30, 'any',
+    now() - interval '1 day', 2, now() - interval '4 hours'
+  )->>'ok')::boolean,
+  true, 'one change and one booking fit in two');
+select is(public.reservation_month_used('00000000-0000-4000-8000-0000000a7258', now() - interval '1 day'), 2, 'both count');
+select is(pg_temp.move('00000000-0000-4000-8000-000000027258')->>'code', 'reservation_limit_reached', 'a change past the cap is refused');
+select is(
+  public.reservation_insert_capped(
+    '00000000-0000-4000-8000-0000000a7258', '00000000-0000-4000-8000-000000014139', '72580002',
+    now() + interval '2 days', 2, null, 'app', 'app', 'Ada', 'Lovelace', null, 30, 'any',
+    now() - interval '1 day', 2, now() - interval '4 hours'
+  )->>'code',
+  'reservation_limit_reached', 'a booking past the cap is refused when a change filled it');
+select is(public.reservation_month_used('00000000-0000-4000-8000-0000000a7258', now() + interval '1 day'), 0, 'a new month starts at zero');
 
 select * from finish();
 rollback;

@@ -661,7 +661,6 @@
       "duplicateTitle": "You already have a table here",
       "howFlexible": "How flexible?",
       "leftThisMonth": "{{left}} of {{cap}} reservations left this month",
-      "usedThisMonth": "{{used}} of {{cap}} reservations this month",
       "moreOn": "More on {{date}}.",
       "noTimes": "No times left on this day. Pick another date.",
       "notesPlaceholder": "A birthday, a high chair, a quiet table…",
@@ -676,8 +675,6 @@
       "prepayNextVisit": "Prepay now: pay with credit tonight, your +{{pct}}% bonus is ready for your next visit.",
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
-      "limitReachedToday": "You've reached today's reservation limit. You can book again from {{time}}.",
-      "limitReachedTodayLater": "You've reached today's reservation limit. Try again later.",
       "requestFailed": "Couldn't request the reservation.",
       "step": {
         "when": "When",
@@ -729,7 +726,7 @@
     "reschedule": {
       "needWhen": "Add a date, a time, and a party.",
       "cantMove": "This table can't be moved.",
-      "explain": "Pick a new slot and Mesita calls {{place}} again to confirm it. Your table isn't moved until they say yes.",
+      "explain": "Pick a new slot and Mesita calls {{place}} again to confirm it. Your table isn't moved until they say yes. A change counts as one of this month's reservations.",
       "now": "Now {{when}}",
       "title": "Move your table",
       "failed": "Couldn't update the reservation.",
@@ -871,10 +868,9 @@
     "limits": {
       "none": "No limit right now",
       "noneLine": "Book as many tables as you need.",
-      "counts": "Every request counts, even a cancelled or declined one: each is a real call to the place.",
-      "moves": "Moving a table to another time is free.",
-      "resets": "Your count starts again on {{date}}.",
-      "daily": "There is also a limit per day."
+      "left_one": "reservation left this month",
+      "left_other": "reservations left this month",
+      "counts": "You get {{cap}} a month. Changing one counts too. More on {{date}}."
     }
   },
   "me": {
@@ -1335,6 +1331,7 @@
         "sent": "Request sent. Mesita calls the place, and the answer comes in Reservations."
       },
       "change": {
+        "counts": "Counts as one of this month's reservations.",
         "title": "Change your reservation",
         "button": "Change reservation",
         "sent": "Change sent. Mesita calls the place, and the answer comes in Reservations."
