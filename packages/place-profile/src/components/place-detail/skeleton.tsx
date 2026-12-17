@@ -120,7 +120,7 @@ function ProfileSummarySkeleton() {
         ))}
       </div>
       {/* ProfileActions: the five grey tiles, Like · Maps · Contact · Share ·
-          Upgrade (MESITA-7101). Reserve · Buy Credits ride in the
+          Claim (MESITA-7221). Reserve · Buy Credits ride in the
           sticky block under the band (MESITA-3330). */}
       <div className={PROFILE_ACTIONS_CLASS}>
         <div className={PROFILE_TILES_ROW_CLASS}>

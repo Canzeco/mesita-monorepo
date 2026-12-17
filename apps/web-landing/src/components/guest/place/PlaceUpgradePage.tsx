@@ -35,7 +35,7 @@ import { placePath, placeUpgradePath } from "./place-links";
 // "anyone can upgrade a place, even if they don't own the place"); a place
 // with Premier running gets one more year after the current one; a claimed one
 // first says it is already upgraded (MESITA-7144). The page is reached from
-// the Upgrade tile and the place's dots menu. The look is the Design
+// the menu the Claim tile and the dots open. The look is the Design
 // canvas's (MESITA-6949): a black hero, the price large, the perk as a check,
 // a 52px black Continue (PRIMARY_INK).
 

@@ -1688,7 +1688,7 @@
     "claim": {
       "more": "{{place}}: más opciones",
       "title": "Haz Claim de este negocio",
-      "sub": "¿Este lugar es tuyo? Adminístralo en Mesita",
+      "sub": "¿Este lugar es tuyo? Adminístralo, o reporta a quien lo tiene",
       "upgrade": "Upgrade de este lugar",
       "upgradeSub": "Promuévelo con Mesita Premier",
       "cancel": "Cancelar"
@@ -1831,7 +1831,7 @@
     },
     "ownerBox": {
       "otherTitle": "Este negocio tiene dueño",
-      "otherLine": "¿Crees que es un error? Llama a Mesita al {{phone}}",
+      "otherLine": "¿Crees que es un error? Repórtalo a Mesita.",
       "youTitle": "Tú administras este negocio",
       "youLine": "Ábrelo en Mesita Business.",
       "noneTitle": "¿Este negocio es tuyo?",

@@ -4,7 +4,7 @@ The Upgrade page is the guest app's door to Premier: a place's page where a sign
 
 ## Who reaches it
 
-- The place screen has **Upgrade** twice, for every viewer, on every Mesita place, claimed or not: the fifth tile, beside Share, and a row of the ⋯ menu, above Claim this business. The tile is never hidden and never says Claim.
+- The place screen has **Upgrade** in one menu, for every viewer, on every Mesita place, claimed or not. The fifth tile, always **Claim** (MESITA-7221), and the ⋯ both open it: Claim this business, then Upgrade.
 - Signed out, the buttons are off and the page says to sign in to upgrade this place.
 - Home's **Upgrade your place** reaches it through Find your place: with the one-time sale (`premier_subscriptions` off) everyone lands here; with subscriptions on, an owner lands here with `?flow=` and anyone else goes to the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
 
@@ -18,7 +18,7 @@ A claimed place (`owner` you or other) with Premier running (`level` above 0) op
 - **The plans.** With `genesis_premier_plans` off (production today), Free and Premier side by side, the place's level marked Now, with lines saying what lifts the place now and until when. With it on: the current plan and its end date, then only what the server sells next. On Free, a year of Premier; on Premier, Renew Premier; a place with old Max days is offered nothing until they end (`SOLD_TIERS` in `features/place/premier.ts`). Each row names the plan, what it gives ("Shows up higher") and its amount. A plan the server refuses greys its button and shows the reason in its row.
 - **"Until"** is the end of the running plan's days, carried through a renewal queued right behind them and never past a gap (`runningEnd`).
 - **The small print**: the place's no-refund line (Admin › Payments keeps it in English and Spanish; a Portuguese reader reads the default in Portuguese) and the terms: one year, charged once by Stripe in US dollars, no renewal, bought days start after the days running.
-- **The ownership box**, from the read's `owner` (none · you · other, never who). For none and you it opens Claim on the app's Business side (`openBusinessClaim`, as does **Is this your business?** in the ⋯ menu), which sends an owner straight to the place and anyone else to the claim form. For other it says the business has an owner and gives Mesita's phone number (`MESITA_PHONE`, still a placeholder number in `upgrade-screen.tsx`). It never shows the owner's email.
+- **The ownership box**, from the read's `owner` (none · you · other, never who). For none and you it opens Claim on the app's Business side (`openBusinessClaim`, as does **Is this your business?** in the ⋯ menu), which sends an owner straight to the place and anyone else to the claim form. For other it says the business has an owner and opens the same claim screen, where a wrong owner is reported to Mesita. It never shows the owner's email.
 - A claimed place sells to everyone like any other (MESITA-6931); the ownership box only says who runs it. The tier press's `consumer-premier-upgrade-start` answers `tier` for every place while the one-time sale runs. A failed read says plans can't be shown right now, with Try again.
 
 ## Buying

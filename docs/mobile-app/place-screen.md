@@ -4,9 +4,9 @@ The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is w
 
 ## What it shows
 
-1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Upgrade, Claim this business, Report as closed ([Finding out a place closed](../closure/finding-out.md)), Cancel).
+1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Claim this business, Upgrade, Report as closed ([Finding out a place closed](../closure/finding-out.md)), Cancel).
 2. **The white band:** photos, identity, the facts row (Premier chip, open or closed, distance, price; no Google rating), the channel counts.
-3. **Five grey tiles:** Like · Maps · Contact · Share · Upgrade. The fifth is always drawn and always says Upgrade, never Claim: it is Mesita's advertising. It opens [the Upgrade page](../premier/upgrade-page.md), which on a claimed Premier place says it is already upgraded. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
+3. **Five grey tiles:** Like · Maps · Contact · Share · Claim. The fifth is always drawn and always says Claim, whether or not someone runs the place (Pato, 2026-12-17, MESITA-7221; it said Upgrade before). It opens the same menu as the dots: claim the place, upgrade it without claiming ([the Upgrade page](../premier/upgrade-page.md)), or report it closed. A place someone else runs is reported on the claim screen, which shows its masked owner and Report to Mesita ([Verifications](../verifications/README.md)). Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
 4. **The Mesita row:** Reserve (red), Buy Credits (green), and, only once bids are on, Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
 5. **Four tabs:** Overview, Reviews, Social, Menu. Menu is the open book, "Smart Menu" and one paragraph on what Mesita will launch (`smartMenu`, the shared catalog), every word in one text style: no list, no second style.
 
