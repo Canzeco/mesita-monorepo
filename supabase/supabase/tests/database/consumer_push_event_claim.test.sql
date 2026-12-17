@@ -1,5 +1,5 @@
 -- MESITA-5723 — the one push claim, for every event type. Same rule as the
--- reservation-only claim it supersedes (consumer_push_send_claim.test.sql):
+-- reservation-only claim it superseded (dropped, MESITA-7273):
 -- true for the caller that may send; false when the row was sent, is being
 -- sent, has used its three tries, or does not exist. A send now names its
 -- event type and subject; a row written before (reservation and outcome only)
@@ -14,15 +14,15 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(20);
 
 select ok(
   not has_function_privilege('anon', 'public.consumer_push_event_claim(uuid, text, uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.consumer_push_event_claim(uuid, text, uuid)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.consumer_push_event_claim(uuid, text, uuid)', 'EXECUTE'),
   'only the service role takes a try');
-select ok(to_regprocedure('public.consumer_push_send_claim(uuid, uuid, text)') is not null,
-  'the reservation-only claim stays for the functions deployed before this');
+select ok(to_regprocedure('public.consumer_push_send_claim(uuid, uuid, text)') is null,
+  'the reservation-only claim is gone (MESITA-7273)');
 select col_is_null('public', 'consumer_push_sends', 'reservation_id',
   'a send about something else than a reservation has no reservation');
 select col_is_null('public', 'consumer_push_sends', 'outcome', 'nor an outcome');
@@ -140,17 +140,6 @@ select is(
      from public.consumer_push_sends where notification_id = '00000000-0000-4000-8012-0000000b5723'),
   array['2', 'reservation_finished', '00000000-0000-4000-8002-0000000b5723'],
   'its second try, and the row now carries its general key');
-
--- ━━━ The reservation-only claim, until the functions redeploy ━━━━━━━━━━━━━━━━
-
-select pg_temp.notified('00000000-0000-4000-8012-0000000c5723', 'reservation',
-  jsonb_build_object('reservation_id', '00000000-0000-4000-8002-0000000c5723', 'outcome', 'counter_offer'));
-select is(public.consumer_push_send_claim('00000000-0000-4000-8012-0000000c5723'::uuid,
-    '00000000-0000-4000-8002-0000000c5723'::uuid, 'counter_offer'), true,
-  'the old claim still takes a try');
-select is(public.consumer_push_event_claim('00000000-0000-4000-8012-0000000c5723'::uuid,
-    'reservation_needs_answer', '00000000-0000-4000-8002-0000000c5723'::uuid), false,
-  'and the new claim sees it: the two senders of one row deliver one push');
 
 select * from finish();
 
