@@ -31,4 +31,4 @@ Me › Profile has a **Privacy** row that opens a window with two choices, Priva
 - **Handles:** `place_shown_handle(c)` is the only way any reader returns a handle; it returns one only at the `instagram` level. Whether a viewer sees full handles is `seesHandles`: any viewer who is not blocked from Social. The viewer's own handle plays no part.
 - **Counts:** `place_like_shown(c)` (not deleted and not Private) decides which likes count in the likes total and the likes preview, so a Public member with no handle still counts.
 
-A place's owner is not a guest: Mesita Business's Views page names a place's visitors under its own rules ([Business app](../business-app/README.md)).
+A place's owner is not a guest: Mesita Business's Views and Likes pages name a place's guests under its own rules ([Business app](../business-app/README.md)).

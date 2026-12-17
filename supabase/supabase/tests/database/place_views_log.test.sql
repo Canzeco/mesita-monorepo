@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3213'),
@@ -33,8 +33,8 @@ insert into public.place_shares (consumer_id, place_id, shared_at) values
   ('00000000-0000-4000-8000-0000000a3213', '00000000-0000-4000-8000-000000003213', now() - interval '5 minutes');
 
 select ok(
-  not has_function_privilege('authenticated', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint, text[])', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint, text[])', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_views_days(uuid, text, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_views_events(uuid)', 'EXECUTE'),
   'a client cannot read the log: without this any guest could list who viewed a place'
@@ -44,6 +44,13 @@ select results_eq(
   $$ select kind from public.place_views_log('00000000-0000-4000-8000-000000003213') $$,
   array['viewed', 'saved', 'shared'],
   'newest first, across both tables; no closed account and no quiet save'
+);
+
+-- MESITA-7262: Likes and Views read their own kinds.
+select ok(
+  (select array_agg(kind) = array['saved'] from public.place_views_log('00000000-0000-4000-8000-000000003213', p_kinds => array['saved']))
+    and (select array_agg(kind) = array['viewed', 'shared'] from public.place_views_log('00000000-0000-4000-8000-000000003213', p_kinds => array['viewed', 'shared'])),
+  'p_kinds keeps only the kinds asked for'
 );
 
 select ok(

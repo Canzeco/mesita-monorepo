@@ -15,7 +15,7 @@ const PERIODS = MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]] as const);
 export function PerformanceStrip({ placeId, tab }: { placeId: string; tab: PlaceTab }) {
   const router = useRouter();
   const bidsOn = useBusinessIdentity().data?.flags.bids === true;
-  // Until payments were turned on once, only Customers and Views (MESITA-7223).
+  // Until payments were turned on once, only Customers, Views and Likes (MESITA-7223).
   const locked = useFramePlace(placeId).data?.onboarded === false;
   const period = usePeriod();
   return (
