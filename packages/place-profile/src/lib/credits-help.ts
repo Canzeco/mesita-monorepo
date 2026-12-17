@@ -11,7 +11,7 @@
 // never the tip; they never expire; Send Gift makes a one-time link; a
 // refunded purchase takes back its credits and bonus.
 
-import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
+import { placeProfileLocaleOf, placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 
 /** THE WORDS IN TWO LANGUAGES (MESITA-5923): every sentence below lives in
  *  the place screen's catalog (i18n/catalog.ts), read by locale ("es",
@@ -41,6 +41,7 @@ const RULES: readonly [PlaceProfileCatalogKey, PlaceProfileCatalogKey][] = [
 
 const FAQS: readonly [PlaceProfileCatalogKey, PlaceProfileCatalogKey | null][] = [
   ["faqWhatQ", "faqWhatA"],
+  ["faqOwedQ", "faqOwedA"],
   // "No." and the in-person rule.
   ["faqDeliveryQ", null],
   ["faqNoAppQ", "faqNoAppA"],
@@ -64,6 +65,14 @@ export function creditsHelp(locale: string | null | undefined): CreditsHelp {
     rules: RULES.map(([title, text]) => ({ title: w(title), text: w(text) })),
     faqs: FAQS.map(([q, a]) => ({ q: w(q), a: a ? w(a) : `${w("answerNo")} ${inPerson.text}` })),
   };
+}
+
+/** WHO SELLS AND OWES THE CREDIT (Pato, 2026-12-17, MESITA-7246): the place,
+ *  by name, never Mesita. Printed wherever a guest is about to pay for credit;
+ *  a place with no name yet reads "The restaurant". */
+export function creditsOwedBy(locale: string | null | undefined, place: string | null | undefined): string {
+  const name = place?.trim() || (placeProfileLocaleOf(locale) === "es-MX" ? "El restaurante" : "The restaurant");
+  return placeProfileWord(locale, "creditsOwedBy", { place: name });
 }
 
 const ENGLISH = creditsHelp("en");

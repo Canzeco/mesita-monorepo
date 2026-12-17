@@ -11,7 +11,7 @@ import { PageLoading } from "@/components/page-loading";
 import { Icon } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
-import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
+import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
@@ -185,6 +185,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // invoice, centred under the button (or under the list with no bar).
   const fine = (
     <View style={styles.fine} testID="offers-legal">
+      <Text role="caption" tone="muted" style={styles.center}>{creditsOwedBy(locale, place?.name)}</Text>
       <Text role="caption" tone="muted" style={styles.center}>{creditsHelp(locale).footer}</Text>
       <Text role="caption" tone="muted" style={styles.center}>{`${legal.noRefund} ${legal.invoice}`}</Text>
     </View>

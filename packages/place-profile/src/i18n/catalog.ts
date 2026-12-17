@@ -92,6 +92,9 @@ export type PlaceProfileCatalogKey =
   | "inPersonTitle"
   | "inPersonText"
   | "creditsFooter"
+  // WHO OWES THE CREDIT (Pato, 2026-12-17, MESITA-7246): the restaurant sells
+  // it and must honor it, never Mesita. Said before any payment.
+  | "creditsOwedBy"
   // THE CREDITS ROW (MESITA-6380): the guest's spendable credit here as a
   // reason to come back, and a pending bonus with the time it lands.
   | "creditsHere"
@@ -110,6 +113,8 @@ export type PlaceProfileCatalogKey =
   | "answerNo"
   | "faqWhatQ"
   | "faqWhatA"
+  | "faqOwedQ"
+  | "faqOwedA"
   | "faqDeliveryQ"
   | "faqNoAppQ"
   | "faqNoAppA"
@@ -241,6 +246,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     inPersonText:
       "Credits are for visits at the place, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
     creditsFooter: "Credits work only here, in person, with the Mesita app, and never expire.",
+    creditsOwedBy: "{place} sells these credits and must honor them. Mesita doesn't sell them or owe them.",
     creditsHere: "You have {amount} here",
     creditsBonusAt: "+{amount} bonus ready at {time}",
     creditsBonusSoon: "+{amount} bonus on its way",
@@ -257,6 +263,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     answerNo: "No.",
     faqWhatQ: "What are credits?",
     faqWhatA: "Money you prepay at one place, plus a bonus. You spend them on your bills at that place only.",
+    faqOwedQ: "Who is responsible for my credits?",
+    faqOwedA: "The place. It sells you the credits, receives your money and must honor them. Mesita is the app: it doesn't sell the credits or owe them.",
     faqDeliveryQ: "Can I use credits for delivery?",
     faqNoAppQ: "Can I pay with credits without the app?",
     faqNoAppA: "No. Credits work only in the Mesita app. Open Pay Bill and show your QR to your waiter.",
@@ -384,6 +392,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     inPersonText:
       "Los créditos son para visitas en el lugar, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
     creditsFooter: "Los créditos solo funcionan aquí, en persona, con la app de Mesita, y nunca vencen.",
+    creditsOwedBy: "{place} vende estos créditos y debe respetarlos. Mesita no los vende ni los debe.",
     creditsHere: "Tienes {amount} aquí",
     creditsBonusAt: "+{amount} de bono listo a las {time}",
     creditsBonusSoon: "+{amount} de bono en camino",
@@ -400,6 +409,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     answerNo: "No.",
     faqWhatQ: "¿Qué son los créditos?",
     faqWhatA: "Dinero que prepagas en un lugar, más un bono. Los gastas solo en tus cuentas de ese lugar.",
+    faqOwedQ: "¿Quién responde por mis créditos?",
+    faqOwedA: "El lugar. Te vende los créditos, recibe tu dinero y debe respetarlos. Mesita es la app: no vende los créditos ni los debe.",
     faqDeliveryQ: "¿Puedo usar créditos para pedidos a domicilio?",
     faqNoAppQ: "¿Puedo pagar con créditos sin la app?",
     faqNoAppA: "No. Los créditos solo funcionan en la app de Mesita. Abre Pay Bill y muestra tu QR a tu mesero.",

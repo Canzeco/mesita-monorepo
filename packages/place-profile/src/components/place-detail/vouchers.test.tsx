@@ -111,6 +111,9 @@ describe("Vouchers tab", () => {
     expect(es).toContain("Todas las ventas son finales.");
     expect(es).toContain("La factura la da el lugar.");
     expect(es).not.toContain("All sales are final.");
+    // Who owes the credit: the place by name, never Mesita (MESITA-7246).
+    expect(en).toContain("Probe sells these credits and must honor them.");
+    expect(es).toContain("Probe vende estos créditos y debe respetarlos. Mesita no los vende ni los debe.");
     const old = render(placeMoneyFrom(OFFER));
     expect(old).toContain("Credits are not refundable.");
     expect(old).toContain("Need an invoice? Ask the restaurant directly.");

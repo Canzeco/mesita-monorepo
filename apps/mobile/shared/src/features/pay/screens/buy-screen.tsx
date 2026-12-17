@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { PlatformPay, PlatformPayButton } from "@stripe/stripe-react-native";
 
+import { creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { prepaySplitWords } from "@/generated/shared/lib/offers";
 import type { VoucherKey } from "@/generated/shared/place-detail";
@@ -366,6 +367,9 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
         ) : (
           <Text role="body">{t("pay.buy.notPriced")}</Text>
         )}
+        {/* Who sells and owes the credit, in the panel every way to pay shares
+            (Pato, MESITA-7246). */}
+        <Text role="small" tone="muted" testID="buy-owed-by">{creditsOwedBy(locale, detail.data.name)}</Text>
         {!onSale && line ? <Text role="small" tone="danger">{t("pay.buy.notOnSale")}</Text> : null}
       </View>
       <View style={styles.panel}>
