@@ -10,10 +10,10 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 
 // ── Views (MESITA-3206) ──────────────────────────
 
-export type PlaceViewsDay = { day: string; views: number; likes: number; shares: number };
+type PlaceViewsDay = { day: string; views: number; likes: number; shares: number };
 
 /** Synthesized by the EF from the raw view events on every load (MESITA-4675). */
-export type PlaceViewsAnalytics = {
+type PlaceViewsAnalytics = {
   views: number;
   /** Signed-out opens (MESITA-4678): never customers. */
   anonymous: number;

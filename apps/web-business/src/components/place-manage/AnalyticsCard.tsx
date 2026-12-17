@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 // (MESITA-5868); a cell may carry one quiet line under its number.
 
 /** `ink` (MESITA-6544, Bids): green for money the place received. */
-export type AnalyticsRow = [label: string, value: string, note?: string | null, ink?: "green" | "red"];
+type AnalyticsRow = [label: string, value: string, note?: string | null, ink?: "green" | "red"];
 /** Exactly four, so every Monitor page reads the same. */
 export type FourNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow, AnalyticsRow];
 

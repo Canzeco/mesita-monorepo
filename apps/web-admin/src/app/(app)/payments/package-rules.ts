@@ -87,7 +87,7 @@ export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | 
 /** The three multiplier fields. No Welcome in the MVP (MESITA-6212):
  *  `welcome_price_mult` is neither read nor sent, so a save keeps the stored one. */
 const PRICE_MULT_FIELDS = ["small_price_mult", "medium_price_mult", "big_price_mult"] as const;
-export type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
+type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
 
 /** The stored prices, in the save's own shape: the base per currency in
  *  cents (lower-case code) and the three multipliers. */

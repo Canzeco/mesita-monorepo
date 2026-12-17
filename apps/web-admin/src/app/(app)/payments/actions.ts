@@ -36,7 +36,7 @@ export type CurrencyRow = { code: string; country: string; small: number; big: n
 export type { CashbackDefaults } from "./package-rules";
 
 /** MESITA-5409: Mesita's voucher fee today and the range new credit lines disclose. */
-export type FeeRange = { min_bps: number; max_bps: number; fee_bps: number };
+type FeeRange = { min_bps: number; max_bps: number; fee_bps: number };
 
 export type VoucherPrices = {
   currencies: string[];
@@ -159,7 +159,7 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
 export type { VoucherSize };
 export type SizeTotal = { count: number; amount_cents: number; bonus_cents: number };
 
-export type VoucherSalesPlaceRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
+type VoucherSalesPlaceRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
 export type VoucherSalesWeek = {
   week_start: string;
   currency: string;

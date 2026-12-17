@@ -18,7 +18,7 @@ export type BidGuest = { private: true; label: string } | { private: false; name
 
 export type BidStatus = "live" | "paid_bonus_pending" | "completed" | "expired" | "cancelled" | "failed" | "taken" | "refunded" | "disputed";
 
-export type BidTimelineStep = { key: "sent" | "accepted" | "bonus" | "ended"; at: string };
+type BidTimelineStep = { key: "sent" | "accepted" | "bonus" | "ended"; at: string };
 
 export type PlaceBid = {
   id: string;
@@ -49,9 +49,9 @@ export type PlaceBid = {
   account?: RowAccount | null;
 };
 
-export type PlaceBidCredit = { available_cents: number; limit_cents: number } | null;
+type PlaceBidCredit = { available_cents: number; limit_cents: number } | null;
 
-export type PlaceBidStats = { live: number; sent: number; ended: number; accepted: number; received_cents: number; credit_cents: number; bonus_cents: number };
+type PlaceBidStats = { live: number; sent: number; ended: number; accepted: number; received_cents: number; credit_cents: number; bonus_cents: number };
 
 export type BidCursor = { created_at: string; id: string } | null;
 

@@ -11,7 +11,7 @@ import type { MethodCard } from "./method";
 
 // The pick, its one retry and the buy's UUIDv5 request id are the shared rule
 // (supabase/supabase/functions/_shared/bills/bill-offer.ts, copied by sync-shared).
-export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type BillOfferKey } from "@/generated/shared/bill-offer";
+export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer } from "@/generated/shared/bill-offer";
 
 /** The bill before tip minus the credit the quote already applies. */
 export function billLeftCents(bill: { billCents: number | null; quote: { creditCents: number } | null }): number {
