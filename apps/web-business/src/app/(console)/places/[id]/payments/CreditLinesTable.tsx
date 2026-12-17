@@ -58,7 +58,9 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
     const box = stateBox(l);
     const detail = inHistory
       ? t("credit.table.signedStatus", { date: day(l.signed_at, undefined, language), status: statusOf(l, t, language) })
-      : t("credit.table.signedUsed", { date: day(l.signed_at, undefined, language), amount: money(l.used_cents, l.currency) });
+      : live.length === 1
+        ? t("credit.signed.on", { date: day(l.signed_at, undefined, language) })
+        : t("credit.table.signedUsed", { date: day(l.signed_at, undefined, language), amount: money(l.used_cents, l.currency) });
     return (
       <li key={l.id} data-credit-line={l.state}>
         <button
@@ -75,7 +77,8 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
             </span>
             <span className="text-muted-foreground mt-1 block text-xs break-words">{detail}</span>
           </span>
-          {inHistory ? null : (
+          {/* One line: its room is the credit bar's number (MESITA-7239). */}
+          {inHistory || live.length === 1 ? null : (
             <span className="shrink-0 text-right">
               <span className="block font-semibold whitespace-nowrap tabular-nums">{money(l.remaining_cents, l.currency)}</span>
               <span className="text-muted-foreground block text-xs">{t("credit.table.left")}</span>
@@ -119,7 +122,7 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
         <h3 id="credit-lines-title" className="font-sans font-medium">
           {summary}
         </h3>
-        {live.length > 0 ? <p className="text-muted-foreground text-xs">{t("credit.linesOldestFirst")}</p> : null}
+        {live.length > 1 ? <p className="text-muted-foreground text-xs">{t("credit.linesOldestFirst")}</p> : null}
       </div>
       <ul className="divide-hairline border-hairline mt-2 divide-y border-t">
         {live.map((l) => row(l, false))}

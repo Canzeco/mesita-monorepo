@@ -1,8 +1,10 @@
 "use client";
 
 // Credit › Credit line (MESITA-5409), one row on Payments' Credit card. A place sells credit only up to the sum of its credit lines.
-// The row is the third setup step: one grey line (which of the eight cases in
-// `creditLineCase`), the room left as its value, one thin bar, one button.
+// The row: one grey line (which of the eight cases in `creditLineCase`) and one
+// button. What is left to sell is the page's credit bar (./CreditBar,
+// MESITA-7239), never said again here; a live line with nothing to press has
+// no row at all (./AccountsCard).
 // `useCreditLines` owns the request and withdraw flow; the page owns the
 // server snapshot (limit, lines, catalog) and refetches it as one.
 
@@ -11,7 +13,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/api/credit";
-import { acceptQuote, afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
+import { acceptQuote, afterSend, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { ConfirmDialog } from "@/components/ui/manage";
@@ -23,7 +25,7 @@ import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch", "needs_guarantor"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "requests_closed", "not_approved", "currency_mismatch", "needs_guarantor"]);
 
 export type UseCreditLines = {
   /** The page's open time: "recent" is measured against it, never the clock. */
@@ -225,27 +227,6 @@ export function useCreditLines({
   };
 }
 
-/** One bar across the whole limit: a segment per live line, oldest first,
- *  used filling ink from the left, a red cap past the limit. */
-function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLineView[]; limitCents: number; outstandingCents: number }) {
-  const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  // Past the 20th line the rest is one segment.
-  const shown = live.length > 20
-    ? [...live.slice(0, 19), live.slice(19).reduce((s, l) => ({ ...s, local_cents: s.local_cents + l.local_cents, used_cents: s.used_cents + l.used_cents }))]
-    : live;
-  const over = Math.max(outstandingCents - limitCents, 0);
-  return (
-    <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
-      {shown.map((l) => (
-        <div key={l.id} className="bg-muted min-w-1 overflow-hidden" style={{ flexGrow: l.local_cents, flexBasis: 0 }}>
-          <div className="bg-foreground h-full" style={{ width: `${l.local_cents > 0 ? Math.min(100, (l.used_cents / l.local_cents) * 100) : 0}%` }} />
-        </div>
-      ))}
-      {over > 0 ? <div className="bg-destructive min-w-1" style={{ flexGrow: over, flexBasis: 0 }} /> : null}
-    </div>
-  );
-}
-
 /** The row's state in one status box (MESITA-5802): a request waiting on
  *  Mesita is Pending (the catalog's amber), a live limit is Live (green), the
  *  last request turned down is Not approved (red), a step still missing is
@@ -269,18 +250,11 @@ function rowState(rowCase: CreditLineRowCase, lines: CreditLineView[]): { label:
 export function CreditLineRow({
   rowCase,
   lines,
-  limit,
-  room,
-  currency,
   flow,
   catalog,
 }: {
   rowCase: CreditLineRowCase;
   lines: CreditLineView[];
-  limit: { limit_cents: number | null; outstanding_cents: number } | null;
-  /** headline(limit, outstanding) when the limit is readable and a line is live. */
-  room: { over: boolean; cents: number } | null;
-  currency: string;
   flow: UseCreditLines;
   /** The catalog the page read: today's rate, for the accept dialog (MESITA-6751). */
   catalog: CreditLineCatalog | null;
@@ -288,7 +262,6 @@ export function CreditLineRow({
   const t = useT();
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
   const [askingWithdraw, setAskingWithdraw] = useState(false);
-  const value = room ? (room.over ? t("offers.creditOver", { amount: money(room.cents, currency) }) : t("offers.creditLeft", { amount: money(room.cents, currency) })) : null;
   const state = rowState(rowCase, lines);
   const button =
     rowCase.action === "request" ? (
@@ -313,11 +286,6 @@ export function CreditLineRow({
       <span className={LABEL}>Credit line</span>
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          {value ? (
-            <p className={cn("font-semibold tabular-nums", room?.over && "text-destructive")} data-credit-value>
-              {value}
-            </p>
-          ) : null}
           {/* Case 1 is a failed read: the destructive tone, not grey. */}
           <p className={cn("break-words", rowCase.case === 1 ? "text-destructive" : "text-muted-foreground")}>
             {rowCase.line}
@@ -337,7 +305,6 @@ export function CreditLineRow({
             </p>
           ) : null}
         </div>
-        {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
       </div>
       <div className={CONTROLS}>
         {state ? (

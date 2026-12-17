@@ -238,7 +238,7 @@ export function PaymentsPanel({
         </span>
       ) : atLimit && creditLimit ? (
         <span>
-          {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })} {step(t("offers.pausedLimitLink"), "credit-lines")}.
+          {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })} {initial.credit_line_catalog?.can_request ? step(t("offers.pausedLimitLink"), "credit-lines") : null}
         </span>
       ) : sale.why === "guarantor" ? (
         step(t("guarantor.paused"), "guarantor")

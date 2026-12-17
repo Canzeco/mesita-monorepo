@@ -11,6 +11,7 @@ import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
 import { OnboardingView } from "./OnboardingView";
 import { CommerceEnded } from "./CommerceEnded";
+import { CreditBar } from "./CreditBar";
 import { SetupPanel } from "./SetupPanel";
 import { TerminateView } from "./TerminateView";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
@@ -51,6 +52,8 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
       {ended ? null : <CommerceTabs placeId={id} view={view} locked={inSteps} />}
+      {/* MESITA-7239: what is left to sell, over both Setup and Payments. */}
+      {payments.ok && !ended && view !== "terminate" ? <CreditBar payments={payments.data} t={t} /> : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {!payments.ok ? (
         // A failed read: the kit's LoadFailed (MESITA-5795).
