@@ -50,7 +50,7 @@
 
 4.3. Mesita puede bajar el Límite o detener ventas nuevas, y le dirá por qué. Eso no cancela el Crédito ya vendido.
 
-4.4. Subir el Límite requiere que usted firme de nuevo.
+4.4. El Límite puede cambiar sin terminar este contrato. Para subirlo, usted firma una ampliación corta; lo demás sigue igual.
 
 4.5. El Límite controla cuánto Crédito se vende. No limita la comisión de Stripe ni los cargos por pagar tarde.
 

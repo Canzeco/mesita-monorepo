@@ -50,7 +50,7 @@
 
 4.3. Mesita may lower the Limit or stop new sales, and will tell you why. That does not cancel Credit already sold.
 
-4.4. Raising the Limit needs your signature again.
+4.4. The Limit can change without ending this agreement. To raise it, you sign a short amendment; the rest stays the same.
 
 4.5. The Limit controls how much Credit is sold. It does not cap Stripe's fee or the charges for paying late.
 
