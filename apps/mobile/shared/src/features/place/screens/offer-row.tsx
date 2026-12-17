@@ -71,6 +71,9 @@ export function OfferRow({
   // Bid Credits only where the place read's `bids` is true (MESITA-6568):
   // nowhere while bids are coming soon; only Pay shows it (MESITA-7101).
   const bidLive = place.bids === true;
+  // The table's day and time too, while the button has the row to itself
+  // (Pato, 2026-12-17, MESITA-7256); beside others, and on cards, its state alone.
+  const alone = !offersLive && !bidLive && !onPayBill;
   // The bonus time on the device's clock, read again every ten minutes.
   const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
@@ -121,7 +124,7 @@ export function OfferRow({
           >
             <Icon strokeWidth={2.25} name={table?.confirmed ? "check" : "calendar-check"} size={18} color={colors.onInk} />
             <Text role="button" tone="onInk" numberOfLines={1}>
-              {table ? table.label : "Reserve"}
+              {table ? (alone && table.when ? `${table.label} · ${table.when}` : table.label) : "Reserve"}
             </Text>
           </Pressable>
         ) : null}

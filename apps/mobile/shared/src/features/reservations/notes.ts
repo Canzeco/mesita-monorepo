@@ -107,7 +107,7 @@ export function reservationEvents(r: Reservation, nowMs: number): ReservationEve
     case "calling":
       return [asked, ...(r.modificationOf ? [ev("askedMove")] : []), ev("calling"), ev("theyAnswer", { waiting: "bookings.event.inAMinute", state: "next" })];
     case "confirmed":
-      return [asked, ...yes, table(Date.parse(r.when) > nowMs ? "next" : "done")];
+      return [asked, ...(r.modificationOf || r.callAttempts < 1 ? [] : [ev("called", { values: { count: r.callAttempts } })]), ...yes, table(Date.parse(r.when) > nowMs ? "next" : "done")];
     case "completed":
       return [...yes, table("done")];
     case "cancelled":

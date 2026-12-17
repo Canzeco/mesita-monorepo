@@ -32,9 +32,11 @@ There is no read flag on the server. Each phone keeps one mark per signed-in per
 
 **The bubble is live.** An `AFTER INSERT` trigger on `consumer_notifications` (`internal.realtime_announce_notification`) tells the person's Realtime channel `{ kind: "notification", id }`, and the app re-reads the list once per burst of events (300 ms). This needs the `realtime` flag on; with it off, or the socket away, the count updates on the next read ([Realtime](../realtime/README.md)).
 
+**News by page** (MESITA-7256). Me's Reservations and Tickets cells count their own unseen rows, by kind (`AREA` in `seen.ts`): `reservation` for Reservations; credits, bids, bills and refunds for Tickets. Each keeps its own mark, which opening that page moves; opening Notifications clears all three.
+
 ## Asking for permission
 
-The phone's system prompt has one place: the **Allow notifications** button on Notifications (`askForPush`). Nothing else ever shows it, so a person who said no is not asked on every launch. Once the phone can no longer ask, the button becomes a line and a button to the phone's Settings. When notifications are on, the app registers this phone's token without a tap ([Notifications and push](notifications-and-push.md)).
+The phone's system prompt has one button, **Allow notifications** (`components/allow-push.tsx`, `askForPush`), in two places: on Notifications, and on Reserve and a reservation the place has not answered, whose news comes as a notification ([The Reserve page](../reservations/reserve-page.md)). Nothing else ever shows it, so a person who said no is not asked on every launch. Once the phone can no longer ask, the button becomes a line and a button to the phone's Settings. When notifications are on, the app registers this phone's token without a tap ([Notifications and push](notifications-and-push.md)).
 
 ## How long rows last
 

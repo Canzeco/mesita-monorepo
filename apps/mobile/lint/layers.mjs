@@ -17,6 +17,8 @@ export const FEATURES = [
   "identity",
   "place",
   "discovery",
+  // Above reservations: Reserve shows the button that turns them on.
+  "notifications",
   "reservations",
   "ask",
   "offers",
@@ -24,7 +26,6 @@ export const FEATURES = [
   "pay",
   "tickets",
   "social",
-  "notifications",
   "settings",
   // The Business side (docs/mobile-app/business-side.md, MESITA-6338): last, so no guest feature may
   // import it; it imports only the shared features above it.

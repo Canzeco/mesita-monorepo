@@ -1,20 +1,14 @@
 import { ScrollView, StyleSheet } from "react-native";
 
-import { SettingsGroup, SettingsRow } from "@/components/settings-row";
-import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
 import { Calendars } from "../components/calendars";
 
-/** The guest's calendars, then MCP, which is not ready. */
+/** The guest's calendars, as Reservations › Calendar has them. */
 export function IntegrationsScreen() {
-  const t = useT();
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <Calendars />
-      <SettingsGroup>
-        <SettingsRow icon="plug" label="MCP" badge="Soon" sub={t("me.integrations.mcpSub")} />
-      </SettingsGroup>
     </ScrollView>
   );
 }

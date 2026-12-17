@@ -67,10 +67,10 @@ export const SIGNED_OUT: Session = {
 
 const SEXES = ["male", "female", "other"];
 
-/** The same predicate as the backend's `isOnboarded`: no last name since
- *  MESITA-6256 (the booking asks it). */
+/** The same predicate as the backend's `isOnboarded`. The last name too, since
+ *  MESITA-7256: sign-up asks it, so a booking never does. */
 function isComplete(p: Profile): boolean {
-  return !!p.firstName?.trim() && p.birthYear !== null && SEXES.includes(p.sex ?? "");
+  return !!p.firstName?.trim() && !!p.lastName?.trim() && p.birthYear !== null && SEXES.includes(p.sex ?? "");
 }
 
 /** `profile` is undefined until one was read: a failed read is never a reason

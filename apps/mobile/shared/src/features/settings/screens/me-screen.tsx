@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CountBubble } from "@/components/count-bubble";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
@@ -12,6 +13,7 @@ import { Text } from "@/components/text";
 import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
+import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
@@ -62,19 +64,16 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSettings", label: "Settings", icon: "settings" },
 ];
 
-/** What the screen reader says for a cell: its name, then what its badge
- *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"). The drawn badge is
- *  not read. */
-function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): string {
-  if (count <= 0) return tile.label;
-  switch (tile.key) {
-    case "onNotifications":
-      return `${tile.label}, ${t("me.spoken.unseen", { count })}`;
-    case "onTickets":
-      return `${tile.label}, ${t("me.spoken.open", { count })}`;
-    default:
-      return `${tile.label}, ${count}`;
-  }
+/** A cell's signals (components/count-bubble.tsx): what is new, red; and what
+ *  is simply there, quiet words. */
+export type Signal = { fresh?: number; note?: string | null };
+type Signals = Partial<Record<keyof MeNav, Signal>>;
+
+/** What the screen reader says for a cell: its name, then its signals
+ *  ("Reservations, 1 unseen, 2 upcoming"). The drawn ones are not read. */
+function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof useT>): string {
+  const fresh = signal?.fresh ? t("me.spoken.unseen", { count: signal.fresh }) : null;
+  return [tile.label, fresh, signal?.note].filter(Boolean).join(", ");
 }
 
 /** Me: the identity card, the nine cells, then the Referrals box while
@@ -82,7 +81,12 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
 export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
+  const t = useT();
+  const now = useNow();
   const unseen = useUnseenCount(true);
+  const tableNews = useUnseenCount(true, "reservations");
+  const ticketNews = useUnseenCount(true, "tickets");
+  const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
@@ -92,27 +96,30 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     return profile.isError ? { kind: "error", ...copy } : { kind: "loading" };
   };
 
-  // THE BOXES SHOW THEIR STATE (the web's MESITA-3885): a number where
-  // something waits for the guest. Notifications: unseen; Tickets: open
-  // bills. A read not landed yet, or failed, leaves its box plain.
-  const badges: Partial<Record<keyof MeNav, number>> = {
-    onNotifications: unseen,
-    onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
+  // THE CELLS SHOW THEIR STATE, ONE DESIGN (MESITA-7256): red counts news not
+  // opened yet, cleared by the cell's own page; grey words say what is there.
+  // A read not landed yet, or failed, leaves its cell plain.
+  const ahead = tables.data?.filter((row) => !isOver(reservationStatus(row, now).key)).length ?? 0;
+  const open = tickets.data?.filter((row) => row.state.key === "in_progress").length ?? 0;
+  const signals: Signals = {
+    onNotifications: { fresh: unseen },
+    onReservations: { fresh: tableNews, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
+    onTickets: { fresh: ticketNews, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
-  return <MeView state={state()} nav={{ ...nav, onBusiness }} badges={badges} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
   state,
   nav,
-  badges = {},
+  signals = {},
   onRetry,
 }: {
   state: MeState;
   nav?: Partial<MeNav>;
-  badges?: Partial<Record<keyof MeNav, number>>;
+  signals?: Signals;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -183,21 +190,22 @@ export function MeView({
           </View>
           <View style={styles.grid}>
             {ME_TILES.map((tile) => {
-              const count = badges[tile.key] ?? 0;
+              const signal = signals[tile.key];
               return (
                 <Pressable
                   key={tile.label}
                   testID={`me-tile-${tile.label}`}
                   accessibilityRole="button"
-                  accessibilityLabel={spokenTile(tile, count, t)}
+                  accessibilityLabel={spokenTile(tile, signal, t)}
                   onPress={nav?.[tile.key]}
                   style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
                 >
                   <Icon strokeWidth={2} name={tile.icon} size={20} />
                   <Text role="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tileLabel}>{tile.label}</Text>
-                  {count > 0 ? (
-                    <View style={styles.badge}>
-                      <Text role="caption" tone="onInk">{count}</Text>
+                  {signal?.note ? <Text role="meta" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.note}>{signal.note}</Text> : null}
+                  {signal?.fresh ? (
+                    <View style={styles.bubble}>
+                      <CountBubble count={signal.fresh} />
                     </View>
                   ) : null}
                 </Pressable>
@@ -280,7 +288,7 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: "30%",
-    minHeight: 80,
+    minHeight: 92,
     backgroundColor: colors.paper,
     borderRadius: radius.xl,
     borderWidth: 1,
@@ -298,17 +306,8 @@ const styles = StyleSheet.create({
   earn: { letterSpacing: -0.6 },
   go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
   tileLabel: { color: colors.ink },
+  /** Under the word, out of the way of it: every cell's word stays level. */
+  note: { position: "absolute", bottom: 7, left: 4, right: 4, textAlign: "center" },
   /** On the cell's corner. */
-  badge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.danger,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 5,
-  },
+  bubble: { position: "absolute", top: 4, right: 4 },
 });

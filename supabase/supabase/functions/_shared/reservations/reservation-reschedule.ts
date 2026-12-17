@@ -6,7 +6,7 @@ import type { OpenRequest } from "../core/request.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readTicket, writeReservation } from "./reservation-doc.ts";
-import { type ReservationPatch } from "./reservation-shape.ts";
+import { type ReservationPatch, TIME_WINDOW_VALUES, type TimeWindowMinutes } from "./reservation-shape.ts";
 import {
   isBeyondBookingHorizon,
   rescheduleStateAllowed,
@@ -34,6 +34,8 @@ export type RescheduleBody = {
   reserved_at?: string;
   party_size?: number;
   notes?: string;
+  /** How flexible the new time is (MESITA-7256): 0 | 30 | 60. */
+  time_window_minutes?: number;
 };
 
 /** The owned ticket's columns a reschedule reads. */
@@ -87,6 +89,12 @@ export function readRescheduleInput(body: RescheduleBody): { id: string; patch: 
   }
   if (body.notes !== undefined) {
     patch.notes = String(body.notes).trim().slice(0, 500) || null;
+  }
+  if (body.time_window_minutes !== undefined) {
+    if (!(TIME_WINDOW_VALUES as readonly unknown[]).includes(body.time_window_minutes)) {
+      return json({ ok: false, error: `time_window_minutes must be one of ${TIME_WINDOW_VALUES.join(", ")}` }, 400);
+    }
+    patch.time_window_minutes = body.time_window_minutes as TimeWindowMinutes;
   }
   if (Object.keys(patch).length === 0) {
     return json({ ok: false, error: "Nothing to change." }, 400);
@@ -204,8 +212,12 @@ export function reschedulePatch(
     modification_of: row.state === "confirmed" || row.reported_verdict === "confirmed"
       ? (row.reported_time ?? row.reserved_at)
       : (row.modification_of ?? null),
-    // The guest named this time. The old window must not survive it.
-    ...(terms.reserved_at ? { time_window_minutes: 0 as const } : {}),
+    // The window is the one the guest picked with these terms (MESITA-7256). A
+    // build that sends none asks the exact time: an old window must survive
+    // neither a new time nor the move of a table the place already holds.
+    ...(terms.time_window_minutes === undefined && (terms.reserved_at || row.state === "confirmed" || row.reported_verdict === "confirmed")
+      ? { time_window_minutes: 0 as const }
+      : {}),
     state: "pending",
     consumer_confirmed_at: null,
     confirmed_at: null,

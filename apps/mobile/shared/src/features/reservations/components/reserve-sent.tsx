@@ -14,6 +14,7 @@ import { useReservation } from "../queries";
 import { reservationStatus } from "../status";
 import { useNow } from "../use-now";
 import { dayLine, timeLine } from "../when";
+import { TurnOnPush } from "./agent-calls";
 
 /** What the request asked for, so the page can show it before the server's
  *  own row is read, or if that read fails. */
@@ -66,6 +67,7 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
           { label: t("bookings.reserve.under"), value: row?.guestName || booked.name },
         ]}
       />
+      {waits ? <TurnOnPush /> : null}
       {nudge ? (
         // PREPAY NOW (MESITA-6379): a table far enough away has the bonus on
         // arrival; a sooner one on the next visit.

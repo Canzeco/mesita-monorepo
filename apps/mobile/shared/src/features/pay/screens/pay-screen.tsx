@@ -59,6 +59,8 @@ export function PayScreen({
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
   const [pageHeight, setPageHeight] = useState(0);
+  // Pay Bill is as tall as the credit tiles under it (Pato, MESITA-7259).
+  const [creditHeight, setCreditHeight] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   // The Pay Bill tile follows the open bill while the tab is in front
   // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
@@ -101,13 +103,13 @@ export function PayScreen({
         contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
       >
         {/* ONE OVER THREE (Pato, MESITA-7233): Pay Bill is a tile like the
-            other three, as wide as all of them together. */}
+            other three, as wide as all of them together and as tall as them. */}
         <Pressable
           accessibilityRole="button"
           testID="pay-bill"
           accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
           onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
-          style={({ pressed }) => [styles.tile, styles.tileBill, pressed && pressedStyle]}
+          style={({ pressed }) => [styles.tile, styles.tileBill, { minHeight: creditHeight }, pressed && pressedStyle]}
         >
           <View style={[styles.mark, { backgroundColor: colors.wine }]}>
             <Icon strokeWidth={2.25} name="qr" size={24} color={colors.paper} />
@@ -127,7 +129,7 @@ export function PayScreen({
             onPress={onBid}
           />
         ) : null}
-        <View style={styles.pair}>
+        <View style={styles.pair} onLayout={(e) => setCreditHeight(e.nativeEvent.layout.height)}>
           <CreditTile
             title="Buy Credits"
             line={t("pay.tile.prepay")}
@@ -171,7 +173,7 @@ export function PayScreen({
             <View style={styles.boxMark}>
               <Icon strokeWidth={2} name="wallet" size={18} />
             </View>
-            <Text role="payTitle" accessibilityRole="header">{t("pay.myCredits")}</Text>
+            <Text role="payLine" accessibilityRole="header">{t("pay.myCredits")}</Text>
           </View>
           {credits.isError ? (
             <View style={styles.middle}>
@@ -194,7 +196,7 @@ export function PayScreen({
                   <View style={styles.emptyMark}>
                     <Icon strokeWidth={2} name="wallet" size={24} />
                   </View>
-                  <Text role="payTitle" style={styles.centered}>{t("pay.emptyTitle")}</Text>
+                  <Text role="payLine" style={styles.centered}>{t("pay.emptyTitle")}</Text>
                   <Text role="small" tone="muted" style={styles.centered}>{t("pay.emptyLine")}</Text>
                 </>
               )}
@@ -424,7 +426,7 @@ function HalfTile({ mark, title, says, onPress }: { mark: ReactNode; title: stri
         {mark}
       </View>
       <View style={styles.flex}>
-        <Text role="payTitle" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+        <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       </View>
     </Pressable>
   );
@@ -443,7 +445,7 @@ const styles = StyleSheet.create({
   tile: { borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: 6, gap: space.xs, alignItems: "center" },
   // Wine, never black (Pato, MESITA-6968).
   // K7 pastels (MESITA-6983): rose, mint and sky tiles, dark words, a dark circle.
-  tileBill: { backgroundColor: colors.billWash },
+  tileBill: { justifyContent: "center", backgroundColor: colors.billWash },
   billLine: { color: colors.billInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },

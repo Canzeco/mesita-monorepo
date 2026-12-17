@@ -4,7 +4,7 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 
 ## The bid in ten lines
 
-1. A guest picks MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at places in dollars; one currency per bid) and 2 to 10 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
+1. A guest picks MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at places in dollars; one currency per bid) and 2 to 20 places, and presses Send bid. The card's bank checks it for MX$0. Nothing is charged.
 2. The bid is **Live** for 1 hour. Its bonus starts at 50% and falls 1 point every 2 minutes, reaching 20% as the hour ends.
 3. The owner and editors of each picked place are pushed three times: at the start, at 35% (minute 30) and with 5 minutes left.
 4. The first place whose Accept (by its owner or an editor) goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
@@ -56,7 +56,7 @@ A `live` bid past its time reads Expired on every screen before the minute cron 
 
 | From → to | Who | Door | Guard | Money |
 | --- | --- | --- | --- | --- |
-| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an amount of the bid's currency; 2 to 10 places, each active, in pesos or dollars, all in that one currency, Bids on, not closed, vouchers not off, card payments on, Stripe charging; the guest's own saved card passes the MX$0 check; no other live bid | None |
+| → live | Guest | `consumer-bid-send` → `wallet_bid_open` | flag `bids`; `buying_paused` off; an amount of the bid's currency; 2 to 20 places, each active, in pesos or dollars, all in that one currency, Bids on, not closed, vouchers not off, card payments on, Stripe charging; the guest's own saved card passes the MX$0 check; no other live bid | None |
 | live → live (card) | Guest | `consumer-bid-card` → `wallet_bid_set_card` | bid live; the new card passes the MX$0 check | None |
 | live → cancelled | Guest | `consumer-bid-cancel` → `wallet_bid_cancel` | bid live. Never behind the flag | None |
 | live → cancelled | Minute cron | `wallet_bids_expire()` | the guest closed their account | None |

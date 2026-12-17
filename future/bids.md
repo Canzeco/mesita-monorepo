@@ -11,7 +11,7 @@
 ### The guest
 
 1. Picks an amount: **MX$200, 500 or 1,000**. At places in dollars, US$20, 50, 100, 200 or 500.
-2. Picks **2 to 10 places**, and a saved card. The bank checks the card for zero; nothing is charged.
+2. Picks **2 to 20 places**, and a saved card. The bank checks the card for zero; nothing is charged.
 3. Sends. The bid lives **one hour**.
 4. The bonus starts at **50%** and falls 1 point every 2 minutes, to **20%** when the hour ends.
 5. When a place accepts, the card is charged. **The money is credit at once, and the bonus arrives 1 hour later.**

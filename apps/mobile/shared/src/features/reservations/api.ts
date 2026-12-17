@@ -15,6 +15,8 @@ export type Reservation = {
   id: string;
   when: string;
   party: number | null;
+  /** How flexible the time is; null from an older answer. */
+  windowMinutes: ReserveWindow | null;
   state: string;
   notes: string | null;
   placeName: string | null;
@@ -93,6 +95,7 @@ const rowSchema = z
     id: z.string(),
     reserved_at: text,
     party_size: number,
+    time_window_minutes: z.union([z.literal(0), z.literal(30), z.literal(60)]).nullish().catch(null),
     state: text,
     notes: text,
     reference_code: text,
@@ -133,6 +136,7 @@ const rowSchema = z
       id: row.id,
       when: row.reserved_at ?? "",
       party: row.party_size ?? null,
+      windowMinutes: row.time_window_minutes ?? null,
       state: row.state ?? "",
       notes: row.notes ?? null,
       placeName: row.place?.name ?? null,
@@ -231,19 +235,25 @@ export async function createReservation(input: ReserveInput): Promise<string> {
 
 /** What a reschedule moves: only what the guest changed (the web's
  *  rescheduleChanges; the note since MESITA-6292). */
-export type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string };
+export type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string; windowMinutes?: ReserveWindow };
 
 /** The fields that differ from the booked table, or null when nothing does
- *  (the button waits, nothing is sent). A note counts once trimmed. */
+ *  (the button waits, nothing is sent). A note counts once trimmed. How
+ *  flexible goes with any change; alone it is one only while the place has
+ *  not answered: a table already held has no window left to widen. */
 export function rescheduleChanges(
-  booked: { reservedAt: string; party: number | null; notes?: string | null },
-  picked: { reservedAt: string | null; party: number; notes?: string },
+  booked: { reservedAt: string; party: number | null; notes?: string | null; windowMinutes?: ReserveWindow | null; held?: boolean },
+  picked: { reservedAt: string | null; party: number; notes?: string; windowMinutes?: ReserveWindow },
 ): RescheduleChanges | null {
   const patch: RescheduleChanges = {};
   if (picked.reservedAt && Date.parse(picked.reservedAt) !== Date.parse(booked.reservedAt)) patch.reservedAt = picked.reservedAt;
   if (picked.party !== booked.party) patch.partySize = picked.party;
   if (picked.notes !== undefined && picked.notes.trim() !== (booked.notes ?? "").trim()) patch.notes = picked.notes;
-  return Object.keys(patch).length > 0 ? patch : null;
+  const changed = Object.keys(patch).length > 0;
+  const wider = !booked.held && picked.windowMinutes !== undefined && picked.windowMinutes !== (booked.windowMinutes ?? picked.windowMinutes);
+  if (!changed && !wider) return null;
+  if (picked.windowMinutes !== undefined) patch.windowMinutes = picked.windowMinutes;
+  return patch;
 }
 
 export async function updateReservation(id: string, changes: RescheduleChanges): Promise<void> {
@@ -254,6 +264,7 @@ export async function updateReservation(id: string, changes: RescheduleChanges):
       ...(changes.reservedAt ? { reserved_at: changes.reservedAt } : {}),
       ...(typeof changes.partySize === "number" ? { party_size: changes.partySize } : {}),
       ...(changes.notes !== undefined ? { notes: changes.notes } : {}),
+      ...(changes.windowMinutes !== undefined ? { time_window_minutes: changes.windowMinutes } : {}),
     },
     z.object({}),
     { mutation: true },

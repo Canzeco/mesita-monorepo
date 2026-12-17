@@ -4,10 +4,11 @@ import { Component, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CountBubble } from "@/components/count-bubble";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
-import { colors, radius, space, text } from "@/theme";
+import { colors, radius, space } from "@/theme";
 
 // THE WEB'S BOTTOM BAR, DRAWN (Pato, 2026-11-28, MESITA-5102: "ignore the
 // Apple bubble menu. Use Mesita own components for both bottom menu and
@@ -104,18 +105,6 @@ export function TabBar(props: Props) {
   );
 }
 
-/** The deleted web guest app's one badge (CountBubble.tsx): a 20pt red pill, "9+" past nine,
- *  ringed in the bar's white. */
-function CountBubble({ count }: { count: number }) {
-  return (
-    <View style={styles.bubble} accessible={false}>
-      <Text role="meta" tone="onInk" maxFontSizeMultiplier={1} style={styles.bubbleText}>
-        {count > 9 ? "9+" : String(count)}
-      </Text>
-    </View>
-  );
-}
-
 type FallbackProps = {
   children: ReactNode;
   items: readonly TabItem[];
@@ -187,19 +176,5 @@ const styles = StyleSheet.create({
   // absolute -top-1.5 -right-3
   // -top-1.5 -right-3 of the 20pt pill; its 2pt ring adds 2 on each side.
   bubbleSpot: { position: "absolute", top: -8, right: -14 },
-  // h-5 min-w-5 rounded-full px-1.5 bg-destructive, ring-2 ring-card
-  bubble: {
-    height: 24,
-    minWidth: 24,
-    // px-1.5 inside the 20pt pill; the 2pt ring is the border here.
-    paddingHorizontal: 6,
-    borderRadius: radius.full,
-    backgroundColor: colors.danger,
-    borderWidth: 2,
-    borderColor: colors.paper,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bubbleText: { fontVariant: ["tabular-nums"], lineHeight: text.meta.fontSize },
   fallback: { paddingVertical: space.md },
 });
