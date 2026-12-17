@@ -21,6 +21,7 @@ import {
   BUSINESS_PLAY_STORE_URL,
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
+import { MESITA_LINE, MESITA_LINE_SHOWN } from "@/lib/mesita-line";
 import { openAppDialog } from "./app/open-app-dialogs";
 import { APP_URL, AppQr } from "./AppQr";
 
@@ -129,6 +130,32 @@ function Store({ href, icon, label }: { href: string | null; icon: ReactNode; la
   );
 }
 
+/** THE UNIVERSAL PHONE (MESITA-7209, Pato 2026-12-16: "leave big phone
+ *  number"): Mesita Line, big, a tap calls it. The line books only for the
+ *  number on a Mesita account, so the words say so. The max-height classes
+ *  on this page give it room on a small iPhone and a short laptop window, so
+ *  the page still never scrolls. */
+function UniversalPhone() {
+  const t = useT();
+  return (
+    <a
+      href={`tel:${MESITA_LINE}`}
+      className="mt-1 mb-2 flex flex-col items-center rounded-[18px] bg-[#fef2f4] px-3 py-2.5 text-center transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#940543] focus-visible:ring-offset-2 max-md:[@media(max-height:700px)]:py-1.5 md:m-0 md:rounded-[20px] md:p-5 md:[@media(max-height:860px)]:p-3"
+      data-universal-phone
+    >
+      <span className="text-[13.5px] leading-[18px] font-bold md:text-[17px] md:leading-6">
+        {t("guest.apps.listing.call.title")}
+      </span>
+      <span className="text-[34px] leading-[40px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-[#940543] tabular-nums max-md:[@media(max-height:700px)]:text-[30px] max-md:[@media(max-height:700px)]:leading-[34px] md:text-[40px] md:leading-[50px] xl:text-[48px] xl:leading-[58px]">
+        {MESITA_LINE_SHOWN}
+      </span>
+      <span className="text-[12.5px] leading-[17px] text-[#5c5c5c] md:text-[15px] md:leading-[22px]">
+        {t("guest.apps.listing.call.line")}
+      </span>
+    </a>
+  );
+}
+
 type Kind = "consumer" | "business";
 
 const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
@@ -173,13 +200,13 @@ export function AppListing({ kind }: { kind: Kind }) {
           aria-hidden
           className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]"
         />
-        <h1 className="text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:text-[48px] lg:text-[56px]">
+        <h1 className={`text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:text-[48px] lg:text-[56px] ${consumer ? "max-md:[@media(max-height:700px)]:text-[28px]" : ""}`}>
           <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
         </h1>
       </section>
 
       {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
-      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-7 md:rounded-none md:bg-transparent md:p-0">
+      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-5 lg:gap-7 md:[@media(max-height:860px)]:gap-4 md:rounded-none md:bg-transparent md:p-0">
         {/* THE APP'S NAME, from md only (a phone's header carries it,
             MESITA-6984): the wine Mesita tile, the name, where it runs. */}
         <div className="hidden items-center gap-4 md:flex">
@@ -202,7 +229,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           {FEATURES[kind].map(({ key, Icon }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-2.5 md:gap-4 md:py-4 ${i ? "border-t border-[#ececea]" : ""}`}
+              className={`flex gap-3 py-2.5 md:gap-4 md:py-4 md:[@media(max-height:860px)]:py-3 ${i ? "border-t border-[#ececea]" : ""}`}
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#fef2f4] text-[#940543] md:size-11 md:rounded-[13px]">
                 <Icon aria-hidden className="size-[19px] md:size-[22px]" strokeWidth={2} />
@@ -218,6 +245,8 @@ export function AppListing({ kind }: { kind: Kind }) {
             </li>
           ))}
         </ul>
+
+        {consumer ? <UniversalPhone /> : null}
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing").
             Beside the side bar three do not fit one row until 2xl: Web takes
@@ -246,8 +275,8 @@ export function AppListing({ kind }: { kind: Kind }) {
 
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
             the QR to this page and the scan line; no Terms or Privacy (MESITA-6915).
-            A phone shows no QR. */}
-        <div className="hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4">
+            A phone shows no QR, nor Consumers in a window too short for it. */}
+        <div className={`hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4 ${consumer ? "md:[@media(max-height:810px)]:hidden" : ""}`}>
           <AppQr
             size={96}
             value={consumer ? APP_URL : "https://mesita.ai/business"}
