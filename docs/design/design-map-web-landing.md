@@ -26,7 +26,7 @@ The guest web's tokens live in one scoped `.guest-web {}` block, value for value
 
 ## The guest frame
 
-`components/guest/GuestShell.tsx`. Narrow or wide is decided by CSS alone (the menu at `lg` 1024px, the pages' layouts at `md` 768px), never by a script, so the server's first paint is already the right frame. The five items are the same everywhere (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Referrals** (`/referrals`, a gift) · **Consumers** (`/app`) · **Businesses** (`/business`).
+`components/guest/GuestShell.tsx`. Narrow or wide is decided by CSS alone (the menu at `lg` 1024px, the pages' layouts at `md` 768px), never by a script, so the server's first paint is already the right frame. The items are the same everywhere (Referrals is hidden while it is closed) (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Referrals** (`/referrals`, a gift) · **Consumers** (`/app`) · **Businesses** (`/business`).
 
 - **From `lg`, the side bar** (`shell/SideBar.tsx`): a wine column down the window's left, sticky, the window's height, 232px wide. The white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white link Discover; the five items sit under it. Plain links. The lit item is bold on a faint white pill (`bg-white/15`) with a thicker icon; the rest are white at 85%. A page that fills the window (Discover) is the window's height (`WIDE_PAGE_H`).
 - **Below `lg`, the phone's frame** (tablets too):

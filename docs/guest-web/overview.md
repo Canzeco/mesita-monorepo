@@ -18,7 +18,7 @@
 | `/` | Discover: the map, the search field, the places ([Discover](discover.md)); the proxy rewrites `/` to `app/(guest)/search`, and `/search` and `/home/*` 308 to `/` |
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
 | `/add` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)); `/create` answers 308 here with its query (MESITA-6890) |
-| `/referrals` | What a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
+| `/referrals` | Goes on to `/add` while Referrals is closed. Open: what a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
 | `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
 | `/business` | Mesita Business, the pitch to restaurants; `/about` is a 308 to it |
 | `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |

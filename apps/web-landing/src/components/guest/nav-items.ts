@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
 import { CirclePlus, Compass, Gift } from "lucide-react";
 import { PhoneB, PhoneC } from "./icons/phone-apps";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE PHONE BAR'S FIVE ITEMS (MESITA-6826, MESITA-7099): Discover · Add ·
-// Referrals · Consumers · Businesses, and the wide side bar draws the same list (shell/SideBar).
+// THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · Consumers ·
+// Businesses, with Referrals after Add while it is open (MESITA-7215), and the wide side bar draws the same list (shell/SideBar).
 // Consumers opens /app, the Consumers page with Get the app's QR; the web
 // never signs anyone in.
 
@@ -23,7 +24,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: routeHref("home"), Icon: Compass, labelKey: "guest.nav.discover", tab: "home" },
   // Add (the `create` tab, MESITA-6890).
   { href: routeHref("create"), Icon: CirclePlus, labelKey: "guest.nav.create", tab: "create" },
-  { href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" },
+  ...(REFERRALS_OPEN
+    ? [{ href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" } as const]
+    : []),
   // Consumers and Businesses (MESITA-6984): the two apps' pages, each icon a
   // phone with the app's letter inside (MESITA-7185).
   { href: routeHref("app"), Icon: PhoneC, labelKey: "guest.nav.consumerApp", tab: "app" },
